@@ -1,0 +1,38 @@
+{
+  "seed": 1158280898,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-cli-login-url.patch#address-on-visit-line-only#0#+const MANUAL_URL_LINE = /If the browser didn't open, visit:\\s*(https:\\/\\/\\S+)\\r?\\n/;",
+    "host/omo-check/patches/omo-5.1.79-cli-login-url.patch#one-line-break-character#0#+const MANUAL_URL_LINE = /If the browser didn't open, visit:\\s*(https:\\/\\/\\S+)\\r?\\n/;",
+    "host/omo-check/patches/omo-5.1.79-cli-login-url.patch#line-break-required#0#+const MANUAL_URL_LINE = /If the browser didn't open, visit:\\s*(https:\\/\\/\\S+)\\r?\\n/;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-cli-login-url.patch#one-line-break-character#0#+const MANUAL_URL_LINE = /If the browser didn't open, visit:\\s*(https:\\/\\/\\S+)\\r?\\n/;",
+      "file": "host/omo-check/patches/omo-5.1.79-cli-login-url.patch",
+      "line": 10,
+      "operator": "one-line-break-character",
+      "killedBy": "5179 cli-login-url: 2.1.351 output with CRLF line ends passes the copy-code address on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 545
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-cli-login-url.patch#address-on-visit-line-only#0#+const MANUAL_URL_LINE = /If the browser didn't open, visit:\\s*(https:\\/\\/\\S+)\\r?\\n/;",
+      "file": "host/omo-check/patches/omo-5.1.79-cli-login-url.patch",
+      "line": 10,
+      "operator": "address-on-visit-line-only",
+      "killedBy": "5179 cli-login-url: Claude Code 2.1.351 output (the address on the line after visit:) passes the copy-code address on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 245
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-cli-login-url.patch#line-break-required#0#+const MANUAL_URL_LINE = /If the browser didn't open, visit:\\s*(https:\\/\\/\\S+)\\r?\\n/;",
+      "file": "host/omo-check/patches/omo-5.1.79-cli-login-url.patch",
+      "line": 10,
+      "operator": "line-break-required",
+      "killedBy": "5179 cli-login-url: Claude Code 2.1.321 output (the address on the visit: line) passes the copy-code address on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 357
+    }
+  ],
+  "survivors": []
+}

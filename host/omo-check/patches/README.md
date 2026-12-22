@@ -1,13 +1,201 @@
 # Gateway OMO patches
 
+## Adding a model
+
+Registering a model is not enough: sub tasks take their model from a built-in table, not from the parent (improvement 687).
+The sections of improvements 681, 682 and 687 below are the examples.
+
+1. Catalog: add the entry to pi-ai `providers/data/<provider>.json`, right after the older model of the family.
+2. Prompt: add the model to the markers of its preset in senpi `prompt-preset/matchers.js`.
+3. Forced tool choice: check the provider's rule and pi-ai `utils/prompt-cache-ttl.js`.
+4. Fallback: check whether the older model has a chain in senpi `retry-fallback/settings.js`.
+5. Category table: put the model directly before the older one in all four bundles, keep the older one as the next model, and move
+   the category default when it names the older one. To leave a model out on purpose, name it with the reason in `LEFT_OUT` of
+   `test/unit/engine-5179-category-models.guards.ts`; that guard fails for a registered model that is in neither place.
+6. Start check: the engine refuses a sub task whose model is not in `$SENPI_BIN --list-models`, whatever the table says. The guard in
+   `test/unit/engine-5179-child-engine.guards.ts` fails for a registered model that is not in that list.
+7. Real check: run `omo doctor --models` before and after, then start one real sub task per changed category and read the model that
+   answered in its transcript. `omo doctor --models` alone is not enough: it does not run the start check.
+
+## OMO 5.1.79 revision 23: sub tasks run on Claude Opus 5.6 and Sonnet 5.6 (improvement 687, work 9f98efb3)
+
+Revision 23 is not deployed yet, and the patches that ship in one deployment share one revision, so three patches join it. They come last,
+after the patches of bugs 677 and 678; the manifest now lists 49 patches and 190 files.
+`omo-5.1.79-category-models.patch` changes four plugin bundles: `omo-ai/plugin/extensions/omo.js` and `omo-task.js`, which earlier
+patches already change, and `omo-memory-palace.js` and `omo-ai/plugin/runtime/category-coverage/index.js`, which are new in the manifest.
+`omo-5.1.79-table-model-missing.patch` follows it and changes `omo-task.js` again and six senpi files (below); three of them,
+`core/agent-session-runtime.js`, `modes/rpc/session-registry-types.js` and `modes/rpc/method-classes-schema-fields.js`, are new in the
+manifest. `omo-5.1.79-child-engine.patch` changes the launcher's `omo-ai/bin/lib/engine-environment.js`, also new in the manifest. Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all patches, re-derived from stock with the
+repository's own `applyPatch`. The isolation candidate fixture lists the three patches last, too.
+
+- Why: a sub task does not take its parent's model. The engine picks it from a built-in table that maps a category (or a reviewer or
+  search agent) to models in order. The opus-5-6 and sonnet-5-6 patches registered the models and left the table alone, so every sub
+  task stayed on 5.5.
+- Table: before each Opus 5.5 entry comes the same entry with `claude-opus-5-6`, and before each Sonnet 5.5 entry the same entry with
+  `claude-sonnet-5-6`. Providers and thinking level are those of the 5.5 entry, which stays as the next model. Haiku, Fable and the
+  models of other vendors keep their places.
+- Defaults: `unspecified-high` and `unspecified-low` also carry one default model each, and the resolver tries it before the table. An
+  install with an Anthropic API key matches that default, so with the table alone it would stay on 5.5. Both defaults move to 5.6.
+- What each file does with the table (CONFIRMED by code flow): `omo-task.js` picks the model of a sub task, `omo.js` decides which
+  categories are available and picks the model of background memory work, `omo-memory-palace.js` picks the model that answers a question
+  about a person, and `category-coverage/index.js` answers `omo doctor --models`. Memory work and those questions use the category `quick`
+  by default (Haiku), so their model does not change unless the user configured another category.
+- Files left stock: `omo-device-account.js`, `omo-device-service.js`, `omo-feedback.js`, `omo-init-deep-advisor.js`,
+  `omo-side-panel.js`, `omo-telemetry-otlp.js` and `omo-wake.js` also hold `claude-opus-5-5` and the category names. CONFIRMED by a
+  trace of every reference in the 5.1.79-zgw.22 files: they hold the category definitions but no table of models in order, and the
+  objects built from the default models are never assigned or read. Only the category names are read, for the list of names the usage
+  statistics may carry.
+- Usage statistics: the model lists in these bundles and in `telemetry-schema.json` refuse nothing. `omo.js` (`g_`) and
+  `omo-telemetry-otlp.js` (`g_`) send an unknown model name as `custom`, and the `cat_*` values of the `category_config` event go through
+  the same functions. So the lists stay stock.
+- Unchanged on purpose: the model a new main session starts with (model profile `daily-normal`, Opus 5.5) and the recommended models.
+- A model the user wrote for a category in `omo.json` still comes first.
+
+### Start check: the engine's child processes run the patched engine (`omo-5.1.79-child-engine.patch`)
+
+- Why: before a sub task starts in its own process, `omo-task.js` runs `$SENPI_BIN --list-models` and refuses a model that is not in the
+  output (`model_not_in_child_profile`), then takes the next model. The launcher set `SENPI_BIN` to the npm `senpi` shim, which starts
+  `dist/bundle/cli.js`. The gateway's patches are in the unbundled files, so that list had no 5.6. CONFIRMED on the task tool with the
+  table already patched: the record said `requested_model` Opus 5.6, one refusal, and `resolved_model` Opus 5.5.
+- Rule now: `SENPI_BIN` is `dist/cli.js`, the file `package-paths.js` already starts as the engine (`omo-5.1.79-provider-port.patch`). A
+  bare `senpi` found through PATH is still the npm shim.
+- Who reads `SENPI_BIN` (CONFIRMED by code flow): normal sub tasks run on the task host, which starts the unbundled `dist/cli-main.js`,
+  so for them only the start check changes. These ran the bundle without the gateway's patches until now and run the patched engine
+  from here on: a sub task without a task host (`process_runner: "child-process"`, or a host that cannot start), memory reflection and
+  dream and the check of their models (`omo.js`), the answer to a question about a person (`omo-memory-palace.js`), and the
+  `host ensure` of a thread wake (`omo-wake.js`). New for them are the account, fallback and compaction patches, the tool
+  permission checks of registered agents, and the 5.6 models. The git security guard and the memory store do not depend on the CLI.
+- Not changed: `senpi` or `pi` typed by name in a session's terminal still starts the npm bundle, since the engine's `.bin` folder is
+  first in PATH.
+- Start time in an isolated home, `--list-models`: about 3.7 s through the bundle, 1.0 to 1.3 s through `dist/cli.js`.
+- The same refusal is in revision 22 (2.7.0-beta) for a user who writes `anthropic/claude-opus-5-6` for a category in `omo.json`:
+  CONFIRMED with the revision 22 patches, the sub task failed before any request ("The task child cannot serve this model"). Opus 5.6
+  named in a task call for the `explore` agent worked there, since that agent runs inside the parent's process, without the start check.
+
+### No such model: a model the table picked hands over to the next one (`omo-5.1.79-table-model-missing.patch`)
+
+- Why: a model list can offer 5.6 while the provider answers "no such model" (HTTP 404 `not_found_error`; `model_not_found` from Claude
+  Code on the subscription lane). An engine session never falls back on that answer: another model would answer a request the caller did
+  not make (senpi#4282, `retry-fallback/model-config-error.js`). A normal sub task survives it, because the task tool starts a child that
+  failed before its first tool call again on the next model. The task tool leaves out the workers of a workpool. With 5.6 first in the
+  table, a workpool of an account without 5.6 would lose items that worked on 5.5 before. CONFIRMED on the real tools with a local fake
+  provider: without this patch the worker asked 5.6 once and stopped, with it the worker asked 5.6, then 5.5 answered.
+- Rule now: the engine's reason does not hold for a model nobody asked for, so a session whose model came from the engine's own category
+  or agent table hands over to the next model in its chain. This also saves a normal sub task the second start. A session on a model the
+  user wrote in `omo.json` or named in a task call still ends with the error, and so does every session that is not a sub task (main,
+  works), since nothing names a table model there.
+- What follows such an error for a model the user wrote is stock and stays: when a category model written in `omo.json` is itself in the
+  category's table, the task tool goes on with the models after it; any other one, and a model named in a task call, has none after it,
+  so that task fails. CONFIRMED on revision 22 and on this revision.
+- How: `omo-task.js` marks the table's models in its resolvers (`table: true` on the task record's model entries), and the policy it
+  gives the child names them (`open_session.retryFallback.tableModels`, also for `set_retry_fallback` and a child inside the parent's
+  process). The host checks and keeps the list (`rpc-input-validation.js`, `method-classes-schema-fields.js`,
+  `session-registry-types.js`, `agent-session-runtime.js`), `retry-fallback/settings.js` resolves it, and `agent-session.js`
+  `_isHardErrorFallbackEligible` lets a named model through. The list is optional: a task record or an opener without it keeps the old rule.
+- Unchanged: 403 `permission_error` already handed over. HTTP 400 `invalid_request_error` on the Anthropic API key lane still does not,
+  since the engine reads it as a fault of the request, not of the model (senpi#3727).
+- NOT CHECKED: which of these answers a real account without 5.6 gets.
+- The `agent-session.js` change is a `@@ replace @@` block, so it does not depend on the line numbers of other patches of that file.
+
+Guards: `test/unit/engine-5179-category-models.guards.ts` compares the tables of the four patched bundles with the stock ones and runs
+the resolver behind `omo doctor --models`; its recurrence guard fails for any model a patch registers without a table entry.
+`test/unit/engine-5179-table-model-missing.guards.ts` runs the patched resolvers, task record reader, host checks and session decision.
+`test/unit/engine-5179-child-engine.guards.ts` compares `SENPI_BIN` with the engine's own CLI and runs its model list.
+The three `test/mutation/` files of the same names kill seeded mutants of the added lines.
+`test/contract/category-models.contract.test.ts` starts real sub tasks and a workpool worker on the engine host, checks the models each one
+asked for, and reopens a task record without the mark. A local fake provider answers, also for the real Claude Code of the subscription
+lane; any request to another host is refused and fails the test.
+`test/unit/engine-compaction-original-package.guards.ts` pins the bytes of the three patches.
+## OMO 5.1.79 revision 23, third patch: bought Claude extra usage lifts a usage-limit block, and a gateway message gets the account pool's recheck (bug 678, work 3ce20281)
+
+Revision 23 (not yet deployed) also carries `omo-5.1.79-extra-usage-release.patch`, after `omo-5.1.79-cli-login-url.patch` (section
+below); no two of the unreleased patches up to this one touch a file in common
+(`omo-5.1.79-table-model-missing.patch` of improvement 687 comes later and also changes `core/agent-session.js`). It changes five files of `core/subscription-limits/` (`usage-endpoints.js`,
+`usage-poller.js`, `usage-cache.js`, `limit-store.js`, `usage-capacity.js`; all five are new in the manifest, which now lists 184
+files) and two marking statements of `core/agent-session.js`. Every `originalSha256` is the stock 5.1.79 file and every
+`patchedSha256` the file after all 46 patches, re-derived from stock with the repository's own `applyPatch` (the agent-session.js
+replay through revision 21 reproduces its revision 21 hash). The isolation candidate fixture lists the patch after
+`omo-5.1.79-cli-login-url.patch`. Revision 22 shipped in 2.7.0-beta without it.
+
+- Incident (2026-12-21 KST, the operator's other Mac): all three Claude accounts held usage-limit blocks for up to a day. The
+  operator bought extra usage and sent a message; the engine answered "All Claude accounts ... are currently blocked" and "No
+  request was sent: the account pool refused it locally". Evidence: `.omo/evidence/bug678-account-block-3ce20281/`.
+- Cause A (CONFIRMED by code flow and an engine-module reproduction): a confirmed usage limit blocks the account until its
+  reset (`anthropic-subscription/failover.js`). Only two things lift it earlier: a usage reading after the block in which every
+  window is under 100% (`affinity.js` `isLimitLiftedEarly`, `usage-capacity.js`), and one recheck per person's turn while no
+  reading came after the block (`limit-recheck.js`). The poller reads every 5 minutes but keeps only the windows; it drops the
+  body's `extra_usage` (`usage-endpoints.js` `claudeWindowsFromUsage`), whose `is_enabled` is false while extra usage cannot
+  cover sends (Claude Agent SDK `sdk.d.ts`). After the purchase the 5-hour window still read 100%, so neither path lifted the
+  block. Upstream's own remedy is the terminal command `/claude-account unblock` (`account-management.js`), which the gateway's
+  web and app cannot run.
+- Cause B (CONFIRMED the same way): the pool's recheck opens only on a person's turn, and the engine marks a turn as a person's
+  only for attribution `user` (`agent-session.js` `markInputTurnOrigin`, `turn-origin.js` `currentPersonTurn`). The gateway's
+  connection never declares `interactive_user`; the bug 354 patch let its original input recheck four session holds, not this
+  mark.
+- Fix A: a usage reading keeps `extraUsage: { enabled }` when the body holds the boolean `extra_usage.is_enabled`, and the poller
+  adds `since`, the time the account's extra usage took that state (kept while the state stays, through a failed poll, and in the
+  shared cache for other processes). `usageShowsCapacity` also answers yes when extra usage is on and took that state after
+  `since` (the block's or the session hold's time). A block stored while extra usage was already on stays, so an account that
+  extra usage could not cover does not get a request every poll. A body without the boolean keeps the old behavior.
+- Fix B: both marking statements (a prompt and a queued input) use the bug 354 helper `rechecksHeldAccount`, so the operator's
+  gateway message and a work's start or instruction open a person's turn for the pool. An automated input (a watcher status
+  request, a merge notice) has no original input and keeps the refusal; nothing repeats on its own.
+- Known limit: the first reading with the flag (after the update, or after a reading without it) starts `since` at that reading.
+  A block stored before it while extra usage was already on can get one request then; a refusal blocks again with a newer time
+  that no later reading lifts.
+- Tested with fake endpoint bodies, fake accounts and a fixed clock only, never with a real Claude account.
+
+Guards: `test/unit/engine-5179-extra-usage-release.guards.ts` runs the patched subscription-limits modules (usage read, poller
+with its cache file, limit store, isolate mirror, capacity rule) and the patched marking statements with the engine's own
+`turn-origin.js`, `limit-recheck.js` and account pool. `test/mutation/engine-5179-extra-usage-release.test.ts` kills seeded
+mutants of the added code lines. `test/unit/engine-compaction-original-package.guards.ts` pins revision 22 and the new patch's
+bytes.
+
+## OMO 5.1.79 revision 23, second patch: a Claude CLI sign-in reads the copy-code address on the line after "visit:" (bug 677, work cbb15527)
+
+Revision 23 (`5.1.79-zgw.23`) also carries `omo-5.1.79-cli-login-url.patch`: the patches that ship in one deployment share one
+revision. It comes after `omo-5.1.79-sonnet-5-6.patch`; the 44 patches before it are unchanged. Revision 22 shipped in 2.7.0-beta,
+and the installer reuses an existing candidate folder of the same build id after only checking its hashes
+(`src/engine/install.ts` `buildPatched`), so this patch could not join revision 22. The patch changes the reader
+`MANUAL_URL_LINE` in `core/extensions/builtin/anthropic-subscription/claude-cli-auth.js` (one unified hunk); the manifest lists 179
+files (that file is new). Every `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all 45 patches,
+re-derived from stock with the repository's own `applyPatch`. The isolation candidate fixture lists the patch after
+`omo-5.1.79-sonnet-5-6.patch`.
+
+The same reader also sits in `bundle/chunks/chunk-FRUDQUE5.js`, which stays stock, as the Opus 5.6 patch below leaves the bundles:
+the gateway launcher always runs the unbundled `dist/cli.js` (`package-paths.js` in `omo-5.1.79-provider-port.patch`), so the
+bundle chunk is never loaded, and that chunk also holds a ChatGPT catalog that `test/unit/engine-5179-terra.guards.ts` binds to the
+stock bytes. The contract run below proves the unbundled file is the one that reads the CLI output: with the chunk stock, the
+2.1.351 output reaches the address and the code question.
+
+- Incident (2026-12-22 09:37 KST): "sign in again" of a Claude account from the app stayed at "starting" with no address and no
+  code question; the Mac web's "Copy code login (headless)" did the same. Evidence: `.omo/evidence/bug-677-ea12a256/`.
+- Cause (CONFIRMED by an isolated reproduction and by running the CLI directly, work ea12a256): the engine sends the copy-code
+  address and the code question only after `MANUAL_URL_LINE` matches the CLI's output. The stock reader takes the address only on the
+  `If the browser didn't open, visit:` line. Claude Code 2.1.351 prints it on the next line; the engine's bundled 2.1.321 prints it
+  on the same line. The engine runs the `claude` on PATH when it is newer than the bundled one (`executable.js`), and this Mac's
+  bridge PATH has 2.1.351 first. The gateway always picks copy code for the app, so the app had no way through.
+- Fix: any whitespace, line breaks included, may stand between `visit:` and the address (`visit:\s*(https:\/\/\S+)\r?\n`). This is
+  the reader of npm `@code-yeongyu/senpi` 2026.12.19-12 (used by omo-ai 5.1.164). The address must still end its line, and only
+  Claude's own sign-in hosts are passed on (`isClaudeSignInUrl`, unchanged).
+
+Guards: `test/unit/engine-5179-cli-login-url.guards.ts` runs the patched `claude-cli-auth.js` against a fake CLI
+(`test/fixtures/fake-claude-cli.ts`) that prints the output of 2.1.321, of 2.1.351 and of 2.1.351 with CRLF line ends, and a full
+copy-code sign-in that pastes a code.
+`test/contract/accounts-relogin.contract.test.ts` runs the whole engine's RPC re-login with that fake CLI as
+`CLAUDE_CODE_EXECUTABLE`, through copy code and browser, to the address and the code question. `test/mutation/engine-5179-cli-login-url.test.ts`
+kills seeded mutants of the added reader line. `test/unit/engine-compaction-original-package.guards.ts` pins revision 23 and
+the new patch's bytes.
+
 ## OMO 5.1.79 revision 23: Claude Sonnet 5.6 (improvement 682, work 25530134)
 
 Revision 23 builds `5.1.79-zgw.23` from the same pins. Revision 22 shipped in 2.7.0-beta, so this patch takes a new revision: an
 install that already has `5.1.79-zgw.22` reuses that folder after a hash check only (`src/engine/install.ts` `buildPatched`), and
 new bytes under the old number would stop its next update with `engine_hash_mismatch`. The 43 revision 22 patches are unchanged
-and come first; `omo-5.1.79-sonnet-5-6.patch` comes last. It changes three files that `omo-5.1.79-opus-5-6.patch` already
-changes, so the manifest still lists 178 files; only their three `patchedSha256` values move. Every `originalSha256` is the
-stock 5.1.79 file and every `patchedSha256` the file after all 44 patches, re-derived from stock with the repository's own
+and come first; `omo-5.1.79-sonnet-5-6.patch` follows them (the bug 677 patch above comes after it). It changes three files that `omo-5.1.79-opus-5-6.patch` already
+changes, so the manifest still lists 178 files without the bug 677 patch; only their three `patchedSha256` values move. Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after the 44 patches through this one, re-derived from stock with the repository's own
 `applyPatch` (the same replay reproduces the other 175 revision 22 hashes). The isolation candidate fixture lists the patch
 after `omo-5.1.79-opus-5-6.patch`.
 
@@ -30,7 +218,7 @@ after `omo-5.1.79-opus-5-6.patch`.
 - Claude Code stays as it is. On 2026-12-22 a live request to `claude-sonnet-5-6` through the engine's bundled Claude Code
   2.1.321 and through Claude Code 2.1.351 (first on PATH) both returned the answer (`subtype: success`); both print only the
   client warning `[claude-code:unrecognized_model]`. Evidence: `.omo/evidence/sonnet-5.6-25530134/`.
-- The bundles under `senpi/dist/bundle` stay unchanged, as in revision 22.
+- The bundles under `senpi/dist/bundle` stay unchanged, as in revision 22 (see the correction there).
 
 Guards: `test/unit/engine-5179-sonnet-5-6.guards.ts` runs the engine's own catalog flattener, `resolvePresetName` and
 `getAnthropicCompat` on the patched files; all four behavior guards and the manifest binding fail with the changes taken out.
@@ -67,7 +255,8 @@ isolation candidate fixture lists the patch after `omo-5.1.79-fallback-restore.p
   client warning `[claude-code:unrecognized_model]`. So no Claude Code floor is recorded (`executable-model-support.js` takes a
   floor only from an observed 400) and the Claude Agent SDK pin stays 0.3.321. Evidence: `.omo/evidence/opus-5.6-774903f7/`.
 - The bundles under `senpi/dist/bundle` stay unchanged: the gateway launcher always runs the unbundled `dist/cli.js`
-  (`package-paths.js` in `omo-5.1.79-provider-port.patch`), so the bundled catalogs are never loaded.
+  (`package-paths.js` in `omo-5.1.79-provider-port.patch`). CORRECTION (improvement 687): that was not true for `SENPI_BIN`, through
+  which the start check of a sub task read the bundled catalog and refused the new model. `omo-5.1.79-child-engine.patch` fixes it.
 - Also unchanged: the default model (`model-resolver.js`, Opus 5.5), the recommended models, the category models and the
   disabled-thinking family list of `anthropic-messages.js` (the catalog entry already carries `supportsDisabledThinking: false`).
 

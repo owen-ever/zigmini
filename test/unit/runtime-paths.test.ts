@@ -25,7 +25,7 @@ test("the compose and Dockerfile environment gives the container the same config
 	// Given the variables compose.yaml and the Dockerfile set inside the container (host HOME /Users/x).
 	const config = await configWith({
 		HOME: "/home/bun", ZGW_HOST: "0.0.0.0", ZGW_PORT: "8700", ZGW_DATA_DIR: "/data", ZGW_WEB_DIR: "/app/web",
-		ZGW_NOTION_TOKEN_FILE: "/run/secrets/notion-token", ZGW_LAN_PORT: "8701", ZGW_OMO_URL: "ws://host.docker.internal:18990",
+		ZGW_LAN_PORT: "8701", ZGW_OMO_URL: "ws://host.docker.internal:18990",
 		ZGW_OMO_TOKEN_FILE: "/run/secrets/omo-ws-token", ZGW_OMO_CWD: "/Users/x",
 		ZGW_OMO_SESSION_DIR: "/Users/x/.zigmini-gateway/omo-agent/sessions", ZGW_OMO_PERMISSION_PRESET: "full-access",
 		ZGW_MEDIA_HOST_DIR: "/Users/x/.zigmini-gateway/gateway-data/media", ZGW_STT_BASE_URL: "http://host.docker.internal:8787/v1",
@@ -35,12 +35,12 @@ test("the compose and Dockerfile environment gives the container the same config
 	expect({
 		port: config.port, lanPort: config.lanPort, dataDir: config.dataDir, omoUrl: config.omoUrl, omoTokenFile: config.omoTokenFile,
 		omoSessionDir: config.omoSessionDir, sttBaseUrl: config.sttBaseUrl, ttsBaseUrl: config.ttsBaseUrl, transcriptDir: config.transcriptDir,
-		mediaDir: config.mediaDir, notionTokenFile: config.notionTokenFile, scheduleFile: config.scheduleFile, voiceSettingFile: config.voiceSettingFile,
+		mediaDir: config.mediaDir, voiceSettingFile: config.voiceSettingFile,
 	}).toEqual({
 		port: 8700, lanPort: 8701, dataDir: "/data", omoUrl: "ws://host.docker.internal:18990", omoTokenFile: "/run/secrets/omo-ws-token",
 		omoSessionDir: "/Users/x/.zigmini-gateway/omo-agent/sessions", sttBaseUrl: "http://host.docker.internal:8787/v1",
 		ttsBaseUrl: "http://host.docker.internal:23245/v1", transcriptDir: "/data/transcripts", mediaDir: "/data/media",
-		notionTokenFile: "/run/secrets/notion-token", scheduleFile: "/data/schedule.json", voiceSettingFile: "/data/voice-setting",
+		voiceSettingFile: "/data/voice-setting",
 	});
 });
 
@@ -48,9 +48,9 @@ test("a host gateway with no variables uses ~/.zigmini, keeps the LAN port off a
 	const home = mkdtempSync(join(tmpdir(), "zgw-runtime-paths-"));
 	try {
 		const config = await configWith({ HOME: home });
-		expect([config.dataDir, config.omoTokenFile, config.omoSessionDir, config.notionTokenFile, config.ttsBaseUrl, config.omoUrl, config.lanPort, config.omoPermissionPreset])
+		expect([config.dataDir, config.omoTokenFile, config.omoSessionDir, config.ttsBaseUrl, config.omoUrl, config.lanPort, config.omoPermissionPreset])
 			.toEqual([`${home}/.zigmini/data`, `${home}/.zigmini/secrets/omo-ws-token`, `${home}/.zigmini/sessions`,
-				`${home}/.zigmini/secrets/notion-token`, "http://127.0.0.1:23245/v1", "ws://127.0.0.1:18990", 0, "read-only"]);
+				"http://127.0.0.1:23245/v1", "ws://127.0.0.1:18990", 0, "read-only"]);
 	} finally {
 		rmSync(home, { recursive: true, force: true });
 	}
@@ -62,8 +62,8 @@ test("ZGW_HOME on a legacy home fixture gives the gateway the same paths as toda
 		const legacy = join(home, ".zigmini-gateway");
 		mkdirSync(join(legacy, "gateway-data"), { recursive: true });
 		const config = await configWith({ HOME: home, ZGW_HOME: legacy });
-		expect([config.dataDir, config.omoTokenFile, config.omoSessionDir, config.scheduleFile]).toEqual([
-			`${legacy}/gateway-data`, `${legacy}/secrets/omo-ws-token`, `${legacy}/omo-agent/sessions`, `${legacy}/gateway-data/schedule.json`,
+		expect([config.dataDir, config.omoTokenFile, config.omoSessionDir, config.voiceSettingFile]).toEqual([
+			`${legacy}/gateway-data`, `${legacy}/secrets/omo-ws-token`, `${legacy}/omo-agent/sessions`, `${legacy}/gateway-data/voice-setting`,
 		]);
 	} finally {
 		rmSync(home, { recursive: true, force: true });

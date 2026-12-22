@@ -23,6 +23,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
 	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
+	{ file: `${COLLECTORS}/update-file.ts`, anchor: "function runningPackages" },
+	{ file: "src/update/state.ts", anchor: "export function updateRunning" },
 	{ file: `${COLLECTORS}/agent-trash.ts`, anchor: "export function agentTrashCandidates" },
 	{ file: `${COLLECTORS}/temp-dir.ts`, anchor: "export async function tempCandidates" },
 	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export async function daemonCandidates" },
@@ -186,6 +188,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(found.find((c) => c.target.endsWith("past.log"))!.ageMs, 7 * DAY + 1);
 		deepStrictEqual(m.updateCandidates(ROOTS, fakeDeps({})), []);
 	} },
+	{ name: "update-packages-target-and-all-but-the-newest-prev", run: (m) => {
+		// Given packages of finished updates: target packages of any age and three prev packages, the newest not listed first.
+		const u = (name: string) => `${ROOTS.update}/${name}`;
+		const deps = fakeDeps({
+			dirs: { [ROOTS.update]: [file("prev-2.6.0-beta.tgz", 30 * DAY), file("prev-2.6.1-beta.tgz", 2 * DAY), file("prev-2.5.0-beta.tgz", 60 * DAY),
+				file("target-2.6.1-beta.tgz", 30 * DAY), file("target-2.6.2-beta.tgz", 60_000), dir("prev-9.9.9.tgz", 0), file("prev-engine", 0), file("update-1.log", DAY)] },
+			texts: { [u("state.json")]: JSON.stringify({ id: "u1", from: "2.6.1-beta", to: "2.6.2-beta", phase: "done", at: new Date(NOW - 60_000).toISOString(),
+				result: { ok: true, rolledBack: false, from: "2.6.1-beta", to: "2.6.2-beta", logPath: "", message: "", omo: "ready", finishedAt: new Date(NOW - 60_000).toISOString() } }) },
+		});
+		// When the update folder is listed.
+		const found = m.updateCandidates(ROOTS, deps);
+		// Then every target package and every prev package but the newest file is a candidate.
+		deepStrictEqual(targets(found), ["prev-2.5.0-beta.tgz", "prev-2.6.0-beta.tgz", "target-2.6.1-beta.tgz", "target-2.6.2-beta.tgz"].map(u));
+		strictEqual(found.find((c) => c.target === u("target-2.6.2-beta.tgz"))!.ageMs, 60_000);
+		const reason = (name: string) => found.find((c) => c.target === u(name))!.reason;
+		ok(reason("prev-2.5.0-beta.tgz") !== "" && reason("target-2.6.1-beta.tgz") !== "" && reason("prev-2.5.0-beta.tgz") !== reason("target-2.6.1-beta.tgz"));
+		const log = m.updateCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.update]: [file("old.log", 8 * DAY)] } }))[0]!.reason;
+		ok(log !== reason("prev-2.5.0-beta.tgz") && log !== reason("target-2.6.1-beta.tgz"));
+		// And a lone prev package is the newest, so it stays.
+		deepStrictEqual(m.updateCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.update]: [file("prev-2.6.1-beta.tgz", 90 * DAY)] } })), []);
+	} },
+	{ name: "update-packages-of-a-running-update-are-kept", run: (m) => {
+		const u = (name: string) => `${ROOTS.update}/${name}`;
+		const entries = [file("prev-2.6.1-beta.tgz", DAY), file("prev-2.6.2-beta.tgz", 5 * DAY), file("prev-2.5.0-beta.tgz", 9 * DAY),
+			file("target-2.7.0-beta.tgz", 60_000), file("target-2.6.2-beta.tgz", 9 * DAY)];
+		const state = (atAgoMs: number, result: unknown) => JSON.stringify({ id: "u2", from: "2.6.2-beta", to: "2.7.0-beta", phase: result === null ? "install" : "done",
+			at: new Date(NOW - atAgoMs).toISOString(), result });
+		const names = (text: string | undefined) => targets(m.updateCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.update]: entries }, texts: text === undefined ? {} : { [u("state.json")]: text } })));
+		const finished = { ok: true, rolledBack: false, from: "2.6.2-beta", to: "2.7.0-beta", logPath: "", message: "", omo: "ready", finishedAt: new Date(NOW).toISOString() };
+		// Given an update from 2.6.2-beta to 2.7.0-beta whose state moved within the stale limit (20 minutes):
+		// its prev-2.6.2-beta.tgz (not the newest prev) and target-2.7.0-beta.tgz stay; older ones are candidates.
+		const running = ["prev-2.5.0-beta.tgz", "target-2.6.2-beta.tgz"].map(u);
+		deepStrictEqual(names(state(0, null)), running);
+		deepStrictEqual(names(state(20 * 60_000 - 1, null)), running);
+		// When the update is stale, finished, unreadable or never recorded, only the newest prev stays.
+		const idle = ["prev-2.5.0-beta.tgz", "prev-2.6.2-beta.tgz", "target-2.6.2-beta.tgz", "target-2.7.0-beta.tgz"].map(u);
+		deepStrictEqual(names(state(20 * 60_000, null)), idle);
+		deepStrictEqual(names(state(0, finished)), idle);
+		deepStrictEqual(names("{"), idle);
+		deepStrictEqual(names(undefined), idle);
+	} },
 	{ name: "temp-dirs-old-unused-and-named-by-no-process", run: async (m) => {
 		const t = (name: string) => `${ROOTS.tmp}/${name}`;
 		const deps = fakeDeps({
@@ -303,6 +346,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			symlinkSync("5.1.30-zgw", join(roots.omo, "current"));
 			symlinkSync(parent, join(roots.tmp, "zgw-link"));
 			writeFileSync(join(roots.update, "prev-engine"), "5.1.19-zgw\n");
+			for (const [name, days] of [["prev-1.0.0.tgz", 40], ["prev-1.1.0.tgz", 30], ["target-1.1.0.tgz", 30]] as const) { writeFileSync(join(roots.update, name), "x"); old(join(roots.update, name), days); }
 			for (const path of [join(roots.omo, "5.0.1"), join(roots.omo, "5.1.19-zgw"), join(roots.tmp, "zgw-old"), join(parent, "zgw-outside")]) old(path, 30);
 			const real = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(parent, "Trash")));
 			const touched: string[] = [];
@@ -310,11 +354,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const deps: GcDeps = { ...real, list: watch(real.list), size: watch(real.size), readlink: watch(real.readlink), readText: watch(real.readText),
 				remove: watch(real.remove), commands: () => [], openBy: watch(() => false), rpcUnits: () => [], terminate: () => { throw new Error("no daemon here"); } };
 			const result = await m.clean(roots, deps, { ids: [], kinds: ["db-backup", "omo-version", "temp-dir", "update-file"] });
-			deepStrictEqual(result.cleaned.map((c) => relative(home, c.target)).sort(), ["data/backups/b10.sqlite", "data/backups/b11.sqlite", "omo/5.0.1", "tmp/zgw-old"]);
+			deepStrictEqual(result.cleaned.map((c) => relative(home, c.target)).sort(), ["data/backups/b10.sqlite", "data/backups/b11.sqlite", "omo/5.0.1", "tmp/zgw-old",
+				"update/prev-1.0.0.tgz", "update/target-1.1.0.tgz"]);
 			const outside = touched.filter((path) => !m.inside(home, path));
 			deepStrictEqual(outside, [], "every listed, sized, read or removed path is inside the home");
 			ok(existsSync(join(parent, "zgw-outside")) && existsSync(join(parent, "outside.sqlite")) && existsSync(join(roots.omo, "5.1.30-zgw")) && existsSync(join(roots.omo, "5.1.19-zgw")));
 			strictEqual(readdirSync(roots.backups).length, 10);
+			deepStrictEqual(readdirSync(roots.update).sort(), ["prev-1.1.0.tgz", "prev-engine"]);
 		} finally {
 			rmSync(parent, { recursive: true, force: true });
 		}

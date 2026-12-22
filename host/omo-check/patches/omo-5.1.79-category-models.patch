@@ -1,0 +1,104 @@
+--- a/omo-ai/plugin/extensions/omo.js
++++ b/omo-ai/plugin/extensions/omo.js
+@@ replace @@
+-model:rv,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:pv,variant:"max"}],architect:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:rv,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:pv,variant:"max"}],architect:[
+@@ replace @@
+-model:rv,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:pv,variant:"max"}],quick:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:rv,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:pv,variant:"max"}],quick:[
+@@ replace @@
+-"unspecified-low":[
++"unspecified-low":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-sonnet-5-6",variant:"medium"},
+@@ replace @@
+-"unspecified-high":[
++"unspecified-high":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-opus-5-6",variant:"medium"},
+@@ replace @@
+-model:rv,variant:"low"}
++model:"claude-opus-5-6",variant:"low"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:rv,variant:"low"}
+@@ replace @@
+-name:"unspecified-low",config:{model:`anthropic/${iv}`
++name:"unspecified-low",config:{model:"anthropic/claude-sonnet-5-6"
+@@ replace @@
+-name:"unspecified-high",config:{model:`anthropic/${rv}`
++name:"unspecified-high",config:{model:"anthropic/claude-opus-5-6"
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-model:la.claudeOpus,variant:"max"},{providers:["opencode-go","kimi-for-coding","moonshotai"]
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","github-copilot","opencode"],model:la.claudeOpus,variant:"max"},{providers:["opencode-go","kimi-for-coding","moonshotai"]
+@@ replace @@
+-model:la.claudeOpus,variant:"max"},{providers:["google","google-vertex","opencode"]
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","github-copilot","opencode"],model:la.claudeOpus,variant:"max"},{providers:["google","google-vertex","opencode"]
+@@ replace @@
+-model:la.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:la.kimi,variant:"max"}],architect:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:la.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:la.kimi,variant:"max"}],architect:[
+@@ replace @@
+-model:la.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:la.kimi,variant:"max"}],quick:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:la.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:la.kimi,variant:"max"}],quick:[
+@@ replace @@
+-"unspecified-low":[
++"unspecified-low":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-sonnet-5-6",variant:"medium"},
+@@ replace @@
+-"unspecified-high":[
++"unspecified-high":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-opus-5-6",variant:"medium"},
+@@ replace @@
+-model:la.claudeOpus,variant:"low"}
++model:"claude-opus-5-6",variant:"low"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:la.claudeOpus,variant:"low"}
+@@ replace @@
+-name:"unspecified-low",config:{model:`anthropic/${la.claudeSonnet}`
++name:"unspecified-low",config:{model:"anthropic/claude-sonnet-5-6"
+@@ replace @@
+-name:"unspecified-high",config:{model:`anthropic/${la.claudeOpus}`
++name:"unspecified-high",config:{model:"anthropic/claude-opus-5-6"
+--- a/omo-ai/plugin/extensions/omo-memory-palace.js
++++ b/omo-ai/plugin/extensions/omo-memory-palace.js
+@@ replace @@
+-model:ls,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:ys,variant:"max"}],architect:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:ls,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:ys,variant:"max"}],architect:[
+@@ replace @@
+-model:ls,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:ys,variant:"max"}],quick:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:ls,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:ys,variant:"max"}],quick:[
+@@ replace @@
+-"unspecified-low":[
++"unspecified-low":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-sonnet-5-6",variant:"medium"},
+@@ replace @@
+-"unspecified-high":[
++"unspecified-high":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-opus-5-6",variant:"medium"},
+@@ replace @@
+-model:ls,variant:"low"}
++model:"claude-opus-5-6",variant:"low"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:ls,variant:"low"}
+@@ replace @@
+-name:"unspecified-low",config:{model:`anthropic/${ds}`
++name:"unspecified-low",config:{model:"anthropic/claude-sonnet-5-6"
+@@ replace @@
+-name:"unspecified-high",config:{model:`anthropic/${ls}`
++name:"unspecified-high",config:{model:"anthropic/claude-opus-5-6"
+--- a/omo-ai/plugin/runtime/category-coverage/index.js
++++ b/omo-ai/plugin/runtime/category-coverage/index.js
+@@ replace @@
+-model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["opencode-go","kimi-for-coding","moonshotai"]
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","github-copilot","opencode"],model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["opencode-go","kimi-for-coding","moonshotai"]
+@@ replace @@
+-model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["google","google-vertex","opencode"]
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","github-copilot","opencode"],model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["google","google-vertex","opencode"]
+@@ replace @@
+-model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:LATEST_MODEL_BY_FAMILY.kimi,variant:"max"}],architect:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:LATEST_MODEL_BY_FAMILY.kimi,variant:"max"}],architect:[
+@@ replace @@
+-model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:LATEST_MODEL_BY_FAMILY.kimi,variant:"max"}],quick:[
++model:"claude-opus-5-6",variant:"max"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"max"},{providers:["kimi-coding","kimi-for-coding","moonshotai","opencode-go"],model:LATEST_MODEL_BY_FAMILY.kimi,variant:"max"}],quick:[
+@@ replace @@
+-"unspecified-low":[
++"unspecified-low":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-sonnet-5-6",variant:"medium"},
+@@ replace @@
+-"unspecified-high":[
++"unspecified-high":[{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:"claude-opus-5-6",variant:"medium"},
+@@ replace @@
+-model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"low"}
++model:"claude-opus-5-6",variant:"low"},{providers:["anthropic-subscription","anthropic","anthropic-api","github-copilot","opencode"],model:LATEST_MODEL_BY_FAMILY.claudeOpus,variant:"low"}
+@@ replace @@
+-name:"unspecified-low",config:{model:`anthropic/${LATEST_MODEL_BY_FAMILY.claudeSonnet}`
++name:"unspecified-low",config:{model:"anthropic/claude-sonnet-5-6"
+@@ replace @@
+-name:"unspecified-high",config:{model:`anthropic/${LATEST_MODEL_BY_FAMILY.claudeOpus}`
++name:"unspecified-high",config:{model:"anthropic/claude-opus-5-6"

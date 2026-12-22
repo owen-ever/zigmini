@@ -1,0 +1,18 @@
+# bun run heavy test --clean-env -- bun run test:all, commit 1f424d1f8 (origin/dev 0fdc3adfa merged), engine 5.1.79-zgw.23
+# summary lines only; (fail) lines in the full log: 0
+Ran 7375 tests across 446 files. [435.79s]
+Ran 616 tests across 155 files. [4291.27s]
+TEST_SPLIT shared files=446 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=446 alone=5 failed=none
+TEST_SPLIT shared files=155 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=155 alone=3 failed=none
+TREE_CHECK result clean
+EXIT=0

@@ -1,0 +1,577 @@
+{
+  "seed": 692793541,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-test-flipped#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+zgwUser=new Set((void 0===d?[]:fk(d)).map(e=>e.model)),P=ay({candidates:[",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#user-models-forgotten#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-test-flipped#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+availableModels:n}).map(e=>({...e,table:!0})),selectedModel:e.model,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+availableModels:n}).map(e=>({...e,table:!0})),selectedModel:e.model,",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+r=MS(e,\"reasoning\"),zgwT=NS(e,\"table\");return{provider:PS(e,\"provider\"),model_id:PS(e,\"model_id\"),display:PS(e,\"display\"),...void 0===zgwT?{}:{table:zgwT},",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#absent-test-flipped#0#+r=MS(e,\"reasoning\"),zgwT=NS(e,\"table\");return{provider:PS(e,\"provider\"),model_id:PS(e,\"model_id\"),display:PS(e,\"display\"),...void 0===zgwT?{}:{table:zgwT},",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-test-flipped#0#+function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#0#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#absent-test-flipped#0#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-not-passed#0#+return ME(e.model,e.fallbackModels??[],e.tableModels)",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#0#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#1#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-not-passed#0#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-not-passed#0#+        tableModels: isStringArray(settings?.tableModels) ? settings.tableModels : [],",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-emptied#0#+            ...(profile.tableModels ? { tableModels: [...profile.tableModels] } : {}),",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-emptied#0#+            ...(profile.tableModels ? { tableModels: Object.freeze([...profile.tableModels]) } : {}),",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-emptied#0#+                    ...(profile.retryFallback.tableModels ? { tableModels: Object.freeze([...profile.retryFallback.tableModels]) } : {}),",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#1#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#2#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#limit-dropped#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+    "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#optional-dropped#0#+    tableModels: Opt(Strings),"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 957
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: undefined is not an object (evaluating 'zgwT.length')",
+      "verdict": "killed",
+      "ms": 958
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "logical-flip",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 891
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-not-passed#0#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 67,
+      "operator": "list-not-passed",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 894
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+availableModels:n}).map(e=>({...e,table:!0})),selectedModel:e.model,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 26,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 900
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 56,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 926
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 5,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 917
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#user-models-forgotten#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "user-models-forgotten",
+      "killedBy": "5179 table-model-missing: a category model the user wrote is never marked, the table models after it are: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 916
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#0#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 67,
+      "operator": "logical-flip",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 893
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 5,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 939
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 20,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 930
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 912
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 890
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#limit-dropped#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "limit-dropped",
+      "killedBy": "5179 table-model-missing: the host refuses a malformed list and a child in its own process keeps a good one: [\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\",\"anthropic/claude-opus-5-6\"]",
+      "verdict": "killed",
+      "ms": 967
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "mark-dropped",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1193
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#0#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 59,
+      "operator": "logical-flip",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 921
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 14,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 884
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 23,
+      "operator": "mark-dropped",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 903
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 931
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#1#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 67,
+      "operator": "logical-flip",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 874
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 14,
+      "operator": "mark-dropped",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 902
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#optional-dropped#0#+    tableModels: Opt(Strings),",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 128,
+      "operator": "optional-dropped",
+      "killedBy": "5179 table-model-missing: a session opened without the list, such as main or a work, keeps the engine's rule: false == true",
+      "verdict": "killed",
+      "ms": 870
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 20,
+      "operator": "mark-dropped",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 908
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 23,
+      "operator": "source-test-flipped",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 922
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+zgwUser=new Set((void 0===d?[]:fk(d)).map(e=>e.model)),P=ay({candidates:[",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 8,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: undefined is not an object (evaluating 'e.models')",
+      "verdict": "killed",
+      "ms": 924
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-test-flipped#0#+function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 56,
+      "operator": "mark-test-flipped",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 916
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+function zgwTableModels(e,t){return[e,...t??[]].filter(e=>!0===e?.table).map(e=>`${e.provider}/${e.model_id}`)}function ME(e,t,zgwT){let n=[e,...t]",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 56,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 870
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+r=MS(e,\"reasoning\"),zgwT=NS(e,\"table\");return{provider:PS(e,\"provider\"),model_id:PS(e,\"model_id\"),display:PS(e,\"display\"),...void 0===zgwT?{}:{table:zgwT},",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 32,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 970
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 23,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 981
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#absent-test-flipped#0#+r=MS(e,\"reasoning\"),zgwT=NS(e,\"table\");return{provider:PS(e,\"provider\"),model_id:PS(e,\"model_id\"),display:PS(e,\"display\"),...void 0===zgwT?{}:{table:zgwT},",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 32,
+      "operator": "absent-test-flipped",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 941
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 14,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 942
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#absent-test-flipped#0#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 59,
+      "operator": "absent-test-flipped",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: undefined is not an object (evaluating 'zgwT.length')",
+      "verdict": "killed",
+      "ms": 965
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 925
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#1#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "logical-flip",
+      "killedBy": "5179 table-model-missing: the host refuses a malformed list and a child in its own process keeps a good one: table.every is not a function. (In 'table.every(isSelector)', 'table.every' is undefined)",
+      "verdict": "killed",
+      "ms": 924
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+fallbackChains:{...Object.fromEntries(n),[e]:[...t]},...void 0===zgwT||0===zgwT.length?{}:{tableModels:[...zgwT]}}}",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 946
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-not-passed#0#+        tableModels: isStringArray(settings?.tableModels) ? settings.tableModels : [],",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 78,
+      "operator": "list-not-passed",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 914
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+resolved_model:{source:\"agent\",...\"builtin\"===n?{table:!0}:{},provider:t.provider,model_id:t.modelId,display:s,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 23,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 915
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-emptied#0#+            ...(profile.tableModels ? { tableModels: [...profile.tableModels] } : {}),",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 88,
+      "operator": "list-emptied",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 922
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "equality-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 949
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-not-passed#0#+return ME(e.model,e.fallbackModels??[],e.tableModels)",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 62,
+      "operator": "list-not-passed",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 952
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-emptied#0#+                    ...(profile.retryFallback.tableModels ? { tableModels: Object.freeze([...profile.retryFallback.tableModels]) } : {}),",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 106,
+      "operator": "list-emptied",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 901
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a category model the user wrote is never marked, the table models after it are: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 949
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-test-flipped#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 20,
+      "operator": "mark-test-flipped",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 992
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#0#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 20,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 908
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+availableModels:n}).map(e=>({...e,table:!0})),selectedModel:e.model,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 26,
+      "operator": "mark-dropped",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 968
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#1#+r={source:\"agent\",...!0===e.table_model?{table:!0}:{},provider:e.provider,model_id:e.modelId,display:t,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 20,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 970
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-test-flipped#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 5,
+      "operator": "mark-test-flipped",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 957
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "source-test-flipped",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 911
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 921
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 973
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+spec:{model:E.model,provider:E.provider,modelId:E.modelId,...P,...\"builtin\"===I.source?{table_model:!0}:{},",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 14,
+      "operator": "source-test-flipped",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 917
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#mark-dropped#0#+...void 0!==e.reasoningEffort?{reasoning_effort:e.reasoningEffort}:{},...!0===e.table?{table:!0}:{}}}var cy,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 5,
+      "operator": "mark-dropped",
+      "killedBy": "5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1023
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#logical-flip#2#+    if (table !== undefined && (!Array.isArray(table) || table.length > MAX_RETRY_FALLBACK_ENTRIES || !table.every(isSelector)))",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 117,
+      "operator": "logical-flip",
+      "killedBy": "5179 table-model-missing: the host refuses a malformed list and a child in its own process keeps a good one: [\"\"]",
+      "verdict": "killed",
+      "ms": 941
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#negation-removal#0#+            (!isModelConfigFailure(message) || this.settingsManager.getRetryFallbackSettings().tableModels.includes(`${message.provider}/${message.model}`)) &&",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 67,
+      "operator": "negation-removal",
+      "killedBy": "5179 table-model-missing: \"no such model\" hands over only for a marked model; any other refusal hands over as before: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1045
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#list-emptied#0#+            ...(profile.tableModels ? { tableModels: Object.freeze([...profile.tableModels]) } : {}),",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 96,
+      "operator": "list-emptied",
+      "killedBy": "5179 table-model-missing: the host refuses a malformed list and a child in its own process keeps a good one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 866
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#equality-flip#1#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "equality-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 949
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch#source-test-flipped#0#+?[]:O].map(e=>(e.model===I.selectedModel?\"builtin\"===I.source:!zgwUser.has(e.model))?{...e,table:!0}:e),selectedModel:I.selectedModel,",
+      "file": "host/omo-check/patches/omo-5.1.79-table-model-missing.patch",
+      "line": 11,
+      "operator": "source-test-flipped",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 911
+    }
+  ]
+}

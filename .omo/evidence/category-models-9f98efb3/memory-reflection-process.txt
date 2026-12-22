@@ -1,0 +1,3 @@
+Memory children (reflection and dream) seen in the process list while test/contract/agent-memory-background.contract.test.ts ran, engine with all three patches (count of 0.3 s samples, interpreter, engine file):
+  11 bun <engine>/@code-yeongyu/senpi/dist/cli.js
+  12 node <engine>/@code-yeongyu/senpi/dist/cli.js

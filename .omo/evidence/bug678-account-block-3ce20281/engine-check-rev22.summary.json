@@ -1,0 +1,18 @@
+{
+ "checkedAt": "2026-12-22T01:26:27.000Z",
+ "tree": "worktree of fix/account-block-678-3ce20281 before its fix commit (patch omo-5.1.79-extra-usage-release.patch, manifest revision 22)",
+ "version": "5.1.79",
+ "target": "5.1.79-zgw.22",
+ "command": "bun host/heavy-slot.ts run omo-check --clean-env --limit 50 -- env ZGW_HOME=$TMPDIR/zgw-3ce20281-omocheck.<id> ZGW_OMO_AGENT_DIR=$TMPDIR/zgw-3ce20281-omocheck.<id>/agent ./check-omo.sh 5.1.79",
+ "isolation": "ZGW_HOME and ZGW_OMO_AGENT_DIR were a fresh TMPDIR folder; no --accept/--nightly/--install-nightly; the production engine and home were not used",
+ "suites": [
+  { "name": "연동 테스트", "pass": 29, "fail": 0 },
+  { "name": "단위 테스트", "pass": 7193, "fail": 123 }
+ ],
+ "checkOmoVerdict": "기능 실패 (exit 1)",
+ "unitFailureGroups": {
+  "bug 637: agent isolation tests (T05-T18, QA-T05/T08, candidate-manifest hash checks) need the isolation base engine 5.1.79-zgw.14, which check-omo does not build (isolation_base_engine_missing); same group as revision 21 (work e7b395a3)": 119,
+  "test-split.test.ts bug 469 (2) and scheduled-runs-script.test.ts shebang (1): pass when the files run alone on the same tree (recheck.txt: 79 pass, the only failure the item below); interference of the single-process full unit run, like revision 21's scheduled-runs-script cases": 3,
+  "engine-5179-failover.guards.ts '5179 full pristine replay binds every original and patched target': caused by this patch. The guard required every dependency of its failover engine to stay stock, and the patch changes usage-capacity.js. Fixed in the guard: that dependency is listed as patched and checked against its manifest hash; every other dependency still must stay stock. Rerun: recheck2.txt": 1
+ }
+}

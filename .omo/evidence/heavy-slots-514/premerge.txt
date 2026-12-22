@@ -20,3 +20,13 @@ top of "## Unreleased". docs/patch-notes-next.md merges without a conflict.
 HOW TO SOLVE IT: keep every line of both sides, the lines of origin/dev first, then the five lines of work e41deb71. Then check that each entry is there once, that the
 numbers 689 to 691 are still free, and run the documentation tests.
 AFTER THE MERGE: run task-6-codemod.ts again for mutation suites that the other works added, then bun scripts/mutation-run.ts --list.
+
+REAL MERGE of feat/category-models-9f98efb3 at cb7d44fd5 (root, 2026-12-22 21:3x KST); it holds the bundle at 4f9077787 and origin/dev 8a66f2360
+Conflict: CHANGELOG.md only, solved as written above; each of the five lines of work e41deb71 is there once. Converted with task-6-codemod.ts: the mutation suites
+housekeeping-auto-clean, phone-reminders, process-markers and test-server-address. bunx tsc --noEmit: exit 0. MUTATION_ANCHORS checked=3585 missing=0 unchecked=48
+A trial with the earlier commit 0b3afe459 ran 184 unit test files: 3610 pass, 1 fail. The failure was in 687 alone (test/unit/doc-tests.test.ts, reported to main) and is
+solved in cb7d44fd5, which changes nothing else. Since then this branch changed only documents, comments and evidence. Run again on the merged tree:
+documents, 8 files: 97 pass | 0 fail | SHORT_TEST exit=0 left=0
+engine, 1 files: 133 pass | 0 fail | SHORT_TEST exit=0 left=0
+heavy, 12 files: 188 pass | 0 fail | SHORT_TEST exit=0 left=0
+near, 5 files: 123 pass | 0 fail | SHORT_TEST exit=0 left=0

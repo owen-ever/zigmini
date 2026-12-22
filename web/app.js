@@ -50,11 +50,14 @@ import {
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
-import { mountNotion, mountSetup } from "./onboarding.js";
+import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
-import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
+import {
+	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcView,
+	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget,
+} from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
@@ -5470,10 +5473,10 @@ accessEls.form.onsubmit = async (ev) => {
 	}
 };
 
-// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the Notion field and the setup steps of
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
 // /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
 // the section's summary line says when an account must sign in again. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
-// binds them to the page. The accounts and Notion routes are Mac-only on the server (src/owner-guard.ts), so each request
+// binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
 // carries this page's owner proof; the status every caller may read goes through the plain fetch.
 const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
 const accountsPanel = mountAccounts({
@@ -5481,7 +5484,6 @@ const accountsPanel = mountAccounts({
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
 	onStatus: (status) => setup.status(status),
 });
-const notionToken = mountNotion({ status: $("notion-status"), form: $("notion-form"), input: $("notion-token"), save: $("notion-save"), message: $("notion-message"), request: accountsRequest });
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
@@ -5702,6 +5704,104 @@ gcEls.clean.onclick = async () => {
 	if (!gcEls.auditList.hidden) await loadGcAudit();
 };
 
+// Automatic cleanup (improvement 683): one switch and one period for the "Leftover update files" items, under the log.
+// web/gc.js decides what the controls show and what is sent. The gateway checks every value, so only its answer is shown
+// as saved: a refused or failed change names its reason and the saved values stay. One request runs at a time, and the
+// controls are off while it runs.
+const autoCleanEls = {
+	toggle: $("toggle-gc-auto"), days: $("gc-auto-days"), custom: $("gc-auto-custom"), customDays: $("gc-auto-custom-days"), save: $("gc-auto-save"),
+	status: $("gc-auto-status"),
+};
+// `body` is the last answer (absent before the first one). `choice` is what the period select shows: the saved choice, or
+// the user's pick until the gateway answers. `failure` holds the answer and the fallback text of the last change that was
+// not saved, so its line follows the language.
+const autoClean = { busy: false, choice: "7", failure: null };
+
+function renderAutoClean() {
+	const view = autoCleanView(autoClean.body, dateTimeLabel);
+	const locked = autoClean.busy || view.error;
+	renderSwitch(autoCleanEls.toggle, view.enabled, locked);
+	autoCleanEls.days.value = autoClean.choice;
+	autoCleanEls.days.disabled = locked;
+	autoCleanEls.custom.hidden = autoClean.choice !== "custom";
+	autoCleanEls.customDays.disabled = locked;
+	autoCleanEls.save.disabled = locked;
+	const failure = autoClean.failure;
+	autoCleanEls.status.textContent = failure === null ? view.status : autoCleanErrorLine(failure.body, failure.fallback);
+	autoCleanEls.status.classList.toggle("error", failure !== null || view.error);
+}
+
+/** A GET or PUT answer (null when the gateway did not answer) is what the controls show; the custom field takes the saved days. */
+function showAutoClean(body) {
+	const view = autoCleanView(body, dateTimeLabel);
+	autoClean.body = body;
+	autoClean.choice = view.choice;
+	autoClean.failure = null;
+	autoCleanEls.customDays.value = view.custom;
+	renderAutoClean();
+}
+
+async function loadAutoClean() {
+	if (autoClean.busy) return;
+	autoClean.busy = true;
+	autoClean.failure = null;
+	if ("body" in autoClean) renderAutoClean();
+	let body = null;
+	try {
+		const res = await fetch(AUTO_CLEAN_PATH, { cache: "no-store" });
+		if (res.ok) body = await res.json();
+	} catch {
+		body = null;
+	}
+	autoClean.busy = false;
+	showAutoClean(body);
+}
+
+/** Sends one change: `{ enabled }` or `{ days }`. */
+async function saveAutoClean(change) {
+	if (autoClean.busy) return;
+	autoClean.busy = true;
+	autoClean.failure = null;
+	renderAutoClean();
+	let saved = false;
+	let body = null;
+	let fallback = "";
+	try {
+		const res = await fetch(AUTO_CLEAN_PATH, autoCleanRequest(change));
+		saved = res.ok;
+		fallback = `HTTP ${res.status}`;
+		body = await res.json().catch(() => null);
+	} catch (err) {
+		fallback = err instanceof Error ? err.message : String(err);
+	}
+	autoClean.busy = false;
+	if (saved) {
+		showAutoClean(body);
+		return;
+	}
+	autoClean.failure = { body, fallback };
+	// A refused custom text stays in its field to be corrected; any other pick goes back to the saved choice.
+	if (autoClean.choice !== "custom") autoClean.choice = autoCleanView(autoClean.body, dateTimeLabel).choice;
+	renderAutoClean();
+}
+
+autoCleanEls.toggle.onclick = () => void saveAutoClean({ enabled: !autoClean.body.enabled });
+
+autoCleanEls.days.onchange = () => {
+	autoClean.choice = autoCleanEls.days.value;
+	if (autoClean.choice === "custom") {
+		autoClean.failure = null;
+		renderAutoClean();
+		return;
+	}
+	void saveAutoClean({ days: Number(autoClean.choice) });
+};
+
+autoCleanEls.custom.onsubmit = (ev) => {
+	ev.preventDefault();
+	void saveAutoClean({ days: autoCleanDays(autoCleanEls.customDays.value) });
+};
+
 function openSettings() {
 	if (settings.open) return;
 	settings.open = true;
@@ -5712,12 +5812,12 @@ function openSettings() {
 	showAccessMessage("", false);
 	void loadAccess();
 	void accountsPanel.start();
-	void notionToken.start();
 	void scheduledRuns.start();
 	void appDownload.start();
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;
 	void loadGc();
+	void loadAutoClean();
 	settings.title.focus();
 }
 
@@ -8443,6 +8543,7 @@ function rerenderLanguage() {
 		enrollment.paint();
 		appDownload.paint();
 		if ("body" in gcEls) renderGc(gcEls.body);
+		if ("body" in autoClean) renderAutoClean();
 	}
 	renderAgentGroup();
 	renderAgentHeader();

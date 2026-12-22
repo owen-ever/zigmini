@@ -1,0 +1,28 @@
+{
+  "note": "Task record of a sub task on the engine with the table patch and the 404 patch, without the child-engine patch. The 401 came from a fixture token.",
+  "category": "unspecified-high",
+  "requested_model": {
+    "provider": "anthropic",
+    "model_id": "claude-opus-5-6",
+    "display": "anthropic/claude-opus-5-6",
+    "table": true,
+    "variant": "medium",
+    "source": "category"
+  },
+  "resolved_model": {
+    "provider": "anthropic-subscription",
+    "model_id": "claude-opus-5-5",
+    "display": "anthropic-subscription/claude-opus-5-5",
+    "table": true,
+    "variant": "medium",
+    "source": "category"
+  },
+  "model_refusals": [
+    {
+      "model": "anthropic/claude-opus-5-6",
+      "reason": "error",
+      "at": "2026-12-22T10:20:38.203Z",
+      "detail": "process model admission failed for anthropic/claude-opus-5-6: model is not visible in the child profile after a confirming re-probe (probed catalog has 2026 models; child stderr: omo-senpi unsafe bef…"
+    }
+  ]
+}

@@ -6,9 +6,9 @@ import { withoutGuardEnv } from "../../src/security/git-guard.ts";
 
 export const PRODUCTION_INSTALL_ENV: readonly string[] = [
 	"ZGW_RUNTIME_SLOT", "ZGW_RUNTIME_ENGINE", "ZIGMINI_LAUNCHD_PREFIX",
-	"ZGW_DATA_DIR", "ZGW_TRANSCRIPT_DIR", "ZGW_MEDIA_DIR", "ZGW_SCHEDULE_FILE", "ZGW_VOICE_SETTING_FILE",
+	"ZGW_DATA_DIR", "ZGW_TRANSCRIPT_DIR", "ZGW_MEDIA_DIR", "ZGW_VOICE_SETTING_FILE",
 	"ZGW_SECURITY_CHECK_FILE", "ZGW_REPO_SECURITY_CHECK_FILE", "ZGW_FORMAL_VERIFICATION_FILE", "ZGW_FORMAL_TOOLS_DIR",
-	"ZGW_OMO_TOKEN_FILE", "ZGW_NOTION_TOKEN_FILE", "ZGW_OMO_SOCKET", "ZGW_OMO_SESSION_DIR",
+	"ZGW_OMO_TOKEN_FILE", "ZGW_OMO_SOCKET", "ZGW_OMO_SESSION_DIR",
 ];
 
 // Work 4e1eada5: a test child of a gateway session also drops the git security guard entries; tests commit in their own

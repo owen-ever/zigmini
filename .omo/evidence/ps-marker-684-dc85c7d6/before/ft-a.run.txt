@@ -1,0 +1,27 @@
+bun test v1.4.2 (744846f84)
+
+test/contract/repro684-forced-takeover.contract.test.ts:
+128 | 		await answered(from, "FT_TAKEOVER_SEEN");
+129 | 		const memo = modelLog().filter((request) => request.role === "main" && request.lastUser.includes("\"reattached\"")).at(-1)?.lastUser ?? "";
+130 | 		for (const id of [...cut.cells!, ...cut.terminals!].map((item) => item.id)) expect(memo).toContain(id);
+131 | 		expect(memo).toContain("eval \uc140");
+132 | 		expect(memo).toContain("\ubc31\uadf8\ub77c\uc6b4\ub4dc \ud130\ubbf8\ub110");
+133 | 		expect(processesNaming("FT_REPRO684_BG")).toEqual([]);
+                                                  ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   49205,
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ps-marker-684-before-dc85c7d6/test/contract/repro684-forced-takeover.contract.test.ts:133:45)
+(fail) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [71013.40ms]
+
+ 0 pass
+ 1 fail
+ 22 expect() calls
+Ran 1 test across 1 file. [71.06s]

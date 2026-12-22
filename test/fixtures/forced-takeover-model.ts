@@ -2,7 +2,8 @@
 // The last user message picks the main session's move (after a handoff, only its "[이번 메시지]" part, since the handoff quotes old turns):
 // - "FT_HOLD <id>": the request waits on gate main-<id> (POST /__control/hold/<id> first), then answers "FT_HOLD_DONE <id>";
 // - "FT_SPAWN <tag>": one background category child (task, category quick) whose prompt is "FT_CHILD_RUN <tag>", then "FT_SPAWNED <tag>";
-// - "FT_BG": one eval cell that starts a background terminal, one detached eval cell, then "FT_BG_STARTED";
+// - "FT_BG <marker>": one eval cell that starts a background terminal ("sleep 600; echo <marker>", the test's marker with its run id, bug 684),
+//   one detached eval cell, then "FT_BG_STARTED";
 // - "FT_TODO": one todo list with an unfinished item ("FT todo item"), then "FT_TODO_SET";
 // - "FT_ASK": one non-blocking question (ask_user_question or request_user_input, whichever the session offers), then "FT_ASKED";
 // - a takeover message of the gateway ("zgw.session_takeover" content): "FT_TAKEOVER_SEEN";
@@ -105,11 +106,12 @@ Bun.serve({
 				description: "forced takeover child", task_summary: "forced takeover fixture child" });
 			return answer(`FT_SPAWNED ${spawn[1]}`);
 		}
-		if (/\bFT_BG\b/.test(current)) {
+		const background = /\bFT_BG (\w+)/.exec(current);
+		if (background) {
 			const terminal = `ft_bg_${turn}`;
 			const cell = `ft_cell_${turn}`;
 			if (!result(terminal)) return tool(terminal, "eval", { language: "js", summary: "start a background terminal",
-				code: "return await tool.bash({ command: \"sleep 600; echo FT_LATE_BG\", run_in_background: true });" });
+				code: `return await tool.bash({ command: ${JSON.stringify(`sleep 600; echo ${background[1]}`)}, run_in_background: true });` });
 			if (!result(cell)) return tool(cell, "eval", { language: "js", summary: "FT detached cell", on_timeout: "detach",
 				code: "await new Promise((resolve) => setTimeout(resolve, 600_000)); return \"FT_CELL_END\";" });
 			return answer("FT_BG_STARTED");

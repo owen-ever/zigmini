@@ -1,0 +1,8 @@
+Engine: contract test engine with the patches of revision 22 (v2.7.0-beta). Requests are model:HTTP status at the local fake provider; outside counts requests to any other host.
+{"case":"user 5.6 high","requests":[],"child":[],"text":"[{\"type\":\"text\",\"text\":\"The task child cannot serve this model: its provider is not present in the child profile.\\n\\n"}
+{"case":"call 5.6","requests":["claude-opus-5-6:200"],"child":["anthropic/claude-opus-5-6:stop"],"text":"[{\"type\":\"text\",\"text\":\"ANSWERED_BY:claude-opus-5-6\\n\\n"}
+{"case":"user haiku 404","runner":"host-session","requests":["claude-haiku-5-5:404"],"child":["anthropic/claude-haiku-5-5:error"],"text":"[{\"type\":\"text\",\"text\":\"404 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"not_found_error\\\",\\\"message\\\":\\\"model: claude-haiku-5-5\\\"}}\\n\\n"}
+{"case":"call haiku 404","requests":["claude-haiku-5-5:404"],"child":["anthropic/claude-haiku-5-5:error"],"text":"[{\"type\":\"text\",\"text\":\"404 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"not_found_error\\\",\\\"message\\\":\\\"model: claude-haiku-5-5\\\"}}\\n\\n"}
+REPRO_DONE rev22 cases=4 processesLeft=0 outside=0 []
+{"case":"user 5.5 404 writing","runner":"host-session","requests":["claude-opus-5-5:404","claude-opus-4-6:200"],"refused_at_start":["anthropic/claude-opus-5-5"],"child":["anthropic/claude-opus-4-6:stop"],"text":"[{\"type\":\"text\",\"text\":\"ANSWERED_BY:claude-opus-4-6\\n\\n"}
+REPRO_DONE rev22b cases=1 processesLeft=0 outside=0 []

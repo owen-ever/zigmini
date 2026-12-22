@@ -46,7 +46,6 @@ model or saved model profiles; an installed gateway needs an update to receive i
 
 Notice lines can also show up in the header.
 
-- "모델 계정에 로그인하세요": you aren't logged in to a model account.
 - Schema notice: the agent engine's data format is newer than the gateway's.
 - New version notice: click it to open the update area in settings.
 - "세션 교체 중": a session switch is running. You can't send messages meanwhile.
@@ -403,10 +402,6 @@ zigmini answers with the model accounts you sign in to here. The accounts are st
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
-#### Notion
-
-Paste the token of a Notion integration to get reminders from your Notion calendar. The token is stored on this Mac and isn't shown again; the field only says whether a token is set. It can be set only in the web page on the Mac itself.
-
 #### Device registration (기기 등록)
 
 - A phone registration QR shows. Each QR works once, for 10 minutes.
@@ -434,7 +429,9 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 
 #### Cleanup (정리)
 
-The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+
+Under the list, "Clean leftover update files automatically" moves the "Leftover update files" items to the Trash on its own, once per period: every day, every 7 days (the default), every 30 days, or a custom whole number of days from 1 to 365. It is off until you turn it on. The first run comes one period after you turn it on, and each later run one period after the last one; a gateway restart keeps the count. It never runs during an update, and the same rules keep the newest saved package of an earlier version and the files of a running update. Nothing else in the list is cleaned automatically.
 
 #### Scheduled runs
 
@@ -718,7 +715,7 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 - "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
 - If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.
-- Schedule reminders and explicit notifications are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
+- Scheduled run notices and explicit notifications (`/api/notify`) are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
 - Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.
 - Tapping a notification switches to the gateway that sent it.

@@ -1,21 +1,17 @@
-// Web onboarding todo 7 (plan web-onboarding-login): the setup steps of /setup and the Notion token field of the web UI.
+// Web onboarding todo 7 (plan web-onboarding-login): the setup steps of /setup.
 // The bootstrap page of `zigmini setup` (and the URL the terminal prints) leads to /setup: the same web app, with its
-// settings dialog shown one group of sections at a time: Model accounts, Notion, Phone and external access, Done. The
+// settings dialog shown one group of sections at a time: Model accounts, Phone and external access, Done. The
 // sections are the ordinary settings sections; setup only decides which one shows and when the user may go on.
 // Leaving setup (the last step, or closing the dialog) loads the page again at "/", so the normal page starts clean.
-// The Notion token is write-only: the page sends it once and afterwards knows only whether one is set.
-import { ask } from "./accounts.js";
 import { onLanguageChange, registerStrings, t } from "./i18n.js";
 import strings from "./i18n/accounts.js";
 
 registerStrings(strings);
 
 export const SETUP_PATH = "/setup";
-export const NOTION_TOKEN_PATH = "/api/settings/notion-token";
 /** The steps, each with the settings sections (ids of web/index.html) it shows. */
 export const SETUP_STEPS = Object.freeze([
 	Object.freeze({ id: "accounts", sections: Object.freeze(["accounts"]) }),
-	Object.freeze({ id: "notion", sections: Object.freeze(["notion-settings"]) }),
 	Object.freeze({ id: "phone", sections: Object.freeze(["enroll", "app-download"]) }),
 	Object.freeze({ id: "done", sections: Object.freeze(["setup-done"]) }),
 ]);
@@ -111,63 +107,4 @@ export function mountSetup(deps) {
 			if (s.started) deps.navigate("/");
 		},
 	};
-}
-
-function notionFailure(reply) {
-	if (reply.status === 0) return t("notion.network");
-	if (reply.body?.error === "invalid_token") return t("notion.invalid");
-	if (typeof reply.body?.message === "string" && reply.body.message !== "") return reply.body.message;
-	return t("notion.http", { status: reply.status });
-}
-
-/** The state line for an answer of the Notion route. Off the Mac (403 mac_only) the field is not offered at all. */
-export function notionView(reply) {
-	if (reply.status === 200 && typeof reply.body?.set === "boolean") return { line: t(reply.body.set ? "notion.set" : "notion.unset"), form: true, error: false };
-	if (reply.status === 403 && reply.body?.code === "mac_only") return { line: t("notion.macOnly"), form: false, error: false };
-	return { line: notionFailure(reply), form: true, error: true };
-}
-
-/** The Notion token field. `deps.request` sends with the page's owner proof (the route is the Mac's, src/main.ts). */
-export function mountNotion(deps) {
-	// The answer the state line was last drawn from, drawn again when the language changes.
-	let shown = null;
-
-	function show(reply) {
-		shown = reply;
-		const view = notionView(reply);
-		deps.status.textContent = view.line;
-		deps.status.classList.toggle("error", view.error);
-		deps.form.hidden = !view.form;
-	}
-
-	function say(text, error) {
-		deps.message.textContent = text;
-		deps.message.classList.toggle("error", error);
-	}
-
-	async function start() {
-		say("", false);
-		show(await ask(deps.request, NOTION_TOKEN_PATH));
-	}
-
-	deps.form.onsubmit = async (ev) => {
-		ev.preventDefault();
-		const token = deps.input.value.trim();
-		// The field is emptied before the request leaves; the token is in the request body only.
-		deps.input.value = "";
-		if (token === "") return say(t("notion.empty"), true);
-		deps.save.disabled = true;
-		const reply = await ask(deps.request, NOTION_TOKEN_PATH, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
-		deps.save.disabled = false;
-		if (reply.status !== 200) return say(notionFailure(reply), true);
-		show(reply);
-		say(t("notion.saved"), false);
-	};
-
-	onLanguageChange(() => {
-		if (shown === null) return;
-		show(shown);
-		say("", false);
-	});
-	return { start };
 }

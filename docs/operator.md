@@ -495,7 +495,7 @@ Housekeeping finds leftover work state and unused resources and shows them in on
 
 ### When it runs
 
-Housekeeping runs on events, never on a timer:
+Housekeeping scans run on events, never on a timer:
 
 1. The gateway starts.
 2. An update ends (the new or restored gateway announces the update result).
@@ -505,13 +505,15 @@ Housekeeping runs on events, never on a timer:
 
 Each run finds candidates without changing anything and then judges each one. GC never sends a chat notification; it only writes the audit file and the counts.
 
+One exception, off by default: the automatic update-file clean (improvement 683). When the operator turns on "Clean leftover update files automatically" in Cleanup, the gateway checks at start and once a minute, and once per period (1, 7 or 30 days, or a custom 1 to 365 days) cleans the `update-file` candidates with the same rules and the same Trash move as an operator pick. Its audit lines show the actor `auto`. It does not start while an update runs; it runs at the first check after the update ends. The first run is one period after the switch was turned on, later runs one period after the last run. The switch, the period, the time it was turned on and the last run are kept in `<data>/auto-clean.json` (`ZGW_AUTO_CLEAN_FILE` in tests), so a restart keeps the period. The web reads and changes it through `GET` and `PUT /api/housekeeping/auto-clean` (web port only).
+
 ### What it looks at
 
 | Collector | Role | What it lists | Who confirms | Undo |
 | --- | --- | --- | --- | --- |
 | `db-backup` | GC | DB backups beyond the newest 10 that are older than 30 days | Operator | Trash (checkout install: deleted, see below) |
 | `omo-version` | GC | Engine folders other than the current and the previous one | Operator | Trash |
-| `update-file` | GC | Update logs and request files older than 7 days | Operator | Trash |
+| `update-file` | GC | Update logs and request files older than 7 days; update packages in `<home>/update/`: every `target-*.tgz` and every `prev-*.tgz` but the newest, never the packages of an update that runs now (improvement 680) | Operator; automatic once per period when turned on (improvement 683) | Trash |
 | `temp-dir` | GC | `zgw-*` and `zigmini-*` temp folders older than 7 days that no process uses | Operator | Trash |
 | `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
 | `agent-file-trash` | GC | Agent knowledge files deleted more than 30 days ago (`agents/.file-trash/`) | Operator | Trash |
@@ -580,7 +582,7 @@ Every action and every failure adds one JSON line to `<home>/logs/housekeeping.j
 | `ZGW_OMO_PERMISSION_PRESET` | read-only (in a production installation `zigmini setup` writes full-access) | The engine permission preset used when a session opens |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | Bridge token file |
 | `ZGW_OMO_CWD` | $HOME | Host path where the engine works |
-| `ZGW_TIMEZONE` | The Mac's system time zone (UTC if it can't be read) | Time zone for reminders, transcripts and the schedule CLI, as an IANA name such as `Europe/Berlin` |
+| `ZGW_TIMEZONE` | The Mac's system time zone (UTC if it can't be read) | Time zone for phone notice times, transcripts and scheduled runs, as an IANA name such as `Europe/Berlin` |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT provider adapter |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT server address |
 | `ZGW_STT_LANGUAGE` | ko | Recognition language |
@@ -756,7 +758,7 @@ A forced new session lists the stopped monitors in the handoff memo.
 
 - The bridge opens only on `127.0.0.1`. Even so, other processes on this Mac can reach that port. The bridge token is the only access control, so keep the token file at 0600 and do not share it. The engine native RPC socket itself has no authentication on macOS, so let only the bridge use it.
 - The gateway web port opens only on `127.0.0.1`. To use it from outside, open it with a method such as Tailscale Serve.
-- **Mac-only actions.** Some requests are accepted only from the Mac itself: the request must come in on the trusted web listener with a loopback Host (`localhost`, `127.0.0.1` or `::1`), and when it carries browser headers (Origin, Referer or Sec-Fetch-Site) it must also pass the same owner check that tool permissions use. Local callers without browser headers (the CLI, `curl` on the Mac) stay allowed, so `zigmini update` keeps working. The Mac-only actions are: model account sign-in, keys and account changes, the update permission consent (`/api/update/consent`), the shared data format confirmation of an update (`confirmSchema`), the Notion token (`/api/settings/notion-token`) and saving the external access choice (`POST /api/access`). A page opened through Tailscale Serve or your own domain (the remote front host) can't do any of them; in particular it can no longer answer the update consent. Answer it in the web page on the Mac, or run `zigmini consent` in the Mac terminal. For a new install without a browser, `zigmini setup --non-interactive` asks for the consent in the terminal.
+- **Mac-only actions.** Some requests are accepted only from the Mac itself: the request must come in on the trusted web listener with a loopback Host (`localhost`, `127.0.0.1` or `::1`), and when it carries browser headers (Origin, Referer or Sec-Fetch-Site) it must also pass the same owner check that tool permissions use. Local callers without browser headers (the CLI, `curl` on the Mac) stay allowed, so `zigmini update` keeps working. The Mac-only actions are: model account sign-in, keys and account changes, the update permission consent (`/api/update/consent`), the shared data format confirmation of an update (`confirmSchema`) and saving the external access choice (`POST /api/access`). A page opened through Tailscale Serve or your own domain (the remote front host) can't do any of them; in particular it can no longer answer the update consent. Answer it in the web page on the Mac, or run `zigmini consent` in the Mac terminal. For a new install without a browser, `zigmini setup --non-interactive` asks for the consent in the terminal.
 - **Model account routes.** `/api/accounts` (Mac web, Mac-only: list, sign in, answer a sign-in prompt, cancel, key, remove, pin, order, test), `/api/app/accounts` (approved phone on the app port: view, sign in with copy code for Claude or the pasted address for ChatGPT, sign in again, cancel its own sign-in, pin and unpin; a key only over Tailscale or an https address, never over home Wi-Fi http; no remove or order) and `GET /api/accounts/status` (every caller the host check admits, the remote front host included: state only). A device-code-only method is refused on every surface (`device_code_unsupported`) because the engine doesn't send its user code. One sign-in runs at a time (`login_in_progress`) and stops after 15 minutes. Answers are `no-store`; keys, codes and sign-in addresses never appear in the gateway log, published events or the database. Each account change writes one gateway log line without secrets. `/api/health` keeps `providers` and adds `accounts.ready`.
 - **Re-login notice.** When a provider needs a new sign-in (Claude `needs_sign_in`, a signed-out ChatGPT account or a rejected key), the web settings section "Model accounts" and the app's "Model accounts" button say so. A provider needs a new sign-in only when one of its accounts must sign in again and no other account of it can take a request; an account blocked beside a working one shows its block only on its own row, and `/api/health` `accounts.ready` stays true. The chat header shows no notice. The gateway checks again each time the engine becomes ready and after each account change.
 - The gateway answers only under names this Mac already answers to: `localhost` and its other loopback addresses, this Mac's network addresses, its computer name, its Tailscale name, and the host of the address saved by `zigmini setup` (`access.json`). Any other name gets `forbidden_host`, even when it points to this Mac. Tailscale Serve works with no extra step. Another reverse proxy must reach the gateway under the `access.json` host, not under the computer name or one of this Mac's addresses. Agents can't open the gateway under the `access.json` host or the Tailscale name on any port, but under the computer name or an address they're only kept off the gateway's own ports.
