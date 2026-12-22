@@ -128,6 +128,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 const FILE = "src/engine/session-activity.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: FILE, anchor: "function timedEntry(line: string)" },
 	{ file: FILE, anchor: "function activityAt(line: string)" },
 	{ file: FILE, anchor: "function newestActivity(read: typeof readSync" },
 	{ file: FILE, anchor: "\tlastActivityAt(path: string): number | null {" },

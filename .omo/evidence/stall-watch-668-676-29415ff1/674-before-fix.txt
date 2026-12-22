@@ -1,0 +1,199 @@
+state: the new tests on unchanged src/ (base 4e9304c32; src/work.ts not yet fixed). Run before the fix; nothing failing was committed.
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/work-recovery.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-recovery.test.ts:
+✓ work recovery: a healthy engine: each stopped work gets one stall alert at 10 minutes [197.82ms]
+✓ work recovery: list_sessions is refused: each stopped work still gets one stall alert at 10 minutes [117.92ms]
+✓ work recovery: list_sessions never answers: each stopped work still gets one stall alert at 10 minutes [174.87ms]
+✓ work recovery: get_state of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [70.77ms]
+✓ work recovery: get_entries of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [123.73ms]
+✓ work recovery: open_session of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [62.50ms]
+✓ work recovery: get_state of work 2 is refused: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [56.21ms]
+✓ work recovery: get_state of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [59.96ms]
+✓ work recovery: get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [149.29ms]
+✓ work recovery: get_entries of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [72.31ms]
+✓ work recovery: get_entries of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [56.98ms]
+✓ work recovery: open_session of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [60.27ms]
+✓ work recovery: open_session of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [76.88ms]
+✓ work recovery: get_state of work 2 never answers: it is sent again after a delay that doubles from 30 seconds to 10 minutes [41.20ms]
+✓ work recovery: get_entries of work 2 never answers: it is sent again after a delay that doubles from 30 seconds to 10 minutes [27.92ms]
+✓ work recovery: open_session of work 2 never answers: it is sent again after a delay that doubles from 30 seconds to 10 minutes [20.86ms]
+✓ work recovery: get_state of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes [15.01ms]
+✓ work recovery: open_session of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes [18.73ms]
+✓ work recovery: a hard refusal is not sent again, and the work is judged by it [25.16ms]
+✓ work recovery: a recheck that is answered ends the refusal: the work is judged by what was read [13.96ms]
+✓ work recovery: the rechecks stop when the work ends [13.44ms]
+✓ work recovery: the rechecks stop when the router stops [13.56ms]
+✓ work recovery: the rechecks stop with the connection, and the next one starts with the first delay again [17.52ms]
+✓ work recovery: the rechecks stop when a late answer or another read of the work arrives [67.02ms]
+✓ work recovery: one work at a time: a recheck waits for the read before it, and a queued one ends with its connection [34.18ms]
+✓ work recovery: recovery ends after every work was read or missed its bound [27.96ms]
+✓ work recovery: two reads of a work at the same time are one [24.31ms]
+✓ work recovery: a command that was being sent when the gateway went away is unknown, and a delivered one stays delivered [21.95ms]
+✓ work recovery: a recovery whose connection was replaced touches nothing of the new one [44.18ms]
+✓ work recovery: a state read answered after its session closed changes nothing [17.43ms]
+✓ work recovery: a state read answered after a newer one was applied changes nothing; in order both are applied [37.87ms]
+✓ work recovery: the first answered open binds the work: a second one neither binds again nor brings a closed session back [35.36ms]
+✓ work recovery: a command that waits for the unanswered open goes out with the open sent again, whatever the first one says [30.93ms]
+229 | 		ready(setup.main?.());
+230 | 		await time.settle();
+231 | 
+232 | 		await run({ engine, router, store, watcher, ids, paths, errors, runtime, bound: () => bound, finished, disconnect, ready, until: (second) => time.until(T0 + second * SECOND), async at(minutes, expected, when) {
+233 | 			await time.until(T0 + minutes * MIN);
+234 | 			deepStrictEqual({ work1: alerts(ids[1]), work2: alerts(ids[2]) }, { work1: expected[0], work2: expected[1] },
+         ^
+AssertionError: stall alerts at minute 11.0 (after the stall time), work 2 read first, errors: Error: omo_unanswered: work fe0a0bc9-9656-416b-ad19-81916223c06d; Error: open_session: busy
++ actual - expected
+
+  {
+    work1: 1,
++   work2: 0
+-   work2: 1
+  }
+
+ generatedMessage: false,
+     actual: {
+  work1: 1,
+  work2: 0,
+},
+   expected: {
+  work1: 1,
+  work2: 1,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at at (~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:234:4)
+      at ~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:484:10
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:232:9)
+✗ work recovery: the open sent again is refused (busy), then the first open is answered late: work 2 is read and judged [14.73ms]
+✓ work recovery: the open sent again is refused (session_closing), then the first open is answered late: work 2 is read and judged [28.40ms]
+✓ work recovery: a hard refusal of the read 25 seconds after it was sent is reconcile evidence, and the read is not sent again [14.80ms]
+490 | 		name: `a hard refusal of the read ${after} seconds after it was sent is reconcile evidence, and the read is not sent again`,
+491 | 		run: (m) => reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, router, ids, errors, until }) => {
+492 | 			await until(60 + after);
+493 | 			engine.held.splice(0)[0]?.refuse();
+494 | 			await until(1_800);
+495 | 			deepStrictEqual({ sent: engine.seconds("get_state", 2), items: router.reconcileItems().map((item) => [item.workId, item.reason]) },
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   items: [],
+-   items: [
+-     [
+-       '19ec5752-b7c4-49e9-bc63-75aa661a2b3d',
+-       'reconcile_confirm_unreachable'
+-     ]
+-   ],
+    sent: [
+      60,
++     120,
++     210,
++     360,
++     630,
++     1140,
++     1770
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  sent: [ 60, 120, 210, 360, 630, 1140, 1770 ],
+  items: [],
+},
+   expected: {
+  sent: [ 60 ],
+  items: [
+    [ "19ec5752-b7c4-49e9-bc63-75aa661a2b3d", "reconcile_confirm_unreachable" ]
+  ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:495:4
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:232:9)
+✗ work recovery: a hard refusal of the read 40 seconds after it was sent is reconcile evidence, and the read is not sent again [18.06ms]
+501 | 		{ command: "open_session", how: "silent" }, 2, async ({ engine, router, ids, until }) => {
+502 | 			await until(100);
+503 | 			engine.faults = [{ command: "get_state", how: "refused" }];
+504 | 			engine.held.splice(0)[0]?.answer();
+505 | 			await until(1_800);
+506 | 			deepStrictEqual({ opens: engine.seconds("open_session", 2), sent: engine.seconds("get_state", 2), items: router.reconcileItems().map((item) => [item.workId, item.reason]) },
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    items: [
+      [
+        '54660eb1-78a9-4f08-9c26-bbd2098bb9aa',
+        'reconcile_confirm_unreachable'
+...
+      100,
++     120
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  opens: [ 60 ],
+  sent: [ 100, 120 ],
+  items: [
+    [ "54660eb1-78a9-4f08-9c26-bbd2098bb9aa", "reconcile_confirm_unreachable" ]
+  ],
+},
+   expected: {
+  opens: [ 60 ],
+  sent: [ 100 ],
+  items: [
+    [ "54660eb1-78a9-4f08-9c26-bbd2098bb9aa", "reconcile_confirm_unreachable" ]
+  ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:506:4
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:232:9)
+✗ work recovery: an open answered after the bound, then a hard refusal of the read: the refusal is reconcile evidence [15.67ms]
+✓ work recovery: a refusal that comes after a newer read of the work was applied changes nothing [15.61ms]
+523 | 			await until(126);
+524 | 			newer?.answer();
+525 | 			await until(127);
+526 | 			deepStrictEqual(engine.seconds("get_state", 2), [60, 120]);
+527 | 			const verdict = watcher.verdict(store.getWork(ids[2])!);
+528 | 			ok(verdict.reason !== "human_request_without_card" && verdict.state !== "broken", `work 2: ${verdict.state}/${verdict.reason}`);
+         ^
+AssertionError: work 2: broken/human_request_without_card
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:528:4
+      at reconnected (~/Developer/zigmini-gateway-wt/stall-watch-674-29415ff1/test/unit/work-recovery.guards.ts:232:9)
+✗ work recovery: a read sent again while the first one was unanswered is no second sighting of a request without a card [15.36ms]
+✓ work recovery: two reads one after the other that list the same request without a card still mark the work broken [12.43ms]
+✓ work recovery: the queue of long reads: a history that keeps coming keeps its place, and one without an answer gives it up after 30 seconds [15.78ms]
+✓ work recovery: main's recovery never ends: each stopped work still gets one stall alert [72.74ms]
+✓ work recovery: main's recovery fails: each stopped work still gets one stall alert, and the caller gets the error [28.35ms]
+✓ work recovery: the order: main, then the works, then the watcher; it ends when main's recovery ended [0.66ms]
+
+4 tests failed:
+✗ work recovery: the open sent again is refused (busy), then the first open is answered late: work 2 is read and judged [14.73ms]
+✗ work recovery: a hard refusal of the read 40 seconds after it was sent is reconcile evidence, and the read is not sent again [18.06ms]
+✗ work recovery: an open answered after the bound, then a hard refusal of the read: the refusal is reconcile evidence [15.67ms]
+✗ work recovery: a read sent again while the first one was unanswered is no second sighting of a request without a card [15.36ms]
+
+ 41 pass
+ 4 fail
+Ran 45 tests across 1 file. [2.15s]
+exit=1

@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 858505132,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1846,
+  "results": [
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#return text === undefined ? code : say(text);",
+      "file": "src/formal-verification.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\treturn text === undefined ? code : say(text);",
+      "after": "\treturn text !== undefined ? code : say(text);",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "file": "src/voice/install.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "after": "\t\tif (code === 0) throw new VoiceInstallError(\"deps_failed\", say(DEPS_FAILED, { name, code }));",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Installing the Python dependencies of the STT server failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 207,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "\tif (typeof model === \"string\") return null;",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#if (units === null) return [];",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\tif (units === null) return [];",
+      "after": "",
+      "killedBy": "the-daemon-reason-is-given-only-for-a-stop-verdict-with-a-process: null is not an object (evaluating '(await deps.rpcUnits()).filter')",
+      "verdict": "killed",
+      "ms": 216
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (state === \"start\") return say(MODEL_STARTED, { model });",
+      "file": "src/voice/install.ts",
+      "line": 208,
+      "operator": "statement-deletion",
+      "before": "\tif (state === \"start\") return say(MODEL_STARTED, { model });",
+      "after": "",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "file": "src/voice/agents.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (out.code !== 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "after": "\t\t\t\tif (out.code === 0) errors.push(say(AGENT_STOP_FAILED, { label: spec.label, error: out.stderr.trim() }));",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 206
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (booted.code !== 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));",
+      "file": "src/voice/agents.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\t\tif (booted.code !== 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));",
+      "after": "\t\tif (booted.code === 0) errors.push(say(AGENT_REGISTER_FAILED, { label: spec.label, error: booted.stderr.trim() }));",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    },
+    {
+      "id": "src/voice/install.ts#return-change#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 210,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "model-lines-give-text-only-for-a-named-model-and-a-known-state: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    }
+  ],
+  "survivors": []
+}

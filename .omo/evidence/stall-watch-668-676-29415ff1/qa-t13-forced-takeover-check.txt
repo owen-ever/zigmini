@@ -1,0 +1,48 @@
+# main commands 44 and 45: the three failures of test:all at a313c4958, checked on the same commit after work 679's test:all ended
+# files: test/contract/agent-terminal-handles.contract.test.ts test/contract/forced-takeover.contract.test.ts
+# each step is one heavy test-slot command; engine from test/fixtures/contract-engine.ts (ZGW_OMO_BIN)
+A_BEFORE markers=0 at 17:31:29
+B_EXIT 0
+B_AFTER markers=0
+C_EXIT 0
+D_AFTER markers=0 at 17:35:33
+QA_DONE
+
+## qa-b (single run)
+(pass) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [970.02ms]
+(pass) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4220.76ms]
+(pass) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [773.23ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2394.23ms]
+(pass) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [5579.48ms]
+(pass) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [8038.69ms]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [4112.77ms]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [1947.04ms]
+(pass) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [73855.83ms]
+ 9 pass
+ 0 fail
+
+## qa-c1 (one of two runs started together)
+(fail) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [1156.64ms]
+(fail) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4249.84ms]
+(fail) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [338.27ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2415.05ms]
+(fail) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [6263.97ms]
+(fail) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [6658.79ms]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [4420.21ms]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [2414.82ms]
+(pass) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [86913.89ms]
+ 4 pass
+ 5 fail
+
+## qa-c2 (one of two runs started together)
+(fail) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [1153.18ms]
+(fail) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4246.90ms]
+(fail) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [338.27ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2407.93ms]
+(pass) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [6348.30ms]
+(fail) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [6570.90ms]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [4432.81ms]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [2416.64ms]
+(pass) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [86909.77ms]
+ 5 pass
+ 4 fail

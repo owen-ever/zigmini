@@ -1,0 +1,77 @@
+# bun test test/e2e/work-watch-retest-a.test.ts at 55c8e0ccb plus the uncommitted test, model fixture and inbox-server fault option (fixed code, origin/dev 07d5b1369 merged)
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or die \"exec failed\"" "2400" sh -c "bun test/fixtures/contract-engine.ts && bun test --timeout 600000 test/e2e/work-watch-retest-a.test.ts"
+CONTRACT_ENGINE <cache>/zgw-contract-engine/5.1.79-370cd83ac837c7a9/omo/5.1.79-zgw.22/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/e2e/work-watch-retest-a.test.ts:
+[668-order]
+engine 5.1.79-zgw.22; answer route live_response; delivered true; work agent_start after answer true
++0ms native-to-gateway extension_ui_request
++1ms native-to-gateway extension_event
++3ms gateway-to-native extension_ui_response id=87797380-17ab-4eb8-8fc6-2908e58f9fe5
++4ms native-to-gateway entry_appended
++6ms native-to-gateway session_lifecycle
++6ms native-to-gateway question_resolved outcome=answered
++6ms native-to-gateway response command=extension_ui_response success=true
++6ms native-to-gateway entry_appended
++6ms native-to-gateway entry_appended
++6ms native-to-gateway session_lifecycle
++6ms native-to-gateway entry_appended
++6ms native-to-gateway entry_appended
++6ms native-to-gateway session_lifecycle
++38ms native-to-gateway response command=get_entries success=true
++69ms native-to-gateway response command=send_custom_message success=true
++70ms native-to-gateway response command=get_entries success=true
++161ms native-to-gateway agent_settled
++162ms gateway-to-native get_state
++163ms gateway-to-native get_entries
++170ms native-to-gateway response command=get_state success=true
++170ms native-to-gateway response command=get_entries success=true
++170ms native-to-gateway extension_ui_request
++174ms native-to-gateway extension_ui_request
++190ms native-to-gateway entry_appended
++194ms native-to-gateway session_lifecycle
++194ms native-to-gateway extension_ui_request
++194ms native-to-gateway extension_event
++195ms native-to-gateway extension_event
++195ms native-to-gateway agent_start
++195ms native-to-gateway turn_start
++195ms native-to-gateway message_start
++195ms native-to-gateway message_end
++195ms native-to-gateway entry_appended
++197ms native-to-gateway session_lifecycle
++200ms native-to-gateway message_start
++201ms native-to-gateway session_lifecycle
++201ms native-to-gateway message_end
++201ms native-to-gateway entry_appended
++201ms native-to-gateway turn_end
++201ms native-to-gateway entry_appended
++201ms native-to-gateway extension_ui_request
++202ms native-to-gateway extension_event
++202ms native-to-gateway extension_event
++202ms native-to-gateway extension_event
++203ms native-to-gateway agent_end
+socket decision.updated status=submitted reason=- route=live_response updatedAt=2026-12-22T03:34:30.234Z
+socket decision.updated status=delivered reason=question_receipt route=live_response updatedAt=2026-12-22T03:34:30.238Z
+(pass) 668 STEP 1: the order of an optional work question's answer receipt and the work's next turn on the real engine [15533.60ms]
+[668 answered] broken card 15056 ms after the answer's receipt (reportResponseMs 15000)
+(pass) 668 answered (real engine order): a work whose status request was answered by a question is not broken when the answer arrives [43906.50ms]
+[668 deleted] broken card 15069 ms after the answered card was deleted (reportResponseMs 15000)
+(pass) 668: a work whose status request was answered by a question is not broken when its answered card is deleted, only reportResponseMs after it [74504.46ms]
+(pass) 668 control: a work that stays silent after the status request is broken reportResponseMs after the request, not before [27184.74ms]
+[671] before the answer: stored waiting_input/Asked in the inbox, board waiting_input; route live_response, mode answer, binding live/-; during the held receipt: stored waiting_input/Asked in the inbox, board waiting_input, receipt frames held 1
+(pass) 671: after a gateway restart with a question open, the work gets no status request before the answer's receipt [25921.24ms]
+(pass) 672: a no-report instruct pending across an engine outage longer than reportResponseMs is sent on reconnect without a stall_unconfirmed alert [25407.91ms]
+(pass) 672 control: a no-report instruct pending across an engine outage shorter than reportResponseMs gets no stall_unconfirmed alert [12674.56ms]
+(pass) 674 R1: a work whose first open_session is answered late, after the second open was refused (busy), is read and judged [68686.56ms]
+(pass) 674 R1 control: with the second open refused as session_closing (retryable), the work is read and judged [68810.00ms]
+(pass) 674 R2: every get_state of the work refused (busy) after 40 s still tells main the work is unreachable [49056.98ms]
+(pass) 674 R2 control: every get_state of the work refused (busy) after 10 s tells main the work is unreachable [19309.70ms]
+(pass) 674 R3: a work waiting on a permission request raised while the link was down is not broken after the engine stood still for 75 s [178311.77ms]
+(pass) 676: an answer command blocked behind an unconfirmed no-report command wakes main within reportResponseMs [51161.65ms]
+
+ 13 pass
+ 0 fail
+ 16 expect() calls
+Ran 13 tests across 1 file. [660.60s]
+RUN_EXIT 0
