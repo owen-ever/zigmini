@@ -23,7 +23,8 @@ export interface CleanResult {
 }
 export interface Housekeeping {
 	scan(trigger: Trigger): Promise<CollectorReport[]>;
-	clean(selection: Selection, actor: Exclude<AuditActor, "auto">): Promise<CleanResult>;
+	/** Actor "auto" is the scheduled clean of improvement 683 (src/housekeeping/auto-clean.ts); like an operator pick it never acts on an operator_via_main collector. */
+	clean(selection: Selection, actor: AuditActor): Promise<CleanResult>;
 	report(): CollectorReport[];
 }
 
@@ -120,7 +121,7 @@ export function createHousekeeping(options: { collectors: readonly BoundCollecto
 						result.kept.push({ id: item.candidate.id, why: item.verdict.why });
 						continue;
 					}
-					if (c.confirmation === "operator_via_main" && actor === "operator") {
+					if (c.confirmation === "operator_via_main" && actor !== "reconcile") {
 						const error = "confirm_through_main";
 						audit.append({ at: at(), trigger: null, actor, collector: c.name, id: item.candidate.id, target: item.candidate.target, verdict: "act", evidence: item.verdict.evidence, method: null, ok: false, error });
 						result.failed.push({ id: item.candidate.id, error });

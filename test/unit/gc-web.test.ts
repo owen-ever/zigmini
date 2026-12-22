@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import { setLanguage } from "../../web/i18n.js";
 import {
-	AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatAge, formatBytes, GC_EMPTY_LINE, GC_FAILED_LINE, gcView, HOUSEKEEPING_AUDIT_PATH,
-	HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, KIND_LABELS, reasonLabel,
+	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanRequest, cleanRequest, cleanResultLine, formatAge, formatBytes, GC_EMPTY_LINE, GC_FAILED_LINE, gcView,
+	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, KIND_LABELS, reasonLabel,
 } from "../../web/gc.js";
 import * as web from "../../web/gc.js";
 import strings from "../../web/i18n/gc.js";
 import { emittedReasonCodes, GUARDS, REPORT, VIEW } from "./gc-web.guards.ts";
 import { HOUSEKEEPING_AUDIT_PATH as SERVER_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH as SERVER_CLEAN_PATH, HOUSEKEEPING_PATH as SERVER_PATH } from "../../src/housekeeping/api.ts";
+import { AUTO_CLEAN_PATH as SERVER_AUTO_CLEAN_PATH, parseAutoCleanUpdate } from "../../src/housekeeping/auto-clean.ts";
 import { registry, type RegistryDeps } from "../../src/housekeeping/registry.ts";
 
 setLanguage("ko");
@@ -153,6 +154,17 @@ test("a 상태 정리 row has no box, a kept row has a disabled box, and the bad
 });
 
 for (const guard of GUARDS) test(`gc-web guard: ${guard.name}`, () => guard.run(web));
+
+test("improvement 683: the web uses the gateway's auto-clean path, sends what the gateway reads, and has a sentence in both languages for every reason a change is refused", () => {
+	expect(AUTO_CLEAN_PATH).toBe(SERVER_AUTO_CLEAN_PATH);
+	const sent = (change: Parameters<typeof autoCleanRequest>[0]) => parseAutoCleanUpdate(JSON.parse(autoCleanRequest(change).body));
+	expect([sent({ enabled: true }), sent({ days: autoCleanDays("14") })]).toEqual([{ enabled: true }, { days: 14 }]);
+	const refused = [sent({}), sent({ days: autoCleanDays("abc") }), sent({ days: autoCleanDays("") }), sent({ days: autoCleanDays("2.5") }), sent({ days: autoCleanDays("0") }), sent({ days: autoCleanDays("366") })].map(String);
+	expect(refused).toEqual(["setting_required", "days_not_integer", "days_not_integer", "days_not_integer", "days_out_of_range", "days_out_of_range"]);
+	for (const lang of ["ko", "en"] as const) {
+		for (const code of [...refused, "enabled_not_boolean"]) expect((strings[lang] as Record<string, string>)[`gc.auto.error.${code}`], `${lang} ${code}`).toMatch(/\S/);
+	}
+});
 
 test("improvement 142: the 전체 선택 box sits beside the summary and app.js ticks or clears every enabled row with it", async () => {
 	const html = await read("../../web/index.html");

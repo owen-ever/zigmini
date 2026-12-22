@@ -517,6 +517,16 @@ const STRINGS = [
 	["settings.gc.audit.label", "Cleanup log", "정리 기록"],
 	["settings.gc.failedHttp", "Cleanup failed: HTTP {status}", "정리 실패: HTTP {status}"],
 	["settings.gc.failed", "Cleanup failed: {error}", "정리 실패: {error}"],
+	// Improvement 683: automatic cleanup of the Leftover update files items (the lines web/gc.js writes are in web/i18n/gc.js)
+	["settings.gc.auto.title", "Clean leftover update files automatically", "업데이트 남은 파일 자동 정리"],
+	["settings.gc.auto.summary", "When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default.",
+		"켜면 게이트웨이가 이 목록의 \"업데이트 남은 파일\" 항목을 주기마다 한 번 휴지통으로 옮깁니다. 가장 최근에 저장한 이전 버전과 진행 중인 업데이트의 파일은 남겨 둡니다. 업데이트 중에는 실행하지 않습니다. 처음에는 꺼져 있습니다."],
+	["settings.gc.auto.period", "Period", "주기"],
+	["settings.gc.auto.day1", "Every day", "1일"],
+	["settings.gc.auto.day7", "Every 7 days", "7일"],
+	["settings.gc.auto.day30", "Every 30 days", "30일"],
+	["settings.gc.auto.custom", "Custom", "직접 입력"],
+	["settings.gc.auto.days", "Days", "일수"],
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],

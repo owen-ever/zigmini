@@ -54,7 +54,10 @@ import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
-import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
+import {
+	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcView,
+	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget,
+} from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
@@ -5679,6 +5682,104 @@ gcEls.clean.onclick = async () => {
 	if (!gcEls.auditList.hidden) await loadGcAudit();
 };
 
+// Automatic cleanup (improvement 683): one switch and one period for the "Leftover update files" items, under the log.
+// web/gc.js decides what the controls show and what is sent. The gateway checks every value, so only its answer is shown
+// as saved: a refused or failed change names its reason and the saved values stay. One request runs at a time, and the
+// controls are off while it runs.
+const autoCleanEls = {
+	toggle: $("toggle-gc-auto"), days: $("gc-auto-days"), custom: $("gc-auto-custom"), customDays: $("gc-auto-custom-days"), save: $("gc-auto-save"),
+	status: $("gc-auto-status"),
+};
+// `body` is the last answer (absent before the first one). `choice` is what the period select shows: the saved choice, or
+// the user's pick until the gateway answers. `failure` holds the answer and the fallback text of the last change that was
+// not saved, so its line follows the language.
+const autoClean = { busy: false, choice: "7", failure: null };
+
+function renderAutoClean() {
+	const view = autoCleanView(autoClean.body, dateTimeLabel);
+	const locked = autoClean.busy || view.error;
+	renderSwitch(autoCleanEls.toggle, view.enabled, locked);
+	autoCleanEls.days.value = autoClean.choice;
+	autoCleanEls.days.disabled = locked;
+	autoCleanEls.custom.hidden = autoClean.choice !== "custom";
+	autoCleanEls.customDays.disabled = locked;
+	autoCleanEls.save.disabled = locked;
+	const failure = autoClean.failure;
+	autoCleanEls.status.textContent = failure === null ? view.status : autoCleanErrorLine(failure.body, failure.fallback);
+	autoCleanEls.status.classList.toggle("error", failure !== null || view.error);
+}
+
+/** A GET or PUT answer (null when the gateway did not answer) is what the controls show; the custom field takes the saved days. */
+function showAutoClean(body) {
+	const view = autoCleanView(body, dateTimeLabel);
+	autoClean.body = body;
+	autoClean.choice = view.choice;
+	autoClean.failure = null;
+	autoCleanEls.customDays.value = view.custom;
+	renderAutoClean();
+}
+
+async function loadAutoClean() {
+	if (autoClean.busy) return;
+	autoClean.busy = true;
+	autoClean.failure = null;
+	if ("body" in autoClean) renderAutoClean();
+	let body = null;
+	try {
+		const res = await fetch(AUTO_CLEAN_PATH, { cache: "no-store" });
+		if (res.ok) body = await res.json();
+	} catch {
+		body = null;
+	}
+	autoClean.busy = false;
+	showAutoClean(body);
+}
+
+/** Sends one change: `{ enabled }` or `{ days }`. */
+async function saveAutoClean(change) {
+	if (autoClean.busy) return;
+	autoClean.busy = true;
+	autoClean.failure = null;
+	renderAutoClean();
+	let saved = false;
+	let body = null;
+	let fallback = "";
+	try {
+		const res = await fetch(AUTO_CLEAN_PATH, autoCleanRequest(change));
+		saved = res.ok;
+		fallback = `HTTP ${res.status}`;
+		body = await res.json().catch(() => null);
+	} catch (err) {
+		fallback = err instanceof Error ? err.message : String(err);
+	}
+	autoClean.busy = false;
+	if (saved) {
+		showAutoClean(body);
+		return;
+	}
+	autoClean.failure = { body, fallback };
+	// A refused custom text stays in its field to be corrected; any other pick goes back to the saved choice.
+	if (autoClean.choice !== "custom") autoClean.choice = autoCleanView(autoClean.body, dateTimeLabel).choice;
+	renderAutoClean();
+}
+
+autoCleanEls.toggle.onclick = () => void saveAutoClean({ enabled: !autoClean.body.enabled });
+
+autoCleanEls.days.onchange = () => {
+	autoClean.choice = autoCleanEls.days.value;
+	if (autoClean.choice === "custom") {
+		autoClean.failure = null;
+		renderAutoClean();
+		return;
+	}
+	void saveAutoClean({ days: Number(autoClean.choice) });
+};
+
+autoCleanEls.custom.onsubmit = (ev) => {
+	ev.preventDefault();
+	void saveAutoClean({ days: autoCleanDays(autoCleanEls.customDays.value) });
+};
+
 function openSettings() {
 	if (settings.open) return;
 	settings.open = true;
@@ -5694,6 +5795,7 @@ function openSettings() {
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;
 	void loadGc();
+	void loadAutoClean();
 	settings.title.focus();
 }
 
@@ -8386,6 +8488,7 @@ function rerenderLanguage() {
 		enrollment.paint();
 		appDownload.paint();
 		if ("body" in gcEls) renderGc(gcEls.body);
+		if ("body" in autoClean) renderAutoClean();
 	}
 	renderAgentGroup();
 	renderAgentHeader();

@@ -1,0 +1,384 @@
+{
+  "port": 61564,
+  "root": "<root> = ~/Documents/zigmini-output/tmp/zgw-surface-683-*",
+  "home": "<home> = the isolated ZIGMINI_HOME and ZGW_HOME folder inside <root>",
+  "pass": true,
+  "fail": [],
+  "steps": [
+    {
+      "name": "default is off with 7 days, choices 1/7/30, limits 1..365",
+      "ok": true,
+      "detail": {
+        "enabled": false,
+        "days": 7,
+        "choices": [
+          1,
+          7,
+          30
+        ],
+        "min": 1,
+        "max": 365,
+        "lastRunAt": null,
+        "nextRunAt": null
+      }
+    },
+    {
+      "name": "off: nothing moved to the Trash over the start check and the next ticks",
+      "ok": true,
+      "detail": {
+        "trash": [],
+        "update": [
+          "prev-2.5.0-beta.tgz",
+          "prev-2.6.0-beta.tgz",
+          "prev-2.6.1-beta.tgz",
+          "state.json",
+          "target-2.6.0-beta.tgz",
+          "target-2.6.2-beta.tgz",
+          "update-new.log",
+          "update-old.log"
+        ]
+      }
+    },
+    {
+      "name": "turn on: 200, next run 7 days from now",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "days": 7,
+        "choices": [
+          1,
+          7,
+          30
+        ],
+        "min": 1,
+        "max": 365,
+        "lastRunAt": null,
+        "nextRunAt": "2026-12-29T08:57:19.862Z"
+      }
+    },
+    {
+      "name": "turn on: saved since now, no last run",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "days": 7,
+        "since": "2026-12-22T08:57:19.862Z",
+        "lastRunAt": null
+      }
+    },
+    {
+      "name": "custom input: invalid values answer 400 with the reason and the limits",
+      "ok": true,
+      "detail": [
+        {
+          "body": {
+            "days": 0
+          },
+          "status": 400,
+          "answer": {
+            "error": "days_out_of_range",
+            "min": 1,
+            "max": 365
+          }
+        },
+        {
+          "body": {
+            "days": 366
+          },
+          "status": 400,
+          "answer": {
+            "error": "days_out_of_range",
+            "min": 1,
+            "max": 365
+          }
+        },
+        {
+          "body": {
+            "days": 2.5
+          },
+          "status": 400,
+          "answer": {
+            "error": "days_not_integer",
+            "min": 1,
+            "max": 365
+          }
+        },
+        {
+          "body": {
+            "days": "abc"
+          },
+          "status": 400,
+          "answer": {
+            "error": "days_not_integer",
+            "min": 1,
+            "max": 365
+          }
+        },
+        {
+          "body": {
+            "days": null
+          },
+          "status": 400,
+          "answer": {
+            "error": "days_not_integer",
+            "min": 1,
+            "max": 365
+          }
+        },
+        {
+          "body": "not json",
+          "status": 400,
+          "answer": {
+            "error": "setting_required",
+            "min": 1,
+            "max": 365
+          }
+        }
+      ]
+    },
+    {
+      "name": "custom input: nothing saved after the refusals",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "days": 7,
+        "since": "2026-12-22T08:57:19.862Z",
+        "lastRunAt": null
+      }
+    },
+    {
+      "name": "custom input: 14 days saved, next run 14 days after turning on",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "days": 14,
+        "choices": [
+          1,
+          7,
+          30
+        ],
+        "min": 1,
+        "max": 365,
+        "lastRunAt": null,
+        "nextRunAt": "2027-01-05T08:57:19.862Z"
+      }
+    },
+    {
+      "name": "on but not due: still nothing moved",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "update running: the due clean does not start",
+      "ok": true,
+      "detail": {
+        "trash": [],
+        "saved": {
+          "enabled": true,
+          "days": 14,
+          "since": "2026-12-07T08:57:19.872Z",
+          "lastRunAt": null
+        }
+      }
+    },
+    {
+      "name": "after the update ends: one automatic run",
+      "ok": true,
+      "detail": "auto-clean: 5 cleaned, 0 failed, 0 kept"
+    },
+    {
+      "name": "only the candidates went to the Trash",
+      "ok": true,
+      "detail": [
+        "prev-2.5.0-beta.tgz",
+        "prev-2.6.0-beta.tgz",
+        "target-2.6.0-beta.tgz",
+        "target-2.6.2-beta.tgz",
+        "update-old.log"
+      ]
+    },
+    {
+      "name": "the newest prev, the new log and state.json stay",
+      "ok": true,
+      "detail": [
+        "prev-2.6.1-beta.tgz",
+        "state.json",
+        "update-new.log"
+      ]
+    },
+    {
+      "name": "other kinds are not cleaned (12 old DB backups stay)",
+      "ok": true,
+      "detail": 12
+    },
+    {
+      "name": "audit: 5 act lines, actor auto, update-file, ok",
+      "ok": true,
+      "detail": [
+        {
+          "at": "2026-12-22T08:57:21.678Z",
+          "trigger": null,
+          "actor": "auto",
+          "collector": "update-file",
+          "id": "update-file:<home>/update/prev-2.6.0-beta.tgz",
+          "target": "<home>/update/prev-2.6.0-beta.tgz",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+            "ageMs": 864003296
+          },
+          "method": "trash",
+          "ok": true
+        },
+        {
+          "at": "2026-12-22T08:57:21.688Z",
+          "trigger": null,
+          "actor": "auto",
+          "collector": "update-file",
+          "id": "update-file:<home>/update/update-old.log",
+          "target": "<home>/update/update-old.log",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Update log or request file older than 7 days",
+            "ageMs": 864003296
+          },
+          "method": "trash",
+          "ok": true
+        },
+        {
+          "at": "2026-12-22T08:57:21.696Z",
+          "trigger": null,
+          "actor": "auto",
+          "collector": "update-file",
+          "id": "update-file:<home>/update/target-2.6.2-beta.tgz",
+          "target": "<home>/update/target-2.6.2-beta.tgz",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+            "ageMs": 172803296
+          },
+          "method": "trash",
+          "ok": true
+        },
+        {
+          "at": "2026-12-22T08:57:21.705Z",
+          "trigger": null,
+          "actor": "auto",
+          "collector": "update-file",
+          "id": "update-file:<home>/update/target-2.6.0-beta.tgz",
+          "target": "<home>/update/target-2.6.0-beta.tgz",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Package an update downloaded to check its target version; nothing uses it after the check",
+            "ageMs": 864003296
+          },
+          "method": "trash",
+          "ok": true
+        },
+        {
+          "at": "2026-12-22T08:57:21.713Z",
+          "trigger": null,
+          "actor": "auto",
+          "collector": "update-file",
+          "id": "update-file:<home>/update/prev-2.5.0-beta.tgz",
+          "target": "<home>/update/prev-2.5.0-beta.tgz",
+          "verdict": "act",
+          "evidence": {
+            "rule": "update-file",
+            "reason": "Saved package of an earlier version; only the newest one is kept for a manual rollback",
+            "ageMs": 1728003296
+          },
+          "method": "trash",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "last run saved; next run 14 days after it",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "days": 14,
+        "choices": [
+          1,
+          7,
+          30
+        ],
+        "min": 1,
+        "max": 365,
+        "lastRunAt": "2026-12-22T08:57:21.442Z",
+        "nextRunAt": "2027-01-05T08:57:21.442Z"
+      }
+    },
+    {
+      "name": "restart: same last run and next run, nothing cleaned",
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "days": 14,
+        "choices": [
+          1,
+          7,
+          30
+        ],
+        "min": 1,
+        "max": 365,
+        "lastRunAt": "2026-12-22T08:57:21.442Z",
+        "nextRunAt": "2027-01-05T08:57:21.442Z"
+      }
+    },
+    {
+      "name": "due at start: one run",
+      "ok": true,
+      "detail": "auto-clean: 2 cleaned, 0 failed, 0 kept"
+    },
+    {
+      "name": "the older prev and the new target went; the newest prev stays",
+      "ok": true,
+      "detail": [
+        "prev-2.6.2-beta.tgz",
+        "state.json",
+        "update-new.log"
+      ]
+    },
+    {
+      "name": "turn off: 200, no next run, last run kept",
+      "ok": true,
+      "detail": {
+        "enabled": false,
+        "days": 14,
+        "choices": [
+          1,
+          7,
+          30
+        ],
+        "min": 1,
+        "max": 365,
+        "lastRunAt": "2026-12-22T08:57:26.795Z",
+        "nextRunAt": null
+      }
+    },
+    {
+      "name": "off after a long time: nothing cleaned",
+      "ok": true,
+      "detail": [
+        "prev-2.6.2-beta.tgz",
+        "state.json",
+        "target-2.8.0-beta.tgz",
+        "update-new.log"
+      ]
+    }
+  ],
+  "gatewayLogTail": "zigmini-gateway listening on http://127.0.0.1:61564 (omo ws://127.0.0.1:61565)\nzigmini-gateway listening on http://127.0.0.1:61564 (omo ws://127.0.0.1:61565)\nauto-clean: 5 cleaned, 0 failed, 0 kept\nzigmini-gateway listening on http://127.0.0.1:61564 (omo ws://127.0.0.1:61565)\nzigmini-gateway listening on http://127.0.0.1:61564 (omo ws://127.0.0.1:61565)\nauto-clean: 2 cleaned, 0 failed, 0 kept\nzigmini-gateway listening on http://127.0.0.1:61564 (omo ws://127.0.0.1:61565)\n",
+  "cleanup": {
+    "leftoverProcesses": 0,
+    "qa683LaunchdLabels": 0,
+    "zigminiHomeAdded": [],
+    "zigminiHomeRemoved": [],
+    "rootMovedToTrash": true
+  }
+}

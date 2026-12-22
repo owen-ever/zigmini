@@ -1,0 +1,14 @@
+# after fix: cb891beec + working tree (src/housekeeping/collectors/update-file.ts)
+# command: bun test test/unit/gc.test.ts -t 'update-(packages|files)' (env -i clean env)
+# exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/gc.test.ts:
+(pass) guard (unmutated): update-files-only-old-logs-and-requests [0.30ms]
+(pass) guard (unmutated): update-packages-target-and-all-but-the-newest-prev [0.17ms]
+(pass) guard (unmutated): update-packages-of-a-running-update-are-kept [0.13ms]
+
+ 3 pass
+ 27 filtered out
+ 0 fail
+Ran 3 tests across 1 file. [33.00ms]

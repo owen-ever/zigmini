@@ -177,3 +177,48 @@ export function auditView(body) {
 	const rows = body.lines.map(auditRow).reverse();
 	return { line: rows.length === 0 ? t("gc.audit.empty") : "", error: false, rows };
 }
+
+// Improvement 683: the gateway can clean the "Leftover update files" items (collector update-file) by itself, once per
+// period. It is off by default because it moves files without a click: until the user turns the switch on, ticking rows
+// in the list stays the only way anything is removed. GET and PUT /api/housekeeping/auto-clean answer with the same body.
+// Only decisions live here; the gateway alone checks the values (a whole number of days from its `min` to its `max`).
+export const AUTO_CLEAN_PATH = "/api/housekeeping/auto-clean";
+// The periods the select offers. Any other saved number of days is the user's own and reads as the custom choice.
+const AUTO_CLEAN_CHOICES = Object.freeze([1, 7, 30]);
+
+// What the controls show for an answer: `choice` is the value of the select and `custom` the text of the number input
+// (only when the saved days are none of the choices). The status names the next run while the switch is on and the last
+// run once there was one; `formatTime` (dateTimeLabel of app.js) writes their times. A body that is not the setting (the
+// gateway did not answer) reads as the defaults, off and 7 days, with the failure line.
+export function autoCleanView(body, formatTime) {
+	if (body === null || typeof body !== "object" || typeof body.enabled !== "boolean" || !Number.isInteger(body.days)) {
+		return { error: true, enabled: false, choice: "7", custom: "", status: t("gc.auto.failed") };
+	}
+	const preset = AUTO_CLEAN_CHOICES.includes(body.days);
+	const times = [];
+	if (body.enabled && typeof body.nextRunAt === "string") times.push(t("gc.auto.next", { time: formatTime(body.nextRunAt) }));
+	if (typeof body.lastRunAt === "string") times.push(t("gc.auto.last", { time: formatTime(body.lastRunAt) }));
+	return { error: false, enabled: body.enabled, choice: preset ? String(body.days) : "custom", custom: preset ? "" : String(body.days), status: times.join(" · ") };
+}
+
+// One change per PUT: `{ enabled }` from the switch or `{ days }` from the period.
+export function autoCleanRequest(change) {
+	return { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(change) };
+}
+
+// The days to send for the text of the custom input. A text that is no number (empty, "abc") goes as null, which the
+// gateway answers with days_not_integer; a number goes as typed (2.5, 400), because the gateway checks it.
+export function autoCleanDays(text) {
+	const typed = text.trim();
+	const days = Number(typed);
+	return typed === "" || !Number.isFinite(days) ? null : days;
+}
+
+// The line for a change the gateway refused or that did not reach it. A refusal carries a code: the four codes of the
+// setting read as a sentence with the range the gateway sent, and a code the dictionary does not know shows as written.
+// Without a code `fallback` names the failure (the HTTP status or the network error).
+export function autoCleanErrorLine(body, fallback) {
+	const code = typeof body?.error === "string" ? body.error : null;
+	if (code !== null && Object.hasOwn(strings.en, `gc.auto.error.${code}`)) return t(`gc.auto.error.${code}`, { min: body.min, max: body.max });
+	return t("gc.auto.saveFailed", { error: code ?? fallback });
+}

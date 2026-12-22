@@ -100,6 +100,7 @@ import { type GcRoots, systemGcDeps } from "./gc.ts";
 import { auditPath, createAudit } from "./housekeeping/audit.ts";
 import { createHousekeeping } from "./housekeeping/engine.ts";
 import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
+import { AUTO_CLEAN_COLLECTOR, createAutoClean } from "./housekeeping/auto-clean.ts";
 import { registry as housekeepingRegistry } from "./housekeeping/registry.ts";
 import { systemOrphanDeps } from "./housekeeping/collectors/orphan-test-process.ts";
 import { systemWorkWorktreeDeps, systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
@@ -157,6 +158,13 @@ const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingA
 function housekeepingScan(trigger: "start" | "update_end" | "work_event"): void {
 	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
 }
+// Improvement 683: the scheduled clean of Cleanup's leftover update files (off unless the operator turns it on in Cleanup).
+const autoClean = createAutoClean({
+	file: runtime.autoCleanFile, now: Date.now,
+	updateRunning: () => updateRunning(readState(runtime.home), Date.now()),
+	clean: () => housekeeping.clean({ collectors: [AUTO_CLEAN_COLLECTOR] }, "auto"),
+	log: (line) => console.log(line),
+});
 const GATEWAY_ID = gatewayId(store);
 fixAgentName(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
@@ -998,6 +1006,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
 		const housekeepingResponse = await handleHousekeeping(req, housekeepingApi);
 		if (housekeepingResponse !== null) return housekeepingResponse;
+		const autoCleanResponse = await autoClean.handle(req);
+		if (autoCleanResponse !== null) return autoCleanResponse;
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
 			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
 		}
@@ -1420,6 +1430,8 @@ function tickMinute(): void {
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void scheduledRuns.tick(Date.now());
+	// Improvement 683: checked at start and every minute; it runs only when its period has passed.
+	void autoClean.tick().catch((error) => console.error("auto-clean:", error));
 }
 const minuteTick = setInterval(tickMinute, config.reminderTickMs);
 tickMinute();

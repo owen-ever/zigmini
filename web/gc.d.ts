@@ -15,6 +15,9 @@ export interface GcKeptBody { id: string; collector: string; target: string; why
 export interface GcRow { id: string; role: GcRole; selectable: boolean; label: string; sub: string; title: string; badge: string | null; note: string | null }
 export interface GcGroup { role: GcRole; title: string; count: number; hidden: boolean; rows: GcRow[] }
 export interface AuditRow { at: string; text: string; title: string; error: boolean }
+/** Improvement 683: one change of the automatic cleanup setting; `days` is null when the typed text is no number. */
+export interface AutoCleanChange { enabled?: boolean; days?: number | null }
+export interface AutoCleanControls { error: boolean; enabled: boolean; choice: "1" | "7" | "30" | "custom"; custom: string; status: string }
 
 export const HOUSEKEEPING_PATH: string;
 export const HOUSEKEEPING_CLEAN_PATH: string;
@@ -34,3 +37,8 @@ export function selectAllTarget(ticked: number, total: number): boolean;
 export function cleanRequest(ids: Iterable<string>): { method: "POST"; headers: { "content-type": "application/json" }; body: string };
 export function cleanResultLine(result: unknown): string;
 export function auditView(body: unknown): { line: string; error: boolean; rows: AuditRow[] };
+export const AUTO_CLEAN_PATH: string;
+export function autoCleanView(body: unknown, formatTime: (iso: string) => string): AutoCleanControls;
+export function autoCleanRequest(change: AutoCleanChange): { method: "PUT"; headers: { "content-type": "application/json" }; body: string };
+export function autoCleanDays(text: string): number | null;
+export function autoCleanErrorLine(body: unknown, fallback: string): string;
