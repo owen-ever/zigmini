@@ -26,6 +26,7 @@ import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoId
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
+import { HeavyOrderError, orderRequest, type HeavyOrder } from "./heavy-order.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -110,7 +111,7 @@ type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boo
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -173,6 +174,8 @@ export interface WorkRouterOptions {
 	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
 	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
 	schedules?: Pick<ScheduleProposals, "list" | "propose">;
+	/** Improvement 514 todo 22: main's heavy-slot order (the tool zgw_heavy_order). */
+	heavyOrder?: Pick<HeavyOrder, "apply">;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -466,7 +469,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -475,6 +478,7 @@ export class WorkRouter {
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
+			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
 				...(error.code === "invalid_replacement_details" ? { detail: INVALID_REPLACEMENT_DETAILS } : {}) },
@@ -568,6 +572,15 @@ export class WorkRouter {
 		throw new RoutingError("source_role_forbidden", 403);
 	}
 
+	/**
+	 * The inputs of main's current run. A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
+	 * during compaction) is not this run's steer: it must not keep a report-only turn open or stand for the operator now.
+	 */
+	private liveMainInputs(conv: string): StoredEvent[] {
+		const completed = this.store.lastSeq(conv, "turn.completed");
+		return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
+	}
+
 	async request(request: WorkRequest): Promise<unknown> {
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
@@ -644,6 +657,18 @@ export class WorkRouter {
 				this.options.onDecisionsChanged?.();
 			}
 		}
+		if (request.operation === "heavy_order") {
+			// Improvement 514 todo 22: only the gateway's own main conversation, and only in a turn that holds the operator's own
+			// message. A turn started by a work report, a notice, a schedule or another agent cannot reorder heavy commands.
+			if (owner.conv !== "main") throw new RoutingError("role_forbidden", 403);
+			const order = this.options.heavyOrder;
+			if (!order) throw new RoutingError("heavy_order_unavailable", 503);
+			const parsed = orderRequest(p);
+			const operator = this.liveMainInputs(owner.conv).map((input) => input.data as MainInput)
+				.filter((input): input is Extract<MainInput, { origin: "user" }> => input.origin === "user").at(-1);
+			if (!operator) throw new RoutingError("operator_message_required", 403);
+			return order.apply(parsed, operator.input_ref.message_seq);
+		}
 		if (request.operation === "start") {
 			const cwd = required(p.cwd);
 			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);
@@ -690,11 +715,7 @@ export class WorkRouter {
 			const fresh = p.update_ids.some((id) => this.store.getWorkUpdate(id)?.reportedEventSeq === null);
 			const events = this.store.publishWorkUpdates(owner.conv, p.update_ids, required(p.text));
 			if (fresh) for (const event of events) this.options.onPublished(event);
-			// A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
-			// during compaction) is not this run's steer; it must not keep a report-only turn open.
-			const completed = this.store.lastSeq(owner.conv, "turn.completed");
-			const live = this.store.mainTurn(owner.conv)?.inputs.filter((input) =>
-				input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
+			const live = this.liveMainInputs(owner.conv);
 			return {
 				events,
 				terminate: live.some((input) => this.store.mainInputConsumed(input))

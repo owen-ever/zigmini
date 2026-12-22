@@ -78,6 +78,7 @@ import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
 import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
+import { HeavyOrder } from "./heavy-order.ts";
 import { sampleHost } from "./runtime/resource-sample.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { recoverWorks } from "./work-recovery.ts";
@@ -348,8 +349,13 @@ const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 // Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
 const capacityPublisher = new HeavyCapacityPublisher({
 	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
-	works: () => openWorks(store), priorities: () => new Map(), now: Date.now, log: (line) => console.error(line),
+	works: () => openWorks(store), priorities: () => heavyOrder.priorities(), now: Date.now, log: (line) => console.error(line),
 	platform: process.platform, pid: process.pid,
+});
+// Improvement 514 todo 22: the operator's order of waiting heavy commands, set by main's zgw_heavy_order.
+const heavyOrder = new HeavyOrder({
+	store, dir: heavySlotsDir(process.env), snapshot: () => heavySlots.snapshot(), publish: () => capacityPublisher.publishOrder(),
+	now: Date.now, log: (line) => console.error(line),
 });
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
@@ -495,6 +501,7 @@ const work = new WorkRouter(store, omo, {
 			return listed?.json();
 		},
 	}),
+	heavyOrder,
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
