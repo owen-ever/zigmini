@@ -19,10 +19,10 @@ export const MAX_TOTAL = 8;
 export const CORES_PER_SLOT = 3;
 export const GIB_PER_SLOT = 4;
 export const CRITICAL_AVAILABLE_BYTES = GIB;
-// The total grows slowly and shrinks at once, so one quiet moment never starts a burst of commands.
-export const GROW_LOAD = 0.6;
-export const GROW_LOAD5 = 0.75;
-export const SHRINK_LOAD = 0.9;
+// The total grows slowly and shrinks at once, so one quiet moment never starts a burst of commands. The CPU limits are shares of
+// real use, not the load average: on 2026-12-22 the load was 13 to 18 on 14 cores while the cores were 36 to 49 percent busy.
+export const GROW_BUSY = 0.6;
+export const SHRINK_BUSY = 0.9;
 export const GROW_SAMPLES = 4;
 export const SWAP_SAMPLES = 4;
 export const SAMPLE_MS = 15_000;
@@ -35,10 +35,15 @@ export const HEAVY_RULES = 1;
 
 export const CAPACITY_FILE = ".capacity.json";
 
+/** The CPU time of all cores since the Mac started. */
+export interface CpuTimes {
+	readonly idleMs: number;
+	readonly totalMs: number;
+}
+
 export interface CapacitySample {
 	readonly logicalCores: number;
-	readonly load1: number;
-	readonly load5: number;
+	readonly cpu: CpuTimes;
 	readonly memBytes: number;
 	readonly pressureLevel: number;
 	readonly availableBytes: number;
@@ -52,6 +57,8 @@ export interface CapacityState {
 	readonly good: number;
 	/** Swap use of the last SWAP_SAMPLES samples, oldest first. */
 	readonly swap: readonly number[];
+	/** The counters of the last sample; null before the first one. */
+	readonly cpu: CpuTimes | null;
 }
 
 /** `normal` covers both good and middling samples, so the published reason changes only when a limit starts or ends. */
@@ -64,27 +71,33 @@ export function ceiling(sample: CapacitySample): number {
 	return Math.max(MIN_TOTAL, Math.min(MAX_TOTAL, fit));
 }
 
-/** What one sample says; `swapBefore` is the swap use SWAP_SAMPLES samples ago. */
-export function classify(sample: CapacitySample, swapBefore: number): { readonly level: Level; readonly reason: CapacityReason } {
-	const { availableBytes, diskFreeBytes, load1, load5, logicalCores, pressureLevel } = sample;
+/** The share of CPU time in use between two samples, or null when there is no time between them. */
+export function busyShare(before: CpuTimes | null, now: CpuTimes): number | null {
+	if (before === null || now.totalMs <= before.totalMs) return null;
+	return 1 - (now.idleMs - before.idleMs) / (now.totalMs - before.totalMs);
+}
+
+/** What one sample says; `swapBefore` is the swap use SWAP_SAMPLES samples ago, `busy` the CPU use since the last sample. */
+export function classify(sample: CapacitySample, swapBefore: number, busy: number | null): { readonly level: Level; readonly reason: CapacityReason } {
+	const { availableBytes, diskFreeBytes, pressureLevel } = sample;
 	if (diskFreeBytes < DISK_BLOCK_GIB * GIB) return { level: "blocked", reason: "disk_blocked" };
 	if (diskFreeBytes < DISK_ONE_GIB * GIB) return { level: "single", reason: "disk_low" };
 	if (pressureLevel >= CRITICAL_PRESSURE || availableBytes < CRITICAL_AVAILABLE_BYTES) return { level: "single", reason: "memory_critical" };
 	if (pressureLevel !== NORMAL_PRESSURE) return { level: "bad", reason: "memory_pressure" };
 	if (availableBytes < MIN_AVAILABLE_BYTES) return { level: "bad", reason: "memory_low" };
-	if (load1 > SHRINK_LOAD * logicalCores) return { level: "bad", reason: "cpu_busy" };
+	if (busy !== null && busy > SHRINK_BUSY) return { level: "bad", reason: "cpu_busy" };
 	if (sample.swapUsedBytes - swapBefore > MAX_SWAP_GROWTH_BYTES) return { level: "bad", reason: "swap_growth" };
-	const room = availableBytes >= MIN_AVAILABLE_BYTES + GIB_PER_SLOT * GIB && load1 < GROW_LOAD * logicalCores && load5 < GROW_LOAD5 * logicalCores;
+	const room = availableBytes >= MIN_AVAILABLE_BYTES + GIB_PER_SLOT * GIB && busy !== null && busy < GROW_BUSY;
 	return { level: room ? "good" : "hold", reason: "normal" };
 }
 
 export function initialState(sample: CapacitySample): CapacityState {
-	return { total: Math.min(DEFAULT_TOTAL, ceiling(sample)), good: 0, swap: [] };
+	return { total: Math.min(DEFAULT_TOTAL, ceiling(sample)), good: 0, swap: [], cpu: null };
 }
 
 /** The state to go on from after a gateway restart: the total of a file that is still fresh, or null. */
 export function resumeState(capacity: Capacity): CapacityState | null {
-	return capacity.source === "published" ? { total: capacity.total, good: 0, swap: [] } : null;
+	return capacity.source === "published" ? { total: capacity.total, good: 0, swap: [], cpu: null } : null;
 }
 
 function nextTotal(level: Level, total: number, grow: boolean): number {
@@ -97,9 +110,16 @@ function nextTotal(level: Level, total: number, grow: boolean): number {
 	}
 }
 
+export interface CapacityStep {
+	readonly state: CapacityState;
+	readonly reason: CapacityReason;
+	readonly busy: number | null;
+}
+
 /** One sample every SAMPLE_MS. `demand`: a live waiter could start if the total were one higher. */
-export function step(state: CapacityState, sample: CapacitySample, demand: boolean): { readonly state: CapacityState; readonly reason: CapacityReason } {
-	const { level, reason } = classify(sample, state.swap[0] ?? sample.swapUsedBytes);
+export function step(state: CapacityState, sample: CapacitySample, demand: boolean): CapacityStep {
+	const busy = busyShare(state.cpu, sample.cpu);
+	const { level, reason } = classify(sample, state.swap[0] ?? sample.swapUsedBytes, busy);
 	const good = level === "good" ? state.good + 1 : 0;
 	const grow = good >= GROW_SAMPLES && demand;
 	return {
@@ -107,8 +127,10 @@ export function step(state: CapacityState, sample: CapacitySample, demand: boole
 			total: Math.min(ceiling(sample), nextTotal(level, state.total, grow)),
 			good: grow ? 0 : good,
 			swap: [...state.swap, sample.swapUsedBytes].slice(-SWAP_SAMPLES),
+			cpu: sample.cpu,
 		},
 		reason,
+		busy,
 	};
 }
 
@@ -134,17 +156,17 @@ export interface CapacityFile {
 	readonly pid: number;
 	/** Rounded figures for people who read the file; nothing decides from them. */
 	readonly sample: {
-		readonly cores: number; readonly load1: number; readonly load5: number; readonly pressure: number;
+		readonly cores: number; readonly cpuPercent: number | null; readonly pressure: number;
 		readonly availableGiB: number; readonly swapGiB: number; readonly diskGiB: number;
 	};
 }
 
-export function capacityFile(state: CapacityState, reason: CapacityReason, sample: CapacitySample, now: number, pid: number): CapacityFile {
+export function capacityFile({ state, reason, busy }: CapacityStep, sample: CapacitySample, now: number, pid: number): CapacityFile {
 	const tenth = (value: number) => Math.round(value * 10) / 10;
 	return {
 		v: 1, rules: HEAVY_RULES, total: state.total, ceiling: ceiling(sample), reason, at: new Date(now).toISOString(), pid,
 		sample: {
-			cores: sample.logicalCores, load1: tenth(sample.load1), load5: tenth(sample.load5), pressure: sample.pressureLevel,
+			cores: sample.logicalCores, cpuPercent: busy === null ? null : Math.round(busy * 100), pressure: sample.pressureLevel,
 			availableGiB: tenth(sample.availableBytes / GIB), swapGiB: tenth(sample.swapUsedBytes / GIB), diskGiB: tenth(sample.diskFreeBytes / GIB),
 		},
 	};
