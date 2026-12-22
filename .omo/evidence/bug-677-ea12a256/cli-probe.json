@@ -1,0 +1,59 @@
+{
+  "ranAt": "2026-12-22 09:4x KST",
+  "how": "Each Claude Code CLI ran `<claude> auth login --claudeai` the way engine 5.1.79-zgw.21 starts it (claude-cli-auth.js startClaudeCliLogin, claude-cli-environment.js): stdin/stdout/stderr pipes, a fresh temporary CLAUDE_CONFIG_DIR, NO_COLOR=1, BROWSER set to the engine's helper script (copy code: helper exits 0 without opening anything; browser: helper writes the URL to a file). PATH was the production bridge PATH. Each run was stopped with SIGTERM after 20 s; no browser opened, no code was pasted, no login finished.",
+  "engineRegex": "/If the browser didn't open, visit: (https:\\/\\/\\S+)\\r?\\n/ (claude-cli-auth.js:5)",
+  "results": [
+    {
+      "cli": "cli-2.1.351-path-copycode",
+      "browserHelperMode": "discard",
+      "exitCode": 143,
+      "stoppedAtDeadline": true,
+      "firstStdoutMs": 61,
+      "engineRegexMatchedAtMs": null,
+      "browserHelperUrls": 0,
+      "browserHelperHosts": [],
+      "stdoutVisible": "Opening browser to sign in…\nIf the browser didn't open, visit:\nhttps://claude.ai/oauth/authorize?<query redacted>\nPaste code here if prompted > ",
+      "stderr": ""
+    },
+    {
+      "cli": "cli-2.1.321-bundled-copycode",
+      "browserHelperMode": "discard",
+      "exitCode": 143,
+      "stoppedAtDeadline": true,
+      "firstStdoutMs": 220,
+      "engineRegexMatchedAtMs": 220,
+      "browserHelperUrls": 0,
+      "browserHelperHosts": [],
+      "stdoutVisible": "Opening browser to sign in…\nIf the browser didn't open, visit: https://claude.com/cai/oauth/authorize?<query redacted>\nPaste code here if prompted > ",
+      "stderr": ""
+    },
+    {
+      "cli": "cli-2.1.351-path-browser",
+      "browserHelperMode": "capture",
+      "exitCode": 143,
+      "stoppedAtDeadline": true,
+      "firstStdoutMs": 59,
+      "engineRegexMatchedAtMs": null,
+      "browserHelperUrls": 1,
+      "browserHelperHosts": [
+        "claude.com"
+      ],
+      "stdoutVisible": "Opening browser to sign in…\nIf the browser didn't open, visit:\nhttps://claude.ai/oauth/authorize?<query redacted>\nPaste code here if prompted > ",
+      "stderr": ""
+    },
+    {
+      "cli": "cli-2.1.321-bundled-browser",
+      "browserHelperMode": "capture",
+      "exitCode": 143,
+      "stoppedAtDeadline": true,
+      "firstStdoutMs": 217,
+      "engineRegexMatchedAtMs": 217,
+      "browserHelperUrls": 1,
+      "browserHelperHosts": [
+        "claude.com"
+      ],
+      "stdoutVisible": "Opening browser to sign in…\nIf the browser didn't open, visit: https://claude.com/cai/oauth/authorize?<query redacted>\nPaste code here if prompted > ",
+      "stderr": ""
+    }
+  ]
+}
