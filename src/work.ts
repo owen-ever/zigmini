@@ -881,7 +881,7 @@ export class WorkRouter {
 				try {
 					this.sendNotice(work.id, `heavy-input:${pid}:${startedAt}`, heavyInputPayload({ pid, kind, command, startedAt }));
 				} catch (error) {
-					this.options.onError?.(error);
+					this.fail(error);
 				}
 			}
 		}
