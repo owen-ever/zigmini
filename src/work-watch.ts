@@ -342,6 +342,15 @@ const STALL_ALERT: Text = {
 	ko: "작업 감시자: 작업 세션 기록에서 마지막 활동은 {last}이고, 그 뒤 {quiet} 동안 활동이 없습니다. {why} 무거운 명령: {slot}. 엔진 상태: {lifecycle}. " +
 		"저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다. 작업을 확인하고, 멈췄으면 새 지시나 취소를 보내세요.",
 };
+/** Bug 676: a command main or the operator sent waits behind one whose receipt is unknown. */
+const NOTE_BLOCKED: Text = {
+	en: "A command could not be sent because the one before it was not confirmed as received ({duration} without a record)",
+	ko: "앞 명령의 수신을 확인하지 못해 명령을 보내지 못했습니다({duration} 동안 기록 없음)",
+};
+const WHY_BLOCKED: Text = {
+	en: "The command for the work ({blocked}) is held behind command {command}, which was not confirmed as received ({error}).",
+	ko: "작업에 보낼 명령({blocked})이 앞 명령({command}) 뒤에 막혀 있습니다. 앞 명령의 수신을 확인하지 못했습니다({error}).",
+};
 const SLOT_NONE: Text = { en: "none", ko: "없음" };
 const LIFECYCLE_UNKNOWN: Text = { en: "unknown", ko: "모름" };
 /** After a wake, the verdict is judged again this often, so a session record without an engine event clears it. */
@@ -537,22 +546,27 @@ function slotNote(slot: SlotFact): string {
 	return say(NOTE_HEAVY[slot.state], { kind: slot.kind });
 }
 
-/** The wake verdict: one alert to main per quiet period (src/work-watch.ts WorkWatcher.wakeMain), with the facts it was judged on. */
-function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReason, record: number, slot: SlotFact | null, unconfirmed?: WorkCommand): Verdict {
+/**
+ * The wake verdict: one alert to main per quiet period (src/work-watch.ts WorkWatcher.wakeMain), with the facts it was judged on. Bug 676:
+ * [blocked] is the command that waits to be sent behind [unconfirmed].
+ */
+function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReason, record: number, slot: SlotFact | null, unconfirmed?: WorkCommand, blocked?: WorkCommand): Verdict {
 	const { live, now } = input;
 	const quiet = duration(now - record);
 	const why = reason === "stall_slot_ended" && slot?.state === "ended"
 		? say(STALL_WHY.stall_slot_ended, { kind: slot.kind, ended: slot.end.endedAt, exit: slot.end.exitCode ?? slot.end.signal ?? "-" })
+		: blocked && unconfirmed ? say(WHY_BLOCKED, { blocked: blocked.seq, command: unconfirmed.seq, error: unconfirmed.error ?? unconfirmed.delivery })
 		: say(STALL_WHY[reason], { kind: slot?.kind ?? "-", deadline: slot?.state === "overdue" || slot?.state === "blocked" ? iso(slot.deadline) : "-", limit: duration(config.outsideSlotMs),
 			command: unconfirmed?.seq ?? "-", error: unconfirmed?.error ?? unconfirmed?.delivery ?? "-" });
 	const children = live.children?.active ?? 0;
 	const lifecycle = `${live.lifecycle?.state ?? say(LIFECYCLE_UNKNOWN)}${children > 0 ? `, ${say(NOTE_CHILDREN, { count: children })}` : ""}`;
 	return {
-		state: "unresponsive", reason, note: say(STALL_NOTES[reason], { duration: quiet }), since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
+		state: "unresponsive", reason, note: say(blocked ? NOTE_BLOCKED : STALL_NOTES[reason], { duration: quiet }), since: record, next: now + STALL_RECHECK_MS, action: "wake_main",
 		alert: say(STALL_ALERT, { last: iso(record), quiet, why, slot: slot ? slotNote(slot) : say(SLOT_NONE), lifecycle }),
 		evidence: { signal: "stall", last_record_at: iso(record), record: input.stall?.recordAt != null ? "session_file" : "events", quiet_ms: now - record,
 			lifecycle: live.lifecycle?.state ?? null, children: live.children?.active ?? null, slot: slot ? slotEvidence(slot) : null,
-			...(unconfirmed ? { unconfirmed: { command_seq: unconfirmed.seq, delivery: unconfirmed.delivery, error: unconfirmed.error } } : {}) },
+			...(unconfirmed ? { unconfirmed: { command_seq: unconfirmed.seq, delivery: unconfirmed.delivery, error: unconfirmed.error } } : {}),
+			...(blocked ? { blocked: { command_seq: blocked.seq, delivery: blocked.delivery } } : {}) },
 	};
 }
 
@@ -692,7 +706,15 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 			evidence: { signal: "compaction_failed", at: iso(failures.at), message: failures.kind, failures: failures.count, command_rejected: turnStopped },
 		};
 	}
-	if (command.delivery === "pending" || command.delivery === "sending") return { state: "running", reason: "command_sending", since: base, next: Infinity };
+	if (command.delivery === "pending" || command.delivery === "sending") {
+		// Bug 676: a command waits to be sent behind every earlier one, and behind one whose receipt is unknown for good (src/work.ts transmit:
+		// nothing sends that one again). Main is told once the waiting command's time to be confirmed is over, as when the status request
+		// waits behind such a command (bug 648).
+		const blocker = command.kind === "cancel" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === "unknown");
+		const wakeAt = blocker ? Math.max(confirmFrom(command, live), confirmFrom(blocker, live)) + config.reportResponseMs : Infinity;
+		if (now >= wakeAt) return stallVerdict(input, config, "stall_unconfirmed", lastRecord(live, input.stall?.recordAt), null, blocker, command);
+		return { state: "running", reason: "command_sending", since: base, next: wakeAt };
+	}
 	if (command.delivery === "unknown") {
 		const at = Math.max(stoppedAt, commandAt);
 		const brokenAt = at + config.reportResponseMs;

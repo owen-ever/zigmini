@@ -290,13 +290,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.at(15);
 		strictEqual(w.requests.length, 1);
 	}),
+	guard("bug 676: a command that waits behind a notice whose receipt is unknown wakes main once, ten minutes after it was made", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_human");
+		w.clock(1);
+		const notice = w.send(work, NOTICE, "unknown");
+		w.clock(2);
+		const answer = w.store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.path,
+			payload: { decision_id: crypto.randomUUID(), decision_operation: "answer", instructions: "the operator's answer" } });
+		strictEqual(answer.delivery, "pending");
+		w.every(2, 11);
+		deepStrictEqual(w.alerts(work), []);
+		w.every(12, 60);
+		w.at(1440);
+		deepStrictEqual([w.alerts(work), w.requests], [[[12, "stall_unconfirmed"]], []]);
+		const { evidence } = w.store.listWorkUpdates(work.id).find((update) => update.sourceKey.startsWith("watch:stall:"))!.details as { evidence: Record<string, unknown> };
+		deepStrictEqual([evidence.unconfirmed, evidence.blocked], [
+			{ command_seq: w.store.getWorkCommand(notice)!.seq, delivery: "unknown", error: "ack_timeout" }, { command_seq: answer.seq, delivery: "pending" }]);
+	}),
+	guard("bug 676 pair: a command behind a confirmed notice only waits to be sent", (w) => {
+		const work = w.work();
+		w.turn(work, "waiting_human");
+		w.clock(1);
+		w.send(work, NOTICE);
+		w.store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.path, payload: { instructions: "next" } });
+		w.every(2, 60);
+		deepStrictEqual([w.state(work), w.alerts(work)], ["running/command_sending", []]);
+	}),
 ];
 
 const WATCH = "src/work-watch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "function confirmFrom(command: WorkCommand" },
+	{ file: WATCH, anchor: ": blocked && unconfirmed ? say(WHY_BLOCKED", lines: 1 },
 	{ file: WATCH, anchor: "const inTool = tools.length > 0", lines: 1 },
 	{ file: WATCH, anchor: "const heavy = inTool ? input.stall", lines: 1 },
+	{ file: WATCH, anchor: "const blocker = command.kind === \"cancel\"", lines: 4 },
 	{ file: WATCH, anchor: "const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt), waitEnd(input));", lines: 1 },
 	{ file: WATCH, anchor: "const wakeAt = Math.max(requestAt, confirmFrom(unconfirmed, live)", lines: 1 },
 	{ file: WATCH, anchor: "const replies = entries.filter(", lines: 6 },
