@@ -1,0 +1,109 @@
+{
+  "engine": "rev22 (Opus 5.6 + bug 677)",
+  "omoBin": "<contract cache>/omo/5.1.79-zgw.22/node_modules/.bin/omo",
+  "bridgePathFirstClaude": "~/.local/bin/claude",
+  "results": [
+    {
+      "scenario": "app: sign in again (copy code picked by the gateway)",
+      "engine": "rev22 (Opus 5.6 + bug 677)",
+      "startStatus": 200,
+      "steps": [
+        "2832ms code question (placeholder host claude.ai)",
+        "2832ms address (claude.ai)"
+      ],
+      "method": "copy_code",
+      "codeQuestionMs": 2832,
+      "addressMs": 2832,
+      "addressHost": "claude.ai",
+      "phaseAtStop": "prompt",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    },
+    {
+      "scenario": "app: add account",
+      "engine": "rev22 (Opus 5.6 + bug 677)",
+      "startStatus": 200,
+      "steps": [
+        "1086ms name question",
+        "3095ms code question (placeholder host claude.ai)",
+        "3095ms address (claude.ai)"
+      ],
+      "method": "copy_code",
+      "codeQuestionMs": 3095,
+      "addressMs": 3095,
+      "addressHost": "claude.ai",
+      "phaseAtStop": "prompt",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    },
+    {
+      "scenario": "mac web: sign in again, Copy code login (headless)",
+      "engine": "rev22 (Opus 5.6 + bug 677)",
+      "startStatus": 200,
+      "steps": [
+        "1076ms method select",
+        "2081ms code question (placeholder host claude.ai)",
+        "2081ms address (claude.ai)"
+      ],
+      "codeQuestionMs": 2081,
+      "addressMs": 2081,
+      "addressHost": "claude.ai",
+      "method": "copy_code",
+      "phaseAtStop": "prompt",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    },
+    {
+      "scenario": "mac web: sign in again, Browser login (default)",
+      "engine": "rev22 (Opus 5.6 + bug 677)",
+      "startStatus": 200,
+      "steps": [
+        "1077ms method select",
+        "2081ms code question (placeholder host claude.ai)",
+        "2081ms address (claude.com)"
+      ],
+      "codeQuestionMs": 2081,
+      "addressMs": 2081,
+      "addressHost": "claude.com",
+      "method": "browser",
+      "phaseAtStop": "prompt",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    }
+  ],
+  "accountsLog": [
+    "accounts_change {\"surface\":\"device\",\"device\":\"dfb9165b63f2baa4\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"device\",\"device\":\"dfb9165b63f2baa4\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}"
+  ],
+  "realClaudeFilesUnchanged": true
+}

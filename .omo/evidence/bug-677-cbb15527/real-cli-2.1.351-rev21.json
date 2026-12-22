@@ -1,0 +1,96 @@
+{
+  "engine": "rev21",
+  "omoBin": "<contract cache>/omo/5.1.79-zgw.21/node_modules/.bin/omo",
+  "bridgePathFirstClaude": "~/.local/bin/claude",
+  "results": [
+    {
+      "scenario": "app: sign in again (copy code picked by the gateway)",
+      "engine": "rev21",
+      "startStatus": 200,
+      "steps": [
+        "45897ms stopped waiting"
+      ],
+      "method": "copy_code",
+      "phaseAtStop": "starting",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    },
+    {
+      "scenario": "app: add account",
+      "engine": "rev21",
+      "startStatus": 200,
+      "steps": [
+        "1095ms name question",
+        "45188ms stopped waiting"
+      ],
+      "method": "copy_code",
+      "phaseAtStop": "starting",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    },
+    {
+      "scenario": "mac web: sign in again, Copy code login (headless)",
+      "engine": "rev21",
+      "startStatus": 200,
+      "steps": [
+        "1093ms method select",
+        "45198ms stopped waiting"
+      ],
+      "method": "copy_code",
+      "phaseAtStop": "starting",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    },
+    {
+      "scenario": "mac web: sign in again, Browser login (default)",
+      "engine": "rev21",
+      "startStatus": 200,
+      "steps": [
+        "1093ms method select",
+        "2106ms address (claude.com)",
+        "45187ms stopped waiting"
+      ],
+      "addressMs": 2106,
+      "addressHost": "claude.com",
+      "method": "browser",
+      "phaseAtStop": "url",
+      "claudeProcess": [
+        "~/.local/bin/claude"
+      ],
+      "afterCancel": {
+        "status": 200,
+        "phase": "failed",
+        "error": "cancelled"
+      },
+      "claudeProcessAfterCancel": []
+    }
+  ],
+  "accountsLog": [
+    "accounts_change {\"surface\":\"device\",\"device\":\"7b5616e451ad7e45\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"device\",\"device\":\"7b5616e451ad7e45\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}",
+    "accounts_change {\"surface\":\"mac\",\"provider\":\"anthropic-subscription\",\"action\":\"login\",\"outcome\":\"cancelled\"}"
+  ],
+  "realClaudeFilesUnchanged": true
+}
