@@ -1,0 +1,57 @@
+Improvement 514 todo 16, doctor item only (the wait line comes later from another worker)
+
+Code: src/cli/doctor.ts (heavySlotsItem, HEAVY_REASON_TEXT, DoctorDeps.heavySlots, collect pushes the item right after disk, systemDoctorDeps wiring).
+Doctor only reads: heavySlotsEnabled, readCapacity and readHeavySlots never create or write anything.
+
+## Red (old src/cli/doctor.ts restored from HEAD, new tests in place)
+bun test test/unit/cli-doctor.test.ts -> 38 pass, 7 fail (the 6 new guards and the wiring test); the file was copied back byte for byte afterwards.
+
+## Green
+bun test test/unit/cli-*.test.ts heavy-switch heavy-slot package-shape -> 302 pass, 0 fail (10 files)
+bunx tsc --noEmit -> exit 0
+
+## Cases
+- 6 guards in test/unit/cli-doctor.guards.ts (regions: HEAVY_REASON_TEXT and heavySlotsItem added to MUTATION_REGIONS; the existing cli-doctor mutation suite picks them up): fresh ok with used/total/reason (also a holder counted, 60 s boundary fresh), nine reason words and an unknown word, stale/missing/malformed warn, switch off and no folder give no item and create nothing, read-only (folder listing and contents unchanged), collect order right after disk and warn does not fail the report.
+- 1 real-deps wiring test in cli-doctor.test.ts.
+- Guard share: 6 of 7 new cases.
+
+## Manual QA (bin/zigmini doctor, temp home, ZGW_PORT closed; exit 1 comes from the missing gateway, not from the item)
+## fresh capacity file
+exit=1
+  [정상] 디스크 여유  153.4GB
+  [정상] 헤비슬롯  0/3 (CPU 사용 많음)
+home-entries=["heavy-slots"] slots-entries=[".capacity.json",".switch"]
+
+## stale capacity file
+exit=1
+  [정상] 디스크 여유  153.4GB
+  [경고] 헤비슬롯  기본값 2 사용 (사용 중 0/2)
+home-entries=["heavy-slots"] slots-entries=[".capacity.json",".switch"]
+
+## no capacity file, switch on
+exit=1
+  [정상] 디스크 여유  153.4GB
+  [경고] 헤비슬롯  기본값 2 사용 (사용 중 0/2)
+home-entries=["heavy-slots"] slots-entries=[".switch"]
+
+## switch off, folder present
+exit=1
+  [정상] 디스크 여유  153.4GB
+home-entries=["heavy-slots"] slots-entries=[".capacity.json",".switch"]
+
+## switch off, no folder
+exit=1
+  [정상] 디스크 여유  153.4GB
+home-entries=[] slots-entries=null
+
+## real slot folder entry count before/after: 151 / 151
+## Adversarial classes
+- malformed input: capacity file with invalid JSON -> warn, default 2 (guard).
+- stale state: file 60 001 ms old -> warn; 60 000 ms old -> ok (guard).
+- repeated interruptions: not applicable, doctor holds no state and starts no process for this item.
+- misleading success output: a missing or stale file is never shown as ok; with the switch off the item is absent, not "ok 0/2".
+- ruled out: concurrency (read-only, a holder dying during the read only changes the count).
+
+## Open
+- Switch off with an existing folder: no item (the brief's three cases). The plan text said "switch on or the folder exists"; a stopped publisher would make a stale warn misleading while the switch is off. Orchestrator may change it.
+- Labels are Korean only, like the other doctor items.
