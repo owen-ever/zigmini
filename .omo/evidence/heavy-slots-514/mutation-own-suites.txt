@@ -103,6 +103,12 @@ Every run: one exclusive mutation slot of the known-good launcher, bun scripts/m
   heavy-turn                     seed 855660821   ran   62 of   62   survive 0
 
 What was done with each survivor: guards-a.txt, guards-b.txt, guards-c.txt. Of the 42 of the slot engine 36 are caught by new guards, 3 went with code that nothing used, 3 are EQUIVALENT.
-STILL OPEN: the 36, the two new mutants of 164c82be8, and all mutants of heavy-turn and heavy-schedule (changed after run 4) once more in the runner. All heavy runs are stopped since
-2026-12-23 00:05 KST, because the memory of fseventsd passed the limit of 500 MB (bug 598).
+All heavy runs were stopped from 2026-12-23 00:05 to 07:53 KST, because the memory of fseventsd passed the limit of 500 MB (bug 598).
 The first part of the final mutation run (seed 220969296) was stopped then after 4 of 93 suites, all passed; it starts again from the beginning.
+
+5. AFTER ALL GUARDS AND SOURCE CHANGES, tree 40c06c175, 2026-12-23 07:53 to 08:02 KST: exit 0 in every run, 266 mutants, 0 survive.
+  heavy-slot    seed 1283263017   37 mutants in 2 slices: the survivors of run 3 that are still in the source, and the two new ones of 164c82be8
+  heavy-schedule seed 1395396689  167 of 167
+  heavy-turn    seed 1556209975   62 of 62
+   One more id was asked for and is not there any more: the line "if (unread.includes(pid)) rmSync(...)" of heavy-cancel.ts went with cdf3480ae (candidates 414 before, 413 now).
+   The line that replaced it was checked with two mutants by hand (f2-quality.md, fifth look).
