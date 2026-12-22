@@ -23,6 +23,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const MIN = 60_000;
 export const NOW = Date.parse("2026-12-22T09:00:00.000Z");
 const NO_ORDER: WorkOrder = new Map();
+const NOT_EXCLUSIVE: ReadonlySet<string> = new Set();
+const MUTATION_ALONE: ReadonlySet<string> = new Set(["mutation"]);
 const line = (minutes: number, change: Partial<DurationLine> = {}): DurationLine =>
 	({ v: 1, kind: "test", key: `k${minutes}`, ms: minutes * MIN, waitMs: 0, exit: 0, at: "2026-12-21T00:00:00.000Z", ...change });
 /** Two successful runs for each length, so a waiter with the key `k<minutes>` has that estimate. */
@@ -131,7 +133,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "waiters start as slots free, each with the run it waits for as its basis", run: ({ schedule: s }) => {
 		const holder = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
 		const ranked = s.rank([waiter(1, 20, 5), waiter(2, 10, null), waiter(3, 5, 1)], HISTORY, NOW, NO_ORDER);
-		expect(s.schedule([holder], ranked, 2, () => 2, NOW)).toEqual({
+		expect(s.schedule([holder], ranked, 2, () => 2, NOW, NOT_EXCLUSIVE)).toEqual({
 			ends: new Map([[9, NOW + 10 * MIN]]),
 			waiters: [
 				{ pid: 1, position: 1, expectedStart: NOW, basis: null },
@@ -144,20 +146,46 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unknown = { pid: 9, kind: "test", claimedAt: NOW, estimate: null };
 		const old = { pid: 8, kind: "test", claimedAt: null, estimate: { ms: MIN, maxMs: MIN, basis: { runs: 2 } } };
 		const late = { pid: 7, kind: "test", claimedAt: NOW - 2 * MIN, estimate: { ms: 2 * MIN, maxMs: 2 * MIN, basis: { runs: 2 } } };
-		const result = s.schedule([unknown, old, late], s.rank([waiter(1, 5, 1)], HISTORY, NOW, NO_ORDER), 3, () => 3, NOW);
+		const result = s.schedule([unknown, old, late], s.rank([waiter(1, 5, 1)], HISTORY, NOW, NO_ORDER), 3, () => 3, NOW, NOT_EXCLUSIVE);
 		expect(result).toEqual({ ends: new Map([[9, null], [8, null], [7, null]]), waiters: [{ pid: 1, position: 1, expectedStart: null, basis: null }] });
 	} },
 	{ name: "a full kind lets the next waiter use the free slot", run: ({ schedule: s }) => {
 		const android = { pid: 9, kind: "android", claimedAt: NOW, estimate: { ms: 4 * MIN, maxMs: 4 * MIN, basis: { runs: 3 } } };
 		const ranked = s.rank([waiter(1, 20, null, { kind: "android" }), waiter(2, 10, 60)], HISTORY, NOW, NO_ORDER);
 		const cap = (kind: string) => kind === "android" ? 1 : 2;
-		expect(s.schedule([android], ranked, 2, cap, NOW).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([[1, NOW + 4 * MIN], [2, NOW]]);
+		expect(s.schedule([android], ranked, 2, cap, NOW, NOT_EXCLUSIVE).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([[1, NOW + 4 * MIN], [2, NOW]]);
 	} },
 	{ name: "no start is expected while the total is zero, and holders over a lower total must end first", run: ({ schedule: s }) => {
 		const run = (pid: number, minutes: number) => ({ pid, kind: "test", claimedAt: NOW, estimate: { ms: minutes * MIN, maxMs: minutes * MIN, basis: { runs: 2 } } });
 		const ranked = s.rank([waiter(1, 5, 1)], HISTORY, NOW, NO_ORDER);
-		expect(s.schedule([], ranked, 0, () => 0, NOW).waiters[0]!.expectedStart).toBeNull();
-		expect(s.schedule([run(8, 3), run(9, 6)], ranked, 1, () => 1, NOW).waiters[0]!.expectedStart).toBe(NOW + 6 * MIN);
+		expect(s.schedule([], ranked, 0, () => 0, NOW, NOT_EXCLUSIVE).waiters[0]!.expectedStart).toBeNull();
+		expect(s.schedule([], s.rank([waiter(1, 5, null, { kind: "mutation", files: 1 })], HISTORY, NOW, NO_ORDER), 0, () => 0, NOW, MUTATION_ALONE).waiters[0]!.expectedStart).toBeNull();
+		expect(s.schedule([run(8, 3), run(9, 6)], ranked, 1, () => 1, NOW, NOT_EXCLUSIVE).waiters[0]!.expectedStart).toBe(NOW + 6 * MIN);
+	} },
+	{ name: "an exclusive kind starts only on an empty pool, runs alone, and holds back the commands behind it", run: ({ schedule: s }) => {
+		const test = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
+		const ranked = s.rank([waiter(1, 20, null, { kind: "mutation", files: 10 }), waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER);
+		expect(s.schedule([test], ranked, 3, () => 3, NOW, MUTATION_ALONE).waiters).toEqual([
+			{ pid: 1, position: 1, expectedStart: NOW + 10 * MIN, basis: { runs: 5 } },
+			{ pid: 2, position: 2, expectedStart: NOW + 10 * MIN + 260_000, basis: { files: 10 } },
+		]);
+		const mutation = { ...test, kind: "mutation" };
+		expect(s.schedule([mutation], s.rank([waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER), 3, () => 3, NOW, MUTATION_ALONE).waiters[0]!.expectedStart).toBe(NOW + 10 * MIN);
+	} },
+	{ name: "a waiting exclusive run holds back new starts even when it is ranked behind them", run: ({ schedule: s }) => {
+		const test = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
+		const ranked = s.rank([waiter(2, 20, 5), waiter(1, 10, null, { kind: "mutation", files: 10 })], HISTORY, NOW, NO_ORDER);
+		expect(s.schedule([test], ranked, 3, () => 3, NOW, MUTATION_ALONE).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([
+			[2, NOW + 10 * MIN + 260_000], [1, NOW + 10 * MIN],
+		]);
+	} },
+	{ name: "without exclusive kinds a mutation run is a normal kind under its cap", run: ({ schedule: s }) => {
+		const test = { pid: 9, kind: "test", claimedAt: NOW - 50 * MIN, estimate: { ms: 60 * MIN, maxMs: 60 * MIN, basis: { runs: 5 } } };
+		const ranked = s.rank([waiter(1, 20, null, { kind: "mutation", files: 10 }), waiter(3, 15, null, { kind: "mutation", files: 5 }), waiter(2, 10, 5)], HISTORY, NOW, NO_ORDER);
+		const cap = (kind: string) => kind === "mutation" ? 1 : 3;
+		expect(s.schedule([test], ranked, 3, cap, NOW, NOT_EXCLUSIVE).waiters.map((w) => [w.pid, w.expectedStart])).toEqual([
+			[1, NOW], [3, NOW + 260_000], [2, NOW],
+		]);
 	} },
 	{ name: "history lines read back in order and broken lines are skipped", run: ({ schedule: s }) => inDir((dir) => {
 		expect(s.readDurations(dir)).toEqual([]);
