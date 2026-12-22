@@ -608,11 +608,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			proseOnly: await afterSilentInstruct(m, { instructions: "wait for a later instruction; no answer needed" }),
 		}, { noReport: ["unknown", []], proseOnly: ["unknown", [[3, "A2"]]] });
 	} },
-	{ name: "stall-567-asks-no-report-is-a-merge-notice-or-report-none", run: ({ notice: { asksNoReport, isMergeNotice } }) => {
+	{ name: "stall-567-asks-no-report-is-a-merge-notice-or-report-none", run: ({ notice: { asksNoReport, isGatewayNotice } }) => {
 		deepStrictEqual([asksNoReport({ notice: "merge", instructions: "merged" }), asksNoReport({ instructions: "x", report: "none" })], [true, true]);
 		deepStrictEqual([asksNoReport({ instructions: "x" }), asksNoReport({ instructions: "x", report: "all" }), asksNoReport({ notice: "other" }),
 			asksNoReport(null), asksNoReport([]), asksNoReport("none"), asksNoReport(undefined)], [false, false, false, false, false, false, false]);
-		strictEqual(isMergeNotice({ instructions: "x", report: "none" }), false, "a no-report instruct is still main's own command");
+		strictEqual(isGatewayNotice({ instructions: "x", report: "none" }), false, "a no-report instruct is still main's own command");
 	} },
 ];
 
