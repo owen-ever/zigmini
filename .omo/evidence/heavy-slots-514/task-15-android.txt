@@ -93,3 +93,8 @@ with "Using a heavy slot: test", the row "test-1 · bun test · no estimate · i
 
 == Cleanup ==
 Logs and drafts outside the worktree in /tmp (hs514-t15-*), removed after the commit. No process of mine is running.
+
+FINAL TREE (root, 2026-12-22 21:19 KST)
+The folder android/ is the same tree object, 96a18470f0c5, in the tested commit ba2306a11, in feat/heavy-slots-514 and in feat/heavy-slots-514-half. origin/dev 8a66f2360 and
+the works that go first (0b3afe459) leave it as it was at the base (6289cb072634). No reference to a file outside android/ was found in its build and test files. So the
+full run above stands for the final commit while git rev-parse <commit>:android gives 96a18470f0c5. Still open: ./android/build.sh mutation.
