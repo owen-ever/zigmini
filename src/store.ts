@@ -4774,8 +4774,11 @@ export class Store {
 			// waits makes the card answerable again, one that ended closes it as expired. No command goes out and no choice is set.
 			if (guardCard && request.mode === "recheck" && decision.submissionId === null && decision.status !== "submitted") {
 				const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;
+				const now = new Date().toISOString();
 				this.db.query("UPDATE decisions SET binding_state = ?, status = ?, reason = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
-					.run(live ? "live" : "closed", live ? "pending" : "closed", live ? null : "git_guard_expired", new Date().toISOString(), id);
+					.run(live ? "live" : "closed", live ? "pending" : "closed", live ? null : "git_guard_expired", now, id);
+				// Bug 675: the expired card can be the work's last open question, and its end ends the wait for input, as every other close does.
+				if (!live) this.endInputWait(decision.workId, "decision_closed", now);
 				const operation = this.appendEvent(decision.ownerConv, "decision.operation", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null } satisfies DecisionOperation) as DecisionOperationEvent;
 				return { decision: this.getDecision(id)!, operation, fresh: true };
 			}

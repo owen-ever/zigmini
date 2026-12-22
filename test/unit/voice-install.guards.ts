@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as DoctorModule from "../../src/cli/doctor.ts";
@@ -37,6 +37,13 @@ const TTS = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit";
 const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const STT_PLIST = `${LAUNCH_AGENTS}/com.zigmini.qa-9.stt.plist`;
 const TTS_PLIST = `${LAUNCH_AGENTS}/com.zigmini.qa-9.tts.plist`;
+/** Bug 679: the voice plan an older `zigmini migrate` wrote to installed.json, in the shape of its voicePlan. */
+const OLD_MIGRATE_PLAN = `${JSON.stringify({
+	adopted: true,
+	from: "/old/home",
+	servers: [{ name: "stt", label: "com.zigmini.qa-9.stt", port: 18183, command: ["/opt/qa/bin/uv", "run", "server.py"], cwd: "/pkg/host/stt-server", env: { STT_PORT: "18183" } }],
+	models: [{ server: "stt", id: STT, location: "/u/.cache/huggingface/hub" }, { server: "tts", id: TTS, location: `/u/.mlx-serve/models/${TTS}` }],
+}, null, "\t")}\n`;
 
 /** A .tar.gz shaped like the uv release: <asset without .tar.gz>/uv. `withUv` false leaves the binary out. */
 export function fakeUvTarball(dir: string, withUv = true): Uint8Array {
@@ -89,6 +96,8 @@ export function harness(m: Modules, options: HarnessOptions = {}) {
 			if (args[1] === "sync") return codes.sync.shift() ?? 0;
 			onLine("Downloading noise that is not JSON");
 			for (const model of args.slice(5)) {
+				// Like fetch-models.py: each model lands in <models dir>/<repo>.
+				mkdirSync(join(args[4]!, model), { recursive: true });
 				onLine(JSON.stringify({ model, state: "start" }));
 				onLine(JSON.stringify({ model, state: "done" }));
 			}
@@ -407,46 +416,148 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.launchd.ownership(present(["/z/voice/bin/uv"]), ctx, "updater"), "foreign");
 		strictEqual(m.launchd.ownership(present(["/y/voice/bin/uv", "/z/voicex/server.py"]), ctx, "stt"), "foreign");
 	} },
-	{ name: "an-npm-install-counts-voice-on-only-while-installed-json-exists", run: (m) => {
+	{ name: "an-npm-install-counts-voice-on-only-while-the-install-check-passes", run: (m) => {
 		const box = sandbox();
 		try {
 			const file = join(box.dir, "voice-setting");
-			const marker = join(box.dir, "installed.json");
 			writeFileSync(file, "on\n");
-			const npm = new m.setting.VoiceSetting(file, marker);
+			let installed = false;
+			const npm = new m.setting.VoiceSetting(file, () => installed);
 			deepStrictEqual([npm.installed(), npm.enabled()], [false, false]);
 			const changes: boolean[] = [];
-			writeFileSync(marker, "{}");
+			installed = true;
 			npm.poll((enabled) => changes.push(enabled));
 			deepStrictEqual([npm.installed(), npm.enabled(), changes], [true, true, [true]]);
 			writeFileSync(file, "off\n");
 			strictEqual(npm.enabled(), false);
-			rmSync(marker);
+			installed = false;
 			const checkout = new m.setting.VoiceSetting(file);
 			writeFileSync(file, "on\n");
-			deepStrictEqual([checkout.installed(), checkout.enabled(), checkout.installedFile], [true, true, null]);
+			deepStrictEqual([checkout.installed(), checkout.enabled()], [true, true]);
 		} finally {
 			box.cleanup();
 		}
 	} },
 	{ name: "turning-voice-on-before-the-install-answers-409-and-writes-nothing", run: async (m) => {
-		const box = sandbox();
+		const h = harness(m);
 		try {
-			const file = join(box.dir, "voice-setting");
-			const marker = join(box.dir, "installed.json");
+			const file = join(h.dir, "voice-setting");
 			writeFileSync(file, "off\n");
-			const setting = new m.setting.VoiceSetting(file, marker);
+			const setting = new m.setting.VoiceSetting(file, () => m.install.voiceInstalled(h.layout));
 			const events: unknown[] = [];
 			const put = (enabled: boolean) => m.api.handleVoiceSetting(new Request("http://x/api/settings/voice", { method: "PUT", body: JSON.stringify({ enabled }) }), true, setting, (e) => events.push(e));
 			const refused = (await put(true))!;
 			deepStrictEqual([refused.status, await refused.json(), readFileSync(file, "utf8"), events.length], [409, { error: "voice_not_installed" }, "off\n", 0]);
 			const off = (await put(false))!;
 			deepStrictEqual([off.status, await off.json(), events.length], [200, { enabled: false }, 1]);
-			writeFileSync(marker, "{}");
+			mkdirSync(h.layout.root, { recursive: true });
+			writeFileSync(h.layout.installed, OLD_MIGRATE_PLAN);
+			const planOnly = (await put(true))!;
+			deepStrictEqual([planOnly.status, await planOnly.json(), readFileSync(file, "utf8"), events.length], [409, { error: "voice_not_installed" }, "off\n", 1],
+				"bug 679: the old migrate plan does not let voice turn on");
+			await m.install.installVoice(h.ctx, h.deps);
 			const on = (await put(true))!;
 			deepStrictEqual([on.status, await on.json(), readFileSync(file, "utf8")], [200, { enabled: true }, "on\n"]);
 		} finally {
-			box.cleanup();
+			h.cleanup();
+		}
+	} },
+	{ name: "voice-counts-as-installed-only-with-the-installer-marker-and-every-step-file", run: async (m) => {
+		const h = harness(m);
+		try {
+			strictEqual(m.install.voiceInstalled(h.layout), false, "a fresh home");
+			mkdirSync(h.layout.root, { recursive: true });
+			writeFileSync(h.layout.installed, OLD_MIGRATE_PLAN);
+			strictEqual(m.install.readInstalledMarker(h.layout.installed), null);
+			strictEqual(m.install.voiceInstalled(h.layout), false, "bug 679: only the old migrate plan");
+			await m.install.installVoice(h.ctx, h.deps);
+			deepStrictEqual(m.install.readInstalledMarker(h.layout.installed), { uv: "0.0.1", models: { stt: STT, tts: TTS }, installedAt: NOW.toISOString() });
+			strictEqual(m.install.voiceInstalled(h.layout), true, "a finished install");
+			const marker = readFileSync(h.layout.installed, "utf8");
+			const wrong = ["{", "null", "7", "{}", OLD_MIGRATE_PLAN,
+				JSON.stringify({ uv: 1, models: { stt: STT, tts: TTS }, installedAt: "x" }),
+				JSON.stringify({ uv: "1", models: { stt: STT, tts: TTS } }),
+				JSON.stringify({ uv: "1", models: { stt: 1, tts: TTS }, installedAt: "x" }),
+				JSON.stringify({ uv: "1", models: { stt: STT, tts: null }, installedAt: "x" }),
+				JSON.stringify({ uv: "1", installedAt: "x" })];
+			for (const text of wrong) {
+				writeFileSync(h.layout.installed, text);
+				strictEqual(m.install.voiceInstalled(h.layout), false, text);
+			}
+			writeFileSync(h.layout.installed, marker);
+			const files = [h.layout.uv, h.layout.sttServer, h.layout.ttsServer, h.layout.fetchModels, join(h.layout.models, STT), join(h.layout.models, TTS)];
+			deepStrictEqual(m.install.INSTALL_STEPS.flatMap((step) => m.install.stepFiles(h.layout, step)), files);
+			for (const file of files) {
+				renameSync(file, `${file}.moved`);
+				strictEqual(m.install.voiceInstalled(h.layout), false, file);
+				renameSync(`${file}.moved`, file);
+			}
+			strictEqual(m.install.voiceInstalled(h.layout), true);
+		} finally {
+			h.cleanup();
+		}
+	} },
+	{ name: "a-home-with-only-the-old-migrate-plan-can-install-voice-and-keeps-the-plan", run: async (m) => {
+		const h = harness(m);
+		try {
+			mkdirSync(h.layout.root, { recursive: true });
+			writeFileSync(h.layout.installed, OLD_MIGRATE_PLAN);
+			const installer = new m.install.VoiceInstaller(h.ctx, h.deps);
+			strictEqual(installer.status().installed, false, "bug 679: the old plan is not an install");
+			// The endpoint drops the install promise; this wrapper keeps it so the test waits for the exact run.
+			const runs: Promise<void>[] = [];
+			const endpoint = { status: () => installer.status(), start: () => {
+				const run = installer.start();
+				if (run !== null) runs.push(run);
+				return run;
+			} };
+			const response = m.api.handleVoiceInstall(new Request("http://x/api/settings/voice/install", { method: "POST" }), true, endpoint)!;
+			strictEqual(response.status, 202);
+			strictEqual(runs.length, 1);
+			await runs[0];
+			deepStrictEqual([installer.status().installed, installer.status().progress], [true, FULL_PROGRESS[9]]);
+			strictEqual(readFileSync(h.layout.migratePlan, "utf8"), OLD_MIGRATE_PLAN, "the old plan moves to its own name, byte for byte");
+			deepStrictEqual(m.install.readInstalledMarker(h.layout.installed), { uv: "0.0.1", models: { stt: STT, tts: TTS }, installedAt: NOW.toISOString() });
+			const again = m.api.handleVoiceInstall(new Request("http://x/api/settings/voice/install", { method: "POST" }), true, endpoint)!;
+			deepStrictEqual([again.status, await again.json()], [409, { error: "already_installed" }]);
+		} finally {
+			h.cleanup();
+		}
+		const taken = harness(m);
+		try {
+			mkdirSync(taken.layout.root, { recursive: true });
+			writeFileSync(taken.layout.installed, OLD_MIGRATE_PLAN);
+			writeFileSync(taken.layout.migratePlan, "newer plan\n");
+			await m.install.installVoice(taken.ctx, taken.deps);
+			strictEqual(readFileSync(taken.layout.migratePlan, "utf8"), "newer plan\n", "a plan already under the plan name is never replaced");
+			ok(m.install.voiceInstalled(taken.layout));
+		} finally {
+			taken.cleanup();
+		}
+	} },
+	{ name: "a-finished-step-whose-files-are-gone-runs-again", run: async (m) => {
+		const h = harness(m);
+		try {
+			await m.install.installVoice(h.ctx, h.deps);
+			const installer = new m.install.VoiceInstaller(h.ctx, h.deps);
+			rmSync(join(h.layout.models, TTS), { recursive: true });
+			strictEqual(installer.status().installed, false, "a deleted model");
+			h.progress.length = 0;
+			const runs = h.runs.length;
+			await m.install.installVoice(h.ctx, h.deps);
+			deepStrictEqual(h.progress, [...FULL_PROGRESS.slice(3, 8), FULL_PROGRESS[9]], "only the models step runs again");
+			deepStrictEqual([h.downloads.length, h.runs.length - runs], [1, 1]);
+			strictEqual(installer.status().installed, true);
+			rmSync(h.layout.ttsServer);
+			strictEqual(installer.status().installed, false, "a deleted server file");
+			h.progress.length = 0;
+			await m.install.installVoice(h.ctx, h.deps);
+			deepStrictEqual(h.progress, [FULL_PROGRESS[1], FULL_PROGRESS[9]], "only the server files are copied again");
+			deepStrictEqual([h.downloads.length, h.runs.length - runs], [1, 1]);
+			strictEqual(installer.status().installed, true);
+			strictEqual(existsSync(h.layout.migratePlan), false, "a valid marker is not taken for an old plan");
+		} finally {
+			h.cleanup();
 		}
 	} },
 	{ name: "the-install-endpoint-starts-only-from-the-web-port-and-only-once", run: async (m) => {
@@ -479,6 +590,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		strictEqual((await report()).items.some((item) => item.id === "voice.install"), false);
 	} },
+	{ name: "doctor-on-an-npm-install-judges-the-voice-folder-like-the-gateway", run: async (m) => {
+		const h = harness(m);
+		try {
+			const base = context();
+			const ctx = { ...base, paths: { ...base.paths, voice: h.layout.root, voiceSettingFile: join(h.dir, "voice-setting") } };
+			writeFileSync(ctx.paths.voiceSettingFile, "on\n");
+			const voiceInstall = () => m.doctor.systemDoctorDeps(fakeSystem().deps, ctx, "npm").voiceInstall?.();
+			mkdirSync(h.layout.root, { recursive: true });
+			writeFileSync(h.layout.installed, OLD_MIGRATE_PLAN);
+			deepStrictEqual(voiceInstall(), { on: true, installed: false }, "bug 679: the old plan alone gets the 'not installed' warning");
+			await m.install.installVoice(h.ctx, h.deps);
+			deepStrictEqual(voiceInstall(), { on: true, installed: true });
+			strictEqual(m.doctor.systemDoctorDeps(fakeSystem().deps, ctx, "checkout").voiceInstall?.(), null);
+		} finally {
+			h.cleanup();
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -488,6 +616,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/voice/install.ts", anchor: "export const VOICE_PYTHON", lines: 1 },
 	{ file: "src/voice/install.ts", anchor: "export function uvEnvironment" },
 	{ file: "src/voice/install.ts", anchor: "export function readDoneSteps" },
+	{ file: "src/voice/install.ts", anchor: "export function readInstalledMarker" },
+	{ file: "src/voice/install.ts", anchor: "export function stepFiles" },
+	{ file: "src/voice/install.ts", anchor: "function stepPresent" },
+	{ file: "src/voice/install.ts", anchor: "export function voiceInstalled" },
 	{ file: "src/voice/install.ts", anchor: "async function installUv" },
 	{ file: "src/voice/install.ts", anchor: "function copyServers" },
 	{ file: "src/voice/install.ts", anchor: "async function installDeps" },
@@ -500,12 +632,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/voice/agents.ts", anchor: "export function voiceAgentSpec" },
 	{ file: "src/voice/agents.ts", anchor: "export async function applyVoiceAgents" },
 	{ file: "src/cli/launchd.ts", anchor: "const voice = name === \"stt\"", lines: 2 },
-	{ file: "src/voice-setting.ts", anchor: "constructor(readonly file: string, readonly installedFile", lines: 3 },
+	{ file: "src/voice-setting.ts", anchor: "constructor(readonly file: string, private readonly isInstalled", lines: 3 },
 	{ file: "src/voice-setting.ts", anchor: "installed(): boolean" },
 	{ file: "src/voice-setting.ts", anchor: "enabled(): boolean" },
 	{ file: "src/voice-api.ts", anchor: "if (body.enabled && setting.installed", lines: 1 },
 	{ file: "src/voice-api.ts", anchor: "export function handleVoiceInstall" },
 	{ file: "src/cli/doctor.ts", anchor: "const voiceInstall = deps.voiceInstall", lines: 4 },
+	{ file: "src/cli/doctor.ts", anchor: "voiceInstall: () => kind === \"checkout\" ? null", lines: 2 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

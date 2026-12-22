@@ -78,6 +78,51 @@ export async function connectInboxSocket(url: string, headers: Record<string, st
 	}
 }
 
+/** One frame on the gateway's owning RPC link, with the fixture's receive time (ms). */
+export interface RpcWireFrame {
+	readonly direction: "gateway-to-native" | "native-to-gateway";
+	readonly at: number;
+	readonly frame: OmoEvent;
+}
+
+/**
+ * Bugs 668 to 676 (work 29415ff1): what the fixture does with a chosen gateway-to-engine frame. `hold` keeps it until release();
+ * `delay` forwards it delayMs later; `drop` never forwards it; `refuse` never forwards it and, delayMs later (default at once),
+ * answers the gateway with a failed response (`error`, `errorData`) for that frame's id, as the engine answers a command it refuses.
+ */
+export type RpcFaultAction = "hold" | "delay" | "drop" | "refuse";
+
+export interface RpcFaultRule {
+	/** The frame type, or "*" for every frame. */
+	readonly type: string;
+	/** Further selection, e.g. by sessionId or sessionPath. */
+	readonly match?: (frame: OmoEvent) => boolean;
+	readonly action: RpcFaultAction;
+	readonly delayMs?: number;
+	readonly error?: string;
+	readonly errorData?: unknown;
+	/** Applies to the first `limit` matching frames only (default: every one until removed). */
+	readonly limit?: number;
+}
+
+export interface RpcFault {
+	/** The frames this rule applied to, in order, with the time it took each. */
+	readonly frames: readonly { readonly at: number; readonly frame: OmoEvent }[];
+	/** Resolves with the rule's frame number `index` (0-based) once the rule applied to it. */
+	frame(index: number, timeoutMs?: number): Promise<{ readonly at: number; readonly frame: OmoEvent }>;
+	/** Forwards every held frame now, in order, and stops applying the rule. */
+	release(): void;
+}
+
+export interface RpcFaults {
+	add(rule: RpcFaultRule): RpcFault;
+	/**
+	 * The engine link goes down: every gateway link is closed and new links wait until `whileDown` resolves, then reach the bridge.
+	 * Resolves once the gateway's next link is attached again.
+	 */
+	sever(whileDown: () => Promise<void>): Promise<void>;
+}
+
 export interface InboxDevice {
 	readonly id: string;
 	request(path: string, init?: RequestInit): Promise<Response>;
@@ -95,6 +140,14 @@ export interface InboxServer {
 	readonly rpcCommands: readonly OmoEvent[];
 	readonly mainSessionId: string | null;
 	readonly gatewayPid: number | null;
+	/** Every frame of the gateway's RPC links in both directions, with receive times. */
+	readonly rpcWire: readonly RpcWireFrame[];
+	/** Resolves with the first wire frame from index `after` that matches; rejects after a bounded wait. */
+	waitWire(label: string, predicate: (entry: RpcWireFrame) => boolean, after?: number, timeoutMs?: number): Promise<RpcWireFrame>;
+	/** The engine session id the latest successful open_session of `sessionPath` answered with, or null. */
+	rpcSessionId(sessionPath: string): string | null;
+	/** Needs `rpcFaults`: opt-in fault injection on gateway-to-engine frames. */
+	readonly faults: RpcFaults;
 	waitRpc(label: string, predicate: (event: OmoEvent) => boolean, after?: number, timeoutMs?: number): Promise<OmoEvent>;
 	/** Display QA only: insert a synthetic native frame on the existing owning proxy. */
 	injectRpc(event: OmoEvent): void;
@@ -118,7 +171,10 @@ type RpcLink = {
 	pending: string[];
 	mainOpens: Set<string>;
 	mainSessionId: string | null;
+	/** open_session frame id -> sessionPath, until answered. */
+	opens: Map<string, string>;
 	inject?: (event: OmoEvent) => void;
+	drop?: () => void;
 	closed: ReturnType<typeof Promise.withResolvers<void>>;
 };
 
@@ -169,6 +225,8 @@ export async function startInboxServer(options: {
 	q03?: HarnessOptions["q03"];
 	/** Bug 453: a pausable TCP relay between the gateway's RPC link and the bridge, for failRpcLink. */
 	rpcRelay?: boolean;
+	/** Bugs 668 to 676: enable `faults`. Without it every frame is forwarded unchanged. */
+	rpcFaults?: boolean;
 } = {}): Promise<InboxServer> {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-inbox-server-")));
 	const dataDir = join(root, "data");
@@ -208,7 +266,22 @@ export async function startInboxServer(options: {
 		});
 	};
 	const output: string[] = [];
-	const wire: { direction: string; frame: OmoEvent }[] = [];
+	const wire: RpcWireFrame[] = [];
+	const wireWaiters = new Set<() => void>();
+	const pushWire = (entry: RpcWireFrame) => {
+		wire.push(entry);
+		for (const waiter of [...wireWaiters]) waiter();
+	};
+	const sessionIds = new Map<string, string>();
+	type ActiveFault = RpcFaultRule & { applied: { at: number; frame: OmoEvent }[]; held: (() => void)[]; done: boolean;
+		waiters: Set<() => void> };
+	const faultRules: ActiveFault[] = [];
+	/** The first active rule for this frame, or undefined (the frame is forwarded unchanged). */
+	const faultFor = (frame: OmoEvent): ActiveFault | undefined => {
+		if (!options.rpcFaults) return undefined;
+		return faultRules.find((rule) => !rule.done && (rule.type === "*" || rule.type === frame.type) && (rule.match?.(frame) ?? true) &&
+			rule.applied.length < (rule.limit ?? Infinity));
+	};
 	let stopPromise: Promise<void> | undefined;
 
 	const stopGateway = async () => {
@@ -288,7 +361,7 @@ export async function startInboxServer(options: {
 				return server.upgrade(req, {
 					data: {
 						connectionId: req.headers.get("x-zgw-connection-id"),
-						upstream: null, pending: [], mainOpens: new Set(), mainSessionId: null,
+						upstream: null, pending: [], mainOpens: new Set(), mainSessionId: null, opens: new Map(),
 						closed: Promise.withResolvers<void>(),
 					},
 				}) ? undefined : new Response("upgrade required", { status: 426 });
@@ -297,6 +370,7 @@ export async function startInboxServer(options: {
 				open(socket) {
 					const link = socket.data;
 					link.inject = (event) => socket.send(JSON.stringify(event));
+					link.drop = () => socket.close(1011, "fixture link severed");
 					rpcLinks.add(link);
 					if (held) held.push(() => attach(socket));
 					else attach(socket);
@@ -304,12 +378,33 @@ export async function startInboxServer(options: {
 				message(socket, message) {
 					const raw = String(message);
 					const frame = JSON.parse(raw) as OmoEvent;
-					wire.push({ direction: "gateway-to-native", frame });
+					pushWire({ direction: "gateway-to-native", at: Date.now(), frame });
 					if (frame.type === "open_session" && frame.sessionPath === mainPath && typeof frame.id === "string") {
 						socket.data.mainOpens.add(frame.id);
 					}
-					if (socket.data.upstream?.readyState === WebSocket.OPEN) socket.data.upstream.send(raw);
-					else socket.data.pending.push(raw);
+					if (frame.type === "open_session" && typeof frame.sessionPath === "string" && typeof frame.id === "string") {
+						socket.data.opens.set(frame.id, frame.sessionPath);
+					}
+					const forward = () => {
+						if (socket.data.upstream?.readyState === WebSocket.OPEN) socket.data.upstream.send(raw);
+						else socket.data.pending.push(raw);
+					};
+					const fault = faultFor(frame);
+					if (!fault) return forward();
+					fault.applied.push({ at: Date.now(), frame });
+					for (const waiter of [...fault.waiters]) waiter();
+					if (fault.action === "hold") fault.held.push(forward);
+					else if (fault.action === "delay") setTimeout(forward, fault.delayMs ?? 0);
+					else if (fault.action === "refuse" && typeof frame.id === "string") {
+						const refusal = { type: "response", id: frame.id, command: frame.type, success: false, error: fault.error ?? "fixture_refused",
+							...(fault.errorData === undefined ? {} : { errorData: fault.errorData }) };
+						const refuse = () => {
+							pushWire({ direction: "native-to-gateway", at: Date.now(), frame: refusal as unknown as OmoEvent });
+							if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(refusal));
+						};
+						if (fault.delayMs) setTimeout(refuse, fault.delayMs);
+						else refuse();
+					}
 				},
 				close(socket) {
 					if (socket.data.upstream) socket.data.upstream.close();
@@ -334,7 +429,13 @@ export async function startInboxServer(options: {
 			upstream.onmessage = (message) => {
 				const raw = String(message.data);
 				const frame = JSON.parse(raw) as OmoEvent;
-				wire.push({ direction: "native-to-gateway", frame });
+				pushWire({ direction: "native-to-gateway", at: Date.now(), frame });
+				const opened = frame.type === "response" && typeof frame.id === "string" ? link.opens.get(frame.id) : undefined;
+				if (opened !== undefined) {
+					link.opens.delete(frame.id as string);
+					const data = frame.data as { sessionId?: unknown } | undefined;
+					if (frame.success === true && typeof data?.sessionId === "string") sessionIds.set(opened, data.sessionId);
+				}
 				if (frame.type === "response" && typeof frame.id === "string" && link.mainOpens.delete(frame.id)) {
 					const data = frame.data as { sessionId?: unknown } | undefined;
 					if (frame.success === true && typeof data?.sessionId === "string") {
@@ -411,6 +512,59 @@ export async function startInboxServer(options: {
 				owner.inject({ ...event, sessionId: owner.mainSessionId });
 			},
 			get gatewayPid() { return gateway?.pid ?? null; },
+			rpcWire: wire,
+			waitWire(label, predicate, after = wire.length, timeoutMs = 30_000) {
+				const find = () => wire.slice(after).find(predicate);
+				const now = find();
+				if (now) return Promise.resolve(now);
+				const hit = Promise.withResolvers<RpcWireFrame>();
+				const waiter = () => { const seen = find(); if (seen) hit.resolve(seen); };
+				wireWaiters.add(waiter);
+				return within(hit.promise, label, timeoutMs).finally(() => wireWaiters.delete(waiter));
+			},
+			rpcSessionId: (sessionPath) => sessionIds.get(sessionPath) ?? null,
+			get faults(): RpcFaults {
+				if (!options.rpcFaults) throw new Error("inbox_rpc_faults_disabled");
+				return {
+					add(rule) {
+						const fault: ActiveFault = { ...rule, applied: [], held: [], done: false, waiters: new Set() };
+						faultRules.push(fault);
+						return {
+							frames: fault.applied,
+							frame: (index, timeoutMs = 60_000) => {
+								const ready = () => fault.applied[index];
+								const now = ready();
+								if (now) return Promise.resolve(now);
+								const hit = Promise.withResolvers<{ at: number; frame: OmoEvent }>();
+								const waiter = () => { const seen = ready(); if (seen) hit.resolve(seen); };
+								fault.waiters.add(waiter);
+								return within(hit.promise, `fault ${rule.action} ${rule.type} frame ${index}`, timeoutMs)
+									.finally(() => fault.waiters.delete(waiter));
+							},
+							release() {
+								fault.done = true;
+								for (const forward of fault.held.splice(0)) forward();
+							},
+						};
+					},
+					async sever(whileDown) {
+						const before = [...rpcLinks];
+						held = [];
+						const reattached = Promise.withResolvers<void>();
+						try {
+							for (const link of before) link.drop?.();
+							await within(Promise.all(before.map((link) => link.closed.promise)), "severed RPC links close", 10_000);
+							await whileDown();
+						} finally {
+							const opens = held ?? [];
+							held = null;
+							for (const open of opens) open();
+							reattached.resolve();
+						}
+						await reattached.promise;
+					},
+				};
+			},
 			get rpcCommands() { return wire.filter((event) => event.direction === "gateway-to-native").map((event) => event.frame); },
 			get mainSessionId() { return mainSessionId; },
 			async pair() {

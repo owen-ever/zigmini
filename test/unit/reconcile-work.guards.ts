@@ -25,7 +25,7 @@ export interface Modules {
 const CLASSIFIER = "src/housekeeping/reconcile/work.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function retryableRefusal", "export function classify", "function pick(", "function closeEvent("].map((anchor) => ({ file: CLASSIFIER, anchor })),
-	{ file: "src/work.ts", anchor: "// T2: the refusal is reconcile evidence", lines: 3 },
+	{ file: "src/work.ts", anchor: "private refusedRead(workId: string", lines: 3 },
 	{ file: "src/work.ts", anchor: "void this.reconcile(workId).then(() => {", lines: 4 },
 	{ file: "src/work.ts", anchor: 'if (event.type === "session_closed" && typeof event.reason === "string"', lines: 5 },
 	{ file: "src/work.ts", anchor: "summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(", lines: 1 },

@@ -1,0 +1,165 @@
+{
+  "target": "failed work card and board clear rules (bug 624)",
+  "seed": 796316502,
+  "count": 14,
+  "candidates": 17,
+  "excluded": {},
+  "ms": 2607,
+  "results": [
+    {
+      "id": "src/store.ts#literal-swap#0#.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "file": "src/store.ts",
+      "line": 4191,
+      "operator": "literal-swap",
+      "before": "\t\t\t.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "after": "\t\t\t.run(command.seq, request.kind === \"instruct\" ? \"pending\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "killedBy": "main's new instruction makes a failed work active again in the same slot, and it clears once it completes: CHECK constraint failed: status IN ('submitted','running','waiting','waiting_input','completed','failed','cancelled','unknown')",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/work-status.ts#negation-removal#2#if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "file": "src/work-status.ts",
+      "line": 226,
+      "operator": "negation-removal",
+      "before": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "after": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) && waiting.has(work.id)) queue.push(work.id);",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/work-status.ts#negation-removal#0#if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "file": "src/work-status.ts",
+      "line": 226,
+      "operator": "negation-removal",
+      "before": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "after": "\t\tif (FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/work-status.ts#logical-flip#0#if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "file": "src/work-status.ts",
+      "line": 333,
+      "operator": "logical-flip",
+      "before": "\t\tif (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "after": "\t\tif (!work && !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "killedBy": "main's new instruction makes a failed work active again in the same slot, and it clears once it completes: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/work-status.ts#negation-removal#0#if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "file": "src/work-status.ts",
+      "line": 333,
+      "operator": "negation-removal",
+      "before": "\t\tif (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "after": "\t\tif (work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: not_finished",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "file": "src/store.ts",
+      "line": 4191,
+      "operator": "equality-flip",
+      "before": "\t\t\t.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "after": "\t\t\t.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind !== \"instruct\" ? null : work.statusReason, now, workId);",
+      "killedBy": "a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/work-status.ts#negation-removal#1#if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "file": "src/work-status.ts",
+      "line": 333,
+      "operator": "negation-removal",
+      "before": "\t\tif (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "after": "\t\tif (!work || CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: not_finished",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/work-status.ts#equality-flip#0#if (work?.state === \"failed\") throw new WorkSlotError(\"failed\");",
+      "file": "src/work-status.ts",
+      "line": 332,
+      "operator": "equality-flip",
+      "before": "\t\tif (work?.state === \"failed\") throw new WorkSlotError(\"failed\");",
+      "after": "\t\tif (work?.state !== \"failed\") throw new WorkSlotError(\"failed\");",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/work-status.ts#statement-deletion#0#if (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "file": "src/work-status.ts",
+      "line": 333,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!work || !CLEARABLE.has(work.state)) throw new WorkSlotError(\"not_finished\");",
+      "after": "",
+      "killedBy": "main's new instruction makes a failed work active again in the same slot, and it clears once it completes: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/work-status.ts#logical-flip#0#if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "file": "src/work-status.ts",
+      "line": 226,
+      "operator": "logical-flip",
+      "before": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "after": "\t\tif (!FINISHED.has(work.state) || !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/work-status.ts#statement-deletion#0#if (work?.state === \"failed\") throw new WorkSlotError(\"failed\");",
+      "file": "src/work-status.ts",
+      "line": 332,
+      "operator": "statement-deletion",
+      "before": "\t\tif (work?.state === \"failed\") throw new WorkSlotError(\"failed\");",
+      "after": "",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "file": "src/store.ts",
+      "line": 4191,
+      "operator": "equality-flip",
+      "before": "\t\t\t.run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "after": "\t\t\t.run(command.seq, request.kind !== \"instruct\" ? \"submitted\" : work.status, request.kind === \"instruct\" ? null : work.statusReason, now, workId);",
+      "killedBy": "a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;",
+      "file": "src/store.ts",
+      "line": 4294,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;",
+      "after": "\t\t\t\tif (!terminalWork(work.status) || (terminalWork(nextStatus) || command.seq > lastTerminal)) status = nextStatus;",
+      "killedBy": "a failed work stays failed on a late success report of the same command, and main's cancel with its cancelled report makes it clearable: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/work-status.ts#logical-flip#1#if (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "file": "src/work-status.ts",
+      "line": 226,
+      "operator": "logical-flip",
+      "before": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);",
+      "after": "\t\tif (!FINISHED.has(work.state) && !placed.has(work.id) || !waiting.has(work.id)) queue.push(work.id);",
+      "killedBy": "the board refuses to clear a failed work with its own code and keeps its slot, while completed and cancelled works still clear: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    }
+  ],
+  "survivors": []
+}

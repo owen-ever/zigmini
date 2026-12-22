@@ -408,7 +408,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 4 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a child task wait is the engine's run going on", lines: 3 },
 	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 12 },
-	{ file: WATCH, anchor: "private setLifecycle(live: Live" },
+	{ file: WATCH, anchor: "private setLifecycle(workId: string, live: Live" },
 	{ file: WATCH, anchor: "private wakeMain(work: WorkItem" },
 	{ file: WATCH, anchor: "if (verdict.action === \"wake_main\")", lines: 1 },
 ];

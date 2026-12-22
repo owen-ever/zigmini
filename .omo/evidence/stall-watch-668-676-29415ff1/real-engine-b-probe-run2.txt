@@ -1,0 +1,95 @@
+# Earlier run of the same file (work 29415ff1), before A1 was moved after the status-request turn and before A3 was removed.
+# Kept as evidence: [669 A1] here restarts BEFORE the status request and passes on the base code; [669 A3] shows main's receipt
+# at once while main's model call is held (precondition failed). 670 and 673 N are the same scenarios as the final run.
+
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV" "1500" bun test test/contract/work-watch-retest-b.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-watch-retest-b.contract.test.ts:
+[engine] build 5.1.79-zgw.21, {"omo":"5.1.79","senpi":"2026.11.18-3"}
+[669 A0] +346 ms the work's first model call is held
+[669 A0] +7438 ms first breakage: card d2dcfb88-2ff3-4b38-942c-1acbd8664a68 and alert watch:broken:<work>:1
+[669 A0] +7447 ms the operator answered keep waiting
+[669 A0] +7699 ms main received the answer
+[669 A0] +7722 ms the work ran again (model replied) and stopped without a report
+[669 A0] +15778 ms status request sent; the work does not answer it
+[669 A0] +21101 ms the board shows the work broken again
+[669 A0] +21104 ms alerts ["watch:broken:50b6f668-a72a-4b50-a304-8abb72e29174:1","reconcile:reconcile_confirm_no_report:014ea8e8-06e8-420a-a5c4-7df89b9412f2","reconcile:reconcile_confirm_no_report:cf1883a5-ec71-44c1-85fa-9ffa044e4b2e","watch:broken:50b6f668-a72a-4b50-a304-8abb72e29174:2"] cards ["2:pending/status_request_unanswered"]
+(pass) 669 A0 control: keep waiting, the work runs and stops unanswered, main got the answer at once: second alert and card [29920.68ms]
+[669 A1] +358 ms the work's first model call is held
+[669 A1] +7503 ms first breakage: card af5899da-1f72-4048-b526-36f45e5b64d4 and alert watch:broken:<work>:1
+[669 A1] +7506 ms the operator answered keep waiting
+[669 A1] +7758 ms main received the answer
+[669 A1] +7780 ms the work ran again (model replied) and stopped without a report
+[669 A1] +7870 ms the gateway restarted after the work ran
+[669 A1] +8122 ms status request sent; the work does not answer it
+[669 A1] +13178 ms the board shows the work broken again
+[669 A1] +13181 ms alerts ["watch:broken:bb9e87d2-e3fd-4efa-ad3c-9793764421a6:1","reconcile:reconcile_confirm_no_report:4fbd5f2d-bb78-46a8-94d7-dcbaec542d0e","watch:broken:bb9e87d2-e3fd-4efa-ad3c-9793764421a6:2"] cards ["2:pending/status_request_unanswered"]
+(pass) 669 A1: as A0, but the gateway restarts after the work ran: second alert and card [22773.44ms]
+[669 A3] +411 ms the work's first model call is held
+[669 A3] +7493 ms first breakage: card ddbd641c-b776-47ed-b6aa-4802ce4deca8 and alert watch:broken:<work>:1
+[669 A3] +7497 ms the operator answered keep waiting
+[669 A3] +7603 ms the work ran again (model replied) and stopped without a report
+160 | 		await server.waitRpc("the work's run ends", (event) => event.sessionId === reply.sessionId && event.type === "agent_settled", 0, 60_000);
+161 | 		log("the work ran again (model replied) and stopped without a report");
+162 | 
+163 | 		if (variant === "A3") {
+164 | 			// The case needs main to get the answer only after the work ran; otherwise it is the A0 control.
+165 | 			expect(seen.get(first.id)?.status, "A3 precondition: main has not received the answer while its turn is held").toBe("submitted");
+                                                                                                                        ^
+error: A3 precondition: main has not received the answer while its turn is held
+
+Expected: "submitted"
+Received: "delivered"
+
+      at keepWaitingThenStops (~/Developer/zigmini-gateway-wt/stall-watch-realengine-b-29415ff1/test/contract/work-watch-retest-b.contract.test.ts:165:115)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-b-29415ff1/test/contract/work-watch-retest-b.contract.test.ts:204:8)
+(fail) 669 A3: as A0, but main gets the keep-waiting answer only after the work ran: second alert and card [17248.76ms]
+[670] +1275 ms the work reported waiting, then stopped on a provider error: card 8778e304-8fb8-4780-9f3c-8b7b1ef00dc7 and its alert
+[670] +1781 ms the work replied while the gateway was down; session lines after the error: ["custom:rpc_client_message_admission","custom:session-lifecycle","custom:work-custody","custom:session-lifecycle","custom:work-custody","custom:session-lifecycle","custom:work-custody","custom:work-custody","custom:session-lifecycle","custom:engine-turn-start","custom:session-lifecycle","custom_message","custom:work-custody","message:assistant","custom:senpi.hooks.stop-state","custom:work-custody","custom:session-lifecycle"]
+[670] +2541 ms verdict after the restart: waiting (Report: Waiting for the background command)
+[670] +7681 ms card after the restart: pending/report_only
+252 | 		const closed = await until("the broken card closes", async () => {
+253 | 			const read = await byId();
+254 | 			return read.status === "closed" ? read : undefined;
+255 | 		}, 5_000).catch(byId);
+256 | 		log(`card after the restart: ${closed?.status}/${closed?.reason}`);
+257 | 		expect([closed?.status, closed?.reason], "the open work_broken card closes as recovered").toEqual(["closed", "work_broken_recovered"]);
+                                                                                                  ^
+error: the open work_broken card closes as recovered
+
+  [
+-   "closed",
+-   "work_broken_recovered",
++   "pending",
++   "report_only",
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-b-29415ff1/test/contract/work-watch-retest-b.contract.test.ts:257:93)
+(fail) 670: a work recovers with a good reply while the gateway is down: after the restart its broken card closes as recovered [17484.64ms]
+[673 N] +451 ms the parent's model call is held: its turn runs with no events
+[673 N] +71536 ms child runs 15 until +60451 ms; heavy shown on the card: true; after the parent's last event: unresponsive 65914 ms, broken alert 70773 ms
+327 | 		await schedule;
+328 | 		const since = (at: number | null) => at === null ? "never" : `${at - lastParentEvent} ms`;
+329 | 		log(`child runs ${runs} until +${scheduleEnd - begun} ms; heavy shown on the card: ${heavyShown}; after the parent's last event: unresponsive ${since(unresponsiveAt)}, broken alert ${since(brokenAt)}`);
+330 | 		expect(heavyShown, "precondition: the gateway reads the child's slot runs as the parent's").toBe(true);
+331 | 		const bound = Number(N_WATCH.ZGW_WATCH_UNRESPONSIVE_MS) + Number(N_WATCH.ZGW_WATCH_BROKEN_AFTER_MS) + N_TOLERANCE_MS;
+332 | 		expect(brokenAt === null ? Infinity : brokenAt - lastParentEvent, `broken alert within unresponsiveMs + brokenAfterMs (+${N_TOLERANCE_MS} ms) of the parent's last event`).toBeLessThanOrEqual(bound);
+                                                                                                                                                                                   ^
+error: broken alert within unresponsiveMs + brokenAfterMs (+6000 ms) of the parent's last event
+
+Expected: <= 16000
+Received: 70773
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/stall-watch-realengine-b-29415ff1/test/contract/work-watch-retest-b.contract.test.ts:332:174)
+(fail) 673 N: a parent turn with no events while its child runs heavy commands, one after another: broken from its own quiet [81879.80ms]
+
+ 2 pass
+ 3 fail
+ 16 expect() calls
+Ran 5 tests across 1 file. [169.55s]
+error: script "heavy" exited with code 1
+RUN_EXIT 1
