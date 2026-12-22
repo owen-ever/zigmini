@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
@@ -9,7 +9,7 @@ import type { DeviceRecord } from "./store.ts";
 import { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError } from "./attachments/types.ts";
 import { tmpdir } from "node:os";
-import { dirname, join, normalize } from "node:path";
+import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
@@ -63,7 +63,7 @@ import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/gene
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
-import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
+import { PhoneReminders } from "./schedule/reminders.ts";
 import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
@@ -100,6 +100,7 @@ import { type GcRoots, systemGcDeps } from "./gc.ts";
 import { auditPath, createAudit } from "./housekeeping/audit.ts";
 import { createHousekeeping } from "./housekeeping/engine.ts";
 import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
+import { AUTO_CLEAN_COLLECTOR, createAutoClean } from "./housekeeping/auto-clean.ts";
 import { registry as housekeepingRegistry } from "./housekeeping/registry.ts";
 import { systemOrphanDeps } from "./housekeeping/collectors/orphan-test-process.ts";
 import { systemWorkWorktreeDeps, systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
@@ -157,6 +158,13 @@ const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingA
 function housekeepingScan(trigger: "start" | "update_end" | "work_event"): void {
 	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
 }
+// Improvement 683: the scheduled clean of Cleanup's leftover update files (off unless the operator turns it on in Cleanup).
+const autoClean = createAutoClean({
+	file: runtime.autoCleanFile, now: Date.now,
+	updateRunning: () => updateRunning(readState(runtime.home), Date.now()),
+	clean: () => housekeeping.clean({ collectors: [AUTO_CLEAN_COLLECTOR] }, "auto"),
+	log: (line) => console.log(line),
+});
 const GATEWAY_ID = gatewayId(store);
 fixAgentName(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
@@ -644,16 +652,14 @@ const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((
 const omoCheckNotifications = new OmoCheckNotifications(store, (event) => publish(event));
 syncQuestionNotifications = () => questionNotifications.sync(omoCheckNotifications.filterApprovals(hub.snapshot().approvals));
 
-/** Schedule reminders go only to paired app devices; one the phone misses is re-sent on its next hello. */
-const reminders = new ReminderLoop(
+/** Phone notices go only to paired app devices; one the phone misses is re-sent on its next hello. */
+const reminders = new PhoneReminders(
 	store,
-	fileScheduleSource(config.notionTokenFile, config.scheduleFile),
 	(r) => {
 		const text = envelope("reminder", r);
 		for (const sockets of deviceSockets.values()) for (const ws of sockets) ws.send(text);
 	},
-	{ defaultMinutes: config.remindDefaultMinutes, timeZone: config.timeZone, allDayHour: config.remindAllDayHour },
-	notionRoutineSource(config.notionTokenFile, config.scheduleFile),
+	config.timeZone,
 );
 
 // Improvement 477: scheduled runs. The loop gets only the work admission gate, never the hub, so it never feeds or holds main.
@@ -851,28 +857,6 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 	}
 }
 
-// Web onboarding todo 7 (plan IS-12, GAP-9): the Notion token is set from the gateway web page on the Mac itself only (macOnly,
-// for reading its state too) and is write-only: GET answers whether one is set, PUT stores it the way `zigmini setup
-// --notion-token-file` does (src/cli/setup.ts notionStep: trimmed, mode 0600, the secrets folder 0700). The reminder sources
-// read the file on every poll (src/schedule/reminders.ts readNotionConfig), so a new token applies without a restart. The log
-// line names the change, never the token.
-const NOTION_TOKEN_PATH = "/api/settings/notion-token";
-async function notionTokenApi(req: Request, trusted: boolean): Promise<Response> {
-	const denied = await macOnly(req, trusted, agentToolClients);
-	if (denied) return denied;
-	const headers = { "Cache-Control": "no-store" };
-	if (req.method === "GET") return Response.json({ set: existsSync(config.notionTokenFile) }, { headers });
-	if (req.method !== "PUT") return Response.json({ error: "method_not_allowed" }, { status: 405, headers });
-	const body = await req.json().catch(() => null) as { token?: unknown } | null;
-	const token = typeof body?.token === "string" ? body.token.trim() : "";
-	if (token === "" || /\s/.test(token)) return Response.json({ ok: false, error: "invalid_token" }, { status: 400, headers });
-	mkdirSync(dirname(config.notionTokenFile), { recursive: true, mode: 0o700 });
-	writeFileSync(config.notionTokenFile, token, { mode: 0o600 });
-	chmodSync(config.notionTokenFile, 0o600);
-	console.log(`notion_token_change ${JSON.stringify({ surface: "mac", outcome: "set" })}`);
-	return Response.json({ ok: true, set: true }, { headers });
-}
-
 /** Web onboarding todo 7: where `zigmini setup` and its bootstrap page lead; the web app starts its setup steps at this path. */
 const SETUP_PATH = "/setup";
 async function serveStatic(pathname: string): Promise<Response> {
@@ -1022,6 +1006,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
 		const housekeepingResponse = await handleHousekeeping(req, housekeepingApi);
 		if (housekeepingResponse !== null) return housekeepingResponse;
+		const autoCleanResponse = await autoClean.handle(req);
+		if (autoCleanResponse !== null) return autoCleanResponse;
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
 			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
 		}
@@ -1029,12 +1015,6 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
 			if (typeof body?.title !== "string" || !body.title.trim()) return Response.json({ error: "title_required" }, { status: 400 });
 			return Response.json(reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()));
-		}
-		const routineTest = /^\/api\/routines\/([^/]+)\/test$/.exec(url.pathname);
-		if (routineTest && req.method === "POST") {
-			const sent = await reminders.testRoutine(decodeURIComponent(routineTest[1] as string), Date.now());
-			const phones = [...deviceSockets.values()].reduce((n, s) => n + [...s].filter((ws) => ws.data.notifyOnly).length, 0);
-			return sent ? Response.json({ sent, backgroundConnections: phones }) : Response.json({ error: "unknown_routine" }, { status: 404 });
 		}
 	} else {
 		// The app port serves only the Android app: no web UI and no browsers. Only these three paths need no device credential;
@@ -1068,7 +1048,6 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	}
 	const documentResponse = await attachmentApi.handle(req, url, { trusted, device });
 	if (documentResponse) return documentResponse;
-	if (url.pathname === NOTION_TOKEN_PATH) return notionTokenApi(req, trusted);
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
 	const scheduledRunsResponse = await scheduledRunsApi.handle(req, url, trusted);
@@ -1446,15 +1425,16 @@ function tickSchemaNotice(): void {
 	console.error(`schema guard: ${notice.note}`);
 	reminders.notify(notice.title, notice.note, Date.now());
 }
-function tickReminders(): void {
+function tickMinute(): void {
 	tickSchemaNotice();
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
-	void reminders.tick(Date.now());
 	void scheduledRuns.tick(Date.now());
+	// Improvement 683: checked at start and every minute; it runs only when its period has passed.
+	void autoClean.tick().catch((error) => console.error("auto-clean:", error));
 }
-const reminderTick = setInterval(tickReminders, config.reminderTickMs);
-tickReminders();
+const minuteTick = setInterval(tickMinute, config.reminderTickMs);
+tickMinute();
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
@@ -1465,7 +1445,7 @@ function shutdown(): void {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(sessionSweep);
-	clearInterval(reminderTick);
+	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(finishShutdown);
 }

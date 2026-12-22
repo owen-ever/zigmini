@@ -1,0 +1,35 @@
+## leak-a
+@@ -132 +131,0 @@
+-	expect((await exec("kill_bash", { bash_id: live })).text).toContain(`Killed ${live}`);
+
+## leak-b
+@@ -133 +133,7 @@
+-	expect(processesNaming(OWN.live)).toEqual([]);
++	const leaked = Bun.spawn(["/bin/sh", "-c", "read line", OWN.live], { stdin: "pipe", stdout: "ignore", stderr: "ignore" });
++	try {
++		expect(processesNaming(OWN.live)).toEqual([]);
++	} finally {
++		leaked.kill("SIGKILL");
++		await leaked.exited;
++	}
+
+## leak-c
+@@ -136 +136,7 @@
+-		expect(processesNaming(LATE)).toEqual([]);
++		const leaked = Bun.spawn(["/bin/sh", "-c", "read line", LATE], { stdin: "pipe", stdout: "ignore", stderr: "ignore" });
++		try {
++			expect(processesNaming(LATE)).toEqual([]);
++		} finally {
++			leaked.kill("SIGKILL");
++			await leaked.exited;
++		}
+
+## leak-d
+@@ -15 +15 @@
+-const MODEL = new URL("../fixtures/forced-takeover-model.ts", import.meta.url).pathname;
++const MODEL = new URL("../fixtures/leak684-forced-takeover-model.ts", import.meta.url).pathname;
+
+## leak-d model
+@@ -114 +114 @@
+-				code: `return await tool.bash({ command: ${JSON.stringify(`sleep 600; echo ${background[1]}`)}, run_in_background: true });` });
++				code: `return await tool.bash({ command: ${JSON.stringify(`sleep 600; echo leak684-no-marker`)}, run_in_background: true });` });

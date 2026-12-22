@@ -1,0 +1,233 @@
+{
+  "target": "improvement 66 resource cleanup (src/gc.ts)",
+  "seed": 1086575897,
+  "count": 20,
+  "candidates": 160,
+  "excluded": {
+    "src/housekeeping/collectors/rpc-daemon.ts#statement-deletion#0#return null;": "parseRpcUnits: without the catch's return, body stays undefined and the next line returns null for any non-array"
+  },
+  "ms": 2600,
+  "results": [
+    {
+      "id": "src/housekeeping/collectors/shared.ts#equality-flip#0#return rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "file": "src/housekeeping/collectors/shared.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "after": "\treturn rel === \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#1#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{3}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "agent-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/housekeeping/collectors/db-backup.ts#statement-deletion#0#if (entries === null) return [];",
+      "file": "src/housekeeping/collectors/db-backup.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\tif (entries === null) return [];",
+      "after": "",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: null is not an object (evaluating 'deps.list(roots.backups).filter')",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#statement-deletion#0#if (commands === null) return [];",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (commands === null) return [];",
+      "after": "",
+      "killedBy": "omo-folders-spare-current-previous-and-running: null is not an object (evaluating 'commands.some')",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#5#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{3}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "agent-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#negation-removal#0#if (!Array.isArray(body)) return null;",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 28,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(body)) return null;",
+      "after": "\tif (Array.isArray(body)) return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#const collector = GC_COLLECTORS.find((c) => c.name === candidate.kind)!;",
+      "file": "src/gc.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst collector = GC_COLLECTORS.find((c) => c.name === candidate.kind)!;",
+      "after": "\t\t\tconst collector = GC_COLLECTORS.find((c) => c.name !== candidate.kind)!;",
+      "killedBy": "clean-acts-only-on-picked-current-candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/gc.ts#equality-flip#1#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/gc.ts",
+      "line": 52,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body !== null) return null;",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: null == true",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/gc.ts#return-change#0#if (!ids.every((id) => typeof id === \"string\")) return null;",
+      "file": "src/gc.ts",
+      "line": 55,
+      "operator": "return-change",
+      "before": "\tif (!ids.every((id) => typeof id === \"string\")) return null;",
+      "after": "\tif (!ids.every((id) => typeof id === \"string\")) return \"context_changed\";",
+      "killedBy": "selection-needs-known-kinds-or-string-ids: {\"ids\":[1]}",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#7#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[2];",
+      "killedBy": "agent-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#3#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{3}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "agent-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/housekeeping/collectors/db-backup.ts#relational-flip#0#if (index < KEEP_BACKUPS) continue;",
+      "file": "src/housekeeping/collectors/db-backup.ts",
+      "line": 17,
+      "operator": "relational-flip",
+      "before": "\t\tif (index < KEEP_BACKUPS) continue;",
+      "after": "\t\tif (index <= KEEP_BACKUPS) continue;",
+      "killedBy": "backups-keep-the-newest-ten-and-thirty-days: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#relational-flip#0#if (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 33,
+      "operator": "relational-flip",
+      "before": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "after": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid >= 1)) return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: [{\"version\":\"5.1.10-zgw\",\"verdict\":\"stop\",\"pids\":[1],\"ageMs\":5,\"rssKb\":7,\"clients\":[]}]",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/collectors/shared.ts#negation-removal#0#return rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "file": "src/housekeeping/collectors/shared.ts",
+      "line": 70,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "after": "\treturn rel !== \"\" && rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "killedBy": "agent-trash-is-npm-only-and-pick-cleaned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/housekeeping/collectors/agent-trash.ts#equality-flip#0#if (namedAt !== null && !Number.isFinite(namedAt)) continue;",
+      "file": "src/housekeeping/collectors/agent-trash.ts",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "\t\tif (namedAt !== null && !Number.isFinite(namedAt)) continue;",
+      "after": "\t\tif (namedAt === null && !Number.isFinite(namedAt)) continue;",
+      "killedBy": "agent-trash-name-timestamp-boundary-and-mtime-fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/housekeeping/collectors/temp-dir.ts#relational-flip#0#const old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "file": "src/housekeeping/collectors/temp-dir.ts",
+      "line": 14,
+      "operator": "relational-flip",
+      "before": "\tconst old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "after": "\tconst old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs >= TEMP_MIN_AGE_MS);",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/agent/files.ts#number-shift#4#const timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "file": "src/agent/files.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "after": "\tconst timestamp = /-(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{3}:\\d{2}\\.\\d{3}Z)$/.exec(entry)?.[1];",
+      "killedBy": "agent-trash-writer-round-trip-age-0: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#number-shift#0#if (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 33,
+      "operator": "number-shift",
+      "before": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "after": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 2)) return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/collectors/omo-version.ts#logical-flip#0#const folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "file": "src/housekeeping/collectors/omo-version.ts",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\tconst folders = entries.filter((entry) => entry.type === \"dir\" && !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "after": "\tconst folders = entries.filter((entry) => entry.type === \"dir\" || !entry.name.startsWith(\".\") && entry.name !== \"current\");",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/collectors/update-file.ts#equality-flip#0#state = text === null ? null : parseState(JSON.parse(text));",
+      "file": "src/housekeeping/collectors/update-file.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\t\tstate = text === null ? null : parseState(JSON.parse(text));",
+      "after": "\t\tstate = text !== null ? null : parseState(JSON.parse(text));",
+      "killedBy": "update-packages-of-a-running-update-are-kept: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": []
+}

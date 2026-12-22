@@ -59,10 +59,6 @@ healthy() {
 	done
 }
 
-NOTION_TOKEN="${ZGW_HOME:-$HOME/.zigmini-gateway}/secrets/notion-token"
-# compose 가 마운트하는 파일입니다. 없으면 도커가 폴더로 만들어 버리니 빈 파일이라도 둡니다(비어 있으면 일정 알림 꺼짐).
-[ -e "$NOTION_TOKEN" ] || (mkdir -p "$(dirname "$NOTION_TOKEN")" && umask 077 && : > "$NOTION_TOKEN")
-
 echo "[1/4] 검사"
 # 검사는 이 체크아웃의 node_modules 로 돌리므로 먼저 bun.lock 그대로 의존성을 맞춥니다(버그 52).
 # bun.lock 이 package.json 과 어긋나면 lock 을 고치지 않고 멈춥니다.

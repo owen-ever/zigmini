@@ -1,0 +1,54 @@
+# before fix: source at cb891beec (origin/dev), new guards added only
+# command: bun test test/unit/gc.test.ts -t 'update-(packages|files)' (env -i clean env)
+# exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/gc.test.ts:
+(pass) guard (unmutated): update-files-only-old-logs-and-requests [0.25ms]
+196 | 				result: { ok: true, rolledBack: false, from: "2.6.1-beta", to: "2.6.2-beta", logPath: "", message: "", omo: "ready", finishedAt: new Date(NOW - 60_000).toISOString() } }) },
+197 | 		});
+198 | 		// When the update folder is listed.
+199 | 		const found = m.updateCandidates(ROOTS, deps);
+200 | 		// Then every target package and every prev package but the newest file is a candidate.
+201 | 		deepStrictEqual(targets(found), ["prev-2.5.0-beta.tgz", "prev-2.6.0-beta.tgz", "target-2.6.1-beta.tgz", "target-2.6.2-beta.tgz"].map(u));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   '/qa/home/update/prev-2.5.0-beta.tgz',
+-   '/qa/home/update/prev-2.6.0-beta.tgz',
+-   '/qa/home/update/target-2.6.1-beta.tgz',
+-   '/qa/home/update/target-2.6.2-beta.tgz'
+- ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/update-tgz-680/test/unit/gc.guards.ts:201:3)
+(fail) guard (unmutated): update-packages-target-and-all-but-the-newest-prev [2.36ms]
+216 | 		const names = (text: string | undefined) => targets(m.updateCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.update]: entries }, texts: text === undefined ? {} : { [u("state.json")]: text } })));
+217 | 		const finished = { ok: true, rolledBack: false, from: "2.6.2-beta", to: "2.7.0-beta", logPath: "", message: "", omo: "ready", finishedAt: new Date(NOW).toISOString() };
+218 | 		// Given an update from 2.6.2-beta to 2.7.0-beta whose state moved within the stale limit (20 minutes):
+219 | 		// its prev-2.6.2-beta.tgz (not the newest prev) and target-2.7.0-beta.tgz stay; older ones are candidates.
+220 | 		const running = ["prev-2.5.0-beta.tgz", "target-2.6.2-beta.tgz"].map(u);
+221 | 		deepStrictEqual(names(state(0, null)), running);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   '/qa/home/update/prev-2.5.0-beta.tgz',
+-   '/qa/home/update/target-2.6.2-beta.tgz'
+- ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/update-tgz-680/test/unit/gc.guards.ts:221:3)
+(fail) guard (unmutated): update-packages-of-a-running-update-are-kept [0.14ms]
+
+ 1 pass
+ 27 filtered out
+ 2 fail
+Ran 3 tests across 1 file. [32.00ms]

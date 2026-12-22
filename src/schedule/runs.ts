@@ -15,7 +15,7 @@ import type { ContentInput, ContentResult } from "./script-runner.ts";
  * It never touches the main conversation: it gets only the work admission gate, never the hub (IS-9).
  */
 
-/** A due occurrence later than this is recorded `missed` instead of run (like the reminders' late grace). */
+/** A due occurrence later than this is recorded `missed` instead of run. */
 export const LATE_GRACE_MS = 30 * 60_000;
 const LOOK_BACK_MS = 8 * 24 * 60 * 60_000;
 /** The longest script time limit (600 s) plus a minute: a running row older than this lost its gateway. */

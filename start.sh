@@ -29,8 +29,6 @@ export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 export ZGW_SCHEMA_GUARD=warn
 LOG_DIR="$ZGW_HOME/logs"
 mkdir -p "$LOG_DIR" "$ZGW_HOME/gateway-data"
-# compose 가 이 파일을 마운트합니다. 없으면 도커가 폴더로 만들어 버리니 빈 파일이라도 둡니다(비어 있으면 일정 알림 꺼짐).
-[ -e "$ZGW_HOME/secrets/notion-token" ] || (mkdir -p "$ZGW_HOME/secrets" && umask 077 && : > "$ZGW_HOME/secrets/notion-token")
 
 listening() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 

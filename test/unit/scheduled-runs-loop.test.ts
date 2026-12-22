@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../../src/store.ts";
-import { ReminderLoop } from "../../src/schedule/reminders.ts";
+import { PhoneReminders } from "../../src/schedule/reminders.ts";
 import { ScheduledRunLoop, type ScheduledRunDeps } from "../../src/schedule/runs.ts";
 import type { ContentInput, ContentResult } from "../../src/schedule/script-runner.ts";
 import type { ScheduledRunInput } from "../../src/schedule/run-types.ts";
@@ -219,9 +219,9 @@ test("disabled schedule: nothing runs and nothing is recorded", async () => {
 });
 
 test("two schedules missed in one tick keep two stored notices (distinct notice keys)", async () => {
-	const sink: { reminders?: ReminderLoop } = {};
+	const sink: { reminders?: PhoneReminders } = {};
 	const h = new Harness({ notify: (title, note, now, key) => { sink.reminders?.notify(title, note, now, key); } });
-	const reminders = new ReminderLoop(h.store, () => null, () => {}, { defaultMinutes: 10, timeZone: TZ, allDayHour: 9 }, () => []);
+	const reminders = new PhoneReminders(h.store, () => {}, TZ);
 	sink.reminders = reminders;
 	h.schedule({ name: "A" });
 	h.schedule({ name: "B" });

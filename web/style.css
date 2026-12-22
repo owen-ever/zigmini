@@ -579,7 +579,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .accounts-other summary:focus-visible, #accounts .update-run:focus-visible, .setup-foot .update-run:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
 .accounts-other[open] summary { margin-bottom: 8px; }
 .accounts-body [data-part="front-host"] { display: flex; align-items: center; gap: 8px; }
-#accounts .text-btn:disabled, #notion-settings .text-btn:disabled, .setup-foot .text-btn:disabled, #scheduled-runs-settings .text-btn:disabled { opacity: 0.5; cursor: default; }
+#accounts .text-btn:disabled, .setup-foot .text-btn:disabled, #scheduled-runs-settings .text-btn:disabled { opacity: 0.5; cursor: default; }
 /* Scheduled runs (improvement 477). A schedule is one card in the look of a provider above; its head and its recent runs are
    laid out like an account's head and rows (the shared rules above). Texts, buttons, the switch, the fields, the test result
    and the delete confirmation are the existing pieces: device-main/name/sub, text-btn, update-run, update-buttons, switch,
@@ -589,8 +589,6 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .schedule-field[hidden] { display: none; }
 .schedule-field .access-input { flex: none; }
 .schedule-blocked { color: var(--warn); }
-/* A form hidden with the hidden attribute (the Notion field off the Mac) needs its own rule: .access-form sets display. */
-.access-form[hidden] { display: none; }
 /* The setup steps of /setup: the settings card shows one step's sections at a time, the step's intro above them and the count,
    Back, Skip and Next below. The closing section never shows outside setup. */
 .setup-intro { margin: 0; padding: 12px 16px 0; }
@@ -635,6 +633,15 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .gc-audit[hidden] { display: none; }
 .gc-audit li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gc-audit li.error { color: #f38b8d; }
+/* Improvement 683: automatic cleanup under the log, set off by the hairline a card puts between its rows. Its pieces are the
+   existing ones (switch-row, switch, switch-summary, access-form, access-input, text-btn, gc-message). The period row wraps:
+   on a narrow card the custom field and Save move under the select together instead of overflowing. The custom field is
+   as tall as the select beside it. */
+.gc-auto { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.gc-auto-label { flex: none; font-size: 13px; line-height: 1.5; }
+.gc-auto-custom { flex: 1 1 140px; align-self: stretch; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.gc-auto-custom[hidden] { display: none; }
+.gc-auto-custom .access-input { align-self: stretch; }
 .settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }
 .manual-card { width: min(100%, 760px); height: 100%; }
 .manual-status { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
@@ -644,8 +651,9 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.settings { padding: 0; }
 	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
 	.device-revoke { min-height: 44px; }
-	#accounts .text-btn, #accounts .update-run, #notion-settings .text-btn, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
+	#accounts .text-btn, #accounts .update-run, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
 	#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }
+	.gc-auto .access-input, .gc-auto .text-btn { min-height: 44px; }
 }
 @media (max-width: 900px) {
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); }

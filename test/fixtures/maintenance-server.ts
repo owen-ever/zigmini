@@ -39,7 +39,6 @@ export async function maintenanceServer() {
 		ZGW_DATA_DIR: data, ZGW_TRANSCRIPT_DIR: join(home, "transcripts"), ZGW_MEDIA_DIR: join(home, "media"),
 		ZGW_OMO_URL: bridgeUrl.replace("http", "ws"), ZGW_OMO_TOKEN_FILE: join(home, "secrets/omo-ws-token"),
 		ZGW_OMO_CWD: home, ZGW_OMO_SESSION_DIR: join(home, "sessions"),
-		ZGW_NOTION_TOKEN_FILE: join(home, "no-notion"), ZGW_SCHEDULE_FILE: join(home, "schedule.json"),
 		ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "" };
 	async function launch(file: string, pattern: RegExp) {
 		const proc = Bun.spawn([process.execPath, join(MAINTENANCE_ROOT, file)], {

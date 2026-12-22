@@ -4,8 +4,9 @@ import { join } from "node:path";
 import type * as WebModule from "../../web/gc.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Mutation guard tests for web/gc.js: improvement 142 (the 정리 전체 선택 box) and housekeeping todo 13 (the two roles
-// 상태 정리 / 회수, read-only rows and the 되돌릴 수 없음 badge). They take the module as a parameter so the mutation run can
+// Mutation guard tests for web/gc.js: improvement 142 (the 정리 전체 선택 box), housekeeping todo 13 (the two roles
+// 상태 정리 / 회수, read-only rows and the 되돌릴 수 없음 badge) and improvement 683 (자동 정리: what the switch and the period show,
+// what is sent, and the line of a refused change). They take the module as a parameter so the mutation run can
 // execute them against a mutated copy. The expected texts are Korean; load() sets the language.
 
 export type Modules = typeof WebModule;
@@ -80,6 +81,15 @@ export const VIEW: ReturnType<Modules["gcView"]> = {
 	],
 };
 
+/** A GET or PUT /api/housekeeping/auto-clean answer (improvement 683): off and never run unless the times are given. */
+const autoClean = (enabled: boolean, days: number, nextRunAt: string | null = null, lastRunAt: string | null = null) =>
+	({ enabled, days, choices: [1, 7, 30], min: 1, max: 365, lastRunAt, nextRunAt });
+const NEXT_RUN = "2026-12-29T03:00:00.000Z";
+const LAST_RUN = "2026-12-22T03:00:00.000Z";
+/** Stands in for dateTimeLabel of app.js: the date shows which time went into which half of the status. */
+const day = (iso: string) => iso.slice(0, 10);
+const controls = (enabled: boolean, choice: string, custom: string, status: string) => ({ error: false, enabled, choice, custom, status });
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "with no rows the 전체 선택 box is hidden and neither checked nor indeterminate", run: (m) => {
 		deepStrictEqual(m.selectAllState(0, 0), state(true, false, false));
@@ -145,6 +155,50 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.gcView(body), { summary: "정리 후보를 읽지 못했습니다", groups: [], error: true });
 		}
 	} },
+	{ name: "자동 정리: 1, 7 and 30 days read as their choice, and any other number of days as the custom choice with its text", run: (m) => {
+		deepStrictEqual(m.autoCleanView(autoClean(false, 1), day), controls(false, "1", "", ""));
+		deepStrictEqual(m.autoCleanView(autoClean(false, 7), day), controls(false, "7", "", ""));
+		deepStrictEqual(m.autoCleanView(autoClean(false, 30), day), controls(false, "30", "", ""));
+		deepStrictEqual(m.autoCleanView(autoClean(false, 14), day), controls(false, "custom", "14", ""));
+		for (const days of [2, 8, 31, 365]) deepStrictEqual(m.autoCleanView(autoClean(false, days), day), controls(false, "custom", String(days), ""));
+	} },
+	{ name: "자동 정리: the status names the next run while the switch is on and the last run once there was one", run: (m) => {
+		deepStrictEqual(m.autoCleanView(autoClean(true, 7, NEXT_RUN), day), controls(true, "7", "", "다음 실행: 2026-12-29"));
+		deepStrictEqual(m.autoCleanView(autoClean(true, 14, NEXT_RUN, LAST_RUN), day), controls(true, "custom", "14", "다음 실행: 2026-12-29 · 마지막 실행: 2026-12-22"));
+		deepStrictEqual(m.autoCleanView(autoClean(false, 30, null, LAST_RUN), day), controls(false, "30", "", "마지막 실행: 2026-12-22"));
+		deepStrictEqual(m.autoCleanView(autoClean(false, 7), day), controls(false, "7", "", ""));
+		// No next run is named unless the switch is on and the gateway sent its time.
+		strictEqual(m.autoCleanView(autoClean(true, 7, null), day).status, "");
+		strictEqual(m.autoCleanView(autoClean(false, 7, NEXT_RUN), day).status, "");
+	} },
+	{ name: "자동 정리: a body that is not the setting reads as off and 7 days with the failure line", run: (m) => {
+		for (const body of [null, undefined, "x", 7, [], {}, { enabled: true }, { days: 7 }, { enabled: "yes", days: 7 }, { enabled: true, days: 2.5 }, { enabled: true, days: "7" }]) {
+			deepStrictEqual(m.autoCleanView(body, day), { error: true, enabled: false, choice: "7", custom: "", status: "자동 정리 설정을 읽지 못했습니다" });
+		}
+	} },
+	{ name: "자동 정리: the switch and the period are each saved with a PUT of that one field", run: (m) => {
+		strictEqual(m.AUTO_CLEAN_PATH, "/api/housekeeping/auto-clean");
+		const put = (body: string) => ({ method: "PUT", headers: { "content-type": "application/json" }, body });
+		deepStrictEqual(m.autoCleanRequest({ enabled: true }), put('{"enabled":true}'));
+		deepStrictEqual(m.autoCleanRequest({ enabled: false }), put('{"enabled":false}'));
+		deepStrictEqual(m.autoCleanRequest({ days: 30 }), put('{"days":30}'));
+		deepStrictEqual(m.autoCleanRequest({ days: null }), put('{"days":null}'));
+	} },
+	{ name: "자동 정리: the custom text goes as the number typed, and a text that is no number goes as null", run: (m) => {
+		deepStrictEqual(["14", " 14 ", "1", "365", "2.5", "0", "400", "-3"].map((text) => m.autoCleanDays(text)), [14, 14, 1, 365, 2.5, 0, 400, -3]);
+		deepStrictEqual(["", "   ", "abc", "14 days", "1,5", "Infinity"].map((text) => m.autoCleanDays(text)), [null, null, null, null, null, null]);
+	} },
+	{ name: "자동 정리: a refused change reads as its reason with the range the gateway sent, an unknown code as written, and no code as the fallback", run: (m) => {
+		const refused = (error: string) => ({ error, min: 1, max: 365 });
+		strictEqual(m.autoCleanErrorLine(refused("days_not_integer"), "HTTP 400"), "주기는 1일에서 365일 사이의 정수로 입력하세요");
+		strictEqual(m.autoCleanErrorLine(refused("days_out_of_range"), "HTTP 400"), "주기는 1일에서 365일 사이여야 합니다");
+		strictEqual(m.autoCleanErrorLine({ error: "days_out_of_range", min: 2, max: 90 }, "HTTP 400"), "주기는 2일에서 90일 사이여야 합니다");
+		strictEqual(m.autoCleanErrorLine(refused("setting_required"), "HTTP 400"), "바꿀 설정이 전달되지 않았습니다");
+		strictEqual(m.autoCleanErrorLine(refused("enabled_not_boolean"), "HTTP 400"), "스위치 값은 켬 또는 끔이어야 합니다");
+		strictEqual(m.autoCleanErrorLine({ error: "some_new_code" }, "HTTP 400"), "자동 정리 설정을 저장하지 못했습니다: some_new_code");
+		for (const body of [null, "x", {}, { error: 7 }]) strictEqual(m.autoCleanErrorLine(body, "HTTP 500"), "자동 정리 설정을 저장하지 못했습니다: HTTP 500");
+		strictEqual(m.autoCleanErrorLine(null, "Failed to fetch"), "자동 정리 설정을 저장하지 못했습니다: Failed to fetch");
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -155,6 +209,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/gc.js", anchor: "function candidateRow(" },
 	{ file: "web/gc.js", anchor: "function keptRow(" },
 	{ file: "web/gc.js", anchor: "export function gcView(" },
+	{ file: "web/gc.js", anchor: "const AUTO_CLEAN_CHOICES =", lines: 1 },
+	{ file: "web/gc.js", anchor: "export function autoCleanView(" },
+	{ file: "web/gc.js", anchor: "export function autoCleanRequest(" },
+	{ file: "web/gc.js", anchor: "export function autoCleanDays(" },
+	{ file: "web/gc.js", anchor: "export function autoCleanErrorLine(" },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */

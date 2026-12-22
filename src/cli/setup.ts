@@ -43,7 +43,6 @@ export interface SetupOptions {
 	readonly engineOnly: boolean;
 	readonly access?: AccessChoice;
 	readonly domain?: string;
-	readonly notionTokenFile?: string;
 	readonly agentDir?: string;
 	readonly lang?: Language;
 	readonly noOpen?: boolean;
@@ -86,13 +85,15 @@ export interface SetupDeps {
 	readonly err: (text: string) => void;
 }
 
-const VALUE_FLAGS = { "--access": "access", "--domain": "domain", "--notion-token-file": "notionTokenFile", "--agent-dir": "agentDir", "--lang": "lang" } as const;
+const VALUE_FLAGS = { "--access": "access", "--domain": "domain", "--agent-dir": "agentDir", "--lang": "lang" } as const;
 const BOOLEAN_FLAGS = { "--non-interactive": "nonInteractive", "--accept-license": "acceptLicense", "--engine-only": "engineOnly", "--no-open": "noOpen" } as const;
 
 export function parseSetupArgs(argv: readonly string[], lang: Language = "en"): SetupOptions | string {
 	const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };
 	for (let i = 0; i < argv.length; i++) {
 		const flag = argv[i]!;
+		// Improvement 686: zigmini no longer connects to Notion; a script that still passes the old option stops here before setup changes anything.
+		if (flag === "--notion-token-file") return message(lang, "notionRemoved");
 		if (flag in BOOLEAN_FLAGS) {
 			options[BOOLEAN_FLAGS[flag as keyof typeof BOOLEAN_FLAGS]] = true;
 			continue;
@@ -217,26 +218,6 @@ async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 			: message(lang, "engineFailed", { error: detail }));
 		return EXIT_FAILED;
 	}
-}
-
-async function notionStep(options: SetupOptions, deps: SetupDeps): Promise<number> {
-	const lang = deps.lang ?? "en";
-	const file = deps.paths.notionTokenFile;
-	let token: string | null = null;
-	if (options.notionTokenFile !== undefined) {
-		try {
-			token = readFileSync(options.notionTokenFile, "utf8").trim();
-		} catch {
-			deps.err(message(lang, "notionFile", { path: options.notionTokenFile }));
-			return EXIT_FAILED;
-		}
-	}
-	if (token) {
-		ensureDir(dirname(file), 0o700);
-		writeSecret(file, token);
-	}
-	deps.out(message(lang, "notionState", { state: message(lang, existsSync(file) ? "tokenOn" : "tokenOff") }));
-	return 0;
 }
 
 /** The "외부 접속" step: a new choice (--access) is resolved and saved; without one, the saved choice is kept. The web chooses it later (todo 12). */
@@ -394,7 +375,7 @@ async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<num
 	}
 }
 
-/** The steps after the engine: config.env, Notion, access, voice, launchd start, and where to go next. */
+/** The steps after the engine: config.env, access, voice, launchd start, and where to go next. */
 async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<number> {
 	const lang = deps.lang ?? "en";
 	const { paths } = deps;
@@ -413,9 +394,6 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	if (options.agentDir !== undefined) ensureDir(agent, 0o700);
 	deps.out(message(lang, "agent", { path: agent, kind: message(lang, dedicated ? "dedicated" : "shared") }));
 	accountStep(deps, agent);
-
-	const notionCode = await notionStep(options, deps);
-	if (notionCode !== 0) return notionCode;
 
 	const access = await accessStep(options, deps);
 	if (typeof access === "number") return access;

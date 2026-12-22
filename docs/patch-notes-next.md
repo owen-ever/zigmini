@@ -312,7 +312,7 @@
 | 611 | [머지 차례에서 claim이 옛 단계로 거절되고, 맨 앞이 된 작업을 깨우는 알림이 없어 작업이 서로 기다림](#611-머지-차례에서-claim이-옛-단계로-거절되고-맨-앞이-된-작업을-깨우는-알림이-없어-작업이-서로-기다림) | 수정 완료·배포 대기 | 미정 | 작업 1da7cc76 |
 | 612 | [Android 답변 통계 변이 시험에서 `turnStatsDescription` 변이 1개가 살아남음](#612-android-답변-통계-변이-시험에서-turnstatsdescription-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 621 | [기본 시간대가 모든 설치에서 Asia/Seoul로 고정됨(ZGW_TIMEZONE이 없을 때)](#621-기본-시간대가-모든-설치에서-asiaseoul로-고정됨zgw_timezone이-없을-때) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
-| 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 미착수 | 미정 | 미배정 |
+| 623 | [서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 전날 밤이나 한 시간 늦게 울림](#623-서머타임이-시작하거나-끝나는-날-00000059-반복-알림이-전날-밤이나-한-시간-늦게-울림) | 개선 686으로 대상 코드가 없어짐·배포 대기 | 다음 배포 | 작업 b2fc395c |
 | 625 | [게이트웨이만 다시 시작한 뒤 main 교체가 session_retirement_unconfirmed로 거절됨(엔진에 옛 게이트웨이의 세션 첨부가 남음)](#625-게이트웨이만-다시-시작한-뒤-main-교체가-session_retirement_unconfirmed로-거절됨엔진에-옛-게이트웨이의-세션-첨부가-남음) | 미착수 | 미정 | 미배정 |
 | 626 | [뮤테이션 감시 묶음 3개(command21-header, agent-tool-resume, work-question-handoff)에서 새 시드가 살아남는 변이를 뽑음](#626-뮤테이션-감시-묶음-3개command21-header-agent-tool-resume-work-question-handoff에서-새-시드가-살아남는-변이를-뽑음) | 수정 완료·배포 대기 | 다음 배포 | 작업 4bbda703 |
 | 627 | [부모 세션이 닫힌 동안 끝난 하위 작업(category)의 답이 사라지고, 부모가 다시 연결하면 "답 없음" 오류가 됨(엔진의 기록 읽기가 session-lifecycle 줄에서 멈춤)](#627-부모-세션이-닫힌-동안-끝난-하위-작업category의-답이-사라지고-부모가-다시-연결하면-답-없음-오류가-됨엔진의-기록-읽기가-session-lifecycle-줄에서-멈춤) | 수정 완료·배포 대기 | 다음 배포 | 작업 9d34a0f1 |
@@ -342,6 +342,8 @@
 | 675 | [완료 보고가 막힌 작업에서 마지막 git 보안검사 카드가 만료로 닫히면 계속 입력 대기로 남음](#675-완료-보고가-막힌-작업에서-마지막-git-보안검사-카드가-만료로-닫히면-계속-입력-대기로-남음) | 수정 완료·배포 대기 | 다음 beta | 작업 29415ff1 |
 | 676 | [받지 못한 머지 예고 뒤에 막힌 결정 답이 하루 뒤에도 전달 중으로 남고 알림이 없음](#676-받지-못한-머지-예고-뒤에-막힌-결정-답이-하루-뒤에도-전달-중으로-남고-알림이-없음) | 수정 완료·배포 대기 | 다음 beta | 작업 29415ff1 |
 | 677 | [앱에서 Claude 계정을 다시 로그인하면 주소와 코드 입력칸이 나오지 않고 멈춤: 엔진이 새 Claude Code CLI의 로그인 주소 줄을 읽지 못함](#677-앱에서-claude-계정을-다시-로그인하면-주소와-코드-입력칸이-나오지-않고-멈춤-엔진이-새-claude-code-cli의-로그인-주소-줄을-읽지-못함) | 수정 완료·배포 대기 | 다음 배포 | 작업 cbb15527 |
+| 678 | [Claude 추가 사용량을 충전해도 엔진 계정 풀이 막힌 계정을 초기화 시각까지 풀지 않고, 게이트웨이에서는 풀 방법이 없음](#678-claude-추가-사용량을-충전해도-엔진-계정-풀이-막힌-계정을-초기화-시각까지-풀지-않고-게이트웨이에서는-풀-방법이-없음) | 수정 완료·배포 대기 | 다음 배포 | 작업 3ce20281 |
+| 688 | [계정 없이 끝낸 온보딩의 마지막 안내와 설치 문서가 없어진 대화 화면 위쪽 버튼을 누르라고 함](#688-계정-없이-끝낸-온보딩의-마지막-안내와-설치-문서가-없어진-대화-화면-위쪽-버튼을-누르라고-함) | 수정 완료·배포 대기 | 다음 beta | 작업 a7a1f145 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -882,10 +884,15 @@
 - **원인:** 확인하지 않았습니다.
   - 확인됨(코드): `src/decisions.ts:376-379`의 `dispatch()`는 보낸 작업(협업 대화 깨우기 `dispatchCollaboration`)이 실패하면 결정을 `receipt_unknown`으로 돌립니다. 질문 결정이 이 상태이므로 협업 대화 깨우기가 실패했을 가능성이 있습니다. 실패 이유는 기록에 없습니다.
   - 추정: 같은 맥에서 다른 작업의 전체 시험이 돌던 부하에서 재개 순서가 바뀌어, B의 재개 턴이 답 없이 시작됐을 수 있습니다. 단독 실행 한 번의 통과만으로는 시간 한도 문제(버그 270 유형)로 정하지 않습니다. 상태가 `interrupted`로 끝나는 것은 느림만으로 설명되지 않습니다.
+- **재발(2026-12-22 KST, 작업 3ce20281, 커밋 `99f2837c4`의 `test:all`):** contract 공유 묶음 155개 파일에서 Q-06 하나만 실패했습니다(128.9초, "A consumed the reply" 시간 초과). 위 첫 기록과 비교한 항목이 모두 같습니다: 요청 상태의 흐름, `final_reply`의 `interrupted`·`result_missing`, 질문 결정의 `needs_review`·`receipt_unknown`, `pending`으로 남은 `agent_tool_migration`, B의 `phase: request` 두 번과 `phase: answer` 없음, 빈 `errors`.
+  - 확인됨(이번 기록의 순서): B가 질문한 턴의 활성이 정리(`settled`)되기 전에 주인의 답이 새 입력으로 들어왔습니다. 그 뒤 앞 턴의 활성이 정리되면서 그 활성에 `result_missing`이 기록됐고, 새 입력은 엔진에 전달(`admitted`)되지 않았습니다.
+  - 확인됨(코드): `finalizeAgentActivation`(`src/store.ts`)은 정리된 활성에 결과가 없고 요청이 `running`이면 요청을 `interrupted`·`result_missing`으로 끝냅니다. 주인의 답이 들어오면 요청은 `waiting_owner`에서 `running`으로 돌아갑니다.
+  - 추정: 부하 때문에 앞 턴의 정리가 늦어져 이 순서가 됐습니다. 이 순서를 일부러 만들어 재현하지는 않았습니다. 맞다면 운영에서도 주인이 아주 빨리 답할 때 생길 수 있습니다.
+  - 버그 678의 변경은 이 경로의 값을 바꾸지 않습니다(확인됨, 코드): B를 깨우는 협업 입력에는 `originalInput`이 없고, 바뀐 표시는 Claude 구독 제공자만 읽습니다.
 - **영향 범위(추정):** 이 시험이 실패하면 `test:all`이 실패해 dev 머지가 늦어집니다. 같은 경쟁이 제품 코드에 있다면, 운영에서도 협업 요청이 주인의 답 뒤에 결과 없이 `interrupted`로 끝날 수 있습니다. 운영에서 본 사례는 아직 없습니다.
 - **고칠 방향 후보:** 공유 묶음에서 실패를 재현하고, 재개 때 B의 세션에 들어간 입력과 `dispatchCollaboration`의 실패 이유를 기록해 원인을 찾습니다. 시간 민감 목록(`test/timing-sensitive.json`)에 넣는 것은 원인이 시간 한도로 확인된 뒤에만 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`.
+- **근거:** 작업 `665a4559`의 test:all 로그와 단독 실행 로그(커밋하지 않음, `~/Documents/zigmini-output/tmp/bug405-665a4559/`의 `testall.log`, `q06-alone.log`), `test/contract/agent-collaboration-flow.contract.test.ts:16-105`, `src/decisions.ts:376-379`. 재발: `.omo/evidence/bug678-account-block-3ce20281/test-all-99f2837c4.txt`.
 
 ### 456. turn-stats 계약 시험이 contract 공유 묶음에서 시험 게이트웨이 시작 중 `/api/commands` 요청의 ECONNRESET으로 실패함
 
@@ -1438,7 +1445,8 @@
 - **원인(확인됨, 코드):** `src/schedule/run-time.ts`의 `localTimeAt`(예전 `reminders.ts` 안의 계산을 그대로 옮김)이 그날 12:00Z의 오프셋을 씁니다. 새 계산과 옛 계산은 4,250가지 입력에서 결과가 같아, 이 동작은 원래 있던 것입니다.
 - **영향 범위:** 서머타임이 있는 시간대에 설치한 게이트웨이의 00:00~00:59 반복 알림입니다. 이 맥(Asia/Seoul)은 서머타임이 없어 영향이 없습니다.
 - **고치는 방향:** 예약 실행(개선 477)에 넣는 새 계산(그날 현지 시계가 그 시각에 처음 닿는 순간)을 반복 알림에도 씁니다. 개선 477 계획은 반복 알림 동작을 바꾸지 않기로 해서 이번에는 고치지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **2026-12-22 확인(작업 b2fc395c, origin/dev `481993b38`):** 예약 작업에는 해당하지 않습니다. 예약 작업은 `firstLocalInstant`로 계산합니다(`src/schedule/run-time.ts:91`, `:98`). America/New_York, Europe/Berlin, Australia/Lord_Howe의 서머타임 시작·종료 6가지 경우를 계산했습니다. 예약 작업은 모두 맞았고, `localTimeAt`은 모두 어긋났습니다. `localTimeAt`은 노션 알림 코드(`src/schedule/reminders.ts:58`, `:102`)만 썼습니다.
+- **담당 / 예정 버전 / 상태:** 작업 b2fc395c / 다음 배포 / 개선 686(노션 연동 제거)으로 대상 코드가 없어짐·배포 대기.
 - **근거:** 재현 식 `occurrences({kind:'daily',time:'00:00'}, Date.parse('2026-03-07T05:00:00Z'), Date.parse('2026-03-09T05:00:00Z'), 'America/New_York')`(할 일 3 커밋 `676addf1` 기준), 작업 4bbda703의 검증 기록, `.omo/evidence/improvement-477/task-3-improvement-477-scheduled-runs.txt`.
 
 ### 624. 실패로 끝난 작업 카드가 작업 현황에서 한 번 누르면 지워짐(버그 597 후속)
@@ -1767,7 +1775,8 @@
   - 실행마다 같은 글자로 찾아 같은 위험이 있음(추정, 재현 안 함): `test/contract/scheduled-runs.contract.test.ts:239`의 `pgrep -f zgw-sched-`는 실행마다 같은 글자로 모든 일정 스크립트를 찾습니다. 이 명령은 `/bin/sh -c`로 돕니다(`:194-195`). `:202`와 `:239`를 감싼 셸의 명령줄에도 `zgw-sched-`가 들어 있습니다. 그래서 동시에 도는 다른 실행의 셸이나 일정 스크립트가 잡히면 `anySchedulerScript`가 비지 않아(`:241`) 실패할 수 있습니다. 이 시험은 신호를 보내지 않고 검사만 합니다.
   - 고정 포트(추정, 이번 실패와는 무관): 같은 정리 시험은 고정 포트 18640~18645(`scripts/fresh-install-check.ts:46`, `:271`)도 `busyPorts`로 봅니다(`:506-508`, `:524`). 같은 맥에서 실제 새 설치 확인(`bun scripts/fresh-install-check.ts`, 릴리스 게이트)이 돌고 있으면 포트가 남은 것으로 보고 실패할 수 있습니다.
   - 첫 줄만 쓰는 검색(확인 안 함): `test/fixtures/attachments/documents/resource-supervision.ts:16`은 `pgrep -f <helper 실행 파일 경로>`의 첫 줄을 자기 helper로 씁니다. 실행 파일 경로가 실행끼리 같으면 다른 실행의 helper를 잡을 수 있습니다. 경로가 실행마다 다른지는 확인하지 않았습니다.
-  - 실행마다 고유한 글자(임시 폴더, 난수 표시)로 찾아 이 문제가 없는 곳: `test/unit/android-build-lock.guards.ts:243-246`(임시 폴더), `test/contract/daemon-compile-cache.contract.test.ts:36`, `test/unit/mutation-safe.test.ts:92`·`:113`, `test/unit/mutation-runner.guards.ts:125-150`, `test/e2e/web-onboarding.ts:385`, `test/contract/agent-tool-registry.contract.test.ts:181` 등 임시 폴더로 거르는 `ps` 검사, `test/contract/forced-takeover.contract.test.ts:22-25`.
+  - 실행마다 고유한 글자(임시 폴더, 난수 표시)로 찾아 이 문제가 없는 곳: `test/unit/android-build-lock.guards.ts:243-246`(임시 폴더), `test/contract/daemon-compile-cache.contract.test.ts:36`, `test/unit/mutation-safe.test.ts:92`·`:113`, `test/unit/mutation-runner.guards.ts:125-150`, `test/e2e/web-onboarding.ts:385`, `test/contract/agent-tool-registry.contract.test.ts:181` 등 임시 폴더로 거르는 `ps` 검사.
+  - 바로잡음(2026-12-22, 작업 dc85c7d6): 처음 기록은 `test/contract/forced-takeover.contract.test.ts:22-25`도 바로 위 "이 문제가 없는 곳"에 넣었습니다. 이 분류는 틀렸습니다. 그 검사는 실행마다 같은 표식 `FT_LATE_BG`로 맥 전체를 찾으므로, 다른 실행의 프로세스를 셉니다(버그 684, 재현으로 확인). 버그 684 수정에서 실행 번호를 붙인 표식으로 바꿨습니다.
 - **영향:** 겹친 두 작업이 모두 `test:all`(약 80분)을 한 번 더 돌렸습니다. 무거운 명령 슬롯은 test 종류를 동시에 2개까지 허용하므로(`host/heavy-slot.ts:57-58`, `KIND_CAPS` test 2, `TOTAL_CAP` 2) 같은 일이 다시 생길 수 있습니다.
 - **고칠 방향 후보:**
   1. 시험이 실행마다 고유한 번호와 폴더를 씁니다. 예: `isRunId`를 통과하는 난수 14자리, 그리고 `layout`의 두 번째 인자로 임시 `qaRoot`를 줌. 위험: 다른 실행의 `pgrep`는 검색어가 달라 잡히지 않지만, 고정 포트 검사(위)는 그대로 남습니다. 시험만 고치므로 `--cleanup`의 검색 방식(2)은 그대로입니다.
@@ -2166,6 +2175,54 @@
 - **담당:** 작업 cbb15527. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 수정과 확인 증거는 `.omo/evidence/bug-677-cbb15527/`입니다. 엔진 파일:줄은 `5.1.79-zgw.21`의 senpi `dist/core` 기준입니다(계약 엔진 캐시, 번들 `dist/bundle/chunks`에도 같은 정규식). 게이트웨이 파일:줄은 origin/dev `3f19abde8` 기준입니다(`v2.6.2-beta`와 계정 코드가 같음). 증거: `.omo/evidence/bug-677-ea12a256/`의 `README.md`, `cli-probe.json`, `repro-A-production-path.json`, `repro-B-bundled-cli.json`. 운영 `~/.zigmini/logs/gateway.log`의 2026-12-22 09:37·09:46 KST 무렵 `accounts_change`(main 확인).
 
+### 678. Claude 추가 사용량을 충전해도 엔진 계정 풀이 막힌 계정을 초기화 시각까지 풀지 않고, 게이트웨이에서는 풀 방법이 없음
+
+- **발견:** 2026-12-21 KST, 운영자 보고. 이 맥이 아니라 같은 게이트웨이 패키지를 쓰는 운영자의 다른 맥에서 생겼습니다. 그 맥에는 접속하지 않았습니다. 조사는 작업 3ce20281입니다.
+- **증상(운영자 보고):** Claude 한도를 거의 다 쓴 때에 운영자가 추가 사용량을 충전하고 다시 메시지를 보냈습니다. 채팅에 다음 오류가 나왔고, 요청은 Claude로 가지 않았습니다(계정 이름은 바꿔 적음).
+
+  ```text
+  Error: All Claude accounts for anthropic-subscription are currently blocked (rate limit or auth errors).
+  Soonest automatic retry: 2026-12-22T02:00:00.000Z.
+  <계정 1>: rate_limit until 2026-12-22T02:00:00.000Z
+  <계정 2>: rate_limit until 2026-12-23T00:44:55.464Z
+  <계정 3>: rate_limit until 2026-12-23T01:00:00.000Z
+  No request was sent: the account pool refused it locally. (retry-after-ms: 34872495)
+  ```
+
+  그 뒤에 운영자가 다시 로그인하자 "The anthropic-subscription account usage limit has been reached"가 나왔습니다. 운영자는 이것이 다른 계정으로 로그인해서 생긴 일이라고 확인했습니다. 이 부분은 조사하지 않습니다.
+- **원인 1(확인됨, 코드 흐름과 재현): 엔진은 추가 사용량을 보지 않고, 사용 창이 100%이면 막힘을 풀지 않습니다.**
+  1. 확인된 사용 한도("You've hit your limit")를 받으면 엔진은 계정을 `rate_limit`으로 막고, 한도 문구나 사용 창의 초기화 시각까지 막아 둡니다(`anthropic-subscription/failover.js:165`, `usage-limit-block.js`). 이 막힘은 계정 저장소에 남아 모든 세션이 봅니다.
+  2. 막힘을 초기화 전에 자동으로 푸는 길은 두 가지입니다.
+     - 막힘 뒤의 사용량 읽기에서 모든 사용 창이 100% 아래일 때 풉니다(`anthropic-subscription/affinity.js:60`, `:76-80`, `subscription-limits/usage-capacity.js:1-12`).
+     - 사람의 차례(person turn)에서 막힘 뒤의 사용량 읽기가 없으면 계정마다 한 번 다시 보내 봅니다(`anthropic-subscription/limit-recheck.js:33-55`, `failover.js:296-303`).
+  3. 엔진은 Claude 사용량을 5분마다 읽습니다(`subscription-limits/usage-poller.js:18`). 그런데 읽을 때 5시간 창과 주간 창만 저장하고, 응답의 `extra_usage`(추가 사용량이 보내기를 감당할 수 있는지)는 버립니다(`subscription-limits/usage-endpoints.js:75-106`). Claude SDK의 형식 설명은 `extra_usage.is_enabled`가 "추가 사용량이 보내기를 감당할 수 없는 동안 false"라고 적습니다(`@anthropic-ai/claude-agent-sdk/sdk.d.ts:6679`).
+  4. 그래서 충전한 뒤의 읽기도 5시간 창 100%로 남습니다. 첫째 길은 막히고, 막힘 뒤의 읽기가 있으므로 둘째 길도 막힙니다. 계정 풀은 초기화 시각까지 요청을 보내지 않습니다.
+  5. 엔진 설계는 이 경우를 손으로 풀게 합니다. `/claude-account unblock <계정>`이 "사용자가 잘못된 것을 아는 막힘(추가 사용량을 산 경우, 잘못 읽은 초기화)"을 풉니다(`anthropic-subscription/account-management.js:60-63`, `account-command.js:80`). 다시 로그인해도 막힘이 풀립니다(`claude-cli-login-slots.js:9-22`).
+- **원인 2(확인됨, 코드 흐름): 게이트웨이에서는 그 손 해제를 할 수 없습니다.**
+  1. 웹 「모델 계정」 화면은 막힌 계정에 "막힘" 표시만 하고, 막힘을 푸는 단추가 없습니다(`web/accounts.js:530-562`).
+  2. 게이트웨이 API에는 맥 전용 `POST /api/accounts/reset`(엔진 `account_reset`, 저장된 막힘을 지움)이 있지만 화면에서 쓰지 않습니다(`src/accounts/api.ts:169`). 앱 경로에는 이 API가 없습니다(`src/accounts/api.ts:179`).
+  3. `/claude-account unblock`은 엔진 터미널 명령이라 웹·앱 채팅에서 쓸 수 없습니다.
+- **원인 3(확인됨, 코드 흐름과 재현): 게이트웨이의 메시지는 계정 풀의 다시 보내기를 받지 못합니다.**
+  1. 계정 풀의 다시 보내기는 "사람의 차례"에만 열립니다. 엔진은 입력의 귀속이 `user`일 때만 사람의 차례로 표시합니다(`core/agent-session.js:5555`, `core/turn-origin.js:76-84`, `anthropic-subscription/index.js:67`).
+  2. 게이트웨이 연결은 `interactive_user`를 선언하지 않으므로 운영자의 메시지도 귀속이 `agent`입니다. 버그 354의 패치(`omo-5.1.79-account-hold-recheck.patch`)는 세션의 계정 보류 검사 네 곳만 고쳤고, 계정 풀의 이 표시는 고치지 않았습니다.
+  3. 그래서 사용량 읽기가 실패해 막힘 뒤의 읽기가 없을 때도, 터미널에서는 다음 메시지가 한 번 다시 보내 보지만 게이트웨이에서는 보내지 않습니다. 이번 사례는 원인 1만으로도 생깁니다. 원인 3은 같은 흐름에서 찾은 별도 틈입니다.
+- **재현(확인됨):** 엔진 `5.1.79-zgw.21`의 모듈을 가짜 계정, 가짜 사용량 응답, 고정 시계로 불렀습니다. 실제 계정과 네트워크는 쓰지 않았습니다.
+  - 충전 뒤 읽기(5시간 창 100%, `extra_usage.is_enabled` true): 읽은 창에 추가 사용량이 없고, 게이트웨이 차례와 사람의 차례 모두 요청 0번, 계정 풀 거절.
+  - 대조(5시간 창 40%): 막힘이 저절로 풀리고 두 차례 모두 요청 1번.
+  - 막힘 뒤 읽기 없음: 사람의 차례는 요청 1번, 게이트웨이 차례는 요청 0번.
+  - 엔진의 사용량 읽기가 충전 전(추가 사용량 꺼짐)과 충전 뒤(켜짐)를 읽고, 막힘은 그 사이에 생김: 판 21은 두 차례 모두 요청 0번, 이 패치를 넣은 엔진(고친 뒤)은 두 차례 모두 요청 1번.
+- **영향 범위:** Claude 구독 계정을 쓰는 모든 설치의 main과 작업 세션. 추가 사용량을 충전해도 초기화 시각(최대 48시간 상한)까지 Claude를 쓸 수 없습니다. 지금 운영자가 할 수 있는 일은 엔진 터미널의 `/claude-account unblock` 또는 다시 로그인뿐입니다.
+- **관련 항목:** 개선 640(계정이 모두 막혔을 때 채팅에 쉬운 안내 보이기, 같은 오류 글), 버그 420(두 계정이 모두 막힌 사례 조사), 버그 354(게이트웨이 입력의 계정 보류 다시 확인, 원인 3의 앞 작업), 버그 641(계정 막힘 뒤 예비 모델 되돌리기).
+- **고친 방법(운영자 결정 2026-12-22: A 자동 해제 + C 메시지 때 다시 확인, B 단추는 넣지 않음):** 엔진 패치 `omo-5.1.79-extra-usage-release.patch`(매니페스트 판 23, `5.1.79-zgw.23`. 판 22는 2.7.0-beta가 Opus 5.6까지로 배포했습니다).
+  1. 원인 1: 사용량 읽기가 `extra_usage.is_enabled`를 함께 저장하고, 그 상태가 시작된 시각도 저장합니다. 시각은 같은 상태가 이어지는 동안, 읽기가 실패해도, 다른 프로세스에서도 유지합니다(공유 캐시). 막힘이 생긴 뒤에 추가 사용량이 켜지면 그 계정의 한도 막힘을 풉니다. 막힘이 생길 때 이미 켜져 있었으면 풀지 않습니다(헛요청 반복 방지). 응답에 이 필드가 없거나 형식이 다르면 지금처럼 막힘을 유지합니다.
+  2. 원인 3: 운영자 메시지와 작업 시작·지시처럼 `originalInput`이 있는 입력을 계정 풀의 사람 차례로 표시합니다(버그 354와 같은 규칙, 프롬프트와 대기열 입력 두 곳). 감시자의 상태 요청 같은 자동 입력은 그대로 거절되고, 자동 반복은 없습니다.
+  3. 원인 2(웹·앱의 막힘 풀기 단추)는 운영자 결정으로 고치지 않았습니다.
+  - 알려진 한계: 업데이트 뒤 처음 읽은 추가 사용량 상태는 그 읽기 시각에 시작된 것으로 봅니다. 그래서 추가 사용량이 켜진 채로 막힌 계정은 요청을 한 번 보낼 수 있습니다. 거절되면 더 늦은 시각으로 다시 막히고, 그 뒤로는 풀리지 않습니다.
+  - 실제 Claude 계정으로는 시험하지 않았습니다. 가짜 사용량 응답으로만 시험했습니다. 실제 응답에 `extra_usage`가 오는지는 Claude SDK 형식 설명으로만 확인했습니다(추정).
+- **검증:** 감시 시험 `test/unit/engine-5179-extra-usage-release.guards.ts`의 동작 시험 8개 중 7개가 패치 없는 코드에서 실패하고(나머지 1개는 바뀌지 않아야 할 동작), 이 패치를 넣은 엔진에서는 묶음 9개가 모두 통과합니다.
+- **담당:** 작업 3ce20281. **예정 버전:** 다음 배포(게이트웨이 배포의 엔진 교체). **상태:** 수정 완료·배포 대기.
+- **근거:** 위 파일:줄은 엔진 `5.1.79-zgw.21`의 senpi `dist/core`와 Claude SDK 형식 파일 기준, 게이트웨이 파일:줄은 origin/dev `3f19abde8` 기준입니다. `.omo/evidence/bug678-account-block-3ce20281/`의 재현 스크립트 `repro-engine-pool.ts`와 결과 `repro-engine-pool.out.json`(판 21), `repro-engine-pool-rev22.out.json`(이 패치를 넣은 후보 엔진), 고치기 전 감시 시험 `guards-before.ts`·`guards-before.txt`, 뮤테이션 기록.
+
 ### 679. 이전 도구로 옮긴 설치는 음성이 "설치됨"으로 보이지만 음성 서버와 모델이 없고, 「음성 설치」 단추도 나오지 않음
 
 - **발견:** 2026-12-22 KST. 디스크 정리 작업 6a8b422c가 후보로 보고했습니다("앱은 '설치됨'으로 보이지만 모델 파일이 없습니다"). 원인 조사는 작업 6f3f3efc입니다. 코드는 바꾸지 않았습니다.
@@ -2248,7 +2305,17 @@
   - 버그 644(같은 맥의 `test:all` 겹침에서 fresh-install-check가 다른 실행의 `pgrep`를 잡음)와 같은 종류입니다. 시험 파일과 표식이 달라 따로 적습니다. 644 기록은 `forced-takeover.contract.test.ts:22-25`를 "실행마다 고유한 글자로 찾아 이 문제가 없는 곳"으로 분류했습니다. 그러나 표식 `FT_LATE_BG`는 실행마다 같으므로 이 분류는 맞지 않습니다(이번 재현으로 확인).
   - 버그 633(forced-takeover 사례 2의 `not_continuable` 들쭉날쭉 실패)과는 다른 문제입니다. 633은 하위 작업 다시 연결(사례 2)이고, 이번 실패는 배경 작업 정지 확인(사례 3, `:133`)입니다.
   - 버그 270(시간 한도 시험 분리)은 시간 때문에 실패하는 시험을 다룹니다. 이번 실패는 프로세스 이름 겹침이라 그 목록으로 해결되지 않습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 dc85c7d6, 운영자 결정 2026-12-22 "지금 고치기", 후보 1):** 시험 코드만 고쳤습니다. 제품 코드(`src/`)는 바꾸지 않았습니다.
+  1. 표식마다 실행 번호를 붙입니다. 번호는 실행마다 새로 뽑는 9자리 난수입니다(`runId`, 새 파일 `test/fixtures/process-markers.ts`). agent-terminal-handles는 `t13-tick-<번호>`, `sleep 40.<번호>`, `sleep 41.<번호>`, `sleep 42.<번호>`를 씁니다. forced-takeover는 `FT_BG_LATE_<번호>`를 씁니다. 시험이 `FT_BG <표식>`으로 표식을 넘기면, 시험 모델이 그 표식으로 배경 명령을 띄웁니다.
+  2. 세는 범위는 전처럼 맥 전체입니다. 그래서 시험이 띄운 프로세스가 실행 트리 밖에 남아도 누수로 잡습니다. 후보 2(`owned-processes.py`)는 작업 폴더가 시험 폴더 안인 프로세스와 그 자손만 봅니다. 이 방식으로 세면 그 밖에 남은 프로세스를 놓칠 수 있어 쓰지 않았습니다.
+  3. `processesNaming`은 `test/fixtures/process-markers.ts`로 옮겼고, forced-takeover에 따로 있던 같은 함수는 지웠습니다.
+  4. 두 시험은 다른 실행의 표식을 가진 프로세스를 함께 띄웁니다. 표식이 다시 실행마다 같아지면, 겹친 실행이 없어도 시험이 바로 실패합니다.
+  5. 새 표식에는 옛 표식 글자가 들어 있지 않습니다. 그래서 옛 코드로 도는 다른 작업의 `test:all`과 겹쳐도 서로 세지 않습니다.
+  - 고치기 전(확인됨, origin/dev `481993b3`): agent-terminal-handles 두 실행 동시는 두 실행 모두 4개씩 실패했습니다. 실패한 줄은 `:120`, `:147`, `:153`과 `:206` 또는 `:221`이고, 모두 1개여야 할 프로세스를 2개로 셌습니다. forced-takeover 20초 어긋난 두 실행은 먼저 시작한 실행이 `:133`에서 실패했습니다.
+  - 고친 뒤(확인됨): 두 파일 단독 통과, agent-terminal-handles 두 실행 동시 통과, forced-takeover 20초 어긋난 두 실행 통과.
+  - 누수 감지(확인됨): 시험 사본에 결함을 하나씩 넣은 4건이 모두 해당 검사 줄에서 실패했습니다. 결함은 셸을 끄지 않음, 트리 밖 프로세스가 남음(두 파일 각각), 배경 명령에 이 실행의 표식이 없음입니다. 마지막 경우는 다른 실행의 프로세스가 돌고 있어도 "1개 이상" 검사가 실패합니다. 전에는 이 검사가 다른 실행 때문에 통과할 수 있었습니다.
+- **담당:** 작업 dc85c7d6. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
+- **수정 근거:** `.omo/evidence/ps-marker-684-dc85c7d6/README.md`.
 - **근거:** 파일:줄은 origin/dev `0fdc3adfa` 기준입니다.
   - `.omo/evidence/stall-watch-668-676-29415ff1/test-all-a313c4958.txt:1-3`(시작 시각, 동시 실행), `:58-66`(실패 3개와 실패 줄), `README.md:41-47`.
   - 같은 폴더의 `qa-t13-forced-takeover-check.txt`(단독 9/0, 동시 두 실행 5개·4개 실패), `forced-takeover-offset-check.txt`(단독 5/5, 어긋난 시작 3번 모두 먼저 실행 `:133` 실패).
@@ -2256,7 +2323,7 @@
 
 ### 685. 단위 시험의 가짜 서버가 주소 없이 `port: 0`을 쓰면 다른 프로세스가 쓰는 포트를 받아, schedule.test.ts 시험 5개가 다른 서버의 404로 실패함
 
-- **발견:** 2026-12-22 KST. 작업 3ce20281(버그 678, 추가 사용량을 충전해도 엔진이 막힌 Claude 계정을 초기화 시각까지 풀지 않음)의 최종 `test:all`(커밋 99f2837c4, 18:14:54~18:26:39 KST)에서 나왔습니다. 같은 맥에서 작업 cbb15527(버그 677, 앱에서 Claude 계정 다시 로그인이 멈춤)의 `test:all`(17:53:56 KST 시작)이 함께 돌고 있었습니다. 원인 확인과 기록은 작업 e03da52a입니다. 코드와 시험은 고치지 않았습니다.
+- **발견:** 2026-12-22 KST. 작업 3ce20281(버그 678, 추가 사용량을 충전해도 엔진이 막힌 Claude 계정을 초기화 시각까지 풀지 않음)의 최종 `test:all`(커밋 99f2837c4, 18:14:54~18:26:39 KST)에서 나왔습니다. 같은 맥에서 작업 cbb15527(버그 677, 앱에서 Claude 계정 다시 로그인이 멈춤)의 `test:all`(17:53:56 KST 시작)이 함께 돌고 있었습니다. 원인 확인과 기록은 작업 e03da52a, 수정은 작업 379e4a82입니다.
 - **증상(확인됨, 기록):**
   - `test/unit/schedule.test.ts`의 5개가 실패했습니다. "Notion schedule client"의 3개(setup creates the database, add·list·move·cancel·delete, errors carry Notion's status and code)와 "routines in Notion"의 2개(setup makes the repeating-reminders database, routines round-trip)입니다. 이 실행의 다른 실패는 없습니다. 단위 시험이 실패해 계약 시험은 돌지 않았습니다.
   - 오류는 `notion 404 http_error: Not Found`입니다.
@@ -2284,18 +2351,32 @@
   - 운영 게이트웨이 동작에는 영향이 없습니다. 제품 코드(`src`, `host`, `scripts`)에 주소 없는 `port: 0`은 없습니다. `src/cli/onboarding-server.ts:286`, `src/engine/install.ts:321`, `scripts/release-publish.ts:151`, `host/omo-bridge/bridge.ts:472`는 `127.0.0.1`을 씁니다. `src/main.ts:1398`, `:1401`은 설정한 주소와 포트를 씁니다.
   - 주소 없이 `port: 0`을 쓰는 시험: 4곳(`port: 0` 호출 156곳 중). 모두 `test/unit`입니다.
     - `schedule.test.ts:17`: 확인됨(재현 b).
-    - `tts.test.ts:26`, `work.test.ts:3107`: `127.0.0.1`로 불러 같은 위험이 있습니다(추정, 재현하지 않음).
-    - `document-prepare.test.ts:107`: 요청이 오지 않는 것만 봅니다(`:120`). 포트가 겹치면 실패하지 않고, 잘못 나간 요청을 놓쳐 통과할 수 있습니다(추정, 재현하지 않음).
+    - `tts.test.ts:26`, `work.test.ts:3107`: 확인됨(작업 379e4a82의 재현). 포트가 겹치면 각각 2개와 1개가 실패합니다.
+    - `document-prepare.test.ts:107`: 요청이 오지 않는 것만 봅니다(`:120`). 포트가 겹치면 실패하지 않고, 잘못 나간 요청을 놓쳐 통과합니다(확인됨, 작업 379e4a82의 재현).
   - 빈 포트를 골라 닫고 다시 쓰는 곳: 17곳. `harness.ts:137`만 재현했고 나머지는 추정입니다. 모두 `127.0.0.1`에서 고르므로 이번 실패와는 다른 위험(`EADDRINUSE`)입니다.
     - `port: 0`으로 고름(13곳): `test/contract/`의 `harness.ts:137`, `question-notifications.harness.ts:34`, `agent-lock.contract.test.ts:20`, `bridge-continuity.contract.test.ts:29`, `maintenance-guard.contract.test.ts:22`, `accounts-api.contract.test.ts:102`, `accounts-attention-gateway.contract.test.ts:81`, `accounts-partial-block.contract.test.ts:43`, 그리고 `test/e2e/web-onboarding.ts:28`, `test/runtime/session-continuity-protection.test.ts:22`, `test/unit/app-download.test.ts:23`, `test/unit/enroll.test.ts:19`, `test/unit/notion-token-route.guards.ts:44`.
     - 정한 범위나 난수로 고름(4곳): `test/contract/gateway-host.contract.test.ts:21`(18661~18690), `security-baseline.contract.test.ts:28`과 `security-import.contract.test.ts:11`(둘 다 18640~18660), `test/unit/voice-host.guards.ts:42`(30000~60000 난수).
     - `harness.ts`와 `question-notifications.harness.ts`의 `freePort`를 가져다 쓰는 파일은 40개입니다(`test/contract` 35, `test/fixtures` 5).
-- **수정 후보(정하지 않음):**
-  1. 주소 없는 `port: 0` 4곳에 `hostname: "127.0.0.1"`을 넣습니다. `schedule.test.ts`에서는 재현 c로 효과를 확인했습니다. 나머지 3곳은 확인하지 않았습니다.
-  2. 빈 포트를 골라 닫는 대신, 서버를 `port: 0`으로 바로 띄우고 실제 포트를 읽습니다. 게이트웨이와 브리지가 이 방식을 지원하는지는 확인하지 않았습니다.
+- **수정(작업 379e4a82, 2026-12-22 KST 운영자 결정 "지금 고치기"):** 시험 코드만 고쳤습니다. 제품 코드(`src`)는 그대로입니다.
+  1. 위 4곳 가운데 3곳(`tts.test.ts`, `work.test.ts`, `document-prepare.test.ts`)의 시험 서버에 `hostname: "127.0.0.1"`을 넣었습니다. 나머지 `schedule.test.ts`는 개선 686(노션 연동 제거, 작업 b2fc395c)으로 파일이 없어졌습니다. 주소를 정하면 다른 프로세스가 같은 포트를 열지 못하고, 운영체제도 이미 쓰는 포트를 주지 않습니다(재현 c).
+  2. 다시 생기지 않게 기존 규칙 시험 `test/unit/no-real-trash.test.ts`에 규칙을 넣었습니다. 이 시험은 저장소의 모든 시험 코드를 읽습니다. `port: 0` 서버에 `hostname`이 없으면 그 파일 이름을 내고 실패합니다.
+  3. 뮤테이션 감시 시험 `test/mutation/test-server-address.test.ts`를 넣었습니다. 시험 서버 149곳 가운데 무작위로 고른 곳에서 주소를 지우거나 이름을 바꾸고, 규칙이 그 파일을 잡는지 봅니다.
+- **검증(작업 379e4a82, 2026-12-22 KST):** 재현 b를 4곳에 했습니다. 고치기 전에는 `schedule` 5개, `tts` 2개, `work` 1개가 실패했고, `document-prepare`는 잘못 나간 요청 4건을 놓치고 통과했습니다. 고친 뒤에는 앞의 3곳이 모두 통과했고, `document-prepare`는 그 요청 4건을 잡았습니다. 규칙은 고치기 전 코드에서 이 4곳만 잡고, 고친 뒤에는 0곳입니다. 증거: `.omo/evidence/port0-address-685-379e4a82/reproduction.md`.
+- **규칙의 한계:** 규칙은 서버 옵션의 첫 안쪽 중괄호 앞까지만 읽습니다. `port: 0`을 함수 뒤에 쓰거나 옵션을 변수로 넘기면 보지 못합니다. 지금 저장소의 149곳은 모두 규칙이 읽는 자리에 있습니다.
+- **고치지 않은 것:** 빈 포트를 골라 닫고 다시 쓰는 17곳은 다른 위험(`EADDRINUSE`)이라 이번 범위가 아닙니다. 서버를 `port: 0`으로 바로 띄우고 실제 포트를 읽는 방법이 있습니다. 게이트웨이와 브리지가 이 방식을 지원하는지는 확인하지 않았습니다.
 - **관련 항목:** 버그 684(`test:all` 두 개가 겹치면 정해진 이름의 프로세스를 함께 세어 계약 시험이 실패함)와 원인이 다릅니다. 684는 프로세스 이름, 이 버그는 포트 번호가 겹칩니다. 그래서 684의 수정(작업 dc85c7d6)으로는 해결되지 않습니다. 버그 644(정리 시험이 다른 실행의 `pgrep`를 잡음)도 프로세스 이름 문제입니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **담당:** 작업 379e4a82. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
 - **근거:** 파일:줄은 origin/dev `481993b38` 기준입니다. `schedule.test.ts`와 `notion.ts`는 실패한 커밋 99f2837c4와 같습니다. 실패 기록은 작업 3ce20281의 `test-all-3.log:7186-7277`, `:9320`(`shared=447 alone=5 failed=shared`)이고, 두 실행의 시각은 그 기록과 작업 cbb15527의 `test-all-1f424d1f8.log`, 무거운 명령 슬롯의 끝 기록입니다. 두 기록은 작업의 임시 폴더에 있어 저장소에는 없습니다.
+
+### 688. 계정 없이 끝낸 온보딩의 마지막 안내와 설치 문서가 없어진 대화 화면 위쪽 버튼을 누르라고 함
+
+- **발견:** 2026-12-22 KST, 작업 b2fc395c(개선 686, 노션 연동 제거)가 온보딩 화면을 확인하다가 찾았습니다.
+- **증상(확인됨, 화면과 코드):** 모델 계정에 로그인하지 않고 온보딩을 끝내면 "대화 화면 위쪽의 버튼을 누르면 모델 계정이 열립니다"라고 나옵니다. 대화 화면 위쪽에는 그 버튼이 없습니다. 설치 안내서와 다른 맥 확인 문서도 같은 버튼을 누르라고 합니다.
+- **원인(확인됨, 코드 흐름과 커밋 기록):** 2.5.1-beta에 들어간 작업 c9818246(머지 `44bb24872`)이 대화 화면 위쪽의 고정 로그인 줄을 없앴습니다. 그때 온보딩 문구와 문서는 고치지 않았습니다.
+- **영향 범위:** 계정 없이 온보딩을 끝낸 웹 사용자. 없는 버튼을 찾게 됩니다. 로그인은 "설정"의 "모델 계정"에서 할 수 있습니다.
+- **수정(작업 a7a1f145, 2026-12-22 KST 운영자 결정 "지금 고치기"):** 온보딩의 마지막 안내와 설치 문서 4개가 "설정"의 "모델 계정"을 가리킵니다. 사용 설명서 두 판의 머리줄 안내 목록에도 없어진 로그인 안내가 남아 있어서 그 줄을 지웠습니다. 화면 구조, 버튼, 동작은 그대로입니다.
+- **담당 / 예정 버전 / 상태:** 작업 a7a1f145 / 다음 beta / 수정 완료·배포 대기.
+- **근거(고치기 전 `f2b039fbc` 기준):** `docs/manual.md:49`, `docs/manual.ko.md:49`, `web/i18n/accounts.js:119-120`(`setup.done.skipped`), `docs/setup.md:144`, `docs/setup.ko.md:144`, `docs/second-mac-check.md:188`, `docs/second-mac-check.ko.md:188`. `web/index.html`의 대화 화면 머리 부분에는 모델 계정 버튼이 없습니다.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
@@ -3609,6 +3690,7 @@
 | 634 | [도식 2판(묶음·선 이름·바뀐 노드·순환·양방향), 누르기 강조, 깨진 도식 안내, 형식 원본 하나](#634-도식-2판묶음선-이름바뀐-노드순환양방향-누르기-강조-깨진-도식-안내-형식-원본-하나) | 수정 완료·배포 대기 | 다음 배포 | 작업 893de5cc |
 | 635 | [엔진을 OMO 5.1.88 이상(senpi 묶음 배포)으로 올리기](#635-엔진을-omo-5188-이상senpi-묶음-배포으로-올리기) | 미착수 — 방향 결정 대기 | 미정 | 미배정 |
 | 682 | [Claude Sonnet 5.6 모델 추가: 엔진 패치 판 23, Sonnet 5.5 프롬프트 연결](#682-claude-sonnet-56-모델-추가-엔진-패치-판-23-sonnet-55-프롬프트-연결) | 수정 완료·배포 대기 | 다음 beta | 작업 25530134 |
+| 686 | [노션 연동 제거(일정·반복 알림, 토큰 설정, 일정 CLI)](#686-노션-연동-제거일정반복-알림-토큰-설정-일정-cli) | 수정 완료·배포 대기 | 다음 배포 | 작업 b2fc395c |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -4892,13 +4974,37 @@
   - DB 백업 하나는 그때 DB 전체의 사본입니다. DB가 커지면서 백업도 커졌습니다(2026-10-29 84MB, 2026-12-21 544MB).
   - 측정 뒤 10:29 KST 무렵 꾸러미 66개가 지워져 최신 2개(`prev-2.6.1-beta.tgz`, `target-2.6.2-beta.tgz`)만 남았습니다. 정리 기능의 기록(`~/.zigmini/logs/housekeeping.jsonl`, 마지막 변경 2026-12-19)에는 없고, 휴지통에도 없습니다. 지운 주체는 확인하지 않았습니다. 다음 업데이트부터 다시 업데이트마다 2개씩 쌓입니다(위 1, 2). DB 백업은 바뀌지 않았습니다.
   - DB 백업 21개는 지금도 「정리」에서 지울 수 있습니다. 이전 보고의 "지우는 코드를 찾지 못했다"는 정리 수집기를 보지 않은 결과입니다.
-- **개선 내용 후보(정하지 않음):**
+- **개선 내용 후보(아래 "결정" 참고):**
   1. 업데이트 폴더 수집기에 `.tgz`를 넣기: 예를 들어 `target-*.tgz`는 업데이트가 끝나면 후보, `prev-*.tgz`는 가장 최근 1개만 남기고 후보로 냅니다. 지우는 것은 지금처럼 운영자가 고를 때만 합니다.
   2. 꾸러미를 남기지 않기: 업데이트 도우미가 성공 뒤 `prev`를 지우고, 대상 확인이 끝나면 `target`을 지웁니다. 실패한 업데이트를 손으로 되돌릴 때 쓸 파일이 없어집니다.
   3. (따로 정할 것) DB 백업 보존 규칙: 최근 10개와 30일 안은 이 맥에서 5.84G입니다. 크기 상한이나 개수 줄이기는 운영자가 정합니다. 지금 규칙도 설계대로 동작합니다.
 - **영향 범위:** npm 설치의 모든 맥. 업데이트마다 꾸러미 2개(약 35MB)가 늘고, 지울 길이 없습니다. DB 백업은 업데이트마다 DB 크기만큼 늘지만 정리 규칙의 후보가 됩니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 파일:줄은 origin/dev `a385152b7` 기준입니다. 측정 방법과 결과는 `.omo/evidence/backup-voice-6f3f3efc/README.md`에 있습니다.
+- **결정:** 후보 1만 합니다(2026-12-22, main이 안전한 기본값으로 정해 작업 6a92dec6에 지시). 후보 2와 3은 하지 않습니다. 새 설정 항목과 환경 변수는 없습니다.
+- **고친 내용:** 업데이트 폴더 수집기(`src/housekeeping/collectors/update-file.ts`)가 다음 패키지를 「정리」의 "업데이트 남은 파일" 후보로 냅니다. 지우는 것은 지금처럼 운영자가 고를 때만 합니다.
+  - `target-*.tgz`: 전부 후보입니다. 대상 확인(위 1) 뒤에는 읽는 코드가 없습니다.
+  - `prev-*.tgz`: 파일 시각으로 가장 최근 1개는 손으로 되돌릴 때 쓰도록 남기고, 나머지가 후보입니다. 기준을 파일 시각으로 정한 근거: 업데이트 도우미는 업데이트마다 `prev-<지금 버전>.tgz`를 지우고 새로 만듭니다(`src/update/helper.ts:190-191`). 그래서 가장 최근 파일은 마지막 업데이트가 시작한 버전입니다. 버전 번호 순서는 낮은 버전으로 되돌린 뒤에 맞지 않습니다.
+  - 진행 중인 업데이트의 `prev-<from>.tgz`와 `target-<to>.tgz`는 후보가 아닙니다. 진행 중 판정은 업데이트 요청과 `zigmini doctor`가 쓰는 `state.json`과 `updateRunning`(`src/update/state.ts`)을 그대로 씁니다.
+- **담당:** 작업 6a92dec6, 브랜치 `improve/update-tgz-680`. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
+- **근거:** 조사의 파일:줄은 origin/dev `a385152b7` 기준입니다. 측정 방법과 결과는 `.omo/evidence/backup-voice-6f3f3efc/README.md`에 있습니다. 고친 뒤 근거는 `test/unit/gc.guards.ts`의 `update-packages-*` 시험 2개(고치기 전 실패, 고친 뒤 통과)와 `.omo/evidence/update-tgz-680/`입니다.
+
+### 683. 「정리」의 업데이트 남은 파일 자동 정리 켜기·끄기(주기 1·7·30일·직접 입력, 기본 7일)
+
+- **요청:** 2026-12-22 KST, 운영자 요청(main 전달): "이거 배치로 정리 하는거 온오프 기능으로 추가해줘라. 기간은 옵션은 1일, 7일, 30일, 사용자 입력, 기본값은 7일". "이거"는 개선 680(업데이트 꾸러미를 「정리」 후보로 내기)입니다.
+- **지금 동작(확인됨, 코드 흐름):** 「정리」의 "업데이트 남은 파일" 후보(7일 지난 업데이트 로그·요청 파일, `target-*.tgz`, 가장 최근 1개를 뺀 `prev-*.tgz`)는 운영자가 웹 설정 「정리」에서 골라 누를 때만 휴지통으로 옮깁니다(`src/housekeeping/collectors/shared.ts`의 `confirmation: "operator"`, `POST /api/housekeeping/clean`). 업데이트마다 꾸러미 2개(약 35MB)가 쌓입니다.
+- **개선 내용(main이 정한 해석, 2026-12-22):**
+  1. 웹 설정 「정리」에 "업데이트 남은 파일 자동 정리" 켜기·끄기와 주기(1일, 7일, 30일, 직접 입력)를 둡니다. 기본값은 꺼짐, 주기 7일입니다. 꺼짐이 기본인 이유: 모든 설치에 들어가는 기능이고 파일을 저절로 지우므로 운영자가 켤 때만 돕니다.
+  2. 켜면 게이트웨이가 주기마다 한 번 "업데이트 남은 파일" 분류의 후보만 휴지통으로 옮깁니다. 개선 680 규칙(가장 최근 `prev` 1개 남김, 진행 중 업데이트의 꾸러미 제외)을 그대로 씁니다. 다른 분류와 세션·대화 기록은 대상이 아닙니다.
+  3. 첫 자동 정리는 켠 시각부터 주기 하나가 지난 뒤입니다. 그 뒤로는 마지막 자동 정리 시각부터 셉니다. 이 시각을 저장하므로 게이트웨이를 다시 시작해도 주기가 이어집니다. 업데이트 진행 중에는 돌지 않고, 업데이트가 끝난 뒤 다음 확인 때 돕니다.
+  4. 직접 입력은 1~365일의 정수만 받습니다. 잘못된 값은 저장하지 않고 이유를 보여 줍니다.
+  5. 앱에는 「정리」 화면이 없으므로 앱은 바꾸지 않습니다.
+- **고친 내용:**
+  - 서버: `src/housekeeping/auto-clean.ts`가 설정을 `<데이터>/auto-clean.json`에 저장하고, 시작할 때와 1분마다 주기를 확인합니다. 주기가 지났고 업데이트 중이 아니면 `update-file` 수집기만 정리합니다. 감사 기록의 주체는 `auto`입니다. 정리가 실패해도 다음 주기까지 기다립니다.
+  - API: `GET`·`PUT /api/housekeeping/auto-clean`(웹 포트만). 잘못된 값은 400과 이유, 허용 범위(1~365)로 답하고 저장하지 않습니다.
+  - 웹: 「정리」 목록 아래에 스위치, 주기 선택, 직접 입력란, 다음·마지막 실행 시각이 있습니다(`web/gc.js`, `web/app.js`).
+  - 정리 엔진: 자동 정리도 운영자 선택과 같이 main 확인이 필요한 항목은 건드리지 않습니다(`src/housekeeping/engine.ts`).
+- **영향 범위:** npm 설치의 모든 맥(웹 설정). 켜기 전에는 동작이 바뀌지 않습니다.
+- **담당:** 작업 4a569401, 브랜치 `improve/auto-clean-update-files-4a569401`(개선 680 브랜치 위). **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
+- **근거:** 요청 원문(main 지시, 작업 4a569401 명령 1), 개선 680 항목. 시험은 `test/unit/housekeeping-auto-clean.guards.ts`(고치기 전 실패, 고친 뒤 통과)와 `test/unit/gc-web.guards.ts`, 격리 게이트웨이와 화면 확인은 `.omo/evidence/auto-clean-683/`입니다.
 
 ### 682. Claude Sonnet 5.6 모델 추가: 엔진 패치 판 23, Sonnet 5.5 프롬프트 연결
 
@@ -4917,6 +5023,27 @@
 - **영향 범위:** 모든 설치. 업데이트로 엔진 `5.1.79-zgw.23`을 빌드한 뒤, 웹·앱 모델 선택에 Claude Sonnet 5.6이 나옵니다.
 - **담당 / 예정 버전 / 상태:** 작업 25530134 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `host/omo-check/patches/README.md`의 revision 23 절, 지킴 시험 `test/unit/engine-5179-sonnet-5-6.guards.ts`, 뮤테이션 감시 `test/mutation/engine-5179-sonnet-5-6.test.ts`, 증거 `.omo/evidence/sonnet-5.6-25530134/`.
+
+### 686. 노션 연동 제거(일정·반복 알림, 토큰 설정, 일정 CLI)
+
+- **요청:** 2026-12-22 KST, 운영자 지시: "근데 노션 연동 이제 기능 제거해라." 대신할 일정·알림 기능은 만들지 않습니다.
+- **지금까지의 동작(확인됨, 코드 흐름):** 노션 토큰과 `schedule.json`이 있으면 게이트웨이가 노션의 일정·반복 알림 데이터베이스를 1분마다 읽고, 48시간 앞까지의 알림을 DB에 넣은 뒤, 시각이 되면 폰으로 보냈습니다(`src/schedule/notion.ts`, `src/schedule/reminders.ts`). 토큰은 웹 설정, 웹 온보딩, `zigmini setup --notion-token-file`로 넣었습니다.
+- **없앤 것:**
+  1. 노션 읽기·쓰기 코드, 노션 일정·반복 알림, 일정 CLI(`host/schedule/cli.ts`), 반복 알림 시험 보내기(`POST /api/routines/<id>/test`).
+  2. 토큰 설정: 웹 설정의 Notion 칸, 웹 온보딩의 Notion 단계(4단계에서 3단계로 바뀜), `/api/settings/notion-token`, `zigmini setup`의 노션 단계와 `--notion-token-file`.
+  3. 설정값 `ZGW_NOTION_TOKEN_FILE`, `ZGW_SCHEDULE_FILE`, `ZGW_REMIND_DEFAULT_MIN`, `ZGW_REMIND_ALLDAY_HOUR`와 도커 설정의 토큰 연결.
+- **남긴 것:**
+  1. 폰 `reminder` 메시지와 Android 앱의 받기·표시. `/api/notify`, 예약 작업 알림, 엔진 스키마 알림도 이 메시지를 보냅니다(`src/main.ts`).
+  2. 예약 작업과 그 시간 계산.
+  3. 보안검사가 노션 토큰을 비밀 값으로 찾는 규칙. 연동이 아니라 유출 방지입니다.
+- **옛 설치:**
+  - 남은 `secrets/notion-token`과 `schedule.json`은 읽지도 지우지도 않습니다.
+  - 옛 게이트웨이가 DB에 미리 넣은 노션 알림은 보내지 않습니다. 행은 지우지 않습니다.
+  - `zigmini setup --notion-token-file`은 종료 코드 2로 거절하고 이유를 알립니다. 이때 바뀌는 것은 없습니다.
+- **영향 범위:** 노션 일정 알림을 쓰던 설치. 업데이트하면 노션 일정·반복 알림이 더는 오지 않습니다. 남은 토큰을 정리하는 방법은 `CHANGELOG.md`에 있습니다.
+- **함께 없어진 버그:** 623(서머타임이 시작하거나 끝나는 날 00:00~00:59 반복 알림이 어긋남). 그 계산을 쓰던 코드가 없어졌습니다.
+- **담당 / 예정 버전 / 상태:** 작업 b2fc395c, 브랜치 `feat/remove-notion-b2fc395c` / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 분류와 확인 결과는 `.omo/evidence/remove-notion-686/`에 있습니다.
 
 ## 운영 메모 (제품 버그 아님)
 
