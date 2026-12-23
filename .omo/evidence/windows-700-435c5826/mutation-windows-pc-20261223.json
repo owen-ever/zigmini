@@ -1,0 +1,216 @@
+{
+  "what": "Every mutant of the Windows suites, run on a Windows 10 PC with a low integrity Bun, which Windows keeps from the registry and the installed zigmini",
+  "note": "A low integrity program cannot create symbolic links and some guards pin a Mac result; those guards were left out here, so their mutants survive. The Mac run has every guard and decides about them. windows-testbase runs only on a Mac.",
+  "total": {
+    "ran": 621,
+    "killed": 570,
+    "survivors": 51
+  },
+  "suites": {
+    "replace-file": {
+      "run": "run1",
+      "commit": "fc68a6272",
+      "seed": 801170002,
+      "ran": 11,
+      "candidates": 11,
+      "killed": 11,
+      "leftOutGuards": [],
+      "survivors": []
+    },
+    "windows-unsupported": {
+      "run": "run1",
+      "commit": "fc68a6272",
+      "seed": 1807942951,
+      "ran": 16,
+      "candidates": 16,
+      "killed": 16,
+      "leftOutGuards": [],
+      "survivors": []
+    },
+    "windows-phone": {
+      "run": "run1",
+      "commit": "fc68a6272",
+      "seed": 1662744099,
+      "ran": 47,
+      "candidates": 47,
+      "killed": 47,
+      "leftOutGuards": [],
+      "survivors": []
+    },
+    "windows-services": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 1014012952,
+      "ran": 80,
+      "candidates": 80,
+      "killed": 80,
+      "leftOutGuards": [],
+      "survivors": []
+    },
+    "windows-doctor": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 1550259961,
+      "ran": 100,
+      "candidates": 100,
+      "killed": 100,
+      "leftOutGuards": [],
+      "survivors": []
+    },
+    "windows-start": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 1409325970,
+      "ran": 12,
+      "candidates": 12,
+      "killed": 6,
+      "leftOutGuards": [
+        "agent-files-on-a-mac-still-open-their-root",
+        "snapshot-leaves-out-node-modules-with-either-path-rule"
+      ],
+      "survivors": [
+        "src/runtime/generations.ts#logical-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+        "src/runtime/generations.ts#equality-flip#1#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+        "src/runtime/generations.ts#snapshot-slash-split#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+        "src/runtime/generations.ts#negation-removal#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+        "src/runtime/generations.ts#boolean-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+        "src/runtime/generations.ts#equality-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !path.relative(packageRoot, source).split(path.sep).some((part) => part === \"node_modules\" || part === \"__pycache__\") });"
+      ]
+    },
+    "windows-setup": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 1917160766,
+      "ran": 33,
+      "candidates": 33,
+      "killed": 28,
+      "leftOutGuards": [
+        "the pinned engine is ready through a Windows junction and its script, on a Mac through the raw link and .bin/omo"
+      ],
+      "survivors": [
+        "src/cli/setup.ts#equality-flip#0#return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(engineExecutable(current, platform));",
+        "src/cli/setup.ts#logical-flip#0#return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(engineExecutable(current, platform));",
+        "src/cli/setup.ts#statement-deletion#0#return false;",
+        "src/cli/setup.ts#boolean-flip#0#return false;",
+        "src/cli/setup.ts#statement-deletion#0#return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(engineExecutable(current, platform));"
+      ]
+    },
+    "windows-install": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 1873817096,
+      "ran": 32,
+      "candidates": 32,
+      "killed": 20,
+      "leftOutGuards": [
+        "windows-sets-the-engine-link-as-a-junction-to-a-full-path",
+        "mac-link-keeps-the-raw-value-and-switches-by-rename",
+        "windows-candidate-starts-from-omo-js-and-refuses-an-escape",
+        "mac-candidate-starts-from-the-bin-link",
+        "windows-build-gets-a-senpi-cmd-when-new-and-when-reused",
+        "mac-build-gets-no-senpi-cmd"
+      ],
+      "survivors": [
+        "src/runtime/engine-link.ts#return-change#0#return null;",
+        "src/engine/install.ts#equality-flip#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+        "src/engine/install.ts#logical-flip#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+        "src/engine/install.ts#negation-removal#0#if (!isWindows(platform)) return;",
+        "src/runtime/engine-link.ts#boolean-flip#0#rmSync(temp, { force: true });",
+        "src/engine/install.ts#statement-deletion#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+        "src/engine/install.ts#negation-removal#1#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+        "src/runtime/engine-link.ts#statement-deletion#0#return null;",
+        "src/runtime/engine-link.ts#statement-deletion#0#if (isWindows(platform)) return switchJunction(current, target);",
+        "src/engine/install.ts#negation-removal#0#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+        "src/engine/install.ts#logical-flip#1#return rel !== \"..\" && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);",
+        "src/runtime/engine-link.ts#statement-deletion#0#return engineLinkName(readlinkSync(current), platform);"
+      ]
+    },
+    "windows-connect": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 518096480,
+      "ran": 37,
+      "candidates": 37,
+      "killed": 25,
+      "leftOutGuards": [
+        "windows-connects-through-the-engine-client-with-the-agent-key-root",
+        "mac-keeps-the-authenticated-connection-when-both-modules-exist",
+        "windows-refuses-a-missing-or-invalid-engine-client-without-a-raw-connection",
+        "windows-always-starts-bun-with-the-engine-script-unless-a-candidate-is-explicit",
+        "agent-dir-and-cwd-follow-the-gateway-on-windows-and-home-on-a-mac"
+      ],
+      "survivors": [
+        "src/engine/ready.ts#windows-branch#0#if (isWindows(platform)) return agentDir(env);",
+        "src/engine/rpc-socket.ts#statement-deletion#0#if (typeof client.connectRpcClientSocket !== \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+        "src/engine/ready.ts#statement-deletion#0#return env.ZGW_OMO_AGENT_DIR ?? join(env.HOME ?? \".\", \".omo\", \"agent\");",
+        "src/engine/ready.ts#statement-deletion#0#if (isWindows(platform)) return agentDir(env);",
+        "src/engine/rpc-socket.ts#statement-deletion#0#if (!existsSync(clientPath)) throw new Error(\"engine_rpc_client_module_missing\");",
+        "src/engine/rpc-socket.ts#windows-branch#0#if (isWindows(platform)) {",
+        "src/engine/rpc-socket.ts#equality-flip#0#if (typeof client.connectRpcClientSocket !== \"function\") throw new Error(\"engine_rpc_client_module_invalid\");",
+        "src/engine/rpc-socket.ts#negation-removal#0#if (!(socket instanceof Socket)) throw new Error(\"engine_rpc_client_socket_invalid\");",
+        "src/engine/rpc-socket.ts#statement-deletion#0#return socket;",
+        "src/engine/rpc-socket.ts#negation-removal#0#if (!existsSync(clientPath)) throw new Error(\"engine_rpc_client_module_missing\");",
+        "src/engine/omo-ai.ts#windows-branch#0#return isWindows(platform) ? join(root, \"node_modules\", \"omo-ai\", \"bin\", \"omo.js\") : join(root, \"node_modules\", \".bin\", \"omo\");",
+        "src/engine/rpc-socket.ts#statement-deletion#0#if (!(socket instanceof Socket)) throw new Error(\"engine_rpc_client_socket_invalid\");"
+      ]
+    },
+    "windows-update": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 719280329,
+      "ran": 41,
+      "candidates": 41,
+      "killed": 40,
+      "leftOutGuards": [
+        "a-failed-recycle-keeps-the-file-and-never-deletes-for-good"
+      ],
+      "survivors": [
+        "src/engine/windows-stop.ts#statement-deletion#0#this.io.log(`omo bridge: the engine is still running ${ENGINE_TERMINATE_MS / 1000}s after the terminate request; ending it`);"
+      ]
+    },
+    "windows-security": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 2094824853,
+      "ran": 51,
+      "candidates": 51,
+      "killed": 40,
+      "leftOutGuards": [
+        "a-windows-baseline-needs-a-regular-file-not-a-posix-mode-and-a-mac-keeps-0600",
+        "a-windows-baseline-export-finds-its-folder-with-either-separator",
+        "a-windows-repository-hook-runs-through-its-sh-and-another-kind-is-refused-with-a-message",
+        "a-stalled-scan-ends-also-when-taskkill-fails"
+      ],
+      "survivors": [
+        "src/security/baseline.ts#equality-flip#1#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+        "src/security/git-guard.ts#statement-deletion#0#if (shell === null) return { code: 1, message: `${TEXT[deps.lang].hookUnsupported.replace(\"{hook}\", name)}\\n` };",
+        "src/security/git-guard.ts#statement-deletion#0#return { code: await (deps.runOriginal ?? runOriginalHook)(shell, [original, ...args], input, plain, top), message: \"\" };",
+        "src/security/baseline.ts#equality-flip#0#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+        "src/security/baseline.ts#statement-deletion#0#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+        "src/security/baseline.ts#logical-flip#0#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();",
+        "src/security/git-guard.ts#logical-flip#0#if (isWindows(platform) && existsSync(original) && statSync(original).isFile()) {",
+        "src/security/git-guard.ts#equality-flip#0#if (shell === null) return { code: 1, message: `${TEXT[deps.lang].hookUnsupported.replace(\"{hook}\", name)}\\n` };",
+        "src/security/git-guard.ts#statement-deletion#0#return /^#!\\s*\\/(?:usr\\/)?bin\\/(?:env\\s+)?(sh|bash)\\s*$/.exec(first.trimEnd())?.[1] ?? null;",
+        "src/security/git-guard.ts#logical-flip#1#if (isWindows(platform) && existsSync(original) && statSync(original).isFile()) {",
+        "src/security/baseline.ts#logical-flip#1#return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();"
+      ]
+    },
+    "supervisor": {
+      "run": "run2",
+      "commit": "a9bb0f25e",
+      "seed": 1721605148,
+      "ran": 161,
+      "candidates": 161,
+      "killed": 157,
+      "leftOutGuards": [
+        "a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is"
+      ],
+      "survivors": [
+        "src/supervisor/services.ts#literal-swap#0#const version = installedVersion(ctx.packageRoot) ?? \"unknown\";",
+        "src/supervisor/services.ts#statement-deletion#0#if (registry !== null) return activeRecord(registry);",
+        "src/supervisor/services.ts#statement-deletion#0#return first;",
+        "src/supervisor/services.ts#equality-flip#0#if (registry !== null) return activeRecord(registry);"
+      ]
+    }
+  }
+}

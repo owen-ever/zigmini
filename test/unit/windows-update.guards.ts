@@ -247,13 +247,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "only-an-engine-still-alive-after-the-deadline-is-ended-with-its-tree-and-once",
 		run: async (m) => {
 			strictEqual(m.stop.ENGINE_TERMINATE_MS, 60_000);
-			await engine(async ({ host, calls, wait, io }) => {
+			await engine(async ({ host, calls, logs, wait, io }) => {
 				const stop = new m.stop.WindowsEngineStop(host, io);
 				const [first, second] = [stop.terminate(), stop.terminate()];
 				ok(!calls.includes("endTree 77"));
 				await wait.end(m.stop.ENGINE_TERMINATE_MS);
 				await Promise.all([first, second]);
 				strictEqual(calls.filter((call) => call === "endTree 77").length, 1);
+				ok(logs.some((line) => line.includes("still running 60s")), logs.join());
 			}, { connectFails: true, requestFails: true });
 			await engine(async ({ host, calls, wait, io }) => {
 				const ended = new m.stop.WindowsEngineStop(host, io).terminate();
