@@ -70,7 +70,7 @@ function setup(m: Modules) {
 		return service.answer(id, { expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "resume",
 			response: { answers: { action: { selected: [choices[choice]], ...(text === undefined ? {} : { text }) } } } });
 	};
-	const mainCommands = () => store.eventsAfter("main", 0).flatMap((e) => {
+	const mainCommands = () => store.eventsAfter("main", 0, -1).flatMap((e) => {
 		const text = (e.data as { text?: unknown } | null)?.text;
 		return e.type === "message.user" && typeof text === "string" && text.startsWith("ZGW_DECISION_COMMAND ")
 			? [JSON.parse(text.slice("ZGW_DECISION_COMMAND ".length)) as Record<string, unknown>] : [];
@@ -143,7 +143,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.advance(1000);
 			strictEqual(t.cards().length, 1, "judging the same breakage again opens no second card");
 			strictEqual(t.refreshes(), 1, "only the opened card refreshed the decisions");
-			const alerts = t.store.listWorkUpdates(t.work.id).filter((update) => (update.details as { verdict?: unknown }).verdict === "broken");
+			const alerts = t.store["listWorkUpdates"](t.work.id).filter((update) => (update.details as { verdict?: unknown }).verdict === "broken");
 			strictEqual(alerts.length, 1);
 			strictEqual((alerts[0]!.details as { decision_id?: unknown }).decision_id, card.id);
 		}),

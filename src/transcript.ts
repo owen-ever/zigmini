@@ -16,6 +16,8 @@ export interface TranscriptRecord {
 }
 
 const BACKFILL_MARKER = ".backfilled-v1";
+/** Events read at a time, so a long conversation is never held in memory whole. */
+const BACKFILL_PAGE = 500;
 /** Improvement 253: the transcript line of a session change, in the UI language when the line is written. */
 export const SESSION_ROTATED_TEXT: Text = { en: "Engine session switched ({reason}): {from} -> {to}", ko: "엔진 세션 교체 ({reason}): {from} -> {to}" };
 
@@ -44,15 +46,16 @@ export class TranscriptLog {
 		let count = 0;
 		for (const conv of store.listConversations()) {
 			let session: string | null = null;
-			const events = store.eventsAfter(conv.id, 0);
-			const firstThread = events.find((e) => e.type === "conversation.thread")?.data as { threadId?: string } | undefined;
+			const firstThread = store.eventsOf(conv.id, ["conversation.thread"], 0)[0]?.data as { threadId?: string } | undefined;
 			session = firstThread?.threadId ?? conv.threadId;
-			for (const e of events) {
-				const record = toRecord(e.type, e.data, { ts: e.ts, conv: conv.id, session });
-				if (e.type === "conversation.thread") session = (e.data as { threadId?: string }).threadId ?? session;
-				if (!record) continue;
-				this.append(record);
-				count += 1;
+			for (let page = store.eventsAfter(conv.id, 0, BACKFILL_PAGE); page.length > 0; page = store.eventsAfter(conv.id, page.at(-1)!.seq, BACKFILL_PAGE)) {
+				for (const e of page) {
+					const record = toRecord(e.type, e.data, { ts: e.ts, conv: conv.id, session });
+					if (e.type === "conversation.thread") session = (e.data as { threadId?: string }).threadId ?? session;
+					if (!record) continue;
+					this.append(record);
+					count += 1;
+				}
 			}
 		}
 		writeFileSync(marker, `${new Date().toISOString()} ${count}\n`);

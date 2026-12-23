@@ -23,7 +23,7 @@ const REGIONS: readonly { readonly name: string; readonly targets: readonly Targ
 			values: ["message: true ?", "message: !text ?"], guard: "N1" },
 	] },
 	{ name: "the queued-request notice loop and its conversation in src/hub.ts", targets: [
-		{ file: "src/hub.ts", anchor: "\t\t\t\t\tthis.noticeCollaboration(event);", match: /this\.noticeCollaboration\(event\);/g,
+		{ file: "src/hub.ts", anchor: "\t\t\t\tthis.noticeCollaboration(event);", match: /this\.noticeCollaboration\(event\);/g,
 			values: ["void event;", "this.publishStored(event);"], guard: "N3" },
 		{ file: "src/hub.ts", anchor: "if (notice) this.emit(event.conv, \"notice\", notice);", match: /this\.emit\(event\.conv,/g,
 			values: ["this.emit(\"main\",", "this.emit(\"cB\","], guard: "N3" },

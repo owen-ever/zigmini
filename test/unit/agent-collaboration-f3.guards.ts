@@ -86,12 +86,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// And: the stored frames are the stored events (same seq, same data), in seq order - what a reload replays.
 			for (const conv of ["main", "A"]) {
 				const published = t.of(conv).filter(f => typeof f.seq === "number");
-				const stored = t.w.store.eventsAfter(conv, 0).filter(e => (e.type === "agent.collaboration.status" || e.type === "message.collaboration") && (e.data as { direction?: string }).direction !== "request");
+				const stored = t.w.store.eventsAfter(conv, 0, -1).filter(e => (e.type === "agent.collaboration.status" || e.type === "message.collaboration") && (e.data as { direction?: string }).direction !== "request");
 				deepStrictEqual(published.map(f => [f.seq, f.type, f.data]), stored.map(e => [e.seq, e.type, e.data]), conv);
 				ok(published.every((f, i) => i === 0 || f.seq! > published[i - 1]!.seq!), conv);
 			}
 			// And: the live frames are not stored, and a later flush or an explicit publication adds nothing.
-			strictEqual(t.w.store.eventsAfter("A", 0).filter(e => e.type === "agent.collaboration.status").length, 0);
+			strictEqual(t.w.store.eventsAfter("A", 0, -1).filter(e => e.type === "agent.collaboration.status").length, 0);
 			const count = t.frames.length;
 			t.hub.publishCollaborationEvents();
 			await t.flushed();

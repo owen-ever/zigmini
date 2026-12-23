@@ -103,7 +103,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const open = t.service.get(asked.id);
 			const submitted = t.service.answer(asked.id, { expectedRevision: open.revision, submissionId: crypto.randomUUID(), mode: "resume", response: { answers } });
 			deepStrictEqual([submitted.status, submitted.answerRoute], ["submitted", "follow_up_command"]);
-			const command = t.store.listWorkCommands(t.work.id).at(-1)!;
+			const command = t.store["listWorkCommands"](t.work.id).at(-1)!;
 			const payload = command.payload as Record<string, unknown>;
 			deepStrictEqual([command.kind, payload.decision_id, payload.decision_operation, payload.response], ["instruct", asked.id, "answer", { answers }]);
 			deepStrictEqual(t.dispatched, [t.work.id]);
@@ -163,12 +163,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.service.questionResolved(t.owner, { type: "question_resolved", id: asked.sourceRequestId, outcome: "cancelled", answers: {}, comment: "", unanswered: ["install"] });
 			const closed = t.store.getDecision(asked.id)!;
 			deepStrictEqual([closed.bindingState, closed.reason], ["closed", "engine_wait_closed"]);
-			const commandsBefore = t.store.listWorkCommands(t.work.id).length;
+			const commandsBefore = t.store["listWorkCommands"](t.work.id).length;
 			throws(() => t.service.answerAction({ actionId: closed.legacyActionId!, expectedRevision: closed.revision, submissionId: crypto.randomUUID(), answers }),
 				"a chat-card answer to a closed native wait is refused, not resumed");
 			const after = t.store.getDecision(asked.id)!;
 			deepStrictEqual([after.submissionMode, after.answerRoute], [null, null]);
-			strictEqual(t.store.listWorkCommands(t.work.id).length, commandsBefore);
+			strictEqual(t.store["listWorkCommands"](t.work.id).length, commandsBefore);
 		}),
 	},
 ];

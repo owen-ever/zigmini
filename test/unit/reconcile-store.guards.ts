@@ -82,9 +82,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(work !== null && typeof work === "object");
 		deepStrictEqual([work.status, work.statusReason], ["cancelled", "reconcile_cancel_unreachable"]);
 		deepStrictEqual(t.store.getWork(id), work);
-		const commands = t.store.listWorkCommands(id);
+		const commands = t.store["listWorkCommands"](id);
 		deepStrictEqual(commands.map((c) => [c.delivery, c.error]), [["accepted", null], ...[pending, sending, cancel].map(() => ["rejected", "reconcile_cancel_unreachable"])]);
-		const updates = t.store.listWorkUpdates(id);
+		const updates = t.store["listWorkUpdates"](id);
 		strictEqual(updates.length, 1);
 		deepStrictEqual({ ...updates[0], id: "", receivedAt: "" }, {
 			id: "", receivedAt: "", workId: id, sourceKey: `reconcile:reconcile_cancel_unreachable:${cancel.id}`, kind: "observation", commandSeq: cancel.seq,
@@ -92,14 +92,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			details: { status: "cancelled", previousStatus: "submitted", previousReason: null, evidence: EVIDENCE, settledCommandIds: [pending.id, sending.id, cancel.id] },
 		});
 		strictEqual(t.store.closeByReconcile(id, cancel.seq, "cancelled", "reconcile_cancel_unreachable", EVIDENCE), null);
-		strictEqual(t.store.listWorkUpdates(id).length, 1);
+		strictEqual(t.store["listWorkUpdates"](id).length, 1);
 	}) },
 	{ name: "closed-session-fails-the-work-and-leaves-accepted-commands", run: (m) => withRig(m, (t) => {
 		const id = t.start();
 		const work = t.store.closeByReconcile(id, 1, "failed", "reconcile_session_closed", { binding: "closed" });
 		deepStrictEqual([work?.status, work?.statusReason], ["failed", "reconcile_session_closed"]);
-		deepStrictEqual(t.store.listWorkCommands(id).map((c) => c.delivery), ["accepted"]);
-		deepStrictEqual(t.store.listWorkUpdates(id)[0]?.details, { status: "failed", previousStatus: "submitted", previousReason: null, evidence: { binding: "closed" }, settledCommandIds: [] });
+		deepStrictEqual(t.store["listWorkCommands"](id).map((c) => c.delivery), ["accepted"]);
+		deepStrictEqual(t.store["listWorkUpdates"](id)[0]?.details, { status: "failed", previousStatus: "submitted", previousReason: null, evidence: { binding: "closed" }, settledCommandIds: [] });
 	}) },
 	{ name: "each-unsettled-delivery-alone-is-settled", run: (m) => withRig(m, (t) => {
 		for (const delivery of UNSETTLED) {
@@ -121,7 +121,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.closeByReconcile(id, instruct.seq + 1, "failed", "reconcile_session_closed", EVIDENCE), null);
 		deepStrictEqual(t.store.getWork(id), before);
 		strictEqual(t.store.getWorkCommand(instruct.id)?.delivery, "unknown");
-		deepStrictEqual(t.store.listWorkUpdates(id), []);
+		deepStrictEqual(t.store["listWorkUpdates"](id), []);
 	}) },
 	{ name: "one-open-decision-keeps-the-work", run: (m) => withRig(m, (t) => {
 		const id = t.start();
@@ -130,7 +130,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.unresolvedWorkDecisions(id), 1);
 		strictEqual(t.store.closeByReconcile(id, 1, "failed", "reconcile_session_closed", EVIDENCE), null);
 		strictEqual(t.store.getWork(id)?.status, "submitted");
-		deepStrictEqual(t.store.listWorkUpdates(id), []);
+		deepStrictEqual(t.store["listWorkUpdates"](id), []);
 	}) },
 	{ name: "missing-finished-or-waiting-input-work-is-never-closed", run: (m) => withRig(m, (t) => {
 		strictEqual(t.store.closeByReconcile("missing", 1, "failed", "reconcile_session_closed", EVIDENCE), null);

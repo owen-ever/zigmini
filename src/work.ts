@@ -1,4 +1,4 @@
-import { workQuestions } from "./main-question-guard.ts";
+import { MAX_LISTED, workQuestions } from "./main-question-guard.ts";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -62,11 +62,10 @@ type State = {
 function ownerInstruct(command: WorkCommand): boolean {
 	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isGatewayNotice(command.payload);
 }
-/** A user Stop (an interrupt cancel) was sent after the last owner instruct the session took before `command`. */
-function stoppedSince(commands: readonly WorkCommand[], command: WorkCommand): boolean {
-	const earlier = commands.filter((c) => c.seq < command.seq);
-	const stop = earlier.filter((c) => c.kind === "cancel" && record(c.payload) && c.payload.mode === "interrupt" && c.delivery !== "pending").at(-1);
-	return stop !== undefined && !earlier.some((c) => c.seq > stop.seq && ownerInstruct(c) && c.delivery === "accepted");
+/** A user Stop (an interrupt cancel) was sent after the last owner instruct the session took before `command`: the newer of the two is the Stop. */
+function stoppedSince(store: Store, command: WorkCommand): boolean {
+	return store.lastWorkCommand(command.workId, (c) => (c.kind === "cancel" && record(c.payload) && c.payload.mode === "interrupt" && c.delivery !== "pending") ||
+		(ownerInstruct(c) && c.delivery === "accepted"), command.seq)?.kind === "cancel";
 }
 /**
  * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
@@ -306,7 +305,6 @@ const LIST_PAGE_MAX = 50;
 const UNREPORTED_PAGE = 20;
 const GET_PAGE = 20;
 const GET_PAGE_MAX = 100;
-const OPEN_DECISION_STATUSES: readonly string[] = ["pending", "submitted", "needs_review"];
 const DECISION_PAGE = 10;
 
 function pageLimit(value: unknown, fallback: number, max: number): number {
@@ -432,6 +430,7 @@ export class WorkRouter {
 		}
 	}
 	private allWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.listWorks(conv.id)); }
+	private unsettledWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.unsettledWorks(conv.id)); }
 	private work(id: string): WorkItem { const work = this.store.getWork(id); if (!work) throw new RoutingError("work_not_found", 404); return work; }
 	private current(workId: string, binding: Binding): boolean { return this.ready && binding.generation === this.generation && this.bindings.get(workId) === binding; }
 	private fail(error: unknown): void { if (this.options.onError) this.options.onError(error); else console.error("work routing:", error); }
@@ -491,16 +490,14 @@ export class WorkRouter {
 	 * or permission request, with a non-superseded decision newer than it.
 	 */
 	private actionableDecisions(scope: string): { decisions: Decision[]; decisions_remaining: number } {
-		const all = this.store.allDecisions(scope);
-		const open = all.filter((decision) => OPEN_DECISION_STATUSES.includes(decision.status));
+		const open = this.store.openDecisions(scope);
 		const awaiting = open.filter((decision) => {
 			const mode = this.store.latestDecisionOperation(decision.id)?.data.request.mode;
 			return mode === "recheck" || mode === "request_permission";
 		});
 		const since = awaiting[0]?.createdAt;
-		const candidates = since === undefined ? [] : all.filter((decision) => !OPEN_DECISION_STATUSES.includes(decision.status) &&
-			decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith("legacy:"));
-		return { decisions: [...open.slice(0, DECISION_PAGE), ...candidates.slice(-DECISION_PAGE)],
+		const candidates = since === undefined ? [] : this.store.replacementCandidates(scope, since, DECISION_PAGE);
+		return { decisions: [...open.slice(0, DECISION_PAGE), ...candidates],
 			decisions_remaining: Math.max(0, open.length - DECISION_PAGE) };
 	}
 
@@ -588,8 +585,7 @@ export class WorkRouter {
 			const mode = workMode((message?.data as RecordValue | undefined)?.mode);
 			return message && mode ? [{ mode, at: message.ts }] : [];
 		});
-		return sent.find(({ mode, at }) => !this.store.listWorks(conv).some((work) => this.store.listWorkCommands(work.id).some((command) => command.kind === "start" &&
-			(command.requestKey === requestKey || ((command.payload as RecordValue).mode === mode && command.createdAt > at)))))?.mode ?? null;
+		return sent.find(({ mode, at }) => !this.store.workStartedWith(conv, requestKey, mode, at))?.mode ?? null;
 	}
 
 	async request(request: WorkRequest): Promise<unknown> {
@@ -623,9 +619,7 @@ export class WorkRouter {
 				const before = this.store.recentEvents(owner.conv, 1).at(-1)?.seq ?? 0;
 				try {
 					const decision = this.store.recordMainDecisionReport(owner.conv, request.sourceSessionPath, entry.data, found.userMessages);
-					for (const event of this.store.eventsAfter(owner.conv, before)) {
-						if (event.type === "action.request" || event.type === "action.resolved") this.options.onPublished(event);
-					}
+					for (const event of this.store.eventsOf(owner.conv, ["action.request", "action.resolved"], before)) this.options.onPublished(event);
 					return { decision };
 				} finally {
 					this.options.onDecisionsChanged?.();
@@ -652,7 +646,7 @@ export class WorkRouter {
 			// The owning worker needs exact durable IDs for an explicit replacement
 			// report. Return only its own decisions, without adding a tool or role.
 			return { update, ...this.actionableDecisions(`work:${owner.work.id}`),
-				...staleTerminalReport(update.kind, update.commandSeq, this.store.listWorkCommands(owner.work.id)) };
+				...staleTerminalReport(update.kind, update.commandSeq, update.commandSeq === null ? [] : this.store.workCommandsAfter(owner.work.id, update.commandSeq)) };
 		}
 		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
 		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
@@ -711,20 +705,16 @@ export class WorkRouter {
 			// Usage leak 1, 2, 6: every listing is bounded: short rows, actionable decisions only, history in pages.
 			const filter = p.filter ?? "active";
 			if (filter !== "all" && filter !== "active" && filter !== "unreported") throw new RoutingError("invalid_filter", 400);
-			const works = this.store.listWorks(owner.conv);
 			if (filter === "all") {
-				const newest = [...works].reverse();
-				const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;
-				if (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError("invalid_cursor", 400);
-				const page = newest.slice(from, from + pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));
-				const more = from + page.length < newest.length;
-				return { works: page.map((w) => this.listRow(w)), total: works.length, next_cursor: more ? page.at(-1)?.id ?? null : null };
+				const page = this.store.workPage(owner.conv, p.cursor === undefined || p.cursor === null ? null : String(p.cursor), pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));
+				if (!page) throw new RoutingError("invalid_cursor", 400);
+				return { works: page.works.map((w) => this.listRow(w)), total: page.total, next_cursor: page.more ? page.works.at(-1)!.id : null };
 			}
 			const unreported = this.store.unreportedWorkUpdates(owner.conv);
 			const merges = await this.merges.status();
 			this.sendNotices(merges.notices);
 			return {
-				...(filter === "active" ? { works: works.filter((w) => !TERMINAL_WORK.has(w.status)).map((w) => this.listRow(w)) } : {}),
+				...(filter === "active" ? { works: this.store.openWorks(owner.conv).map((w) => this.listRow(w)) } : {}),
 				unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),
 				...this.actionableDecisions(`conv:${owner.conv}`),
 				merge_queue: merges.groups.map(groupView),
@@ -759,14 +749,12 @@ export class WorkRouter {
 			if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 			// Usage leak 4: the latest commands and reports only; older reports page with `before`.
 			const limit = pageLimit(p.limit, GET_PAGE, GET_PAGE_MAX);
-			const commands = this.store.listWorkCommands(work.id);
-			const updates = this.store.listWorkUpdates(work.id).filter((u) => p.include_observations === true || u.kind !== "observation");
-			const end = p.before === undefined || p.before === null ? updates.length : updates.findIndex((u) => u.id === p.before);
-			if (end < 0) throw new RoutingError("invalid_cursor", 400);
-			const page = updates.slice(Math.max(0, end - limit), end);
-			return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,
-				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
-				questions: workQuestions(this.store.allDecisions(`work:${work.id}`), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
+			const page = this.store.workUpdatePage(work.id, p.before === undefined || p.before === null ? null : String(p.before), limit, p.include_observations === true);
+			if (!page) throw new RoutingError("invalid_cursor", 400);
+			const { commands, total } = this.store.workCommandPage(work.id, limit);
+			return { work: this.work(work.id), commands, commands_total: total,
+				updates: page.updates, updates_total: page.total, next_before: page.more ? page.updates[0]!.id : null,
+				questions: workQuestions(this.store.questionDecisions(`work:${work.id}`, MAX_LISTED), new Set(this.store.requiredWorkDecisionIds(work.id))), reconciliationError };
 		}
 		if (request.operation === "send" && p.no_report !== undefined && typeof p.no_report !== "boolean") throw new RoutingError("invalid_no_report", 400);
 		if (request.operation === "send" && p.retry_command_id !== undefined) {
@@ -783,11 +771,10 @@ export class WorkRouter {
 		// judging the command before it.
 		if (kind === "instruct" && p.no_report === true) payload.report = "none";
 		// A replay returns the durable command even if its target has subsequently completed or been superseded.
-		let existing = this.store.listWorkCommands(work.id).find((c) => c.requestKey === request.requestKey);
+		let existing = this.store.workCommandOf(work.id, request.requestKey);
 		if (p.supersedes_command_id !== undefined) payload.supersedes_command_id = required(p.supersedes_command_id);
 		if (!existing && kind === "instruct") {
-			const commands = this.store.listWorkCommands(work.id);
-			const target = commands.find((c) => c.id === p.supersedes_command_id);
+			const target = this.store.workCommandById(work.id, p.supersedes_command_id);
 			if (p.supersedes_command_id !== undefined) {
 				if (!target || !["unknown", "pending", "rejected"].includes(target.delivery)) throw new RoutingError("invalid_supersede");
 				if (target.delivery !== "pending") {
@@ -796,20 +783,19 @@ export class WorkRouter {
 					if (queue(state).some((value) => this.matches(value, target))) throw new RoutingError("superseded_command_in_live_queue");
 				}
 			}
-			if (commands.some((c) => c.delivery === "unknown" && c.id !== target?.id)) throw new RoutingError("prior_command_unknown");
+			if (this.store.unsettledWorkCommands(work.id).some((c) => c.delivery === "unknown" && c.id !== target?.id)) throw new RoutingError("prior_command_unknown");
 		}
 		// get_state above crosses an asynchronous boundary. A late ACK, another replacement,
 		// or a main rotation can arrive there. Revalidate before accepting any new DB command.
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
-		const currentCommands = this.store.listWorkCommands(work.id);
-		existing ??= currentCommands.find((c) => c.requestKey === request.requestKey);
+		existing ??= this.store.workCommandOf(work.id, request.requestKey);
 		if (!existing && kind === "instruct") {
 			if (p.supersedes_command_id !== undefined) {
-				const target = currentCommands.find((c) => c.id === p.supersedes_command_id);
+				const target = this.store.workCommandById(work.id, p.supersedes_command_id);
 				if (!target || !["unknown", "pending", "rejected"].includes(target.delivery)) throw new RoutingError("invalid_supersede");
 			}
-			if (currentCommands.some((c) => c.delivery === "unknown" && c.id !== p.supersedes_command_id)) throw new RoutingError("prior_command_unknown");
+			if (this.store.unsettledWorkCommands(work.id).some((c) => c.delivery === "unknown" && c.id !== p.supersedes_command_id)) throw new RoutingError("prior_command_unknown");
 		}
 		const command = this.store.addWorkCommand(work.id, { kind, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload });
 		// The replacement command is a durable intent record before touching the old command. Recovery finishes this
@@ -827,7 +813,7 @@ export class WorkRouter {
 		if (!this.ready) return null;
 		const work = this.work(workId);
 		if (["completed", "failed", "cancelled"].includes(work.status)) return null;
-		if (this.store.listWorkCommands(workId).some((c) => ["pending", "sending", "unknown"].includes(c.delivery))) return null;
+		if (this.store.unsettledWorkCommands(workId).length > 0) return null;
 		const command = this.store.addWorkCommand(workId, {
 			kind: "instruct", requestKey, sourceSessionPath: work.sessionPath, payload: { instructions, watcher: "status_request" },
 		});
@@ -897,7 +883,7 @@ export class WorkRouter {
 		const changed = holders.filter((holder) => holder.inputChangedAt !== null);
 		if (changed.length === 0) return;
 		const snapshot = { holders: changed, waiting: [], ended: [] };
-		for (const work of this.allWorks()) {
+		for (const work of this.unsettledWorks()) {
 			for (const { pid, kind, command, startedAt } of heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id).holding) {
 				if (kind === null || startedAt === null) continue;
 				try {
@@ -954,9 +940,8 @@ export class WorkRouter {
 		const generation = this.generation;
 		for (;;) {
 			if (!this.ready || generation !== this.generation) return;
-			const commands = this.store.listWorkCommands(workId);
-			for (const replacement of commands.filter((c) => c.delivery === "pending")) this.applySupersede(replacement);
-			const current = this.store.listWorkCommands(workId);
+			for (const replacement of this.store.unsettledWorkCommands(workId).filter((c) => c.delivery === "pending")) this.applySupersede(replacement);
+			const current = this.store.unsettledWorkCommands(workId);
 			const command = current.find((c) => c.delivery === "pending" && (c.kind === "cancel" || !current.some((prior) => prior.seq < c.seq && ["sending", "unknown", "pending"].includes(prior.delivery))));
 			if (!command) return;
 			let binding: Binding;
@@ -986,7 +971,7 @@ export class WorkRouter {
 			// Operator decision q1 (one Stop state): the Stop holds the work session's automatic turns until its owner's own input. main's
 			// controlling instruct is that input: the hold is released right before it is sent. A watcher status request, a merge notice or
 			// another cancel never releases it.
-			const lift = !interrupt && ownerInstruct(command) && stoppedSince(current, command);
+			const lift = !interrupt && ownerInstruct(command) && stoppedSince(this.store, command);
 			const send = () => this.omo.command<RecordValue>("prompt", {
 				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
 				...(original ? { originalInput: original } : {}),
@@ -1071,7 +1056,8 @@ export class WorkRouter {
 		const model: { provider: string; modelId: string } | null = saved ? JSON.parse(saved) : null;
 		// Improvement 349: the open answers with the state the engine applied; only the start command's open is the work's start.
 		const ticket = this.modelRead(work.id);
-		const starting = this.store.listWorkCommands(work.id).every((command) => command.kind === "start" && command.delivery === "pending");
+		const last = this.store.latestWorkCommand(work.id);
+		const starting = last === null || (last.kind === "start" && last.delivery === "pending");
 		// Bug 655: an open sent again keeps the waiters of the unanswered one (a command's dispatch may be among them).
 		const opening: Opening = { ...(prior ?? Promise.withResolvers<Binding>()), missed: false };
 		const attempt = ++this.attempts;
@@ -1250,18 +1236,16 @@ export class WorkRouter {
 		let source: unknown;
 		try { source = JSON.parse(data.report_id); } catch { throw new RoutingError("invalid_report_source", 400); }
 		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
-		const command = this.store.listWorkCommands(work.id).find((c) => c.seq === data.command_seq);
+		const command = typeof data.command_seq === "number" ? this.store.workCommandAt(work.id, data.command_seq) : null;
 		if (!command || command.id !== data.command_id) throw new RoutingError("report_command_mismatch");
 		const report: WorkReport = { sourceKey: data.report_id, kind: data.kind as WorkUpdateKind, commandSeq: command.seq, summary: data.summary, details: data.details ?? null };
-		const known = this.store.listWorkUpdates(work.id).some((u) => u.sourceKey === report.sourceKey);
+		const known = this.store.workUpdateBySource(work.id, report.sourceKey) !== null;
 		const before = this.store.recentEvents(work.ownerConv, 1).at(-1)?.seq ?? 0;
 		let update;
 		try {
 			update = this.store.recordWorkUpdate(work.id, report, cursor);
 			if (!known) {
-				for (const event of this.store.eventsAfter(work.ownerConv, before)) {
-					if (event.type === "action.request" || event.type === "action.resolved") this.options.onPublished(event);
-				}
+				for (const event of this.store.eventsOf(work.ownerConv, ["action.request", "action.resolved"], before)) this.options.onPublished(event);
 			}
 		} finally {
 			this.options.onDecisionsChanged?.();
@@ -1407,11 +1391,11 @@ export class WorkRouter {
 		}
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
 		if (typeof state.isStreaming === "boolean") {
-			const matched = new Set(this.store.listWorkCommands(workId).filter((command) => evidence.some((value) => this.matches(value, command))).map((command) => command.id));
+			const matched = new Set(this.store.currentWorkCommands(workId).filter((command) => evidence.some((value) => this.matches(value, command))).map((command) => command.id));
 			this.lastState.set(workId, { isStreaming: state.isStreaming, waiting: sessionWaiting(state), quiet: ownedQuiet(state.lifecycle), stateReadAt, matched });
 		}
-		for (const command of this.store.listWorkCommands(workId)) {
-			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
+		for (const command of this.store.unsettledWorkCommands(workId)) {
+			if (evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
 		}
 		this.resumeQueuedCommand(workId, binding, state);
 		let deferred = entries.length;
@@ -1436,7 +1420,7 @@ export class WorkRouter {
 		} else if (state.isStreaming === false && sessionWaiting(state)) {
 			if (["submitted", "running", "unknown"].includes(observed.status)) this.store.observeWork(workId, "running", "session_waiting");
 		} else if (state.isStreaming === false) {
-			const latest = this.store.listWorkCommands(workId).at(-1);
+			const latest = this.store.latestWorkCommand(workId);
 			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
 				this.store.observeWork(workId, "unknown", "runtime_not_running");
 			}
@@ -1452,7 +1436,7 @@ export class WorkRouter {
 	private providerRetryGate(workId: string): "allowed" | "held" | "ended" {
 		const work = this.store.getWork(workId);
 		if (!work || TERMINAL_WORK.has(work.status)) return "ended";
-		const latest = this.store.listWorkCommands(workId).filter(command => !isGatewayNotice(command.payload)).at(-1);
+		const latest = this.store.currentWorkCommands(workId).filter(command => !isGatewayNotice(command.payload)).at(-1);
 		if (latest?.kind === "cancel") return "ended";
 		if (work.status === "waiting_input" || this.store.unresolvedWorkDecisions(workId) !== 0 ||
 			latest?.delivery !== "accepted") return "held";
@@ -1616,8 +1600,10 @@ export class WorkRouter {
 			this.opening.clear();
 			this.pendingUi.clear();
 			const affected: string[] = [];
-			for (const work of this.allWorks()) {
-				const commands = this.store.listWorkCommands(work.id);
+			const works = new Map(this.unsettledWorks().map((work) => [work.id, work]));
+			for (const id of attached) if (!works.has(id)) works.set(id, this.work(id));
+			for (const work of works.values()) {
+				const commands = this.store.currentWorkCommands(work.id);
 				for (const command of commands) {
 					if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "omo_disconnected" });
 				}
@@ -1640,30 +1626,32 @@ export class WorkRouter {
 			await answered(this.omo.command("list_sessions", { include_workers: true }), "list_sessions", READ_TIMEOUT_MS);
 		} catch (error) { this.fail(error); }
 		if (!this.ready || generation !== this.generation) return;
-		const works = this.allWorks();
+		const works = this.unsettledWorks();
 		for (const work of works) {
 			try {
-				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
+				for (const command of this.store.unsettledWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
 			} catch (error) { this.fail(error); }
 		}
+		const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;
 		for (const work of works) {
 			if (!this.ready || generation !== this.generation) return;
-			// A completed report may precede the final assistant reply. Enabled notifications
-			// must recover that tail even when command delivery already reached its terminal state.
+			try { if (!settled(work)) await this.recover(work.id, generation); }
+			catch (error) { this.fail(error); }
+		}
+		if (!this.ready || generation !== this.generation) return;
+		// A completed report may precede the final assistant reply. Enabled notifications must recover that tail even when command
+		// delivery already reached its terminal state. Only this visits works that ended, so it waits until the others are back.
+		if (this.options.replies?.settings().mode !== "all-replies") return;
+		for (const work of this.allWorks()) {
+			if (!this.ready || generation !== this.generation) return;
+			if (!settled(work)) continue;
 			try {
-				if (["completed", "failed", "cancelled"].includes(work.status) &&
-					!this.store.listWorkCommands(work.id).some((command) => ["pending", "sending", "unknown"].includes(command.delivery))) {
-					if (this.options.replies?.settings().mode === "all-replies") {
-						const revision = this.options.replies.revision();
-						await notificationHistory(work.sessionPath, (entry) => {
-							if (!this.ready || generation !== this.generation ||
-								this.store.getWork(work.id)?.sessionPath !== work.sessionPath) throw new Error("reply_history_discarded");
-							this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, [entry], revision);
-						});
-					}
-					continue;
-				}
-				await this.recover(work.id, generation);
+				const revision = this.options.replies.revision();
+				await notificationHistory(work.sessionPath, (entry) => {
+					if (!this.ready || generation !== this.generation ||
+						this.store.getWork(work.id)?.sessionPath !== work.sessionPath) throw new Error("reply_history_discarded");
+					this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, [entry], revision);
+				});
 			} catch (error) { this.fail(error); }
 		}
 	}
@@ -1712,13 +1700,12 @@ export class WorkRouter {
 	private collect(workId: string, generation: number): ReconcileEvidence | null {
 		const work = this.store.getWork(workId);
 		if (!work) return null;
-		const commands = this.store.listWorkCommands(workId);
+		const commands = this.store.currentWorkCommands(workId);
 		// Bug 475: a merge notice (work 3680071a) or main's no-report instruct (work 567c0b80) asks for no report, so the command a work
 		// answers is the one before it, as the work watcher judges. A report on a later such seq answers that command too, as the
 		// store's `current` rule reads it.
 		const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);
-		const reported = this.store.listWorkUpdates(workId)
-			.some((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher") && u.commandSeq !== null && latest !== undefined && u.commandSeq >= latest.seq);
+		const reported = latest !== undefined && this.store.workReportsSince(workId, latest.seq).length > 0;
 		const state = this.lastState.get(workId);
 		const inSession = (id: string) => state ? state.matched.has(id) : null;
 		const blocked = latest?.delivery === "pending" ? commands.filter((c) => c.seq < latest.seq && c.delivery === "unknown").at(-1) : undefined;
@@ -1745,7 +1732,7 @@ export class WorkRouter {
 	private async reconcileAfterDispatch(workId: string, generation: number): Promise<void> {
 		try {
 			if (!this.ready || generation !== this.generation) return;
-			const latest = this.store.listWorkCommands(workId).at(-1);
+			const latest = this.store.latestWorkCommand(workId);
 			const open = !["completed", "failed", "cancelled"].includes(this.store.getWork(workId)?.status ?? "completed");
 			if (open && latest?.kind === "cancel" && latest.delivery !== "accepted") {
 				try { await this.reconcile(workId); } catch (error) { if (generation === this.generation) this.refuse(workId, error); }
@@ -1794,9 +1781,8 @@ export class WorkRouter {
 
 	/** The latest activity the store knows: the latest command's acceptance (or creation) and the work's latest own report. */
 	private storeActivity(workId: string): string {
-		const latest = this.store.listWorkCommands(workId).at(-1);
-		const times = [latest?.acceptedAt ?? latest?.createdAt ?? this.work(workId).createdAt, ...this.store.listWorkUpdates(workId)
-			.filter((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher")).map((u) => u.receivedAt)];
+		const latest = this.store.latestWorkCommand(workId);
+		const times = [latest?.acceptedAt ?? latest?.createdAt ?? this.work(workId).createdAt, this.store.latestWorkReport(workId)?.receivedAt ?? ""].filter(Boolean);
 		return new Date(Math.max(...times.map((time) => Date.parse(time)))).toISOString();
 	}
 

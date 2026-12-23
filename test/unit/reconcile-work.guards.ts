@@ -33,7 +33,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },
 	{ file: "src/work.ts", anchor: "private learnChildren(" },
 	// Bug 475: the command a quiet work answers, and a human wait over live child or background work.
-	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);", lines: 3 },
+	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);", lines: 2 },
 	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
 	{ file: "src/work.ts", anchor: "function liveWaits(" },
 	// Work 567c0b80: an instruct that asks for no report is not the command a quiet work answers.
@@ -118,7 +118,7 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 		const past = new Date(clock.now - 60_000).toISOString();
 		for (const column of columns) db.query(`UPDATE work_commands SET ${column} = ? WHERE work_id = ?`).run(past, created.work.id);
 	};
-	const alerts = () => store.listWorkUpdates(created.work.id).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
+	const alerts = () => store["listWorkUpdates"](created.work.id).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
 	/** Awaits the router's own reconcile and dispatch promises for the work, as many rounds as the event chain has. */
 	const drain = async () => {
 		const own = router as unknown as { reconciliations: Map<string, Promise<void>>; flights: Map<string, Promise<void>> };

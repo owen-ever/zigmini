@@ -61,25 +61,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(again.revision, parked.revision + 1);
 		const stored = store.getDecision(first.id)!;
 		deepStrictEqual([stored.sourceRequestId, stored.legacyActionId, stored.bindingState, stored.status, stored.reason, stored.revision], ["r2", "conv:main::r2", "live", "pending", null, again.revision]);
-		strictEqual(store.allDecisions(OWNER.scope).length, 1);
-		const rebound = store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound");
+		strictEqual(store["allDecisions"](OWNER.scope).length, 1);
+		const rebound = store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.rebound");
 		strictEqual(rebound.length, 1);
 		deepStrictEqual(rebound[0]!.data, { decisionId: first.id, scope: OWNER.scope, sourceSessionPath: OWNER.sessionPath, oldSourceRequestId: "r1", sourceRequestId: "r2", toolCallId: "call_q" });
 		strictEqual(ask("r2").id, first.id);
-		strictEqual(store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound").length, 1);
+		strictEqual(store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.rebound").length, 1);
 		const current = store.getDecision(first.id)!;
 		deepStrictEqual(store.rebindQuestion(first.id, current.revision, { sourceRequestId: "r9", legacyActionId: "conv:main::r9" }), store.getDecision(first.id));
 	}) },
 	{ name: "a-question-that-still-has-a-live-decision-gets-a-new-decision", run: (m) => within(m, ({ store, ask }) => {
 		const live = ask("r1");
 		strictEqual(ask("r2").id === live.id, false);
-		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
+		strictEqual(store.eventsAfter("main", 0, -1).some((event) => event.type === "decision.rebound"), false);
 	}) },
 	{ name: "a-question-without-a-tool-call-id-is-never-rebound", run: (m) => within(m, ({ store, service, ask }) => {
 		const first = ask("r1", { toolCallId: "" });
 		service.release(OWNER);
 		strictEqual(ask("r2", { toolCallId: "" }).id === first.id, false);
-		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
+		strictEqual(store.eventsAfter("main", 0, -1).some((event) => event.type === "decision.rebound"), false);
 	}) },
 	{ name: "a-reissue-that-differs-in-any-key-gets-a-new-decision", run: async (m) => {
 		const variants: Parameters<ReturnType<typeof setup>["ask"]>[1][] = [
@@ -92,7 +92,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				service.release(OWNER);
 				const next = ask("r2", variant);
 				strictEqual(next.id === first.id, false, JSON.stringify(variant));
-				strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false, JSON.stringify(variant));
+				strictEqual(store.eventsAfter("main", 0, -1).some((event) => event.type === "decision.rebound"), false, JSON.stringify(variant));
 			});
 		}
 	} },
@@ -102,7 +102,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		service.release(OWNER);
 		const next = ask("r3");
 		ok(next.id !== a.id && next.id !== b.id);
-		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
+		strictEqual(store.eventsAfter("main", 0, -1).some((event) => event.type === "decision.rebound"), false);
 	}) },
 	{ name: "bug-127-a-released-detached-question-reissued-keeps-its-decision-only-for-the-same-questions", run: async (m) => {
 		await within(m, ({ store, service, ask }) => {
@@ -118,7 +118,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			service.release(OWNER);
 			const other = ask("r2", { detached: true, questions: [{ header: "X", question: "Other?", options: [] }] });
 			strictEqual(other.id === first.id, false);
-			strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
+			strictEqual(store.eventsAfter("main", 0, -1).some((event) => event.type === "decision.rebound"), false);
 		});
 	} },
 	{ name: "bug-516-a-reissued-question-takes-the-stored-answer-that-never-left-the-gateway-and-supersedes-no-command", run: (m) => within(m, ({ store, service, ask }) => {
@@ -133,8 +133,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The stored answer goes to the reissued request once (live); this fixture's engine does not take it, so no receipt yet.
 		deepStrictEqual([rebound.sourceRequestId, rebound.bindingState, rebound.status, rebound.reason, rebound.answerRoute, rebound.commandId, rebound.submissionId],
 			["r2", "live", "needs_review", "receipt_unknown", "live_response", null, stored.submissionId]);
-		strictEqual(store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound").length, 1);
-		strictEqual(store.allDecisions(OWNER.scope).length, 1);
+		strictEqual(store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.rebound").length, 1);
+		strictEqual(store["allDecisions"](OWNER.scope).length, 1);
 	}) },
 	{ name: "bug-516-the-store-rebind-of-a-stored-answer-marks-it-submitted-for-a-live-resend", run: (m) => within(m, ({ store, service, ask }) => {
 		const first = ask("r1", { questions: ANSWERABLE });

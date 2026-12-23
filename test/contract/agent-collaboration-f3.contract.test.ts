@@ -54,14 +54,14 @@ test("F3 D1 the requester's socket gets the running and completed statuses and t
 		expect(new Set(stored.map(frame => frame.seq)).size).toBe(stored.length);
 		for (const frame of stored) expect(rig.store.getEvent(frame.seq!)?.data).toEqual(frame.data);
 		expect(stored.filter(frame => frame.type === "agent.collaboration.status").map(frame => frame.seq)).toEqual(
-			rig.store.eventsAfter("main", 0).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === request.id).map(e => e.seq));
+			rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === request.id).map(e => e.seq));
 		// And: A's page got the same statuses as live frames (never stored) and its own outgoing reply; the C-4 notices came once per side.
 		const theirs = about(frames, convA.id, request.id);
 		const live = theirs.filter(frame => frame.type === "agent.collaboration.status");
 		expect(live.length).toBeGreaterThan(0);
 		expect(live.every(frame => frame.seq === undefined)).toBe(true);
 		expect(field(live.at(-1)!, "state")).toBe("completed");
-		expect(rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "agent.collaboration.status")).toHaveLength(0);
+		expect(rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "agent.collaboration.status")).toHaveLength(0);
 		expect(theirs.some(frame => frame.type === "message.collaboration" && field(frame, "direction") === "reply" && field(frame, "outgoing") === true)).toBe(true);
 		expect(frames.filter(frame => frame.type === "notice" && field(frame, "kind") === "collaboration" && field(frame, "requestId") === request.id && field(frame, "direction") === "reply").map(frame => frame.conv).sort())
 			.toEqual([convA.id, "main"].sort());
@@ -104,9 +104,9 @@ test("F3 1c A completes main's request after B's sealed reply: B's result reache
 		expect(rig.store.agentResult(root.resultId)?.text).toBe("A DONE after B");
 		const childResult = rig.store.agentResult(child.resultId)!;
 		expect([childResult.text, childResult.manifest.length]).toEqual(["CRITERIA", 1]);
-		expect(rig.store.eventsAfter("main", 0).filter(e => e.type === "message.collaboration" && record(e.data) && e.data.direction === "reply")).toHaveLength(1);
+		expect(rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "message.collaboration" && record(e.data) && e.data.direction === "reply")).toHaveLength(1);
 		expect(rig.store.agentActivations(root.id).filter(x => x.direction === "reply")).toHaveLength(1);
-		expect(rig.store.eventsAfter("main", 0).filter(e => e.type === "agent.collaboration.final_reply")).toHaveLength(0);
+		expect(rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "agent.collaboration.final_reply")).toHaveLength(0);
 		// And: A's reply turn read B's sealed bytes and its result call was accepted on the parent id; main's reply turn ran once.
 		const rows = await rig.observations();
 		const read = json(of(rows, "A", "reply").find(row => row.ordinal === 1)?.toolResults[0]);
@@ -115,7 +115,7 @@ test("F3 1c A completes main's request after B's sealed reply: B's result reache
 		expect(resultCall).not.toMatch(/binding_conflict|result_conflict|collaboration_http_/);
 		expect(json(resultCall).requestId).toBe(root.id);
 		expect(of(rows, "main", "reply").filter(row => row.ordinal === 0)).toHaveLength(1);
-		expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "message.user")).toHaveLength(0);
+		expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "message.user")).toHaveLength(0);
 		evidence("F3-1c", { root: root.id, child: child.id, rootResult: rig.store.agentResult(root.resultId)?.text, childFile: childResult.manifest[0]!.sha256,
 			activations: rig.store.agentActivations(root.id).map(x => `${x.direction}:${x.state}`).sort() }, rig.h.home);
 	} finally { await rig.stop(); }

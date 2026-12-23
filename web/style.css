@@ -407,13 +407,34 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.composer .stop { padding: 6px 14px; }
 }
 
-/* Ultra send and Swarm send (web/sendmode.js; approved mockup 2026-12-23, look "clear glass", shown while text is typed). Two
-   glass pills in the message area's lower right corner, above every tray of the composer: a drop leaves the send button (which
-   stays in front of it), rises, then stretches. The scroll buttons move up while they show; an open memo stays in front. */
-@property --send-spin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-@keyframes send-spin { to { --send-spin: 360deg; } }
+/* Ultra send and Swarm send (web/sendmode.js; approved 2026-12-23: liquid glass with big waves, the deeper violet, a little
+   see-through, a bent rim; shown while text is typed). Two glass pills in the message area's lower right corner, above every
+   tray of the composer: a drop leaves the send button (which stays in front of it), rises, then stretches. The scroll buttons
+   move up while they show; an open memo stays in front.
+   What moves at rest is a finished picture that only slides or turns (transform, translate), every step on one clock of 24 a
+   second, so nothing is laid out or painted again. Softening and see-through are painted into the pictures and their masks,
+   so the browser joins few layers on each frame (wave reuse study, 2026-12-23). web/sendwaves.js gives each wave layer its
+   picture and its numbers, web/sendmode.js the two ring pictures. */
+@keyframes send-turn { to { transform: rotate(360deg); } }
+@keyframes send-wave-slide { to { transform: translate3d(calc(-1 * var(--period)), 0, 0); } }
+/* The bob drives `translate`, so it never takes `transform` from the slide of the same layer. */
+@keyframes send-wave-bob { 0%, 100% { translate: 0 0; } 25% { translate: 0 calc(-1 * var(--lift)); } 75% { translate: 0 var(--lift); } }
 .send-modes {
+	/* The pills' own colours: none is a page token and none needs a dark page behind it. The bright rainbow is the soft ring's, with its glow worked in. */
 	--rainbow: #ff3d6e, #ff9a3d, #ffe14d, #4dffa1, #3dc8ff, #8a6bff, #ff5ce1, #ff3d6e;
+	--rainbow-bright: #ffb3dc, #fff5ad, #ffffb3, #b3fff9, #b3ffff, #e6cdff, #ffc8ff, #ffb3dc;
+	--ultra-ink: #fff; --ultra-glint: rgba(255, 255, 255, 0.42); --ultra-solid: #38149a;
+	--ultra-glass: linear-gradient(180deg, rgba(104, 50, 240, 0.32), rgba(76, 28, 206, 0.38));
+	--ultra-core: linear-gradient(180deg, rgba(56, 20, 154, 0.9), rgba(40, 12, 116, 0.92));
+	--ultra-dense: linear-gradient(180deg, rgba(56, 20, 154, 0.9), rgba(40, 12, 116, 0.9));
+	--ultra-edge: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.95), inset 0 -1.5px 1px -0.5px rgba(255, 255, 255, 0.6);
+	--swarm-ink: #ffe6e3; --swarm-glint: rgba(255, 140, 130, 0.26); --swarm-solid: #22060a;
+	--swarm-glass: linear-gradient(180deg, rgba(190, 22, 42, 0.34), rgba(122, 8, 22, 0.42));
+	--swarm-core: linear-gradient(180deg, rgba(50, 5, 12, 0.84), rgba(26, 2, 6, 0.89));
+	--swarm-glow: radial-gradient(70% 90% at 50% 125%, rgba(226, 22, 42, 0.675), transparent 75%);
+	--swarm-edge: 0 14px 34px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(255, 110, 104, 0.34), inset 0 1.5px 1px -0.5px rgba(255, 176, 168, 0.62), inset 0 -1.5px 1px -0.5px rgba(255, 60, 60, 0.5);
+	/* The turning rainbow is a square as long as the pill's width and height together: longer than its diagonal, so it covers the ring at every angle. */
+	--turn: calc(var(--w, 170px) + 44px);
 	--settle: linear(0, 0.16 7%, 0.55 20%, 0.84 32%, 0.98 43%, 1.028 54%, 1.02 66%, 1.004 82%, 1);
 	position: absolute; z-index: 4; right: 24px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
 	visibility: hidden; pointer-events: none; transition: visibility 0s 160ms;
@@ -426,47 +447,60 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 @container (max-height: 181px) { .messages-wrap:has(.send-modes.open) .nav-btn { visibility: hidden; } }
 .send-mode {
 	position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; width: 44px; height: 44px; padding: 0 13px;
-	border: 0; border-radius: 22px; background: none; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; text-align: left;
+	border: 0; border-radius: 22px; background: none; color: var(--ink); box-shadow: var(--edge); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; text-align: left;
 	backdrop-filter: blur(5px) saturate(1.7); -webkit-backdrop-filter: blur(5px) saturate(1.7);
 	opacity: 0; transform: translateY(var(--from)) scale(0.55); transform-origin: 100% 50%;
 	transition: transform 180ms ease-in, width 150ms ease-in, opacity 140ms ease-in 40ms;
 }
 .send-mode[hidden] { display: none; }
 .send-modes.refract .send-mode { backdrop-filter: url(#send-lens) blur(1.5px) saturate(1.7); }
-.send-mode.ultra { --from: 98px; --wait: 45ms; }
-.send-mode.swarm { --from: 46px; --wait: 0ms; }
+.send-mode.ultra { --from: 98px; --wait: 45ms; --ink: var(--ultra-ink); --glass: var(--ultra-glass); --core: var(--ultra-core); --solid: var(--ultra-solid); --glint: var(--ultra-glint); --edge: var(--ultra-edge); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.send-mode.swarm { --from: 46px; --wait: 0ms; --ink: var(--swarm-ink); --glass: var(--swarm-glass); --core: var(--swarm-core); --solid: var(--swarm-solid); --glint: var(--swarm-glint); --edge: var(--swarm-edge); }
 .send-mode > svg { width: 18px; height: 18px; flex: none; }
 .send-mode .txt { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden; white-space: nowrap; opacity: 0; transition: opacity 80ms; }
 .send-mode kbd { font: inherit; font-size: 12px; font-weight: 500; opacity: 0.78; }
-.send-mode .mat, .send-mode .mat i { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.send-mode .mat { z-index: -1; overflow: hidden; }
+/* The inside of a pill, from the back: the glass, a soft dense centre, a denser plate right behind the words (Ultra), the
+   water, the rainbow rings (Ultra) or a glow from below (Swarm), and the light under the pointer. Only .mat cuts to the
+   pill's shape: every picture inside ends at its own mask, so no second round cut-out is joined on each frame. */
+.send-mode .mat, .send-mode .mat > * { position: absolute; inset: 0; }
+.send-mode .mat { z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; background: var(--glass); }
+/* Dense behind the words and clear towards the rim. */
+.send-mode .core { inset: 6px 7px; border-radius: inherit; background: var(--core); filter: blur(4px); }
+/* White words need 4.5:1 over the whole box of the label and of the shortcut, on a white page and at every moment of the water.
+   The soft centre has already faded at the edges of those boxes, so this plate makes the glass denser there and not at the rim. */
+.send-mode .dense { inset: 8px 9px; border-radius: 6px; background: var(--ultra-dense); filter: blur(2px); }
+/* The mask fades the water towards the rim and carries its see-through as well, so one mask does both. */
+.send-mode .waves { mask: radial-gradient(closest-side, rgba(0, 0, 0, 0.8) 66%, rgba(0, 0, 0, 0.32) 100%); transition: transform 640ms var(--settle); }
+/* A wave layer of web/sendwaves.js: its picture repeats sideways, and one slide moves it by exactly one picture. */
+.send-mode .w { position: absolute; left: 0; top: -4px; width: calc(100% + var(--period)); height: var(--depth); background: var(--picture) repeat-x 0 0 / var(--period) var(--depth); }
+.send-mode .surge { opacity: 0; transition: opacity 260ms ease-out; }
+/* A ring is a painted rainbow that turns behind a picture of the ring (web/sendmode.js): the picture holds the band, its softening and its strength. */
+.send-mode .ring { mask: var(--ring-line) 0 0 / 100% 100%; }
+.send-mode .soft { mask-image: var(--ring-soft); }
+.send-mode .turn { position: absolute; left: 50%; top: 50%; width: var(--turn); height: var(--turn); margin: calc(var(--turn) / -2); background: conic-gradient(var(--rainbow)); }
+.send-mode .soft .turn { background: conic-gradient(from 40deg, var(--rainbow-bright)); }
+.send-mode .glow { background: var(--swarm-glow); }
+.send-mode .glint { background: radial-gradient(60px 26px at var(--mx, 30%) var(--my, 4%), var(--glint), transparent 75%); }
+/* While the light follows the pointer it shines from below the dense centre: over the centre it would take the words below 4.5:1. */
+.send-mode:is(:hover, :active) .glint { z-index: -1; }
 .send-modes.open .send-mode {
-	pointer-events: auto; opacity: 1; width: var(--w, 170px); transform: none; animation: send-spin 7s linear infinite;
+	pointer-events: auto; opacity: 1; width: var(--w, 170px); transform: none;
 	transition: transform 420ms var(--settle) var(--wait), width 420ms var(--settle) calc(var(--wait) + 90ms), opacity 90ms ease-out var(--wait);
 }
 .send-modes.open .send-mode .txt { opacity: 1; transition: opacity 180ms ease-out calc(var(--wait) + 230ms); }
 .send-modes.open .send-mode:is(:hover, :focus-visible) { transform: scale(1.035); transition: transform 260ms var(--settle); }
 .send-modes.open .send-mode:active { transform: scale(0.96); transition: transform 100ms ease-out; }
 .send-mode:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.send-mode.ultra {
-	color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.95), inset 0 -1.5px 1px -0.5px rgba(255, 255, 255, 0.6);
-}
-.send-mode.ultra .mat { background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)); }
-/* The mask sits on the inner layer and the blur on the outer one, so the ring fades inwards instead of ending in a hard edge. */
-.send-mode.ultra :is(.one, .two)::before { content: ""; position: absolute; inset: 0; border-radius: inherit; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
-.send-mode.ultra .one { filter: blur(4px) brightness(1.25); opacity: 0.55; }
-.send-mode.ultra .one::before { padding: 4px; background: conic-gradient(from calc(var(--send-spin) + 40deg), #ff8fb0, #ffc48a, #fff08f, #8fffc7, #8fe0ff, #b8a4ff, #ffa0ec, #ff8fb0); }
-.send-mode.ultra .two { filter: blur(0.6px); opacity: 0.95; }
-.send-mode.ultra .two::before { padding: 2px; background: conic-gradient(from var(--send-spin), var(--rainbow)); }
-.send-mode.ultra .three { background: radial-gradient(60px 26px at var(--mx, 30%) var(--my, 4%), rgba(255, 255, 255, 0.42), transparent 75%); }
-.send-mode.swarm {
-	color: #ffe6e3;
-	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(255, 110, 104, 0.34), inset 0 1.5px 1px -0.5px rgba(255, 176, 168, 0.62), inset 0 -1.5px 1px -0.5px rgba(255, 60, 60, 0.5);
-}
-.send-mode.swarm .mat { background: linear-gradient(180deg, rgba(54, 6, 11, 0.7), rgba(12, 2, 4, 0.9)); }
-.send-mode.swarm .one { background: radial-gradient(70% 90% at 50% 125%, rgba(226, 22, 42, 0.9), transparent 75%); opacity: 0.75; }
-.send-mode.swarm .three { background: radial-gradient(60px 26px at var(--mx, 30%) var(--my, 4%), rgba(255, 140, 130, 0.26), transparent 75%); }
+/* Nothing moves unless the group is open. Each rule moves one finished picture, and never two animations on one property. */
+.send-modes.open .send-mode .turn { animation: send-turn 7s steps(168) infinite; will-change: transform; }
+.send-modes.open .send-mode .w { animation: send-wave-slide var(--slide) steps(var(--slide-steps)) infinite var(--flow), send-wave-bob var(--bob) steps(var(--bob-steps)) infinite; will-change: transform, translate; }
+/* A covered page (class `away`, web/sendwaves.js) holds every picture where it is. */
+.send-modes.open.away .send-mode :is(.turn, .w) { animation-play-state: paused; }
+/* One more layer of water rises under the pointer, the focus or a press, and a press pushes the water up. */
+@media (hover: hover) { .send-mode:hover .surge { opacity: 1; } }
+.send-mode:focus-visible .surge { opacity: 1; }
+.send-mode:active .surge { opacity: 1; transition-duration: 60ms; }
+.send-mode:active .waves { transform: translateY(-6px) scaleY(1.22); transition: transform 90ms ease-out; }
 /* The tag of a message sent with a mode: the button's icon and its short name. */
 .msg-tag:is(.tag-ultra, .tag-swarm) { flex: none; white-space: nowrap; align-self: center; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; }
 .msg-tag svg { width: 11px; height: 11px; }
@@ -484,11 +518,14 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 }
 @media (prefers-reduced-transparency: reduce) {
 	.send-mode, .send-modes.refract .send-mode { backdrop-filter: none; -webkit-backdrop-filter: none; }
-	.send-mode.ultra .mat { background: #2f3040; }
-	.send-mode.swarm .mat { background: #22060a; }
+	.send-mode .mat { background: var(--solid); }
 }
 @media (prefers-reduced-motion: reduce) {
-	.send-mode, .send-modes.open .send-mode, .send-modes.open .send-mode:is(:hover, :focus-visible, :active) { width: var(--w, 170px); transform: none; transition: opacity 120ms; animation: none; }
+	.send-mode, .send-modes.open .send-mode, .send-modes.open .send-mode:is(:hover, :focus-visible, :active) { width: var(--w, 170px); transform: none; transition: opacity 120ms; }
+	/* The same glass, standing still: nothing turns, slides or bobs, and neither the pointer nor a press moves the water. */
+	.send-modes.open .send-mode :is(.turn, .w) { animation: none; will-change: auto; }
+	.send-mode .waves, .send-mode:active .waves { transform: none; transition: none; }
+	.send-mode .surge, .send-mode:active .surge { transition: none; }
 	.scroll-nav { transition: none; }
 }
 

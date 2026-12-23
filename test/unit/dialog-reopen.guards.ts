@@ -71,7 +71,7 @@ const T0 = Date.parse("2026-11-26T00:00:00.000Z");
 
 function watcher(m: Modules) {
 	let now = T0;
-	const store = { listConversations: () => [], listWorkUpdates: () => [] } as never;
+	const store = { listConversations: () => [], workSignals: () => [], getWork: () => null } as never;
 	const hooks = { requestStatus() {}, alerted() {}, changed() {} };
 	const w = new m.watch.WorkWatcher(store, hooks, m.watch.DEFAULT_WATCH, () => now);
 	w.beginObserving();

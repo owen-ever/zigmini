@@ -345,16 +345,16 @@ test("restart housekeeping of works: an undelivered command asks main once (A), 
 		withStore(dataDir, (store) => {
 			const a = store.getWork(workA)!;
 			expect(a.status).toBe("cancelled");
-			const alertsA = reconcileAlerts(store.listWorkUpdates(workA));
+			const alertsA = reconcileAlerts(store["listWorkUpdates"](workA));
 			expect(alertsA).toHaveLength(1);
 			expect(alertsA[0]!.sourceKey).toBe(`reconcile:reconcile_confirm_undelivered:${seeded.lost}`);
 			expect(alertsA[0]!.details).toMatchObject({ source: "watcher", reconcile: true, requiresUserAction: true });
-			expect(store.listWorkCommands(workA).map((c) => c.id)).toEqual(expect.arrayContaining([seeded.lost, cancelId]));
-			expect(store.listWorkCommands(workA).at(-1)!.id).toBe(cancelId);
+			expect(store["listWorkCommands"](workA).map((c) => c.id)).toEqual(expect.arrayContaining([seeded.lost, cancelId]));
+			expect(store["listWorkCommands"](workA).at(-1)!.id).toBe(cancelId);
 			for (const id of [workB, workC]) {
 				expect(store.getWork(id)!.status).toBe("completed");
-				expect(reconcileAlerts(store.listWorkUpdates(id))).toEqual([]);
-				expect(store.listWorkUpdates(id).filter((u) => u.sourceKey.startsWith("reconcile:"))).toEqual([]);
+				expect(reconcileAlerts(store["listWorkUpdates"](id))).toEqual([]);
+				expect(store["listWorkUpdates"](id).filter((u) => u.sourceKey.startsWith("reconcile:"))).toEqual([]);
 			}
 		});
 		const reconcileLines = auditRows(auditFile).filter((row) => row.actor === "reconcile");
@@ -469,7 +469,7 @@ test("gateway-only restart: an idle work learns its child tasks at bind, then it
 		step = "E final checks";
 		withStore(dataDir, (store) => {
 			expect(store.getWork(workId)).toMatchObject({ status: "failed", statusReason: "reconcile_session_closed" });
-			const commands = store.listWorkCommands(workId);
+			const commands = store["listWorkCommands"](workId);
 			expect(commands.map((c) => [c.seq, c.delivery])).toEqual([[1, "accepted"], [2, "accepted"], [3, "accepted"]]);
 			expect([commands[1]!.id, commands[2]!.id, (commands[2]!.payload as { watcher?: string }).watcher]).toEqual([commandId, requestId, "status_request"]);
 		});

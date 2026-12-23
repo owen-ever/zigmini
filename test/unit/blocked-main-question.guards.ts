@@ -110,8 +110,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(t.store.getDecision(asked.id)!.revision, rechecked.revision);
 			deepStrictEqual(t.mainInputs, []);
 			deepStrictEqual(t.sent, []);
-			deepStrictEqual(t.store.eventsAfter("main", 0).filter((event) => event.type === "message.user").length, 1);
-			const operations = t.store.eventsAfter("main", 0).filter((event) => event.type === "decision.operation")
+			deepStrictEqual(t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "message.user").length, 1);
+			const operations = t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.operation")
 				.map((event) => event.data as { request: { mode: string }; commandId: unknown; mainInputSeq: unknown });
 			deepStrictEqual(operations.map((op) => [op.request.mode, op.commandId, op.mainInputSeq]), [["recheck", null, null]]);
 		}),
@@ -131,7 +131,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			throws(() => t.service.answer(asked.id, { ...body, expectedRevision: body.expectedRevision + 1 }), /submission_conflict/);
 			throws(() => t.request(t.store.getDecision(asked.id)!, { mode: "recheck" }), /decision_conflict/);
 			deepStrictEqual(t.sent.map((decision) => decision.answer), [{ answers }]);
-			deepStrictEqual(t.store.eventsAfter("main", 0).filter((event) => event.type === "decision.operation" &&
+			deepStrictEqual(t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.operation" &&
 				(event.data as { request?: { mode?: string } }).request?.mode === "recheck").length, 1);
 			t.service.questionResolved(owner, t.resolved(asked.sourceRequestId));
 			match(t.store.getDecision(asked.id), { status: "delivered", reason: "question_receipt" });

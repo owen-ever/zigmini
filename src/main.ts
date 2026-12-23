@@ -138,10 +138,7 @@ const store = new Store(config.dataDir);
 function workCwds(unfinishedOnly: boolean): string[] {
 	const cwds = new Set<string>();
 	for (const conv of store.listConversations()) {
-		for (const item of store.listWorks(conv.id)) {
-			if (unfinishedOnly && (item.status === "completed" || item.status === "failed" || item.status === "cancelled")) continue;
-			cwds.add(item.cwd);
-		}
+		for (const cwd of unfinishedOnly ? store.openWorks(conv.id).map((work) => work.cwd) : store.workCwds(conv.id)) cwds.add(cwd);
 	}
 	return [...cwds];
 }
@@ -496,8 +493,7 @@ function releaseRecovery(): void {
 		do {
 			releaseAgain = false;
 			await hub.recover().catch((error) => console.error("runtime release recovery:", error));
-			const waiting = new Set(store.allDecisions().filter((decision) => decision.workId !== null &&
-				decision.status !== "closed" && decision.status !== "delivered").map((decision) => decision.workId!));
+			const waiting = new Set(store.openDecisions().filter((decision) => decision.workId !== null).map((decision) => decision.workId!));
 			for (const workId of waiting) await work.reconcile(workId).catch((error) => console.error(`runtime release work ${workId}:`, error));
 		} while (releaseAgain);
 	})().finally(() => { releaseRunning = null; });

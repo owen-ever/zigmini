@@ -46,7 +46,7 @@ function setup(m: Modules, live = false) {
 	const post = (id: string, body: Record<string, unknown>) => service.answer(id, {
 		expectedRevision: store.getDecision(id)!.revision, submissionId: crypto.randomUUID(), ...body,
 	});
-	const newCommands = (since: number) => store.listWorkCommands(work.id).slice(since);
+	const newCommands = (since: number) => store["listWorkCommands"](work.id).slice(since);
 	const done = () => {
 		service.stop();
 		store.close();
@@ -65,7 +65,7 @@ async function within(m: Modules, fn: (s: ReturnType<typeof setup>) => void | Pr
 }
 
 function resumedToWork(s: ReturnType<typeof setup>, id: string): void {
-	const before = s.store.listWorkCommands(s.work.id).length;
+	const before = s.store["listWorkCommands"](s.work.id).length;
 	const after = s.post(id, { mode: "resume", response: ANSWER });
 	deepStrictEqual([after.status, after.answerRoute, after.submissionMode], ["submitted", "follow_up_command", "resume"]);
 	const created = s.newCommands(before);
@@ -100,7 +100,7 @@ function rechecked(s: Setup, over: { method?: "select" | "question"; permission?
 	decision = s.store.transitionDecision(decision.id, decision.revision, { status: "needs_review", reason: "receipt_unknown" });
 	const claim = s.store.claimDecision(decision.id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	const command = s.store.getWorkCommand(claim.operation!.data.commandId!)!;
-	s.store.setWorkCommandDelivery(s.store.listWorkCommands(s.work.id)[0]!.id, "accepted", { disposition: "guard" });
+	s.store.setWorkCommandDelivery(s.store["listWorkCommands"](s.work.id)[0]!.id, "accepted", { disposition: "guard" });
 	return { decision, command, submissionId: claim.operation!.data.request.submissionId };
 }
 
@@ -259,7 +259,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "bug-426-an-answered-dialog-card-holds-back-completion-until-the-engine-receipt", run: (m) => within(m, (s) => {
 		const card = dialogCard(s, "r1");
-		const first = s.store.listWorkCommands(s.work.id)[0]!;
+		const first = s.store["listWorkCommands"](s.work.id)[0]!;
 		s.store.setWorkCommandDelivery(first.id, "accepted", { disposition: "guard" });
 		const complete = () => s.store.recordWorkUpdate(s.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: first.seq, summary: "Done", details: {} });
 		throws(complete, { code: "required_decisions_pending" });
@@ -325,7 +325,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const closed = s.store.getDecision(first.id)!;
 		deepStrictEqual([closed.status, closed.bindingState, closed.reason], ["needs_review", "closed", "engine_wait_closed"]);
 		deepStrictEqual(s.service.info(closed).allowedActions, ["recheck"]);
-		const before = s.store.listWorkCommands(s.work.id).length;
+		const before = s.store["listWorkCommands"](s.work.id).length;
 		const refused = s.post(first.id, { mode: "resume", response: ANSWER });
 		deepStrictEqual([refused.answerRoute, refused.status, refused.reason], [null, "needs_review", "binding_unknown"]);
 		strictEqual(s.newCommands(before).length, 0);
@@ -366,7 +366,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-recheck-turn-that-ends-without-a-replacement-leaves-the-question-resumable", run: (m) => within(m, (s) => {
 		const first = s.ask("r1", { detached: false });
 		s.resolved("r1");
-		const before = s.store.listWorkCommands(s.work.id).length;
+		const before = s.store["listWorkCommands"](s.work.id).length;
 		const rechecking = s.post(first.id, { mode: "recheck" });
 		strictEqual(rechecking.status, "submitted");
 		const command = s.newCommands(before)[0]!;
@@ -392,7 +392,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question", run: (m) => within(m, (s) => {
 		const first = s.ask("r1", { detached: false });
 		s.resolved("r1");
-		const before = s.store.listWorkCommands(s.work.id).length;
+		const before = s.store["listWorkCommands"](s.work.id).length;
 		s.post(first.id, { mode: "recheck" });
 		const command = s.newCommands(before)[0]!;
 		const submissionId = (command.payload as Record<string, unknown>).submission_id;
@@ -403,7 +403,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 		throws(() => report("string", JSON.stringify(details)), { code: "invalid_replacement_details", ids: [s.work.id] });
 		throws(() => report("empty", {}), { code: "invalid_replacement_details" });
-		strictEqual(s.store.listWorkUpdates(s.work.id).some((update) => update.sourceKey === "string" || update.sourceKey === "empty"), false);
+		strictEqual(s.store["listWorkUpdates"](s.work.id).some((update) => update.sourceKey === "string" || update.sourceKey === "empty"), false);
 		strictEqual(s.store.getDecision(first.id)!.status, "submitted");
 		report("object", details);
 		const old = s.store.getDecision(first.id)!;
@@ -413,7 +413,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "a-question-report-on-an-ordinary-command-keeps-its-string-details", run: (m) => within(m, (s) => {
 		s.ask("r1");
-		const start = s.store.listWorkCommands(s.work.id)[0]!;
+		const start = s.store["listWorkCommands"](s.work.id)[0]!;
 		const update = s.store.recordWorkUpdate(s.work.id, { sourceKey: "plain", kind: "question", commandSeq: start.seq, summary: "Asked", details: "see the inbox" });
 		strictEqual(update.details, "see the inbox");
 	}) },
