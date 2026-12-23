@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Work 270511de: the two task-owned emulators made by prepare.py. The phone and the Mac's own adb server (5037) are never used.
+# Work 270511de: the task-owned emulators made by prepare.py. The phone and the Mac's own adb server (5037) are never used.
 #   emulator.sh start-adb              starts the adb server of this work; call it once, before "run"
-#   emulator.sh run  <33|31>            runs the emulator without a window until "stop"; start it as a background session
-#   emulator.sh wait <33|31>            returns when Android has started (at most 5 minutes)
-#   emulator.sh adb  <33|31> <args...>  adb on that emulator only
-#   emulator.sh stop <33|31>            shuts the emulator down
-#   emulator.sh stop-adb                stops the adb server of this work, after both emulators are down
+#   emulator.sh run  <33|31|26>            runs the emulator without a window until "stop"; start it as a background session
+#   emulator.sh wait <33|31|26>            returns when Android has started (at most 5 minutes)
+#   emulator.sh adb  <33|31|26> <args...>  adb on that emulator only
+#   emulator.sh stop <33|31|26>            shuts the emulator down
+#   emulator.sh stop-adb                stops the adb server of this work, after the emulators are down
 set -euo pipefail
 root="$HOME/Developer/zigmini-gateway-wt/send-glass-android-270511de"
 action="${1:?start-adb, run, wait, adb, stop or stop-adb}"
@@ -15,8 +15,8 @@ adb="$root/sdk/platform-tools/adb"
 # One device by a name that no USB device has, so a phone on the cable never joins this server.
 if [ "$action" = start-adb ]; then exec "$adb" -P 15090 --one-device zgw-no-usb-device start-server; fi
 if [ "$action" = stop-adb ]; then exec "$adb" -P 15090 kill-server; fi
-api="${2:?33 or 31}"
-case "$api" in 33) port=5590 ;; 31) port=5592 ;; *) exit 2 ;; esac
+api="${2:?33, 31 or 26}"
+case "$api" in 33) port=5590 ;; 31) port=5592 ;; 26) port=5594 ;; *) exit 2 ;; esac
 on=("$adb" -P 15090 -s "emulator-$port")
 case "$action" in
 run)

@@ -26,5 +26,12 @@
     "url": "https://dl.google.com/android/repository/sys-img/android/arm64-v8a-31_r03.zip",
     "bytes": 635481190,
     "sha1": "1052df2d0afc8fe57138db19d5ebd82d10c607da"
+  },
+  {
+    "path": "system-images;android-26;default;arm64-v8a",
+    "version": "2.0.0",
+    "url": "https://dl.google.com/android/repository/sys-img/android/arm64-v8a-26_r02.zip",
+    "bytes": 330014927,
+    "sha1": "12353141d08dd302fbebc03872f0e1ca7357c55f"
   }
 ]

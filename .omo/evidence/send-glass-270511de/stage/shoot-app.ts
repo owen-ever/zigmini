@@ -1,11 +1,11 @@
 // Work 270511de: pictures of the app's two pills on the same backgrounds and at the same wave moments as ../look/look.ts takes of the web.
-//   bun shoot-app.ts <33|31> <output folder>
+//   bun shoot-app.ts <33|31|26> <output folder>
 // Needs the emulator started by ../emulator/emulator.sh. Installs the APK of build-stage.sh on that emulator only.
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 const [api, out] = process.argv.slice(2);
-if (!api || !["33", "31"].includes(api) || !out) throw new Error("usage: bun shoot-app.ts <33|31> <output folder>");
+if (!api || !["33", "31", "26"].includes(api) || !out) throw new Error("usage: bun shoot-app.ts <33|31|26> <output folder>");
 const SCRIPT = new URL("../emulator/emulator.sh", import.meta.url).pathname, PKG = "dev.zigmini.app";
 const APK = join(homedir(), "Developer/zigmini-gateway-wt/send-glass-android-270511de/stage/glass-stage.apk");
 /** The stage on the screen in pixels: 104 dp from the top and 8 dp from the left, 390 by 220 dp, at 420 dpi. */
