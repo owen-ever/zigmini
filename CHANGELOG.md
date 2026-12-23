@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Release evidence: 3.0.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.23`, setup page 11/0 and 2.7.0-beta to 3.0.0-beta update 10/0; work 6f947a5a). Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
+- Patch notes: recorded bugs 701 and 702 and improvement 703 (work 9c6e71e0, docs only). Bug 701: on 2026-12-23 a new test ran the real `start` and `stop` commands and replaced this Mac's production services, because those commands don't check whether a registered service belongs to another install. Bug 702: a long database read stops the gateway, the bridge then drops the connection, and the gateway notices only after the read ends. Improvement 703: restore the gateway or bridge when its service registration disappears or changes. Why: the production gateway was down for about 11 minutes on 2026-12-23 and gave no answer for over 5 minutes on 2026-12-22. No behavior change.
 
 ## 3.0.0-beta - 2026-12-23
 
