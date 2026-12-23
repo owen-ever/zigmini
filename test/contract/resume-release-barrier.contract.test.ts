@@ -99,13 +99,14 @@ async function atChild(h: Harness, socketPath: string) {
 }
 
 /**
+ * update (bug 746): the engine is replaced while the user's Stop holds; only the user's Resume may run the child again.
  * child-stop (bug 448): a person stops the paused child itself; the parent's Resume must not run it. plain: one Stop and Resume.
  * compaction: the child's resume turn waits behind a compaction. repause: the bug 459 order, the second Resume before the parent's first resume turn settled. repause-late: the second Resume after it settled.
  */
-type Mode = "child-stop" | "plain" | "compaction" | "repause" | "repause-late";
+type Mode = "update" | "child-stop" | "plain" | "compaction" | "repause" | "repause-late";
 
 async function run(mode: Mode) {
-	const compacts = mode !== "plain" && mode !== "child-stop";
+	const compacts = !["plain", "child-stop", "update"].includes(mode);
 	const repause = mode === "repause" || mode === "repause-late";
 	let h: Harness | undefined;
 	let parent: string | undefined;
@@ -145,6 +146,30 @@ async function run(mode: Mode) {
 		await Promise.all([r.command("abort", { sessionId, intent: "stop" }), update("child paused", "paused")]);
 		expect(child.execution_mode).toBe("process");
 
+		if (mode === "update") {
+			const requests = async () => ((await control("/__control/requests", "GET")) as string[]).filter((line) => line.includes(" child ")).length;
+			const before = await requests();
+			writeRegistry(join(active.home, "run", "runtime-slots.json"), { schema: 1, slots: [slot("a", "active", Number(new URL(active.url).port)), { ...slot("b", "active", bPort), state: "draining" }] });
+			r.close();
+			const exited = active.waitForOutput(/after a generation drain; not restarting/, "drained OMO exit", 90_000);
+			await fetch(new URL("/internal/generation", bridgeB.url.replace(/^ws/, "http")), { method: "POST",
+				headers: { authorization: `Bearer ${active.token}`, "content-type": "application/json" }, body: JSON.stringify({ action: "drain" }) });
+			await exited;
+			const next = await interactive(active);
+			connections.push(next);
+			const reopened = await next.command<{ sessionId: string }>("open_session", { sessionPath: join(active.sessionDir, "resume459.jsonl"), cwd: active.workDir, kind: "interactive",
+				retain_on_disconnect: true, auto_title: false, context: { zgw_role: "main", zgw_conv: "main" }, permissionPreset: "read-only" });
+			const done = next.waitFor("the child runs", (event) => tasks(event).some((task) => task.task_id === childId && ["running", "completed"].includes(task.status)), 60_000);
+			// Nothing announces that a child stays stopped, so this wait has to run out. An automatic Resume needs about 1 s.
+			const wentOn = await within(done, "stays stopped", 8_000).then(() => true, () => false);
+			const held = await requests();
+			await next.command("resume_session", { sessionId: reopened.sessionId });
+			await next.waitFor("child completed after the user's Resume", (event) => tasks(event).some((task) => task.task_id === childId && task.status === "completed"), 60_000);
+			console.log(`RESUME459_EVIDENCE ${JSON.stringify({ mode, wentOn, before, held, after: await requests() })}`);
+			expect({ wentOn, asked: held - before }).toEqual({ wentOn: false, asked: 0 });
+			expect(await requests()).toBeGreaterThan(held);
+			return;
+		}
 		if (mode === "child-stop") {
 			const projects = join(active.agentDir, "projects");
 			const record = (readdirSync(projects, { recursive: true }) as string[]).map((path) => join(projects, path))
@@ -229,3 +254,4 @@ test("459 a second Resume after the parent's first resume turn settled still ret
 test("459 a run Resume whose child turn waits behind a compaction still returns the child's result", () => run("compaction"), 240_000);
 test("459 a plain run Resume still unpauses the child and returns its result", () => run("plain"), 240_000);
 test("448 a person's Stop on the paused child outlives the parent's Resume", () => run("child-stop"), 240_000);
+test("746 a child stopped with its parent stays stopped over an update until the user's Resume", () => run("update"), 240_000);

@@ -64,7 +64,7 @@ function backgroundWork(after: readonly ChatMessage[], kind: string, dir: string
 	const done = (id: string) => after.some((message) => message.role === "tool" && message.tool_call_id === id);
 	const cell = (id: string, summary: string, code: string) => toolStream([{ id, name: "eval", args: { language: "js", summary, code,
 		...(existsSync(`${dir}/no-detach`) ? { on_timeout: "error", timeout: 280 } : {}) } }]);
-	const wait = `${kind === "command" ? `echo $$ > ${dir}/command.pid; trap 'echo TERM > ${dir}/command.term; exit 0' TERM; ` : ""}i=0; while [ ! -e ${dir}/release-command ] && [ $i -lt 1200 ]; do i=$((i+1)); echo $i >> ${dir}/command.ticks; sleep 0.1; done; echo ended > ${dir}/command.done`;
+	const wait = `${kind === "command" || kind === "paired" ? `echo $$ > ${dir}/command.pid; trap 'echo TERM > ${dir}/command.term; exit 0' TERM; ` : ""}i=0; while [ ! -e ${dir}/release-command ] && [ $i -lt 1200 ]; do i=$((i+1)); echo $i >> ${dir}/command.ticks; sleep 0.1; done; echo ended > ${dir}/command.done`;
 	if (kind === "steps") {
 		const id = (index: number) => `${dir.endsWith("/main") ? "main" : "bg"}_step_${index}`;
 		const stepCode = (step: number) => `const fs = await import("node:fs"); fs.appendFileSync(${JSON.stringify(`${dir}/steps`)}, "${step} " + Date.now() + "\\n");
@@ -79,11 +79,12 @@ await Bun.sleep(300); while (fs.existsSync(${JSON.stringify(`${dir}/hold-tool-${
 		return next === undefined ? chunk({ role: "assistant", content: "ZGW_BG_STEPS_DONE" }, null) + chunk({}, "stop")
 			: cell(id(next), `step ${next}`, stepCode(next));
 	}
-	if (kind === "kill") return done("bg_kill") ? chunk({ role: "assistant", content: "ZGW_BG_KILLED" }, null) + chunk({}, "stop")
-		: cell("bg_kill", "stop the command", `print(JSON.stringify(await tool.kill_bash({ bash_id: "bash_1" })))`);
-	if (kind === "watch" && !done("bg_watch")) return cell("bg_watch", "start the watch", `print(JSON.stringify(await tool.monitor({ description: "bug 704 watch", persistent: true,
-		filter: "WATCH_FIRED", command: ${JSON.stringify(`echo started >> ${dir}/watch.starts; until [ -e ${dir}/release-watch ]; do sleep 0.1; done; echo WATCH_FIRED; sleep 60`)} })))`);
-	if ((kind === "background" || kind === "command") && !done("bg_command")) return cell("bg_command", "start the background command", `print(JSON.stringify(await tool.bash({ command: ${JSON.stringify(wait)}, run_in_background: true })))`);
+	if (kind === "kill" || kind === "kill-watch") return done("bg_kill") ? chunk({ role: "assistant", content: "ZGW_BG_KILLED" }, null) + chunk({}, "stop")
+		: cell("bg_kill", "stop the command", `print(JSON.stringify(await tool.kill_bash({ bash_id: ${JSON.stringify(kind === "kill" ? "bash_1" : readFileSync(`${dir}/watch.id`, "utf8"))} })))`);
+	if ((kind === "watch" || (kind === "paired" && done("bg_command"))) && !done("bg_watch")) return cell("bg_watch", "start the watch", `const watch = await tool.monitor({ description: "bug 704 watch", persistent: true,
+		filter: "WATCH_FIRED", command: ${JSON.stringify(`echo $$ > ${dir}/watch.pid; echo started >> ${dir}/watch.starts; until [ -e ${dir}/release-watch ]; do sleep 0.1; done; echo WATCH_FIRED; sleep 60`)} });
+await Bun.write(${JSON.stringify(`${dir}/watch.id`)}, watch.details.monitor_id); print(JSON.stringify(watch))`);
+	if ((kind === "background" || kind === "command" || kind === "paired") && !done("bg_command")) return cell("bg_command", "start the background command", `print(JSON.stringify(await tool.bash({ command: ${JSON.stringify(wait)}, run_in_background: true })))`);
 	if (kind === "background" && !done("bg_cell")) return cell("bg_cell", "run the long cell", `const fs = await import("node:fs");
 for (let i = 0; i < 1200 && !fs.existsSync(${JSON.stringify(`${dir}/release-cell`)}); i++) { fs.appendFileSync(${JSON.stringify(`${dir}/cell.ticks`)}, i + "\\n"); await Bun.sleep(100); }
 fs.writeFileSync(${JSON.stringify(`${dir}/cell.done`)}, "ended"); print("BG_CELL_ENDED")`);
@@ -357,7 +358,7 @@ Bun.serve({
 			const muted = command.payload.instructions === "fixture:mute" || earlier.some((e) => e.payload.instructions === "fixture:mute");
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
-			const background = /^fixture:(background|watch|steps|command|kill):(.+)$/.exec(command.payload.instructions ?? "");
+			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch):(.+)$/.exec(command.payload.instructions ?? "");
 			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
 			const done = (id: string) => results.some((message) => message.tool_call_id === id);
 			const callId = (prefix: string) => `${prefix}_${command.command_id.replaceAll("-", "")}`;

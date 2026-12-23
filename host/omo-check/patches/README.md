@@ -19,9 +19,9 @@ The sections of improvements 681, 682 and 687 below are the examples.
 
 ## OMO 5.1.79 revision 24: an update takes running work with it (bugs 704 and 448, work 704112bc)
 
-Revision 24 (`5.1.79-zgw.24`) adds three patches after `omo-5.1.79-child-engine.patch`, and bug 711 (below) a fourth; the manifest lists 53 patches and 206 files. Every
+Revision 24 (`5.1.79-zgw.24`) adds three patches after `omo-5.1.79-child-engine.patch`, and bugs 711 and 746 (both below) one more each; the manifest lists 54 patches and 206 files. Every
 `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all patches. The isolation candidate fixture lists the
-four patches last, too, and `test/unit/engine-compaction-original-package.guards.ts` pins revision 24 and their bytes. The first
+five patches last, too, and `test/unit/engine-compaction-original-package.guards.ts` pins revision 24 and their bytes. The first
 update that starts on revision 24 is the first one that works this way: the old engine is the one that gives its sessions up.
 
 ### `omo-5.1.79-update-background.patch` (bug 704)
@@ -64,7 +64,11 @@ update that starts on revision 24 is the first one that works this way: the old 
   engine as before.
 - Only a session that goes to another engine leaves its commands running (`session.handedOver`). Close, cancel, Stop, `kill_bash` and the
   end of the engine stop them as before. The terminal manifest keeps the socket and the token of the command, and the next engine attaches
-  under the same `bash_N`, gets the output kept so far, and reports the exit as usual.
+  under the same `bash_N`, gets the output kept so far, and reports the exit as usual. A new engine counts its ids from 1 again, so it
+  holds the ids of all background commands and takes the commands back before it starts the watches, which need two seconds to settle (bug
+  747): a watch took the id, and the command replaced it later. The session opens after its commands are back; it does not wait for the
+  watches. The commands are recorded after the watches, because a record is written at once. A command whose keeper gives no answer within
+  10 seconds is told as gone only when its process is; otherwise the work learns that it may still run and must not be started again.
 - `core/session-spawn-attestation.js`: the proof which session started a process names the keeper as the parent, so `session-of-pid`
   still answers.
 - Not kept: a watch (it starts again by itself) and a command of a registered agent under `sandbox-exec`. The engine that prepared such a
@@ -76,8 +80,7 @@ Guards: `test/unit/engine-5179-update-background.guards.ts`, `engine-5179-run-re
 
 ## OMO 5.1.79 revision 24, bug 711: a message to a running sub task arrives at its next step (bug 711, work 825a0080)
 
-Revision 24 also adds `omo-5.1.79-task-send-lane.patch`, the last patch, after the three of bugs 704 and 448; the manifest lists 53 patches
-and 206 files. The two changes ship in one revision and stay separate commits: without bug 711, leave out this patch and its files. The patch changes `omo-task.js` and senpi's `modes/rpc/client-input-handler.js` and `modes/rpc/rpc-client.js` (the last one is new
+Revision 24 also adds `omo-5.1.79-task-send-lane.patch` after the three of bugs 704 and 448. The two changes ship in one revision and stay separate commits: without bug 711, leave out this patch and its files. The patch changes `omo-task.js` and senpi's `modes/rpc/client-input-handler.js` and `modes/rpc/rpc-client.js` (the last one is new
 in the manifest). The isolation candidate fixture lists it last, too.
 
 - Why: a session has two queues for messages that come while it works. The model reads `steer` after every step and `followUp` only when it
@@ -111,6 +114,20 @@ in the manifest). The isolation candidate fixture lists it last, too.
 Guards: `test/unit/engine-5179-task-send-lane.guards.ts` runs the bundle's own functions and the host's side, and its mutation suite kills
 seeded mutants of the added lines. End to end on a real engine: `test/contract/dag-send-steer.contract.test.ts` sends to running children of
 both kinds of process, and to children that finished, compact, or run on after their parent session closed.
+
+## OMO 5.1.79 revision 24, bug 746: one binding per session
+
+`omo-5.1.79-one-binding.patch` is the last patch. It changes one file, `modes/rpc/session-router-open.js`. An open looked for the session's
+binding, made one when there was none, and stored it only when it was ready, about a second later. An engine
+reopens the sessions that its socket has park records of. An update left such records in its slot, so the engine that started there at a later
+update opened a session by itself while the gateway opened the same one, and both made a binding: `session_start` ran twice in one process, and the first
+binding stayed subscribed although nothing referred to it any more. The second start gave the admission barrier of `omo-task.js` a new
+credential, the parent's Resume that was still running lost its permission, and the sub task stayed paused for good.
+
+Now an open that finds a binding being made waits for it. When making it fails, the session is closed, and the open that waited fails with the
+same error; the next open starts over. Revision 23 has the same fault. The bridge also drops the old records now (`src/engine/left-parks.ts`, bug
+704), so an update no longer brings the two opens together. The guards run the engine's own `open`
+(`test/unit/engine-5179-one-binding.guards.ts`).
 
 ## OMO 5.1.79 revision 23: sub tasks run on Claude Opus 5.6 and Sonnet 5.6 (improvement 687, work 9f98efb3)
 

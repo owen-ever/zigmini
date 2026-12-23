@@ -56,6 +56,25 @@ test("the operator's Stop on the new engine ends a command that the old engine s
 	await ended(s);
 }), 600_000);
 
+// Bug 747: a new engine counts its ids from 1 again. It started the watch first, waited two seconds for it to settle, and only then took the
+// command back. The watch got `bash_1`: ending that id ended the watch, and later the command took the entry, so nothing could end the watch.
+test("right after an update `bash_1` is still the command, and the watch beside it can be ended, too", () => scenario({
+	instructions: (probe) => `fixture:paired:${probe}`, foregroundSeconds: 20,
+}, async (s) => {
+	await started(s);
+	await until("the watch runs", [s.probe], () => s.ticks("watch.starts") === 1 || undefined, 30_000);
+	expect(await s.update().done).toBe("promoted");
+	await until("the watch started again", [s.probe], () => s.ticks("watch.starts") === 2 || undefined, 60_000);
+	const watch = Number(s.file("watch.pid")), id = (await s.workItem())!.id;
+	const tell = (kind: string) => s.say(`ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_send", id: `call_bg_${kind}`, args: { work_id: id, instructions: `fixture:${kind}:${s.probe}` } })}`);
+	await tell("kill");
+	await ended(s);
+	expect(process.kill(watch, 0)).toBe(true);
+	await tell("kill-watch");
+	const gone = () => { try { process.kill(watch, 0); return undefined; } catch { return true; } };
+	await until("the watch ended", [s.h.sessionDir], gone, 60_000);
+}), 600_000);
+
 test("the end of the bridge ends the command and its keeper", () => scenario({
 	instructions: (probe) => `fixture:command:${probe}`, foregroundSeconds: 20,
 }, async (s) => {

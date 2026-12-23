@@ -325,6 +325,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.command("get_state", { sessionId: "rpc-9" });
 		deepStrictEqual(h.a().commands.at(-1), ["get_state", { sessionId: "rpc-9" }]);
 	} },
+	{ name: "bug345-a-generation-that-refused-a-command-is-reported-released-once-also-when-it-is-removed-later", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a", "exited");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		await h.r.promote("b");
+		h.a().status("disconnected");
+		await h.r.command("get_state", { sessionId: "rpc-1" }).then(() => { throw new Error("not refused"); }, (error) => ok(error instanceof router.GenerationUnavailableError, String(error)));
+		await flush();
+		deepStrictEqual(h.released, ["a"]);
+		h.r.removeSlot("a");
+		deepStrictEqual(h.released, ["a"]);
+	} },
 	{ name: "an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
 		h.b().status("ready");

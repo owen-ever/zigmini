@@ -191,6 +191,32 @@ test("a message to main during its move is answered exactly once, and a stopped 
 		.toEqual({ result: "promoted", asked: 1, answered: 1, mainSteps: [1, 2, 3, 4], work: { resumes: 0, steps: stoppedAt } });
 }), 600_000);
 
+test("messages to main before, at and after its release are each taken exactly once", () => scenario({
+	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600,
+}, async (s) => {
+	const main = join(s.probe, "main"), gate = "answer-main_step_4";
+	mkdirSync(main);
+	expect((await s.control("hold", gate)).ok).toBe(true);
+	s.post(`ZGW_TEST_STEPS ${main}`);
+	expect((await s.control("entered", gate)).ok).toBe(true);
+	const texts = ["before", "at", "after"].map((moment) => `sent ${moment} the release of main`);
+	const taken = (role: string) => s.mainEntries().filter((entry) => entry.message?.role === role).flatMap((entry) => texts.filter((text) => JSON.stringify(entry.message!.content).includes(text)));
+	const update = s.update();
+	await update.mainAsked;
+	s.post(`ZGW_TEST_MAIN_PING ${texts[0]}`);
+	await until("the first message reached the old engine", [s.h.sessionDir], () => JSON.stringify(s.mainEntries()).includes(texts[0]!) || undefined, 30_000);
+	await s.control("release", gate);
+	// The step is on record: the old engine lets the session go next.
+	await until("the step is recorded", [s.h.sessionDir], () => recorded(s.mainEntries(), "main_step_4") || undefined, 30_000);
+	s.post(`ZGW_TEST_MAIN_PING ${texts[1]}`);
+	await update.draining;
+	s.post(`ZGW_TEST_MAIN_PING ${texts[2]}`);
+	expect(await update.done).toBe("promoted");
+	await until("every message is in the conversation", [s.h.sessionDir], () => texts.every((text) => taken("user").includes(text)) || undefined, 60_000);
+	await until("the last message was answered", [s.h.sessionDir], () => taken("assistant").includes(texts[2]!) || undefined, 60_000);
+	expect({ asked: taken("user").sort(), steps: stepsRun(s.file("main/steps")).map(([index]) => index) }).toEqual({ asked: [...texts].sort(), steps: [1, 2, 3, 4] });
+}), 600_000);
+
 test("a main that is compacting before the update finishes the compaction, moves and answers", () => scenario({
 	instructions: (probe) => `fixture:steps:${probe}`, compacts: true,
 }, async (s) => {

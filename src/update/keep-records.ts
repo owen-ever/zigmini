@@ -13,7 +13,7 @@ import { testCrashPoint } from "../test-crash.ts";
  * moment leaves one whole DB with every record: the live one until the last step, and the one with the old tables after it. The new
  * version, which is still installed then, opens both.
  */
-export function keepRecords(backup: string, live: string): "unchanged" | "carried" {
+export function keepRecords(backup: string, live: string, busyMs = 5000): "unchanged" | "carried" {
 	// Everything happens in a copy of the backup: it opens there also in WAL mode, and the live DB stays whole until the last step.
 	const restored = `${live}.restored`;
 	const discard = () => remove(restored, "", "-wal", "-shm", "-journal");
@@ -23,7 +23,7 @@ export function keepRecords(backup: string, live: string): "unchanged" | "carrie
 	try {
 		const db = new Database(restored);
 		try {
-			db.exec("PRAGMA busy_timeout = 5000");
+			db.exec(`PRAGMA busy_timeout = ${busyMs}`);
 			db.exec("PRAGMA foreign_keys = OFF");
 			// The copy must be on the disk, not only in the drive's cache, before it takes the place of the live DB.
 			db.exec("PRAGMA fullfsync = ON");
@@ -97,9 +97,7 @@ function columns(db: Database, schema: "main" | "live", table: string): Column[]
 
 /** The old version can go on with `live`: its tables, columns, indexes and triggers are all there, and nothing new refuses its rows. */
 function onlyAdded(db: Database): boolean {
-	const now = new Set(tables(db, "live"));
 	for (const table of tables(db, "main")) {
-		if (!now.has(table)) return false;
 		const old = new Map(columns(db, "main", table).map((column) => [column.name, column]));
 		for (const column of columns(db, "live", table)) {
 			const before = old.get(column.name);

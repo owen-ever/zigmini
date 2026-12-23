@@ -294,6 +294,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.client.keeperAddress("/z/run/keepers", "ab", "darwin"), "/z/run/keepers/ab.sock");
 		strictEqual(m.protocol.keeperDir("/z/run"), "/z/run/keepers");
 	}) },
+	{ name: "747 a keeper that accepts and never answers counts as gone, so the session still opens", run: async (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-keeper-")), path = join(dir, "k.sock");
+		const closed = Promise.withResolvers<void>();
+		const server = createServer((connection) => { connection.resume(); connection.on("close", () => closed.resolve()); });
+		try {
+			await new Promise<void>((resolve) => { server.listen(path, resolve); });
+			strictEqual(await new m.client.KeeperClient(dir).attach({ socket: path, token: "t" }, 20), null);
+			await closed.promise;
+		} finally {
+			server.close();
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 	{ name: "704 the engine skips a reply it does not know: only an exit ends the command for it", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-keeper-"));
 		const path = join(dir, "k.sock");

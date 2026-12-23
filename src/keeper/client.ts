@@ -58,9 +58,12 @@ export class KeeperClient {
 		return command(socket, { op: "start", secret, options });
 	}
 
-	/** Attaches to a command an earlier engine left; null when it is gone. */
-	async attach(record: KeptRecord): Promise<KeptCommand | null> {
-		return command(record.socket, { op: "attach", token: record.token }).catch(() => null);
+	/**
+	 * Attaches to a command an earlier engine left; null when it is gone. The engine opens the session after this (bug 747), so a keeper
+	 * that accepts and never answers counts as gone after `limitMs`.
+	 */
+	async attach(record: KeptRecord, limitMs = READY_MS): Promise<KeptCommand | null> {
+		return command(record.socket, { op: "attach", token: record.token }, limitMs).catch(() => null);
 	}
 
 	private async begin(pty: string): Promise<{ socket: string; secret: string }> {
@@ -104,7 +107,7 @@ export async function launchKeeper(socket: string, secret: string, pty: string):
 	}
 }
 
-async function greet(path: string, request: Request, onReply: (reply: Reply, connection: Socket) => void = () => {}): Promise<{ connection: Socket; first: Accepted }> {
+async function greet(path: string, request: Request, onReply: (reply: Reply, connection: Socket) => void = () => {}, limitMs?: number): Promise<{ connection: Socket; first: Accepted }> {
 	const connection = connect(path);
 	const answered = Promise.withResolvers<Accepted>();
 	let first = true;
@@ -117,10 +120,16 @@ async function greet(path: string, request: Request, onReply: (reply: Reply, con
 	connection.on("error", answered.reject);
 	connection.on("close", () => answered.reject(new Error("keeper_closed")));
 	connection.write(encode(request));
-	return { connection, first: await answered.promise };
+	// Only an attach has a limit: a start that is given up may still have started, and the engine would run the command twice.
+	const limit = limitMs === undefined ? undefined : setTimeout(() => connection.destroy(new Error("keeper_silent")), limitMs);
+	try {
+		return { connection, first: await answered.promise };
+	} finally {
+		clearTimeout(limit);
+	}
 }
 
-async function command(path: string, request: Request): Promise<KeptCommand> {
+async function command(path: string, request: Request, limitMs?: number): Promise<KeptCommand> {
 	const waiting: Buffer[] = [];
 	const exited = Promise.withResolvers<Exit>();
 	let deliver = (chunk: Buffer): void => { waiting.push(chunk); };
@@ -131,7 +140,7 @@ async function command(path: string, request: Request): Promise<KeptCommand> {
 			exited.resolve(reply.exit);
 			connection.write(encode({ op: "reaped" }));
 		}
-	});
+	}, limitMs);
 	// The keeper ended without an exit: its terminals are gone, and the commands with them.
 	connection.on("close", () => { if (!detached) exited.resolve({ exitCode: null, signal: null, error: { code: "keeper_lost", message: "The command keeper ended" } }); });
 	const send = (message: Request): undefined => { if (!connection.destroyed) connection.write(encode(message)); };

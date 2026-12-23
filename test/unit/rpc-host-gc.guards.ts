@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -173,21 +174,38 @@ const PROCESS: readonly Guard<Modules>[] = [
 			rig.cleanup();
 		}
 	} },
-	{ name: "bug704-a-host-that-works-or-gives-no-answer-is-not-stopped-when-no-client-is-connected", run: async ({ script }) => {
+	{ name: "bug704-a-host-that-works-is-not-stopped-when-no-client-is-connected", run: async ({ script }) => {
 		// An update runs the cleanup right after the old engine ended. A child task then works on while its parent opens on the new engine.
 		const rig = new FakeRig(CURRENT);
 		try {
-			const [idle, turn, compaction, silent] = await Promise.all((["idle", "turn", "compaction", "silent"] as const).map((work) => rig.startPair(rig.omoRoot, "5.1.10-zgw", false, work)));
+			const [idle, turn, compaction] = await Promise.all((["idle", "turn", "compaction"] as const).map((work) => rig.startPair(rig.omoRoot, "5.1.10-zgw", false, work)));
 			const run = await rig.runGc(script, "stop");
 			strictEqual(run.exitCode, 0, run.out);
-			deepStrictEqual([idle, turn, compaction, silent].map((pair) => [alive(pair!.host), alive(pair!.child)]), [[false, false], [true, true], [true, true], [true, true]], run.out);
-			for (const [pair, why] of [[turn, "일하는 중"], [compaction, "일하는 중"], [silent, "확인하지 못해"]] as const) {
+			deepStrictEqual([idle, turn, compaction].map((pair) => [alive(pair!.host), alive(pair!.child)]), [[false, false], [true, true], [true, true]], run.out);
+			for (const [pair, why] of [[turn, "일하는 중"], [compaction, "일하는 중"]] as const) {
 				ok(run.out.split("\n").some((line) => line.includes(`pid ${pair!.host}(host)`) && line.includes(why)), run.out);
 			}
 			const listed = JSON.parse((await rig.runGc(script, "list", "--json")).out) as { pids: number[]; verdict: string }[];
-			deepStrictEqual([turn, compaction, silent].map((pair) => listed.find((unit) => unit.pids.includes(pair!.host))?.verdict), ["working", "working", "work-unknown"]);
+			deepStrictEqual([turn, compaction].map((pair) => listed.find((unit) => unit.pids.includes(pair!.host))?.verdict), ["working", "working"]);
 		} finally {
 			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-a-host-that-gives-no-answer-in-time-is-not-stopped", run: async ({ gc }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgwgc-silent-"));
+		const binary = join(dir, "node_modules/.bin/omo"), socketPath = join(dir, "s.sock");
+		mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
+		writeFileSync(binary, "");
+		const server = createServer(() => {});
+		try {
+			await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+			strictEqual(await gc.hostActivity({ socketPath, binary, agentDir: dir }, 50), "unknown");
+			const [unit] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw"))]);
+			const spared = await gc.spareWorking([{ unit: unit!, verdict: "stop", clients: [] }], OMO, async () => "unknown");
+			deepStrictEqual(spared.map((one) => one.verdict), ["work-unknown"]);
+		} finally {
+			server.close();
+			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
 	{ name: "bug704-asks-a-host-with-the-agent-folder-of-the-bridge-wherever-its-socket-is", run: async ({ gc }) => {

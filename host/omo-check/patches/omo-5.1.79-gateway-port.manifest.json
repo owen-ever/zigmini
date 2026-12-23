@@ -62,7 +62,8 @@
     "omo-5.1.79-update-background.patch",
     "omo-5.1.79-run-resume-repeat.patch",
     "omo-5.1.79-command-keeper.patch",
-    "omo-5.1.79-task-send-lane.patch"
+    "omo-5.1.79-task-send-lane.patch",
+    "omo-5.1.79-one-binding.patch"
   ],
   "files": [
     {
@@ -208,7 +209,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
       "originalSha256": "795c9547688fb48da69e0538cd9bea2fecf6d27810e24b9af07f84a179798392",
-      "patchedSha256": "8aa7dfaaa60531f174bf7175477c63be69dd536d216889c54eb398d7eb9d2c31"
+      "patchedSha256": "56051980e92c7554dcf06eebb3599c6d9f5454544f88edbf4d3cd1b85eaa09db"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
@@ -773,7 +774,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
       "originalSha256": "ba550412f115fd2655ccfe573f3de7bfd8bddb5c2dadaa18039214bebd335a61",
-      "patchedSha256": "86902910909848839409cf5eac543d9486ca1273870b86251970b921289918ac"
+      "patchedSha256": "e8f46b3016c3204b371b99a337edf7462b8a83a0e53fccfadaeef55f9113aa8e"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
@@ -1018,7 +1019,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-digest.js",
       "originalSha256": "2192faeeec40535c9a791a5ddf36cd24acc3aed67464bf3300fe5efe93e77e46",
-      "patchedSha256": "9c055ede2a47c8808483474c03bf64aeef0fba41b7e0f301964f24582516bd36"
+      "patchedSha256": "063e4e26db4001d5dfa54835a322dd30c5889bfd3be2e3d76b05c4d8e070ce11"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/lifecycle-session-binding.js",
@@ -1068,7 +1069,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/manager.js",
       "originalSha256": "506055eaa967af03867a172829658912f39db472dffdec82861666072e48628e",
-      "patchedSha256": "51efbf80240a33d385e2ba95efabdbd0fe6d960e3fa9e5e9969fd9b0eef37888"
+      "patchedSha256": "b6b64be62e74157165340e94947e0f12bade7d572232426333605b45efa18c95"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/session-bundle.js",
@@ -1078,7 +1079,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore.js",
       "originalSha256": "c30499025eefe71ed1ad5b617f19c344d6f18ca68124e3b6635dbcac1659e5a0",
-      "patchedSha256": "392be46267ff68ad2a2a79ac94115ec9eaaadde1907ac01f16333ffb0fe9a75e"
+      "patchedSha256": "fb2220d2b8b640cd1362bacf8e852aa6d4624195c3ebf95313ddc697195cec04"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/terminal-manifest-parse.js",

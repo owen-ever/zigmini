@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/keep-records.guards.ts";
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/keep-records.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// The copy is a new file that only this connection ever opened, and no transaction is open there: SQLite always leaves WAL mode, so no input reaches the throw.
+	'src/update/keep-records.ts#statement-deletion#0#if (journal_mode !== "delete") throw new Error("records_copy_not_whole");': "the switch out of WAL mode cannot fail on a file nobody else opened",
+};
 
 test("bug 704 guard tests kill a seeded sample of code mutants of the records kept when the old version comes back", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

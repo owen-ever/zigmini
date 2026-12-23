@@ -100,6 +100,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([read("SELECT what FROM audit").length, read<{ seq: number }>("SELECT max(seq) AS seq FROM events")[0]!.seq], [3, 3]);
 		});
 	} },
+	{ name: "704 a live DB that another process still reads is refused, and nothing takes its place", run({ records }) {
+		box("ALTER TABLE audit RENAME COLUMN what TO which;", ({ backup, live, read }) => {
+			const reader = new Database(live), writer = new Database(live);
+			try {
+				reader.exec("BEGIN");
+				reader.query("SELECT count(*) FROM events").get();
+				writer.exec("INSERT INTO events (conv, data) VALUES ('main', 'while read')");
+				throws(() => records.keepRecords(backup, live, 20), /records_live_db_busy/);
+				deepStrictEqual([read(EVENTS).length, existsSync(`${live}.restored`)], [3, false]);
+			} finally {
+				reader.close();
+				writer.close();
+			}
+		});
+	} },
 	{ name: "704 a DB that cannot be read is left alone", run({ records }) {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-keep-records-"));
 		try {

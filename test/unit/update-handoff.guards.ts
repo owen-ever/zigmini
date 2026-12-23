@@ -237,6 +237,9 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-promotion-the-gateway-refuses-reverts-the-registry", run: async (m) => {
 		const f = fake(m, { reloadFailures: 1_000 });
 		strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+		// Bug 704: the new gateway served, but no conversation is known to be back on the old engine, so the helper must not keep it as it is.
+		const refused = JSON.parse(f.signals.at(-1)!.slice(m.strategy.HANDOFF_FAILED.length));
+		deepStrictEqual([refused.untouched, refused.served, refused.engineKept], [false, true, false]);
 		strictEqual(f.registry(), null);
 		strictEqual(f.calls.includes("drain a"), false);
 		deepStrictEqual(f.registries.at(-2)?.slots.map((r) => [r.slot, r.state]), [["a", "active"], ["b", "starting"]]);
