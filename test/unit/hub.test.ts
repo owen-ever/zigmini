@@ -7,6 +7,7 @@ import { DecisionService } from "../../src/decisions.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub, type HubOptions } from "../../src/hub.ts";
 import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
+import { PAGE_BYTES } from "../../src/omo/session-entries.ts";
 import { saveProfile } from "../../src/profile.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
@@ -1403,7 +1404,7 @@ describe("Hub recovery after a gateway restart", () => {
 		// A pre-ledger cursor has no stored evidence before it: the first read is a full one, later reads are incremental.
 		store.setCursor("main", "e0");
 		await hub.onOmoStatus("ready");
-		expect(omo.commands.find((c) => c.type === "get_entries")?.params).toEqual({ sessionId: "rpc-1" });
+		expect(omo.commands.find((c) => c.type === "get_entries")?.params).toEqual({ sessionId: "rpc-1", maxBytes: PAGE_BYTES });
 		expect(prompts(omo)).toHaveLength(1);
 		expect(String(prompts(omo)[0])).toStartWith("[게이트웨이 알림]");
 		await hub.recover();
