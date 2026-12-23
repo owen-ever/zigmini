@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded 13 bugs and one improvement that turned up in other works on 2026-12-23 (bugs 719 to 725 and 727 to 732, improvement 726; work d613d376, docs only). Two are about messages. Main reads your new message only after the step it is in, which took 6 to 88 seconds with Fable (719). A message to main or an instruction to a work can be refused while its conversation is being compacted, and it's not sent again (720). The others are a Stop on a sub task that an update can undo (721), the cleanup and installation of the engine (722 to 728), a test that fails on a busy Mac (729), the PDF section of the operator guide (730), the missing tok/s with Fable (731) and a session status that stays too long (732). Why: each entry was checked against the code, so a fix can start from there. The cause of 731 is still unknown. No behavior change.
+
 ## 3.0.2-beta - 2026-12-23
 
 Bug fix release, Android versionCode 61, engine `5.1.79-zgw.23` (unchanged). PATCH by semantic versioning: the user-visible changes since 3.0.1-beta are the fixes for bug 702 (opening the web settings could stop the gateway for minutes) and bug 714 (during an update, what was meant for the main conversation could go to the conversation of a work). The rest is the trimmed test command, patch notes and release evidence. We recommend this update for every Mac.
