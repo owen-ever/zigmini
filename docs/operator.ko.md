@@ -299,8 +299,8 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
 코드는 세 단계로 올라갑니다. `main`은 GitHub의 dev→main PR 머지로만 바뀝니다.
 
 1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
-   1. 단위 브랜치에 최신 `dev`를 머지합니다.
-   2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
+   1. 묶음의 단위 브랜치와 최신 `dev`를 한 트리로 합칩니다. 묶음은 전수 테스트 한 번에 함께 들어가는 작업들입니다. 보통 2~3개이고, 급한 작업은 혼자 들어갑니다(2026-12-23 운영자 결정).
+   2. 그 결과 트리에서 전수 테스트인 `bun run test:all`을 실행합니다. 모든 작업은 `dev`에 머지하기 전에 전수 테스트를 통과해야 합니다. 전수 테스트는 묶음마다 한 번 돌립니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
       `test:all`은 `test/timing-sensitive.json`에 적은 파일을 나머지와 분리해 실행합니다(버그 270, `scripts/test-split.ts`). 이 시험들은 고정 시간 한도가 있어 다른 작업이 맥에 부하를 줄 때 실패합니다. 먼저 나머지 파일 전부를 `bun test` 한 번으로 실행하고, 그 다음 목록의 파일을 한 파일씩 차례로 따로 실행합니다. 모든 파일은 한 번만 실행합니다. 재시도는 없으므로, 목록의 파일이 따로 실행해도 실패하면 `test:all`이 실패합니다. 부하 때문에 시간 한도로 실패하는 시험을 새로 찾으면 그 파일을 버그 번호와 이유와 함께 목록에 넣습니다. 통과시키려고 설계한 시간 한도를 늘리거나 시험을 빼지 않습니다. bun 기본 한도(5초)에 걸린 무거운 검사 시험은 같은 파일의 비슷한 시험과 같은 명시 한도를 줍니다(2026-11-04 운영자 결정).
       `test:all`은 `test/parked.json`에 적은 계약 시험을 뺍니다(2026-12-23 운영자 결정). 사용자에게 잠긴 기능인 등록 에이전트(개선 592)의 시험이고, 전체 실행 83분 가운데 20분 넘게 걸렸습니다. 실행마다 뺀 파일 수를 `TEST_SPLIT parked` 줄에 출력합니다. `bun run test:parked`는 이 파일들만 돌립니다. 등록 에이전트 코드나 엔진 패치를 바꾼 브랜치, 그 기능을 여는 브랜치는 dev에 머지하기 전에 이 명령을 돌립니다. 목록의 파일이 없거나 `test/timing-sensitive.json`에도 있으면 실행이 실패합니다.
       `test:all`은 체크아웃을 시작할 때 상태 그대로 남겨야 합니다(버그 405, `scripts/tree-check.ts`). 단계를 돌리기 전과 후에 `git status`와 목록에 나온 파일의 내용을 기록합니다. 시험이 추적 파일을 바꾸거나, 추적 안 된 새 파일을 만들거나, 이미 바뀐 파일을 다시 고치면 `test:all`이 실패하고 경로마다 `TREE_CHECK changed` 줄을 출력합니다. 무시(ignore)된 파일은 세지 않습니다. 그 시험이 자기 임시 폴더에 쓰도록 고칩니다. QA 증거를 남기는 시험은 `ZGW_TEST_EVIDENCE_DIR`로 폴더를 지정했을 때만 그 폴더에 씁니다. 경로를 `.gitignore`에 넣어 가리지 않습니다.

@@ -1,0 +1,1365 @@
+{
+ "pristine": "p79",
+ "manifest": "manifest-79.json",
+ "files": [
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/auth-storage.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/model-runtime.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-ai/dist/types.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/bin/lib/package-paths.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/settings-manager.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/session-manager.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/turn-deadline.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/main.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/skill-access.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/tools/bash.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/host-tools.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo-thread-client.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/index.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-ai/dist/providers/data/anthropic.json",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/extensions/omo-memory-palace.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/plugin/runtime/category-coverage/index.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session-runtime.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js",
+   "state": "same"
+  },
+  {
+   "path": "node_modules/omo-ai/bin/lib/engine-environment.js",
+   "state": "same"
+  }
+ ],
+ "patches": [
+  {
+   "patch": "omo-5.1.79-rpc-port.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+    "@code-yeongyu/senpi/dist/core/client-message-identity.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-port.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+    "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-provider-port.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/auth-storage.js",
+    "@code-yeongyu/senpi/dist/core/credential-accounts.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+    "@code-yeongyu/senpi/dist/core/model-runtime.js",
+    "@earendil-works/pi-agent-core/dist/agent.d.ts",
+    "@earendil-works/pi-agent-core/dist/agent.js",
+    "@earendil-works/pi-ai/dist/types.d.ts",
+    "omo-ai/bin/lib/package-paths.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-runtime-compat.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-recovery.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+    "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-provider-failover.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-long-context.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-memory-receipts.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-tool-authority.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-thinking-scope.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/sdk.js",
+    "@code-yeongyu/senpi/dist/core/settings-manager.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-original.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+    "@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+    "@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+    "@code-yeongyu/senpi/dist/core/session-manager.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compaction-original-payload.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+    "@code-yeongyu/senpi/dist/core/sdk.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-settle-order.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-restart-contract.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-init-deep-advisor.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-compile-cache-env.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-resume-release-barrier.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/engine-turn-hold.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-account-hold-recheck.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-review-policy.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+    "omo-ai/plugin/extensions/omo-task.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-git-guard-env.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-required-question-safe-point.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+    "@code-yeongyu/senpi/dist/core/turn-deadline.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-session-held-reopen.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-git-master-original.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo.js",
+    "omo-ai/plugin/extensions/omo-task.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t02.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+    "@code-yeongyu/senpi/dist/main.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t03.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t05.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/skill-access.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t07.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/tools/bash.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+    "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+    "@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t08.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t09.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+    "@code-yeongyu/senpi/dist/core/sdk.js",
+    "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t11.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t10.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+    "omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+    "omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t13.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t12.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+    "@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+    "@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+    "@code-yeongyu/senpi/dist/host-tools.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t14.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+    "@code-yeongyu/senpi/dist/main.js",
+    "omo-ai/plugin/extensions/omo-task.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t15.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo-task.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t16.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+    "omo-ai/plugin/extensions/omo.js",
+    "omo-ai/plugin/extensions/omo-thread-client.js",
+    "omo-ai/plugin/extensions/gateway-store-worker.mjs"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t17.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/extensions/runner.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t18.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+    "@code-yeongyu/senpi-codemode/src/index.ts",
+    "omo-ai/plugin/extensions/omo-task.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-agent-isolation-t19.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+    "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+    "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+    "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+    "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+    "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+    "@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+    "omo-ai/plugin/extensions/omo-task.js",
+    "@code-yeongyu/senpi/dist/core/skill-access.js",
+    "@code-yeongyu/senpi/dist/core/runtime/bootstrap.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-rpc-login.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+    "@code-yeongyu/senpi/dist/core/auth-storage.js",
+    "@code-yeongyu/senpi/dist/core/credential-accounts.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-detached-child-answer.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo-task.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-fallback-restore.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-opus-5-6.patch",
+   "result": "applies",
+   "files": [
+    "@earendil-works/pi-ai/dist/providers/data/anthropic.json",
+    "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js",
+    "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-sonnet-5-6.patch",
+   "result": "applies",
+   "files": [
+    "@earendil-works/pi-ai/dist/providers/data/anthropic.json",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js",
+    "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-cli-login-url.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-extra-usage-release.patch",
+   "result": "applies",
+   "files": [
+    "@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js",
+    "@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
+    "@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js",
+    "@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
+    "@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-category-models.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo.js",
+    "omo-ai/plugin/extensions/omo-task.js",
+    "omo-ai/plugin/extensions/omo-memory-palace.js",
+    "omo-ai/plugin/runtime/category-coverage/index.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-table-model-missing.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/plugin/extensions/omo-task.js",
+    "@code-yeongyu/senpi/dist/core/agent-session.js",
+    "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
+    "@code-yeongyu/senpi/dist/core/agent-session-runtime.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+    "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js"
+   ]
+  },
+  {
+   "patch": "omo-5.1.79-child-engine.patch",
+   "result": "applies",
+   "files": [
+    "omo-ai/bin/lib/engine-environment.js"
+   ]
+  }
+ ]
+}
