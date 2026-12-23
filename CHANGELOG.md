@@ -9,6 +9,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Refusal: `zigmini start`, `stop`, `restart` and an update change nothing when launchd registered the service from another install's file. The message names that file.
   - Killed services: a gateway or bridge that another program ends with `kill` starts again. Before, it reported a clean exit (code 0), so launchd left it down. It now ends with 143 (SIGTERM) or 130 (SIGINT). To stop the services use `zigmini stop`; `kill` alone no longer does.
   - For existing installs the update is enough: the gateway registers the watch when it starts. macOS may show a notice about a new background item; that item is the watch. There is no new setting. An older version ignores the watch.
+- Patch notes: recorded bugs 701 and 702 and improvement 703 (work 9c6e71e0, docs only). Bug 701: on 2026-12-23 a new test ran the real `start` and `stop` commands and replaced this Mac's production services, because those commands don't check whether a registered service belongs to another install. Bug 702: a long database read stops the gateway, the bridge then drops the connection, and the gateway notices only after the read ends. Improvement 703: restore the gateway or bridge when its service registration disappears or changes. Why: the production gateway was down for about 11 minutes on 2026-12-23 and gave no answer for over 5 minutes on 2026-12-22. No behavior change.
 
 ## 3.0.0-beta - 2026-12-23
 
