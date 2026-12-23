@@ -38,6 +38,8 @@ class FakeClient {
 	/** Bug 118: each open_session takes the next refusal first; `always` refuses every open. */
 	openErrors: Error[] = [];
 	always: Error | null = null;
+	/** Bug 714: the next open_session answers without a session id. */
+	noId = false;
 	private next = 1;
 	constructor(readonly slot: string, private readonly handlers: OmoClientHandlers) {
 		this.protocolInfo = { slot };
@@ -48,6 +50,7 @@ class FakeClient {
 		if (type === "open_session") {
 			const refusal = this.always ?? this.openErrors.shift();
 			if (refusal) return Promise.reject(refusal);
+			if (this.noId) { this.noId = false; return Promise.resolve({ note: "no id" } as T); }
 			// Bug 714: numbered as each engine host numbers its own sessions, so two generations report the same ids.
 			const sessionId = `rpc-${this.next++}`;
 			this.sessions.push({ sessionId, sessionPath: String(params.sessionPath) });
@@ -606,6 +609,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@a")], ["b", undefined]);
 		await h.r.command("abort", { sessionId: "rpc-1" });
 		deepStrictEqual(h.b().commands.at(-1), ["abort", { sessionId: "rpc-1" }]);
+		// An event of a session that keeps its id, and an event of no session, are passed on as they came.
+		const kept = { type: "agent_start", sessionId: "rpc-1" }, bare = { type: "auth_accounts_changed" };
+		h.b().event(kept);
+		h.b().event(bare);
+		ok(h.events.at(-2) === kept && h.events.at(-1) === bare);
 	} },
 	{ name: "bug714-a-listed-id-the-active-generation-already-uses-is-another-session", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
@@ -631,6 +639,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const sent = h.a().commands.length;
 		await rejects(h.r.command("get_state", { sessionId: "rpc-1@b" }), (error) => (error as { code?: unknown }).code === "unknown_session");
 		strictEqual(h.a().commands.length, sent);
+	} },
+	{ name: "bug714-an-open-answer-without-a-session-id-is-passed-on-and-names-no-session", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		h.a().noId = true;
+		deepStrictEqual(await h.r.command("open_session", { sessionPath: "/s/odd.jsonl" }), { note: "no id" });
+		deepStrictEqual(h.r.slots().map((view) => view.sessions), [0, 0]);
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-1");
+		deepStrictEqual(h.r.slots().map((view) => view.sessions), [1, 0]);
 	} },
 	{ name: "bug714-a-late-command-for-an-ended-session-never-reaches-the-other-generations-session", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "b");

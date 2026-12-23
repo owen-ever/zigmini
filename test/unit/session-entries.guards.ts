@@ -588,6 +588,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// No user message on the branch: the walk ends at the first entry. A dead lease or a session with no leaf reads nothing useful.
 		const rootless = await m.collab.collaborationBranch(lease(chained("r", 3, null)));
 		deepStrictEqual([rootless!.leafId, rootless!.entries.size], ["r-2", 3]);
+		// An entry without an id belongs to no branch, and a turn of long assistant messages is read back to its user message.
+		const odd = await m.collab.collaborationBranch(lease([{ id: "r-0", type: "custom", parentId: null }, { type: "custom" } as unknown as Entry, { id: "r-1", type: "custom", parentId: "r-0" }]));
+		deepStrictEqual([odd!.leafId, odd!.entries.size], ["r-1", 2]);
+		const spoken: Entry[] = [...chained("h", 20, null), user("u3", "h-19"),
+			...Array.from({ length: 9 }, (_, i): Entry => ({ id: `s-${i}`, type: "message", parentId: i === 0 ? "u3" : `s-${i - 1}`, message: { role: "assistant", content: FILL } }))];
+		const told = await m.collab.collaborationBranch(lease(spoken));
+		deepStrictEqual([told!.leafId, told!.entries.has("u3"), told!.entries.has("h-0")], ["s-8", true, false]);
+		// A branch that ends at its own first entry, after the long history of another branch: the read stops there.
+		reads.length = 0;
+		const rooted = await m.collab.collaborationBranch(lease([...chained("h", 60, null), ...chained("n", 3, null)]));
+		deepStrictEqual([rooted!.leafId, rooted!.entries.has("n-0"), rooted!.entries.has("h-0")], ["n-2", true, false]);
+		ok(reads.length < 6, "no page of the other branch is asked for");
 		strictEqual(await m.collab.collaborationBranch(lease(short, () => false)), null);
 		strictEqual(await m.collab.collaborationBranch(lease([])), null);
 	} },
