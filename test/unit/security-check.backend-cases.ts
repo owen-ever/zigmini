@@ -188,7 +188,7 @@ export function backendCases(modules: Modules) {
 			expect(guard.check([SAMPLES.email])).toBeNull();
 			expect(isolated.securityAllowedValues().values).toHaveLength(0);
 			expect(guard.list()).toEqual([]);
-			expect(JSON.stringify(store.securityHolds())).not.toContain(SAMPLES.email);
+			expect(JSON.stringify(store["db"].query("SELECT data FROM security_holds").all())).not.toContain(SAMPLES.email);
 		} finally { guard.stop(); store.close(); isolated.close(); rmSync(dir, { recursive: true, force: true }); rmSync(other, { recursive: true, force: true }); }
 	});
 

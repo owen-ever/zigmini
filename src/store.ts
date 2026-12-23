@@ -13,9 +13,9 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
-import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
-import { EVENT_REF } from "./event-ref.ts";
+import { E_REF, EVENT_REF } from "./event-ref.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { asksNoReport, isGatewayNotice } from "./merge/notice.ts";
 import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
@@ -531,6 +531,10 @@ const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id A
 	submission_mode AS submissionMode, answer, command_id AS commandId, answer_route AS answerRoute,
 	superseded_by AS supersededBy, reason, created_at AS createdAt, updated_at AS updatedAt`;
 const unresolvedDecisions = "status IN ('pending','submitted','needs_review')";
+/** A collaboration file read (events row `r`) that has not reported that it stopped. */
+const unsettledRead = `r.type='agent.collaboration.reader' AND NOT EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.reader.settled' AND ${EVENT_REF}=json_extract(r.data,'$.readId'))`;
+/** Messages an agent history search reads before it lets the gateway answer other requests. */
+const HISTORY_SEARCH_PAGE = 200;
 /**
  * A question whose wait ended in the work's session by timeout, with no user answer submitted. It stays answerable
  * (resume) while the work runs, but the work has gone on without it, so it does not hold back the work's completion.
@@ -908,6 +912,7 @@ export class Store {
 			CREATE TABLE IF NOT EXISTS security_holds (
 				id TEXT PRIMARY KEY, source_key TEXT UNIQUE, intent_submission TEXT UNIQUE, data TEXT NOT NULL
 			);
+			CREATE INDEX IF NOT EXISTS security_holds_open ON security_holds(id) WHERE json_extract(data,'$.state.status') IN ('pending','processing','unconfirmed');
 		`);
 		// Improvement 477: scheduled runs and one row per occurrence. The primary key (schedule_id, due_at) makes each occurrence
 		// run at most once across restarts and two gateway slots. No foreign key: a deleted schedule's unfinished occurrences stay.
@@ -972,6 +977,10 @@ export class Store {
 					);
 					CREATE INDEX IF NOT EXISTS agent_requests_target ON agent_requests(target_conv,state,created_at);
 					CREATE INDEX IF NOT EXISTS agent_requests_tree ON agent_requests(root_id,parent_id);
+					CREATE INDEX IF NOT EXISTS agent_requests_sent ON agent_requests(requester_conv,state);
+					CREATE INDEX IF NOT EXISTS agent_requests_requester_page ON agent_requests(requester_conv,created_at,id);
+					CREATE INDEX IF NOT EXISTS agent_requests_target_page ON agent_requests(target_conv,created_at,id);
+					CREATE INDEX IF NOT EXISTS agent_requests_fingerprint ON agent_requests(fingerprint,created_at);
 					CREATE UNIQUE INDEX IF NOT EXISTS agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ${AGENT_REQUEST_FINAL_SQL};
 					CREATE TABLE IF NOT EXISTS agent_activations (
 						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
@@ -991,6 +1000,8 @@ export class Store {
 						quiesced INTEGER GENERATED ALWAYS AS (json_extract(data,'$.quiesced')) STORED NOT NULL,
 						UNIQUE(request_id,direction,ordinal), CHECK(id = json_extract(data,'$.id'))
 					);
+					CREATE INDEX IF NOT EXISTS agent_activations_queued ON agent_activations(target_conv) WHERE state='queued';
+					CREATE INDEX IF NOT EXISTS agent_activations_running ON agent_activations(target_conv) WHERE quiesced=0 AND state NOT IN ('queued','rejected');
 					CREATE TABLE IF NOT EXISTS agent_results (
 						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
 						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED NOT NULL UNIQUE REFERENCES agent_requests(id),
@@ -1057,6 +1068,25 @@ export class Store {
 						read_operation_id TEXT, origin_input_seq INTEGER REFERENCES events(seq)
 					);
 					CREATE UNIQUE INDEX IF NOT EXISTS agent_collaboration_operation ON events(json_extract(data,'$.key')) WHERE type='agent.collaboration.operation';
+					CREATE INDEX IF NOT EXISTS agent_question_links_request ON agent_question_links(request_id);
+					CREATE INDEX IF NOT EXISTS agent_question_links_activation ON agent_question_links(activation_id);
+					CREATE INDEX IF NOT EXISTS agent_artifacts_kept ON agent_artifacts(id) WHERE state<>'trashed';
+					CREATE INDEX IF NOT EXISTS agent_artifacts_sealed ON agent_artifacts(sealed_name);
+					CREATE INDEX IF NOT EXISTS agent_stages_bound ON agent_artifact_stages(json_extract(data,'$.sourceBinding.convId')) WHERE state IN ('awaiting_transfer_authority','ready','staging','staged');
+					CREATE INDEX IF NOT EXISTS agent_stages_input ON agent_artifact_stages(source_input_id);
+					CREATE INDEX IF NOT EXISTS agent_stages_request ON agent_artifact_stages(origin_request_id);
+					CREATE INDEX IF NOT EXISTS agent_stages_grant ON agent_artifact_stages(json_extract(data,'$.source.grantId'));
+					CREATE INDEX IF NOT EXISTS agent_stages_source ON agent_artifact_stages(json_extract(data,'$.source.artifactId'));
+					CREATE INDEX IF NOT EXISTS agent_reader_request ON events(json_extract(data,'$.grant.requestId')) WHERE type='agent.collaboration.reader';
+					CREATE INDEX IF NOT EXISTS agent_reader_activation ON events(json_extract(data,'$.binding.activationId')) WHERE type='agent.collaboration.reader';
+					CREATE INDEX IF NOT EXISTS decisions_collaboration ON decisions(command_id) WHERE status='submitted';
+					CREATE INDEX IF NOT EXISTS artifact_holds_open ON security_holds(json_extract(data,'$.readScope.granteeConv'))
+						WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.continuation.releaseReceiptId') IS NULL AND json_extract(data,'$.state')<>'invalidated';
+					CREATE INDEX IF NOT EXISTS artifact_holds_moving ON security_holds(json_extract(data,'$.resourceRef.artifactId')) WHERE json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown');
+					CREATE INDEX IF NOT EXISTS artifact_holds_read ON security_holds(json_extract(data,'$.readOperationId'));
+					CREATE INDEX IF NOT EXISTS artifact_holds_grant ON security_holds(json_extract(data,'$.readScope.artifactGrantId'));
+					CREATE INDEX IF NOT EXISTS artifact_holds_activation ON security_holds(json_extract(data,'$.readScope.activationId'));
+					CREATE INDEX IF NOT EXISTS artifact_holds_continuation ON security_holds(json_extract(data,'$.continuation.id'));
 				`);
 				// An index built with an older final-state list is rebuilt; the current list only frees more rows, so it cannot fail.
 				const child = this.db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE type='index' AND name='agent_requests_child'").get();
@@ -1100,7 +1130,7 @@ export class Store {
 		let current = this.getAgentRequest(requestId);
 		while (current && current.state === "cancel_requested") {
 			const id = current.id;
-			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
+			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations INDEXED BY agent_activations_running WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
 				.some(row => this.agentExecutionRequest(JSON.parse(row.data) as AgentActivation)?.id === id);
 			if (running || this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(id)) return;
 			this.replyWithoutResult(this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision), current.cancelReason ?? "cancelled");
@@ -1110,7 +1140,7 @@ export class Store {
 
 	/** Executions to interrupt cooperatively for requests left in cancel_requested: conversation and activation of each. */
 	cancelRequestedExecutions(): readonly { readonly conv: string; readonly activationId: string }[] {
-		return this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged','consumed') AND quiesced=0").all()
+		return this.db.query<{ data: string }, []>("SELECT data FROM agent_activations INDEXED BY agent_activations_running WHERE state<>'unknown' AND state NOT IN ('queued','rejected') AND quiesced=0").all()
 			.map(row => JSON.parse(row.data) as AgentActivation)
 			.filter(activation => this.agentExecutionRequest(activation)?.state === "cancel_requested")
 			.map(activation => ({ conv: activation.targetConv, activationId: activation.id }));
@@ -1118,9 +1148,10 @@ export class Store {
 
 	/** Delete waits while the conversation owes or holds collaboration work: open requests, undelivered inputs or uncertain runs. */
 	agentCollaborationBusy(convId: string): boolean {
-		return this.db.query(`SELECT 1 FROM agent_requests WHERE (requester_conv=?1 OR target_conv=?1)
-			AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}
-			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND quiesced=0 AND state IN ('queued','attempted','acknowledged','consumed','unknown') LIMIT 1`).get(convId) !== null;
+		return this.db.query(`SELECT 1 FROM agent_requests WHERE requester_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}
+			UNION ALL SELECT 1 FROM agent_requests WHERE target_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}
+			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND state='queued' AND quiesced=0
+			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND quiesced=0 AND state NOT IN ('queued','rejected') LIMIT 1`).get(convId) !== null;
 	}
 
 	/**
@@ -1131,7 +1162,7 @@ export class Store {
 	markUncertainAgentDeliveries(): number {
 		return this.db.transaction(() => {
 			let marked = 0;
-			for (const row of this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0").all()) {
+			for (const row of this.db.query<{ data: string }, []>("SELECT data FROM agent_activations INDEXED BY agent_activations_running WHERE state IN ('attempted','acknowledged') AND state NOT IN ('queued','rejected') AND quiesced=0").all()) {
 				const activation: AgentActivation = JSON.parse(row.data);
 				this.writeAgentActivation({ ...activation, state: "unknown", revision: activation.revision + 1 }, activation.revision);
 				const request = this.agentExecutionRequest(activation) ?? this.getAgentRequest(activation.requestId);
@@ -1172,7 +1203,8 @@ export class Store {
 					// F3: a deny or cancel already queued for the parked request ends it now, whichever came first (the owner's input or the answer).
 					else if (request) this.endRefusedParkedContinuation(request);
 				}
-				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.granteeConv')=?").all(binding.convId)) {
+				for (const row of this.db.query<{ data: string }, [string]>(`SELECT data FROM security_holds INDEXED BY artifact_holds_open WHERE json_extract(data,'$.source')='collaboration_artifact'
+				AND json_extract(data,'$.continuation.releaseReceiptId') IS NULL AND json_extract(data,'$.state')<>'invalidated' AND json_extract(data,'$.readScope.granteeConv')=?`).all(binding.convId)) {
 					const hold: ArtifactSecurityHold = JSON.parse(row.data);
 					const intendedRead = binding.readContinuationId === hold.continuation.id && hold.continuation.state === "queued" &&
 						binding.ownerInputRevision === hold.continuation.originOwnerInputRevision;
@@ -1464,7 +1496,7 @@ export class Store {
 
 	/** Conversations owed a queued reply; dispatch itself keeps the owner's turns first. */
 	queuedAgentReplyConvs(): string[] {
-		return this.db.query<{ conv: string }, []>("SELECT DISTINCT target_conv conv FROM agent_activations WHERE state='queued' AND direction='reply'").all().map(row => row.conv);
+		return this.db.query<{ conv: string }, []>("SELECT DISTINCT target_conv conv FROM agent_activations INDEXED BY agent_activations_queued WHERE state='queued' AND direction='reply'").all().map(row => row.conv);
 	}
 
 	private writeAgentActivation(activation: AgentActivation, expectedRevision: number): AgentActivation {
@@ -1791,7 +1823,7 @@ export class Store {
 				if (!grant) throw new CollaborationStoreError("artifact_forbidden", 403);
 				this.assertArtifactGrant(grant, binding, gate);
 			}
-			if (this.db.query("SELECT id FROM agent_activations WHERE target_conv=? AND id<>? AND state IN ('attempted','acknowledged','consumed','unknown') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
+			if (this.db.query("SELECT id FROM agent_activations INDEXED BY agent_activations_running WHERE target_conv=? AND id<>? AND state NOT IN ('queued','rejected') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
 			const next = this.writeAgentActivation({ ...activation, binding, state: "attempted", revision: activation.revision + 1 }, activation.revision);
 			if (activation.direction === "request" || (activation.direction === "owner_answer" && request.state === "waiting_owner")) {
 				this.resumeAgentRequest(request);
@@ -1848,7 +1880,7 @@ export class Store {
 
 	private agentRequestBlocked(requestId: string, exceptDecisionId = ""): boolean {
 		return this.db.query(`WITH RECURSIVE ancestry AS (SELECT id,parent_id FROM agent_requests WHERE id=? UNION ALL SELECT p.id,p.parent_id FROM agent_requests p JOIN ancestry c ON p.id=c.parent_id)
-			SELECT d.id FROM agent_question_links l JOIN decisions d ON d.id=l.decision_id JOIN ancestry a ON a.id=l.request_id
+			SELECT d.id FROM ancestry a CROSS JOIN agent_question_links l ON l.request_id=a.id CROSS JOIN decisions d ON d.id=l.decision_id
 			WHERE d.id<>? AND (d.status IN ('pending','needs_review') OR (d.status='submitted' AND COALESCE(d.command_id,'') NOT LIKE 'collaboration:%') OR EXISTS (
 				SELECT 1 FROM security_holds h WHERE h.id=d.id AND json_extract(h.data,'$.source')='collaboration_artifact'
 				AND json_extract(h.data,'$.state') IN ('pending','allowed') AND json_extract(h.data,'$.continuation.state')<>'released')) LIMIT 1`).get(requestId, exceptDecisionId) !== null;
@@ -1897,7 +1929,7 @@ export class Store {
 
 	/** The explicit result the executing activation submitted, committed only after that activation settles. */
 	agentResultIntent(activationId: string): AgentResultInput | null {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.result_intent' AND json_extract(data,'$.activationId')=? ORDER BY seq DESC LIMIT 1").get(activationId);
+		const row = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.result_intent' AND ${EVENT_REF}=? ORDER BY seq DESC LIMIT 1`).get(activationId);
 		return row ? (JSON.parse(row.data) as { input: AgentResultInput }).input : null;
 	}
 
@@ -2064,19 +2096,10 @@ export class Store {
 			for (const row of rows.reverse()) {
 				const child: AgentRequest = JSON.parse(row.data);
 				if (agentRequestTerminal(child.state)) continue;
-				const active = this.db.query<{ data: string }, [string, string]>(`SELECT a.data FROM agent_activations a JOIN agent_requests r ON r.id=a.request_id
-					WHERE a.state NOT IN ('queued','rejected') AND a.quiesced=0 AND (a.request_id=? OR r.parent_id=?)`).all(child.id, child.id)
-					.some(row => { const activation: AgentActivation = JSON.parse(row.data); return this.agentExecutionRequest(activation)?.id === child.id; }) ||
-					this.db.query<{ data: string }, []>(`SELECT r.data FROM events r WHERE r.type='agent.collaboration.reader'
-						AND NOT EXISTS (SELECT 1 FROM events s WHERE s.type='agent.collaboration.reader.settled' AND json_extract(s.data,'$.readId')=json_extract(r.data,'$.readId'))`).all()
-						.some(row => {
-							const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(row.data);
-							const activation = reader.binding.activationId === null ? null : this.getAgentActivation(reader.binding.activationId);
-							return (activation === null ? reader.grant.requestId : this.agentExecutionRequest(activation)?.id) === child.id;
-						}) ||
+				const active = this.agentExecutionActive(child) ||
 					this.db.query(`SELECT h.id FROM security_holds h JOIN agent_question_links l ON l.decision_id=h.id WHERE l.request_id=?
 						AND json_extract(h.data,'$.source')='collaboration_artifact' AND json_extract(h.data,'$.continuation.dispatchReceiptId') IS NOT NULL
-						AND NOT EXISTS (SELECT 1 FROM events e WHERE e.type='agent.collaboration.read.settled' AND json_extract(e.data,'$.holdId')=h.id)`).get(child.id) !== null ||
+						AND NOT EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.read.settled' AND ${EVENT_REF}=+h.id)`).get(child.id) !== null ||
 					this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE origin_request_id=? AND state IN ('staging','unknown')").get(child.id) !== null;
 				const unsettledChild = this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(child.id);
 				const next = this.writeAgentRequest({ ...child, state: active || unsettledChild ? "cancel_requested" : "cancelled", revision: child.revision + 1, cancelReason: input.reason }, child.revision);
@@ -2095,6 +2118,21 @@ export class Store {
 		}).immediate();
 	}
 
+	/** The inputs of the executions a request may have: its own, and the replies of its children, which continue it. */
+	private agentRequestActivations(request: AgentRequest): AgentActivation[] {
+		return this.db.query<{ data: string }, [string, string]>(`SELECT data FROM agent_activations WHERE request_id IN
+			(SELECT ?1 UNION ALL SELECT id FROM agent_requests WHERE root_id=?2 AND parent_id=?1)`).all(request.id, request.rootId)
+			.map(row => JSON.parse(row.data) as AgentActivation).filter(activation => this.agentExecutionRequest(activation)?.id === request.id);
+	}
+
+	/** Whether an execution of this request still runs, or a file read it began has not stopped. */
+	private agentExecutionActive(request: AgentRequest): boolean {
+		return this.agentRequestActivations(request).some(activation => (activation.state !== "queued" && activation.state !== "rejected" && !activation.quiesced) ||
+			this.db.query(`SELECT 1 FROM events r WHERE ${unsettledRead} AND json_extract(r.data,'$.binding.activationId')=? LIMIT 1`).get(activation.id) !== null) ||
+			this.db.query(`SELECT 1 FROM events r WHERE ${unsettledRead} AND json_extract(r.data,'$.grant.requestId')=?
+				AND json_extract(r.data,'$.binding.activationId') IS NULL LIMIT 1`).get(request.id) !== null;
+	}
+
 	listAgentRequests(conv: string, cursor?: string): { readonly requests: readonly AgentRequest[]; readonly nextCursor: string | null } {
 		let after: { createdAt: string; id: string } | null = null;
 		if (cursor !== undefined) {
@@ -2107,7 +2145,11 @@ export class Store {
 			if (!object(value) || typeof value.createdAt !== "string" || typeof value.id !== "string") throw new CollaborationStoreError("invalid_request_cursor", 400);
 			after = { createdAt: value.createdAt, id: value.id };
 		}
-		const rows = this.db.query<{ data: string; id: string; created_at: string }, [string, string, string, string, string, string]>("SELECT data,id,created_at FROM agent_requests WHERE (requester_conv=? OR target_conv=?) AND (?='' OR created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 51").all(conv, conv, after?.createdAt ?? "", after?.createdAt ?? "", after?.createdAt ?? "", after?.id ?? "");
+		// One page of what it asked and one of what it was asked, so a long list is not read to show its newest 50.
+		const rows = this.db.query<{ data: string; id: string; created_at: string }, [string, string, string]>(`SELECT data,id,created_at FROM (
+			SELECT * FROM (SELECT data,id,created_at FROM agent_requests WHERE requester_conv=?1 AND (created_at,id)<(?2,?3) ORDER BY created_at DESC,id DESC LIMIT 51)
+			UNION SELECT * FROM (SELECT data,id,created_at FROM agent_requests WHERE target_conv=?1 AND (created_at,id)<(?2,?3) ORDER BY created_at DESC,id DESC LIMIT 51)
+			) ORDER BY created_at DESC,id DESC LIMIT 51`).all(conv, after?.createdAt ?? "~", after?.id ?? "");
 		const page = rows.slice(0, 50);
 		const last = page.at(-1);
 		return { requests: page.map(row => JSON.parse(row.data)), nextCursor: rows.length > 50 && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString("base64url") : null };
@@ -2121,25 +2163,14 @@ export class Store {
 			const request = this.getAgentRequest(id);
 			if (!request) throw new CollaborationStoreError("request_not_found", 404);
 			for (const artifactId of request.payload.files) inputs.add(artifactId);
-			const activations = this.db.query<{ data: string }, [string, string, string]>(`SELECT a.data FROM agent_activations a
-				JOIN agent_requests r ON r.id=a.request_id WHERE a.target_conv=? AND a.state='consumed' AND (a.request_id=? OR r.parent_id=?)`)
-				.all(request.targetConv, id, id).map(row => {
-					const activation: AgentActivation = JSON.parse(row.data);
-					return activation;
-				});
-			// Both raw and held release use the original reader operation. A fresh held binding does not change its owner.
-			const readers = this.db.query<{ data: string }, [string]>(`SELECT r.data FROM events r JOIN events e
-				ON json_extract(e.data,'$.readOperationId')=json_extract(r.data,'$.readId')
-				LEFT JOIN security_holds h ON h.id=json_extract(e.data,'$.holdId')
-				WHERE r.type='agent.collaboration.reader' AND r.conv=? AND e.type='agent.collaboration.release'
-				AND (json_extract(e.data,'$.holdId') IS NULL OR json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(e.seq AS TEXT))`)
-				.all(request.targetConv).map(row => {
+			for (const activation of this.agentRequestActivations(request)) {
+				if (activation.targetConv !== request.targetConv || activation.state !== "consumed") continue;
+				// Both raw and held release use the original reader operation. A fresh held binding does not change its owner.
+				for (const row of this.db.query<{ data: string }, [string]>(`SELECT r.data FROM events r WHERE r.type='agent.collaboration.reader'
+					AND json_extract(r.data,'$.binding.activationId')=? AND EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.release'
+						AND ${EVENT_REF}=json_extract(r.data,'$.readId') AND (json_extract(data,'$.holdId') IS NULL OR EXISTS (SELECT 1 FROM security_holds h
+							WHERE h.id=json_extract(events.data,'$.holdId') AND json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(events.seq AS TEXT))))`).all(activation.id)) {
 					const reader: { readonly grant: ArtifactGrant; readonly binding: CollaborationBinding } = JSON.parse(row.data);
-					return reader;
-				});
-			for (const activation of activations) {
-				if (this.agentExecutionRequest(activation)?.id !== id) continue;
-				for (const reader of readers) {
 					if (isDeepStrictEqual(reader.binding, activation.binding)) inputs.add(reader.grant.artifactId);
 				}
 				switch (activation.direction) {
@@ -2245,21 +2276,21 @@ export class Store {
 	settleAgentArtifactReader(readId: string, evidence: { readonly helperStopped: boolean; readonly leaseReleased: boolean }): void {
 		this.db.transaction(() => {
 			if (!evidence.helperStopped || !evidence.leaseReleased) throw new CollaborationStoreError("reader_not_settled");
-			const row = this.db.query<{ conv: string }, [string]>("SELECT conv FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readId);
+			const row = this.db.query<{ conv: string }, [string]>(`SELECT conv FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(readId);
 			if (!row) throw new CollaborationStoreError("read_not_found", 404);
-			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.reader.settled' AND json_extract(data,'$.readId')=?").get(readId)) return;
+			if (this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.reader.settled' AND ${EVENT_REF}=?`).get(readId)) return;
 			this.appendEvent(row.conv, "agent.collaboration.reader.settled", { readId, ...evidence });
 		}).immediate();
 	}
 
 	claimAgentArtifactReadRelease(readId: string, binding: CollaborationBinding, gate: CollaborationGate): { readonly readId: string; readonly grantRevision: number; readonly artifactId: string; readonly sha256: string; readonly releaseSeq: number } {
 		return this.db.transaction(() => {
-			const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readId);
+			const row = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(readId);
 			if (!row) throw new CollaborationStoreError("read_not_found", 404);
 			const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(row.data);
 			if (!isDeepStrictEqual(reader.binding, binding)) throw new CollaborationStoreError("binding_conflict");
 			if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.readOperationId')=?").get(readId)) throw new CollaborationStoreError("artifact_review_required", 403);
-			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?").get(readId)) throw new CollaborationStoreError("read_already_released");
+			if (this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.release' AND ${EVENT_REF}=?`).get(readId)) throw new CollaborationStoreError("read_already_released");
 			const artifact = this.assertArtifactGrant(reader.grant, binding, gate);
 			this.assertAgentReadExecution(binding);
 			const event = this.appendEvent(binding.convId, "agent.collaboration.release", { kind: "collaboration_artifact", readOperationId: readId, artifactId: artifact.id,
@@ -2268,10 +2299,10 @@ export class Store {
 		}).immediate();
 	}
 
-	private agentReaders(grantId: string): { readId: string; state: "stop_requested" | "release_preceded_revoke" | "unknown" }[] {
-		return this.db.query<{ readId: string }, [string]>(`SELECT json_extract(r.data,'$.readId') readId FROM events r WHERE r.type='agent.collaboration.reader' AND json_extract(r.data,'$.grant.grantId')=?
-			AND NOT EXISTS (SELECT 1 FROM events s WHERE s.type='agent.collaboration.reader.settled' AND json_extract(s.data,'$.readId')=json_extract(r.data,'$.readId'))`).all(grantId).map(row => {
-			const release = this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?").get(row.readId);
+	private agentReaders(grant: ArtifactGrant): { readId: string; state: "stop_requested" | "release_preceded_revoke" | "unknown" }[] {
+		return this.db.query<{ readId: string }, [string, string]>(`SELECT json_extract(r.data,'$.readId') readId FROM events r WHERE ${unsettledRead}
+			AND json_extract(r.data,'$.grant.requestId')=? AND json_extract(r.data,'$.grant.grantId')=?`).all(grant.requestId, grant.grantId).map(row => {
+			const release = this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.release' AND ${EVENT_REF}=?`).get(row.readId);
 			return { readId: row.readId, state: release ? "release_preceded_revoke" : "stop_requested" };
 		});
 	}
@@ -2305,7 +2336,7 @@ export class Store {
 					continuation: { ...hold.continuation, state: "invalidated" } });
 			}
 			return this.saveAgentOperation(input.granteeConv, { key, payload: input, receipt: { operationId: input.operationId, requestId: request.id, artifactId: artifact.id, grantId: grant.grantId,
-				previousRevision: grant.revision, revision: next.revision, state: "revoked" as const, changed: !grant.revoked, requestState: request.state, activeReaders: this.agentReaders(grant.grantId), affectedTransfers } });
+				previousRevision: grant.revision, revision: next.revision, state: "revoked" as const, changed: !grant.revoked, requestState: request.state, activeReaders: this.agentReaders(grant), affectedTransfers } });
 		}).immediate();
 	}
 
@@ -2321,7 +2352,7 @@ export class Store {
 
 	/** The exact binding that began this read; owner review and resume are checked against it, never a later binding. */
 	artifactReaderBinding(readOperationId: string): CollaborationBinding {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readOperationId);
+		const row = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(readOperationId);
 		if (!row) throw new CollaborationStoreError("read_not_found", 404);
 		const reader: { binding: CollaborationBinding } = JSON.parse(row.data);
 		return reader.binding;
@@ -2342,7 +2373,7 @@ export class Store {
 
 	createArtifactSecurityHold(input: { readonly readOperationId: string; readonly representation: ArtifactSecurityHold["representation"]; readonly originInputSeq: number; readonly ownerPrincipalRef: string; readonly readArguments: ArtifactSecurityHold["readArguments"]; readonly summary?: ArtifactReviewSummary }, binding: CollaborationBinding, gate: CollaborationGate): ArtifactSecurityHold {
 		return this.db.transaction(() => {
-			const readerRow = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(input.readOperationId);
+			const readerRow = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(input.readOperationId);
 			if (!readerRow) throw new CollaborationStoreError("read_not_found", 404);
 			const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(readerRow.data);
 			if (!isDeepStrictEqual(reader.binding, binding)) throw new CollaborationStoreError("binding_conflict");
@@ -2424,7 +2455,7 @@ export class Store {
 				if (!evidence.settlementId || evidence.ownedInFlight !== 0 || !evidence.reconciled || binding.readContinuationId !== hold.continuation.id ||
 					!isDeepStrictEqual(actual, hold.continuation.targetBinding)) throw new CollaborationStoreError("artifact_read_not_settled");
 				// Settlement reconciles this exact dispatched input even after owner steer; it grants no release.
-				if (!this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?").get(holdId)) {
+				if (!this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND ${EVENT_REF}=?`).get(holdId)) {
 					this.appendEvent(binding.convId, "agent.collaboration.read.settled", { holdId, ...evidence, binding: actual });
 				}
 				return hold;
@@ -2473,10 +2504,11 @@ export class Store {
 
 	nextArtifactReadInput(conv: string): { readonly hold: ArtifactSecurityHold; readonly seq: number } | null {
 		const row = this.db.query<{ data: string; seq: number }, [string]>(`
-			SELECT h.data,e.seq FROM events e JOIN security_holds h ON h.id=json_extract(e.data,'$.holdId')
-			WHERE e.conv=? AND e.type='agent.collaboration.input' AND json_extract(e.data,'$.origin')='collaboration_artifact_read'
-			AND json_extract(h.data,'$.state')='allowed' AND json_extract(h.data,'$.continuation.state')='queued'
-			ORDER BY e.seq LIMIT 1`).get(conv);
+			SELECT h.data,e.seq FROM security_holds h INDEXED BY artifact_holds_moving
+				CROSS JOIN events e ON e.type='agent.collaboration.input' AND ${E_REF}=json_extract(h.data,'$.continuation.id')
+			WHERE json_extract(h.data,'$.continuation.state') IN ('queued','dispatched','unknown') AND json_extract(h.data,'$.continuation.state')='queued'
+				AND json_extract(h.data,'$.state')='allowed' AND e.conv=? AND json_extract(e.data,'$.origin')='collaboration_artifact_read'
+				AND json_extract(e.data,'$.holdId')=h.id ORDER BY e.seq LIMIT 1`).get(conv);
 		return row ? { hold: JSON.parse(row.data), seq: row.seq } : null;
 	}
 
@@ -2523,7 +2555,7 @@ export class Store {
 			const hold = this.artifactSecurityHold(input.holdId);
 			if (!hold || hold.revision !== input.expectedRevision || hold.state !== "allowed" || hold.continuation.releaseReceiptId !== null ||
 				!isDeepStrictEqual(input.representation, hold.representation) || !["unrequested", "dispatched"].includes(hold.continuation.state)) throw new CollaborationStoreError("artifact_review_stale");
-			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?").get(hold.id)) throw new CollaborationStoreError("artifact_read_not_settled");
+			if (this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND ${EVENT_REF}=?`).get(hold.id)) throw new CollaborationStoreError("artifact_read_not_settled");
 			this.assertArtifactHold(hold, binding, gate);
 			this.assertAgentReadExecution(binding, hold);
 			if (hold.continuation.targetBinding === null && hold.continuation.settledReceipt !== null) throw new CollaborationStoreError("artifact_resume_required");
@@ -2591,7 +2623,7 @@ export class Store {
 		for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifact.id)) {
 			const grant: ArtifactGrant = JSON.parse(row.data);
 			if (!grant.revoked) return "grant_live";
-			if (this.agentReaders(grant.grantId).length > 0) return "reader_active";
+			if (this.agentReaders(grant).length > 0) return "reader_active";
 		}
 		if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifact.id, artifact.id)) return "transfer_active";
 		if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifact.id)) return "hold_active";
@@ -2604,7 +2636,7 @@ export class Store {
 	 * trashAgentArtifact repeats the same check at the operator's selection.
 	 */
 	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string; readonly keep: string | null }[] {
-		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a LEFT JOIN agent_requests r ON r.id=a.request_id
+		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a INDEXED BY agent_artifacts_kept LEFT JOIN agent_requests r ON r.id=a.request_id
 			WHERE a.state<>'trashed' AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0)
 			AND ((a.request_id IS NOT NULL AND (r.id IS NULL OR r.state IN ${AGENT_REQUEST_FINAL_SQL}))
 				OR (a.request_id IS NULL AND NOT EXISTS (SELECT 1 FROM agent_artifact_stages s WHERE s.artifact_id=a.id AND s.state='staged'))) ORDER BY a.id`).all()
@@ -2614,7 +2646,7 @@ export class Store {
 
 	/** Todo 24: the artifact row that names a sealed file, a live one before a tombstone, or null for a file no row names. */
 	agentArtifactBySealedName(sealedName: string): AgentArtifact | null {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE json_extract(data,'$.sealedName')=? ORDER BY state='trashed' LIMIT 1").get(sealedName);
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE sealed_name=? ORDER BY state='trashed' LIMIT 1").get(sealedName);
 		return row ? JSON.parse(row.data) : null;
 	}
 
@@ -2671,7 +2703,7 @@ export class Store {
 	/** Q1: the request waits on its own 294 card, unanswered or answered with its continuation not yet admitted. */
 	private agentRequestHeldOnPermission(requestId: string): boolean {
 		return this.getAgentRequest(requestId)?.state === "waiting_owner" && this.db.query(`SELECT 1 FROM agent_question_links l
-			JOIN agent_tool_requests t ON t.decision_id=l.decision_id AND t.collaboration_request_id=l.request_id JOIN decisions d ON d.id=l.decision_id
+			CROSS JOIN agent_tool_requests t ON t.decision_id=l.decision_id AND t.collaboration_request_id=l.request_id CROSS JOIN decisions d ON d.id=l.decision_id
 			WHERE l.request_id=?1 AND (d.status='pending' OR EXISTS (SELECT 1 FROM agent_activations a WHERE a.request_id=?1
 				AND json_extract(a.data,'$.direction')='owner_answer' AND a.state='queued')) LIMIT 1`).get(requestId) !== null;
 	}
@@ -2819,11 +2851,12 @@ export class Store {
 	 */
 	nextStageInput(conv: string): { readonly stage: AgentArtifactStage; readonly seq: number } | null {
 		const current = this.agentBinding(conv);
-		for (const row of this.db.query<{ seq: number; data: string }, [string]>(`SELECT e.seq, s.data FROM events e
-			JOIN agent_artifact_stages s ON s.transfer_id=json_extract(e.data,'$.transferId')
-			WHERE e.conv=? AND e.type='agent.collaboration.input' AND json_extract(e.data,'$.origin')='collaboration_stage'
-			AND json_extract(s.data,'$.originRequestId') IS NULL AND NOT EXISTS (SELECT 1 FROM events r WHERE r.conv=e.conv AND r.type='agent.collaboration.stage.rejected'
-				AND json_extract(r.data,'$.continuationId')=json_extract(s.data,'$.continuationId')) ORDER BY e.seq`).all(conv)) {
+		if (!current) return null;
+		for (const row of this.db.query<{ seq: number; data: string }, [string, string]>(`SELECT e.seq, s.data FROM agent_artifact_stages s
+			CROSS JOIN events e ON e.type='agent.collaboration.input' AND ${E_REF}=+s.continuation_id
+			WHERE s.source_input_id=?1 AND s.origin_request_id IS NULL AND e.conv=?2 AND json_extract(e.data,'$.origin')='collaboration_stage'
+			AND NOT EXISTS (SELECT 1 FROM events WHERE conv=?2 AND type='agent.collaboration.stage.rejected' AND ${EVENT_REF}=+s.continuation_id)
+			ORDER BY e.seq`).all(current.inputId, conv)) {
 			const stage: AgentArtifactStage = JSON.parse(row.data);
 			if (isDeepStrictEqual(current, stage.sourceBinding)) return { stage, seq: row.seq };
 		}
@@ -2951,8 +2984,10 @@ export class Store {
 		}).immediate();
 	}
 
-	securityHolds(): SecurityHoldRecord[] {
-		return this.db.query<{ data: string }, []>("SELECT data FROM security_holds WHERE json_extract(data, '$.state.source') IN ('message','answer') ORDER BY rowid").all().map((row) => JSON.parse(row.data));
+	/** The held messages and answers whose sending is not settled; every other one is read by its id or key. */
+	openSecurityHolds(): SecurityHoldRecord[] {
+		return this.db.query<{ data: string }, []>(`SELECT data FROM security_holds INDEXED BY security_holds_open WHERE json_extract(data,'$.state.status') IN ('pending','processing','unconfirmed')
+			AND json_extract(data, '$.state.source') IN ('message','answer') ORDER BY rowid`).all().map((row) => JSON.parse(row.data));
 	}
 
 	securityHold(id: string): SecurityHoldRecord | null {
@@ -3633,15 +3668,24 @@ export class Store {
 	 * Text of the user and assistant messages in the one conversation that belongs to `agentId`.
 	 * The agent join is the only scope: no caller-supplied conversation id exists. `%`, `_` and `\` in the query match literally.
 	 */
-	searchAgentHistory(agentId: string, query: string, limit: number): { seq: number; type: string; ts: string; text: string }[] {
-		if (query === "" || limit < 1) return [];
-		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-		return this.db.query<{ seq: number; type: string; ts: string; text: string }, [string, string, number]>(`
-			SELECT e.seq, e.type, e.ts, json_extract(e.data, '$.text') AS text
-			FROM events AS e JOIN conversations AS c ON c.id = e.conv
-			WHERE c.agent_id = ? AND e.type IN ('message.user', 'message.final')
-				AND json_extract(e.data, '$.text') LIKE ? ESCAPE '\\'
-			ORDER BY e.seq DESC LIMIT ?`).all(agentId, pattern, Math.min(limit, 50));
+	async searchAgentHistory(agentId: string, query: string, limit: number): Promise<{ seq: number; type: string; ts: string; text: string }[]> {
+		const conv = this.db.query<{ id: string }, [string]>("SELECT id FROM conversations WHERE agent_id = ?").get(agentId)?.id;
+		if (conv === undefined || query === "" || limit < 1) return [];
+		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`, wanted = Math.min(limit, 50);
+		const found: { seq: number; type: string; ts: string; text: string }[] = [];
+		// Bug 733: a search has to read the messages one by one, so it reads a page, lets the gateway answer others, and goes on below it.
+		for (let before = Number.MAX_SAFE_INTEGER; ;) {
+			const page = this.db.query<{ seq: number; type: string; ts: string; text: string | null }, [string, string, number, number]>(`
+				SELECT seq, type, ts, CASE WHEN json_extract(data, '$.text') LIKE ?1 ESCAPE '\\' THEN json_extract(data, '$.text') END AS text FROM events WHERE seq IN (
+					SELECT seq FROM (SELECT seq FROM events WHERE conv = ?2 AND type = 'message.user' AND seq < ?3 ORDER BY seq DESC LIMIT ?4)
+					UNION ALL SELECT seq FROM (SELECT seq FROM events WHERE conv = ?2 AND type = 'message.final' AND seq < ?3 ORDER BY seq DESC LIMIT ?4)
+					ORDER BY seq DESC LIMIT ?4)
+				ORDER BY seq DESC`).all(pattern, conv, before, HISTORY_SEARCH_PAGE);
+			for (const { text, ...event } of page) if (text !== null) found.push({ ...event, text });
+			if (found.length >= wanted || page.length < HISTORY_SEARCH_PAGE) return found.slice(0, wanted);
+			before = page.at(-1)!.seq;
+			await new Promise<void>((resolve) => setImmediate(resolve));
+		}
 	}
 
 	getSetting(key: string): string | null {

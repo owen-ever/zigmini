@@ -297,7 +297,7 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		}
 	}
 	function revoke(toolName: string): void {
-		const row = store!.toolPermissions.grants(agentId).find((entry) => entry.state === "active" && entry.toolKey.originalName === toolName);
+		const row = store!.toolPermissions["grants"](agentId).find((entry) => entry.state === "active" && entry.toolKey.originalName === toolName);
 		if (!row) throw new Error(`terminal_fixture_no_grant:${toolName}`);
 		store!.toolPermissions.revokeGrant(agentId, row.id, { operationId: randomUUID(), expectedRevision: row.revision }, OWNER);
 	}

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type HeavyWait, isoTime } from "./heavy-slots.ts";
+import { USE_TRUST_MS, useLoad } from "./heavy-use.ts";
 
 /**
  * Improvement 514 (with 596): the order in which waiting heavy commands get a free slot, and when each is expected to
@@ -30,6 +31,8 @@ export const HISTORY_RUNS = 5;
 export const MIN_HISTORY_RUNS = 2;
 export const HISTORY_MAX_BYTES = 256 * 1024;
 export const HISTORY_KEEP = 500;
+/** Measured commands kept from before the last HISTORY_KEEP lines, one line each. */
+export const MEASURED_KEEP = 500;
 
 export const DURATIONS_FILE = ".durations.jsonl";
 export const WORK_ORDER_FILE = ".work-order.json";
@@ -44,6 +47,15 @@ export interface DurationLine {
 	readonly exit: number;
 	readonly at: string;
 	readonly files?: number;
+	/**
+	 * Improvement 741: the most memory (bytes) and CPU (cores) of the run with its child processes, under the key that
+	 * compares runs by use (src/heavy-command.ts), all three together. `out`: the work ran in a virtual machine. Older lines and
+	 * runs that could not be measured have none of them; older copies of the tool skip these fields.
+	 */
+	readonly cmd?: string;
+	readonly mem?: number;
+	readonly cpu?: number;
+	readonly out?: true;
 }
 
 /** What an expected time rests on: past runs of the same command, or changed files times MS_PER_CHANGED_FILE. */
@@ -75,6 +87,10 @@ export interface RunOrder {
 	readonly key: string | null;
 	readonly files: number | null;
 	readonly passedBy: number;
+	/** Improvement 741: the memory to keep for the run; null for a first run. A copy that does not measure writes none. */
+	readonly mem?: number | null;
+	/** Improvement 741: the waiter is held back by the memory rule, so a free slot says nothing about its start. */
+	readonly held?: boolean;
 }
 
 export interface WorkEntry {
@@ -93,13 +109,20 @@ const ALARM_WRAPPER = /^(?:\S*\/)?perl -e alarm shift; exec @ARGV.*? \d+ /;
 const TEMP_PATH = /(?<=^|[\s=:'"])(?:\/private)?\/(?:tmp|var\/folders)\/\S*/g;
 
 /**
- * The same command gets the same key in every run: the alarm wrapper and temp folders are left out, a script name inside a
- * temp folder is kept. An ending of more than four letters is no script name: it may be the random part of a mktemp name. A text that was cut for display (it ends with "…") has no key, because two commands may share its start.
+ * The alarm wrapper and temp folders are left out, a script name inside a temp folder is kept. An ending of more than four
+ * letters is no script name: it may be the random part of a mktemp name.
  */
+export function bareCommand(text: string): string {
+	return text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/\/[^/]+\.[a-z]{1,4}$/.exec(path)?.[0] ?? ""}`);
+}
+
+export function textKey(text: string): string {
+	return createHash("sha256").update(text).digest("hex").slice(0, 16);
+}
+
+/** The same command gets the same key in every run. A text that was cut for display (it ends with "…") has no key, because two commands may share its start. */
 export function commandKey(text: string): string | null {
-	if (text.endsWith("…")) return null;
-	const bare = text.replace(ALARM_WRAPPER, "").replace(TEMP_PATH, (path) => `<tmp>${/\/[^/]+\.[a-z]{1,4}$/.exec(path)?.[0] ?? ""}`);
-	return createHash("sha256").update(bare).digest("hex").slice(0, 16);
+	return text.endsWith("…") ? null : textKey(bareCommand(text));
 }
 
 function median(sorted: readonly number[]): number {
@@ -248,22 +271,44 @@ function readText(path: string): string {
 	}
 }
 
-/** The finished runs, oldest first. A line that cannot be read is skipped: it only makes an estimate less exact. */
-export function readDurations(dir: string): DurationLine[] {
-	return readText(join(dir, DURATIONS_FILE)).split("\n").flatMap((text) => {
-		const line = record(text);
-		if (!line || line.v !== 1 || typeof line.kind !== "string" || typeof line.key !== "string" || typeof line.at !== "string") return [];
-		if (!isCount(line.ms) || !isCount(line.waitMs) || !isCount(line.exit) || (line.files !== undefined && !isCount(line.files))) return [];
-		return [line as unknown as DurationLine];
-	});
+function durationOf(text: string): DurationLine | null {
+	const line = record(text);
+	if (!line || line.v !== 1 || typeof line.kind !== "string" || typeof line.key !== "string" || typeof line.at !== "string") return null;
+	if (!isCount(line.ms) || !isCount(line.waitMs) || !isCount(line.exit) || (line.files !== undefined && !isCount(line.files))) return null;
+	if (line.cmd !== undefined && (typeof line.cmd !== "string" || !isCount(line.mem) || typeof line.cpu !== "number" || line.cpu < 0)) return null;
+	if (line.out !== undefined && line.out !== true) return null;
+	return line as unknown as DurationLine;
 }
 
-/** Keeps the last HISTORY_KEEP lines of a file over HISTORY_MAX_BYTES. Only the gateway calls it; a line added meanwhile may be lost. */
-export function compactDurations(dir: string): void {
+/** The finished runs, oldest first. A line that cannot be read is skipped: it only makes an estimate less exact. */
+export function readDurations(dir: string): DurationLine[] {
+	return readText(join(dir, DURATIONS_FILE)).split("\n").flatMap((text) => durationOf(text) ?? []);
+}
+
+/** Of older lines the heaviest measured run of each command, so a command that runs rarely keeps its record while it is trusted. */
+function measuredRuns(lines: readonly string[], now: number): string[] {
+	const kept = new Map<string, { readonly text: string; readonly load: number }>();
+	for (const text of lines) {
+		const line = durationOf(text);
+		if (line?.cmd === undefined || line.exit !== 0 || now - Date.parse(line.at) > USE_TRUST_MS) continue;
+		const load = useLoad(line);
+		if ((kept.get(line.cmd)?.load ?? 0) > load) continue;
+		kept.delete(line.cmd);
+		kept.set(line.cmd, { text, load });
+	}
+	return [...kept.values()].map(({ text }) => text).slice(-MEASURED_KEEP);
+}
+
+/**
+ * Shortens a file over HISTORY_MAX_BYTES to its last HISTORY_KEEP lines and measuredRuns of the lines before them. The
+ * gateway calls it, and `zigmini heavy` where the switch is off; a line added meanwhile may be lost.
+ */
+export function compactDurations(dir: string, now: number = Date.now()): void {
 	const file = join(dir, DURATIONS_FILE);
 	if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) <= HISTORY_MAX_BYTES) return;
 	const temp = join(dir, ".durations.tmp");
-	writeFileSync(temp, readFileSync(file, "utf8").trimEnd().split("\n").slice(-HISTORY_KEEP).map((text) => `${text}\n`).join(""));
+	const lines = readFileSync(file, "utf8").trimEnd().split("\n");
+	writeFileSync(temp, [...measuredRuns(lines.slice(0, -HISTORY_KEEP), now), ...lines.slice(-HISTORY_KEEP)].map((text) => `${text}\n`).join(""));
 	renameSync(temp, file);
 }
 
@@ -281,9 +326,9 @@ export function writeRunOrder(path: string, order: RunOrder): void {
 export function readRunOrder(path: string): RunOrder | null {
 	const value = record(readText(path));
 	if (!value || value.v !== 1 || !isCount(value.passedBy)) return null;
-	const { key, files, passedBy } = value;
-	if ((key !== null && typeof key !== "string") || (files !== null && !isCount(files))) return null;
-	return { v: 1, key, files, passedBy };
+	const { key, files, passedBy, mem, held } = value;
+	if ((key !== null && typeof key !== "string") || (files !== null && !isCount(files)) || (mem !== undefined && mem !== null && !isCount(mem))) return null;
+	return { v: 1, key, files, passedBy, ...(mem === undefined ? {} : { mem }), ...(held === true ? { held } : {}) };
 }
 
 /** A live wait marker with the waiter's own record; an older copy of the tool writes none, so its display text stands in. */

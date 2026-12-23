@@ -1,0 +1,335 @@
+{
+	"what": "checks of the second part of bug 733 (tool permissions, attachments, agent collaboration)",
+	"commit": "e22831196bb4176a91a8410877e4fe483028e6b7",
+	"unit": [
+		{
+			"tree": "aae6fb0310f92ae075b67bdd6948092225f9a7fb",
+			"files": 105,
+			"pass": 2086,
+			"fail": 1,
+			"note": "attachment-pdf-budget: the build of its Swift helper was killed at its limit of 90 s (bug 729); it passed in the next run"
+		},
+		{
+			"tree": "aae6fb0310f92ae075b67bdd6948092225f9a7fb",
+			"files": 82,
+			"pass": 1445,
+			"fail": 1,
+			"note": "attachment-read-ocr: the same limit; it passed in the next run"
+		},
+		{
+			"tree": "267fea19177d4140293cb446038ee094f10bf784",
+			"files": 9,
+			"pass": 147,
+			"fail": 0
+		}
+	],
+	"mutation": [
+		{
+			"commit": "09de5d3638bdb4c4f8a28df3dd85034df06278c2",
+			"files": {
+				"agent-collaboration-final-reply": {
+					"seeds": [
+						2423957302
+					],
+					"verdict": "pass"
+				},
+				"agent-collaboration-gaps-race": {
+					"seeds": [
+						608464600
+					],
+					"verdict": "pass"
+				},
+				"agent-collaboration-recovery": {
+					"seeds": [
+						1332849998
+					],
+					"verdict": "pass"
+				},
+				"agent-history": {
+					"seeds": [
+						1349732912
+					],
+					"verdict": "fail"
+				},
+				"agent-isolation-t02": {
+					"seeds": [
+						422247881
+					],
+					"verdict": "pass"
+				},
+				"agent-isolation-t03": {
+					"seeds": [
+						1689854575
+					],
+					"verdict": "pass"
+				},
+				"agent-isolation-t10": {
+					"seeds": [
+						891575771
+					],
+					"verdict": "pass"
+				},
+				"agent-isolation-t16": {
+					"seeds": [
+						1442050914
+					],
+					"verdict": "pass"
+				},
+				"agent-isolation-t23": {
+					"seeds": [
+						1636514815
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-application": {
+					"seeds": [
+						1082522582
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-continuation-action": {
+					"seeds": [
+						69917496
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-delivery-recovery": {
+					"seeds": [
+						524057598
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-edit": {
+					"seeds": [
+						2110283798
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-migration": {
+					"seeds": [
+						536352
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-permissions-ledger": {
+					"seeds": [
+						792628956
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-request": {
+					"seeds": [
+						280793911
+					],
+					"verdict": "pass"
+				},
+				"agent-tool-resume": {
+					"seeds": [
+						565136251
+					],
+					"verdict": "pass"
+				},
+				"attachment-api-b": {
+					"seeds": [],
+					"verdict": "pass"
+				},
+				"attachment-api": {
+					"seeds": [],
+					"verdict": "pass"
+				},
+				"attachment-lifecycle": {
+					"seeds": [],
+					"verdict": "fail"
+				},
+				"attachment-store": {
+					"seeds": [],
+					"verdict": "pass"
+				},
+				"open-agent-records": {
+					"seeds": [
+						602642739
+					],
+					"verdict": "fail"
+				},
+				"security-check": {
+					"seeds": [
+						1351402939
+					],
+					"verdict": "pass"
+				},
+				"send-mode-message": {
+					"seeds": [
+						1977371046
+					],
+					"verdict": "pass"
+				}
+			},
+			"note": "21 of 24 files passed; the three failures were gaps in the tests, no product code changed"
+		},
+		{
+			"tree": "40e360e5fb11380659a6da570d9ded04b1266f86",
+			"note": "after the fixes, every candidate of the first",
+			"open-agent-records": {
+				"seed": 1706900422,
+				"killed": "54/54"
+			},
+			"agent-history": {
+				"seed": 187871769,
+				"killed": "17/17"
+			},
+			"attachment-lifecycle": {
+				"killed": "19/19"
+			},
+			"agent-isolation-t23": {
+				"seed": 1704261838,
+				"killed": "16/16"
+			},
+			"agent-collaboration-f3": {
+				"verdict": "pass"
+			}
+		}
+	],
+	"isolatedGateway": {
+		"records": {
+			"messages": 180000,
+			"kind": "synthetic"
+		},
+		"what": "five history searches of an agent without a match, while /api/health and the socket of the bridge were asked all the time; other heavy commands ran on the Mac",
+		"before": {
+			"searchesMs": [
+				539.5,
+				473.3,
+				520,
+				498.4,
+				499.2
+			],
+			"health": {
+				"quiet": {
+					"n": 318,
+					"medianMs": 0.4,
+					"maxMs": 11.6
+				},
+				"during": {
+					"n": 3,
+					"medianMs": 991.8,
+					"maxMs": 1011.9
+				}
+			},
+			"bridgeSocket": {
+				"quiet": {
+					"n": 319,
+					"medianMs": 0.1,
+					"maxMs": 6
+				},
+				"during": {
+					"n": 3,
+					"medianMs": 991.5,
+					"maxMs": 1011.9
+				}
+			}
+		},
+		"after": {
+			"searchesMs": [
+				763,
+				658.1,
+				746.2,
+				815.6,
+				739.9
+			],
+			"health": {
+				"quiet": {
+					"n": 301,
+					"medianMs": 0.6,
+					"maxMs": 18.2
+				},
+				"during": {
+					"n": 491,
+					"medianMs": 1.7,
+					"maxMs": 34.7
+				}
+			},
+			"bridgeSocket": {
+				"quiet": {
+					"n": 308,
+					"medianMs": 0.1,
+					"maxMs": 13.3
+				},
+				"during": {
+					"n": 575,
+					"medianMs": 0.5,
+					"maxMs": 17.3
+				}
+			}
+		}
+	},
+	"start": {
+		"what": "time to the first answer of a gateway, before and after in turn; the first start of this new home also writes the transcripts of 180,000 messages once, with both versions",
+		"rows": [
+			{
+				"round": 1,
+				"tree": "before",
+				"firstStartMs": 17055,
+				"secondStartMs": 106,
+				"load": "12.2"
+			},
+			{
+				"round": 1,
+				"tree": "after",
+				"firstStartMs": 16392,
+				"secondStartMs": 106,
+				"load": "10.2"
+			},
+			{
+				"round": 2,
+				"tree": "after",
+				"firstStartMs": 14591,
+				"secondStartMs": 105,
+				"load": "9.2"
+			},
+			{
+				"round": 2,
+				"tree": "before",
+				"firstStartMs": 16848,
+				"secondStartMs": 106,
+				"load": "8.8"
+			},
+			{
+				"round": 3,
+				"tree": "before",
+				"firstStartMs": 22835,
+				"secondStartMs": 106,
+				"load": "8.8"
+			},
+			{
+				"round": 3,
+				"tree": "after",
+				"firstStartMs": 16624,
+				"secondStartMs": 106,
+				"load": "7.4"
+			}
+		],
+		"openingTheStoreMs": {
+			"note": "the new indexes are built once",
+			"before": [
+				8,
+				8,
+				5
+			],
+			"after": [
+				815,
+				706,
+				669
+			]
+		}
+	},
+	"parked": {
+		"command": "bun run test:parked",
+		"commit": "e22831196bb4176a91a8410877e4fe483028e6b7",
+		"files": 41,
+		"pass": 198,
+		"fail": 0,
+		"skip": 0,
+		"exit": 0,
+		"end": "2026-12-24 01:08:14 KST"
+	}
+}

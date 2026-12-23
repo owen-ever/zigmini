@@ -34,8 +34,12 @@ const FEW = 40;
  * pieces when they get long. An entry that no longer matches a growing lookup fails the test, so the list only names real ones.
  */
 const ACCEPTED: readonly { readonly sql: RegExp; readonly most: number; readonly reason: string }[] = [
-	{ sql: /\bagent_|\bagent\.collaboration\b|security_holds|\battachment|'main\.(?:input\.consumed|user\.pending|user\.dispatched)' AND json_extract|'\$\.input_id'|command_id=\?|c\.agent_id = \?/, most: 40_000,
-		reason: "agent collaboration, tool permissions and attachments: few records so far, the next change of bug 702 covers them" },
+	{ sql: /^UPDATE agent_tool_session_policy /, most: 1_000, reason: "one row per session of the agent: each one has to learn that its permissions changed" },
+	{ sql: /FROM agent_tool_migrations WHERE agent_id/, most: 400, reason: "one card in the life of an agent" },
+	{ sql: /^SELECT \* FROM agent_tool_grants WHERE agent_id = \? ORDER BY/, most: 2_000, reason: "every permission an agent ever had: only tests call it" },
+	{ sql: /^DELETE FROM attachment_selectors /, most: 800, reason: "the table keeps 256 rows" },
+	{ sql: /FROM attachments a INDEXED BY attachments_ended/, most: 600, reason: "the cleanup list steps over each attachment that is already in the Trash, in the index only" },
+	{ sql: /FROM agent_artifacts a INDEXED BY agent_artifacts_kept/, most: 1_600, reason: "the collaboration files that are still on disk" },
 	{ sql: /^SELECT seq, conv, type, data, ts FROM events WHERE conv = \? AND type IN \(\?\) AND seq > \?/, most: 400, reason: "eventsOf: the caller names the types and starts near the events it needs" },
 	{ sql: /FROM work_commands WHERE work_id = \? AND seq > \?/, most: 400, reason: "workCommandsAfter: the caller starts near the latest command" },
 	{ sql: /type = 'session\.compaction' AND json_extract\(data, '\$\.status'\) = 'completed'/, most: 300, reason: "the compactions of one session, counted from its start" },
@@ -52,7 +56,7 @@ const ACCEPTED: readonly { readonly sql: RegExp; readonly most: number; readonly
 ];
 
 const flat = (sql: string) => sql.replace(/\s+/g, " ").trim();
-const statements = (m: Modules) => sourceStatements(m.src, { EVENT_REF: m.eventRef.EVENT_REF, AGENT_REQUEST_FINAL_SQL: m.collaboration.AGENT_REQUEST_FINAL_SQL });
+const statements = (m: Modules) => sourceStatements(m.src, { ...m.eventRef, AGENT_REQUEST_FINAL_SQL: m.collaboration.AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL: m.collaboration.AGENT_REQUEST_OPEN_SQL });
 const database = (store: Store) => Reflect.get(store, "db") as Db;
 const counter = (store: Store) => stepCounter((database(store).query("PRAGMA database_list").get() as { file: string }).file);
 type Store = InstanceType<Modules["store"]["Store"]>;
@@ -116,7 +120,7 @@ export const COUNTED: readonly Guard<Modules>[] = [
 		deepStrictEqual(unknown.map(({ sql }) => flat(sql)), ["SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id"],
 			"only the lookup of a column that old databases had cannot run here");
 		// The key expression names every keyed type, so it would match the exceptions of any of them.
-		const growing = all.map(({ where, sql }, i) => ({ where, sql: flat(sql).replaceAll(m.eventRef.EVENT_REF, "EVENT_REF"), more: Math.max(...[0, 1].map((j) => (many[i * 2 + j] ?? 0) - (few[i * 2 + j] ?? 0))) }))
+		const growing = all.map(({ where, sql }, i) => ({ where, sql: flat(sql).replaceAll(m.eventRef.EVENT_REF, "EVENT_REF").replaceAll(m.eventRef.E_REF, "EVENT_REF"), more: Math.max(...[0, 1].map((j) => (many[i * 2 + j] ?? 0) - (few[i * 2 + j] ?? 0))) }))
 			.filter(({ more }) => more >= FEW);
 		deepStrictEqual(growing.filter(({ sql, more }) => !ACCEPTED.some((each) => each.sql.test(sql) && more <= each.most))
 			.map(({ where, sql, more }) => `${where} +${more} steps: ${sql.slice(0, 200)}`), []);

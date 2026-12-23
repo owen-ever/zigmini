@@ -197,5 +197,5 @@ export const FINAL_REPLY_MUTANTS: readonly { readonly id: string; readonly file:
 	{ id: "next-skips-cancelled-reply", file: "src/store.ts", anchor: '(activation.direction !== "reply" && (request.state === "cancel_requested" || request.state === "cancelled")) ||', remove: 'activation.direction !== "reply" && ', replace: "" },
 	{ id: "claim-blocks-cancelled-reply", file: "src/store.ts", anchor: 'if ((activation.direction !== "reply" && (request.state === "cancel_requested"', remove: 'activation.direction !== "reply" && ', replace: "" },
 	{ id: "lineage-requires-result", file: "src/store.ts", anchor: "if (this.getAgentRequest(activation.requestId)?.resultId != null) {", remove: "?.resultId != null", replace: "?.resultId !== undefined" },
-	{ id: "wake-list-ignores-direction", file: "src/store.ts", anchor: "SELECT DISTINCT target_conv conv FROM agent_activations WHERE state='queued'", remove: " AND direction='reply'", replace: " AND direction='request'" },
+	{ id: "wake-list-ignores-direction", file: "src/store.ts", anchor: "SELECT DISTINCT target_conv conv FROM agent_activations INDEXED BY agent_activations_queued WHERE state='queued'", remove: " AND direction='reply'", replace: " AND direction='request'" },
 ];

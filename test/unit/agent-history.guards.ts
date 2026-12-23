@@ -9,10 +9,10 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 interface Modules { readonly store: typeof StoreModule; readonly control: typeof Control }
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/store.ts", anchor: 'if (query === "" || limit < 1)', lines: 1 },
+	{ file: "src/store.ts", anchor: 'if (conv === undefined || query === "" || limit < 1)', lines: 1 },
 	{ file: "src/store.ts", anchor: "const pattern = `%${query.replace", lines: 1 },
-	{ file: "src/store.ts", anchor: "WHERE c.agent_id = ?", lines: 1 },
-	{ file: "src/store.ts", anchor: ").all(agentId, pattern", lines: 1 },
+	{ file: "src/store.ts", anchor: 'const conv = this.db.query<{ id: string }, [string]>("SELECT id FROM conversations WHERE agent_id = ?")', lines: 1 },
+	{ file: "src/store.ts", anchor: "if (found.length >= wanted || page.length < HISTORY_SEARCH_PAGE)", lines: 2 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "toolSettings.web === true ? [", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (toolSettings.web === true) sections.push", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (typeof params.query !== "string"', lines: 2 },
@@ -32,38 +32,48 @@ async function withStore<T>(m: Modules, run: (store: StoreModule.Store) => Promi
 const texts = (rows: { text: string }[]) => rows.map(row => row.text);
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "history search returns only the asking agent's conversation", run: m => withStore(m, store => {
+	{ name: "history search returns only the asking agent's conversation", run: m => withStore(m, async store => {
 		// Given: three conversations that all contain the same word.
 		store.appendEvent("c-a", "message.user", { text: "shared A-ONLY" });
 		store.appendEvent("c-b", "message.user", { text: "shared B-ONLY" });
 		store.appendEvent("main", "message.user", { text: "shared MAIN-ONLY" });
 		store.appendEvent("c-a", "message.final", { text: "shared reply A" });
 		// When/Then: each agent sees its own text, newest first, and never another conversation's.
-		deepStrictEqual(texts(store.searchAgentHistory("alpha", "shared", 10)), ["shared reply A", "shared A-ONLY"]);
-		deepStrictEqual(texts(store.searchAgentHistory("beta", "shared", 10)), ["shared B-ONLY"]);
-		deepStrictEqual(store.searchAgentHistory("missing", "shared", 10), []);
-		deepStrictEqual(store.searchAgentHistory("alpha", "MAIN-ONLY", 10), []);
+		deepStrictEqual(texts(await store.searchAgentHistory("alpha", "shared", 10)), ["shared reply A", "shared A-ONLY"]);
+		deepStrictEqual(texts(await store.searchAgentHistory("beta", "shared", 10)), ["shared B-ONLY"]);
+		deepStrictEqual(await store.searchAgentHistory("missing", "shared", 10), []);
+		deepStrictEqual(await store.searchAgentHistory("alpha", "MAIN-ONLY", 10), []);
 	}) },
-	{ name: "history search escapes percent underscore and backslash", run: m => withStore(m, store => {
+	{ name: "history search escapes percent underscore and backslash", run: m => withStore(m, async store => {
 		// Given: text that a raw LIKE would match with wildcards.
 		for (const text of ["100% sure", "1000 sure", "a_b", "axb", "back\\slash", "backslash"]) store.appendEvent("c-a", "message.user", { text });
 		// When/Then: wildcard characters match only themselves.
-		deepStrictEqual(texts(store.searchAgentHistory("alpha", "100%", 10)), ["100% sure"]);
-		deepStrictEqual(texts(store.searchAgentHistory("alpha", "a_b", 10)), ["a_b"]);
-		deepStrictEqual(texts(store.searchAgentHistory("alpha", "k\\s", 10)), ["back\\slash"]);
-		deepStrictEqual(store.searchAgentHistory("alpha", "%", 10).length, 1);
+		deepStrictEqual(texts(await store.searchAgentHistory("alpha", "100%", 10)), ["100% sure"]);
+		deepStrictEqual(texts(await store.searchAgentHistory("alpha", "a_b", 10)), ["a_b"]);
+		deepStrictEqual(texts(await store.searchAgentHistory("alpha", "k\\s", 10)), ["back\\slash"]);
+		deepStrictEqual((await store.searchAgentHistory("alpha", "%", 10)).length, 1);
 	}) },
-	{ name: "history search limit is at least one and at most fifty, and an empty query matches nothing", run: m => withStore(m, store => {
+	{ name: "history search limit is at least one and at most fifty, and an empty query matches nothing", run: m => withStore(m, async store => {
 		// Given: sixty matching messages and one non-message event.
 		for (let i = 0; i < 60; i++) store.appendEvent("c-a", "message.user", { text: `item ${i}` });
 		store.appendEvent("c-a", "turn.started", { text: "item hidden" });
 		// When/Then: bounds are exact.
-		strictEqual(store.searchAgentHistory("alpha", "item", 500).length, 50);
-		strictEqual(store.searchAgentHistory("alpha", "item", 1).length, 1);
-		strictEqual(store.searchAgentHistory("alpha", "item", 0).length, 0);
-		strictEqual(store.searchAgentHistory("alpha", "item", 60)[0]?.text, "item 59");
-		strictEqual(store.searchAgentHistory("alpha", "", 10).length, 0);
-		strictEqual(store.searchAgentHistory("alpha", "hidden", 10).length, 0);
+		strictEqual((await store.searchAgentHistory("alpha", "item", 500)).length, 50);
+		strictEqual((await store.searchAgentHistory("alpha", "item", 1)).length, 1);
+		strictEqual((await store.searchAgentHistory("alpha", "item", 0)).length, 0);
+		strictEqual((await store.searchAgentHistory("alpha", "item", 60))[0]?.text, "item 59");
+		strictEqual((await store.searchAgentHistory("alpha", "", 10)).length, 0);
+		strictEqual((await store.searchAgentHistory("alpha", "hidden", 10)).length, 0);
+	}) },
+	{ name: "history search goes on past its first page and returns each match once", run: m => withStore(m, async store => {
+		// Given: 230 messages; the ones on both sides of the end of the first page (200 messages) match.
+		const matching: number[] = [];
+		for (let i = 0; i < 230; i++) {
+			const match = i >= 20 && i < 40, { seq } = store.appendEvent("c-a", "message.user", { text: match ? "needle" : "other" });
+			if (match) matching.unshift(seq);
+		}
+		// When/Then: none is missed and none comes twice.
+		deepStrictEqual((await store.searchAgentHistory("alpha", "needle", 50)).map(hit => hit.seq), matching);
 	}) },
 	{ name: "research rule is in the system prompt only when web is enabled", run: m => withAgent(m.control, async f => {
 		// Given: web off (default).

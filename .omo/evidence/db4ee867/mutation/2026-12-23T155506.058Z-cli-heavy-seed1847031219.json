@@ -1,0 +1,97 @@
+{
+  "seed": 1847031219,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 12719,
+  "results": [
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "after": "",
+      "killedBy": "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#return 2;",
+      "file": "src/cli/heavy.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 2;",
+      "after": "",
+      "killedBy": "switch-off-refuses-bad-arguments-like-the-engine-without-running-anything: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 365
+    },
+    {
+      "id": "src/cli/heavy.ts#number-shift#0#return 2;",
+      "file": "src/cli/heavy.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\t\treturn 2;",
+      "after": "\t\treturn 3;",
+      "killedBy": "switch-off-refuses-bad-arguments-like-the-engine-without-running-anything: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 314
+    },
+    {
+      "id": "src/cli/heavy.ts#logical-flip#0#const own = \"cancel\" in parsed || \"check\" in parsed;",
+      "file": "src/cli/heavy.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tconst own = \"cancel\" in parsed || \"check\" in parsed;",
+      "after": "\tconst own = \"cancel\" in parsed && \"check\" in parsed;",
+      "killedBy": "cancel-and-check-go-to-the-engine-entry-with-their-own-word-whether-the-switch-is-on-or-off: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/heavy.ts#logical-flip#0#if (own || heavySlotsEnabled(dir)) return engine(own ? args : [\"run\", ...args]);",
+      "file": "src/cli/heavy.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (own || heavySlotsEnabled(dir)) return engine(own ? args : [\"run\", ...args]);",
+      "after": "\tif (own && heavySlotsEnabled(dir)) return engine(own ? args : [\"run\", ...args]);",
+      "killedBy": "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#if (own || heavySlotsEnabled(dir)) return engine(own ? args : [\"run\", ...args]);",
+      "file": "src/cli/heavy.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (own || heavySlotsEnabled(dir)) return engine(own ? args : [\"run\", ...args]);",
+      "after": "",
+      "killedBy": "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/cli/heavy.ts#equality-flip#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "after": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs !== null ? {} : { limitMs: parsed.limitMs }) });",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10045
+    },
+    {
+      "id": "src/cli/heavy.ts#boolean-flip#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 25,
+      "operator": "boolean-flip",
+      "before": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "after": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: false, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "killedBy": "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-x8hAJz/zgw-cli-heavy-ZY4zwZ/heavy-slots'",
+      "verdict": "killed",
+      "ms": 85
+    }
+  ],
+  "survivors": []
+}

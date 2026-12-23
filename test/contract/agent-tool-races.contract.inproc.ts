@@ -84,7 +84,7 @@ afterAll(async () => {
 
 test("Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers grant nothing, run nothing and do not re-ask", async () => {
 	seed("q01.txt");
-	const grantsBefore = h.store.toolPermissions.grants(AGENT).length;
+	const grantsBefore = h.store.toolPermissions["grants"](AGENT).length;
 	const { operationId, request, toolCallId } = await held("q01.txt", "edit", editArgs("q01.txt"));
 	expect(runs("q01.txt")).toBe(0);
 	expect(h.store.getDecision(request.decisionId)!.status).toBe("pending");
@@ -112,11 +112,11 @@ test("Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers
 	const cancelled = h.store.answerAgentToolDecision(second.request.decisionId, { expectedRevision: h.store.getDecision(second.request.decisionId)!.revision,
 		submissionId: crypto.randomUUID(), mode: "answer", response: { cancelled: true } } as never, OWNER);
 	expect(cancelled.result).toMatchObject({ outcome: "cancelled", grantId: null, invocationId: null });
-	expect(h.store.toolPermissions.grants(AGENT)).toHaveLength(grantsBefore);
+	expect(h.store.toolPermissions["grants"](AGENT)).toHaveLength(grantsBefore);
 	expect([runs("q01.txt"), runs("q03.txt")]).toEqual([0, 0]);
 	expect(counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
 	evidence.push({ id: "Q01/Q03", operationId, targetIo: 0, freeText, denied: denied.result, cancelled: cancelled.result, reaskSameCard: true,
-		grantsAdded: h.store.toolPermissions.grants(AGENT).length - grantsBefore, engineCounts: counts(operationId) });
+		grantsAdded: h.store.toolPermissions["grants"](AGENT).length - grantsBefore, engineCounts: counts(operationId) });
 }, 180_000);
 
 test("Q04: a resent answer reuses its receipt, a changed one is 409; concurrent deliveries run the call exactly once", async () => {
@@ -313,7 +313,7 @@ test("Q02: after one grant a second call in the same scope runs directly: one gr
 	const { operationId, request } = await held("q02.txt", "edit", editArgs("q02.txt"));
 	const { invocationId } = allow(request);
 	expect(await settle(h.deliverer().deliver(invocationId))).toMatchObject({ state: "resumed" });
-	const grants = h.store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active").length;
+	const grants = h.store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active").length;
 	const cards = h.store.toolPermissions.list(AGENT, null).pending.length;
 	await pushCurrentPolicy(AGENT);
 	const before = h.toolResults().length;
@@ -321,7 +321,7 @@ test("Q02: after one grant a second call in the same scope runs directly: one gr
 	const direct = resultText(h.toolResults().slice(before)[0]);
 	expect(direct).not.toContain("permission_pending");
 	expect(runs("q02.txt")).toBe(2);
-	expect(h.store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active")).toHaveLength(grants);
+	expect(h.store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active")).toHaveLength(grants);
 	expect(h.store.toolPermissions.list(AGENT, null).pending).toHaveLength(cards);
 	expect(pendingResults(operationId)).toBe(1);
 	expect(counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
@@ -349,7 +349,7 @@ test("Q09: a restore racing the start CAS cancels the call; the old lifecycle's 
 	expect(enginePolicy(restored.view, restored.grants).grants).toEqual([]);
 	const clone = h.store.toolPermissions.policyGrants("agent-q09-clone");
 	expect(clone.grants).toEqual([]);
-	expect(h.store.toolPermissions.grants(AGENT).some((grant) => grant.state === "active")).toBe(true);
+	expect(h.store.toolPermissions["grants"](AGENT).some((grant) => grant.state === "active")).toBe(true);
 	evidence.push({ id: "Q09", operationId, outcome, toolRuns: 0, restoredUsableGrants: 0, cloneGrants: clone.grants.length, otherAgentUnaffected: true });
 }, 180_000);
 

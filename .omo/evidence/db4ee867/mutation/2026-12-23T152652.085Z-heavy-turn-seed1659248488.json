@@ -1,0 +1,363 @@
+{
+  "seed": 1659248488,
+  "candidates": 69,
+  "excluded": {
+    "src/heavy-turn.ts#relational-flip#0#const freeSince = facts.restart === true || facts.freeSince === null || facts.freeSince > facts.now ? facts.now : facts.freeSince;": "`>` to `>=` differs only at freeSince === now, where both branches give the same value (facts.now === facts.freeSince)."
+  },
+  "ms": 5632,
+  "results": [
+    {
+      "id": "src/heavy-turn.ts#number-shift#1#v: 1, kind: run.kind, key: run.key, ms: Math.max(0, Math.round(run.endedAt - run.claimedAt)),",
+      "file": "src/heavy-turn.ts",
+      "line": 173,
+      "operator": "number-shift",
+      "before": "\t\tv: 1, kind: run.kind, key: run.key, ms: Math.max(0, Math.round(run.endedAt - run.claimedAt)),",
+      "after": "\t\tv: 1, kind: run.kind, key: run.key, ms: Math.max(1, Math.round(run.endedAt - run.claimedAt)),",
+      "killedBy": "a stopped run or a command without a key gives no history line; a clock step never gives a negative time: expect(received).toMatchObject(expected)",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#1#const freeSince = facts.restart === true || facts.freeSince === null || facts.freeSince > facts.now ? facts.now : facts.freeSince;",
+      "file": "src/heavy-turn.ts",
+      "line": 52,
+      "operator": "logical-flip",
+      "before": "\tconst freeSince = facts.restart === true || facts.freeSince === null || facts.freeSince > facts.now ? facts.now : facts.freeSince;",
+      "after": "\tconst freeSince = facts.restart === true || facts.freeSince === null && facts.freeSince > facts.now ? facts.now : facts.freeSince;",
+      "killedBy": "the first in line claims as soon as it sees a usable slot: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#0#if (tracked === null || untracked === null) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 144,
+      "operator": "logical-flip",
+      "before": "\tif (tracked === null || untracked === null) return null;",
+      "after": "\tif (tracked === null && untracked === null) return null;",
+      "killedBy": "changed files: null outside a git tree or when a git call fails: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#1#return estimate !== null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "file": "src/heavy-turn.ts",
+      "line": 101,
+      "operator": "logical-flip",
+      "before": "\treturn estimate !== null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "after": "\treturn estimate !== null && window > 0 || estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "killedBy": "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/heavy-turn.ts#number-shift#0#export const RANK_DELAY_MS = 1_000;",
+      "file": "src/heavy-turn.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "export const RANK_DELAY_MS = 1_000;",
+      "after": "export const RANK_DELAY_MS = 1001;",
+      "killedBy": "the queue constants keep their decided values: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#0#if (run.key === null || (run.exit === null && (use === null || useLoad(use) <= 1))) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 171,
+      "operator": "logical-flip",
+      "before": "\tif (run.key === null || (run.exit === null && (use === null || useLoad(use) <= 1))) return null;",
+      "after": "\tif (run.key === null && (run.exit === null && (use === null || useLoad(use) <= 1))) return null;",
+      "killedBy": "a stopped run or a command without a key gives no history line; a clock step never gives a negative time: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#0#if ((await git(\"rev-parse\", \"--is-inside-work-tree\"))?.trim() !== \"true\") return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 133,
+      "operator": "equality-flip",
+      "before": "\tif ((await git(\"rev-parse\", \"--is-inside-work-tree\"))?.trim() !== \"true\") return null;",
+      "after": "\tif ((await git(\"rev-parse\", \"--is-inside-work-tree\"))?.trim() === \"true\") return null;",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 325
+    },
+    {
+      "id": "src/heavy-turn.ts#boolean-flip#0#if (!facts.usable) return { position, freeSince: null, claim: false };",
+      "file": "src/heavy-turn.ts",
+      "line": 51,
+      "operator": "boolean-flip",
+      "before": "\tif (!facts.usable) return { position, freeSince: null, claim: false };",
+      "after": "\tif (!facts.usable) return { position, freeSince: null, claim: true };",
+      "killedBy": "a busy moment restarts the count: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#0#if (claimedAt === null || estimate === null) return 0;",
+      "file": "src/heavy-turn.ts",
+      "line": 85,
+      "operator": "logical-flip",
+      "before": "\t\tif (claimedAt === null || estimate === null) return 0;",
+      "after": "\t\tif (claimedAt === null && estimate === null) return 0;",
+      "killedBy": "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms: null is not an object (evaluating 'estimate.ms')",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/heavy-turn.ts#statement-deletion#0#return new Set(`${tracked}${untracked}`.split(\"\\0\").filter(Boolean)).size;",
+      "file": "src/heavy-turn.ts",
+      "line": 145,
+      "operator": "statement-deletion",
+      "before": "\treturn new Set(`${tracked}${untracked}`.split(\"\\0\").filter(Boolean)).size;",
+      "after": "",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/heavy-turn.ts#statement-deletion#0#if (mergeBase === null) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 138,
+      "operator": "statement-deletion",
+      "before": "\t\tif (mergeBase === null) return null;",
+      "after": "",
+      "killedBy": "changed files: null outside a git tree or when a git call fails: null is not an object (evaluating '(await git(\"merge-base\", \"HEAD\", ref)).trim')",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#0#if (mergeBase === null) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "\t\tif (mergeBase === null) return null;",
+      "after": "\t\tif (mergeBase !== null) return null;",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/heavy-turn.ts#statement-deletion#0#if ((await git(\"rev-parse\", \"--is-inside-work-tree\"))?.trim() !== \"true\") return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "\tif ((await git(\"rev-parse\", \"--is-inside-work-tree\"))?.trim() !== \"true\") return null;",
+      "after": "",
+      "killedBy": "changed files: null outside a git tree or when a git call fails: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 270
+    },
+    {
+      "id": "src/heavy-turn.ts#relational-flip#0#const position = found < 0 ? facts.order.length : found;",
+      "file": "src/heavy-turn.ts",
+      "line": 50,
+      "operator": "relational-flip",
+      "before": "\tconst position = found < 0 ? facts.order.length : found;",
+      "after": "\tconst position = found <= 0 ? facts.order.length : found;",
+      "killedBy": "the first in line claims as soon as it sees a usable slot: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#0#return run.files === null ? line : { ...line, files: run.files };",
+      "file": "src/heavy-turn.ts",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "\treturn run.files === null ? line : { ...line, files: run.files };",
+      "after": "\treturn run.files !== null ? line : { ...line, files: run.files };",
+      "killedBy": "a finished run gives a history line with its times, exit and files: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/heavy-turn.ts#relational-flip#0#return { position, freeSince, claim: facts.now - freeSince >= position * RANK_DELAY_MS };",
+      "file": "src/heavy-turn.ts",
+      "line": 53,
+      "operator": "relational-flip",
+      "before": "\treturn { position, freeSince, claim: facts.now - freeSince >= position * RANK_DELAY_MS };",
+      "after": "\treturn { position, freeSince, claim: facts.now - freeSince > position * RANK_DELAY_MS };",
+      "killedBy": "the first in line claims as soon as it sees a usable slot: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/heavy-turn.ts#number-shift#0#let window = 0;",
+      "file": "src/heavy-turn.ts",
+      "line": 83,
+      "operator": "number-shift",
+      "before": "\tlet window = 0;",
+      "after": "\tlet window = 1;",
+      "killedBy": "an unknown holder, an unknown waiter or an empty window never backfills: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#0#return estimate !== null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "file": "src/heavy-turn.ts",
+      "line": 101,
+      "operator": "logical-flip",
+      "before": "\treturn estimate !== null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "after": "\treturn estimate !== null || window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "killedBy": "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/heavy-turn.ts#statement-deletion#0#return window;",
+      "file": "src/heavy-turn.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\treturn window;",
+      "after": "",
+      "killedBy": "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-turn.ts#return-change#0#if (tracked === null || untracked === null) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 144,
+      "operator": "return-change",
+      "before": "\tif (tracked === null || untracked === null) return null;",
+      "after": "\tif (tracked === null || untracked === null) return \"context_changed\";",
+      "killedBy": "changed files: null outside a git tree or when a git call fails: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/heavy-turn.ts#statement-deletion#0#return result !== null && result.code === 0 ? result.stdout : null;",
+      "file": "src/heavy-turn.ts",
+      "line": 128,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn result !== null && result.code === 0 ? result.stdout : null;",
+      "after": "",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-turn.ts#number-shift#0#let count = 0;",
+      "file": "src/heavy-turn.ts",
+      "line": 70,
+      "operator": "number-shift",
+      "before": "\tlet count = 0;",
+      "after": "\tlet count = 1;",
+      "killedBy": "each new holder that asked after me counts once; earlier and unknown requests do not: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#0#return estimate !== null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "file": "src/heavy-turn.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\treturn estimate !== null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "after": "\treturn estimate === null && window > 0 && estimate.maxMs * BACKFILL_MARGIN <= window;",
+      "killedBy": "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#0#if (await git(\"rev-parse\", \"--verify\", \"--quiet\", `${ref}^{commit}`) === null) continue;",
+      "file": "src/heavy-turn.ts",
+      "line": 136,
+      "operator": "equality-flip",
+      "before": "\t\tif (await git(\"rev-parse\", \"--verify\", \"--quiet\", `${ref}^{commit}`) === null) continue;",
+      "after": "\t\tif (await git(\"rev-parse\", \"--verify\", \"--quiet\", `${ref}^{commit}`) !== null) continue;",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-turn.ts#relational-flip#0#if (Date.parse(startedAt) > requestedAt) count++;",
+      "file": "src/heavy-turn.ts",
+      "line": 76,
+      "operator": "relational-flip",
+      "before": "\t\tif (Date.parse(startedAt) > requestedAt) count++;",
+      "after": "\t\tif (Date.parse(startedAt) >= requestedAt) count++;",
+      "killedBy": "each new holder that asked after me counts once; earlier and unknown requests do not: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#0#if (tracked === null || untracked === null) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\tif (tracked === null || untracked === null) return null;",
+      "after": "\tif (tracked !== null || untracked === null) return null;",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-turn.ts#statement-deletion#0#return { position, freeSince, claim: facts.now - freeSince >= position * RANK_DELAY_MS };",
+      "file": "src/heavy-turn.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\treturn { position, freeSince, claim: facts.now - freeSince >= position * RANK_DELAY_MS };",
+      "after": "",
+      "killedBy": "the first in line claims as soon as it sees a usable slot: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/heavy-turn.ts#negation-removal#0#if (!facts.usable) return { position, freeSince: null, claim: false };",
+      "file": "src/heavy-turn.ts",
+      "line": 51,
+      "operator": "negation-removal",
+      "before": "\tif (!facts.usable) return { position, freeSince: null, claim: false };",
+      "after": "\tif (facts.usable) return { position, freeSince: null, claim: false };",
+      "killedBy": "the first in line claims as soon as it sees a usable slot: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#1#return result !== null && result.code === 0 ? result.stdout : null;",
+      "file": "src/heavy-turn.ts",
+      "line": 128,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn result !== null && result.code === 0 ? result.stdout : null;",
+      "after": "\t\t\treturn result !== null && result.code !== 0 ? result.stdout : null;",
+      "killedBy": "changed files: committed since the merge base with origin/dev and uncommitted, each once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-turn.ts#number-shift#0#if (claimedAt === null || estimate === null) return 0;",
+      "file": "src/heavy-turn.ts",
+      "line": 85,
+      "operator": "number-shift",
+      "before": "\t\tif (claimedAt === null || estimate === null) return 0;",
+      "after": "\t\tif (claimedAt === null || estimate === null) return 1;",
+      "killedBy": "guards B: a run of no time backfills only inside a known window of the holders, even one of 1 ms: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/heavy-turn.ts#logical-flip#0#const use = run.cmd && run.use ? { cmd: run.cmd, mem: run.use.mem, cpu: run.use.cpu, ...(run.use.outside ? { out: true as const } : {}) } : null;",
+      "file": "src/heavy-turn.ts",
+      "line": 170,
+      "operator": "logical-flip",
+      "before": "\tconst use = run.cmd && run.use ? { cmd: run.cmd, mem: run.use.mem, cpu: run.use.cpu, ...(run.use.outside ? { out: true as const } : {}) } : null;",
+      "after": "\tconst use = run.cmd || run.use ? { cmd: run.cmd, mem: run.use.mem, cpu: run.use.cpu, ...(run.use.outside ? { out: true as const } : {}) } : null;",
+      "killedBy": "improvement 741: a measured run keeps its memory and CPU beside its times, and nothing else without its key or its use: null is not an object (evaluating 'run.use.mem')",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/heavy-turn.ts#equality-flip#2#if (run.key === null || (run.exit === null && (use === null || useLoad(use) <= 1))) return null;",
+      "file": "src/heavy-turn.ts",
+      "line": 171,
+      "operator": "equality-flip",
+      "before": "\tif (run.key === null || (run.exit === null && (use === null || useLoad(use) <= 1))) return null;",
+      "after": "\tif (run.key === null || (run.exit === null && (use !== null || useLoad(use) <= 1))) return null;",
+      "killedBy": "a stopped run or a command without a key gives no history line; a clock step never gives a negative time: Cannot destructure property 'mem' from null or undefined value",
+      "verdict": "killed",
+      "ms": 117
+    }
+  ],
+  "survivors": []
+}

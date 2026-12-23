@@ -31,9 +31,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 const FINISHED = ["completed", "failed", "cancelled"], UNSETTLED = ["pending", "sending", "unknown"], OPEN = ["pending", "submitted", "needs_review"];
-const iso = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 1000).toISOString();
+export const iso = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 1000).toISOString();
 
-function withStore(m: Modules, run: (store: Store, db: Database, reopen: () => Store) => void): void {
+export function withStore(m: Modules, run: (store: Store, db: Database, reopen: () => Store) => void): void {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-open-records-"));
 	let store = new m.store.Store(dir);
 	const other = new Database(join(dir, "gateway.sqlite"));
@@ -48,7 +48,7 @@ function withStore(m: Modules, run: (store: Store, db: Database, reopen: () => S
 }
 
 /** A fixed sequence of picks, so every run compares the same records. */
-function picker(seed: number) {
+export function picker(seed: number) {
 	let x = seed;
 	return <T>(from: readonly T[]): T => { x = (x * 1103515245 + 12345) & 0x7fffffff; return from[(x >> 8) % from.length]!; };
 }
@@ -77,7 +77,7 @@ function mixedWorks(db: Database): string[] {
 
 const ids = (rows: readonly { readonly id: string }[]) => rows.map((row) => row.id);
 /** Every page of a listing, following its cursor. */
-function pages<T extends { readonly id: string }>(read: (cursor: string | null) => { rows: readonly T[]; next: string | null; total: number }): { ids: string[][]; total: number } {
+export function pages<T extends { readonly id: string }>(read: (cursor: string | null) => { rows: readonly T[]; next: string | null; total: number }): { ids: string[][]; total: number } {
 	const found: string[][] = [];
 	let total = 0;
 	for (let cursor: string | null = null, turn = 0; turn < 50; turn++) {

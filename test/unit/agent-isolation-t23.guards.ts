@@ -582,6 +582,8 @@ export const Q2_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(w.store.dispatchCollaborationStage(s.transferId, w.gate), { conv: "main", activation: null });
 		strictEqual(intentsOn(w, "main").length, 1);
 		strictEqual(w.store.nextStageInput("main")?.stage.transferId, s.transferId);
+		w.store.createConversation("t23-idle", "Idle");
+		strictEqual(w.store.nextStageInput("t23-idle"), null, "a conversation that never had an input has no continuation");
 		const payload = w.store.collaborationStagePayload(s.transferId);
 		deepStrictEqual([payload.state, payload.artifactId], ["staged", w.store.agentStage(s.transferId)?.artifactId]);
 	}) },
