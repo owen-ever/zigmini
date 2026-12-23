@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as Attachments from "../../web/attachments.js";
 import type * as Recall from "../../web/recall.js";
+import type * as SendMode from "../../web/sendmode.js";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeElement, machine, type Machine } from "./attachment-compose.machine.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
@@ -37,6 +38,7 @@ export interface Modules {
 	readonly slash: SlashModule;
 	readonly attachments: typeof Attachments;
 	readonly recall: typeof Recall;
+	readonly sendmode: Pick<typeof SendMode, "enterMode">;
 	readonly visibleCommands: (commands: readonly Command[], enabled: boolean) => readonly Command[];
 	readonly t: (key: string, vars?: Record<string, unknown>) => string;
 }
@@ -47,6 +49,7 @@ export const load = async (_src: string, root: string): Promise<Modules> => ({
 	slash: await import(join(root, "web/slash.js")),
 	attachments: await import(join(root, "web/attachments.js")),
 	recall: await import(join(root, "web/recall.js")),
+	sendmode: await import(join(root, "web/sendmode.js")),
 	visibleCommands: (await import(join(root, "web/voice.js"))).visibleCommands,
 	t: (await import(join(root, "web/i18n.js"))).t,
 });
@@ -75,7 +78,7 @@ class SlashMenuElement extends FakeElement {
 }
 
 interface SlashState { el: FakeElement; omo: Command[] | null; loading: Promise<void> | null; failed: boolean; items: Command[]; index: number }
-export interface KeyExtra { readonly keyCode?: number; readonly isComposing?: boolean; readonly shiftKey?: boolean; readonly timeStamp?: number }
+export interface KeyExtra { readonly keyCode?: number; readonly isComposing?: boolean; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean; readonly timeStamp?: number }
 interface KeyEvent {
 	readonly type: "keydown" | "keyup"; readonly key: string; readonly keyCode: number; readonly isComposing: boolean;
 	readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey: boolean;
@@ -91,6 +94,9 @@ export interface Rig {
 	/** The names of the commands picked, in order (each pick runs the real pickSlashCommand). */
 	readonly picks: string[];
 	readonly counts: { sends: number; autoSendCancels: number; loads: number };
+	/** The modes sent with a modified Enter (web/sendmode.js), and what the two buttons were told: "render" or "dismiss". */
+	readonly modes: string[];
+	readonly buttons: string[];
 	open(): boolean;
 	items(): string[];
 	/** The name span of the rendered row that carries the active class. */
@@ -119,7 +125,7 @@ function keyEvent(type: "keydown" | "keyup", key: string, extra: KeyExtra = {}):
 	clock += 10;
 	return {
 		type, key, keyCode: extra.keyCode ?? 0, isComposing: extra.isComposing ?? false, shiftKey: extra.shiftKey ?? false,
-		ctrlKey: false, metaKey: false, altKey: false, timeStamp: extra.timeStamp ?? clock, isTrusted: true, defaultPrevented: false,
+		ctrlKey: extra.ctrlKey ?? false, metaKey: extra.metaKey ?? false, altKey: extra.altKey ?? false, timeStamp: extra.timeStamp ?? clock, isTrusted: true, defaultPrevented: false,
 		preventDefault() { this.defaultPrevented = true; },
 	};
 }
@@ -134,6 +140,7 @@ export function rig(m: Modules): Rig {
 	const slash: SlashState = { el: menu, omo: [...OMO], loading: null, failed: false, items: [], index: 0 };
 	const picks: string[] = [];
 	const counts = { sends: 0, autoSendCancels: 0, loads: 0 };
+	const modes: string[] = [], buttons: string[] = [];
 	const recall = { rec: m.recall.createRecall(), sent: [{ text: "earlier message" }] };
 	const context: Record<string, unknown> = {
 		slash, els: { input }, documents: picker.api, voice: { enabled: true }, recall, Event,
@@ -145,6 +152,8 @@ export function rig(m: Modules): Rig {
 		recallKey: m.recall.recallKey, resetRecall: m.recall.resetRecall,
 		cancelAutoSend: () => { counts.autoSendCancels += 1; },
 		sendText: () => { counts.sends += 1; },
+		enterMode: m.sendmode.enterMode, sendWithMode: (mode: string) => { modes.push(mode); },
+		sendModes: { render: () => { buttons.push("render"); }, dismiss: () => { buttons.push("dismiss"); } },
 		$: (id: string) => { if (id === "host-file-menu") return picker.ui.menu; throw new Error(`unexpected_element:${id}`); },
 	};
 	const source = [appFunction(m.app, "closeSlashMenu"), appFunction(m.app, "renderSlashMenu"), appFunction(m.app, "pickSlashCommand"), slashWiring(m.app)].join("\n");
@@ -152,7 +161,7 @@ export function rig(m: Modules): Rig {
 	const setValue = (text: string): void => { input.value = text; input.selectionStart = text.length; input.selectionEnd = text.length; };
 	const inputEvent = (isComposing: boolean): void => { input.dispatchEvent({ type: "input", isTrusted: true, isComposing }); };
 	const r: Rig = {
-		input, menu, picker, slash, picks, counts,
+		input, menu, picker, slash, picks, counts, modes, buttons,
 		open: () => !menu.hidden,
 		items: () => slash.items.map((c) => c.name),
 		activeRow: () => menu.children.find((row) => row.className.split(/\s+/).includes("active"))?.children[0]?.textContent,

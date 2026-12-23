@@ -1,0 +1,121 @@
+# Work 013ff0d3: the swarm work never arms the plugin's ultrawork directive (pinned engine)
+
+Engine: ~/.zigmini/omo/current -> 5.1.79-zgw.22, omo-ai 5.1.79, plugin/extensions/omo.js sha256 prefix 5ad0d4324bfae12a.
+
+## The rule (omo.js, plugin "ultrawork", function Mve)
+- Only the session's `input` event can arm it: `t.on("input", ...)`. It returns "continue" (no arming) unless
+  `$ve.test(whe(text))` holds. The `context` hook only replaces a directive text that is already in a message, and
+  `session_compact` only re-arms a session that was armed (rearmOnCompact).
+- The engine runs input handlers on the raw prompt before it expands a skill (dist/core/agent-session.js:5350-5372: emitInput,
+  then _expandSkillCommand), so the plugin sees "/skill:mass-ulw ZGW_WORK_COMMAND {...}", never the expanded skill body.
+- whe(text) = yhe(vhe(text)): vhe masks with NUL characters a text that starts like a relayed header (ahe), the plugin's own
+  blocks (ihe), fenced code, inline code (ohe), quote lines (she), double-quoted strings (lhe: /"[^"\n]*"|\u201C[^\u201D\n]*\u201D/g),
+  single-quoted strings (dhe) and URLs (che). yhe masks negations such as "do not use ..." (uhe).
+- $ve = (?<![A-Za-z0-9][-_.]|[/\\])\b(?:ultrawork|ulw)\b(?![-_](?!(?:loop|plan|research|execute|mass)(?![-_.]?[A-Za-z0-9]))[A-Za-z0-9]|\.[A-Za-z0-9])(?![-_.]?[A-Za-z0-9]*[/\\]) (flag i)
+  The look-behind (?<![A-Za-z0-9][-_.]|[/\\]) refuses a keyword right after a letter or digit plus "-", "_" or ".": so "ulw" in
+  "mass-ulw" never matches. "/skill:ultrawork" matches ("ultrawork" after ":"), and Rve then routes a prompt that starts with
+  "/skill:ultrawork" as "skill_expansion" and marks the session armed, which is what an ultra work should get.
+- Our envelope: every string value of the JSON (instructions, mode "swarm", report_rule) is inside double quotes, so lhe masks it
+  before $ve runs. The keys and numbers contain neither word. REPORT_RULE does not contain either word even unmasked.
+
+## Run of the plugin's own code
+Method: the declarations ihe..mhe, ghe, vhe, yhe, whe, the $ve declaration and function Rve were cut verbatim from the pinned
+omo.js and run on prompts built by src/work-envelope.ts workPrompt with the real REPORT_RULE of src/work.ts.
+
+[
+ {
+  "name": "swarm_start_wire",
+  "starts": "/skill:mass-ulw ZGW_WORK_COMMAND {\"versi",
+  "gate": false,
+  "route": "none",
+  "effective": false,
+  "reason": "identifier_reference",
+  "ulwHits": 0
+ },
+ {
+  "name": "swarm_instruct_wire",
+  "starts": "ZGW_WORK_COMMAND {\"version\":1,\"work_id\":",
+  "gate": false,
+  "route": "none",
+  "effective": false,
+  "reason": "no_keyword",
+  "ulwHits": 0
+ },
+ {
+  "name": "report_rule_alone",
+  "starts": "Report completed or failed with the high",
+  "gate": false,
+  "route": "none",
+  "effective": false,
+  "reason": "no_keyword",
+  "ulwHits": 0
+ },
+ {
+  "name": "bare_skill_token",
+  "starts": "/skill:mass-ulw",
+  "gate": false,
+  "route": "none",
+  "effective": false,
+  "reason": "identifier_reference",
+  "ulwHits": 0
+ },
+ {
+  "name": "ultra_start_wire_control",
+  "starts": "/skill:ultrawork ZGW_WORK_COMMAND {\"vers",
+  "gate": true,
+  "route": "skill_expansion",
+  "effective": false,
+  "reason": "skill_expansion",
+  "ulwHits": 1
+ },
+ {
+  "name": "plain_word_control",
+  "starts": "please ulw this",
+  "gate": true,
+  "route": "direct",
+  "effective": true,
+  "reason": "none",
+  "ulwHits": 1
+ }
+]
+
+User words inside the instructions of a swarm start (also masked as a JSON string):
+[
+ {
+  "words": "ulw 해 줘",
+  "gate": false
+ },
+ {
+  "words": "say \"ulw\" now",
+  "gate": false
+ },
+ {
+  "words": "ultrawork mode please",
+  "gate": false
+ },
+ {
+  "words": "a\\ulw",
+  "gate": false
+ },
+ {
+  "words": "run `ulw`",
+  "gate": false
+ },
+ {
+  "words": "mass-ulw and ulw-loop",
+  "gate": false
+ }
+]
+
+Result: the gate is false for the swarm start, a later plain command, REPORT_RULE and the bare "/skill:mass-ulw" token, so the
+handler returns before any arming. The controls show the rule is live: "/skill:ultrawork ..." routes as skill_expansion (armed by
+design for an ultra work) and a plain "please ulw this" arms.
+
+## Places in the file (omo.js is minified; all on line 11)
+- lhe (double-quoted strings masked): line 11, column 671530
+- fhe (look-behind) and mhe (look-ahead) of the keyword rule: line 11, columns 671883 and 672009
+- function whe (mask text before the test): line 11, column 672654
+- Ive and $ve, the keyword rule: line 11, column 754772
+- function Mve (plugin "ultrawork"): line 11, column 755806
+- its input gate `if(!function(e){return $ve.test(whe(e))}(t.text))return{action:"continue"}`: line 11, column 756266
+- function Rve, and its "/skill:" route (skill_expansion for "ultrawork"): line 11, columns 758569 and 759385

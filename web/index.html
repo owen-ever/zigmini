@@ -104,6 +104,19 @@
         <button type="button" class="nav-btn" id="nav-prev" data-i18n-attr="title:chat.nav.prev;aria-label:chat.nav.prev">▲</button>
         <button type="button" class="nav-btn" id="nav-next" data-i18n-attr="title:chat.nav.next;aria-label:chat.nav.next.label">▼</button>
       </div>
+      <div class="send-modes" id="send-modes" role="group" data-i18n-attr="aria-label:sendmode.group">
+        <button type="button" class="send-mode ultra" id="send-ultra" data-mode="ultra" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.ultra" data-i18n-tip="sendmode.ultra.tip" aria-keyshortcuts="Meta+Enter Control+Enter">
+          <span class="mat" aria-hidden="true"><i class="one"></i><i class="two"></i><i class="three"></i></span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          <span class="txt"><span data-i18n="sendmode.ultra">Ultra send</span><kbd aria-hidden="true"></kbd></span>
+        </button>
+        <button type="button" class="send-mode swarm" id="send-swarm" data-mode="swarm" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.swarm" data-i18n-tip="sendmode.swarm.tip" aria-keyshortcuts="Alt+Enter">
+          <span class="mat" aria-hidden="true"><i class="one"></i><i class="two"></i><i class="three"></i></span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4" r="2.2"/><circle cx="19" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/><circle cx="12" cy="20" r="2.2"/><circle cx="5" cy="16" r="2.2"/><circle cx="5" cy="8" r="2.2"/></svg>
+          <span class="txt"><span data-i18n="sendmode.swarm">Swarm send</span><kbd aria-hidden="true"></kbd></span>
+        </button>
+        <svg class="send-lens" width="0" height="0" aria-hidden="true"><filter id="send-lens" color-interpolation-filters="sRGB"><feImage id="send-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
+      </div>
     </div>
     <div class="ref-tray" id="ref-tray" hidden>
       <ul class="ref-list" id="ref-list" data-i18n-attr="aria-label:refs.label"></ul>

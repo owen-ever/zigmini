@@ -35,6 +35,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, { width: 60, height: 217 }, VIEW).side, "below");
 		strictEqual(m.placeTip({ left: 100, top: 250, right: 140, bottom: 270 }, { width: 60, height: 236 }, VIEW).side, "above");
 	} },
+	{ name: "a tooltip beside its anchor stands left of it, centered and on the screen, and falls back below where the left has no room", run: (m) => {
+		const tip = { width: 60, height: 40 };
+		deepStrictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, tip, VIEW, true), { left: 34, top: 40, side: "left" });
+		deepStrictEqual(m.placeTip({ left: 74, top: 280, right: 140, bottom: 300 }, tip, VIEW, true), { left: 8, top: 252, side: "left" });
+		strictEqual(m.placeTip({ left: 100, top: 0, right: 140, bottom: 20 }, tip, VIEW, true).top, 8);
+		deepStrictEqual(m.placeTip({ left: 73, top: 50, right: 140, bottom: 70 }, tip, VIEW, true), { left: 76.5, top: 76, side: "below" });
+		strictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, tip, VIEW).side, "below");
+	} },
 	{ name: "a tooltip is clamped inside the screen edges with the margin", run: (m) => {
 		strictEqual(m.placeTip({ left: 0, top: 50, right: 10, bottom: 70 }, { width: 120, height: 20 }, VIEW).left, 8);
 		strictEqual(m.placeTip({ left: 390, top: 50, right: 400, bottom: 70 }, { width: 120, height: 20 }, VIEW).left, 272);

@@ -259,11 +259,12 @@ export interface AccountsAttentionData {
 }
 
 export type ClientMessage =
-	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown } } }
+	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown; sendModes?: unknown } } }
 	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }
-	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string; attachments?: string[] } }
+	// mode (work 013ff0d3): Ultra send or Swarm send; a plain send has no mode key. Hub checks the value (src/message-references.ts sendMode).
+	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string; attachments?: string[]; mode?: unknown } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	// open: open the agent conversation's next session right after the rotation; any other present value is refused.

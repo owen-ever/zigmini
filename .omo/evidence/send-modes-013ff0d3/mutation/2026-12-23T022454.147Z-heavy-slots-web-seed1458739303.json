@@ -1,0 +1,143 @@
+{
+  "target": "heavy-slot settings switch and manual section wiring (web/app.js)",
+  "seed": 1458739303,
+  "count": 12,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 1115,
+  "results": [
+    {
+      "id": "web/app.js#negation-removal#0#if (!manualView.open) showManual();",
+      "file": "web/app.js",
+      "line": 5990,
+      "operator": "negation-removal",
+      "before": "\tif (!manualView.open) showManual();",
+      "after": "\tif (manualView.open) showManual();",
+      "killedBy": "a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "file": "web/app.js",
+      "line": 5944,
+      "operator": "statement-deletion",
+      "before": "\treturn [...manualEls.body.querySelectorAll(\"h1, h2, h3, h4, h5, h6\")].find((heading) => anchorOf(heading) === anchor) ?? null;",
+      "after": "",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#sw.busy = true;",
+      "file": "web/app.js",
+      "line": 3613,
+      "operator": "boolean-flip",
+      "before": "\t\tsw.busy = true;",
+      "after": "\t\tsw.busy = false;",
+      "killedBy": "a second click while a PUT is on the wire sends nothing, and the switch takes a click again after an answer or a failure: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#return sw;",
+      "file": "web/app.js",
+      "line": 3627,
+      "operator": "statement-deletion",
+      "before": "\treturn sw;",
+      "after": "",
+      "killedBy": "the first read sets the switch from GET /api/settings/heavy-slots, and an answer that is no state changes nothing: undefined is not an object (evaluating 'sw.read')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#manualView.open = true;",
+      "file": "web/app.js",
+      "line": 5976,
+      "operator": "boolean-flip",
+      "before": "\tmanualView.open = true;",
+      "after": "\tmanualView.open = false;",
+      "killedBy": "a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "file": "web/app.js",
+      "line": 3618,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!res.ok) throw new Error(body.error ?? String(res.status));",
+      "after": "",
+      "killedBy": "a failed PUT leaves the switch as it was and says why in the UI language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (!anchor) return null;",
+      "file": "web/app.js",
+      "line": 5942,
+      "operator": "statement-deletion",
+      "before": "\tif (!anchor) return null;",
+      "after": "",
+      "killedBy": "a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (seen === sw.seen) sw.apply(body);",
+      "file": "web/app.js",
+      "line": 3608,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (seen === sw.seen) sw.apply(body);",
+      "after": "\t\t\tif (seen !== sw.seen) sw.apply(body);",
+      "killedBy": "the first read sets the switch from GET /api/settings/heavy-slots, and an answer that is no state changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#negation-removal#0#const res = await fetch(path, { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled: !sw.enabled }) });",
+      "file": "web/app.js",
+      "line": 3616,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst res = await fetch(path, { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled: !sw.enabled }) });",
+      "after": "\t\t\tconst res = await fetch(path, { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ enabled: sw.enabled }) });",
+      "killedBy": "a click sends PUT with the opposite state and the switch shows what the gateway answers, never its own guess: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#function setupSwitch({ path, button, nameKey, enabled = true }) {",
+      "file": "web/app.js",
+      "line": 3592,
+      "operator": "boolean-flip",
+      "before": "function setupSwitch({ path, button, nameKey, enabled = true }) {",
+      "after": "function setupSwitch({ path, button, nameKey, enabled = false }) {",
+      "killedBy": "the 헤비슬롯 switch starts off while a switch without a start value starts on, and nothing is sent before the first read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#manualEls.open.setAttribute(\"aria-expanded\", \"true\");",
+      "file": "web/app.js",
+      "line": 5978,
+      "operator": "boolean-flip",
+      "before": "\tmanualEls.open.setAttribute(\"aria-expanded\", \"true\");",
+      "after": "\tmanualEls.open.setAttribute(\"aria-expanded\", \"false\");",
+      "killedBy": "a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (typeof body?.enabled === \"boolean\") {",
+      "file": "web/app.js",
+      "line": 3597,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof body?.enabled === \"boolean\") {",
+      "after": "\t\tif (typeof body?.enabled !== \"boolean\") {",
+      "killedBy": "the first read sets the switch from GET /api/settings/heavy-slots, and an answer that is no state changes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

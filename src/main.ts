@@ -8,6 +8,7 @@ import { ManagedBindings } from "./attachments/managed-binding.ts";
 import type { DeviceRecord } from "./store.ts";
 import { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError } from "./attachments/types.ts";
+import { SendModeError } from "./message-references.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
@@ -803,9 +804,14 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				const documents = Array.isArray(msg.data.attachments) ? msg.data.attachments.filter((id): id is string => typeof id === "string") : [];
 				await hub.admitNative(() => documents.length
 					? hub.sendDocuments({ convId: msg.conv, text, src: WEB_SOURCE, trust: "owner", images, referenceIds: msg.data.references,
-						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)) })
-					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal));
+						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)), mode: msg.data.mode })
+					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal, msg.data.mode));
 			} catch (error) {
+				// Work 013ff0d3: a refused send mode is never sent as a plain message; the code tells the client why.
+				if (error instanceof SendModeError) {
+					ws.send(envelope("error", { message: error.code, code: error.code, submissionId: msg.data.submissionId }, msg.conv));
+					return;
+				}
 				if (!(error instanceof AttachmentStoreError)) throw error;
 				ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
 			}

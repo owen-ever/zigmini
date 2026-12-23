@@ -656,6 +656,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(61, 90);
 		deepStrictEqual([w.alerts(work), w.cards(work)], [[[21, "status_request_unanswered"]], ["delivered"]]);
 	}),
+	guard("bug 651 pair: the engine telling a stopped work's quiet state again is no end of a wait, so main is told no later", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		w.turn(work, "waiting_human");
+		w.event(work, "agent_idle");
+		await w.settled();
+		w.every(1, 9);
+		w.lifecycle(work, "waiting_human");
+		w.every(9, 21);
+		deepStrictEqual(w.alerts(work), [[21, "status_request_unanswered"]]);
+	}),
+	guard("bug 651 pair: a task update of a stopped work that has no child running is no end of a wait, so main is told no later", async (w) => {
+		const work = await w.connected();
+		w.clock(1);
+		w.turn(work, "waiting_human");
+		w.event(work, "agent_idle");
+		await w.settled();
+		w.every(1, 9);
+		w.children(work, 0);
+		w.every(9, 21);
+		deepStrictEqual(w.alerts(work), [[21, "status_request_unanswered"]]);
+	}),
 	guard("bug 654 pair: when the asked work answers, its card closes as recovered, and a later breakage tells main again", async (w) => {
 		const work = w.work();
 		w.engine.streaming = true;

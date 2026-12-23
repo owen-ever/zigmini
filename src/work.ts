@@ -28,6 +28,7 @@ import { originalInput, originalInputProtected, workCommandReceiptId, type Origi
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
 import { HeavyOrderError, orderRequest, type HeavyOrder } from "./heavy-order.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
+import { parseWorkEnvelope, workEnvelope, workMode, workPrompt, type WorkMode } from "./work-envelope.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 /** Bug 655: how long recovery and the queue of long reads wait for one engine answer before they go on without it. */
@@ -35,7 +36,6 @@ const READ_TIMEOUT_MS = 30_000;
 /** Bug 655: a work recovery could not read is read again after this delay, doubled after each further miss up to the cap. */
 const RECHECK_FIRST_MS = 30_000;
 const RECHECK_MAX_MS = 600_000;
-const PREFIX = "ZGW_WORK_COMMAND ";
 const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
 type RecordValue = Record<string, unknown>;
@@ -178,7 +178,8 @@ export interface WorkRouterOptions {
 	heavyOrder?: Pick<HeavyOrder, "apply">;
 }
 class RoutingError extends Error {
-	constructor(readonly code: string, readonly status = 409) { super(code); }
+	/** `extra`: fields the refusal answers beside its code (work 013ff0d3: the mode work_mode_required needs). */
+	constructor(readonly code: string, readonly status = 409, readonly extra: RecordValue = {}) { super(code); }
 }
 function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
@@ -249,24 +250,18 @@ export function workNativeNotice(event: OmoEvent, omoCheck: () => boolean):
 	};
 }
 function envelope(command: WorkCommand): string {
-	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
+	return workEnvelope({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
 /**
  * Bug 357: a real start or instruct command (a decision answer is an instruct) is a delegated original: its receipt is the
- * exact envelope sent. Watcher status requests, merge notices (work 3680071a) and cancels are not, and an engine without
- * the capability gets nothing.
+ * exact envelope sent, without the skill command before the start of a work with a mode (work 013ff0d3). Watcher status
+ * requests, merge notices (work 3680071a) and cancels are not, and an engine without the capability gets nothing.
  */
 function delegatedOriginal(command: WorkCommand, message: string, protectedSession: boolean): OriginalInputV1 | null {
 	if (!protectedSession || (command.kind !== "start" && command.kind !== "instruct")) return null;
 	if (record(command.payload) && "watcher" in command.payload) return null;
 	if (isGatewayNotice(command.payload)) return null;
 	return originalInput({ inputId: command.id, origin: "delegated", receiptId: workCommandReceiptId(command.id), text: message });
-}
-/** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
-function parseEnvelope(value: unknown): RecordValue | null {
-	if (typeof value !== "string" || !value.startsWith(PREFIX)) return null;
-	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length).split("\n", 1)[0] as string); return record(parsed) && parsed.version === 1 ? parsed : null; }
-	catch { return null; }
 }
 function messageText(content: unknown): string {
 	if (typeof content === "string") return content;
@@ -474,7 +469,7 @@ export class WorkRouter {
 			if (!Array.isArray(key) || key.length !== 2 || key[0] !== body.sourceSessionPath || !text(key[1])) throw new RoutingError("invalid_request_key", 400);
 			return Response.json(await this.request(body as unknown as WorkRequest));
 		} catch (error) {
-			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof RoutingError) return Response.json({ error: error.code, ...error.extra }, { status: error.status });
 			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
 			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
@@ -579,6 +574,24 @@ export class WorkRouter {
 		return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
 	}
 
+	/**
+	 * Work 013ff0d3: the mode of a live operator message sent with one that no work of this conversation was started with since
+	 * that message, so main's start without a mode is refused and the mode is never lost silently. A start already stored under
+	 * this request key is a replay, which the store answers (request_key_conflict when it differs). A start counts only when it is
+	 * stored strictly later than the message: main starts that work only after it read the message, so a start of the same
+	 * millisecond answers an earlier message.
+	 */
+	private neededMode(conv: string, requestKey: string): WorkMode | null {
+		const sent = this.liveMainInputs(conv).flatMap((input) => {
+			const data = input.data as MainInput;
+			const message = data.origin === "user" ? this.store.getEvent(data.input_ref.message_seq) : null;
+			const mode = workMode((message?.data as RecordValue | undefined)?.mode);
+			return message && mode ? [{ mode, at: message.ts }] : [];
+		});
+		return sent.find(({ mode, at }) => !this.store.listWorks(conv).some((work) => this.store.listWorkCommands(work.id).some((command) => command.kind === "start" &&
+			(command.requestKey === requestKey || ((command.payload as RecordValue).mode === mode && command.createdAt > at)))))?.mode ?? null;
+	}
+
 	async request(request: WorkRequest): Promise<unknown> {
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
@@ -668,12 +681,21 @@ export class WorkRouter {
 			return order.apply(parsed, operator.input_ref.message_seq);
 		}
 		if (request.operation === "start") {
+			// Work 013ff0d3: a send mode starts the work's session with its skill (workPrompt); the payload keeps the mode. "none" is
+			// main's answer that this start is another work than the one a waiting send-mode message asked for; it is not stored.
+			if (p.mode !== undefined && p.mode !== "none" && workMode(p.mode) === null) throw new RoutingError("invalid_work_mode", 400);
+			const mode = workMode(p.mode);
+			const needed = mode === null && p.mode !== "none" ? this.neededMode(owner.conv, request.requestKey) : null;
+			if (needed !== null) {
+				throw new RoutingError("work_mode_required", 409, { mode: needed, detail: `The operator's message in this turn was sent with send mode "${needed}". ` +
+					`Call zgw_work_start again with mode "${needed}" for the work that message asks for, or with mode "none" when this start is a different work.` });
+			}
 			const cwd = required(p.cwd);
 			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);
 			const thinkingLevel = await this.mainThinkingLevel(owner.conv, owner.sessionId, request.sourceSessionPath);
 			const result = this.store.createWork({ ownerConv: owner.conv, title: required(p.title), goal: required(p.goal), cwd,
 				sessionPath: join(this.options.sessionDir, `zgw-work-${createHash("sha256").update(request.requestKey).digest("hex")}.jsonl`),
-				thinkingLevel, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions) } });
+				thinkingLevel, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions), ...(mode === null ? {} : { mode }) } });
 			if (result.command.delivery === "pending") this.schedule(result.work.id);
 			return result;
 		}
@@ -956,8 +978,9 @@ export class WorkRouter {
 			if (this.store.getWorkCommand(command.id)?.delivery !== "pending") continue;
 			this.store.setWorkCommandDelivery(command.id, "sending");
 			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
-			const message = envelope(command);
-			const original = interrupt ? null : delegatedOriginal(command, message, binding.originalInput === true);
+			const text = envelope(command);
+			const message = workPrompt(text, command.kind, command.payload);
+			const original = interrupt ? null : delegatedOriginal(command, text, binding.originalInput === true);
 			// Agent isolation todo 18: an interrupt is a user Stop of the whole work session; its answer is the engine's receipt for each
 			// execution the session owns (the turn, background shells, watches, eval cells, child tasks).
 			// Operator decision q1 (one Stop state): the Stop holds the work session's automatic turns until its owner's own input. main's
@@ -1217,7 +1240,7 @@ export class WorkRouter {
 	}
 
 	private matches(value: unknown, command: WorkCommand): boolean {
-		const e = parseEnvelope(value);
+		const e = parseWorkEnvelope(value);
 		return e !== null && e.work_id === command.workId && e.command_id === command.id && e.command_seq === command.seq && e.kind === command.kind && isDeepStrictEqual(e.payload, command.payload);
 	}
 
