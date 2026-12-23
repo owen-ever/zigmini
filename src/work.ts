@@ -29,6 +29,7 @@ import { ScheduleProposalError, type ScheduleProposals } from "./schedule/propos
 import { HeavyOrderError, orderRequest, type HeavyOrder } from "./heavy-order.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import { parseWorkEnvelope, workEnvelope, workMode, workPrompt, type WorkMode } from "./work-envelope.ts";
+import { insideFolder } from "./runtime/platform.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 /** Bug 655: how long recovery and the queue of long reads wait for one engine answer before they go on without it. */
@@ -272,7 +273,7 @@ function queue(state: State): string[] { return [...(state.steering ?? []), ...(
 const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
 function homePath(path: string): string {
 	const home = homedir();
-	return home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
+	return home && insideFolder(home, path) ? `~${path.slice(home.length)}` : path;
 }
 /**
  * The heavy input notice of one run. The display command is text another process wrote, so control and line-break

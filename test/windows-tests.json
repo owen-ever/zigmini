@@ -121,6 +121,7 @@
 		"test/unit/work-watch-verdict.test.ts",
 		"test/unit/platform.test.ts",
 		"test/unit/windows-process.test.ts",
+		"test/unit/replace-file.test.ts",
 		"test/unit/windows-*.test.ts",
 		"test/unit/supervisor*.test.ts"
 	],
