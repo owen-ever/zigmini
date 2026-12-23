@@ -185,7 +185,7 @@ async function scenario(point: TestCrashPoint): Promise<Outcome> {
 				point, killedBy,
 				requests: requests.map(r => ({ id: r.id, state: r.state, resultId: r.resultId })),
 				activations: requests.flatMap(r => store.agentActivations(r.id).map(x => ({ requestId: r.id, direction: x.direction, state: x.state, quiesced: x.quiesced, inputId: x.inputId }))),
-				events: [convA, convB].flatMap(conv => store.eventsAfter(conv, 0)
+				events: [convA, convB].flatMap(conv => store.eventsAfter(conv, 0, -1)
 					.filter(e => e.type.startsWith("agent.collaboration.") || e.type === "message.collaboration" || e.type === "main.input")
 					.map(e => ({ conv: name(conv), type: e.type, data: e.data }))),
 				results: requests.filter(r => r.resultId !== null && store.agentResult(r.resultId) !== null).length,

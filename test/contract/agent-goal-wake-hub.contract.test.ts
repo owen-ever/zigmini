@@ -88,7 +88,7 @@ test("T17-A owner stop through the Hub: a peer agent's request does not lift it;
 			const promptsBefore = rig.prompts.length;
 			await rig.owner(convA.id, "Q3T17_ASK");
 			const ask = () => rig.store.listAgentRequests(convA.id).requests.find((r) => r.requesterConv === convA.id);
-			const told = () => rig.store.eventsAfter(convA.id, 0).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
+			const told = () => rig.store.eventsAfter(convA.id, 0, -1).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
 				&& (e.data as { requestId?: unknown }).requestId === ask()?.id && (e.data as { reason?: unknown }).reason === "target_owner_stopped").length;
 			await rig.waitUntil("A told its request waits for B's owner", () => ask() !== undefined && told() > 0, WAIT_MS);
 			row.peerWhileStopped = { state: ask()?.state, told: told() };

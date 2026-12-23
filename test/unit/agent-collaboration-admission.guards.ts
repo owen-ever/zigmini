@@ -159,7 +159,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (module: St
 				expect(consumed.inputSeq).toBe(input.seq);
 				expect(consumed.consumedEntry).toBe(native.entry.entryId);
 				expect(w.store.mainConsumedSource("target")?.origin).toBe("agent_collaboration");
-				expect(w.store.eventsAfter("target", input.seq).filter(e => e.type === "main.input.consumed")).toHaveLength(1);
+				expect(w.store.eventsAfter("target", input.seq, -1).filter(e => e.type === "main.input.consumed")).toHaveLength(1);
 			} finally { w.close(); }
 		},
 	},

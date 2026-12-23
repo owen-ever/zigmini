@@ -1,0 +1,13 @@
+START at=23:28:20 node=v25.5.0 npm=11.11.1 bun=1.5.0
+STEP install_seconds=4
+added 57 packages, and audited 60 packages in 2s
+STEP build_seconds=141
+npm notice package size: 9.4 MB
+npm notice unpacked size: 30.5 MB
+npm notice total files: 1404
+STEP pack_seconds=4
+DRIFT_AFTER_PACK files=0
+OUT 9418616 omo-ai-5.1.164.tgz
+STAMP omoBuild_in_package_json=0
+OMO_BUILD_DONE total_seconds=149 at=23:30:52
+heavy wait lines: 6

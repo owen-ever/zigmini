@@ -10,6 +10,7 @@ import { receiptFor } from "./persistence.ts";
 import { bounded } from "./state.ts";
 import type { SummaryIntent } from "./summary.ts";
 import type { OriginalInputV1, ProtectedOriginalV1, RpcValidationModule } from "./types.ts";
+import { endSession } from "./end-session.ts";
 
 const K = "core/extensions/builtin/compaction";
 const SUMMARY_MARK = "[INTERNAL COMPACTION";
@@ -227,6 +228,7 @@ export async function loadGapEngine(src: string, root: string): Promise<GapEngin
 		"core/lifecycle-session-binding.js"]);
 	const core = (name: string) => lab.path(`core/${name}`);
 	const { createAgentSession } = await import(core("sdk.js"));
+	const runner = await import(core("extensions/runner.js"));
 	const sessions: SessionsModule = await import(core("session-manager.js"));
 	const intent: SummaryIntent = await import(lab.path(`${K}/task-intent.js`));
 	const { SettingsManager } = await import(core("settings-manager.js"));
@@ -297,7 +299,7 @@ export async function loadGapEngine(src: string, root: string): Promise<GapEngin
 					if (closed) return;
 					closed = true;
 					open.delete(harness);
-					created.session.dispose();
+					await endSession(runner, created.session);
 					await bounded(flushCompactionLogs(), "compaction_log_flush");
 				},
 			};

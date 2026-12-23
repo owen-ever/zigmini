@@ -27,7 +27,7 @@ test("a failed compaction without the log dependencies still records the observa
 	const t = watcherWith({});
 	try {
 		t.watcher.observe(t.workId, { type: "compaction_end", sessionId: "s", requestId: "n1", accepted: false, failure: { kind: "quota" } } as OmoEvent);
-		const details = t.store.listWorkUpdates(t.workId).map((u) => u.details as Record<string, unknown>).filter((d) => d?.source === "compaction-watcher");
+		const details = t.store["listWorkUpdates"](t.workId).map((u) => u.details as Record<string, unknown>).filter((d) => d?.source === "compaction-watcher");
 		expect(details.map((d) => d.failureKind)).toEqual(["quota"]);
 	} finally { t.done(); }
 });
@@ -36,7 +36,7 @@ test("a throwing log dependency does not stop the compaction observation", () =>
 	const t = watcherWith({ compactionLog() { throw new Error("log down"); } , describeCompactionFailure: () => ({}) });
 	try {
 		t.watcher.observe(t.workId, { type: "compaction_end", sessionId: "s", requestId: "n2", accepted: false, failure: { kind: "quota" } } as OmoEvent);
-		const details = t.store.listWorkUpdates(t.workId).map((u) => u.details as Record<string, unknown>).filter((d) => d?.source === "compaction-watcher");
+		const details = t.store["listWorkUpdates"](t.workId).map((u) => u.details as Record<string, unknown>).filter((d) => d?.source === "compaction-watcher");
 		expect(details.map((d) => d.failureKind)).toEqual(["quota"]);
 	} finally { t.done(); }
 });

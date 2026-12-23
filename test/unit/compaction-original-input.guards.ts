@@ -23,7 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "rt.originalInputProtection = originalInputProtected(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "// Bug 357: only the accepted body is an original", lines: 6 },
 	{ file: "src/hub.ts", anchor: "...(originalReceipt ? { originalInput: originalReceipt } : {}),", lines: 1 },
-	{ file: "src/hub.ts", anchor: "private acceptedInputId(", lines: 9 },
+	{ file: "src/hub.ts", anchor: "private acceptedInputId(", lines: 7 },
 	{ file: "src/hub.ts", anchor: "originalText: data.documentFallback ?", lines: 1 },
 	{ file: "src/hub.ts", anchor: "await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private async logCompactionFallback(", lines: 10 },
@@ -145,7 +145,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.capture.receipts()[0], { version: 1, inputId: prompt.clientInputId, origin: "human",
 			receiptId: `zgw:message:${input.seq}`, textBlocks: [text] });
 		// The answer is dispatched as an admitted input exactly once.
-		ok(t.store.eventsAfter("main", 0).some((event) => event.type === "main.user.dispatched" &&
+		ok(t.store.eventsAfter("main", 0, -1).some((event) => event.type === "main.user.dispatched" &&
 			(event.data as { message_seq?: unknown }).message_seq === input.seq));
 	}) },
 	{ name: "accepted body and decision answers retain receipt: definitely-unsent documents replay their body, not the document wrapper", run: (m) => {

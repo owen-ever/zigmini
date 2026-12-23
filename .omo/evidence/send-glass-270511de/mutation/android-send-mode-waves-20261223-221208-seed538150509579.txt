@@ -1,0 +1,94 @@
+seed=538150509579 mutants=93 excluded=5 chosen=88
+excluded wavesRun@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; the scale, the cycle and the layer values are finite numbers
+excluded waveLift@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; the scale, the cycle and the layer values are finite numbers
+excluded waveLift@IFGE#0:boundary: the lines of waveLift meet at 0.25 and at 0.75: there both sides give exactly -1 and exactly 1, because 0.25, 0.5 and 0.75 are exact floats, so it does not matter which side takes the point itself
+excluded waveLift@FCMPG#1:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; the scale, the cycle and the layer values are finite numbers
+excluded waveLift@IFGE#1:boundary: the lines of waveLift meet at 0.25 and at 0.75: there both sides give exactly -1 and exactly 1, because 0.25, 0.5 and 0.75 are exact floats, so it does not matter which side takes the point itself
+waveLift@LDC#3:0.75to0.0 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<7.7999997>
+waveLift@LDC#1:0.25to0.0 killed: AssertionError: expected:<0.0> but was:<-5.2>
+waveSlide@FCONST_1#0:1.0to0.0 killed: AssertionError: layer 1 starts at the edge of its picture expected:<-86.0> but was:<-0.0>
+sendGlassOf@IF_ICMPLT#0:negate killed: AssertionError: Android SDK 26 expected:<Clear> but was:<Lens>
+waveLift@LDC#6:0.25to0.5 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<1.3>
+ringTurn@SIPUSH#0:7000to6999 killed: AssertionError: expected:<90.0> but was:<90.012856>
+waveLift@FDIV#1:toFMUL killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<-0.1625>
+waveLift@LDC#4:0.5to1.0 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<-7.7999997>
+waveSleepMs@IFGT#0:boundary killed: AssertionError: due after 32333333 expected:<0> but was:<-8>
+waveLift@LDC#3:0.75to-0.75 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<7.7999997>
+waveSlide@IFEQ#0:negate killed: AssertionError: layer 0 starts at the edge of its picture expected:<0.0> but was:<-118.0>
+wavesRun@FCONST_0#0:0.0to1.0 killed: AssertionError: runs at scale 0.5
+waveLift@FDIV#0:toFMUL killed: AssertionError: layer 0: half way up expected:<-1.3> but was:<-0.08125>
+wavesRun@IFEQ#1:negate killed: AssertionError: runs at scale 0.5
+waveRateOf@BIPUSH#1:24to25 killed: AssertionError: a release build ignores null expected:<24> but was:<25>
+waveLift@LDC#5:0.25to0.125 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<-5.2>
+ringTurn@LDC#0:360.0to180.0 killed: AssertionError: expected:<90.0> but was:<45.0>
+waveLift@LDC#5:0.25to0.0 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<-Infinity>
+waveLift@LDC#6:0.25to0.0 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<Infinity>
+waveLift@LDC#5:0.25to-0.25 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<2.6>
+waveLift@FCONST_1#0:1.0to0.5 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<-2.6>
+frameDue@ICONST_1#0:1to2 killed: AssertionError: rate 15: the slack counts
+waveLift@LDC#3:0.75to1.5 killed: AssertionError: layer 0: half way back expected:<1.3> but was:<3.8999991>
+waveRateOf@IF_ICMPGT#0:negate killed: AssertionError: expected:<1> but was:<24>
+ringTurn@FMUL#0:toFDIV killed: AssertionError: expected:<0.0> but was:<Infinity>
+waveAdvanceNs@INVOKESTATIC#0:tomax killed: AssertionError: expected:<33333333> but was:<100000000>
+waveRateOf@BIPUSH#0:120to119 killed: AssertionError: expected:<120> but was:<24>
+waveSlide@FSUB#0:toFADD killed: AssertionError: layer 1: half way expected:<-43.0> but was:<-129.0>
+waveLift@LDC#4:0.5to-0.5 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<7.7999997>
+waveLift@FSUB#0:toFADD killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<7.7999997>
+wavesRun@IFLE#0:boundary killed: AssertionError: the system's animations are off
+waveLift@LDC#2:0.25to0.5 killed: AssertionError: layer 0: half way up expected:<-1.3> but was:<-0.65>
+waveRateOf@BIPUSH#0:120to121 killed: AssertionError: a debug build refuses 121 expected:<24> but was:<121>
+sendGlassOf@BIPUSH#0:33to32 killed: AssertionError: Android SDK 32 expected:<Clear> but was:<Lens>
+wavesRun@ICONST_0#0:0to1 killed: AssertionError: no pill
+waveLift@FCONST_1#0:1.0to-1.0 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<-18.199999>
+waveLift@IFGE#1:negate killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<7.7999997>
+sendGlassOf@ARETURN#0:returnNull killed: AssertionError: Android SDK 26 expected:<Clear> but was:<null>
+ringTurn@LDC#0:360.0to720.0 killed: AssertionError: expected:<90.0> but was:<180.0>
+waveGridNs@IFNE#0:negate killed: AssertionError: rate 15: 0 ns after the due time nothing is due expected:<7000000000> but was:<7066666666>
+waveLift@LDC#1:0.25to0.125 killed: AssertionError: layer 0: half way up expected:<-1.3> but was:<-3.8999999>
+waveRateOf@ICONST_1#0:1to0 killed: AssertionError: a debug build refuses 0 expected:<24> but was:<0>
+wavesRun@IFLE#0:negate killed: AssertionError: runs at scale 0.5
+waveLift@LDC#4:0.5to0.0 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<2.6>
+frameDue@IFLT#0:boundary killed: AssertionError: rate 15: the slack counts
+waveRateOf@IF_ICMPLT#0:boundary killed: AssertionError: expected:<1> but was:<24>
+waveLift@LDC#2:0.25to0.0 killed: AssertionError: expected:<0.0> but was:<NaN>
+waveLift@FSUB#1:toFADD killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<18.199999>
+waveRateOf@IF_ICMPGT#0:boundary killed: AssertionError: expected:<120> but was:<24>
+waveSlide@FMUL#0:toFDIV killed: AssertionError: layer 0 starts at the edge of its picture expected:<0.0> but was:<-Infinity>
+waveRateOf@ICONST_1#0:1to2 killed: AssertionError: expected:<1> but was:<24>
+waveLift@LDC#1:0.25to0.5 killed: AssertionError: layer 0 stays within its lift at 1295 ms: -2.6065416
+waveLift@FDIV#2:toFMUL killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<0.1625>
+waveLift@FMUL#0:toFDIV killed: AssertionError: expected:<0.0> but was:<-Infinity>
+waveLift@LDC#3:0.75to0.375 killed: AssertionError: expected:<0.0> but was:<5.2>
+waveLift@FCONST_1#0:1.0to2.0 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<13.0>
+wavesRun@IFEQ#0:negate killed: AssertionError: runs at scale 0.5
+frameDue@ICONST_0#0:0to-1 killed: AssertionError: rate 15: no update on the frame of the last one
+frameDue@ICONST_1#0:1to0 killed: AssertionError: rate 15: the slack counts
+cycle@FDIV#0:toFMUL killed: AssertionError: expected:<90.0> but was:<4.41E21>
+waveLift@LDC#1:0.25to-0.25 killed: AssertionError: expected:<0.0> but was:<-5.2>
+waveRateOf@IFNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Integer.intValue()" because "asked" is null
+waveRateOf@IF_ICMPLT#0:negate killed: AssertionError: expected:<1> but was:<24>
+wavesRun@ICONST_0#0:0to-1 killed: AssertionError: no pill
+waveRateOf@IFEQ#0:negate killed: AssertionError: a release build ignores 1 expected:<24> but was:<1>
+frameDue@ICONST_0#0:0to1 killed: AssertionError: rate 15: no update on the frame of the last one
+waveSlide@FCONST_1#0:1.0to2.0 killed: AssertionError: layer 1 starts at the edge of its picture expected:<-86.0> but was:<-172.0>
+waveSleepMs@IFGT#0:negate killed: AssertionError: expected:<24> but was:<0>
+waveLift@LDC#2:0.25to0.125 killed: AssertionError: layer 0: half way up expected:<-1.3> but was:<-2.6>
+frameDue@IFLT#0:negate killed: AssertionError: rate 15: no update on the frame of the last one
+waveLift@FCONST_1#0:1.0to0.0 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<-7.7999997>
+waveSlide@FCONST_1#0:1.0to-1.0 killed: AssertionError: layer 1 starts at the edge of its picture expected:<-86.0> but was:<86.0>
+wavesRun@ICONST_1#0:1to0 killed: AssertionError: runs at scale 0.5
+sendGlassOf@BIPUSH#0:33to34 killed: AssertionError: Android SDK 33 expected:<Lens> but was:<Clear>
+sendGlassOf@IF_ICMPLT#0:boundary killed: AssertionError: Android SDK 33 expected:<Lens> but was:<Clear>
+waveLift@LDC#6:0.25to-0.25 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<-2.6>
+waveLift@LDC#6:0.25to0.125 killed: AssertionError: layer 0 is lowest at three quarters expected:<2.6> but was:<5.2>
+waveGridNs@IFEQ#0:negate killed: AssertionError: rate 15: a frame 65666666 ns after the due time moves it on by one step expected:<7066666666> but was:<7065666666>
+ringTurn@LDC#0:360.0to0.0 killed: AssertionError: expected:<90.0> but was:<0.0>
+ringTurn@SIPUSH#0:7000to7001 killed: AssertionError: expected:<90.0> but was:<89.987144>
+waveLift@IFGE#0:negate killed: AssertionError: expected:<0.0> but was:<-5.2>
+waveLift@LDC#5:0.25to0.5 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<-1.3>
+wavesRun@ICONST_1#0:1to2 killed: AssertionError: runs at scale 0.5
+waveLift@LDC#2:0.25to-0.25 killed: AssertionError: layer 0: half way up expected:<-1.3> but was:<1.3>
+ringTurn@LDC#0:360.0to-360.0 killed: AssertionError: expected:<90.0> but was:<-90.0>
+waveRateOf@BIPUSH#1:24to23 killed: AssertionError: a release build ignores null expected:<24> but was:<23>
+waveSlide@FCONST_1#0:1.0to0.5 killed: AssertionError: layer 1 starts at the edge of its picture expected:<-86.0> but was:<-43.0>
+waveLift@LDC#4:0.5to0.25 killed: AssertionError: layer 0 is highest a quarter in expected:<-2.6> but was:<0.0>

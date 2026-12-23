@@ -116,7 +116,7 @@ test("start and instruct retries dedupe JSON objects independent of property ord
 	const reopened = open(dir);
 	expect(reopened.createWork({ ...start, payload: { attachments: [], instructions: "build" } }).command.id).toBe(first.command.id);
 	expect(reopened.addWorkCommand(first.work.id, instruction).id).toBe(next.id);
-	expect(reopened.listWorkCommands(first.work.id).map((c) => c.seq)).toEqual([1, 2]);
+	expect(reopened["listWorkCommands"](first.work.id).map((c) => c.seq)).toEqual([1, 2]);
 	expect(reopened.listWorks("main")).toHaveLength(1);
 });
 
@@ -142,7 +142,7 @@ test("two Store connections allocate monotone per-work sequences", () => {
 	const { work } = a.createWork(start);
 	expect(a.addWorkCommand(work.id, instruction).seq).toBe(2);
 	expect(b.addWorkCommand(work.id, { ...instruction, requestKey: "third" }).seq).toBe(3);
-	expect(a.listWorkCommands(work.id).map((c) => c.seq)).toEqual([1, 2, 3]);
+	expect(a["listWorkCommands"](work.id).map((c) => c.seq)).toEqual([1, 2, 3]);
 });
 
 test("first-command failure rolls back the work; command-counter failure rolls back a later command", () => {
@@ -156,7 +156,7 @@ test("first-command failure rolls back the work; command-counter failure rolls b
 	const { work } = store.createWork(start);
 	db.exec("CREATE TRIGGER fail_seq BEFORE UPDATE OF latest_command_seq ON work_items BEGIN SELECT RAISE(ABORT,'seq fault'); END");
 	expect(() => store.addWorkCommand(work.id, instruction)).toThrow("seq fault");
-	expect(store.listWorkCommands(work.id).map((c) => c.seq)).toEqual([1]);
+	expect(store["listWorkCommands"](work.id).map((c) => c.seq)).toEqual([1]);
 	expect(store.getWork(work.id)?.latestCommandSeq).toBe(1);
 	db.exec("DROP TRIGGER fail_seq");
 	expect(store.addWorkCommand(work.id, instruction).seq).toBe(2);
@@ -217,7 +217,7 @@ test("report receipt reconciles unknown ACK and replay advances cursor without d
 	const report = store.recordWorkUpdate(work.id, completed);
 	const duplicate = store.recordWorkUpdate(work.id, completed, "history-entry");
 	expect(duplicate.id).toBe(report.id);
-	expect(store.listWorkUpdates(work.id)).toHaveLength(1);
+	expect(store["listWorkUpdates"](work.id)).toHaveLength(1);
 	expect(store.getWork(work.id)).toMatchObject({ status: "completed", omoCursor: "history-entry" });
 	expect(store.getWorkCommand(command.id)).toMatchObject({ delivery: "accepted", disposition: "work_report" });
 });
@@ -237,8 +237,8 @@ test("reports must name an existing command of their own work", () => {
 	for (const commandSeq of [null, 0, 2, -1, 1.5]) {
 		expect(() => store.recordWorkUpdate(work.id, { ...completed, commandSeq })).toThrow("invalid_report_command");
 	}
-	expect(store.listWorkUpdates(work.id)).toEqual([]);
-	expect(store.listWorkCommands(work.id)[0]?.delivery).toBe("pending");
+	expect(store["listWorkUpdates"](work.id)).toEqual([]);
+	expect(store["listWorkCommands"](work.id)[0]?.delivery).toBe("pending");
 });
 
 test("ordinary observations neither accept a command nor infer completion", () => {
@@ -258,14 +258,14 @@ test("runtime observations persist running and unknown with the previous state w
 	const unknown = store.observeWork(work.id, "unknown", "omo_disconnected");
 	expect(store.observeWork(work.id, "unknown", "repeated_disconnect")).toEqual(unknown);
 	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
-	expect(store.listWorkUpdates(work.id)).toHaveLength(2);
-	expect(store.listWorkUpdates(work.id).at(-1)?.details).toEqual({
+	expect(store["listWorkUpdates"](work.id)).toHaveLength(2);
+	expect(store["listWorkUpdates"](work.id).at(-1)?.details).toEqual({
 		status: "unknown", previousStatus: "running", previousReason: "agent_start",
 	});
 	close(store);
 	const reopened = open(dir);
 	expect(reopened.getWork(work.id)).toMatchObject({ status: "unknown", statusReason: "omo_disconnected" });
-	expect(reopened.listWorkUpdates(work.id).at(-1)?.details).toMatchObject({ previousStatus: "running" });
+	expect(reopened["listWorkUpdates"](work.id).at(-1)?.details).toMatchObject({ previousStatus: "running" });
 	expect(reopened.observeWork(work.id, "running", "streaming_state").status).toBe("running");
 });
 
@@ -278,7 +278,7 @@ for (const kind of ["completed", "failed", "cancelled"] as const) {
 		if (terminal === null) throw new Error("missing_work_after_report");
 		expect(store.observeWork(work.id, "running", "agent_start")).toEqual(terminal);
 		expect(store.observeWork(work.id, "unknown", "omo_disconnected")).toEqual(terminal);
-		expect(store.listWorkUpdates(work.id)).toHaveLength(1);
+		expect(store["listWorkUpdates"](work.id)).toHaveLength(1);
 		store.addWorkCommand(work.id, instruction);
 		expect(store.observeWork(work.id, "running", "agent_start").status).toBe("running");
 	});
@@ -292,7 +292,7 @@ test("an observation and its state transition roll back together on a database f
 	db.exec("CREATE TRIGGER observation_fault BEFORE UPDATE OF status ON work_items WHEN NEW.status = 'running' BEGIN SELECT RAISE(ABORT,'observation fault'); END");
 	expect(() => store.observeWork(work.id, "running", "agent_start")).toThrow("observation fault");
 	expect(store.getWork(work.id)?.status).toBe("submitted");
-	expect(store.listWorkUpdates(work.id)).toEqual([]);
+	expect(store["listWorkUpdates"](work.id)).toEqual([]);
 	db.exec("DROP TRIGGER observation_fault");
 	expect(store.observeWork(work.id, "running", "agent_start").status).toBe("running");
 });
@@ -318,14 +318,14 @@ for (const delivery of ["pending", "sending", "unknown"] as const) {
 		expect(store.getWorkCommand(next.id)?.delivery).toBe("accepted");
 		expect(store.getWorkCommand(command.id)?.delivery).toBe(delivery);
 		expect(store.getWork(work.id)).toMatchObject({ status: "submitted", omoCursor: null });
-		expect(store.listWorkUpdates(work.id)).toEqual([]);
+		expect(store["listWorkUpdates"](work.id)).toEqual([]);
 		close(store);
 		const reopened = open(dir);
 		expect(reopened.getWorkCommand(next.id)?.delivery).toBe("accepted");
 		reopened.setWorkCommandDelivery(command.id, "accepted", { disposition: "positive_receipt" });
 		reopened.recordWorkUpdate(work.id, report, "completion-entry");
 		expect(reopened.getWork(work.id)).toMatchObject({ status: "completed", omoCursor: "completion-entry" });
-		expect(reopened.listWorkUpdates(work.id)).toHaveLength(1);
+		expect(reopened["listWorkUpdates"](work.id)).toHaveLength(1);
 	});
 }
 
@@ -340,7 +340,7 @@ for (const delivery of ["pending", "sending", "unknown"] as const) {
 		store.recordWorkUpdate(work.id, { ...completed, sourceKey: "old-progress", kind: "progress" });
 		expect(store.getWork(work.id)?.status).toBe("submitted");
 		expect(store.getWorkCommand(next.id)?.delivery).toBe(delivery);
-		expect(store.listWorkUpdates(work.id)).toHaveLength(2);
+		expect(store["listWorkUpdates"](work.id)).toHaveLength(2);
 	});
 }
 
@@ -352,7 +352,7 @@ for (const delivery of ["rejected", "superseded"] as const) {
 		store.recordWorkUpdate(work.id, completed);
 		expect(store.getWork(work.id)?.status).toBe("submitted");
 		expect(store.getWorkCommand(command.id)?.delivery).toBe(delivery);
-		expect(store.listWorkUpdates(work.id)).toHaveLength(1);
+		expect(store["listWorkUpdates"](work.id)).toHaveLength(1);
 	});
 }
 
@@ -391,7 +391,7 @@ for (const fault of ["BEFORE INSERT ON work_updates", "BEFORE UPDATE OF omo_curs
 		const db = database(dir);
 		db.exec(`CREATE TRIGGER report_fault ${fault} BEGIN SELECT RAISE(ABORT,'report fault'); END`);
 		expect(() => store.recordWorkUpdate(work.id, completed, "next-entry")).toThrow("report fault");
-		expect(store.listWorkUpdates(work.id)).toEqual([]);
+		expect(store["listWorkUpdates"](work.id)).toEqual([]);
 		expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
 		expect(store.getWork(work.id)).toMatchObject({ status: "submitted", omoCursor: null });
 		db.exec("DROP TRIGGER report_fault");
@@ -440,12 +440,12 @@ for (const fault of ["BEFORE INSERT ON events", "BEFORE UPDATE OF reported_event
 		db.exec(`CREATE TRIGGER publish_fault ${fault} BEGIN SELECT RAISE(ABORT,'publish fault'); END`);
 		expect(() => store.publishWorkUpdates("main", [a.id, b.id], "Ready")).toThrow("publish fault");
 		expect(store.recentEvents("main")).toEqual([]);
-		expect(store.listWorkUpdates(work.id).map((u) => u.reportedEventSeq)).toEqual([null, null]);
+		expect(store["listWorkUpdates"](work.id).map((u) => u.reportedEventSeq)).toEqual([null, null]);
 		db.exec("DROP TRIGGER publish_fault");
 		const events = store.publishWorkUpdates("main", [a.id, b.id], "Ready");
 		expect(events).toHaveLength(1);
 		const event = events[0];
 		if (!event) throw new Error("publish must return the stored event");
-		expect(store.listWorkUpdates(work.id).map((u) => u.reportedEventSeq)).toEqual([event.seq, event.seq]);
+		expect(store["listWorkUpdates"](work.id).map((u) => u.reportedEventSeq)).toEqual([event.seq, event.seq]);
 	});
 }

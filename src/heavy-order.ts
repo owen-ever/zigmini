@@ -58,7 +58,7 @@ function parse(text: string | null): OrderEntry[] {
 }
 
 export interface HeavyOrderDeps {
-	readonly store: Pick<Store, "getSetting" | "setSetting" | "listConversations" | "listWorks">;
+	readonly store: Pick<Store, "getSetting" | "setSetting" | "listConversations" | "openWorks">;
 	readonly dir: string;
 	readonly snapshot: () => HeavySnapshot;
 	readonly publish: () => void;

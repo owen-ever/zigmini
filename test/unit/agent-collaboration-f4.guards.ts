@@ -100,14 +100,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				t.hub.wakeCollaborationReplies();
 				deepStrictEqual(t.notices(), expected);
 				// The notice is stored after the final reply in main only, and a later wake adds no second one.
-				const events = t.w.store.eventsAfter("main", 0);
+				const events = t.w.store.eventsAfter("main", 0, -1);
 				const finalSeq = events.find(e => e.type === "agent.collaboration.final_reply")?.seq ?? Infinity;
 				const stored = events.filter(e => e.type === "notice");
 				strictEqual(stored.length, 1);
 				ok(stored[0]!.seq > finalSeq);
 				t.hub.wakeCollaborationReplies();
 				deepStrictEqual(t.notices(), expected);
-				strictEqual(t.w.store.eventsAfter("A", 0).filter(e => e.type === "notice").length, 0);
+				strictEqual(t.w.store.eventsAfter("A", 0, -1).filter(e => e.type === "notice").length, 0);
 			});
 		} finally { t.close(); }
 	} },

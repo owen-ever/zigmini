@@ -1,0 +1,7 @@
+#!/bin/sh
+# Work 270511de: stands in front of the real launchctl during the full test runs (bug 701) and never reaches the real program.
+# run-gate.sh copies it into a folder of its own; the calls are noted beside that copy, because the heavy slot's clean environment
+# drops every variable that could name another place.
+echo "$(date '+%H:%M:%S') launchctl $*" >> "$(dirname "$0")/calls.log"
+echo "launchctl stand-in: refused" >&2
+exit 113

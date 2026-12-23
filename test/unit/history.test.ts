@@ -95,7 +95,7 @@ test("decision identity enriches legacy action cards in latest, before, and afte
 		title: "Continue?",
 	});
 	store.appendEvent("main", "notice", { message: "after" });
-	const before = JSON.stringify(store.eventsAfter("main", 0));
+	const before = JSON.stringify(store.eventsAfter("main", 0, -1));
 
 	const modes = [
 		hub.history("main"),
@@ -114,7 +114,7 @@ test("decision identity enriches legacy action cards in latest, before, and afte
 			data: { actionId, method: "confirm", title: "Continue?", decisionId: decision.id },
 		});
 	}
-	expect(JSON.stringify(store.eventsAfter("main", 0))).toBe(before);
+	expect(JSON.stringify(store.eventsAfter("main", 0, -1))).toBe(before);
 });
 
 test("decision history keeps explicit identities and safely preserves missing, foreign-owner, and malformed action data", () => {
@@ -138,7 +138,7 @@ test("decision history keeps explicit identities and safely preserves missing, f
 	});
 	const foreign = store.appendEvent("main", "action.request", { actionId: "shared-label", scope: "conv:other" });
 	const malformed = store.appendEvent("main", "action.request", "not-an-object");
-	const before = JSON.stringify(store.eventsAfter("main", 0));
+	const before = JSON.stringify(store.eventsAfter("main", 0, -1));
 
 	const events = hub.history("main").events;
 
@@ -146,5 +146,5 @@ test("decision history keeps explicit identities and safely preserves missing, f
 	expect(events.find((event) => event.seq === missing.seq)?.data).toEqual(missing.data);
 	expect(events.find((event) => event.seq === foreign.seq)?.data).toEqual(foreign.data);
 	expect(events.find((event) => event.seq === malformed.seq)?.data).toEqual(malformed.data);
-	expect(JSON.stringify(store.eventsAfter("main", 0))).toBe(before);
+	expect(JSON.stringify(store.eventsAfter("main", 0, -1))).toBe(before);
 });

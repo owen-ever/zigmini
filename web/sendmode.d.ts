@@ -7,6 +7,7 @@ export function offersMode(commands: readonly ModeCommand[] | null, mode: SendMo
 export function enterMode(ev: { readonly metaKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean }): SendMode | null;
 export function lensMap(width: number): string;
 export function bendsBackdrop(nav: { readonly userAgentData?: { readonly brands: readonly { readonly brand: string }[] } }): boolean;
+export function ringMask(width: number, thick: number, soft: number, strength: number): string;
 export type SendModePage = {
 	conv(): string;
 	draft(): string;

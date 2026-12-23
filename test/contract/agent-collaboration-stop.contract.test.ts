@@ -18,10 +18,10 @@ function watchProcess() {
 }
 
 type Rig = Awaited<ReturnType<typeof gapsRig>>;
-const terminalWrites = (rig: Rig, conv: string, requestId: string) => rig.store.eventsAfter(conv, 0).filter(event =>
+const terminalWrites = (rig: Rig, conv: string, requestId: string) => rig.store.eventsAfter(conv, 0, -1).filter(event =>
 	event.type === "agent.collaboration.status" && record(event.data) && event.data.requestId === requestId && TERMINAL.includes(String(event.data.state)))
 	.map(event => (event.data as { state: string }).state);
-const finalReplies = (rig: Rig, conv: string, requestId: string) => rig.store.eventsAfter(conv, 0)
+const finalReplies = (rig: Rig, conv: string, requestId: string) => rig.store.eventsAfter(conv, 0, -1)
 	.filter(event => event.type === "agent.collaboration.final_reply" && record(event.data) && event.data.requestId === requestId).map(event => event.data);
 const replySettled = (rig: Rig, requestId: string) => rig.store.agentActivations(requestId).some(x => x.direction === "reply" && x.state === "consumed" && x.quiesced);
 
@@ -52,7 +52,7 @@ test("F2-1 real engine: a failed get_state RPC in A's dispatch is logged and rep
 		await rig.connect();
 		// When: main asks A and the dropped (`void`) dispatch of A's input hits the failing RPC.
 		await rig.owner("main", "Q41_RPC_START");
-		const blocked = () => rig.store.eventsAfter(convA, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => e.data);
+		const blocked = () => rig.store.eventsAfter(convA, 0, -1).filter(e => e.type === "agent.collaboration.blocked").map(e => e.data);
 		await rig.waitUntil("A's dispatch reported its failure", () => blocked().length > 0, 60000);
 		const [request] = rig.store.listAgentRequests("main").requests;
 		if (!request) throw new TypeError("f2rpc_request_missing");
@@ -130,7 +130,7 @@ test("F2-2 real engine: a user stop of A's collaboration run cancels its request
 		await rig.unpark("a");
 		await rig.owner(convA, "Q42_A_NEXT");
 		await rig.waitUntil("A's owner turn finished", () => rig.store.mainTurn(convA) === null &&
-			(rig.store.eventsAfter(convA, 0).filter(e => e.type === "message.user").length === 1), 60000);
+			(rig.store.eventsAfter(convA, 0, -1).filter(e => e.type === "message.user").length === 1), 60000);
 		await rig.owner("main", "Q45_STOP_AGAIN");
 		const second = () => rig.store.listAgentRequests("main").requests.find(r => r.id !== request.id);
 		await rig.waitUntil("A ran the later request and main consumed its reply", () => {
@@ -139,7 +139,7 @@ test("F2-2 real engine: a user stop of A's collaboration run cancels its request
 		}, 120000);
 		const next = second()!;
 		expect(rig.store.agentActivations(next.id).find(x => x.direction === "request")).toMatchObject({ state: "consumed", quiesced: true });
-		expect(rig.store.eventsAfter(convA, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+		expect(rig.store.eventsAfter(convA, 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 		await rig.settle();
 		// The delete route's collaboration gate (agent_collaboration_busy) is open again.
 		expect(rig.store.agentCollaborationBusy(convA)).toBe(false);
@@ -191,7 +191,7 @@ test("F2-2 real engine: a user stop of main reading a root reply settles that re
 			return next?.state === "completed" && replySettled(rig, next.id) && rig.store.mainTurn("main") === null;
 		}, 120000);
 		await rig.settle();
-		expect(rig.store.eventsAfter("main", 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+		expect(rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 		expect(rig.errors).toEqual([]);
 		expect(watch.rejections).toEqual([]);
 		evidence("F2-2-root", { requestId: request.id, later: second()?.id, aborts: aborts.length }, rig.h.home);

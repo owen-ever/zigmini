@@ -24,8 +24,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/notification-history.ts", anchor: "if (!header || tail.length !== 0)", lines: 1 },
 	{ file: "src/hub.ts", anchor: "this.options.replies?.observe({ sessionPath, conv: conv.id, title: current.title }", lines: 1 },
 	{ file: "src/work.ts", anchor: 'if (revision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath', lines: 1 },
-	{ file: "src/work.ts", anchor: 'if (this.options.replies?.settings().mode === "all-replies")', lines: 1 },
-	{ file: "src/work.ts", anchor: "\t\t\t\t\t\t\tthis.options.replies?.observe({ sessionPath: work.sessionPath", lines: 1 },
+	{ file: "src/work.ts", anchor: 'if (this.options.replies?.settings().mode !== "all-replies") return;', lines: 1 },
+	{ file: "src/work.ts", anchor: "\t\t\t\t\tthis.options.replies?.observe({ sessionPath: work.sessionPath", lines: 1 },
 ];
 
 const assistant = (id: string, content = "same") => ({

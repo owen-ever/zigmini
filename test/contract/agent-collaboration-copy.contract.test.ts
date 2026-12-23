@@ -43,16 +43,16 @@ test("G19-H an agent that receives a result with an ordinary file gets exactly o
 		expect(files).toEqual([`${request!.id.slice(0, 8)}--peer.txt`]);
 		const copyPath = join(sourceA, files[0]!);
 		expect(readFileSync(copyPath, "utf8")).toBe(output);
-		const records = rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "agent.collaboration.materialized");
+		const records = rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "agent.collaboration.materialized");
 		expect(records).toHaveLength(1);
 		const data = records[0]!.data;
 		if (!record(data)) throw new TypeError("g19_record_missing");
 		expect([data.artifactId, data.requestId, data.path, data.sha256, data.origin]).toEqual([artifact.id, request!.id, `source/${files[0]}`, sha(output), "collaboration-copy"]);
 		expect(data.fileIdentity).toBe(contentIdentity(lstatSync(copyPath, { bigint: true })));
-		expect(rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "agent.collaboration.materialize_refused")).toHaveLength(0);
+		expect(rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "agent.collaboration.materialize_refused")).toHaveLength(0);
 		// And: the sender's knowledge is unchanged; only the receiver gets a copy.
 		expect(readdirSync(sourceB).sort()).toEqual(beforeB);
-		expect(rig.store.eventsAfter(convB.id, 0).filter(e => COPY_EVENTS.includes(e.type))).toHaveLength(0);
+		expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => COPY_EVENTS.includes(e.type))).toHaveLength(0);
 		evidence("G19-H", { requestId: request!.id, artifactId: artifact.id, copy: files[0], origin: data.origin, sha256: data.sha256 }, rig.h.home);
 	} finally { await rig.stop(); }
 }, 300000);
@@ -82,7 +82,7 @@ test("G19-F main receiving a result with a file gets no copy and writes no copy 
 		// Then: the result carries the file, but no conversation records a copy and A's knowledge is unchanged.
 		const [request] = rig.store.listAgentRequests("main").requests;
 		expect(rig.store.agentResult(request!.resultId!)!.manifest).toHaveLength(1);
-		for (const conv of ["main", request!.targetConv]) expect(rig.store.eventsAfter(conv, 0).filter(e => COPY_EVENTS.includes(e.type))).toHaveLength(0);
+		for (const conv of ["main", request!.targetConv]) expect(rig.store.eventsAfter(conv, 0, -1).filter(e => COPY_EVENTS.includes(e.type))).toHaveLength(0);
 		expect(readdirSync(sourceA).sort()).toEqual(beforeA);
 		evidence("G19-F-main", { requestId: request!.id, copies: 0 }, rig.h.home);
 	} finally { await rig.stop(); }
