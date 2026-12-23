@@ -1,0 +1,40 @@
+# 전체 시험 전에 먼저 돌린 계약 시험 세 개와 agent-isolation-t12의 결과 줄. 커밋 66a691d1f.
+# scripts/test-split.ts와 같은 엔진, TMPDIR, 환경. launchctl 대역.
+test/contract/update-restart-continuity.contract.test.ts:
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [12829.36ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [12439.83ms]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [25.29s]
+PRECHECK file=contract/update-restart-continuity.contract exit=0
+test/contract/schema-update-handoff.contract.test.ts:
+(pass) schema update environment excludes inherited production and native ownership controls [0.08ms]
+(pass) schema update proof rejects ready-only and each missing behavioral assertion [0.05ms]
+(pass) durable registration proof reads the owned WAL copy and preserves its source bytes [37.56ms]
+(pass) durable registration proof refuses absent incarnation, stale host, wrong kind and non-owned agent [4.16ms]
+(pass) owned service manager refuses production labels and paths without launching them [1.60ms]
+(pass) PATH service command runs a fake HTTP provider and drains its real child without launchd [94.74ms]
+(pass) failed explicit package input writes a failure and removes its owned synthetic root [248.14ms]
+ 7 pass
+ 0 fail
+Ran 8 tests across 1 file. [406.00ms]
+PRECHECK file=contract/schema-update-handoff.contract exit=0
+test/contract/generation-handoff.contract.test.ts:
+(pass) a session parks on the draining generation and reopens on the promoted one with the same file; a running turn is not cut [12929.12ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [12.95s]
+PRECHECK file=contract/generation-handoff.contract exit=0
+test/unit/agent-isolation-t12.test.ts:
+(pass) T12 an ordinary session gets no media scope; a managed session without its executor and an aborted call start nothing [1227.20ms]
+(pass) T12 a media scope maps knowledge paths into its copy and refuses outside, dot-dot, empty, NUL and non-outputs targets [8.35ms]
+(pass) T12 a media scope reads only regular copy files within the limit, never a link, and its release publishes once [9.22ms]
+(pass) T12 look_at reads its files from the copy, refuses a renamed image, and opens no launch for an attachment or inline data [25.58ms]
+(pass) T12 read_video attaches the copy's clip and refuses a renamed, empty or outside video; the container check matches each type [21.05ms]
+(pass) T12 generate_image sends references from the copy and publishes under outputs/ only, never over an existing file or without the write grant [82.00ms]
+(pass) T12 show_html_page inlines copy images only, publishes its page under outputs/, hands it with the policy and never routes a governed call [36.41ms]
+(pass) the candidate manifest's t12 hashes match the patched engine the shared contract fixture builds [5190.99ms]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [6.62s]
+PRECHECK file=unit/agent-isolation-t12 exit=0
