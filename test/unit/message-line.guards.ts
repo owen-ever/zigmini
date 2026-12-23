@@ -156,7 +156,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.wires.length, 1, "the owner is told at once, and the next message still waits");
 		deepStrictEqual(await t.written(2), ["one", "two"]);
 		ok(performance.now() - started >= 50, "not before the missing limit");
-		const input = t.store.eventsAfter("main", 0).find((event) => event.type === "main.input");
+		const input = t.store.eventsAfter("main", 0, -1).find((event) => event.type === "main.input");
 		strictEqual(notice.data.input_seq, input?.seq);
 		strictEqual(notice.data.message_seq, (input?.data as { input_ref: { message_seq: number } }).input_ref.message_seq);
 		await turns();
@@ -227,7 +227,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await turns();
 		strictEqual(t.wires.length, 3);
 		deepStrictEqual(t.pending(), []);
-		const inputs = t.store.eventsAfter("main", 0).filter((event) => event.type === "main.input").map((event) => event.data as { input_ref: { message_seq: number } });
+		const inputs = t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "main.input").map((event) => event.data as { input_ref: { message_seq: number } });
 		strictEqual(inputs[0]?.input_ref.message_seq, inputs[1]?.input_ref.message_seq, "the same message, not a copy");
 		notStrictEqual(inputs[0]?.input_ref.message_seq, inputs[2]?.input_ref.message_seq);
 		strictEqual(t.wires[0]?.id, t.wires[1]?.id, "and under the same input number, so the engine can tell them for one");

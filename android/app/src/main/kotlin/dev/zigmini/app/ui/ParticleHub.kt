@@ -47,7 +47,7 @@ import kotlin.random.Random
 /** The figure's size as a multiple of the hub radius; larger than web FIGURE (2.5) because the app's hub radius is smaller. */
 private const val FIGURE = 3.4f
 private const val FORM_S = 1.8f
-private const val STEADY_FRAME_NS = 1_000_000_000L / 30
+private const val STEADY_RATE = 30
 private const val MAX_POINTS = 1800
 private const val ICON_SAMPLE_PX = 96
 private const val RING_POINTS = 420
@@ -63,6 +63,22 @@ private const val INNER_ORBIT = 0.47f
  */
 internal const val WHITE_LUM = 0.75f
 internal const val WHITE_THIN = 0.15f
+
+/** The time between two updates of a drawing that moves [rate] times a second. */
+internal fun frameStepNs(rate: Int): Long = 1_000_000_000L / rate
+
+/** A frame that comes this much before an update is due still counts: frame times are never exact. */
+internal const val FRAME_SLACK_NS = 1_000_000L
+
+/** Whether a drawing that moves [rate] times a second takes the frame that came [sinceNs] after its last update. */
+internal fun frameDue(sinceNs: Long, rate: Int): Boolean = sinceNs >= frameStepNs(rate) - FRAME_SLACK_NS
+
+/** Whether the screen is started: a drawing moves only then, so the app asks for no frame in the background. */
+@Composable
+internal fun screenStarted(): Boolean {
+    val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    return state.isAtLeast(Lifecycle.State.STARTED)
+}
 
 /** Whether a figure point of luminance [lum] is drawn; [pick] is the point's fixed uniform draw in [0, 1). */
 internal fun keepsIconPoint(lum: Float, pick: Float): Boolean = lum < WHITE_LUM || pick >= WHITE_THIN
@@ -164,9 +180,7 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
     }
     val rings = remember { val r = Random(11); FloatArray(RING_POINTS * 4) { r.nextFloat() } }
     val dust = remember { val r = Random(13); FloatArray(DUST_POINTS * 4) { r.nextFloat() } }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val lifeState by lifecycle.currentStateAsState()
-    val shown = lifeState.isAtLeast(Lifecycle.State.STARTED)
+    val shown = screenStarted()
     val isWorking by rememberUpdatedState(working)
     var lastBurst by remember { mutableFloatStateOf(burstKey.toFloat()) }
 
@@ -194,7 +208,7 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
                 val steady = isWorking && motion.burst <= 0.002f && motion.form >= 1f
                 if (last == 0L) {
                     last = now
-                } else if (!steady || now - last >= STEADY_FRAME_NS - 1_000_000L) {
+                } else if (!steady || frameDue(now - last, STEADY_RATE)) {
                     motion.step(min(0.05f, (now - last) / 1e9f), isWorking)
                     last = now
                 }

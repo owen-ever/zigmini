@@ -166,7 +166,7 @@ async function withGateway(name: string, body: (f: Fixture) => Promise<void>): P
 		const socket = await connected.promise;
 		await within(work.onStatus("ready"), "work router ready", 3000);
 		// The work's start command is transmitted and acknowledged; the worker is now running its turn.
-		const start = store.listWorkCommands(created.id)[0]!;
+		const start = store["listWorkCommands"](created.id)[0]!;
 		await sent("start prompt", (frame) => frame.type === "prompt" && frame.clientInputId === start.id);
 		await until("start accepted", () => store.getWorkCommand(start.id)?.delivery === "accepted");
 		await body({
@@ -224,7 +224,7 @@ function post(f: Fixture, decision: DecisionInfo, body: Record<string, unknown>)
 }
 
 function decisionFor(f: Fixture, requestId: string) {
-	const decision = f.store.allDecisions(`work:${f.workId}`).find((candidate) => candidate.sourceRequestId === requestId);
+	const decision = f.store["allDecisions"](`work:${f.workId}`).find((candidate) => candidate.sourceRequestId === requestId);
 	if (!decision) throw new Error(`decision_missing:${requestId}`);
 	return decision;
 }
@@ -259,11 +259,11 @@ test("main's instruction queued behind a required work question ends its native 
 		console.log(`BLOCKED_WORK_QUESTION ${JSON.stringify({ decision: id, status: waiting.status, bindingState: waiting.bindingState, reason: waiting.reason, allowed: waiting.allowedActions })}`);
 		expect(waiting).toMatchObject({ status: "pending", bindingState: "closed", reason: "instruction_released", allowedActions: ["resume", "recheck"] });
 
-		const commandsBefore = f.store.listWorkCommands(f.workId).length;
+		const commandsBefore = f.store["listWorkCommands"](f.workId).length;
 		const answers = { install: { selected: ["Yes"] } };
 		const resumed = await post(f, waiting, { mode: "resume", response: { answers } });
 		expect(resumed.status).toBe(200);
-		const created = f.store.listWorkCommands(f.workId).slice(commandsBefore);
+		const created = f.store["listWorkCommands"](f.workId).slice(commandsBefore);
 		expect(created).toHaveLength(1);
 		expect(created[0]).toMatchObject({ kind: "instruct", payload: { decision_id: id, decision_operation: "answer", response: { answers } } });
 		await f.sent("answer command prompt", (frame) => frame.type === "prompt" && frame.clientInputId === created[0]!.id);
@@ -297,13 +297,13 @@ test("recheck of a pending required work question is settled by the gateway, not
 		expect(f.frames.filter((frame) => frame.type === "extension_ui_response" && frame.id === "recheck")).toEqual([]);
 		const stale = await detail(f, id);
 		expect(stale.allowedActions).toEqual(["recheck"]);
-		const commandsBefore = f.store.listWorkCommands(f.workId).length;
+		const commandsBefore = f.store["listWorkCommands"](f.workId).length;
 		const promptsBefore = prompts(f);
 
 		const rechecked = await post(f, stale, { mode: "recheck" });
 		expect(rechecked.status).toBe(200);
 		const after = await rechecked.json() as DecisionInfo;
-		const created = f.store.listWorkCommands(f.workId).slice(commandsBefore).map((command) => ({ kind: command.kind, payload: command.payload }));
+		const created = f.store["listWorkCommands"](f.workId).slice(commandsBefore).map((command) => ({ kind: command.kind, payload: command.payload }));
 		console.log(`BLOCKED_WORK_RECHECK ${JSON.stringify({ decision: id, status: after.status, reason: after.reason, allowed: after.allowedActions, createdCommands: created.length, createdOperations: created.map((c) => (c.payload as Record<string, unknown>).decision_operation) })}`);
 		expect(created).toEqual([]);
 		expect(after).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
@@ -322,10 +322,10 @@ test("an optional work question (with an idle deadline) still asks for a recheck
 		const stale = await detail(f, id);
 		expect(stale).toMatchObject({ status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
 
-		const commandsBefore = f.store.listWorkCommands(f.workId).length;
+		const commandsBefore = f.store["listWorkCommands"](f.workId).length;
 		const rechecked = await post(f, stale, { mode: "recheck" });
 		expect(rechecked.status).toBe(200);
-		const created = f.store.listWorkCommands(f.workId).slice(commandsBefore);
+		const created = f.store["listWorkCommands"](f.workId).slice(commandsBefore);
 		expect(created).toHaveLength(1);
 		expect(created[0]).toMatchObject({ kind: "instruct", payload: { decision_id: id, decision_operation: "recheck" } });
 		await f.sent("recheck prompt", (frame) => frame.type === "prompt" && frame.clientInputId === created[0]!.id);

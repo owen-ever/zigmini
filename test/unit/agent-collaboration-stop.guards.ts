@@ -148,7 +148,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 		expect(w.store.finalizeAgentActivation(running.activationId!, () => w.gate)).toEqual({ result: null, missing: false });
 		// Then: one terminal state, one result-less final reply to main, and A takes its next input.
 		expect(w.store.getAgentRequest(requestId)).toMatchObject({ state: "cancelled", cancelReason: "owner_stopped", resultId: null });
-		const finals = w.store.eventsAfter("main", 0).filter(e => e.type === "agent.collaboration.final_reply");
+		const finals = w.store.eventsAfter("main", 0, -1).filter(e => e.type === "agent.collaboration.final_reply");
 		expect(finals.map(e => e.data)).toEqual([{ requestId, rootId: before.rootId, direction: "reply", trust: "delegated",
 			state: "cancelled", reason: "owner_stopped", resultId: null, manifest: [] }]);
 		expect(w.store.agentActivations(requestId).filter(a => a.direction === "reply").map(a => a.state)).toEqual(["queued"]);

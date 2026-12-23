@@ -56,7 +56,7 @@ test("F3 a peer's PDF text read is held, settles exactly, the owner allows it, a
 		const decision = rig.store.getDecision(holdId);
 		expect([pending?.state, decision?.status, decision?.payload]).toEqual(["pending", "pending",
 			{ kind: "security-check", purpose: "collaboration_artifact_review", holdId, scopeDigest: pending?.scopeDigest }]);
-		const releases = () => rig.store.eventsAfter("main", 0).filter(e => e.type === "agent.collaboration.release");
+		const releases = () => rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "agent.collaboration.release");
 		expect(releases()).toHaveLength(0);
 		receipt("peer_read_held", { toolResult: held, hold: { id: holdId, state: pending?.state, view: pending?.representation.view, range: pending?.representation.range,
 			readArguments: pending?.readArguments }, decision: { id: decision?.id, status: decision?.status, payload: decision?.payload }, releases: releases().length });
@@ -73,10 +73,10 @@ test("F3 a peer's PDF text read is held, settles exactly, the owner allows it, a
 		receipt("owner_allow", { status: allowed.status, review });
 		// Then: the Hub dispatches the one stored read; the continuation's identical call releases the PDF text once.
 		await rig.waitUntil("the resumed read was delivered and its continuation settled", () =>
-			rig.store.eventsAfter("main", 0).some(e => e.type === "agent.collaboration.read.settled" && record(e.data) && e.data.holdId === holdId));
+			rig.store.eventsAfter("main", 0, -1).some(e => e.type === "agent.collaboration.read.settled" && record(e.data) && e.data.holdId === holdId));
 		await rig.settle();
 		expect(rig.errors).toEqual([]);
-		const resumedInputs = rig.store.eventsAfter("main", 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_artifact_read");
+		const resumedInputs = rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_artifact_read");
 		const final = rig.store.artifactSecurityHold(holdId);
 		receipt("resume", { inputs: resumedInputs.map(e => ({ seq: e.seq, origin: record(e.data) ? e.data.origin : null, input_ref: record(e.data) ? e.data.input_ref : null })),
 			continuation: { id: final?.continuation.id, state: final?.continuation.state, dispatchReceiptId: final?.continuation.dispatchReceiptId, targetBinding: final?.continuation.targetBinding } });
@@ -134,7 +134,7 @@ test("T23-H stage: an owner-allowed stage resumes its source once, the resumed t
 		try { await rig.waitUntil("A resumed after the allow and its request with the staged file was answered", () => asked()?.state === "completed" && replied(), 180_000); }
 		catch { resumed = false; }
 		await rig.settle();
-		const stageInputs = () => rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage");
+		const stageInputs = () => rig.store.eventsAfter(agents.A!.conv, 0, -1).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage");
 		const artifactId = String(allowed.body.artifactId);
 		const observed = (await rig.observations()).filter(o => o.actor === "A" && o.phase === "stage");
 		const row: Record<string, unknown> = { allowed: [allowed.status, allowed.body.state], replay: [replay.status, replay.body.artifactId === allowed.body.artifactId], resumed,
@@ -154,7 +154,7 @@ test("T23-H stage: an owner-allowed stage resumes its source once, the resumed t
 		expect([row.stageInputs, row.stageTurnStarts]).toEqual([1, 1]);
 		expect(asked()?.payload.files).toEqual([artifactId]);
 		expect(row.artifact).toEqual({ state: "committed", bound: true });
-		expect(rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+		expect(rig.store.eventsAfter(agents.A!.conv, 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 		expect(rig.errors).toEqual([]);
 	} finally { await t.stop(); }
 }, 900_000);
@@ -169,14 +169,14 @@ test("T23-B stage: the owner's next turn after a finished stage continuation sti
 		const pending = t.parse((await t.turn("A", "Q23B_STAGE", [own]))[0]);
 		const sessionA = await rig.sessionId(agents.A!.conv), mark = rig.prompts.length;
 		expect((await t.answer(String(pending.transferId), "allow")).status).toBe(200);
-		const stageInput = () => rig.store.eventsAfter(agents.A!.conv, 0).find(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage");
+		const stageInput = () => rig.store.eventsAfter(agents.A!.conv, 0, -1).find(e => e.type === "main.input" && record(e.data) && e.data.origin === "collaboration_stage");
 		await rig.waitUntil("A's stage continuation turn ended", () => rig.prompts.slice(mark).some(p => p.collaboration && p.sessionId === sessionA) &&
 			stageInput() !== undefined && rig.store.mainInputConsumed(stageInput()!) && rig.store.mainTurn(agents.A!.conv) === null, 180_000);
 		await rig.settle();
 		const second = await t.select("A", "t23b-next.txt", "T23B_NEXT_SENTINEL");
 		await rig.script({ "A:Q23B_NEXT": [t.files("stage", { agentId: agents.B!.id, attachmentId: second }), { text: "A STAGED AGAIN" }] });
 		const results = (await t.turn("A", "Q23B_NEXT", [second])).map(t.parse);
-		const blocked = rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => e.data);
+		const blocked = rig.store.eventsAfter(agents.A!.conv, 0, -1).filter(e => e.type === "agent.collaboration.blocked").map(e => e.data);
 		t.record({ case: "T23-B", results, blocked });
 		expect(results[0]?.state).toBe("awaiting_transfer_authority");
 		expect(rig.errors).toEqual([]);
@@ -204,7 +204,7 @@ test("T23-G stage: a definite refusal of an owner-turn stage continuation (its b
 		const later = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === agents.A!.conv);
 		await rig.waitUntil("main's later request to A completed", () => later()?.state === "completed", 90_000);
 		await rig.settle();
-		const events = rig.store.eventsAfter(agents.A!.conv, 0);
+		const events = rig.store.eventsAfter(agents.A!.conv, 0, -1);
 		const row = { rejected: events.filter(e => e.type === "agent.collaboration.stage.rejected").length,
 			stageTurns: (await rig.observations()).filter(o => o.actor === "A" && o.phase === "stage").length,
 			nextStage: rig.store.nextStageInput(agents.A!.conv)?.stage.transferId === transferId, later: later()?.state };

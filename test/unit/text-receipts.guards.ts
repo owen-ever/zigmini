@@ -33,7 +33,7 @@ async function submit(t: Rig, text: string, id = ID, conv = "main"): Promise<Tex
 	});
 	return receipts;
 }
-const messages = (t: Rig, conv = "main") => t.store.eventsAfter(conv, 0).filter((event) => event.type === "message.user");
+const messages = (t: Rig, conv = "main") => t.store.eventsAfter(conv, 0, -1).filter((event) => event.type === "message.user");
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-text-sent-again-under-its-number-is-stored-and-run-once", run: (m) => withRig(m, async (t) => {

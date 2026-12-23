@@ -571,9 +571,7 @@ export class AttachmentStore {
 			AND refused.type='main.input.handled' AND refused.seq>input.seq AND json_extract(refused.data,'$.input_seq')=input.seq
 			AND json_extract(refused.data,'$.reason')='compaction_in_progress')`)
 			.get(grant.conv_id, grant.message_seq);
-		const dispatched = this.db.query<{ type: string }, [string, number]>(`SELECT type FROM events WHERE conv=? AND type IN ('main.user.pending','main.user.dispatched')
-			AND json_extract(data,'$.message_seq')=? ORDER BY seq DESC LIMIT 1`)
-			.get(grant.conv_id, grant.message_seq)?.type === "main.user.dispatched";
+		const dispatched = this.db.query("SELECT 1 FROM main_user_open WHERE conv=? AND message_seq=?").get(grant.conv_id, grant.message_seq) === null;
 		if (!attempted && !dispatched) this.db.query("INSERT INTO events(conv,type,data,ts) VALUES (?,'main.user.dispatched',?,?)")
 			.run(grant.conv_id, JSON.stringify({ message_seq: grant.message_seq, reason: "attachment_revoked" }), new Date().toISOString());
 		if (!attempted) return dispatched ? "already_dispatched" : "cancelled";

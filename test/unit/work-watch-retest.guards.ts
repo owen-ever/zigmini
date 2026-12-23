@@ -307,7 +307,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.every(12, 60);
 		w.at(1440);
 		deepStrictEqual([w.alerts(work), w.requests], [[[12, "stall_unconfirmed"]], []]);
-		const { evidence } = w.store.listWorkUpdates(work.id).find((update) => update.sourceKey.startsWith("watch:stall:"))!.details as { evidence: Record<string, unknown> };
+		const { evidence } = w.store["listWorkUpdates"](work.id).find((update) => update.sourceKey.startsWith("watch:stall:"))!.details as { evidence: Record<string, unknown> };
 		deepStrictEqual([evidence.unconfirmed, evidence.blocked], [
 			{ command_seq: w.store.getWorkCommand(notice)!.seq, delivery: "unknown", error: "ack_timeout" }, { command_seq: answer.seq, delivery: "pending" }]);
 	}),

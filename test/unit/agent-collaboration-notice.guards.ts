@@ -104,7 +104,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					{ kind: "collaboration", requestId: "req-1", direction: "request", message: "협업 요청을 받았습니다: 검토해 주세요" },
 				]);
 				for (const conv of ["main", "cB"]) {
-					const stored = t.store.eventsAfter(conv, 0).filter(e => e.type === "notice");
+					const stored = t.store.eventsAfter(conv, 0, -1).filter(e => e.type === "notice");
 					strictEqual(stored.length, 1, conv);
 					ok(typeof t.frames.find(f => f.conv === conv && f.type === "notice")?.seq === "number", conv);
 				}

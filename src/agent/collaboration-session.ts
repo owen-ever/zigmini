@@ -211,7 +211,7 @@ export class CollaborationSessions {
 		// Preserve the accepted native submission key. A rotated alias is unknown, never a fresh execution.
 		const operationKey = JSON.stringify([identity.durableSessionId, identity.toolCallId, request.operation]);
 		const payloadSha = collaborationDigest(request.logicalPayload);
-		const mappings = this.store.eventsAfter(identity.convId, 0).filter(event => event.type === "agent.collaboration.call" && collaborationRecord(event.data));
+		const mappings = this.store.eventsOf(identity.convId, ["agent.collaboration.call"], 0).filter(event => collaborationRecord(event.data));
 		const prior = mappings.find(event => collaborationRecord(event.data) && event.data.logicalCallId === logical && event.data.operation === request.operation);
 		const wire = mappings.find(event => collaborationRecord(event.data) && event.data.operationKey === operationKey);
 		if (wire && (!collaborationRecord(wire.data) || wire.data.logicalCallId !== logical)) throw new CollaborationStoreError("logical_call_unknown");

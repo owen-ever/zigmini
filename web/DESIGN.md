@@ -257,11 +257,12 @@ Texts: `head.forceStatus.*` and `force.*` in web/i18n/main.js, composed by web/f
 sets them as DOM text only. Verification: test/unit/force-session-web.test.ts (guards doubling as mutation watchers in
 test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser QA belongs to the integration lane.
 
-## 13. Ultra send and Swarm send (work 013ff0d3)
-Approved mockup of 2026-12-23: look "clear glass", shown while text is typed. Two pills (`#send-modes` in `messages-wrap`,
-44px high, 10px apart, 8px above the composer block and in line with the send button) offer a second and a third way to send
-the draft: main starts a new work with it, and that work runs with `ultrawork` or `mass-ulw`. A skill command typed into the
-chat is not a mode: main runs it itself. web/sendmode.js holds every decision; app.js only connects it.
+## 13. Ultra send and Swarm send (work 013ff0d3; moving glass: work 270511de)
+Approved 2026-12-23: liquid glass with big waves, the deeper violet for Ultra, a little see-through and a bent rim; shown
+while text is typed. Two pills (`#send-modes` in `messages-wrap`, 44px high, 10px apart, 8px above the composer block and in
+line with the send button) offer a second and a third way to send the draft: main starts a new work with it, and that work
+runs with `ultrawork` or `mass-ulw`. A skill command typed into the chat is not a mode: main runs it itself. web/sendmode.js
+holds every decision and web/sendwaves.js the water; app.js only connects them.
 Place: in the message area, so the reference, image and document rows, the composer text and the send button always stay
 free. The two scroll buttons move up 108px while the pills show; where the message area is too short for that (a phone browser with
 its keyboard up) they stay away while the pills show. An open memo stays in front of them, and at 640px and
@@ -270,13 +271,31 @@ Shown: the draft holds words and does not start with "/", no slash or @ menu is 
 preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command
 list has the skill (each mode on its own). Escape hides
 them until that conversation's draft is empty again. A shortcut for a mode the conversation lacks sends nothing and says so.
-Colours: the rainbow ring (`--rainbow`), the dark red fill and the glass highlights belong to these pills and to the sent
-message's tag only; they are not page tokens. Text is white on the glass and #ffe6e3 on the dark red.
-Glass: `backdrop-filter` blur everywhere; the SVG lens (`#send-lens`) that bends the rim only where the browser is Chromium
-(class `refract`). `prefers-reduced-transparency` gives solid fills.
-Motion (approved exception): a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back
-in 180ms; the ring turns once in 7s while shown; a message sent with a mode rises from the text field (420ms).
-`prefers-reduced-motion` keeps only a 120ms fade.
+Colours: custom properties on `.send-modes` (`--ultra-*`, `--swarm-*`, `--rainbow`). They belong to these pills only, are not
+page tokens, and none needs a dark page behind it: the words stand on the pill's own dense centre. The colours of the water
+are in web/sendwaves.js, because a picture cannot read a custom property. Text is white on Ultra and #ffe6e3 on Swarm. The
+sent message's tag keeps its own colours.
+Glass: `backdrop-filter` blur everywhere; the SVG lens (`#send-lens`) bends the rim only where the browser is Chromium (class
+`refract`). Inside `.mat`, from the back: the glass tint, a soft dense centre (`.core`), for Ultra a denser plate right behind
+the words (`.dense`), the water (`.waves`), Ultra's two rainbow rings (`.ring`) or Swarm's glow (`.glow`), and the light that
+follows the pointer (`.glint`). At rest that light lies on top; while it follows the pointer it shines from below the dense
+centre, so the rim lights up and the words keep their contrast. Only `.mat` cuts to the pill's shape.
+Contrast: every text keeps at least 4.5:1 on a white page at every moment of the water, measured over the whole box of the
+label, the shortcut and the icon. The plate exists for this; the rim, the rings and the see-through edge stay clear of it.
+Motion at rest (approved exception): finished pictures only, painted once and then moved. The water is three layers, and a
+fourth under the pointer, the focus or a press; each layer slides by exactly the width of its picture and bobs. A ring is a
+painted rainbow that turns once in 7s behind a picture of the ring. Every step is on one clock of 24 a second (`steps()`),
+only `transform` and `translate` move, and the two motions of a layer use different properties. Softening and see-through are
+painted into the pictures and masks (the ring pictures by web/sendmode.js for the pill's width, the soft ring's glow in
+`--rainbow-bright`, the water's see-through in its mask), so the browser joins few layers on each frame (wave reuse study,
+2026-12-23). A way of making the water that paints again on every frame is not allowed here.
+Other motion: a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back in 180ms; a
+pill grows to 1.035 under the pointer or the focus and shrinks to 0.96 on a press, and a press pushes the water up; a message
+sent with a mode rises from the text field (420ms).
+Stops: nothing moves unless the group is open; a hidden button is not drawn; a covered page (`document.hidden`, class `away`,
+set by web/sendwaves.js) holds every picture where it is. `prefers-reduced-motion` keeps only the 120ms fade: no picture
+moves, and neither the pointer nor a press moves the water. `prefers-reduced-transparency` gives solid fills
+(`--ultra-solid`, `--swarm-solid`) without `backdrop-filter`; the words stay on the dense centre.
 Help: the page tooltip, left of the pill (`data-tip-beside`), because the other pill and the text field lie above and below.
 The bubble tag (icon and short name) comes from the stored `mode` only, so history, a reload and other clients show the same,
 and a typed skill command stays as it was typed, without a tag.

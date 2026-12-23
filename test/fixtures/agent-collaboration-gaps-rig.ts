@@ -239,7 +239,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 				requests: convs.flatMap(conv => store.listAgentRequests(conv).requests.filter(r => r.requesterConv === conv)
 					.map(r => ({ id: r.id.slice(0, 8), from: r.requesterAgent, to: r.targetAgent, state: r.state,
 						activations: store.agentActivations(r.id).map(a => `${a.direction}:${a.state}:${a.quiesced}`) }))),
-				blocked: convs.flatMap(conv => store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.blocked" || e.type === "agent.collaboration.rejected").map(e => e.data)),
+				blocked: convs.flatMap(conv => store.eventsAfter(conv, 0, -1).filter(e => e.type === "agent.collaboration.blocked" || e.type === "agent.collaboration.rejected").map(e => e.data)),
 				errors: errors.map(String),
 			}).replaceAll(h.home, "<fixture>");
 		},

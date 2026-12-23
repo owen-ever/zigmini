@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { loadLab, type Lab } from "./lab.ts";
 import { bounded } from "./state.ts";
 import type { OriginalInputV1 } from "./types.ts";
+import { endSession } from "./end-session.ts";
 
 const K = "core/extensions/builtin/compaction";
 export const SESSION_MODEL = { id: "e1b-offline", name: "E1b offline", provider: "e1b-offline", api: "openai-completions",
@@ -59,6 +60,7 @@ export async function loadPersistenceEngine(src: string, root: string): Promise<
 	const lab = await loadLab(src, root, ["core/sdk.js", "core/resource-loader.js", "core/extensions/builtin/index.js", `${K}/transient-failure.js`]);
 	const core = (name: string) => lab.path(`core/${name}`);
 	const { createAgentSession } = await import(core("sdk.js"));
+	const runner = await import(core("extensions/runner.js"));
 	const { SessionManager } = await import(core("session-manager.js"));
 	const { SettingsManager } = await import(core("settings-manager.js"));
 	const { ModelRuntime } = await import(core("model-runtime.js"));
@@ -131,7 +133,7 @@ export async function loadPersistenceEngine(src: string, root: string): Promise<
 			},
 			reopen: () => SessionManager.open(created.session.sessionManager.getSessionFile()),
 			async close() {
-				created.session.dispose();
+				await endSession(runner, created.session);
 				await bounded(flushCompactionLogs(), "compaction_log_flush");
 				rmSync(temp, { recursive: true, force: true });
 			},

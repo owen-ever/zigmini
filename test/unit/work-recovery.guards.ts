@@ -221,7 +221,7 @@ async function reconnected(m: Modules, fault: Fault | readonly Fault[] | null, f
 			if (setup.reported !== false) store.recordWorkUpdate(work.id, { sourceKey: `report-${n}`, kind: "progress", commandSeq: command.seq, summary: "working", details: {} });
 			writeFileSync(paths[n], `${JSON.stringify({ type: "message", id: "e", parentId: null, timestamp: new Date(T0).toISOString(), message: { role: "assistant", content: [] } })}\n`);
 		}
-		const alerts = (id: string) => store.listWorkUpdates(id).filter((update) => update.sourceKey.startsWith("watch:stall:")).length;
+		const alerts = (id: string) => store["listWorkUpdates"](id).filter((update) => update.sourceKey.startsWith("watch:stall:")).length;
 
 		disconnect();
 		setup.away?.(store, ids);
@@ -379,7 +379,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "a command that was being sent when the gateway went away is unknown, and a delivered one stays delivered", run: (m) => reconnected(m, null, 2, async ({ store, ids, until }) => {
 		await until(70);
-		deepStrictEqual(store.listWorkCommands(ids[2]).map((command) => [command.delivery, command.error]), [["accepted", null], ["unknown", "gateway_restarted"]]);
+		deepStrictEqual(store["listWorkCommands"](ids[2]).map((command) => [command.delivery, command.error]), [["accepted", null], ["unknown", "gateway_restarted"]]);
 	}, { away: (store, ids) => {
 		const command = store.addWorkCommand(ids[2], { kind: "instruct", requestKey: "more", sourceSessionPath: "main", payload: { instructions: "more" } });
 		store.setWorkCommandDelivery(command.id, "sending");
@@ -394,10 +394,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			router.requestStatus(ids[1], "status", "how is it going?");
 			// The old recovery stops waiting for its session list at second 90.
 			await until(95);
-			deepStrictEqual(store.listWorkCommands(ids[1]).at(-1)?.delivery, "sending");
+			deepStrictEqual(store["listWorkCommands"](ids[1]).at(-1)?.delivery, "sending");
 		});
-		let endedWorks = 0;
-		const replies = { settings: () => { endedWorks++; return { mode: "main-only" }; }, revision: () => 0, observe() {} } as unknown as WorkModule.WorkRouterOptions["replies"];
+		// The old recovery ends as soon as its read does. It does not queue the other work behind the reads of the new connection.
+		await reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, finished, disconnect, ready, until }) => {
+			await until(70);
+			disconnect();
+			ready();
+			for (const command of engine.held.splice(0)) command.refuse();
+			await until(75);
+			deepStrictEqual(finished.length, 1, "the new recovery still waits for work 2");
+		});
+		// The pass over the ended works reads the mode and then, before it waits for anything, a revision for each work it visits. The open
+		// works read revisions too, but never in that same step.
+		let endedWorks = 0, visited = 0, passing = false;
+		const replies = {
+			settings: () => { endedWorks++; passing = true; queueMicrotask(() => { passing = false; }); return { mode: "all-replies" }; },
+			revision: () => { if (passing) visited++; return 0; }, observe() {},
+		} as unknown as WorkModule.WorkRouterOptions["replies"];
 		await reconnected(m, { command: "get_state", how: "silent" }, 2, async ({ engine, disconnect, ready, until }) => {
 			await until(70);
 			engine.faults = [];
@@ -405,7 +419,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ready();
 			for (const command of engine.held.splice(0)) command.refuse();
 			await until(100);
-			deepStrictEqual(endedWorks, 1);
+			deepStrictEqual([endedWorks, visited], [1, 1], "only the new recovery looks for the last reply of the work that ended");
 		}, { replies, away: (store, ids) => {
 			store.recordWorkUpdate(ids[1], { sourceKey: "done", kind: "completed", commandSeq: store.getWork(ids[1])!.latestCommandSeq, summary: "done", details: {} });
 		} });
@@ -454,7 +468,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			engine.faults = [];
 			router.requestStatus(ids[2], "status", "how is it going?");
 			await until(133);
-			deepStrictEqual({ bound: bound(), opens: engine.seconds("open_session", 2).slice(2), delivery: store.listWorkCommands(ids[2]).at(-1)?.delivery },
+			deepStrictEqual({ bound: bound(), opens: engine.seconds("open_session", 2).slice(2), delivery: store["listWorkCommands"](ids[2]).at(-1)?.delivery },
 				{ bound: 2, opens: [132], delivery: "accepted" });
 		});
 	} },
@@ -616,7 +630,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	// onStatus up to the new generation, then "ready" up to its loop. The branch of the ended works inside the loop belongs to
 	// work-reconnect.guards.ts and notification-history.guards.ts.
 	{ file: "src/work.ts", anchor: "\tasync onStatus(status: OmoStatus): Promise<void> {", lines: 7 },
-	{ file: "src/work.ts", anchor: 'await answered(this.omo.command("list_sessions"', lines: 11 },
+	{ file: "src/work.ts", anchor: 'await answered(this.omo.command("list_sessions"', lines: 16 },
 	{ file: "src/work.ts", anchor: "\tasync reconcile(workId: string): Promise<void> {" },
 	{ file: "src/work.ts", anchor: "\tprivate recover(workId: string, generation: number" },
 	{ file: "src/work.ts", anchor: "\tprivate async recoverNow(" },

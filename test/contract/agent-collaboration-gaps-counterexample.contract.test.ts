@@ -95,7 +95,7 @@ test("T12-QF early B result, unrelated A owner turn, gateway crash, result retry
 		await rig.settle();
 
 		// When (6, stale ACK): the closed session's consumption and settle frames of the reply reach the new gateway again.
-		const journal = () => [convA.id, convB.id].flatMap(conv => rig.store.eventsAfter(conv, 0)).filter(e => e.type === "main.input" ||
+		const journal = () => [convA.id, convB.id].flatMap(conv => rig.store.eventsAfter(conv, 0, -1)).filter(e => e.type === "main.input" ||
 			e.type === "main.input.consumed" || e.type === "message.collaboration" || e.type.startsWith("agent.collaboration.")).map(e => e.seq);
 		const beforeStale = journal();
 		const settledFrames = rig.h.events.filter(e => e.sessionId === ackSession && e.type === "agent_settled").slice(-1);
@@ -111,18 +111,18 @@ test("T12-QF early B result, unrelated A owner turn, gateway crash, result retry
 		const final = rig.store.getAgentRequest(requestId)!;
 		expect([final.state, final.resultId]).toEqual(["completed", resultId]);
 		expect(rig.store.agentResult(resultId)?.text).toBe("Q12 RESULT");
-		const resultEvents = [convA.id, convB.id].flatMap(conv => rig.store.eventsAfter(conv, 0)
+		const resultEvents = [convA.id, convB.id].flatMap(conv => rig.store.eventsAfter(conv, 0, -1)
 			.filter(e => e.type === "message.collaboration" && record(e.data) && e.data.direction === "reply" && e.data.requestId === requestId));
 		expect(resultEvents.map(e => [e.conv, record(e.data) && e.data.outgoing === true, record(e.data) ? e.data.resultId : null]).sort())
 			.toEqual([[convA.id, false, resultId], [convB.id, true, resultId]].sort());
 		// And: no false completion: the request's states never left completed, nor reached it before the result commit.
-		const states = rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === requestId)
+		const states = rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === requestId)
 			.map(e => (e.data as { state: string }).state);
 		expect(states.filter(s => ["completed", "failed", "interrupted", "cancelled", "version_conflict", "unresolved_delivery"].includes(s))).toEqual(["completed"]);
 		expect(states.indexOf("completed")).toBe(states.length - 1);
 		// And: one reply delivery: one activation, one native input in A, one model turn of A on it; the owner turn never carried it.
 		expect(replies().map(x => [x.targetConv, x.state, x.quiesced])).toEqual([[convA.id, "consumed", true]]);
-		const replyInputs = rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_collaboration" &&
+		const replyInputs = rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_collaboration" &&
 			record(e.data.input_ref) && e.data.input_ref.direction === "reply");
 		expect(replyInputs).toHaveLength(1);
 		expect(replyInputs[0]!.data).toMatchObject({ session_path: threadA, input_ref: { request_id: requestId } });

@@ -1,0 +1,219 @@
+{
+  "meta": {
+    "api": "33",
+    "release": "13",
+    "graphics": "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M4 Pro), OpenGL ES 3.0 (4.1 Metal - 91.7)",
+    "screen": "Physical size: 1080x2340, Physical density: 420",
+    "refresh": "fps=60.000004",
+    "secondsPerMeasure": 10
+  },
+  "rows": [
+    {
+      "state": "held still",
+      "round": 1,
+      "cpuPercent": 0,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0,
+      "p50ms": 4950,
+      "p90ms": 4950,
+      "p99ms": 4950,
+      "jankyFrames": 0
+    },
+    {
+      "state": "moving",
+      "rate": 60,
+      "round": 1,
+      "cpuPercent": 45.9,
+      "renderThreadPercent": 21.6,
+      "framesPerSecond": 60.2,
+      "p50ms": 17,
+      "p90ms": 20,
+      "p99ms": 21,
+      "jankyFrames": 3
+    },
+    {
+      "state": "moving",
+      "rate": 30,
+      "round": 1,
+      "cpuPercent": 26.5,
+      "renderThreadPercent": 12.1,
+      "framesPerSecond": 30.1,
+      "p50ms": 17,
+      "p90ms": 18,
+      "p99ms": 20,
+      "jankyFrames": 223
+    },
+    {
+      "state": "moving",
+      "rate": 24,
+      "round": 1,
+      "cpuPercent": 31.1,
+      "renderThreadPercent": 14.4,
+      "framesPerSecond": 24.2,
+      "p50ms": 13,
+      "p90ms": 18,
+      "p99ms": 20,
+      "jankyFrames": 107
+    },
+    {
+      "state": "moving",
+      "rate": 15,
+      "round": 1,
+      "cpuPercent": 23.3,
+      "renderThreadPercent": 10.4,
+      "framesPerSecond": 15.2,
+      "p50ms": 12,
+      "p90ms": 18,
+      "p99ms": 19,
+      "jankyFrames": 51
+    },
+    {
+      "state": "held still",
+      "round": 2,
+      "cpuPercent": 0.2,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0,
+      "p50ms": 4950,
+      "p90ms": 4950,
+      "p99ms": 4950,
+      "jankyFrames": 0
+    },
+    {
+      "state": "moving",
+      "rate": 15,
+      "round": 2,
+      "cpuPercent": 20.3,
+      "renderThreadPercent": 8.9,
+      "framesPerSecond": 15.2,
+      "p50ms": 15,
+      "p90ms": 18,
+      "p99ms": 34,
+      "jankyFrames": 73
+    },
+    {
+      "state": "moving",
+      "rate": 24,
+      "round": 2,
+      "cpuPercent": 22.8,
+      "renderThreadPercent": 10.4,
+      "framesPerSecond": 24.2,
+      "p50ms": 17,
+      "p90ms": 19,
+      "p99ms": 20,
+      "jankyFrames": 181
+    },
+    {
+      "state": "moving",
+      "rate": 30,
+      "round": 2,
+      "cpuPercent": 29.9,
+      "renderThreadPercent": 13.3,
+      "framesPerSecond": 30.1,
+      "p50ms": 17,
+      "p90ms": 19,
+      "p99ms": 21,
+      "jankyFrames": 234
+    },
+    {
+      "state": "moving",
+      "rate": 60,
+      "round": 2,
+      "cpuPercent": 45,
+      "renderThreadPercent": 20.5,
+      "framesPerSecond": 58.7,
+      "p50ms": 19,
+      "p90ms": 20,
+      "p99ms": 34,
+      "jankyFrames": 12
+    },
+    {
+      "state": "held still",
+      "round": 3,
+      "cpuPercent": 0.2,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0,
+      "p50ms": 4950,
+      "p90ms": 4950,
+      "p99ms": 4950,
+      "jankyFrames": 0
+    },
+    {
+      "state": "moving",
+      "rate": 60,
+      "round": 3,
+      "cpuPercent": 47.1,
+      "renderThreadPercent": 21.4,
+      "framesPerSecond": 59.7,
+      "p50ms": 17,
+      "p90ms": 18,
+      "p99ms": 21,
+      "jankyFrames": 8
+    },
+    {
+      "state": "moving",
+      "rate": 30,
+      "round": 3,
+      "cpuPercent": 33.2,
+      "renderThreadPercent": 14.9,
+      "framesPerSecond": 30.3,
+      "p50ms": 17,
+      "p90ms": 19,
+      "p99ms": 32,
+      "jankyFrames": 196
+    },
+    {
+      "state": "moving",
+      "rate": 24,
+      "round": 3,
+      "cpuPercent": 24.9,
+      "renderThreadPercent": 10.9,
+      "framesPerSecond": 24.2,
+      "p50ms": 17,
+      "p90ms": 19,
+      "p99ms": 20,
+      "jankyFrames": 177
+    },
+    {
+      "state": "moving",
+      "rate": 15,
+      "round": 3,
+      "cpuPercent": 16.1,
+      "renderThreadPercent": 7,
+      "framesPerSecond": 15.2,
+      "p50ms": 17,
+      "p90ms": 19,
+      "p99ms": 20,
+      "jankyFrames": 101
+    },
+    {
+      "state": "pills not shown",
+      "cpuPercent": 0.2,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0,
+      "p50ms": 4950,
+      "p90ms": 4950,
+      "p99ms": 4950,
+      "jankyFrames": 0
+    },
+    {
+      "state": "app in the background",
+      "cpuPercent": 0.2,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0,
+      "p50ms": 4950,
+      "p90ms": 4950,
+      "p99ms": 4950,
+      "jankyFrames": 0
+    },
+    {
+      "state": "system animations off",
+      "cpuPercent": 0.1,
+      "renderThreadPercent": 0,
+      "framesPerSecond": 0,
+      "p50ms": 4950,
+      "p90ms": 4950,
+      "p99ms": 4950,
+      "jankyFrames": 0
+    }
+  ]
+}

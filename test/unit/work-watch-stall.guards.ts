@@ -140,7 +140,7 @@ function stalledWork(m: Modules, ended: readonly unknown[], run: (h: { write(lin
 			watcher.lifecycle(work.id, { state, waitingOn: { children: 0, background: [{ source: "terminal", activeCount: background }] } });
 		};
 		run({ write, engine, at: (time) => { now = Date.parse(time); watcher.evaluate(); }, alerts: () => {
-			const alerts = store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).map((update) => {
+			const alerts = store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).map((update) => {
 				const details = update.details as { reason: string; evidence: { last_record_at: string } };
 				return { key: update.sourceKey.slice(`watch:stall:${work.id}:`.length), reason: details.reason, last: details.evidence.last_record_at, summary: update.summary };
 			});
@@ -343,7 +343,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			watcher.evaluate();
 			watcher.evaluate();
 			deepStrictEqual(woke, [work.id]);
-			const alerts = store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("watch:stall:"));
+			const alerts = store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.startsWith("watch:stall:"));
 			deepStrictEqual(alerts.map((alert) => alert.sourceKey), [`watch:stall:${work.id}:${iso(T0)}`]);
 			const details = alerts[0]!.details as { source: string; reason: string; evidence: { last_record_at: string; lifecycle: string; record: string } };
 			deepStrictEqual([details.source, details.reason, details.evidence.last_record_at, details.evidence.lifecycle, details.evidence.record],

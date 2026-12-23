@@ -1,0 +1,61 @@
+{
+  "label": "window-web-a",
+  "chrome": "Chrome/159.0.8154.113",
+  "mode": "window",
+  "pixelDensity": 1,
+  "mockup": false,
+  "extraCss": null,
+  "load": "{ 8.62 8.14 7.98 }",
+  "gpuCompositing": "enabled",
+  "rasterization": "enabled",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Version 27.0 (Build 26A428))",
+  "page": {
+    "visibility": "visible",
+    "size": [
+      1440,
+      900,
+      1
+    ],
+    "open": true,
+    "refract": true
+  },
+  "secondsPerMeasure": 10,
+  "rounds": [
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 17.6,
+        "gpu": 10.5,
+        "renderer": 2.6,
+        "other": 4.5,
+        "millionInstructionsPerSecond": 432.1
+      }
+    },
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 12.9,
+        "gpu": 10.6,
+        "renderer": 2.1,
+        "other": 0.2,
+        "millionInstructionsPerSecond": 215.1
+      }
+    },
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 12.5,
+        "gpu": 10.4,
+        "renderer": 2.1,
+        "other": 0.1,
+        "millionInstructionsPerSecond": 214.5
+      }
+    }
+  ]
+}

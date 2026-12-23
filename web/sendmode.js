@@ -1,4 +1,5 @@
 import { t } from "./i18n.js";
+import { mountWaves } from "./sendwaves.js";
 
 // Ultra send and Swarm send (work 013ff0d3): two more ways to send a draft. The mode travels beside the unchanged text
 // (input.text `mode`). The gateway stores it on the message and tells main to start a new work with it, and that work runs
@@ -37,6 +38,8 @@ export function enterMode(ev) {
 
 const HEIGHT = 44, ICON = 18, GAP = 10, PADDING = 26, LABEL_GAP = 14, SLACK = 4;
 const LENS_EDGE = 6;
+/** The two rainbow rings of Ultra send: the custom property that carries the ring's picture, then the band's width, its softening and its strength. */
+const RINGS = [["--ring-soft", 4, 4, 0.55], ["--ring-line", 2, 0.6, 0.95]];
 
 /** The displacement map that bends what lies behind a pill of this width at its rim: red moves it sideways, blue up and down. */
 export function lensMap(width) {
@@ -48,6 +51,16 @@ export function lensMap(width) {
 /** Only Chromium runs an SVG filter on a backdrop; other browsers keep the blurred glass of the stylesheet. */
 export function bendsBackdrop(nav) {
 	return nav.userAgentData?.brands.some((brand) => brand.brand === "Chromium") ?? false;
+}
+
+/**
+ * The picture that lets a ring of the turning rainbow through: a band of `thick` px along the rim of a pill of this width,
+ * stretched with the pill while it opens. Its softening and its strength are painted into the picture, so the browser has no
+ * blurred or faded layer to join on each frame (wave reuse study, 2026-12-23).
+ */
+export function ringMask(width, thick, soft, strength) {
+	const band = `x="${thick / 2}" y="${thick / 2}" width="${width - thick}" height="${HEIGHT - thick}" rx="${(HEIGHT - thick) / 2}" fill="none" stroke="#000" stroke-width="${thick}"`;
+	return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" preserveAspectRatio="none"><filter id="f" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${soft}"/></filter><rect ${band} opacity="${strength}" filter="url(#f)"/></svg>`)}`;
 }
 
 /** The width a button needs for its icon, its label and, where it is shown, its shortcut. */
@@ -85,6 +98,7 @@ export function mountSendModes(group, page) {
 				width = needed;
 				group.style.setProperty("--w", `${width}px`);
 				page.lens?.setAttribute("href", lensMap(width));
+				for (const [name, ...band] of RINGS) group.style.setProperty(name, `url("${ringMask(width, ...band)}")`);
 			}
 		}
 		group.classList.toggle("open", offered.length > 0);
@@ -143,6 +157,7 @@ export function mountSendModes(group, page) {
 		});
 	}
 	page.sendButton.addEventListener("keydown", (ev) => step(ev, page.sendButton));
+	mountWaves(group);
 	return { render, dismiss, tag };
 }
 

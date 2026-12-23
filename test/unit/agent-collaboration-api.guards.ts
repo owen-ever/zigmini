@@ -225,7 +225,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const denied = await w.execute("files", { operation: "read", requestId: request.requestId, artifactId: artifact.artifactId });
 			expect(denied.status).toBe(403);
 			expect(await denied.json()).toEqual({ error: "artifact_forbidden" });
-			expect(w.store.eventsAfter(w.conv, 0).filter(e => e.type === "agent.collaboration.release")).toEqual([]);
+			expect(w.store.eventsAfter(w.conv, 0, -1).filter(e => e.type === "agent.collaboration.release")).toEqual([]);
 		} finally { await w.close(); }
 	} },
 	...FILE_GUARDS,

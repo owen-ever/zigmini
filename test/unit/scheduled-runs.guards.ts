@@ -795,7 +795,7 @@ export const LOOP_GUARDS: readonly Guard<Modules>[] = [
 			await h.tick("2026-12-17T09:00:30");
 			await h.settle(run.id, OUTPUT, "2026-12-17T09:25:00");
 			const workId = h.occurrences(run.id)[0]?.workId ?? "";
-			const cancels = () => h.store.listWorkCommands(workId).filter((command) => command.kind === "cancel");
+			const cancels = () => h.store["listWorkCommands"](workId).filter((command) => command.kind === "cancel");
 			await h.tick("2026-12-17T09:35:00");
 			deepStrictEqual([cancels().length, h.published.length], [0, 2]);
 			await h.tick("2026-12-17T09:35:01");

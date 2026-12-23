@@ -27,7 +27,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string)" },
 	{ file: "src/hub.ts", anchor: "function sessionFileSize(path: string)" },
 	{ file: "src/store.ts", anchor: "completedCompactions(conv: string, afterSeq: number)" },
-	{ file: "src/store.ts", anchor: "carriedTurns(conv: string, inputSeq: number)" },
+	{ file: "src/store.ts", anchor: "carriedTurns(conv: string, inputSeq: number, turns: number)" },
 	{ file: "src/decisions.ts", anchor: "rotated(owner: DecisionOwner): void" },
 ];
 
@@ -161,11 +161,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.turn("first", "lost");
 		const lost = t.store.mainTurn("main")?.inputs.at(-1);
 		ok(lost, "the lost input is carried");
-		strictEqual(t.store.carriedTurns("main", lost.seq), 1);
+		strictEqual(t.store.carriedTurns("main", lost.seq, 2), 1);
 		strictEqual(released(t, lost.seq), false, "one settle is not proof");
 		ok(t.blockers().includes("main_turn:unfinished_turn"), "still an unfinished turn");
 		await t.turn("third");
-		strictEqual(t.store.carriedTurns("main", lost.seq), 2);
+		strictEqual(t.store.carriedTurns("main", lost.seq, 2), 2);
 		strictEqual(released(t, lost.seq), true);
 		strictEqual(t.store.mainTurn("main"), null, "no unfinished turn remains");
 		deepStrictEqual(t.blockers(), []);

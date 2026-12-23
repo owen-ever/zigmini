@@ -50,7 +50,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 					{ header: "OMO 폴더", question: "폴더?", options: [{ label: "유지" }, { label: "이동" }] },
 				]);
 				deepStrictEqual(ids(replacement.payload as Record<string, unknown>), ["q1", "q2"]);
-				const published = t.store.eventsAfter("main", 0).filter((event) => event.type === "action.request").at(-1)!.data as Record<string, unknown>;
+				const published = t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "action.request").at(-1)!.data as Record<string, unknown>;
 				deepStrictEqual(ids(published), ["q1", "q2"]);
 				t.chat("질문과 무관한 채팅");
 				const card = t.service.get(replacement.id);

@@ -82,7 +82,7 @@ function commit(w: World, binding: CollaborationBinding, requestId: string, text
 }
 
 const replies = (w: World, requestId: string) => w.store.agentActivations(requestId).filter(a => a.direction === "reply");
-const replyTexts = (w: World, conv: string) => w.store.eventsAfter(conv, 0).flatMap(event => {
+const replyTexts = (w: World, conv: string) => w.store.eventsAfter(conv, 0, -1).flatMap(event => {
 	const data = event.data as { direction?: string; outgoing?: boolean; requestId?: string; text?: string };
 	return event.type === "message.collaboration" && data.direction === "reply" && data.outgoing !== true ? [{ requestId: data.requestId, text: data.text }] : [];
 });
@@ -103,7 +103,7 @@ function finalReply(w: World, requestId: string, conv: string, state: string, re
 	expect(replyTexts(w, conv).filter(x => x.requestId === requestId)).toEqual([]);
 	return reply;
 }
-const terminalWrites = (w: World, requestId: string) => w.store.eventsAfter("main", 0).filter(event => {
+const terminalWrites = (w: World, requestId: string) => w.store.eventsAfter("main", 0, -1).filter(event => {
 	const data = event.data as { requestId?: string; state?: string };
 	return event.type === "agent.collaboration.status" && data.requestId === requestId && TERMINAL.includes(data.state ?? "");
 }).map(event => (event.data as { state: string }).state);
@@ -377,7 +377,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 					rows: w.store.listAgentRequests("main").requests.map(row => ({ id: row.id, state: row.state, revision: row.revision, resultId: row.resultId })),
 					activations: ids.flatMap(id => w.store.agentActivations(id)).map(x => ({ id: x.id, state: x.state, revision: x.revision, quiesced: x.quiesced })),
 					requests: w.db.query<{ n: number }, []>("SELECT count(*) n FROM agent_requests").get()?.n,
-					inputs: ["A", "B", "C", "D", "main"].map(conv => w.store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.input").length),
+					inputs: ["A", "B", "C", "D", "main"].map(conv => w.store.eventsAfter(conv, 0, -1).filter(e => e.type === "agent.collaboration.input").length),
 				});
 				// The missing result reaches main once as a result-less final reply; the unresolved and cancelling requests owe none yet.
 				const missingReply = finalReply(w, missing, "main", "interrupted", "result_missing");
