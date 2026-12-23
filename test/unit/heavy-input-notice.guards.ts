@@ -169,8 +169,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const done = t.work("done.jsonl", "done-id");
 			t.store.recordWorkUpdate(done.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: done.command.seq, summary: "done", details: {} });
 			strictEqual(t.store.getWork(done.work.id)!.status, "completed");
+			// A cancel does not open a finished work again: while it waits, the router still visits the work, which is over.
+			const stopped = t.work("stopped.jsonl", "stopped-id");
+			t.store.recordWorkUpdate(stopped.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: stopped.command.seq, summary: "done", details: {} });
+			t.store.addWorkCommand(stopped.work.id, { kind: "cancel", requestKey: "late-cancel", sourceSessionPath: t.mainPath, payload: { reason: "stop" } });
+			deepStrictEqual([t.store.getWork(stopped.work.id)!.status, t.store.unsettledWorks("main").some((work) => work.id === stopped.work.id)], ["completed", true]);
 			t.router.notifyHeavyInputs([
 				holder({ pid: 1, session: "unknown.jsonl" }),
+				holder({ pid: 8, session: "stopped.jsonl" }),
 				holder({ pid: 2, session: "done.jsonl" }),
 				holder({ pid: 3, session: "main.jsonl" }),
 				holder({ pid: 4, session: "child.jsonl", root: "main-id" }),
@@ -178,7 +184,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				holder({ pid: 6, session: null }),
 				holder({ pid: 7, kind: null }),
 			]);
-			deepStrictEqual([t.notices(open.work.id).length, t.notices(done.work.id).length, t.updates.length], [0, 0, 0]);
+			deepStrictEqual([t.notices(open.work.id).length, t.notices(done.work.id).length, t.notices(stopped.work.id).length, t.updates.length, t.errors.length], [0, 0, 0, 0, 0]);
 		}),
 	},
 	{

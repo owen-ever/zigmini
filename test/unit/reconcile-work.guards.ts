@@ -33,7 +33,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },
 	{ file: "src/work.ts", anchor: "private learnChildren(" },
 	// Bug 475: the command a quiet work answers, and a human wait over live child or background work.
-	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);", lines: 3 },
+	{ file: "src/work.ts", anchor: "const latest = commands.filter((c) => !asksNoReport(c.payload)).at(-1);", lines: 2 },
 	{ file: "src/work.ts", anchor: "export function sessionWaiting(" },
 	{ file: "src/work.ts", anchor: "function liveWaits(" },
 	// Work 567c0b80: an instruct that asks for no report is not the command a quiet work answers.

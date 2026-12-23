@@ -16,8 +16,8 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "function pageLimit(", lines: 3 },
-	{ file: "src/work.ts", anchor: "private actionableDecisions(", lines: 13 },
-	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 21 },
+	{ file: "src/work.ts", anchor: "private actionableDecisions(", lines: 11 },
+	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 17 },
 	{ file: "src/work.ts", anchor: "// Usage leak 4:", lines: 9 },
 	{ file: "src/work-watch.ts", anchor: "// Usage leak 14:", lines: 4 },
 	{ file: "src/main-goal-setting.ts", anchor: "export const MAIN_GOAL_TOOLS" },

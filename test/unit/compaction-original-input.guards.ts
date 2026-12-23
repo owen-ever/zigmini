@@ -23,7 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "rt.originalInputProtection = originalInputProtected(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "// Bug 357: only the accepted body is an original", lines: 6 },
 	{ file: "src/hub.ts", anchor: "...(originalReceipt ? { originalInput: originalReceipt } : {}),", lines: 1 },
-	{ file: "src/hub.ts", anchor: "private acceptedInputId(", lines: 9 },
+	{ file: "src/hub.ts", anchor: "private acceptedInputId(", lines: 7 },
 	{ file: "src/hub.ts", anchor: "originalText: data.documentFallback ?", lines: 1 },
 	{ file: "src/hub.ts", anchor: "await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private async logCompactionFallback(", lines: 10 },

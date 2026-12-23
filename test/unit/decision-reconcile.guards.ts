@@ -20,7 +20,7 @@ export interface Modules {
 // The blocks bug 113 changed: the disconnect loop, the store-wide reconcile head, the native permission query and the
 // per-work split. The main-conversation resume loop and the older defensive checks are outside this change.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/work.ts", anchor: "const affected: string[] = [];", lines: 17 },
+	{ file: "src/work.ts", anchor: "const affected: string[] = [];", lines: 19 },
 	{ file: "src/store.ts", anchor: "reconcileDecisionReceipts(): void {", lines: 8 },
 	{ file: "src/store.ts", anchor: "// Bug 113: read only the answered native permissions", lines: 6 },
 	{ file: "src/store.ts", anchor: "private reconcileWorkDecisionReceipts(workId: string): void {" },

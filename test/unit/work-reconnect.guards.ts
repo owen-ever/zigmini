@@ -12,7 +12,8 @@ export interface Modules {
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/work.ts", anchor: "const settled = (work: WorkItem) =>", lines: 5 },
+	{ file: "src/work.ts", anchor: "const settled = (work: WorkItem) =>", lines: 1 },
+	{ file: "src/work.ts", anchor: "if (!settled(work)) await this.recover(work.id, generation);", lines: 1 },
 	{ file: "src/work.ts", anchor: '// The live report call already showed', lines: 6 },
 ];
 

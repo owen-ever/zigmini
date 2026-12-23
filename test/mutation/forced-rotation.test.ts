@@ -10,6 +10,8 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/forced-rotation
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	"src/store.ts#number-shift#0#`SELECT COUNT(*) AS n FROM (SELECT 1 FROM events AS e, json_each(e.data, '$.pending_input_seqs') AS carried":
+		"The outer query counts the rows of the inner one; the constant those rows hold is never read.",
 	"src/hub.ts#boolean-flip#0#return forced ? this.rotationBlockers(conv, false).some((blocker) => blocker.kind === \"main_turn\") : this.rotationBlocked(conv);":
 		"The inbox flag only adds decision blockers; the forced check reads main_turn blockers alone.",
 	"src/store.ts#relational-flip#0#WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ? LIMIT ?)`,":
