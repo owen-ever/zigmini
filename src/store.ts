@@ -3863,8 +3863,7 @@ export class Store {
 	/** The model a work was assigned with and the one it runs on now; the same row while the session never changed model. Null without a record. */
 	workModelSpan(workId: string): { readonly assigned: WorkModel; readonly current: WorkModel } | null {
 		const current = this.currentWorkModel(workId);
-		const assigned = this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq LIMIT 1`).get(workId);
-		return current && assigned ? { assigned, current } : null;
+		return current && { assigned: this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq LIMIT 1`).get(workId)!, current };
 	}
 
 	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */

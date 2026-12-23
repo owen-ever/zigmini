@@ -8,9 +8,9 @@ import { MUTATION_REGIONS } from "../unit/event-type-index.guards.ts";
 
 /** SQL-level mutants of the indexes and of the names that pin them; the shared operators only see TypeScript, and these lines are SQL. */
 const SWAPS: Record<string, string> = {
-	"events(type, seq)": "events(seq, type)", "events(conv, type, seq)": "events(type, conv)", "'$.decisionId'": "'$.request.decisionId'",
+	"events(type, seq)": "events(seq, type)", "events(conv, type, seq)": "events(conv, seq, type)", "'$.decisionId'": "'$.request.decisionId'",
 	"WHERE type = 'decision.operation';": "WHERE type = 'decision.answer';", " INDEXED BY work_items_open": "", " INDEXED BY work_updates_waiting": "",
-	"work_items(owner_conv, created_at, id) WHERE": "work_items(cwd) WHERE", "WHERE delivery IN ('pending','sending','unknown')": "WHERE delivery IN ('pending')",
+	" WHERE status NOT IN ('completed','failed','cancelled');": ";", "WHERE delivery IN ('pending','sending','unknown')": "WHERE delivery IN ('pending')",
 	"decisions(work_id, status, updated_at)": "decisions(updated_at, work_id)",
 };
 const SQL_INDEX: MutationOperator = {

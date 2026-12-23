@@ -23,7 +23,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS work_items_open", lines: 13 },
 	{ file: "src/store.ts", anchor: "CREATE INDEX IF NOT EXISTS decisions_work_status", lines: 6 },
 	{ file: "src/store.ts", anchor: "\topenWorks(ownerConv: string)" },
-	{ file: "src/store.ts", anchor: "\tunreportedWorkUpdates(" },
+	{ file: "src/store.ts", anchor: "\tunreportedWorkUpdates(", lines: 3 },
 ];
 
 /** Finished records of every kind: as many as `FEW`, then twice that. A read of each one more takes at least a step per record. */
@@ -114,7 +114,8 @@ export const COUNTED: readonly Guard<Modules>[] = [
 		const unknown = all.filter((_, i) => few[i * 2] === null || many[i * 2] === null);
 		deepStrictEqual(unknown.map(({ sql }) => flat(sql)), ["SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id"],
 			"only the lookup of a column that old databases had cannot run here");
-		const growing = all.map(({ where, sql }, i) => ({ where, sql: flat(sql), more: Math.max(...[0, 1].map((j) => (many[i * 2 + j] ?? 0) - (few[i * 2 + j] ?? 0))) }))
+		// The key expression names every keyed type, so it would match the exceptions of any of them.
+		const growing = all.map(({ where, sql }, i) => ({ where, sql: flat(sql).replaceAll(m.eventRef.EVENT_REF, "EVENT_REF"), more: Math.max(...[0, 1].map((j) => (many[i * 2 + j] ?? 0) - (few[i * 2 + j] ?? 0))) }))
 			.filter(({ more }) => more >= FEW);
 		deepStrictEqual(growing.filter(({ sql, more }) => !ACCEPTED.some((each) => each.sql.test(sql) && more <= each.most))
 			.map(({ where, sql, more }) => `${where} +${more} steps: ${sql.slice(0, 200)}`), []);
@@ -135,8 +136,11 @@ export const COUNTED: readonly Guard<Modules>[] = [
 			const { t } = crowded(m);
 			services.set(t.store, t);
 			return { store: t.store, cleanup: t.cleanup };
-		}, (store) => {
+		}, (store, records) => {
 			store.appendEvent(CONV, "turn.completed", {});
+			// Main never passes a status observation on, so these stay unreported for good.
+			const observe = database(store).query("INSERT INTO work_updates (id, work_id, source_key, kind, summary, details, received_at) VALUES (?1, ?2, ?1, 'observation', 's', '{}', '2026-01-01')");
+			for (let i = 0, own = store.openWorks(CONV)[0]!.id; i < records; i++) observe.run(`seen-${i}`, own);
 			const steps = counter(store);
 			// The first refresh takes in the cards that grow() wrote; every later one must not read them again.
 			services.get(store)!.service.refresh();

@@ -19,7 +19,7 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "recordWorkModel(workId: string, model: WorkModel)", lines: 9 },
-	{ file: "src/store.ts", anchor: "workModelSpan(workId: string)", lines: 5 },
+	{ file: "src/store.ts", anchor: "workModelSpan(workId: string)", lines: 4 },
 	{ file: "src/work.ts", anchor: "function appliedModel(", lines: 5 },
 	{ file: "src/work.ts", anchor: "export function modelChangeOf(", lines: 14 },
 	{ file: "src/work.ts", anchor: "private modelRead(workId: string)", lines: 6 },

@@ -194,6 +194,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(store.lastWorkCommand(id, (command) => command.kind === "start")?.seq, 1);
 		strictEqual(store.lastWorkCommand(id, () => false), null);
 	}) },
+	{ name: "a work's model span is its first and its last recorded model", run: (m) => withStore(m, (store, other) => {
+		const works = mixedWorks(other), pick = picker(349);
+		for (let i = 0; i < 40; i++) other.query("INSERT INTO work_models (work_id, provider, model_id, thinking_level, reason, at) VALUES (?, 'p', ?, NULL, 'changed', '2026-01-01')").run(pick(works.slice(0, 9)), `model-${i}`);
+		const all = other.query<{ work_id: string; model_id: string }, []>("SELECT work_id, model_id FROM work_models ORDER BY seq").all();
+		for (const id of works) {
+			const own = all.filter((row) => row.work_id === id), span = store.workModelSpan(id);
+			deepStrictEqual(span && [span.assigned.modelId, span.current.modelId], own.length === 0 ? null : [own[0]!.model_id, own.at(-1)!.model_id]);
+		}
+		ok(all.length === 40 && works.some((id) => store.workModelSpan(id) === null));
+	}) },
 	{ name: "a start is found by its request key, or by its mode after the message", run: (m) => withStore(m, (store, other) => {
 		mixedWorks(other);
 		const starts = store.listWorks("main").map((work) => store["listWorkCommands"](work.id)[0]!);
