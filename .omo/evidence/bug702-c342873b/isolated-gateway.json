@@ -1,0 +1,183 @@
+{
+  "what": "GET /api/housekeeping (what the web settings window asks) on an isolated gateway, before and after the fix of bug 702",
+  "how": "synthetic records; both gateways start from a clone of the same database made by the old code; 10 GET /api/health are sent at the same moment as each request, and one every 50 ms; ports other than 8700, 8701 and 18990; launchctl, docker and the Trash are stand-ins",
+  "before": "7b0cc0b4ef38954f6052867bc811a325e60c70e5",
+  "after": "871fba7f3897c13ef198134c16e1cfdce91584f3",
+  "records": {
+    "events": 180004,
+    "inputs": 10001,
+    "kind": "synthetic"
+  },
+  "judgedAsExpected": true,
+  "note": "the request before the fix was cut off after 60 s",
+  "results": {
+    "before": {
+      "label": "before",
+      "firstAnswerMs": 1536,
+      "housekeeping": [
+        {
+          "ms": 60000.9,
+          "status": null,
+          "healthAtOnceMs": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "healthQuiet": {
+        "n": 55,
+        "answered": 55,
+        "medianMs": 0.7,
+        "maxMs": 4.2
+      },
+      "healthDuring": {
+        "n": 1163,
+        "answered": 0,
+        "medianMs": 0.3,
+        "maxMs": 60511.1
+      }
+    },
+    "after": {
+      "label": "after",
+      "firstAnswerMs": 2234,
+      "housekeeping": [
+        {
+          "ms": 2.9,
+          "status": 200,
+          "healthAtOnceMs": [
+            3.1,
+            3.1,
+            3.2,
+            3.2,
+            3.3,
+            3.4,
+            3.4,
+            3.5,
+            3.8,
+            4
+          ],
+          "candidates": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000001"
+          ],
+          "kept": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000002"
+          ],
+          "errors": []
+        },
+        {
+          "ms": 0.6,
+          "status": 200,
+          "healthAtOnceMs": [
+            0.9,
+            1.2,
+            1.3,
+            1.7,
+            1.9,
+            2.2,
+            2.3,
+            2.7,
+            2.9,
+            3.1
+          ],
+          "candidates": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000001"
+          ],
+          "kept": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000002"
+          ],
+          "errors": []
+        },
+        {
+          "ms": 0.8,
+          "status": 200,
+          "healthAtOnceMs": [
+            0.9,
+            1,
+            1.1,
+            1.3,
+            1.4,
+            1.5,
+            1.6,
+            1.7,
+            1.8,
+            1.9
+          ],
+          "candidates": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000001"
+          ],
+          "kept": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000002"
+          ],
+          "errors": []
+        },
+        {
+          "ms": 0.9,
+          "status": 200,
+          "healthAtOnceMs": [
+            1,
+            1.1,
+            1.1,
+            1.2,
+            1.3,
+            1.3,
+            1.4,
+            1.5,
+            1.6,
+            1.7
+          ],
+          "candidates": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000001"
+          ],
+          "kept": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000002"
+          ],
+          "errors": []
+        },
+        {
+          "ms": 0.5,
+          "status": 200,
+          "healthAtOnceMs": [
+            0.7,
+            0.8,
+            0.8,
+            0.9,
+            0.9,
+            1,
+            1.1,
+            1.2,
+            1.3,
+            1.4
+          ],
+          "candidates": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000001"
+          ],
+          "kept": [
+            "attachment-cleanup:aaaaaaaa-0000-4000-8000-000000000002"
+          ],
+          "errors": []
+        }
+      ],
+      "healthQuiet": {
+        "n": 56,
+        "answered": 56,
+        "medianMs": 0.6,
+        "maxMs": 1.1
+      },
+      "healthDuring": {
+        "n": 1,
+        "answered": 1,
+        "medianMs": 3.9,
+        "maxMs": 3.9
+      }
+    }
+  },
+  "discardedRun": "a first run is not used: its synthetic receipt settled the open input by mistake, and no health request fell into the 4 ms the fixed request took"
+}
