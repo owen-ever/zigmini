@@ -1,0 +1,44 @@
+--- a/src/hub.ts
++++ b/src/hub.ts
+@@ -1970,7 +1970,8 @@
+ 				const pendingUsers = this.store.pendingMainUsers(conv.id);
+ 				if (pendingUsers.length > 0) {
+ 					await this.ensureSession(current);
+-					for (const user of pendingUsers) {
++					await this.drainLine(conv.id);
++					for (const user of [] as typeof pendingUsers) {
+ 						const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean; mode?: SendMode };
+ 						const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments, data.mode);
+ 						await this.prompt(conv.id, input.text, { images: input.images, messageSeq: user.seq, admitted: true, documents: data.attachments,
+@@ -2077,8 +2078,7 @@
+ 					message: say(HUB_TEXT.closeChecking) });
+ 				return;
+ 			}
+-			await this.prompt(convId, prompt.text, { images: prompt.images, messageSeq: input.seq, admitted: true,
+-				attachmentSnapshot, protectedPayload: receipt !== undefined, originalText: body });
++			await this.drainLine(convId);
+ 		};
+ 		// The approved closure owns the inspected references, body and image bytes. Never re-resolve reference ids.
+ 		const found = checked ? null : this.options.guard?.check([prompt.text]);
+@@ -3450,6 +3450,21 @@
+ 	}
+ 
+ 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
++	private readonly lines = new Map<string, Promise<void>>();
++	private drainLine(convId: string): Promise<void> {
++		const next = (this.lines.get(convId) ?? Promise.resolve()).then(async () => {
++			for (;;) {
++				const user = this.store.pendingMainUsers(convId)[0];
++				if (!user || this.omoStatus !== "ready") return;
++				const data = user.data as { text: string };
++				await this.prompt(convId, data.text, { messageSeq: user.seq, admitted: true, originalText: data.text });
++				if (this.store.pendingMainUsers(convId)[0]?.seq === user.seq) return; // not sent: the next recovery takes it
++			}
++		});
++		this.lines.set(convId, next.catch(() => {}));
++		return next;
++	}
++
+ 	private async prompt(convId: string, body: string, options: { readonly images?: string[]; readonly messageSeq?: number;
+ 		readonly admitted?: boolean; readonly attachmentSnapshot?: ReturnType<Hub["attachments"]>; readonly protectedPayload?: boolean;
+ 		readonly documents?: readonly AttachmentMetadata[];

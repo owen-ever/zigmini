@@ -1,0 +1,79 @@
+{
+  "work": "207df211",
+  "bug": 717,
+  "date": "2026-12-23 KST",
+  "runtime": "bun 1.4.2, real src/main.ts at dev 01dfa72ff in an isolated home, fake engine, TCP relay, real web page in one own tab of `aside repl`",
+  "how_to_run": "bun chat-loss.ts <repository> <normal|cut|answer-lost|restart|restart-lag|network>. It stops the gateway, the engine and the relay and moves its home to the Trash.",
+  "single_text": [
+    {
+      "scenario": "normal",
+      "inputRightAfterSend": "",
+      "bubbles": 1,
+      "storedInGateway": 1,
+      "reachedEngine": 1
+    },
+    {
+      "scenario": "cut",
+      "what": "the socket is cut before the text reaches the gateway",
+      "inputRightAfterSend": "",
+      "connectionRightAfterSend": "Gateway connected",
+      "bubblesAfterReconnect": 0,
+      "storedInGateway": 0,
+      "reachedEngine": 0,
+      "tenSecondsAfterReconnect": {
+        "bubbles": 0,
+        "storedInGateway": 0,
+        "reachedEngine": 0
+      }
+    },
+    {
+      "scenario": "answer-lost",
+      "what": "the gateway stored the text and its answer was cut",
+      "bubblesBeforeReconnect": 0,
+      "bubblesAfterReconnect": 1,
+      "storedInGateway": 1,
+      "reachedEngine": 1
+    },
+    {
+      "scenario": "network",
+      "what": "the old path swallows everything without closing for 30 s, new connections work",
+      "connectionAfter5s": "Gateway connected",
+      "connectionAfter15s": "Gateway connected",
+      "connectionAfter30s": "Gateway connected",
+      "bubblesAfterReconnect": 0,
+      "storedInGateway": 0,
+      "reachedEngine": 0
+    }
+  ],
+  "gateway_restart": [
+    {
+      "scenario": "restart",
+      "oneWayDelayMs": 0,
+      "sentEveryMs": 10,
+      "takenByThePage": 43,
+      "storedInGateway": 40,
+      "lost": 3,
+      "lostTextsShownAfterReconnect": 0,
+      "gatewayExitMs": 5,
+      "listeningAgainMs": 91
+    },
+    {
+      "scenario": "restart-lag",
+      "oneWayDelayMs": 80,
+      "sentEveryMs": 10,
+      "takenByThePage": 41,
+      "storedInGateway": 32,
+      "lost": 9,
+      "lostTextsShownAfterReconnect": 0,
+      "gatewayExitMs": 10,
+      "listeningAgainMs": 73
+    }
+  ],
+  "screen": "Screenshots after `normal` and `cut` were looked at: after `cut` the conversation and the input are empty, the connection line says connected, and there is no notice. The first-use tour covered part of the page.",
+  "limits": [
+    "One run per scenario.",
+    "The network case is a relay that swallows data. A real change of Wi-Fi was not tried, and a browser may notice it sooner.",
+    "The app was read, not run.",
+    "The restart sent a text every 10 ms to find the window. A person has to hit that moment."
+  ]
+}
