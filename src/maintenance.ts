@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { localRequest } from "./local-request.ts";
 
 export type MaintenancePhase = "checking" | "held" | "mutating" | "released";
 
@@ -82,7 +83,7 @@ export async function maintenanceRequest(
 	) {
 		throw new MaintenanceError("maintenance_listener_not_local", 503);
 	}
-	const response = await fetch(url, {
+	const response = await localRequest(url, {
 		method: "POST",
 		redirect: "error",
 		signal,

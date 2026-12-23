@@ -565,10 +565,15 @@ export class AttachmentStore {
 		if (!this.db.query("SELECT id FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NULL").get(grant.attachment_id)) {
 			this.db.query("UPDATE attachments SET state='revoked',revision=revision+1 WHERE id=?").run(grant.attachment_id);
 		}
-		const attempted = this.db.query<{ seq: number }, [string, number]>("SELECT seq FROM events WHERE conv=? AND type='main.input' AND json_extract(data,'$.input_ref.message_seq')=?")
+		// Bug 720: a send the engine refused during a summary delivered nothing, and its message is pending again: it is still cancelled here.
+		const attempted = this.db.query<{ seq: number }, [string, number]>(`SELECT seq FROM events AS input WHERE conv=? AND type='main.input'
+			AND json_extract(data,'$.input_ref.message_seq')=? AND NOT EXISTS (SELECT 1 FROM events AS refused WHERE refused.conv=input.conv
+			AND refused.type='main.input.handled' AND refused.seq>input.seq AND json_extract(refused.data,'$.input_seq')=input.seq
+			AND json_extract(refused.data,'$.reason')='compaction_in_progress')`)
 			.get(grant.conv_id, grant.message_seq);
-		const dispatched = this.db.query("SELECT seq FROM events WHERE conv=? AND type='main.user.dispatched' AND json_extract(data,'$.message_seq')=?")
-			.get(grant.conv_id, grant.message_seq);
+		const dispatched = this.db.query<{ type: string }, [string, number]>(`SELECT type FROM events WHERE conv=? AND type IN ('main.user.pending','main.user.dispatched')
+			AND json_extract(data,'$.message_seq')=? ORDER BY seq DESC LIMIT 1`)
+			.get(grant.conv_id, grant.message_seq)?.type === "main.user.dispatched";
 		if (!attempted && !dispatched) this.db.query("INSERT INTO events(conv,type,data,ts) VALUES (?,'main.user.dispatched',?,?)")
 			.run(grant.conv_id, JSON.stringify({ message_seq: grant.message_seq, reason: "attachment_revoked" }), new Date().toISOString());
 		if (!attempted) return dispatched ? "already_dispatched" : "cancelled";

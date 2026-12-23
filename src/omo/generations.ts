@@ -1,3 +1,4 @@
+import { localRequest } from "../local-request.ts";
 import type { RuntimeSlot } from "../runtime/paths.ts";
 import { activeRecord, type SlotRegistry, slotUrl } from "../runtime/slots.ts";
 import { OmoCommandError, type OmoClientHandlers, type OmoEvent, type OmoStatus } from "./client.ts";
@@ -123,10 +124,10 @@ function lostLink(error: unknown): boolean {
 
 export async function bridgeLiveness(url: string, token: string, fetcher: typeof fetch = fetch): Promise<SlotLiveness> {
 	try {
-		const res = await fetcher(new URL("/internal/generation", url.replace(/^ws/, "http")), {
+		const res = await localRequest(new URL("/internal/generation", url.replace(/^ws/, "http")), {
 			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 			body: JSON.stringify({ action: "status" }), signal: AbortSignal.timeout(LIVENESS_TIMEOUT_MS),
-		});
+		}, fetcher);
 		if (!res.ok) return "unreachable";
 		const body = await res.json().catch(() => null) as { omo?: unknown } | null;
 		return body?.omo === "exited" ? "exited" : body?.omo === "running" ? "running" : "unreachable";

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
+import { localRequest } from "../../src/local-request.ts";
 import { servicePath } from "./check.ts";
 import { OMO_CHECK_VERSION } from "../../src/omo-check-policy.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
@@ -84,7 +85,7 @@ export async function main(args: readonly string[] = Bun.argv.slice(2)): Promise
 	}
 	const checkedAt = new Date().toISOString();
 	// A failed or lost reply is ambiguous. Never retry this POST.
-	const response = await fetch(url, {
+	const response = await localRequest(url, {
 		method: "POST",
 		headers: { ...headers, "content-type": "application/json" },
 		body: JSON.stringify({ version, checkedAt }),

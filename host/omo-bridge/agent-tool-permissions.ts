@@ -8,6 +8,7 @@
  */
 import { createSecretKey, randomBytes, type KeyObject } from "node:crypto";
 import { parseManagedCallIdentity, type ManagedCallIdentity } from "../../src/agent/managed-call.ts";
+import { localRequest } from "../../src/local-request.ts";
 import { runRestricted, type ExecHandle, type RestrictedResult, type Shell, type Spawn } from "./agent-execution.ts";
 import { buildManagedCallProof, type ManagedCallContext } from "./managed-call.ts";
 
@@ -33,10 +34,10 @@ export function agentToolGatewayClient(input: {
 		const method = route === "policy" ? "GET" : "POST";
 		const bytes = new TextEncoder().encode(method === "GET" ? "" : JSON.stringify(body));
 		const proof = buildManagedCallProof(input.context(toolCallId), { method, route: path, operation: `agent_tool.${route}`, body: bytes, nonce: randomBytes(32).toString("hex") });
-		const response = await (input.fetch ?? fetch)(new URL(path, input.base), {
+		const response = await localRequest(new URL(path, input.base), {
 			method, redirect: "error", ...(method === "GET" ? {} : { body: bytes }),
 			headers: { authorization: `Bearer ${input.token()}`, "content-type": "application/json", "x-zigmini-managed-call": Buffer.from(JSON.stringify(proof)).toString("base64") },
-		});
+		}, input.fetch ?? fetch);
 		const result: unknown = await response.json();
 		if (!response.ok) throw new Error(typeof (result as { error?: unknown })?.error === "string" ? (result as { error: string }).error : `agent_tool_http_${response.status}`);
 		return result;

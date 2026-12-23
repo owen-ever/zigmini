@@ -5,6 +5,7 @@ import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtension
 import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import { isDeepStrictEqual } from "node:util";
+import { localRequest } from "../../src/local-request.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
@@ -196,7 +197,7 @@ const HEAVY_ORDER_TOOL = {
 
 async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
 	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-	const response = await fetch(new URL("/internal/work", gatewayBase()), {
+	const response = await localRequest(new URL("/internal/work", gatewayBase()), {
 		method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 		body: JSON.stringify({ operation, requestKey, sourceSessionPath, payload }),
 		signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),

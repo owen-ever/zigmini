@@ -305,6 +305,20 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 			assert.equal(w.store.recentEvents("main").filter(e => e.type === "main.user.dispatched").length, 0);
 		} finally { w.close(); }
 	} },
+	{ name: "a send the engine refused during a summary is still cancelled with its document (bug 720)", run(m) {
+		const w = world(m);
+		try {
+			const a = w.ready(), accepted = w.admit(w.input([a]));
+			const input = w.store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: accepted.messageSeq } });
+			w.store.appendEvent("main", "main.user.dispatched", { message_seq: accepted.messageSeq });
+			w.store.appendEvent("main", "main.input.handled", { input_seq: input.seq, reason: "compaction_in_progress" });
+			w.store.reopenMainUser("main", accepted.messageSeq);
+			assert.equal(w.store.pendingMainUsers("main").length, 1);
+			const receipt = w.store.attachments.exportEvidence(scope, a.attachmentId, w.gate);
+			assert.equal(w.store.attachments.revoke(scope, receipt.sourceGrantId, 1, w.gate).pendingDelivery, "cancelled");
+			assert.equal(w.store.pendingMainUsers("main").length, 0, "the message without its document is not sent after the summary");
+		} finally { w.close(); }
+	} },
 	{ name: "security hold exception rolls back and cannot approve revised preparation", run(m) {
 		const w = world(m);
 		try {

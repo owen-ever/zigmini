@@ -894,6 +894,9 @@ export class Store {
 				state TEXT NOT NULL CHECK(state IN ('open','applied','rejected','conflict')), reason TEXT, schedule_id TEXT, answered_by TEXT,
 				created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS main_user_submissions (
+				conv TEXT NOT NULL, submission_id TEXT NOT NULL, message_seq INTEGER NOT NULL, PRIMARY KEY(conv, submission_id)
+			) WITHOUT ROWID;
 		`);
 		this.attachments = new AttachmentStore(this.db, (conv, data, receipt) => this.acceptMainUser(conv, data, receipt));
 		try {
@@ -3498,15 +3501,23 @@ export class Store {
 	/**
 	 * Acceptance, unsent intent and the optional receipt link commit together before session admission. A `handled`
 	 * message (improvement 230: `/compact`) is closed in the same transaction, so recovery never sends it as a prompt.
+	 * The client's number of the message (bug 717) commits with it too, so what a client sends again is stored once.
 	 */
-	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void, handled = false): StoredEvent {
+	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void, handled = false, submissionId?: string): StoredEvent {
 		return this.db.transaction(() => {
 			const message = this.appendEvent(conv, "message.user", data);
+			if (submissionId !== undefined) this.db.query("INSERT INTO main_user_submissions(conv, submission_id, message_seq) VALUES (?, ?, ?)").run(conv, submissionId, message.seq);
 			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
 			if (handled) this.appendEvent(conv, "main.user.dispatched", { message_seq: message.seq, reason: "compact" });
 			receipt?.({ kind: "message", conv, messageSeq: message.seq });
 			return message;
 		}).immediate();
+	}
+
+	/** Bug 717: the message this conversation already stored under the client's number, or null. */
+	submittedMessage(conv: string, submissionId: string): number | null {
+		return this.db.query<{ message_seq: number }, [string, string]>("SELECT message_seq FROM main_user_submissions WHERE conv = ? AND submission_id = ?")
+			.get(conv, submissionId)?.message_seq ?? null;
 	}
 
 	/** Bug 72: compactions of this conversation that completed after `afterSeq`. */
@@ -3524,26 +3535,34 @@ export class Store {
 		).get(conv, inputSeq, inputSeq)?.n ?? 0;
 	}
 
+	/** Bug 720: a refused message is pending again (`reopenMainUser`), so the newer of its two records decides. */
 	mainUserDispatched(conv: string, messageSeq: number): boolean {
-		return this.db.query<{ seq: number }, [string, number]>(
-			"SELECT seq FROM events WHERE conv = ? AND type = 'main.user.dispatched' AND json_extract(data, '$.message_seq') = ? LIMIT 1",
-		).get(conv, messageSeq) !== null;
+		return this.db.query<{ type: string }, [string, number]>(
+			`SELECT type FROM events WHERE conv = ? AND type IN ('main.user.pending', 'main.user.dispatched')
+			AND json_extract(data, '$.message_seq') = ? ORDER BY seq DESC LIMIT 1`,
+		).get(conv, messageSeq)?.type === "main.user.dispatched";
+	}
+
+	/** Bug 720: the engine refused this message while it summarized the conversation and ran nothing of it: it is unsent again, in its old place. */
+	reopenMainUser(conv: string, messageSeq: number): void {
+		this.appendEvent(conv, "main.user.pending", { message_seq: messageSeq, reason: "compaction_in_progress" });
 	}
 
 	/** Bug 99: each intent list is read once; a per-message json_extract subquery stalled the event loop 6-10 s at 50k events. */
 	pendingMainUsers(conv: string): StoredEvent[] {
 		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`
 			WITH pending AS MATERIALIZED (
-				SELECT json_extract(data, '$.message_seq') AS seq FROM events
-				WHERE conv = ?1 AND type = 'main.user.pending'
+				SELECT json_extract(data, '$.message_seq') AS seq, MAX(seq) AS at FROM events
+				WHERE conv = ?1 AND type = 'main.user.pending' GROUP BY 1
 			), dispatched AS MATERIALIZED (
-				SELECT json_extract(data, '$.message_seq') AS seq FROM events
-				WHERE conv = ?1 AND type = 'main.user.dispatched'
+				SELECT json_extract(data, '$.message_seq') AS seq, MAX(seq) AS at FROM events
+				WHERE conv = ?1 AND type = 'main.user.dispatched' GROUP BY 1
 			)
 			SELECT message.* FROM events AS message
+			JOIN pending ON pending.seq = message.seq
+			LEFT JOIN dispatched ON dispatched.seq = message.seq
 			WHERE message.conv = ?1 AND message.type = 'message.user'
-				AND message.seq IN (SELECT seq FROM pending)
-				AND message.seq NOT IN (SELECT seq FROM dispatched WHERE seq IS NOT NULL)
+				AND (dispatched.at IS NULL OR dispatched.at < pending.at)
 			ORDER BY message.seq
 		`).all(conv);
 		return rows.map((row) => ({ ...row, data: JSON.parse(row.data) }));

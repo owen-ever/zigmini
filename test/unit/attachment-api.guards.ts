@@ -250,7 +250,7 @@ export const GUARDS = [
 		const meta = (readMode: string) => ({ id: "a", grantId: "g", name: "n.pdf", format: "pdf", bytes: 5, sha256: "s", readMode });
 		const dispatched: unknown[] = [];
 		const bindings = { bind: () => ({ secret: "", identity: { sessionIncarnation: "i" } }), retire() {}, setInput() {} };
-		const documents = { bindings, lifecycleEpoch: () => 1, plan: async () => ({ findings: null, body: "hello" }), commit: () => ({ fresh: true, messageSeq: w.store.appendEvent("main", "message.user", { text: "x" }).seq, attachments: current }),
+		const documents = { bindings, lifecycleEpoch: () => 1, plan: async () => ({ findings: null, body: "hello" }), commit: () => ({ fresh: true, messageSeq: w.store.acceptMainUser("main", { text: "x" }).seq, attachments: current }),
 			dispatchDocuments: (_conv: string, items: unknown[]) => { dispatched.push(items); return { documents: ["inline"], attachments: items }; } };
 		let current = [meta("native-document")];
 		const hub = new Hub(w.store, new DialogGate(60_000), {}, { cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", documents }, () => {});

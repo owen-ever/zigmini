@@ -1,3 +1,5 @@
+import { localRequest } from "../../local-request.ts";
+
 export interface TtsAudio {
 	contentType: string;
 	body: ArrayBuffer;
@@ -41,7 +43,7 @@ export class OpenAiCompatibleTts implements TtsProvider {
 		if (this.options.voice) payload.voice = this.options.voice;
 		const headers: Record<string, string> = { "content-type": "application/json" };
 		if (this.options.token) headers.Authorization = `Bearer ${this.options.token}`;
-		const res = await fetch(`${this.options.baseUrl.replace(/\/$/, "")}/audio/speech`, { method: "POST", headers, body: JSON.stringify(payload) });
+		const res = await localRequest(`${this.options.baseUrl.replace(/\/$/, "")}/audio/speech`, { method: "POST", headers, body: JSON.stringify(payload) });
 		if (!res.ok) throw new Error(`tts_failed:${res.status}`);
 		return { contentType: res.headers.get("content-type") ?? "audio/wav", body: await res.arrayBuffer() };
 	}

@@ -1,0 +1,472 @@
+import { deepStrictEqual, match, notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { COMPACTING, load, LONG, type Modules, NEVER, type Rig, Turns, turns, withRig } from "../fixtures/message-line.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for bug 718 (the owner's messages reach the engine in the order they were stored, one at a time) and bug 720
+// (a message the engine refuses while it summarizes the conversation goes again, in its place). node:assert is used so a killed
+// mutant does not fail the test.
+
+export { load };
+export type { Modules };
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/hub.ts", anchor: "private drainLine(convId: string)" },
+	{ file: "src/hub.ts", anchor: "private async walkLine(convId: string)" },
+	{ file: "src/hub.ts", anchor: "private async awaitAnswer(convId: string" },
+	{ file: "src/hub.ts", anchor: "private async writtenPlace(convId: string" },
+	{ file: "src/hub.ts", anchor: "private async within<T>(" },
+	{ file: "src/hub.ts", anchor: "private noteSummary(convId: string" },
+	{ file: "src/hub.ts", anchor: "private watchSummary(convId: string" },
+	{ file: "src/hub.ts", anchor: "private endSummary(convId: string" },
+	{ file: "src/hub.ts", anchor: "if (line && input && messageSeq !== undefined && this.omoStatus", lines: 8 },
+	{ file: "src/hub.ts", anchor: "if (line && messageSeq !== undefined && !retired", lines: 9 },
+	{ file: "src/hub.ts", anchor: "if (messageSeq !== undefined && rt.stopMessages.delete(messageSeq))", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (blockingCompaction(event) && !rt.running) this.noteSummary", lines: 1 },
+	{ file: "src/store.ts", anchor: "mainUserDispatched(conv: string, messageSeq: number): boolean" },
+	{ file: "src/store.ts", anchor: "reopenMainUser(conv: string, messageSeq: number): void" },
+	{ file: "src/hub.ts", anchor: "if (input && !command) rt.unanswered.add(input);", lines: 2 },
+	{ file: "src/hub.ts", anchor: "if (resumable && [...rt.unanswered].some(", lines: 3 },
+	{ file: "src/hub.ts", anchor: "private inputAnswered(convId: string" },
+	{ file: "src/hub.ts", anchor: "private endAnswerWaits(rt: ConvRuntime)" },
+];
+
+/** Tools bound for a message: the first bind takes longest, so sends that run side by side reach the engine in reverse. */
+function slowFirstBind(t: Rig): void {
+	let calls = 0;
+	t.hub.attachCollaboration({ bind: async () => { await turns(Math.max(0, 9 - 3 * calls++)); }, retire() {}, gate: () => { throw new Error("unused"); } } as never);
+}
+
+/** A finished work wakes main: the gateway writes a context message that asks for a turn. */
+function notify(t: Rig): void {
+	const { work, command } = t.store.createWork({ ownerConv: "main", title: "t", goal: "g", cwd: "/w", sessionPath: "/sessions/w.jsonl",
+		requestKey: "start", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
+	t.store.recordWorkUpdate(work.id, { sourceKey: "done", kind: "completed", commandSeq: command.seq, summary: "done", details: {} });
+	void t.hub.notifyWorkUpdates("main");
+}
+
+const kinds = (t: Rig, kind: string) => t.frames.filter((frame) => frame.data?.kind === kind);
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "messages-written-together-reach-the-engine-in-the-order-they-were-stored", run: (m) => withRig(m, async (t) => {
+		slowFirstBind(t);
+		await t.ready();
+		await Promise.all(["one", "two", "three"].map((text) => t.send(text)));
+		deepStrictEqual(await t.written(3), ["one", "two", "three"]);
+		deepStrictEqual(t.placed, ["one", "two", "three"], "the engine gave them their places in that order");
+		deepStrictEqual(t.pending(), []);
+		deepStrictEqual(t.errors(), []);
+	}) },
+	{ name: "a-message-from-before-the-connection-goes-ahead-of-a-newer-one", run: (m) => withRig(m, async (t) => {
+		slowFirstBind(t);
+		const opening = Promise.withResolvers<void>();
+		t.engine.opening = opening.promise;
+		await t.send("old one");
+		await t.send("old two");
+		await turns(3);
+		strictEqual(t.wires.length, 0, "no engine yet");
+		await t.ready();
+		const newer = t.send("new");
+		opening.resolve();
+		await newer;
+		deepStrictEqual(await t.written(3), ["old one", "old two", "new"]);
+		await turns();
+		deepStrictEqual(t.placed, ["old one", "old two", "new"], "each message once, in order");
+	}) },
+	{ name: "the-next-message-waits-for-the-engines-answer-and-not-for-its-queued-frame", run: (m) => withRig(m, async (t) => {
+		const answer = Promise.withResolvers<void>();
+		t.engine.reply = (text) => text === "one" ? { answer: answer.promise } : {};
+		await t.ready();
+		void t.send("one");
+		await t.written(1);
+		void t.send("two");
+		await turns();
+		strictEqual(t.wires.length, 1, "read, but not answered");
+		deepStrictEqual(t.pending(), ["two"]);
+		answer.resolve();
+		await t.written(2);
+		await turns();
+		deepStrictEqual(t.placed, ["one", "two"]);
+		deepStrictEqual(kinds(t, "user-input-receipt-unknown"), []);
+	}) },
+	...(["queued", "read into the transcript"] as const).map((shown): Guard<Modules> => ({
+		name: `an-unanswered-message-the-engine-shows-${shown.replaceAll(" ", "-")}-lets-the-next-one-go`, run: (m) => withRig(m, async (t) => {
+			t.engine.reply = (text) => text === "three" ? {} : { answer: NEVER };
+			const hidden = new Set(["two"]);
+			const ids = () => ["another", ...t.wires.filter((wire) => !hidden.has(wire.text)).map((wire) => wire.id)];
+			if (shown === "queued") t.engine.state = () => ({ isStreaming: true, ordered: ids().map((id) => ({ text: "x", mode: "steer", clientInputId: id })) });
+			else t.engine.entries = () => ids().map((id, index) => ({ type: "message", id: `e${index}`, parentId: index ? `e${index - 1}` : null, timestamp: new Date().toISOString(),
+				message: { role: "user", content: [{ type: "text", text: "x" }], clientInputId: id } }));
+			await t.ready();
+			for (const text of ["one", "two", "three"]) void t.send(text);
+			deepStrictEqual(await t.written(2), ["one", "two"]);
+			deepStrictEqual(kinds(t, "user-input-receipt-unknown"), [], "the engine shows the first one");
+			const asked = () => t.asked.filter((type) => type === "get_state").length;
+			for (const from = asked(), end = performance.now() + 1500; asked() < from + 3 && performance.now() < end;) await turns(1);
+			strictEqual(t.wires.length, 2, "the second one is nowhere yet, so the third could overtake it");
+			strictEqual(kinds(t, "user-input-receipt-unknown").length, 1, "and the owner is told, once");
+			hidden.clear();
+			deepStrictEqual(await t.written(3), ["one", "two", "three"]);
+			strictEqual(kinds(t, "user-input-receipt-unknown").length, 1);
+		}, { messageLine: { ...LONG, answerMs: 10 } }),
+	})),
+	{ name: "a-summary-that-runs-before-the-answer-is-not-counted", run: (m) => {
+		let compacting = true, asked = 0;
+		return withRig(m, async (t) => {
+			const answer = Promise.withResolvers<void>();
+			t.engine.reply = (text) => text === "one" ? { answer: answer.promise } : {};
+			t.engine.state = () => { asked += 1; return { isCompacting: compacting }; };
+			await t.ready();
+			void t.send("one");
+			void t.send("two");
+			await t.written(1);
+			const started = performance.now();
+			for (const end = started + 1500; (asked < 6 || performance.now() < started + 90) && performance.now() < end;) await turns(1);
+			strictEqual(t.wires.length, 1);
+			deepStrictEqual(kinds(t, "user-input-receipt-unknown"), [], "three times the missing limit passed");
+			compacting = false;
+			answer.resolve();
+			deepStrictEqual(await t.written(2), ["one", "two"]);
+		}, { messageLine: { ...LONG, answerMs: 10, missingMs: 30 } });
+	} },
+	{ name: "a-summary-the-message-itself-started-stops-the-clock-until-it-ended", run: (m) => withRig(m, async (t) => {
+		const answer = Promise.withResolvers<void>();
+		t.engine.reply = (text) => text === "one" ? { answer: answer.promise } : {};
+		await t.ready();
+		void t.send("one");
+		await t.written(1);
+		void t.send("two");
+		await t.event("compaction_start", { reason: "threshold", requestId: "a" });
+		await Bun.sleep(100);
+		deepStrictEqual(kinds(t, "user-input-receipt-unknown"), [], "twice the limit passed during the summary");
+		const ended = performance.now();
+		await t.event("compaction_end", { reason: "threshold", requestId: "a", accepted: true, result: {} });
+		await t.shown("user-input-receipt-unknown");
+		ok(performance.now() - ended >= 49, "the whole limit counts from its end");
+		strictEqual(t.wires.length, 1);
+		answer.resolve();
+		deepStrictEqual(await t.written(2), ["one", "two"]);
+	}, { messageLine: { ...LONG, answerMs: 50 } }) },
+	{ name: "a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice", run: (m) => withRig(m, async (t) => {
+		t.engine.reply = (text) => text === "one" ? { answer: NEVER } : {};
+		await t.ready();
+		const started = performance.now();
+		void t.send("one");
+		void t.send("two");
+		const notice = await t.shown("user-input-receipt-unknown");
+		strictEqual(t.wires.length, 1, "the owner is told at once, and the next message still waits");
+		deepStrictEqual(await t.written(2), ["one", "two"]);
+		ok(performance.now() - started >= 50, "not before the missing limit");
+		const input = t.store.eventsAfter("main", 0).find((event) => event.type === "main.input");
+		strictEqual(notice.data.input_seq, input?.seq);
+		strictEqual(notice.data.message_seq, (input?.data as { input_ref: { message_seq: number } }).input_ref.message_seq);
+		await turns();
+		strictEqual(kinds(t, "user-input-receipt-unknown").length, 1, "the second message was answered");
+		await t.hub.recover();
+		strictEqual(t.wires.length, 2, "what may have arrived is not sent again");
+	}, { messageLine: { ...LONG, answerMs: 10, missingMs: 50 } }) },
+	{ name: "an-engine-command-that-runs-long-holds-nobody-and-is-not-reported", run: (m) => withRig(m, async (t) => {
+		t.engine.listCommands = () => Promise.resolve([{ name: "ask", source: "extension" }]);
+		t.engine.reply = (text) => text === "/ask" ? { answer: NEVER } : {};
+		await t.ready();
+		void t.send("/ask");
+		void t.send("two");
+		deepStrictEqual(await t.written(2), ["/ask", "two"]);
+		await turns();
+		deepStrictEqual(kinds(t, "user-input-receipt-unknown"), []);
+	}, { messageLine: { ...LONG, answerMs: 10 } }) },
+	...(["the command list", "the tool binding", "the document input", "the lift of a Stop"] as const).map((step): Guard<Modules> => ({
+		name: `an-engine-that-never-answers-${step.replaceAll(" ", "-")}-holds-only-that-message`, run: (m) => {
+			const documents = { bindings: { bind: () => ({ identity: { sessionIncarnation: "i" }, secret: "s" }), setInput() {}, retire() {} }, lifecycleEpoch: () => 1 };
+			return withRig(m, async (t) => {
+				await t.ready();
+				await t.send("warm");
+				const first = step === "the command list" ? "/one" : "one";
+				const late = Promise.withResolvers<unknown>();
+				let held = 0;
+				const once = <T>(value: T): Promise<T> => held++ === 0 ? late.promise as Promise<T> : Promise.resolve(value);
+				switch (step) {
+					case "the command list": t.engine.listCommands = () => once([]); break;
+					case "the tool binding": t.hub.attachCollaboration({ bind: () => once(undefined), retire() {}, gate: () => { throw new Error("unused"); } } as never); break;
+					case "the document input": t.engine.extension = (name) => name === "zgw.attachment_input" ? once({}) : Promise.resolve({}); break;
+					case "the lift of a Stop": {
+						// An agent's conversation, without the agent files its own rigs need: only prompt() reads this field here.
+						const read = t.store.getConversation.bind(t.store);
+						t.store.getConversation = (id) => { const conv = read(id); return conv && { ...conv, agentId: "agent" }; };
+						Reflect.set(t.hub, "requireVisibleAgent", () => {});
+						Reflect.set(t.hub, "liftOwnerStop", () => once(undefined));
+						break;
+					}
+				}
+				void t.send(first);
+				void t.send("two");
+				deepStrictEqual(await t.written(2), ["warm", "two"]);
+				const notice = await t.shown("user-message-undelivered");
+				match(String(notice.data.message), new RegExp(`"${first}"`));
+				strictEqual(notice.data.level, "warning");
+				deepStrictEqual(t.pending(), [], "closed, so recovery does not send it next to the copy the owner sends again");
+				late.resolve([]);
+				await turns();
+				await t.hub.recover();
+				deepStrictEqual(t.wires.map((wire) => wire.text), ["warm", "two"], "a late answer sends nothing either");
+				deepStrictEqual(t.errors(), []);
+			}, { ...(step === "the document input" ? { documents } : {}), messageLine: { ...LONG, prepareMs: 25 } });
+		},
+	})),
+	{ name: "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends", run: (m) => withRig(m, async (t) => {
+		t.engine.reply = (text, attempt) => text === "one" && attempt === 0 ? { refuse: COMPACTING } : {};
+		await t.ready();
+		await t.send("one");
+		void t.send("two");
+		await turns();
+		deepStrictEqual(t.wires.map((wire) => wire.text), ["one"], "nothing goes while the summary runs");
+		deepStrictEqual(t.pending(), ["one", "two"]);
+		deepStrictEqual(t.errors(), [], "the engine's refusal is not the owner's concern");
+		strictEqual(t.store.mainTurn("main"), null, "the refused input holds no turn");
+		await t.event("compaction_end", { reason: "threshold", accepted: true, result: {} });
+		deepStrictEqual(await t.written(3), ["one", "one", "two"]);
+		await turns();
+		strictEqual(t.wires.length, 3);
+		deepStrictEqual(t.pending(), []);
+		const inputs = t.store.eventsAfter("main", 0).filter((event) => event.type === "main.input").map((event) => event.data as { input_ref: { message_seq: number } });
+		strictEqual(inputs[0]?.input_ref.message_seq, inputs[1]?.input_ref.message_seq, "the same message, not a copy");
+		notStrictEqual(inputs[0]?.input_ref.message_seq, inputs[2]?.input_ref.message_seq);
+		strictEqual(t.wires[0]?.id, t.wires[1]?.id, "and under the same input number, so the engine can tell them for one");
+	}) },
+	{ name: "a-late-refusal-keeps-the-message-behind-it-behind-it", run: (m) => withRig(m, async (t) => {
+		const refusal = Promise.withResolvers<void>();
+		t.engine.reply = (text, attempt) => text === "one" && attempt === 0 ? { answer: refusal.promise, refuse: COMPACTING } : {};
+		await t.ready();
+		void t.send("one");
+		void t.send("two");
+		await t.written(1);
+		await turns();
+		strictEqual(t.wires.length, 1);
+		refusal.resolve();
+		await turns();
+		deepStrictEqual(t.pending(), ["one", "two"]);
+		await t.event("compaction_end", { reason: "manual", accepted: true, result: {} });
+		await t.written(3);
+		await turns();
+		deepStrictEqual(t.placed, ["one", "two"]);
+	}) },
+	{ name: "a-missed-end-event-is-made-up-for-by-the-engines-own-state", run: (m) => {
+		let compacting = true, asked = 0;
+		return withRig(m, async (t) => {
+			t.engine.reply = (_text, attempt) => attempt === 0 ? { refuse: COMPACTING } : {};
+			t.engine.state = () => { asked += 1; return { isCompacting: compacting }; };
+			await t.ready();
+			await t.send("one");
+			for (const end = performance.now() + 1500; asked < 3 && performance.now() < end;) await turns(1);
+			ok(asked >= 3, "the engine is asked again and again");
+			strictEqual(t.wires.length, 1, "the summary still runs");
+			compacting = false;
+			deepStrictEqual(await t.written(2), ["one", "one"]);
+			const last = asked;
+			await turns(60);
+			strictEqual(asked, last, "nobody asks once the summary ended");
+		}, { messageLine: { ...LONG, summaryCheckMs: 5 } });
+	} },
+	{ name: "a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		await t.send("warm");
+		await t.event("compaction_start", { reason: "speculative", requestId: "s" });
+		await t.send("beside it");
+		strictEqual(t.wires.length, 2, "a summary beside the conversation refuses nothing");
+		await t.event("compaction_start", { reason: "manual", requestId: "a" });
+		await t.send("one");
+		await turns();
+		strictEqual(t.wires.length, 2);
+		await t.event("compaction_end", { reason: "speculative", requestId: "s", accepted: true, result: {} });
+		await turns();
+		strictEqual(t.wires.length, 2, "another summary's end does not count");
+		await t.event("compaction_end", { reason: "manual", requestId: "a", accepted: true, result: {} });
+		await t.written(3);
+		await t.event("agent_start");
+		await t.event("compaction_start", { reason: "threshold", requestId: "b" });
+		await t.send("two");
+		deepStrictEqual(t.wires.map((wire) => wire.text), ["warm", "beside it", "one", "two"], "during a run the engine queues it itself");
+	}) },
+	{ name: "a-refused-message-goes-to-the-session-that-took-over", run: (m) => withRig(m, async (t) => {
+		const refusal = Promise.withResolvers<void>();
+		t.engine.reply = (_text, attempt) => attempt === 0 ? { answer: refusal.promise, refuse: COMPACTING } : {};
+		await t.ready();
+		const sent = t.send("one");
+		await t.written(1);
+		await t.event("session_closed");
+		t.engine.session = "rpc-2";
+		refusal.resolve();
+		await sent;
+		await t.written(2);
+		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.session]), [["one", "rpc-1"], ["one", "rpc-2"]]);
+	}) },
+	{ name: "a-session-that-is-gone-holds-no-message", run: (m) => withRig(m, async (t) => {
+		t.engine.reply = (text) => text === "one" ? { answer: NEVER } : {};
+		await t.ready();
+		void t.send("one");
+		await t.written(1);
+		void t.send("two");
+		await turns();
+		strictEqual(t.wires.length, 1);
+		await t.event("session_closed");
+		t.engine.session = "rpc-2";
+		await t.written(2);
+		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.session]), [["one", "rpc-1"], ["two", "rpc-2"]]);
+		deepStrictEqual(kinds(t, "user-input-receipt-unknown"), [], "the limit had not passed");
+	}) },
+	{ name: "a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one", run: (m) => withRig(m, async (t) => {
+		const binds: ReturnType<typeof Promise.withResolvers<void>>[] = [];
+		t.hub.attachCollaboration({ bind: () => { const bind = Promise.withResolvers<void>(); binds.push(bind); return bind.promise; }, retire() {}, gate: () => { throw new Error("unused"); } } as never);
+		await t.ready();
+		void t.send("one");
+		await turns();
+		strictEqual(binds.length, 1);
+		await t.event("session_closed");
+		t.engine.session = "rpc-2";
+		await turns();
+		strictEqual(binds.length, 2, "prepared again for the next session");
+		binds[0]!.resolve();
+		await turns();
+		strictEqual(t.wires.length, 0, "what was prepared for the old session is not sent");
+		binds[1]!.resolve();
+		await t.written(1);
+		await turns();
+		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.session]), [["one", "rpc-2"]]);
+	}) },
+	{ name: "any-other-refusal-stays-final-and-does-not-hold-the-next-message", run: (m) => withRig(m, async (t) => {
+		t.engine.reply = (text) => text === "one" ? { refuse: "Cannot submit a prompt now" } : {};
+		await t.ready();
+		await Promise.all([t.send("one"), t.send("two")]);
+		deepStrictEqual(t.wires.map((wire) => wire.text), ["one", "two"]);
+		strictEqual(t.errors().length, 1);
+		deepStrictEqual(t.pending(), []);
+		await t.hub.recover();
+		strictEqual(t.wires.length, 2);
+	}) },
+	{ name: "a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		await t.send("warm");
+		await t.event("agent_start");
+		const sends = ["one", "two", "three"].map((text) => t.send(text));
+		await t.hub.interrupt("main");
+		await Promise.all(sends);
+		deepStrictEqual(t.wires.map((wire) => wire.text), ["warm", "one", "two", "three"]);
+		strictEqual(t.asked.filter((type) => type === "abort").length, 4, "the running turn and one for each message");
+		await t.send("after");
+		strictEqual(t.asked.filter((type) => type === "abort").length, 4, "a message written after the Stop is not stopped");
+	}) },
+	{ name: "a-message-that-arrives-while-a-work-notice-starts-its-turn-stays-behind-it", run: (m) => withRig(m, async (t) => {
+		const started = Promise.withResolvers<void>();
+		const model = t.engine.turns = new Turns(t.event, (text) => text === "notice" ? started.promise : Promise.resolve());
+		await t.ready();
+		await t.send("warm");
+		await model.idle();
+		notify(t);
+		await turns();
+		strictEqual(model.phase, "starting");
+		await t.send("one");
+		await turns();
+		deepStrictEqual([model.queue.map((item) => item.text), model.resumes], [["one"], 0], "queued, and not resumed past the notice");
+		started.resolve();
+		await model.idle();
+		deepStrictEqual(model.order, ["warm", "notice", "one"]);
+	}) },
+	{ name: "a-message-held-behind-an-input-the-engine-then-refuses-is-resumed", run: (m) => withRig(m, async (t) => {
+		const started = Promise.withResolvers<void>();
+		const model = t.engine.turns = new Turns(t.event, (text) => text === "notice" ? started.promise : Promise.resolve());
+		await t.ready();
+		await t.send("warm");
+		await model.idle();
+		notify(t);
+		await turns();
+		await t.send("one");
+		await turns();
+		strictEqual(model.resumes, 0);
+		started.reject(new Error("no turn"));
+		await turns();
+		strictEqual(model.resumes, 1, "nothing else would ever run it");
+		await model.idle();
+		deepStrictEqual(model.order, ["warm", "one"]);
+	}) },
+	{ name: "a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine", run: (m) => withRig(m, async (t) => {
+		const started = Promise.withResolvers<void>();
+		const model = t.engine.turns = new Turns(t.event, (text) => text === "one" ? started.promise : Promise.resolve());
+		await t.ready();
+		void t.send("one");
+		void t.send("two");
+		await t.written(2);
+		await turns();
+		deepStrictEqual([model.queue.map((item) => item.text), model.resumes], [["two"], 0]);
+		started.resolve();
+		await model.idle();
+		deepStrictEqual(model.order, ["one", "two"]);
+	}, { messageLine: { ...LONG, answerMs: 10, missingMs: 20 } }) },
+	{ name: "an-unanswered-input-of-a-session-that-is-gone-holds-no-resume", run: (m) => withRig(m, async (t) => {
+		t.engine.turns = new Turns(t.event, () => NEVER);
+		await t.ready();
+		void t.send("one");
+		await t.written(1);
+		await t.event("session_closed");
+		t.engine.session = "rpc-2";
+		// The next session's turn ended just before the message reached its queue, so only the gateway can start it.
+		const model = t.engine.turns = new Turns(t.event, () => Promise.resolve());
+		model.prompt = async (item) => { model.queue.push(item); return { disposition: "queued" }; };
+		await t.send("two");
+		await turns();
+		strictEqual(model.resumes, 1);
+		await model.idle();
+		deepStrictEqual(model.order, ["two"]);
+	}) },
+	{ name: "the-newer-record-says-whether-a-message-is-sent", run: (m) => withRig(m, async (t) => {
+		const accept = (text: string) => t.store.acceptMainUser("main", { text, src: {}, trust: "owner" }).seq;
+		const one = accept("one"), two = accept("two");
+		strictEqual(t.store.mainUserDispatched("main", one), false);
+		for (const seq of [one, two]) t.store.appendEvent("main", "main.user.dispatched", { message_seq: seq });
+		strictEqual(t.store.mainUserDispatched("main", one), true);
+		deepStrictEqual(t.pending(), []);
+		t.store.reopenMainUser("main", one);
+		strictEqual(t.store.mainUserDispatched("main", one), false);
+		strictEqual(t.store.mainUserDispatched("main", two), true);
+		deepStrictEqual(t.pending(), ["one"]);
+		t.store.appendEvent("main", "main.user.dispatched", { message_seq: one });
+		strictEqual(t.store.mainUserDispatched("main", one), true);
+		deepStrictEqual(t.pending(), []);
+	}) },
+];
+
+/**
+ * Bug 718 as the owner sees it: messages sent one after another, in each state of the conversation the real engine was measured in and
+ * with the gaps used there. The gaps are what is tested, so these runs take their time; they are not part of the mutation run.
+ */
+export const ORDERS: readonly Guard<Modules>[] = (["idle", "answering", "a new session", "a connection that came back"] as const).flatMap((state) =>
+	[0, 50, 300].map((gap): Guard<Modules> => ({ name: `${state}, ${gap} ms apart`, run: (m) => withRig(m, async (t) => {
+		const model = t.engine.turns = new Turns(t.event);
+		slowFirstBind(t);
+		const sent = ["one", "two", "three"], sends: Promise<void>[] = [];
+		switch (state) {
+			case "idle":
+			case "answering":
+				await t.ready();
+				await t.send("warm");
+				if (state === "idle") await model.idle();
+				sent.unshift("warm");
+				break;
+			case "a new session":
+				t.engine.opening = Bun.sleep(60);
+				await t.ready();
+				break;
+			case "a connection that came back":
+				await t.send("old one");
+				await t.send("old two");
+				t.engine.opening = Bun.sleep(60);
+				await t.ready();
+				sent.unshift("old one", "old two");
+		}
+		for (const text of ["one", "two", "three"]) {
+			sends.push(t.send(text));
+			await Bun.sleep(gap);
+		}
+		await Promise.all(sends);
+		await t.written(sent.length);
+		await model.idle();
+		deepStrictEqual(model.order, sent);
+	}) })));

@@ -223,7 +223,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			return json(200, { url: LINK, expiresAt: "2026-10-15T12:10:00.000Z", versionName: "0.7.0-beta.15", path: "/x" });
 		}, 18400);
 		deepStrictEqual(link, { url: LINK, expiresAt: T0 + TTL, versionName: "0.7.0-beta.15" });
-		deepStrictEqual(calls, [{ url: "http://127.0.0.1:18400/api/app/download-link", init: { method: "POST" } }]);
+		deepStrictEqual(calls, [{ url: "http://127.0.0.1:18400/api/app/download-link", init: { method: "POST", keepalive: false } }]);
 		const good = { url: LINK, expiresAt: "2026-10-15T12:10:00.000Z", versionName: "1" };
 		const cases: [() => Res | Promise<Res>, string][] = [
 			[() => { throw new Error("refused"); }, "gateway_down"],
