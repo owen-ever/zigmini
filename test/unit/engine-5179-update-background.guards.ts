@@ -1,4 +1,5 @@
 import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { join } from "node:path";
 import { type Guard, type MutationOperator, type MutationRegion, RELATIONAL_FLIP } from "../fixtures/mutation.ts";
 import { importPlaced, MANIFEST, patchedEngine, PIN, SENPI } from "./engine-5179-patched.ts";
 
@@ -38,6 +39,8 @@ export interface Modules {
 	readonly occupancy: Occupancy;
 	readonly handle: (serial: number) => string;
 	readonly digest: Digest;
+	/** The engine's own list of open questions, which the patched drain reads. */
+	readonly questions: { registerPendingQuestion(session: string, entry: Fake): () => void };
 	readonly integrity: () => void;
 }
 
@@ -84,6 +87,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 		occupancy: rpc[OCCUPANCY] as unknown as Occupancy,
 		handle: rpc[REGISTRY]!.sessionHandle as Modules["handle"],
 		digest: digest[DIGEST] as unknown as Digest,
+		questions: await import(join(patched.candidate, SENPI, "core/extensions/builtin/ask-user/registry.js")) as Modules["questions"],
 		integrity: () => patched.integrity([
 			`${SENPI}/core/agent-session-runtime.js`, SESSION, DIGEST, `${SENPI}/core/lifecycle-session-binding.js`, `${RPC}/host-capabilities.js`,
 			`${RPC}/method-classes-schema-host.js`, `${RPC}/method-classes.js`, DRAIN, REGISTRY, OCCUPANCY, `${RPC}/session-router-open.js`,
@@ -186,6 +190,19 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		compacting.s.requestStepHandoff();
 		deepStrictEqual([compacting.calls, compacting.sent], [["detach", "abort compaction"], []]);
 	} },
+	{ name: "704 the wait of a close counts from its first call, and again from the end of a turn that was cut for it", run(m) {
+		const { s, clock } = engineSession(m, { _isAgentRunActive: true });
+		const first = clock.now;
+		s.beginClose();
+		clock.now += 5;
+		s.beginClose();
+		strictEqual(s._closeBegunAt, first);
+		s.requestStepHandoff();
+		clock.now += 10 * MINUTE;
+		s.requestStepHandoff();
+		s.beginClose();
+		strictEqual(s._closeBegunAt, clock.now);
+	} },
 	{ name: "704 a call that still waited for its permission is named as not run, with every call after it", run(m) {
 		const call = (id: string, name: string) => ({ type: "toolCall", id, name });
 		const last = { content: [call("done", "read"), { type: "text" }, call("asks", "bash"), call("next", "write")] };
@@ -265,7 +282,9 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "704 a turn that an open starts asks the model after the open was answered", async run(m) {
 		const { s } = engineSession(m);
+		strictEqual(s.openTurnStarted, undefined, "no host waits for an open");
 		const opened = s.awaitOpenAnswer();
+		ok((s.openTurnStarted as unknown) instanceof Promise);
 		const answer = s._openAnswer as Promise<boolean>;
 		opened(true);
 		deepStrictEqual([await answer, s._openAnswer], [true, undefined]);
@@ -285,7 +304,10 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "704 one session leaves a serving host, which keeps the others and may open it again", run(m) {
 		const asked: string[] = [], others: string[] = [], late: string[] = [];
-		const entries: Record<string, HostEntry> = { main: idle(asked), work: idle(others), late: idle(late), old: { state: "open", runtime: { session: {} } } };
+		const entries: Record<string, HostEntry> = { main: idle(asked), work: idle(others), late: idle(late), old: { state: "open", runtime: { session: {} } },
+			asks: idle([], { sessionId: "asks", activitySnapshot: { isStreaming: true, isBashRunning: false, isCompacting: false, hasSessionWork: false, hasActiveWakeSource: false },
+				agent: { hasQueuedMessages: () => false, state: { pendingToolCalls: new Set(["question-1"]) } } }) };
+		const answered = m.questions.registerPendingQuestion("asks", { request: { requestId: "question-1", waitForAnswer: true }, pending: { state: "pending" } });
 		const { host, claimed } = rpcHost(entries);
 		const command = (sessionId: string) => ({ id: "1", type: "zgw_handoff_session", sessionId });
 		strictEqual(m.occupancy.handOffSession(host, command("gone")).success, false);
@@ -301,18 +323,21 @@ export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [
 		}) as never;
 		globalThis.clearInterval = ((timer: Timer) => { timer.cleared = true; }) as never;
 		try {
-			for (const id of ["main", "late"]) strictEqual(m.occupancy.handOffSession(host, command(id)).success, true);
-			const [main, second] = timers as [Timer, Timer];
+			for (const id of ["main", "late", "asks"]) strictEqual(m.occupancy.handOffSession(host, command(id)).success, true);
+			const [main, second, asks] = timers as [Timer, Timer, Timer];
 			main.run();
 			deepStrictEqual([asked, others, claimed, main.cleared, main.free, (host.handoffClosed as Set<string>).size], [["ask"], [], ["main"], false, true, 0]);
 			main.run();
 			deepStrictEqual([asked, claimed, main.cleared], [["ask"], ["main"], true], "the session has left");
+			asks.run();
+			deepStrictEqual(claimed, ["main", "asks"], "a session that only waits for the answer to a required question leaves, too");
 			host.draining = true;
 			second.run();
 			deepStrictEqual([late, second.cleared], [[], true], "a drain takes over");
 		} finally {
 			globalThis.setInterval = real.set;
 			globalThis.clearInterval = real.clear;
+			answered();
 		}
 	} },
 	{ name: "704 a session handle names its host and is one the thread tools take", run(m) {

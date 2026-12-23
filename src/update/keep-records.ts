@@ -87,11 +87,11 @@ interface Column { readonly name: string; readonly type: string; readonly notnul
 
 const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-function tables(db: Database, schema: "main" | "live"): string[] {
+function tables(db: Database, schema: string): string[] {
 	return db.query<{ name: string }, []>(`SELECT name FROM ${schema}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).all().map((row) => row.name);
 }
 
-function columns(db: Database, schema: "main" | "live", table: string): Column[] {
+function columns(db: Database, schema: string, table: string): Column[] {
 	return db.query<Column, []>(`PRAGMA ${schema}.table_xinfo(${quoted(table)})`).all();
 }
 
@@ -107,7 +107,7 @@ function onlyAdded(db: Database): boolean {
 		}
 		if (old.size > 0) return false;
 	}
-	const rules = (schema: "main" | "live") => new Map(db.query<{ name: string; sql: string }, []>(
+	const rules = (schema: string) => new Map(db.query<{ name: string; sql: string }, []>(
 		`SELECT name, sql FROM ${schema}.sqlite_master WHERE type IN ('index', 'trigger', 'view') AND sql IS NOT NULL`).all().map((row) => [row.name, row.sql]));
 	const before = rules("main");
 	for (const [name, sql] of rules("live")) {

@@ -79,6 +79,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await flush();
 		deepStrictEqual(bad.poll(), { state: "failed", reason: "main_turn_failed" });
 	} },
+	{ name: "704 a release and an answer that come while the move still asks the engines count, too", run: async (m) => {
+		const running = { ...IDLE, isStreaming: true };
+		let left = false;
+		const r: ReturnType<typeof rig> = rig(m, {}, {
+			open: async () => left ? "new" : "old",
+			handOff: async () => { left = true; r.mover.event({ type: "session_closed", sessionId: "old" }); },
+			state: async (id) => { if (id === "new") r.mover.event(answer("new", "toolUse")); return running; },
+		});
+		r.mover.poll();
+		await flush();
+		deepStrictEqual(r.mover.poll(), { state: "moved" });
+	} },
 	{ name: "704 what main answered before its move does not count for the new engine, also when both engines give main the same id", run: async (m) => {
 		for (const last of ["toolUse", "settled"]) {
 			let left = false;

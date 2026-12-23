@@ -101,6 +101,38 @@ export const READ_OWNERSHIP_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(w.store.recentEvents("A").filter(e => e.type === "agent.collaboration.release").length, 0);
 		} finally { w.close(); }
 	} },
+	...(["an owner turn", "another request"] as const).map(reading => ({
+		name: `ownership reader of ${reading} on a request's file ${reading === "an owner turn" ? "keeps" : "does not keep"} that request unsettled`,
+		run: ({ storage }: Modules) => {
+			// Given an open request with a file, and a turn of the same agent outside that request that reads the file.
+			const w = world(storage);
+			try {
+				const stage = w.store.beginAgentStage({ operationKey: "read-file", source: { kind: "agent_path", path: "brief.txt", sha256: "a".repeat(64) },
+					target: { agentId: "B", convId: "B", lifecycleEpoch: 1 }, ownerPrincipalRef: "owner:fixture", authority: null }, w.main, w.gate);
+				const staging = w.store.claimAgentStage(stage.transferId, stage.revision, w.gate);
+				const artifact = w.store.sealAgentStage({ transferId: staging.transferId, expectedRevision: staging.revision,
+					sha256: "a".repeat(64), bytes: 1, mediaType: "text/plain", name: "brief.txt", sealedName: "read-file" }, w.gate);
+				const accepted = w.store.acceptAgentRequest({ ...request("with-file", "B"), files: [artifact.id] }, w.main, w.gate);
+				// The owner's turn goes on while the request waits in the queue.
+				let binding = w.store.agentBinding("B"); ok(binding);
+				strictEqual(binding.activationId, null);
+				if (reading === "another request") {
+					const own = consume(w, accepted.requestId);
+					w.store.acceptAgentRequest(request("child", "C"), own, w.gate);
+					settle(w, own);
+					binding = consume(w, w.store.acceptAgentRequest(request("later", "B"), w.main, w.gate).requestId);
+				}
+				const read = w.store.beginAgentArtifactRead({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "later-reader" }, binding, w.gate);
+				// When the request of the file is cancelled while that read goes on.
+				const cancel = () => { const now = w.store.getAgentRequest(accepted.requestId); ok(now);
+					return w.store.cancelAgentRequest({ requestId: now.id, expectedRevision: now.revision, reason: "cancel" }, w.main).state; };
+				// Then a read outside any execution belongs to the request of the file, and a read inside one to its execution.
+				strictEqual(cancel(), reading === "an owner turn" ? "cancel_requested" : "cancelled");
+				w.store.settleAgentArtifactReader(read.readId, { helperStopped: true, leaseReleased: true });
+				if (reading === "an owner turn") strictEqual(cancel(), "cancelled");
+			} finally { w.close(); }
+		},
+	})),
 	{ name: "ownership raw read release cannot bypass a parent question with a completed child grant", run: ({ storage }) => {
 		// Given an already-started reader and a later real question on the executing parent.
 		const w = world(storage);
