@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: recorded bugs 701 and 702 and improvement 703 (work 9c6e71e0, docs only). Bug 701: on 2026-12-23 a new test ran the real `start` and `stop` commands and replaced this Mac's production services, because those commands don't check whether a registered service belongs to another install. Bug 702: a long database read stops the gateway, the bridge then drops the connection, and the gateway notices only after the read ends. Improvement 703: restore the gateway or bridge when its service registration disappears or changes. Why: the production gateway was down for about 11 minutes on 2026-12-23 and gave no answer for over 5 minutes on 2026-12-22. No behavior change.
+
 ## 3.0.0-beta - 2026-12-23
 
 Regular release, Android versionCode 59, engine `5.1.79-zgw.23` (was `5.1.79-zgw.22`). MAJOR by semantic versioning, decided by the operator: the Notion integration is gone (improvement 686), so something that worked before no longer works. The same release adds Ultra send and Swarm send (improvement 696), heavy slots that size themselves (improvements 514 and 596), sub tasks on Claude Opus 5.6 and Sonnet 5.6 (improvements 682 and 687) and automatic cleanup of update files (improvements 680 and 683), and fixes bugs 266, 446, 454, 461, 571, 668 to 679, 684, 685, 688, 689, 694 and 697 to 699.
