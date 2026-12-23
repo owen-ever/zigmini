@@ -168,7 +168,7 @@ test("gateway Hub dispatches account switching to native without invoking the mo
 		expect(await notice).toEqual([expect.objectContaining({ level: "info" })]);
 		expect((await accounts(first)).filter((account) => account.pinned).map((account) => account.name)).toEqual(["login-3"]);
 		expect(h.fakeModelRequests()).toEqual([]);
-		expect(store.eventsAfter("main", 0).some((event) => event.type === "main.input.handled")).toBe(true);
+		expect(store.eventsAfter("main", 0, -1).some((event) => event.type === "main.input.handled")).toBe(true);
 	} finally {
 		try {
 			client.stop();

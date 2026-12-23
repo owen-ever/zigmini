@@ -96,7 +96,7 @@ const refused = (code: string, status: number) => (error: unknown) =>
 /** Everything a retitle must leave alone: the work row without its title, its commands, its reports and the stored events. */
 function snapshot(store: InstanceType<Modules["store"]["Store"]>, workId: string) {
 	const { title: _title, ...work } = store.getWork(workId)!;
-	return { work, commands: store.listWorkCommands(workId), updates: store.listWorkUpdates(workId),
+	return { work, commands: store["listWorkCommands"](workId), updates: store["listWorkUpdates"](workId),
 		events: store.recentEvents("main", 100), unreported: store.unreportedWorkUpdates("main") };
 }
 

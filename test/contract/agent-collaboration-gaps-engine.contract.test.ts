@@ -61,13 +61,13 @@ test("Q-01 main stages a brief to A, A seals outputs/answer.txt with result DONE
 		const activations = rig.store.agentActivations(request.id);
 		expect(activations.map(x => `${x.direction}:${x.state}`).sort()).toEqual(["reply:consumed", "request:consumed"]);
 		for (const activation of activations) {
-			const journal = rig.store.eventsAfter(activation.targetConv, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.input_id === activation.inputId);
+			const journal = rig.store.eventsAfter(activation.targetConv, 0, -1).filter(e => e.type === "main.input" && record(e.data) && e.data.input_id === activation.inputId);
 			expect(journal).toHaveLength(1);
 		}
 		expect(of(rows, "main", "reply").filter(row => row.ordinal === 0)).toHaveLength(1);
-		expect(rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "message.user")).toHaveLength(0);
-		expect(rig.store.eventsAfter("main", 0).filter(e => e.type === "message.user")).toHaveLength(1);
-		expect([convA.id, "main"].flatMap(conv => rig.store.eventsAfter(conv, 0).filter(e => e.type === "message.collaboration"))
+		expect(rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "message.user")).toHaveLength(0);
+		expect(rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "message.user")).toHaveLength(1);
+		expect([convA.id, "main"].flatMap(conv => rig.store.eventsAfter(conv, 0, -1).filter(e => e.type === "message.collaboration"))
 			.every(e => record(e.data) && e.data.trust === "delegated")).toBe(true);
 		evidence("Q-01", { requestId: request.id, result: { text: result.text, sha256: artifact.sha256 }, sourceRead, outputRead,
 			activations: activations.map(x => ({ direction: x.direction, inputId: x.inputId, state: x.state })) }, rig.h.home);
@@ -108,7 +108,7 @@ test("Q-01 a peer's first call that reaches HTTP before the Hub handles its cons
 		expect(request?.state).toBe("completed");
 		expect(rig.store.agentResult(request!.resultId!)?.text).toBe("RACE OK");
 		const activation = rig.store.agentActivations(request!.id).find(x => x.direction === "request")!;
-		const consumed = rig.store.eventsAfter(activation.targetConv, 0).filter(e => e.type === "main.input.consumed" && record(e.data) && e.data.input_id === activation.inputId);
+		const consumed = rig.store.eventsAfter(activation.targetConv, 0, -1).filter(e => e.type === "main.input.consumed" && record(e.data) && e.data.input_id === activation.inputId);
 		expect(consumed).toHaveLength(1);
 		const rows = await rig.observations();
 		expect(of(rows, "A", "request").find(row => row.ordinal === 1)?.toolResults.join("")).not.toMatch(/collaboration_http_/);
@@ -140,8 +140,8 @@ test("Q-07 a child request under an open owner question stays blocked while an i
 		const parent = () => rig.store.listAgentRequests(convA.id).requests.find(r => r.requesterConv === convA.id);
 		const child = () => rig.store.listAgentRequests(convB.id).requests.find(r => r.requesterConv === convB.id);
 		await rig.waitUntil("B's question released with the child queued", () => child() !== undefined &&
-			rig.store.allDecisions(`conv:${convB.id}`).some(d => d.method === "question" && d.reason === "main_released"));
-		const decision = rig.store.allDecisions(`conv:${convB.id}`).find(d => d.method === "question")!;
+			rig.store["allDecisions"](`conv:${convB.id}`).some(d => d.method === "question" && d.reason === "main_released"));
+		const decision = rig.store["allDecisions"](`conv:${convB.id}`).find(d => d.method === "question")!;
 		const blockedState = parent()!.state;
 		// And: main sends C an independent task queued after the child; then C becomes idle.
 		await rig.owner("main", "Q07_MAIN");
@@ -206,7 +206,7 @@ for (const restart of [false, true]) test(`Q-06 an owner's answer given while th
 		await rig.owner(convA.id, "Q06_EARLY");
 		await rig.parked("asking");
 		const request = () => rig.store.listAgentRequests(convA.id).requests[0]!;
-		const decision = rig.store.allDecisions(`conv:${convB.id}`).find(d => d.method === "question")!;
+		const decision = rig.store["allDecisions"](`conv:${convB.id}`).find(d => d.method === "question")!;
 		expect([request().state, decision.reason]).toEqual(["waiting_owner", "main_released"]);
 		// When: the owner's one answer is submitted (and submitted again), then the history read returns and the asking turn ends.
 		const info = rig.service().get(decision.id);
@@ -214,7 +214,7 @@ for (const restart of [false, true]) test(`Q-06 an owner's answer given while th
 		const body = JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "resume", response: { answers: { [questionId]: { selected: ["Short"] } } } });
 		const submit = async () => (await fetch(`${rig.server.url.origin}/api/decisions/${decision.id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body })).status;
 		expect(await submit()).toBe(200);
-		expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "main.input.consumed")).toEqual([]);
+		expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "main.input.consumed")).toEqual([]);
 		held = false;
 		if (restart) {
 			await rig.crash();
@@ -268,7 +268,7 @@ test("Q-07 a child request under a security-held artifact read stays blocked whi
 			children().some(r => r.targetConv !== convD.id && rig.store.agentActivations(r.id).some(x => x.direction === "reply" && x.state === "consumed" && x.quiesced)));
 		const evidenceRequest = children().find(r => r.targetConv !== convD.id)!, dependent = children().find(r => r.targetConv === convD.id)!;
 		// And: the owner's security review holds that read (the Store's hold API; no production adapter creates holds yet).
-		const reader = rig.store.eventsAfter(convB.id, 0).find(e => e.type === "agent.collaboration.reader");
+		const reader = rig.store.eventsAfter(convB.id, 0, -1).find(e => e.type === "agent.collaboration.reader");
 		if (!reader || !record(reader.data) || typeof reader.data.readId !== "string") throw new TypeError("q07h_reader_missing");
 		const replyActivation = rig.store.agentActivations(evidenceRequest.id).find(x => x.direction === "reply")!;
 		const artifactId = rig.store.agentResult(evidenceRequest.resultId!)!.manifest[0]!.id;
@@ -340,7 +340,7 @@ test("Q-13 a definition reload between the applied-SHA handshake and bind dispat
 		} };
 		await rig.owner(convA.id, "Q13_FIRST");
 		await rig.waitUntil("first dispatch refused", () => requests().length === 1 && bindErrors.length === 1 &&
-			rig.store.eventsAfter(convB.id, 0).some(e => e.type === "agent.collaboration.blocked" || e.type === "agent.collaboration.rejected"));
+			rig.store.eventsAfter(convB.id, 0, -1).some(e => e.type === "agent.collaboration.blocked" || e.type === "agent.collaboration.rejected"));
 		await rig.settle();
 		// Then: nothing reached B and the request records version_conflict instead of waiting to run on the new definition.
 		const first = requests()[0]!;
@@ -395,7 +395,7 @@ test("Q-13 a cold restore that reapplies a different definition never continues 
 		await rig.owner(convA.id, "Q13C_START");
 		await rig.waitUntil("B's question released and B's run settled", () => {
 			const [row] = rig.store.listAgentRequests(convA.id).requests;
-			return rig.store.allDecisions(`conv:${convB.id}`).some(d => d.method === "question" && d.reason === "main_released") &&
+			return rig.store["allDecisions"](`conv:${convB.id}`).some(d => d.method === "question" && d.reason === "main_released") &&
 				row?.state === "waiting_owner" && rig.store.agentActivations(row.id).some(x => x.direction === "request" && x.quiesced);
 		});
 		await rig.settle();
@@ -410,7 +410,7 @@ test("Q-13 a cold restore that reapplies a different definition never continues 
 		rig.redefine(b, "B", [], 2);
 		rig.rebuild();
 		await rig.connect();
-		const decision = rig.store.allDecisions(`conv:${convB.id}`).find(d => d.method === "question")!;
+		const decision = rig.store["allDecisions"](`conv:${convB.id}`).find(d => d.method === "question")!;
 		const info = rig.service().get(decision.id);
 		const questionId = (info.payload as { questions: { id: string }[] }).questions[0]!.id;
 		const promptsBefore = rig.prompts.length;

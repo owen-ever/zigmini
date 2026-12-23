@@ -74,7 +74,7 @@ async function withMain(name: string, body: (m: Main) => Promise<void>): Promise
 				await within(completed, `main turn for ${label}`, 60_000);
 			},
 			question() {
-				const found = db.allDecisions("conv:main").filter((decision) => decision.method === "question");
+				const found = db["allDecisions"]("conv:main").filter((decision) => decision.method === "question");
 				expect(found).toHaveLength(1);
 				return service.get(found[0]!.id);
 			},

@@ -193,7 +193,7 @@ test("a required main question is released at once and stays open; chat lines le
 		expect(answered.status).toBe(200);
 		expect(await answered.json()).toMatchObject({ status: "submitted", answerRoute: "follow_up_command" });
 		expect(f.mainDispatches).toHaveLength(1);
-		const command = f.store.eventsAfter("main", 0).find((event) => event.seq === f.mainDispatches[0]);
+		const command = f.store.eventsAfter("main", 0, -1).find((event) => event.seq === f.mainDispatches[0]);
 		const text = String((command?.data as { text?: unknown }).text);
 		expect(text.startsWith("ZGW_DECISION_COMMAND ")).toBe(true);
 		expect(JSON.parse(text.slice("ZGW_DECISION_COMMAND ".length))).toMatchObject({ decision_id: id, decision_operation: "answer", response: { answers } });
@@ -228,7 +228,7 @@ test("main's question does not duplicate an open work question; a different ques
 			ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.sessionPath, sourceRequestId: "work-ask",
 			method: "question", required: true, bindingState: "live", deadlineAt: null, payload: { title: "Install", questions: [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }] }] },
 		});
-		const cards = () => f.store.allDecisions().filter((d) => d.method === "question");
+		const cards = () => f.store["allDecisions"]().filter((d) => d.method === "question");
 
 		await f.push(question("same", { questions: [{ id: "i", header: "Install", question: "  install? ", options: [{ label: "Yes" }] }] }));
 		const duplicate = await f.sent("duplicate return", (frame) => frame.type === "extension_ui_response" && frame.id === "same");

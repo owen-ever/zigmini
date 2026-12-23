@@ -43,7 +43,7 @@ afterAll(async () => {
 	try {
 		console.log(`HOLD354_TRACE ${JSON.stringify({
 			events: workEvents.map(({ event }) => event.type === "message_end" ? `message_end:${String((event.message as { stopReason?: unknown } | undefined)?.stopReason)}` : event.type),
-			commands: db.listWorkCommands(db.listWorks("main").find((work) => work.title === "hold354")?.id ?? "").map((c) => ({ key: c.requestKey, delivery: c.delivery, error: c.error })),
+			commands: db["listWorkCommands"](db.listWorks("main").find((work) => work.title === "hold354")?.id ?? "").map((c) => ({ key: c.requestKey, delivery: c.delivery, error: c.error })),
 			requests: (await requests()).map((text) => /HOLD354 \w+/.exec(text)?.[0] ?? "other"), errors: errors.map(String),
 		})}`);
 	} catch (error) { failures.push(error); }

@@ -157,7 +157,10 @@ export function parseDecisionAnswer(value: unknown): DecisionAnswerRequest {
  * the only main-input writer. Timers are receipt/deadline bounds, not a scheduler.
  */
 export class DecisionService {
+	/** Every decision seen since the start, by id. */
 	private readonly known = new Map<string, Decision>();
+	/** When the newest change the last refresh saw was made. */
+	private changedAt = "";
 	private readonly alarms = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
 	private stopped = false;
 	private refreshing = false;
@@ -171,8 +174,15 @@ export class DecisionService {
 		private readonly options: DecisionServiceOptions = {},
 	) {
 		this.receiptMs = options.receiptTimeoutMs ?? 30_000;
-		for (const decision of store.allDecisions()) this.known.set(decision.id, decision);
+		this.changedAt = store.decisionsChangedAt() ?? "";
+		for (const decision of this.current()) this.known.set(decision.id, decision);
 		this.refresh();
+	}
+
+	/** The open decisions and the recently changed ones. A minute of overlap covers a clock that was set back; `known` drops the repeats. */
+	private current(): Decision[] {
+		const from = this.changedAt === "" ? "" : new Date(Date.parse(this.changedAt) - 60_000).toISOString();
+		return this.store.openAndChangedDecisions(from);
 	}
 
 	private error(error: unknown): void {
@@ -428,8 +438,7 @@ export class DecisionService {
 			throw new DecisionStoreError("invalid_decision_answer");
 		}
 		this.refresh();
-		const candidates = decisionId ? [this.required(decisionId)] : this.store.allDecisions().filter((decision) =>
-			decision.legacyActionId === data.actionId || `${decision.scope}::${decision.sourceRequestId}` === data.actionId);
+		const candidates = decisionId ? [this.required(decisionId)] : this.store.decisionsForAction(data.actionId);
 		const decision = candidates.length === 1 ? candidates[0] : undefined;
 		if (!decision || (conv !== undefined && decision.ownerConv !== conv)) return false;
 		const supplied = data.expectedRevision !== undefined || data.submissionId !== undefined;
@@ -543,7 +552,7 @@ export class DecisionService {
 	private reboundQuestion(owner: DecisionOwner, observation: DecisionObservation): Decision | null {
 		const toolCallId = record(observation.payload) ? observation.payload.toolCallId : undefined;
 		if (observation.method !== "question" || observation.permission || observation.required === false || typeof toolCallId !== "string" || !toolCallId) return null;
-		const siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&
+		const siblings = this.store.openDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&
 			decision.method === "question" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));
 		const waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === "unknown" && decision.reason === "owner_disconnected") ||
 			decision.reason === "async_wait_closed") &&
@@ -582,7 +591,7 @@ export class DecisionService {
 	}
 
 	private bindObservedNativePermissions(owner: DecisionOwner): void {
-		for (const decision of this.store.allDecisions(owner.scope)) {
+		for (const decision of this.store.openDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "unknown" ||
 				!unresolved(decision) || !record(decision.payload) ||
 				!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, decision.payload.nativePermission) ||
@@ -661,7 +670,7 @@ export class DecisionService {
 		if (this.stopped) return [];
 		const cards = guardClearedCards(value);
 		const closed: Decision[] = [];
-		for (const decision of this.store.allDecisions(owner.scope)) {
+		for (const decision of this.store.openDecisions(owner.scope)) {
 			const payload = record(decision.payload) ? decision.payload : {};
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "select" || decision.permission ||
 				!unresolved(decision) || decision.status === "submitted" ||
@@ -674,7 +683,7 @@ export class DecisionService {
 
 	syncQuestions(owner: DecisionOwner, ids: ReadonlySet<string>): void {
 		if (this.stopped) return;
-		for (const decision of this.store.allDecisions(owner.scope)) {
+		for (const decision of this.store.openDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "question" ||
 				decision.bindingState !== "live" || !unresolved(decision) || ids.has(decision.sourceRequestId)) continue;
 			this.store.setDecisionBinding(decision.id, decision.revision, detachedQuestion(decision)
@@ -689,7 +698,7 @@ export class DecisionService {
 	 */
 	rotated(owner: DecisionOwner): void {
 		if (this.stopped) return;
-		for (const decision of this.store.allDecisions(owner.scope)) {
+		for (const decision of this.store.openDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "live" || decision.permission ||
 				!unresolved(decision)) continue;
 			this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "session_rotated" });
@@ -698,7 +707,7 @@ export class DecisionService {
 
 	release(owner: DecisionOwner): void {
 		if (this.stopped) return;
-		for (const decision of this.store.allDecisions(owner.scope)) {
+		for (const decision of this.store.openDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "live" || !unresolved(decision)) continue;
 			this.store.setDecisionBinding(decision.id, decision.revision, detachedQuestion(decision)
 				? { state: "closed", reason: "async_wait_closed" } : { state: "unknown", reason: "owner_disconnected" });
@@ -722,7 +731,7 @@ export class DecisionService {
 		try {
 			this.store.reconcileDecisionReceipts();
 			const now = Date.now();
-			for (let decision of this.store.allDecisions()) {
+			for (let decision of this.store.openDecisions()) {
 				if (securityDecision(decision) || collaborationStageDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id) ||
 					this.store.isScheduledRunProposal(decision.id)) continue;
 				if (!unresolved(decision)) continue;
@@ -766,15 +775,16 @@ export class DecisionService {
 					}
 				}
 			}
-			for (const decision of this.store.allDecisions()) {
+			for (const decision of this.store.openDecisions()) {
 				if (securityDecision(decision) || collaborationStageDecision(decision)) continue;
 				if (decision.method === "question" && decision.status === "pending" && decision.bindingState === "live") {
 					this.store.reconcileReissuedQuestion(decision.id, this.ports.liveBinding(decision));
 				}
 			}
 			this.store.notifySecurityReceipts();
-			const all = this.store.allDecisions();
+			const all = this.current();
 			for (const decision of all) {
+				if (decision.updatedAt > this.changedAt) this.changedAt = decision.updatedAt;
 				const previous = this.known.get(decision.id);
 				this.known.set(decision.id, decision);
 				if (!previous || previous.revision < decision.revision) {

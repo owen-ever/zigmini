@@ -20,7 +20,7 @@ export interface Modules {
 // The blocks bug 113 changed: the disconnect loop, the store-wide reconcile head, the native permission query and the
 // per-work split. The main-conversation resume loop and the older defensive checks are outside this change.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/work.ts", anchor: "const affected: string[] = [];", lines: 17 },
+	{ file: "src/work.ts", anchor: "const affected: string[] = [];", lines: 19 },
 	{ file: "src/store.ts", anchor: "reconcileDecisionReceipts(): void {", lines: 8 },
 	{ file: "src/store.ts", anchor: "// Bug 113: read only the answered native permissions", lines: 6 },
 	{ file: "src/store.ts", anchor: "private reconcileWorkDecisionReceipts(workId: string): void {" },
@@ -103,10 +103,10 @@ export function world(m: Modules) {
 	const label = (id: string) => labels.get(id) ?? id;
 	/** Everything a client sees of the decisions and works, keyed by test label instead of random ids. */
 	const snapshot = () => ({
-		decisions: Object.fromEntries(store.allDecisions().map((d) => [label(d.id),
+		decisions: Object.fromEntries(store["allDecisions"]().map((d) => [label(d.id),
 			{ status: d.status, reason: d.reason, binding: d.bindingState, route: d.answerRoute }])),
 		works: Object.fromEntries(store.listWorks("main").map((w) => [label(w.id), `${w.status}/${w.statusReason}`])),
-		resolved: store.eventsAfter("main", 0).filter((e) => e.type === "action.resolved").map((e) => {
+		resolved: store.eventsAfter("main", 0, -1).filter((e) => e.type === "action.resolved").map((e) => {
 			const data = e.data as { decisionId: string; receiptConfirmed: boolean; by: string };
 			return `${label(data.decisionId)}:${data.receiptConfirmed}:${data.by}`;
 		}).sort(),
@@ -195,11 +195,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.router.onStatus("disconnected");
 		strictEqual(t.refreshes, 1);
 		deepStrictEqual(t.updates.map((w) => `${t.label(w.id)}:${w.status}/${w.statusReason}`).sort(),
-			["A:unknown/omo_disconnected", "B:unknown/omo_disconnected", "C:unknown/omo_disconnected", "E:completed/done"]);
-		// A second status change refreshes once more, for the works left unknown and the finished work.
+			["A:unknown/omo_disconnected", "B:unknown/omo_disconnected", "C:unknown/omo_disconnected"],
+			"the finished work E keeps its state, so nothing is announced for it (bug 702: every work that ever ended was)");
+		// A second status change refreshes once more, for the works left unknown.
 		await t.router.onStatus("connecting");
 		strictEqual(t.refreshes, 2);
-		strictEqual(t.updates.length, 8);
+		strictEqual(t.updates.length, 6);
+	}) },
+	{ name: "a disconnect announces a work that ended while its session is still attached, and no other that ended", run: (m) => withWorld(m, async (t) => {
+		for (const label of ["attached", "parked"]) {
+			const work = t.work(label);
+			t.store.recordWorkUpdate(work.id, { sourceKey: `${label}-done`, kind: "completed", commandSeq: work.latestCommandSeq, summary: "done", details: null });
+			if (label === "attached") t.router["bindings"].set(work.id, { sessionId: "native-attached", generation: 0, questions: new Set(), retryPhase: "idle", retryRevision: 0,
+				owner: { conv: "main", scope: `work:${work.id}`, sessionPath: work.sessionPath, sessionId: "native-attached", workId: work.id } as never });
+		}
+		await t.router.onStatus("disconnected");
+		deepStrictEqual(t.updates.map((w) => `${t.label(w.id)}:${w.status}`), ["attached:completed"]);
 	}) },
 	{ name: "a disconnect with no active work refreshes nothing and announces nothing", run: (m) => withWorld(m, async (t) => {
 		t.work("queued", "pending");
@@ -216,7 +227,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.addWorkCommand(busy.id, { kind: "instruct", requestKey: "busy-next", sourceSessionPath: MAIN, payload: { instructions: "next" } });
 		t.store.observeWork(busy.id, "running", "agent_start");
 		const unsent = t.work("unsent", "pending");
-		const start = t.store.listWorkCommands(unsent.id).at(-1)!;
+		const start = t.store["listWorkCommands"](unsent.id).at(-1)!;
 		t.store.setWorkCommandDelivery(start.id, "sending");
 		t.store.setWorkCommandDelivery(start.id, "unknown");
 		t.work("queued", "pending");
@@ -279,9 +290,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "the store-wide reconcile delivers every due receipt once and leaves the rest untouched", run: (m) => withWorld(m, (t) => {
 		const { c } = scenario(t);
-		const before = Object.fromEntries(t.store.allDecisions().map((d) => [t.label(d.id), d.revision]));
+		const before = Object.fromEntries(t.store["allDecisions"]().map((d) => [t.label(d.id), d.revision]));
 		t.store.reconcileDecisionReceipts();
-		const after = Object.fromEntries(t.store.allDecisions().map((d) => [t.label(d.id), { status: d.status, revision: d.revision }]));
+		const after = Object.fromEntries(t.store["allDecisions"]().map((d) => [t.label(d.id), { status: d.status, revision: d.revision }]));
 		deepStrictEqual(after["a-perm-match"], { status: "delivered", revision: before["a-perm-match"]! + 2 });
 		deepStrictEqual(after["main-perm-match"], { status: "delivered", revision: before["main-perm-match"]! + 2 });
 		deepStrictEqual(after["c-resume"], { status: "delivered", revision: before["c-resume"]! + 1 });
@@ -289,7 +300,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(after[label], { status: label.startsWith("b-") ? "submitted" : "pending", revision: before[label] });
 		}
 		t.store.reconcileDecisionReceipts();
-		deepStrictEqual(Object.fromEntries(t.store.allDecisions().map((d) => [t.label(d.id), { status: d.status, revision: d.revision }])), after);
+		deepStrictEqual(Object.fromEntries(t.store["allDecisions"]().map((d) => [t.label(d.id), { status: d.status, revision: d.revision }])), after);
 		strictEqual(t.store.getWork(c.id)?.status, "submitted");
 	}) },
 ];

@@ -36,7 +36,7 @@ test("C-4 every collaboration message gets one fallback notice in its own conver
 			[convA.id]: [{ direction: "request", message: "Received a collaboration request: Check the brief." }, { direction: "reply", message: "Sent the collaboration result." }],
 		};
 		for (const [conv, rows] of Object.entries(expected)) {
-			const events = rig.store.eventsAfter(conv, 0);
+			const events = rig.store.eventsAfter(conv, 0, -1);
 			const notices = collaborationNotices(events);
 			expect(notices.map(e => e.data)).toEqual(rows.map(row => ({ kind: "collaboration", requestId: request!.id, ...row })));
 			for (const notice of notices) {
@@ -87,11 +87,11 @@ test("Q-18 collaboration turns add no phone notification beyond the setting and 
 		// When: main asks A once; A submits its result and ends its turn with a note of its own.
 		await exchange("Q42_FIRST", 1);
 		// Then: only main's own completed messages alert; A's peer turn and the collaboration notices alert nothing.
-		const mainTexts = () => rig.store.eventsAfter("main", 0).filter(e => e.type === "message.final" && record(e.data) && typeof e.data.text === "string" && e.data.text.trim()).map(e => (e.data as { text: string }).text);
+		const mainTexts = () => rig.store.eventsAfter("main", 0, -1).filter(e => e.type === "message.final" && record(e.data) && typeof e.data.text === "string" && e.data.text.trim()).map(e => (e.data as { text: string }).text);
 		expect(sent.map(n => n.conv)).toEqual(sent.map(() => "main"));
 		expect(sent.map(n => n.text)).toEqual(mainTexts());
 		expect(sent.map(n => n.text)).toContain("MAIN_SAW_REPLY");
-		expect(rig.store.eventsAfter(convA.id, 0).some(e => e.type === "message.final" && JSON.stringify(e.data).includes("A_PEER_NOTE"))).toBe(true);
+		expect(rig.store.eventsAfter(convA.id, 0, -1).some(e => e.type === "message.final" && JSON.stringify(e.data).includes("A_PEER_NOTE"))).toBe(true);
 		expect(sent.some(n => n.text.includes("A_PEER_NOTE"))).toBe(false);
 		const firstCount = sent.length;
 		// When: the owner turns every-reply notifications off and main asks A again.
@@ -105,7 +105,7 @@ test("Q-18 collaboration turns add no phone notification beyond the setting and 
 		expect(mainFrames.some(f => JSON.stringify(f.data ?? null).includes("A_PEER_NOTE"))).toBe(false);
 		expect(frames.filter(f => JSON.stringify(f.data ?? null).includes("A_PEER_NOTE")).every(f => f.conv === convA.id)).toBe(true);
 		expect(mainFrames.filter(f => f.type === "notice").every(f => noticeOf(f.data) !== null)).toBe(true);
-		expect(collaborationNotices(rig.store.eventsAfter("main", 0))).toHaveLength(2 * 2);
+		expect(collaborationNotices(rig.store.eventsAfter("main", 0, -1))).toHaveLength(2 * 2);
 		expect(rig.errors).toEqual([]);
 	} finally { await rig.stop(); }
 }, 300000);
@@ -134,7 +134,7 @@ test("F4-2 a request that ends without a result gets one fallback notice in the 
 		expect(rig.errors).toEqual([]);
 		const [request] = rig.store.listAgentRequests("main").requests;
 		// Then: main has the request notice and exactly one reply notice naming the final state and reason, stored after the final reply.
-		const events = rig.store.eventsAfter("main", 0);
+		const events = rig.store.eventsAfter("main", 0, -1);
 		const notices = collaborationNotices(events);
 		expect(notices.map(e => e.data)).toEqual([
 			{ kind: "collaboration", requestId: request!.id, direction: "request", message: "Sent a collaboration request: Check the brief." },
@@ -145,6 +145,6 @@ test("F4-2 a request that ends without a result gets one fallback notice in the 
 		expect(notices[1]!.seq).toBeGreaterThan(finals[0]!.seq);
 		// And: that notice reached the clients live once, on main only; A got only its request notice.
 		expect(frames.filter(f => f.type === "notice" && f.seq === notices[1]!.seq).map(f => f.conv)).toEqual(["main"]);
-		expect(collaborationNotices(rig.store.eventsAfter(convA.id, 0)).map(e => (e.data as { direction: string }).direction)).toEqual(["request"]);
+		expect(collaborationNotices(rig.store.eventsAfter(convA.id, 0, -1)).map(e => (e.data as { direction: string }).direction)).toEqual(["request"]);
 	} finally { await rig.stop(); }
 }, 300000);

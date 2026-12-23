@@ -53,7 +53,7 @@ test("concurrent scheduler requests claim one version and one durable command", 
 	if (!work) throw new Error("missing work");
 	expect(work.cwd).toBe("/host/repository");
 	expect(work.sessionPath).toBe("/host/sessions/zgw-omo-check-5.1.20.jsonl");
-	expect(f.store.listWorkCommands(work.id)).toMatchObject([{
+	expect(f.store["listWorkCommands"](work.id)).toMatchObject([{
 		requestKey: "omo-check:5.1.20", sourceSessionPath: "/internal/omo-check",
 		payload: { automation: "omo-check", version: "5.1.20", checkedAt: "2026-10-05T19:00:00.000Z" },
 	}]);
@@ -75,7 +75,7 @@ test.each(["failed", "waiting"] as const)("same-version %s survives a scheduler 
 	const response = await restarted.handle(f.request({ version: "5.1.20", checkedAt: "2026-10-06T19:00:00Z" }), true);
 	expect(await response.json()).toMatchObject({ outcome: "unchanged" });
 	expect(f.dispatches).toHaveLength(1);
-	expect(f.store.listWorkCommands(work.id)).toHaveLength(1);
+	expect(f.store["listWorkCommands"](work.id)).toHaveLength(1);
 	expect(f.store.listWorks("main")).toHaveLength(1);
 });
 
@@ -124,7 +124,7 @@ test.each([
 		const update = f.store.recordWorkUpdate(work.id, {
 			sourceKey: "report", kind, commandSeq: 1, summary: "fixture report", details,
 		});
-		expect(f.store.listWorkUpdates(work.id)).toContainEqual(update);
+		expect(f.store["listWorkUpdates"](work.id)).toContainEqual(update);
 		expect(f.store.unreportedWorkUpdates("main", before)).toEqual([]);
 		expect(f.store.unreportedWorkUpdates("main", after)).toEqual(actionable ? [update] : []);
 		const clock = spyOn(Date, "now").mockReturnValue(before);

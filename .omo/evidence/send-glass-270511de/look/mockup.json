@@ -1,0 +1,634 @@
+{
+  "label": "mockup",
+  "mockup": true,
+  "animations": 18,
+  "moments": [
+    0,
+    400,
+    900,
+    1500,
+    2200,
+    3100,
+    4300,
+    5600
+  ],
+  "grounds": [
+    "light",
+    "dark",
+    "app",
+    "white",
+    "black",
+    "stripes"
+  ],
+  "lowest": {
+    "ultra label": {
+      "ratio": 4.34,
+      "ground": "white",
+      "moment": 2200
+    },
+    "ultra shortcut": {
+      "ratio": 3.75,
+      "ground": "white",
+      "moment": 5600
+    },
+    "ultra icon": {
+      "ratio": 5.5,
+      "ground": "light",
+      "moment": 2200
+    },
+    "swarm label": {
+      "ratio": 6.58,
+      "ground": "white",
+      "moment": 2200
+    },
+    "swarm shortcut": {
+      "ratio": 4.78,
+      "ground": "light",
+      "moment": 0
+    },
+    "swarm icon": {
+      "ratio": 7.04,
+      "ground": "white",
+      "moment": 0
+    }
+  },
+  "states": {},
+  "rows": [
+    {
+      "ground": "light",
+      "moment": 0,
+      "lowest": {
+        "ultra label": 4.82,
+        "ultra shortcut": 4.05,
+        "ultra icon": 5.54,
+        "swarm label": 7.71,
+        "swarm shortcut": 4.78,
+        "swarm icon": 8.74
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 400,
+      "lowest": {
+        "ultra label": 4.84,
+        "ultra shortcut": 4.1,
+        "ultra icon": 5.51,
+        "swarm label": 7.7,
+        "swarm shortcut": 4.78,
+        "swarm icon": 8.74
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 900,
+      "lowest": {
+        "ultra label": 4.6,
+        "ultra shortcut": 4.11,
+        "ultra icon": 5.53,
+        "swarm label": 7.17,
+        "swarm shortcut": 4.78,
+        "swarm icon": 8.74
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 1500,
+      "lowest": {
+        "ultra label": 4.47,
+        "ultra shortcut": 4.06,
+        "ultra icon": 5.53,
+        "swarm label": 6.67,
+        "swarm shortcut": 4.78,
+        "swarm icon": 8.74
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 2200,
+      "lowest": {
+        "ultra label": 4.46,
+        "ultra shortcut": 4.01,
+        "ultra icon": 5.5,
+        "swarm label": 6.62,
+        "swarm shortcut": 4.82,
+        "swarm icon": 8.6
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 3100,
+      "lowest": {
+        "ultra label": 4.8,
+        "ultra shortcut": 4.07,
+        "ultra icon": 5.7,
+        "swarm label": 7.71,
+        "swarm shortcut": 4.82,
+        "swarm icon": 8.38
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 4300,
+      "lowest": {
+        "ultra label": 4.84,
+        "ultra shortcut": 4.01,
+        "ultra icon": 5.63,
+        "swarm label": 7.71,
+        "swarm shortcut": 4.78,
+        "swarm icon": 8.74
+      }
+    },
+    {
+      "ground": "light",
+      "moment": 5600,
+      "lowest": {
+        "ultra label": 4.87,
+        "ultra shortcut": 3.98,
+        "ultra icon": 5.6,
+        "swarm label": 7.66,
+        "swarm shortcut": 4.78,
+        "swarm icon": 8.74
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 0,
+      "lowest": {
+        "ultra label": 6.08,
+        "ultra shortcut": 6.69,
+        "ultra icon": 9.04,
+        "swarm label": 9.38,
+        "swarm shortcut": 6.66,
+        "swarm icon": 11.68
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 400,
+      "lowest": {
+        "ultra label": 6.1,
+        "ultra shortcut": 6.9,
+        "ultra icon": 9.04,
+        "swarm label": 8.58,
+        "swarm shortcut": 7.43,
+        "swarm icon": 11.31
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 900,
+      "lowest": {
+        "ultra label": 5.52,
+        "ultra shortcut": 6.86,
+        "ultra icon": 9.04,
+        "swarm label": 8.02,
+        "swarm shortcut": 7.4,
+        "swarm icon": 10.5
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 1500,
+      "lowest": {
+        "ultra label": 5.05,
+        "ultra shortcut": 6.81,
+        "ultra icon": 8.23,
+        "swarm label": 7.92,
+        "swarm shortcut": 7.22,
+        "swarm icon": 9.81
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 2200,
+      "lowest": {
+        "ultra label": 4.99,
+        "ultra shortcut": 6.74,
+        "ultra icon": 7.12,
+        "swarm label": 7.75,
+        "swarm shortcut": 7.2,
+        "swarm icon": 9.24
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 3100,
+      "lowest": {
+        "ultra label": 6.05,
+        "ultra shortcut": 6.28,
+        "ultra icon": 7.12,
+        "swarm label": 9.3,
+        "swarm shortcut": 6.67,
+        "swarm icon": 9.14
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 4300,
+      "lowest": {
+        "ultra label": 6.11,
+        "ultra shortcut": 6.37,
+        "ultra icon": 9.04,
+        "swarm label": 10.38,
+        "swarm shortcut": 6.32,
+        "swarm icon": 10.88
+      }
+    },
+    {
+      "ground": "dark",
+      "moment": 5600,
+      "lowest": {
+        "ultra label": 6.13,
+        "ultra shortcut": 6.56,
+        "ultra icon": 9.04,
+        "swarm label": 8.53,
+        "swarm shortcut": 7.11,
+        "swarm icon": 12.03
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 0,
+      "lowest": {
+        "ultra label": 5.93,
+        "ultra shortcut": 6.67,
+        "ultra icon": 8.84,
+        "swarm label": 9.28,
+        "swarm shortcut": 6.65,
+        "swarm icon": 11.56
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 400,
+      "lowest": {
+        "ultra label": 5.93,
+        "ultra shortcut": 6.81,
+        "ultra icon": 8.84,
+        "swarm label": 8.48,
+        "swarm shortcut": 7.38,
+        "swarm icon": 11.2
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 900,
+      "lowest": {
+        "ultra label": 5.39,
+        "ultra shortcut": 6.81,
+        "ultra icon": 8.84,
+        "swarm label": 7.93,
+        "swarm shortcut": 7.34,
+        "swarm icon": 10.42
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 1500,
+      "lowest": {
+        "ultra label": 4.97,
+        "ultra shortcut": 6.74,
+        "ultra icon": 8.11,
+        "swarm label": 7.8,
+        "swarm shortcut": 7.18,
+        "swarm icon": 9.7
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 2200,
+      "lowest": {
+        "ultra label": 4.92,
+        "ultra shortcut": 6.55,
+        "ultra icon": 7.02,
+        "swarm label": 7.65,
+        "swarm shortcut": 7.14,
+        "swarm icon": 9.15
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 3100,
+      "lowest": {
+        "ultra label": 5.88,
+        "ultra shortcut": 6,
+        "ultra icon": 7.02,
+        "swarm label": 9.19,
+        "swarm shortcut": 6.66,
+        "swarm icon": 9.04
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 4300,
+      "lowest": {
+        "ultra label": 5.94,
+        "ultra shortcut": 6.3,
+        "ultra icon": 8.84,
+        "swarm label": 10.08,
+        "swarm shortcut": 6.32,
+        "swarm icon": 10.84
+      }
+    },
+    {
+      "ground": "app",
+      "moment": 5600,
+      "lowest": {
+        "ultra label": 5.96,
+        "ultra shortcut": 6.52,
+        "ultra icon": 8.84,
+        "swarm label": 8.43,
+        "swarm shortcut": 7.01,
+        "swarm icon": 11.61
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 0,
+      "lowest": {
+        "ultra label": 4.66,
+        "ultra shortcut": 3.81,
+        "ultra icon": 5.54,
+        "swarm label": 7.66,
+        "swarm shortcut": 4.78,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 400,
+      "lowest": {
+        "ultra label": 4.66,
+        "ultra shortcut": 3.86,
+        "ultra icon": 5.51,
+        "swarm label": 7.32,
+        "swarm shortcut": 4.78,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 900,
+      "lowest": {
+        "ultra label": 4.6,
+        "ultra shortcut": 3.87,
+        "ultra icon": 5.53,
+        "swarm label": 6.89,
+        "swarm shortcut": 4.78,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 1500,
+      "lowest": {
+        "ultra label": 4.39,
+        "ultra shortcut": 3.83,
+        "ultra icon": 5.53,
+        "swarm label": 6.67,
+        "swarm shortcut": 4.78,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 2200,
+      "lowest": {
+        "ultra label": 4.34,
+        "ultra shortcut": 3.79,
+        "ultra icon": 5.5,
+        "swarm label": 6.58,
+        "swarm shortcut": 4.82,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 3100,
+      "lowest": {
+        "ultra label": 4.62,
+        "ultra shortcut": 3.88,
+        "ultra icon": 5.7,
+        "swarm label": 7.66,
+        "swarm shortcut": 4.82,
+        "swarm icon": 7.18
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 4300,
+      "lowest": {
+        "ultra label": 4.66,
+        "ultra shortcut": 3.78,
+        "ultra icon": 5.63,
+        "swarm label": 7.66,
+        "swarm shortcut": 4.78,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "white",
+      "moment": 5600,
+      "lowest": {
+        "ultra label": 4.68,
+        "ultra shortcut": 3.75,
+        "ultra icon": 5.6,
+        "swarm label": 7.23,
+        "swarm shortcut": 4.78,
+        "swarm icon": 7.04
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 0,
+      "lowest": {
+        "ultra label": 6.79,
+        "ultra shortcut": 7,
+        "ultra icon": 9.33,
+        "swarm label": 9.81,
+        "swarm shortcut": 6.9,
+        "swarm icon": 11.92
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 400,
+      "lowest": {
+        "ultra label": 6.79,
+        "ultra shortcut": 7.25,
+        "ultra icon": 9.33,
+        "swarm label": 9.26,
+        "swarm shortcut": 7.51,
+        "swarm icon": 11.56
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 900,
+      "lowest": {
+        "ultra label": 5.68,
+        "ultra shortcut": 7.08,
+        "ultra icon": 9.33,
+        "swarm label": 8.66,
+        "swarm shortcut": 7.46,
+        "swarm icon": 11
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 1500,
+      "lowest": {
+        "ultra label": 5.34,
+        "ultra shortcut": 6.93,
+        "ultra icon": 8.34,
+        "swarm label": 8.42,
+        "swarm shortcut": 7.41,
+        "swarm icon": 10.28
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 2200,
+      "lowest": {
+        "ultra label": 5.27,
+        "ultra shortcut": 6.81,
+        "ultra icon": 7.24,
+        "swarm label": 8.29,
+        "swarm shortcut": 7.26,
+        "swarm icon": 9.84
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 3100,
+      "lowest": {
+        "ultra label": 6.73,
+        "ultra shortcut": 6.53,
+        "ultra icon": 7.24,
+        "swarm label": 9.87,
+        "swarm shortcut": 6.97,
+        "swarm icon": 9.76
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 4300,
+      "lowest": {
+        "ultra label": 6.8,
+        "ultra shortcut": 6.44,
+        "ultra icon": 9.33,
+        "swarm label": 10.95,
+        "swarm shortcut": 6.78,
+        "swarm icon": 11.69
+      }
+    },
+    {
+      "ground": "black",
+      "moment": 5600,
+      "lowest": {
+        "ultra label": 6.82,
+        "ultra shortcut": 6.61,
+        "ultra icon": 9.33,
+        "swarm label": 9.23,
+        "swarm shortcut": 7.13,
+        "swarm icon": 13.51
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 0,
+      "lowest": {
+        "ultra label": 4.7,
+        "ultra shortcut": 3.86,
+        "ultra icon": 5.54,
+        "swarm label": 7.71,
+        "swarm shortcut": 4.84,
+        "swarm icon": 7.15
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 400,
+      "lowest": {
+        "ultra label": 4.72,
+        "ultra shortcut": 3.91,
+        "ultra icon": 5.51,
+        "swarm label": 7.68,
+        "swarm shortcut": 4.84,
+        "swarm icon": 7.15
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 900,
+      "lowest": {
+        "ultra label": 4.69,
+        "ultra shortcut": 3.92,
+        "ultra icon": 5.53,
+        "swarm label": 7.17,
+        "swarm shortcut": 4.84,
+        "swarm icon": 7.15
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 1500,
+      "lowest": {
+        "ultra label": 4.45,
+        "ultra shortcut": 3.88,
+        "ultra icon": 5.53,
+        "swarm label": 6.72,
+        "swarm shortcut": 4.84,
+        "swarm icon": 7.15
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 2200,
+      "lowest": {
+        "ultra label": 4.39,
+        "ultra shortcut": 3.83,
+        "ultra icon": 5.5,
+        "swarm label": 6.58,
+        "swarm shortcut": 4.88,
+        "swarm icon": 7.15
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 3100,
+      "lowest": {
+        "ultra label": 4.68,
+        "ultra shortcut": 3.93,
+        "ultra icon": 5.7,
+        "swarm label": 7.71,
+        "swarm shortcut": 4.88,
+        "swarm icon": 7.28
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 4300,
+      "lowest": {
+        "ultra label": 4.72,
+        "ultra shortcut": 3.83,
+        "ultra icon": 5.63,
+        "swarm label": 7.71,
+        "swarm shortcut": 4.84,
+        "swarm icon": 7.15
+      }
+    },
+    {
+      "ground": "stripes",
+      "moment": 5600,
+      "lowest": {
+        "ultra label": 4.74,
+        "ultra shortcut": 3.8,
+        "ultra icon": 5.6,
+        "swarm label": 7.33,
+        "swarm shortcut": 4.84,
+        "swarm icon": 7.15
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as LastSent from "../../web/lastsent.js";
@@ -12,11 +12,15 @@ import { load as loadSlash, type Modules as SlashModules, rig as composerRig } f
 // Ultra send and Swarm send (work 013ff0d3): web/sendmode.js and the lines of web/app.js that connect it. The REAL module
 // and the REAL functions of app.js run; only the DOM, the socket, the upload and the gateway's command list are stand-ins.
 // The same cases watch the mutants of test/mutation/sendmode-web.test.ts.
+// Work 270511de: the moving glass. web/sendwaves.js runs for real through mountSendModes, and the cases read the shipped
+// stylesheet where the two must agree (the numbers a wave layer carries, the one clock of all steps).
 
 export interface Modules extends Omit<SlashModules, "sendmode"> {
 	readonly sendmode: typeof SendMode;
 	readonly reference: typeof Reference;
 	readonly lastsent: typeof LastSent;
+	/** The shipped stylesheet (web/style.css). */
+	readonly css: string;
 }
 export const load = async (src: string, root: string): Promise<Modules> => {
 	const i18n = await import(join(root, "web/i18n.js"));
@@ -27,6 +31,7 @@ export const load = async (src: string, root: string): Promise<Modules> => {
 		reference: await import(join(root, "web/reference.js")),
 		lastsent: await import(join(root, "web/lastsent.js")),
 		app: readFileSync(join(root, "web/app.js"), "utf8"),
+		css: readFileSync(join(root, "web/style.css"), "utf8"),
 	};
 };
 
@@ -47,6 +52,8 @@ class Node extends FakeElement {
 	};
 	/** Whether the element holds the focus (":focus"). */
 	active = false;
+	/** The page the element stands in; only the group has one here. */
+	ownerDocument: Doc | null = null;
 	override readonly style = {
 		props: new Map<string, string>(),
 		setProperty(name: string, value: string): void { this.props.set(name, value); },
@@ -64,27 +71,125 @@ class Node extends FakeElement {
 	querySelector(selector: string): Node | null { return (this.querySelectorAll(selector)[0] as Node | undefined) ?? null; }
 }
 
+/** The page of the two buttons: it makes their wave layers and says whether it is covered. */
+class Doc {
+	hidden = false;
+	private readonly heard: (() => void)[] = [];
+	createElement(tag: string): Node { return new Node(tag); }
+	addEventListener(type: string, fn: () => void): void { if (type === "visibilitychange") this.heard.push(fn); }
+	/** Covers or uncovers the page, as another tab or a window in front of it does. */
+	cover(hidden: boolean): void {
+		this.hidden = hidden;
+		for (const fn of this.heard) fn();
+	}
+}
+
 const LABEL_WIDTH: Readonly<Record<Mode, number>> = { ultra: 80, swarm: 60 };
 function button(mode: Mode): Node {
 	const el = new Node("button"), svg = new Node("svg"), txt = new Node("span"), label = new Node("span"), kbd = new Node("kbd");
+	const mat = new Node("span"), waves = new Node("b");
 	el.className = `send-mode ${mode}`;
 	el.dataset.mode = mode;
 	el.attrs.set("data-mode", mode);
+	mat.className = "mat";
+	waves.className = "waves";
+	mat.append(waves);
 	txt.className = "txt";
 	svg.append(new Node("path"));
 	label.offsetWidth = LABEL_WIDTH[mode];
 	kbd.offsetWidth = 30;
 	txt.append(label, kbd);
-	el.append(svg, txt);
+	el.append(mat, svg, txt);
 	return el;
+}
+
+/** What a pill's wave layers hand the stylesheet: classes and custom properties, and each picture read back from its data URI. */
+function layers(pill: Node) {
+	return pill.querySelector(".waves")!.children.map((el) => {
+		const props = (el as Node).style.props;
+		const svg = decodeURIComponent(/^url\("data:image\/svg\+xml,(.*)"\)$/.exec(props.get("--picture") ?? "")?.[1] ?? "");
+		const number = (pattern: RegExp) => Number(pattern.exec(svg)?.[1]);
+		const path = /<path d=["']([^"']*)["']/.exec(svg)?.[1] ?? "";
+		const line = path.slice(0, path.indexOf("V"));
+		const points = (line.match(/-?[\d.]+/g) ?? []).map(Number);
+		return {
+			classes: el.className.split(" "), props, line,
+			width: number(/<svg[^>]* width=["']([\d.]+)/), height: number(/<svg[^>]* height=["']([\d.]+)/), box: /viewBox=["']([^"']*)/.exec(svg)?.[1],
+			start: points.slice(0, 2), end: points.slice(-2), across: points.filter((_, i) => i % 2 === 0), heights: points.filter((_, i) => i % 2 === 1), floor: /V([\d.]+)H0Z$/.exec(path)?.[1],
+			colours: [...svg.matchAll(/stop-color=["']rgb\((\d+),(\d+),(\d+)\)/g)].map((stop) => stop.slice(1).map(Number)),
+		};
+	});
+}
+
+/** The wave layers of the two pills, pill by pill; a pill without water fails the case that asks for them. */
+function water(p: { readonly ultra: Node; readonly swarm: Node }) {
+	const pills = [layers(p.ultra), layers(p.swarm)];
+	for (const pill of pills) ok(pill.length > 0, "a pill has no wave layer");
+	return pills;
+}
+
+/** A rule of a stylesheet: its selector, its declarations, and the at-rule around it ("" at the top level). */
+export interface CssRule { readonly at: string; readonly selector: string; readonly body: string }
+
+/** The send mode block of the stylesheet: from its opening comment to the empty line after its last rule. */
+export function glassBlock(css: string): string {
+	const start = css.indexOf("/* Ultra send and Swarm send");
+	if (start < 0) throw new Error("send_mode_block_missing");
+	return css.slice(start, css.indexOf("\n\n", start));
+}
+
+/** The rules of a stylesheet text as a flat list; a keyframe counts as a rule of its @keyframes. */
+export function cssRules(text: string, at = ""): CssRule[] {
+	const css = text.replace(/\/\*[\s\S]*?\*\//g, ""), out: CssRule[] = [];
+	for (let from = 0, open = css.indexOf("{"); open >= 0; open = css.indexOf("{", from)) {
+		let end = open + 1;
+		for (let depth = 1; depth > 0; end++) {
+			if (end >= css.length) throw new Error("css_block_unclosed");
+			if (css[end] === "{") depth++;
+			else if (css[end] === "}") depth--;
+		}
+		const selector = css.slice(from, open).trim(), body = css.slice(open + 1, end - 1).trim();
+		if (selector.startsWith("@")) out.push(...cssRules(body, selector));
+		else out.push({ at, selector, body });
+		from = end;
+	}
+	return out;
+}
+
+/** The value a rule gives a property, or "" when it does not set it. */
+export function cssValue(rule: CssRule, property: string): string {
+	return new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]*)`).exec(rule.body)?.[1]?.trim() ?? "";
+}
+
+/** The pieces of a value between a separator that stands outside every bracket. */
+function pieces(text: string, separator: string): string[] {
+	const out: string[] = [];
+	let depth = 0, from = 0;
+	for (let i = 0; i < text.length; i++) {
+		if (text[i] === "(") depth++;
+		else if (text[i] === ")") depth--;
+		else if (text[i] === separator && depth === 0) {
+			out.push(text.slice(from, i));
+			from = i + 1;
+		}
+	}
+	return [...out, text.slice(from)].map((piece) => piece.trim()).filter((piece) => piece !== "");
+}
+
+/** The animations a rule starts, each as its words in the order written (the keyframes' name first); none for `animation: none`. */
+export function cssAnimations(rule: CssRule): string[][] {
+	const value = cssValue(rule, "animation");
+	return value === "none" ? [] : pieces(value, ",").map((animation) => pieces(animation, " "));
 }
 
 interface Page { conv: string; draft: string; commands: readonly Command[] | null; blocked: boolean; loads: number; emptied: number; sent: Mode[]; mac: boolean }
 /** The two buttons mounted over a fake group, with the page state a case changes. */
-function mounted(m: Modules, over: Partial<Page> = {}) {
+function mounted(m: Modules, over: Partial<Page> = {}, covered = false) {
 	const page: Page = { conv: "main", draft: "", commands: BOTH, blocked: false, loads: 0, emptied: 0, sent: [], mac: true, ...over };
-	const group = new Node("div"), send = new Node("button"), input = new Node("textarea");
+	const group = new Node("div"), send = new Node("button"), input = new Node("textarea"), doc = new Doc();
 	const ultra = button("ultra"), swarm = button("swarm");
+	doc.hidden = covered;
+	group.ownerDocument = doc;
 	group.append(ultra, swarm);
 	const api = m.sendmode.mountSendModes(group as unknown as HTMLElement, {
 		conv: () => page.conv, draft: () => page.draft, commands: () => page.commands, blocked: () => page.blocked,
@@ -97,7 +202,7 @@ function mounted(m: Modules, over: Partial<Page> = {}) {
 		api.render();
 		return group.classes.has("open") ? [ultra, swarm].filter((el) => !el.hidden).map((el) => el.dataset.mode as Mode) : [];
 	};
-	return { page, group, send, input, ultra, swarm, api, draw };
+	return { page, group, send, input, ultra, swarm, api, draw, doc };
 }
 
 /** The composer's real send functions of app.js over a fake page; `frames` are the frames the socket took. */
@@ -424,6 +529,141 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		page.emptied();
 		deepStrictEqual([calls, slash.failed], [["load", "swarm"], false]);
 	} },
+	{ name: "S19 each pill carries its own water: the same shapes in the mode's own colours, built once however often the page draws", run(m) {
+		const p = mounted(m, { draft: "글" });
+		const count = layers(p.ultra).length;
+		ok(count > 0);
+		for (const draft of ["글자", "", "새 글"]) p.draw({ draft });
+		const ultra = layers(p.ultra), swarm = layers(p.swarm);
+		deepStrictEqual([ultra.length, swarm.length], [count, count]);
+		for (const [i, layer] of ultra.entries()) {
+			ok(layer.line.length > 0);
+			strictEqual(layer.line, swarm[i]!.line);
+		}
+		// Ultra's water is violet and Swarm's red: every colour of the one has more blue than red, of the other more red than blue.
+		const tint = (water: typeof ultra) => water.flatMap((layer) => layer.colours.map(([red, , blue]) => Math.sign(blue! - red!)));
+		deepStrictEqual([tint(ultra), tint(swarm)], [ultra.flatMap(() => [1, 1]), swarm.flatMap(() => [-1, -1])]);
+	} },
+	{ name: "S20 a wave picture repeats without a seam, and its layer slides by exactly one picture", run(m) {
+		for (const layer of water(mounted(m)).flat()) {
+			const { width, height } = layer;
+			ok(width > 0 && height > 0);
+			// A real surface: it crosses the whole picture from left to right, point after point.
+			ok(layer.across.length > 2 && layer.across.every((x, i) => i === 0 || x > layer.across[i - 1]!), layer.line.slice(0, 40));
+			// The surface ends one picture further at the height it starts at, stays inside the picture, and is closed down to its bottom.
+			deepStrictEqual([layer.start, layer.end], [[0, layer.start[1]], [width, layer.start[1]]]);
+			ok(layer.heights.every((y) => y > 0 && y < height));
+			deepStrictEqual([layer.box, layer.floor], [`0 0 ${width} ${height}`, String(height)]);
+			// The stylesheet repeats the picture at this size and slides the layer by this width.
+			deepStrictEqual([layer.props.get("--period"), layer.props.get("--depth")], [`${width}px`, `${height}px`]);
+		}
+	} },
+	{ name: "S21 every step of the ring and of each wave layer lasts whole steps of one clock, so all pictures move in the same frames", run(m) {
+		const sheet = cssRules(glassBlock(m.css));
+		/** The parts of a keyframes' run between neighbouring stops, as shares of the whole; each part takes the steps anew. */
+		const stretches = (name: string): number[] => {
+			const named: Record<string, number> = { from: 0, to: 100 };
+			const stops = sheet.filter((rule) => rule.at === `@keyframes ${name}`).flatMap((rule) => rule.selector.split(",").map((stop) => named[stop.trim()] ?? Number.parseFloat(stop)));
+			const sorted = [...new Set([0, ...stops, 100])].sort((a, b) => a - b);
+			return sorted.slice(1).map((stop, i) => (stop - sorted[i]!) / 100);
+		};
+		/** The animations of the rule that moves a part: the keyframes, then the length and the step count as the rule writes them. */
+		const motions = (part: string) => {
+			const rule = sheet.find((candidate) => candidate.at === "" && candidate.selector.endsWith(part) && cssAnimations(candidate).length > 0);
+			if (!rule) throw new Error(`no_animation_for:${part}`);
+			return cssAnimations(rule).map(([name, length, ...rest]) => ({ name: name!, length: length!, steps: /^steps\((.*)\)$/.exec(rest.find((word) => word.startsWith("steps(")) ?? "")?.[1] ?? "" }));
+		};
+		const seconds = (value: string) => Number.parseFloat(value) / (value.endsWith("ms") ? 1000 : 1);
+		const ring = motions(" .turn");
+		strictEqual(ring.length, 1);
+		const tick = seconds(ring[0]!.length) / Number(ring[0]!.steps);
+		ok(tick > 0);
+		for (const layer of water(mounted(m)).flat()) {
+			/** A word of the rule: a value of its own, or the custom property the layer answers. */
+			const said = (word: string) => layer.props.get(/^var\((--[\w-]+)\)$/.exec(word)?.[1] ?? "") ?? word;
+			const moved = motions(" .w");
+			ok(moved.length > 0);
+			for (const motion of moved) for (const share of stretches(motion.name)) {
+				const ticks = seconds(said(motion.length)) * share / Number(said(motion.steps)) / tick;
+				ok(ticks > 0.5 && Math.abs(ticks - Math.round(ticks)) < 1e-9, `${motion.name}: a step lasts ${ticks} steps of the clock`);
+			}
+		}
+	} },
+	{ name: "S22 the wave layers and the group answer exactly what the stylesheet reads from them, and the stylesheet styles every class a layer carries", run(m) {
+		const block = glassBlock(m.css);
+		const given = new Set([...m.css.matchAll(/(?<![\w-])(--[\w-]+)\s*:/g)].map((found) => found[1]!));
+		// What the block reads without a fallback and no rule of the stylesheet sets: the page's code must set it.
+		const asked = [...new Set([...block.matchAll(/var\((--[\w-]+)\)/g)].map((found) => found[1]!))].filter((name) => !given.has(name));
+		ok(asked.length > 0);
+		const p = mounted(m, { draft: "글" });
+		p.draw();
+		const group = [...p.group.style.props.keys()];
+		ok(group.length > 0);
+		for (const layer of water(p).flat()) {
+			const carried = [...layer.props.keys(), ...group];
+			deepStrictEqual(asked.filter((name) => !carried.includes(name)), []);
+			// Nothing is set that no rule reads.
+			deepStrictEqual(carried.filter((name) => !new RegExp(`var\\(${name}[,)]`).test(block)), []);
+			for (const name of layer.classes) ok(new RegExp(`\\.${name}(?![\\w-])`).test(block), name);
+		}
+	} },
+	{ name: "S23 neighbouring layers slide opposite ways, and only the front layer waits for the pointer", run(m) {
+		for (const pill of water(mounted(m))) {
+			ok(pill.length > 1);
+			const flows = pill.map((layer) => layer.props.get("--flow"));
+			for (const [i, flow] of flows.entries()) {
+				ok(flow === "normal" || flow === "reverse", String(flow));
+				if (i > 0) notStrictEqual(flow, flows[i - 1]);
+			}
+			deepStrictEqual(pill.map((layer) => [layer.classes.includes("w"), layer.classes.includes("surge")]), pill.map((_, i) => [true, i === pill.length - 1]));
+		}
+	} },
+	{ name: "S24 a covered page stops the pills for as long as it is covered, also when it was covered before they were mounted", run(m) {
+		const p = mounted(m, { draft: "글" });
+		const stopped = (x: typeof p) => x.group.classes.has("away");
+		const seen = [stopped(p)];
+		for (const hidden of [true, false, true]) {
+			p.doc.cover(hidden);
+			seen.push(stopped(p));
+		}
+		// Drawing again changes nothing about it: only the page's cover does.
+		p.draw({ draft: "" });
+		p.draw({ draft: "글" });
+		seen.push(stopped(p));
+		deepStrictEqual(seen, [false, true, false, true, true]);
+		// A page opened in a tab that is not in front: stopped from the start, moving once it is seen.
+		const behind = mounted(m, {}, true);
+		strictEqual(stopped(behind), true);
+		behind.doc.cover(false);
+		strictEqual(stopped(behind), false);
+	} },
+	{ name: "S25 only a Chromium browser gets the bent rim; one that names other brands or none keeps the plain blur", run(m) {
+		const bends = (brands?: string[]) => m.sendmode.bendsBackdrop(brands ? { userAgentData: { brands: brands.map((brand) => ({ brand })) } } : {});
+		deepStrictEqual([bends(["Chromium"]), bends(["Not A;Brand", "Chromium", "Google Chrome"]), bends(["Not A;Brand"]), bends([]), bends()], [true, true, false, false, false]);
+	} },
+	{ name: "S26 the two ring pictures follow the pill's width: each is a band along the whole rim that stretches with the pill", run(m) {
+		const p = mounted(m, { draft: "글" });
+		/** The ring pictures on the group, read back: every custom property but the width itself. */
+		const rings = () => [...p.group.style.props].filter(([name]) => name !== "--w").map(([, value]) => {
+			const svg = decodeURIComponent(/^url\("data:image\/svg\+xml,(.*)"\)$/.exec(value)?.[1] ?? "");
+			const number = (pattern: RegExp) => Number(pattern.exec(svg)?.[1]);
+			return {
+				svg, box: /viewBox="([^"]*)"/.exec(svg)?.[1], fit: /preserveAspectRatio="([^"]*)"/.exec(svg)?.[1], band: number(/stroke-width="([\d.]+)"/),
+				inset: [number(/<rect x="([\d.]+)"/), number(/<rect [^>]*?\by="([\d.]+)"/)], size: [number(/<rect [^>]*?\bwidth="([\d.]+)"/), number(/<rect [^>]*?\bheight="([\d.]+)"/)],
+			};
+		});
+		for (const [commands, width] of [[BOTH, 182], [[SWARM], 162]] as const) {
+			p.draw({ commands });
+			const drawn = rings();
+			strictEqual(drawn.length, 2);
+			for (const ring of drawn) {
+				ok(ring.band > 0);
+				// The band lies inside the rim on every side, and the picture has the pill's size and takes any width the pill has while it opens.
+				deepStrictEqual([ring.box, ring.fit, ring.inset, ring.size], [`0 0 ${width} 44`, "none", [ring.band / 2, ring.band / 2], [width - ring.band, 44 - ring.band]]);
+			}
+			notStrictEqual(drawn[0]!.svg, drawn[1]!.svg);
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -432,7 +672,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/sendmode.js", anchor: "export function takesMode(" },
 	{ file: "web/sendmode.js", anchor: "export function offersMode(" },
 	{ file: "web/sendmode.js", anchor: "export function enterMode(" },
+	{ file: "web/sendmode.js", anchor: "export function bendsBackdrop(" },
+	{ file: "web/sendmode.js", anchor: "export function ringMask(" },
 	{ file: "web/sendmode.js", anchor: "export function mountSendModes(" },
+	{ file: "web/sendwaves.js", anchor: "const WAVES = [", lines: 17 },
+	{ file: "web/sendwaves.js", anchor: "function picture(" },
+	{ file: "web/sendwaves.js", anchor: "function layer(" },
+	{ file: "web/sendwaves.js", anchor: "export function mountWaves(" },
 	{ file: "web/app.js", anchor: "function startsWorks(" },
 	{ file: "web/app.js", anchor: "async function sendWithMode(" },
 	{ file: "web/app.js", anchor: "blocked: () => !startsWorks() || !slash.el.hidden", lines: 4 },

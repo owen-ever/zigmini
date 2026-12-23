@@ -86,7 +86,7 @@ export const BOUNDARIES: readonly Guard<Modules>[] = [
 			// When the provider revokes the old authority epoch after actual filesystem readback.
 			throws(() => service.readGranted({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "epoch-release" }, target), { code: "authority_epoch_mismatch" });
 			// Then no release was recorded under the old grant.
-			strictEqual(w.store.eventsAfter(target.convId, 0).filter(e => e.type === "agent.collaboration.release").length, 0);
+			strictEqual(w.store.eventsAfter(target.convId, 0, -1).filter(e => e.type === "agent.collaboration.release").length, 0);
 		} finally { revoke.mockRestore(); }
 	} },
 	{ name: "scoped stage waits for authority and never creates a source copy", async run(modules) {
@@ -139,8 +139,8 @@ export const BOUNDARIES: readonly Guard<Modules>[] = [
 			// When the core has read all bytes but the grant is no longer active.
 			throws(() => w.artifacts.readGranted({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "late" }, target), { code: "artifact_revoked" });
 			// Then no content release receipt was produced and the reader was settled.
-			strictEqual(w.store.eventsAfter(target.convId, 0).filter(e => e.type === "agent.collaboration.release").length, 0);
-			strictEqual(w.store.eventsAfter(target.convId, 0).filter(e => e.type === "agent.collaboration.reader.settled").length, 1);
+			strictEqual(w.store.eventsAfter(target.convId, 0, -1).filter(e => e.type === "agent.collaboration.release").length, 0);
+			strictEqual(w.store.eventsAfter(target.convId, 0, -1).filter(e => e.type === "agent.collaboration.reader.settled").length, 1);
 		} finally { barrier.mockRestore(); }
 	} },
 	{ name: "result rejects operation limits before publishing any file", run(modules) {
@@ -185,7 +185,7 @@ export const BOUNDARIES: readonly Guard<Modules>[] = [
 		throws(() => w.artifacts.readGranted({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "epoch" },
 			{ ...target, lifecycleEpoch: target.lifecycleEpoch + 1 }), { code: "binding_conflict" });
 		// Then it has no release receipt.
-		strictEqual(w.store.eventsAfter(target.convId, 0).filter(e => e.type === "agent.collaboration.release").length, 0);
+		strictEqual(w.store.eventsAfter(target.convId, 0, -1).filter(e => e.type === "agent.collaboration.release").length, 0);
 	} },
 	{ name: "tampered sealed bytes fail digest readback before release", async run(modules) {
 		// Given a real sealed artifact whose inode is modified by its host owner.
@@ -199,7 +199,7 @@ export const BOUNDARIES: readonly Guard<Modules>[] = [
 		// When the same grant tries to read the changed file.
 		throws(() => w.artifacts.readGranted({ requestId: accepted.requestId, artifactId: artifact.id, readOperationId: "tamper" }, target), { code: "artifact_digest_conflict" });
 		// Then the stale digest never reaches a release receipt.
-		strictEqual(w.store.eventsAfter(target.convId, 0).filter(e => e.type === "agent.collaboration.release").length, 0);
+		strictEqual(w.store.eventsAfter(target.convId, 0, -1).filter(e => e.type === "agent.collaboration.release").length, 0);
 	} },
 	{ name: "managed path restaging is rejected before its provider runs", async run(modules) {
 		// Given a path selector that tries to bypass the artifact grant boundary.
