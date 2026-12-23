@@ -18,6 +18,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function parsePs", "export function daemonOf", "export function groupUnits", "export function parseLsofUnix",
 	"export function liveClients", "export function decide", "export function currentVersion", "export function sameDaemon",
 	"export async function stopUnits", "export async function hostActivity", "export async function spareWorking",
+	"export function cpuTimeMs", "function engineCpuMs",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const OMO = "/Users/x/.zigmini-gateway/omo";
@@ -138,6 +139,18 @@ export const PURE: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "bug704-the-list-tells-the-cpu-time-of-the-engine-of-a-silent-host", run: ({ gc }) => {
+		deepStrictEqual(["  0:00.05\n", "  1:02.03\n120:00.00\n", "1:00:01,10\n", "", "0:00\n", "0:00.05\nx\n"].map((text) => gc.cpuTimeMs(text)), [50, 7_262_030, 3_601_100, null, null, null]);
+		const nobody = 9_999_999;
+		const told = (verdict: "work-unknown" | "stop", ...pids: number[]) => {
+			const members = pids.map((pid, i) => ({ ...proc(pid, 1, "x"), version: "old", role: i === 0 ? "host" as const : "child" as const }));
+			return (JSON.parse(gc.decisionsJson([{ unit: { version: "old", lead: members[0]!, members }, verdict, clients: [] }])) as { engineCpuMs?: number | null }[])[0]!.engineCpuMs;
+		};
+		ok(told("work-unknown", nobody, process.pid)! > 0, "the engine, not its host");
+		strictEqual(told("work-unknown", process.pid, nobody), null);
+		ok(told("work-unknown", process.pid)! > 0, "a host without an engine of its own");
+		strictEqual(told("stop", process.pid), undefined);
+	} },
 	{ name: "re-checks-the-process-before-a-signal", run: ({ gc }) => {
 		const host = gc.daemonOf(proc(100, 1, hostCmd("5.1.10-zgw")), OMO)!;
 		strictEqual(gc.sameDaemon(host, proc(100, 1, hostCmd("5.1.10-zgw")), OMO), true);
@@ -207,6 +220,13 @@ const PROCESS: readonly Guard<Modules>[] = [
 			server.close();
 			rmSync(dir, { recursive: true, force: true });
 		}
+	} },
+	{ name: "bug704-asks-only-a-host-that-would-be-stopped", run: async ({ gc }) => {
+		const [host] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw"))]), [orphan] = units(gc, [proc(102, 1, childCmd("5.1.10-zgw"))]);
+		const asked: unknown[] = [];
+		// A child without its host has no socket anybody could reach.
+		const kept = await gc.spareWorking([{ unit: host!, verdict: "live-client", clients: [7] }, { unit: orphan!, verdict: "stop", clients: [] }], OMO, async (one) => { asked.push(one); return "working"; });
+		deepStrictEqual([asked, kept.map(({ verdict }) => verdict)], [[], ["live-client", "stop"]]);
 	} },
 	{ name: "bug704-asks-a-host-with-the-agent-folder-of-the-bridge-wherever-its-socket-is", run: async ({ gc }) => {
 		// The engine puts the socket into a temp folder when the agent folder's path is too long; the key of the connection stays in the agent folder.

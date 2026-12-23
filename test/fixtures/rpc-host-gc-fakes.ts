@@ -32,12 +32,13 @@ child.stdout.on("data", (data) => {
 		net.createServer((client) => {
 			client.on("error", () => {});
 			client.write("hi\\n");
-			// The two reads the cleanup makes: which sessions the host has, and what each one does.
+			// The two reads the cleanup makes: which sessions the host has, and what each one does. Without observe the engine would count the
+			// question as a client, and without include_workers it does not name the session of a child task.
 			client.on("data", (data) => {
 				for (const line of String(data).split("\\n").filter(Boolean)) {
-					const { id, type } = JSON.parse(line);
-					const answer = type === "list_sessions" ? { sessions: [{ sessionId: "rpc-1" }] } : { isStreaming: work === "turn", isCompacting: work === "compaction" };
-					if (work !== "silent") client.write(JSON.stringify({ id, type: "response", success: true, data: answer }) + "\\n");
+					const { id, type, observe, include_workers } = JSON.parse(line);
+					const answer = type === "list_sessions" ? { sessions: include_workers ? [{ sessionId: "rpc-1" }] : [] } : { isStreaming: work === "turn", isCompacting: work === "compaction" };
+					if (work !== "silent" && observe) client.write(JSON.stringify({ id, type: "response", success: true, data: answer }) + "\\n");
 				}
 			});
 		})

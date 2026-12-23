@@ -9,3 +9,12 @@
 | 시드 | 780418952 |
 | 시험 | `test/mutation/voice-install.test.ts` ("Todo 26 guard tests kill a seeded sample of code mutants of the voice install") |
 | 시험한 코드 | `6038f43c8` |
+
+## 2026-12-24 06:28 KST, `housekeeping-auto-clean` (시드 1967352249)
+
+정리 규칙(버그 62, 704)을 바꾼 뒤 이 묶음이 골라졌습니다. 살아남은 두 변이는 이 작업이 바꾸지 않은 파일에 있어 고치지 않았습니다.
+
+| 파일 | 줄 | 변이 |
+| --- | --- | --- |
+| `src/housekeeping/auto-clean.ts` | 82 | `JSON.stringify(setting, null, 2)`의 들여쓰기 2를 3으로 바꿈 |
+| `src/housekeeping/engine.ts` | 135 | `result.missing = ids.filter((id) => !found.has(id))`의 부정을 없앰. 이 묶음의 가드는 `missing`을 보지 않음 |

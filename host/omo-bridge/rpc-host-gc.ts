@@ -14,7 +14,8 @@
  *   - no unix socket of the unit is connected to a socket that a process outside the unit holds (lsof),
  *   - the host answers that none of its sessions is in a turn or a compaction (bug 704). An update runs this right after the old
  *     engine ended: a child task can still work there while its parent opens on the new engine. The host ends by itself when that
- *     work is done and its owner is gone.
+ *     work is done and its owner is gone. A host that gives no answer is kept here, too: `list --json` tells the CPU time of its
+ *     engine, and the gateway looks again and stops it when the engine hangs (src/housekeeping/collectors/rpc-daemon.ts).
  * A peer socket that no process holds is not a client (main saw such unresolved peers on the 5.1.10 daemons). When lsof or omo/current cannot be read, nothing is stopped.
  * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
  */
@@ -140,8 +141,9 @@ export async function hostActivity(host: EngineSocketOptions, timeoutMs = 2000):
 		rest = lines.pop()!;
 		for (const line of lines) {
 			try {
-				const { id, success, data } = JSON.parse(line) as { id?: string; success?: boolean; data?: Record<string, unknown> };
-				if (success === true && data) waiting.get(id!)?.(data);
+				const { id, data } = JSON.parse(line) as { id?: string; data?: Record<string, unknown> };
+				// A refusal has no data.
+				if (data) waiting.get(id!)?.(data);
 			} catch {
 				// Not a message: the next line can be one, and without an answer the time ends the wait.
 			}
@@ -157,7 +159,7 @@ export async function hostActivity(host: EngineSocketOptions, timeoutMs = 2000):
 		const socket = await Promise.race([connected, silent.promise]);
 		socket.setEncoding("utf8");
 		socket.on("error", silent.reject);
-		socket.on("close", () => silent.reject(new Error("closed")));
+		socket.on("close", silent.reject);
 		socket.on("data", read);
 		const { sessions } = await ask(socket, { type: "list_sessions", include_workers: true });
 		for (const { sessionId } of sessions as { sessionId: string }[]) {
@@ -179,7 +181,7 @@ export async function spareWorking(decisions: readonly Decision[], omoRoot: stri
 		if (decision.verdict !== "stop" || decision.unit.lead.role !== "host") return decision;
 		const socketPath = / --socket (.+?)(?= --|$)/.exec(decision.unit.lead.command)?.[1];
 		// The key of the connection is in the agent folder, also when the engine put the socket elsewhere (a path too long for a socket).
-		const now = socketPath === undefined ? "unknown"
+		const now = socketPath === undefined ? undefined
 			: await activity({ socketPath, binary: join(omoRoot, decision.unit.version, "node_modules/.bin/omo"), agentDir: agentDir() });
 		return now === "idle" ? decision : { ...decision, verdict: now === "working" ? "working" : "work-unknown" };
 	}));
@@ -271,10 +273,29 @@ export function etimeMs(etime: string): number | null {
 	return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
 }
 
+/** CPU time of the processes in the output of `ps -o time=` (`[hours:]minutes:seconds.hundredths`, as macOS prints it); null when it is not told that exactly. */
+export function cpuTimeMs(text: string): number | null {
+	let total = 0;
+	for (const line of text.trimEnd().split("\n")) {
+		const match = /^\s*(?:(\d+):)?(\d+):(\d+)[.,](\d\d)$/.exec(line);
+		if (match === null) return null;
+		const [hours, minutes, seconds, hundredths] = [match[1], match[2], match[3], match[4]].map((part) => Number(part ?? 0)) as [number, number, number, number];
+		total += ((hours * 60 + minutes) * 60 + seconds) * 1000 + hundredths * 10;
+	}
+	return total;
+}
+
+/** The CPU time of a host's engine; the host itself only passes messages on. */
+function engineCpuMs({ members }: Unit): number | null {
+	const engine = members.length > 1 ? members.slice(1) : members;
+	return cpuTimeMs(run(["ps", "-o", "time=", "-p", engine.map(({ pid }) => pid).join(",")]).out);
+}
+
 export function decisionsJson(decisions: readonly Decision[]): string {
 	return JSON.stringify(decisions.map(({ unit, verdict, clients }) => ({
 		version: unit.version, verdict, clients, pids: unit.members.map((member) => member.pid), ppid: unit.lead.ppid,
 		ageMs: etimeMs(unit.lead.etime) ?? 0, rssKb: unit.members.reduce((sum, member) => sum + member.rssKb, 0),
+		...(verdict === "work-unknown" ? { engineCpuMs: engineCpuMs(unit) } : {}),
 	})));
 }
 
@@ -286,7 +307,7 @@ const LABEL: Record<Verdict, (decision: Decision) => string> = {
 	"live-client": (decision) => `연결된 클라이언트 pid ${decision.clients.join(",")}, 정리 안 함`,
 	"client-unknown": () => "lsof 로 클라이언트를 확인하지 못해 정리 안 함",
 	"working": () => "하위 작업이 일하는 중, 정리 안 함(끝나면 스스로 꺼짐)",
-	"work-unknown": () => "일하는 중인지 확인하지 못해 정리 안 함",
+	"work-unknown": () => "답이 없어 일하는 중인지 모름, 지금은 정리 안 함(게이트웨이가 다시 보고 멈춘 것만 끔)",
 };
 
 export async function stopUnits(decisions: readonly Decision[], omoRoot: string, waitMs: number, log: (line: string) => void): Promise<void> {

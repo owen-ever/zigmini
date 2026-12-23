@@ -1,0 +1,9 @@
+LAB_BEFORE 06:17:32 disk_free_gib=49 fseventsd_mb=14
+FROZEN704 list {"verdict":"working","pids":[78023,78027]}
+FROZEN704 works and waits for the model 60s {"before":["0:00.10","0:03.43"],"after":["0:00.23","0:04.18"],"alive":[true,true]}
+FROZEN704 engine frozen in its turn 90s {"before":["0:00.23","0:04.18"],"after":["0:00.55","0:04.18"],"alive":[true,true]}
+FROZEN704 list [{"verdict":"work-unknown","pids":[78023,78027]}]
+FROZEN704 after SIGTERM 5103 ms [false,false]
+(pass) zz frozen engine [176290.30ms]
+LAB_AFTER 06:20:28 disk_free_gib=49 fseventsd_mb=14 stub_calls=35
+LAB_END exit=0

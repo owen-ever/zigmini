@@ -104,7 +104,7 @@ import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH,
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
-import { type GcRoots, systemGcDeps } from "./gc.ts";
+import { type GcRoots, SilentDaemons, systemGcDeps } from "./gc.ts";
 import { auditPath, createAudit } from "./housekeeping/audit.ts";
 import { createHousekeeping } from "./housekeeping/engine.ts";
 import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
@@ -133,7 +133,9 @@ const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
 	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
-const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
+const systemGc = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
+const silentDaemons = new SilentDaemons(() => performance.now(), 3 * config.daemonLookMs);
+const gcDeps = { ...systemGc, rpcUnits: async () => silentDaemons.look(await systemGc.rpcUnits()) };
 const store = new Store(config.dataDir);
 // Housekeeping (improvement 66, bug 282): one engine for every trigger, run one scan or clean at a time. Work cwds and
 // reconcile items are read in this process (never the database from another process).
@@ -160,7 +162,7 @@ const housekeepingCollectors = housekeepingRegistry({
 });
 const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
 const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
-function housekeepingScan(trigger: "start" | "update_end" | "work_event"): void {
+function housekeepingScan(trigger: "start" | "update_end" | "work_event" | "daemon_look"): void {
 	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
 }
 // Improvement 683: the scheduled clean of Cleanup's leftover update files (off unless the operator turns it on in Cleanup).
@@ -1470,6 +1472,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 }, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+const daemonLook = setInterval(() => housekeepingScan("daemon_look"), config.daemonLookMs);
 heavySlots.start();
 capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1509,6 +1512,7 @@ function shutdown(code: number): void {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(sessionSweep);
+	clearInterval(daemonLook);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
 	void stopAllScheduleScripts().finally(() => finishShutdown(code));

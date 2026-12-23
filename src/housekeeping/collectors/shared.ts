@@ -33,7 +33,9 @@ export interface GcCandidate {
 }
 
 export interface GcEntry { readonly name: string; readonly type: "file" | "dir" | "link" | "other"; readonly mtimeMs: number }
-export interface RpcUnit { readonly version: string; readonly verdict: string; readonly pids: readonly number[]; readonly ageMs: number; readonly rssKb: number }
+export interface RpcUnit { readonly version: string; readonly verdict: string; readonly pids: readonly number[]; readonly ageMs: number; readonly rssKb: number;
+	/** Only of a daemon that gives no answer: the CPU time its engine used so far. */
+	readonly engineCpuMs?: number }
 
 export interface GcRoots {
 	readonly kind: InstallKind;
@@ -122,7 +124,7 @@ export function gcCollector(rule: GcRule): GcCollector {
 	return {
 		name: rule.kind,
 		role: "gc",
-		triggers: TRIGGERS,
+		triggers: daemon ? [...TRIGGERS, "daemon_look"] : TRIGGERS,
 		confirmation: daemon ? "auto" : "operator",
 		reversibility: daemon ? "process_none" : "trash",
 		listed,
