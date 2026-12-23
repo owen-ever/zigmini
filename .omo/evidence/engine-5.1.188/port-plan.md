@@ -16,7 +16,8 @@
   3. 업데이트 인계가 upstream에서 다시 짜였습니다. 새 엔진은 신호(SIGUSR1)만으로는 세션을 넘기지 않습니다. revision 24의 인계 패치와 게이트웨이의 무중단 업데이트를 함께 다시 맞춰야 합니다(5절).
 - **5.1.188은 omo-ai도 직접 묶어야 합니다.** npm에 없기 때문입니다. omo-ai 안에는 배포 조건이 따로 붙은 독점 파일이 하나 있습니다(`runtime/bunshin-ts/sdk.js`). 묶은 엔진을 나눠 주는 방법을 정할 때 이 파일의 처리가 함께 정해져야 합니다(2.5절, 3절).
 - **저장 형식 14→22는 되돌림을 막습니다.** 새 엔진이 한 번 뜨면 5.1.79는 공유 저장소를 열지 못합니다. 업데이트가 실패해 되돌려도 같습니다. 백업할 파일은 약 1.7 MB입니다(5절).
-- **묶기 확인(실제 빌드)은 아직 돌리지 않았습니다.** main의 지시로 3.0.2-beta 시험이 끝난 뒤에 돌립니다. 결과 자리는 2.2절에 비워 두었습니다.
+- **묶기 확인(실제 빌드) 3회가 모두 끝났습니다(2.2절, 확인됨).** 수정하지 않은 senpi 2026.12.23-4와 omo-ai 5.1.188이 이 맥에서 각각 76초와 120초에 묶입니다. 묶은 senpi는 묶는 폴더의 경로 한 가지만 빼면 npm 판과 같습니다. 묶은 omo-ai 5.1.188은 upstream이 저장소에 커밋해 둔 묶음 파일 84개와 바이트가 같습니다. 같은 바이트를 얻으려면 묶는 폴더의 경로와 Bun 버전(1.5.0)을 고정해야 합니다. 홈 폴더 아래에서 묶으면 홈 경로가 엔진 안에 남습니다.
+- **운영자 결정(2026-12-23, main의 명령 23으로 전달받음):** 엔진을 5.1.188로 올립니다. 묶은 엔진은 우리가 만들어 나눠 줍니다(2.4절의 (가)). 옮기는 일은 작업 0d5f1d7d(수정: 엔진을 5.1.188로 올리기)가 합니다.
 - **걸리는 시간(6.6절):** 잰 기록이 있는 단계는 패치 이식과 통합 확인뿐입니다. 그 둘의 에이전트 작업 시간은 25.7~81.7시간이고, 순서대로 이어지는 길만 보면 20.5~57.4시간입니다. 묶기 기반, 설치기 교체, 시험 전환, 저장 형식과 인계는 잰 기록이 없어 **모름**입니다. 전체가 며칠인지는 지금 말할 수 없습니다. 패치 6개를 먼저 옮겨 보면 폭을 좁힐 수 있습니다.
 
 ## 1. 패치 대조 표 (52개)
@@ -114,7 +115,7 @@
 
 지킬 점(하위 작업 확인):
 
-- senpi 하나만 바꾸면 안 됩니다. 형제 꾸러미(`pi-ai`, `pi-agent-core`, `pi-tui`, `pi-pty`, `pi-telemetry`, `pi-realm-registry`, `senpi-codemode`)가 같은 버전 이름으로 npm에서 내려와 섞입니다.
+- senpi 하나만 바꾸면 안 됩니다. 형제 꾸러미 7개가 같은 버전 이름으로 npm에서 내려와 섞입니다. 발행 이름은 `@code-yeongyu/senpi-ai`, `-agent-core`, `-tui`, `-pty`, `-telemetry`, `-realm-registry`, `-codemode`이고, senpi의 `package.json`은 `@earendil-works/pi-*` 이름을 `npm:` 별칭으로 이 꾸러미에 묶습니다(확인됨: 2.2절에서 묶은 꾸러미).
 - `npm run build` 뒤에 바로 `npm pack`을 하면 npm 판과 다릅니다. 발행 준비가 `vendor/`를 넣고 의존성 이름을 바꿉니다(`senpi-188:scripts/prepare-senpi-bundled-workspaces.mjs:9-12`).
 - senpi 묶기 도구는 고지 주석을 지웁니다(`senpi-188:scripts/build-coding-agent-bundle.mjs:116`, 확인됨). npm의 senpi 폴더에는 LICENSE와 NOTICE가 없습니다(확인됨). 우리가 배포하면 직접 넣어야 합니다.
 - 우리 수정본에는 다른 버전 이름을 붙입니다. 같은 이름이면 npm 판과 구별할 수 없습니다(추정).
@@ -125,19 +126,53 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 
 ### 2.2 묶기 확인 결과
 
-**아직 돌리지 않았습니다.** main이 한 번 허락했고(명령 4), 3.0.2-beta의 마지막 시험이 끝난 뒤에 시작하라고 했습니다(명령 7). 결과가 나오면 이 절을 채웁니다.
+2026-12-23 22:59~23:31(KST)에 세 번을 한 번씩 돌렸습니다(main의 명령 4와 23). 수정하지 않은 소스를 꾸러미로 만드는 데까지 했고, 우리 패치는 넣지 않았습니다. 임시 폴더의 격리 홈에서, 무거운 명령 슬롯(`bun run heavy build --clean-env --limit 15`)으로 한 번에 하나씩 돌렸습니다. 도구는 Node 25.5.0, npm 11.11.1, Bun 1.5.0입니다. 그동안 이 맥의 부하 평균은 15~27이었습니다. 이 절의 값은 이 작업이 직접 잰 것입니다(확인됨). 추정은 따로 표시했습니다. 원자료와 스크립트는 `bundle-check/`에 있습니다.
 
-| 확인 | 결과 |
-|---|---|
-| senpi 2026.12.23-4 묶기가 끝나는지, 걸린 시간, 크기 | (묶기 확인 뒤에 채움) |
-| 묶은 senpi가 npm의 2026.12.23-4 꾸러미와 같은지 | (묶기 확인 뒤에 채움) |
-| OMO 5.1.188의 omo-ai 묶기가 끝나는지, 걸린 시간, 크기 | (묶기 확인 뒤에 채움) |
-| OMO 5.1.164를 같은 방법으로 묶은 결과가 npm의 omo-ai 5.1.164와 같은지 | (묶기 확인 뒤에 채움) |
+#### 묶기가 끝나는가, 걸린 시간, 크기
 
-읽어서 아는 것(실제 묶기 전):
+| 묶기 | 끝났는가 | 줄에서 기다린 시간 | 묶는 시간(단계별) | 산출물 |
+|---|---|---|---|---|
+| senpi 2026.12.23-4와 형제 꾸러미 | 종료 코드 0 | 1,159초 | 76초: `npm install` 5초(꾸러미 434개), `npm run build` 23초, 꾸러미 만들기 48초 | 꾸러미 8개, 합계 27,603,366바이트. senpi 꾸러미는 24,096,622바이트, 파일 3,698개 |
+| OMO 5.1.188의 omo-ai | 종료 코드 0 | 340초 | 120초: `bun install` 10초, `build:omo-native` 105초, `npm pack` 5초 | `omo-ai-5.1.188.tgz` 9,403,847바이트, 파일 1,409개, 풀면 29.9 MB |
+| OMO 5.1.164의 omo-ai | 종료 코드 0 | 58초 | 149초: `bun install` 4초, `build:omo-native` 141초, `npm pack` 4초 | `omo-ai-5.1.164.tgz` 9,418,616바이트, 파일 1,404개, 풀면 30.5 MB |
 
-- 5.1.164 소스에서 git이 추적하는 `plugin/extensions`, `plugin/runtime` 파일은 npm 판과 바이트가 같습니다. `omo.js`와 `omo-task.js`도 같습니다(하위 작업 확인: `diff`, `cmp`). upstream 규칙도 "같은 소스는 모든 기계에서 같은 바이트"입니다(`omo-188:packages/omo-senpi/plugin/scripts/AGENTS.md:56`).
-- upstream CI에서 senpi 설치·빌드·묶기는 2분 9초, OMO 발행 작업 전체는 4분 18초였습니다(하위 작업 확인: 12-23 릴리스의 CI 기록). 이 맥의 시간은 아직 재지 않았습니다.
+- senpi를 묶은 순서: `npm install --ignore-scripts --no-audit --no-fund` → npm의 같은 버전 senpi 꾸러미에서 `native/` 아래 파일 8개(grep 6개, 소켓 2개)를 `packages/coding-agent/native/`에 넣음 → `npm run build` → 생성 파일 두 개를 git으로 되돌림(upstream 순서) → `node scripts/publish.mjs --pack-dir=<폴더>`.
+- omo-ai를 묶은 순서: `bun install --frozen-lockfile --ignore-scripts` → `bun run build:omo-native` → `packages/omo-native`에서 `npm pack --ignore-scripts`. 하위 모듈 3개는 묶기가 스스로 받았습니다.
+- upstream CI의 시간(하위 작업 확인: 12-23 릴리스의 CI 기록)은 senpi 설치·빌드·묶기 2분 9초, OMO 발행 작업 전체 4분 18초입니다.
+
+#### npm 판과 같은가
+
+| 견준 것 | 결과 | 다른 점과 원인 |
+|---|---|---|
+| 묶은 senpi 2026.12.23-4 대 npm의 같은 버전(24,096,004바이트) | 파일 수가 같음(3,698개). 바이트가 같은 파일 3,629개. 이름은 같고 내용이 다른 파일 14개. 이름이 다른 조각 파일이 양쪽에 55개씩 | 원인은 하나(확인됨). `dist/bundle/chunks/session-worker.js`에 묶은 폴더의 절대 경로가 3번 들어감(자산 식별자 `senpi-bundle-file-asset:<절대 경로>`). npm 판에는 CI의 경로가 들어 있음. 경로가 달라서 내용 해시로 짓는 조각 파일 이름과 `runtime-manifest.json`의 `buildId`가 연달아 달라짐. 묶은 경로, `buildId`, 파일 이름의 8자 해시를 지우고 다시 견주면 다른 파일 69개가 모두 같음. 크기 차이 210바이트는 경로 길이 차이 70자의 3배 |
+| 묶은 omo-ai 5.1.188 대 npm | 견줄 npm 판이 없음 | 대신 upstream이 저장소에 커밋해 둔 묶음 파일(`packages/omo-senpi/plugin/extensions`와 `plugin/runtime`의 84개)과 견줌. 84개 모두 바이트가 같음(확인됨) |
+| 묶은 omo-ai 5.1.164 대 npm의 5.1.164(9,470,976바이트, 파일 1,405개) | 바이트가 같은 파일 1,351개. 이름은 같고 내용이 다른 파일 30개. 이름이 다른 조각 파일이 양쪽에 23개씩. npm에만 있는 파일 1개 | 아래 네 가지 |
+
+묶은 omo-ai 5.1.164가 npm 판과 다른 점:
+
+1. **Bun 버전(원인은 추정, 근거는 확인됨).** upstream은 5.1.164를 Bun 1.4.4로 묶었습니다(`omo-164:.github/workflows/publish.yml`의 `bun-version`). 이 확인은 5.1.188이 쓰는 1.5.0으로 묶었습니다. 내용이 다른 30개 가운데 27개(확장 14개, `runtime/omo-sdk`의 8개, `bunshin-ts/sdk.js`, `category-coverage`, `task-config`, `thread-sdk`, `omowright/index.js`)와 이름이 다른 조각 23개가 묶음 파일입니다. 근거: `omo.js` 첫 줄의 입력 해시는 양쪽이 같고 출력 해시만 다릅니다. `category-coverage/index.js`의 차이는 같은 코드를 다르게 줄인 모양입니다. npm 판은 커밋된 묶음 파일 84개와 같고, 같은 Bun 1.5.0으로 묶은 5.1.188은 커밋된 파일과 같습니다. Bun 1.4.4로 다시 묶어 확인하지는 않았습니다.
+2. **묶은 시각.** `plugin/runtime/ast-grep-mcp/manifest.json`의 `stagedAtUtc`에 묶은 시각이 들어갑니다(확인됨).
+3. **해시 목록 2개.** `runtime/omo-sdk/stamp.json`(조각 파일 이름 목록)과 `skills/browser/runtime/omowright/manifest.json`(`index.js`의 해시)은 1번을 따라 달라집니다(확인됨).
+4. **서명된 키체인 도우미.** npm에만 있는 파일은 `bin/darwin/omo-keychain`입니다. upstream은 따로 서명한 파일을 넣습니다(확인됨).
+
+#### 이 확인으로 알게 된 것 (모두 확인됨)
+
+- **senpi를 묶는 폴더의 절대 경로가 엔진 안에 남습니다.** 홈 폴더 아래에서 묶으면 홈 경로와 계정 이름이 나눠 주는 엔진에 들어갑니다. 고정된 중립 경로에서 묶어야 합니다. 경로가 같아야 결과 바이트도 같습니다. senpi 2026.12.19-12(5.1.164가 쓰는 버전)의 npm 설치본에는 이런 경로가 없습니다. 그 뒤 버전에서 생겼습니다. omo-ai 묶음에는 묶은 폴더의 경로가 없습니다(5.1.188과 5.1.164 모두 검색 0건).
+- **omo-ai 5.1.188은 Bun 1.5.0으로 묶으면 upstream이 커밋한 묶음 파일과 같은 바이트가 나옵니다.** Bun 버전이 다르면 묶음 파일의 대부분이 달라집니다(5.1.164의 경우). 동작이 달라지는지는 확인하지 않았습니다.
+- **꾸러미 전체의 해시는 묶을 때마다 다릅니다.** 묶은 시각이 한 파일에 들어가기 때문입니다. "해시로 고정"(2.4절의 (가))은 우리가 한 번 묶은 산출물의 해시를 적어 두는 방식이어야 합니다.
+- **묶은 omo-ai 5.1.188의 `package.json`에 `omoBuild` 표식이 없습니다.** 2.1절의 "공유 저장소 올리기 거부" 조건에 걸리지 않습니다.
+- **독점 파일 `plugin/runtime/bunshin-ts/sdk.js`는 묶기가 스스로 만들어 넣습니다.** vendor의 컴파일된 라이브러리를 다시 묶은 결과입니다. 5.1.188을 Bun 1.5.0으로 묶은 파일은 커밋된 파일과 바이트가 같습니다(2.6절).
+- **senpi 꾸러미에는 LICENSE와 NOTICE 파일이 없습니다**(npm 판도 같음). omo-ai 꾸러미에는 `plugin/LICENSE`와 `plugin/NOTICE`가 들어 있습니다.
+- **형제 꾸러미의 발행 이름**은 `@code-yeongyu/senpi-ai`, `-agent-core`, `-tui`, `-pty`, `-telemetry`, `-realm-registry`, `-codemode`입니다. senpi의 `package.json`은 `@earendil-works/pi-*` 이름을 `npm:` 별칭으로 이 꾸러미에 묶습니다. omo-ai는 `@code-yeongyu/senpi`를 정확한 버전 하나로 고정합니다.
+- **묶은 pty 꾸러미의 네이티브 파일은 darwin-arm64 하나뿐입니다.** 다른 플랫폼 것은 npm의 같은 버전에서 가져와야 합니다. grep과 소켓 네이티브 파일을 npm의 senpi 꾸러미에서 가져다 넣는 방법은 됐습니다(결과가 npm 판과 같음).
+- **CI 밖에서 맞지 않는 두 가지.** `scripts/assert-bun-toolchain.sh`는 CI 환경 변수가 없어 실패합니다(묶기에는 필요 없음). `publish.mjs`의 `--require-native-prebuilds`는 모든 플랫폼의 PTY 파일이 있어야 통과하므로 주지 않았습니다.
+- **묶은 뒤 소스 폴더의 변화.** senpi는 `packages/coding-agent/package.json` 한 파일이 바뀐 채 남습니다(꾸러미 만들기가 고침). omo-ai는 추적 파일의 변화가 없습니다.
+
+#### 하지 않은 것
+
+- 묶은 엔진을 설치하거나 띄워 보지 않았습니다. senpi와 omo-ai를 로컬 꾸러미로 잇는 설치(2.1절의 "둘의 연결")도 시험하지 않았습니다.
+- 우리 패치를 넣은 묶기는 하지 않았습니다.
+- 묶은 결과는 임시 폴더 안에만 있습니다. 밖에 올리지 않았고 운영 엔진에 넣지 않았습니다.
 
 ### 2.3 게이트웨이 코드에서 바꿀 곳
 
@@ -168,7 +203,7 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 | 사용자 컴퓨터에 필요한 것 | Bun과 네트워크(지금과 같음, `docs/setup.md:34`) | Bun에 더해 git, Node 24 이상, npm, Bun 1.5.0. 저장소 두 개와 개발 의존성, 하위 모듈 3개를 받음 |
 | 일반 사용자(개발자가 아님) | 됩니다 | 어렵습니다. "Bun만 있으면 된다"는 설치 약속이 깨지고, 실패할 곳이 컴퓨터마다 늘어남 |
 | 윈도우(개선 700) | 됩니다(추정). 산출물에 win32 x64 네이티브 파일을 넣어야 함. 윈도우 작업 브랜치의 폴더 이동, 정션 도구를 그대로 씀 | 권하지 않습니다. 긴 경로, 백신, 도구 버전이 실패 지점 |
-| 검증 | 받은 산출물의 sha256을 꾸러미 안 매니페스트와 대조 | 결과 바이트가 컴퓨터마다 같다는 보장을 확인하지 못함. 입력(소스, 수정)만 검증 가능(추정) |
+| 검증 | 받은 산출물의 sha256을 꾸러미 안 매니페스트와 대조 | 결과 바이트가 컴퓨터마다 다름(확인됨, 2.2절): senpi 묶음에는 묶는 폴더의 절대 경로가 들어가고, omo-ai 묶음은 Bun 버전에 따라 달라짐. 입력(소스, 수정)만 검증 가능 |
 | 설치 시간과 실패 | 받기만 함 | 설치와 묶기. 지금 명령 제한은 120초(`src/engine/install.ts:144`) |
 | npm이 omo-ai를 내려도 되는가 | 됩니다. omo-ai와 senpi를 npm에서 받지 않음. 외부 의존만 npm에서 받음 | 소스는 GitHub에서 받으므로 omo-ai의 npm 상태와 무관. 개발 의존성은 npm에서 받음 |
 | 라이선스 | 수정본을 우리가 직접 배포하게 됨(2.5절) | 수정본을 배포하지 않음. 지금 방식과 같은 위치 |
@@ -211,6 +246,7 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 | 파일이 없으면 무엇이 안 되는가 | (1) `omo-relay` 스킬로 다른 기기를 다루는 일. (2) upstream의 플러그인 설치 검사("Packed omo-senpi plugin is missing required runtime artifacts")와 발행 검사. 두 검사는 게이트웨이의 설치 경로가 부르지 않음 | `omo-188:packages/omo-senpi/src/install/plugin-artifacts.ts:81`, `:136-138`(부르는 곳은 `install-senpi.ts`), `omo-188:script/verify-omo-ai-payload.mjs` |
 | 지그미니가 이 기능을 쓰는가 | 게이트웨이 코드는 쓰지 않음. `src`와 `host`에 이 SDK, relay, 다른 기기를 다루는 도구의 참조가 없고, 등록 에이전트의 도구 목록에도 없음. 다만 main이나 작업 세션이 eval 셀에서 이 스킬을 직접 쓰는 것을 막는 코드도 없음 | `grep`(`src`, `host`) 0건, `src/agent/tool-catalog.ts` |
 | 5.1.164의 파일을 5.1.188에 그대로 쓸 수 있는가 | 같은 파일이 아님. 두 태그 사이에 이 라이브러리의 컴파일된 파일 9개가 바뀜(+35/-570줄) | `git diff --stat v5.1.164 v5.1.188 -- packages/omo-senpi/vendor/bunshin-ts packages/omo-senpi/vendor/bunshin-ts-relay` |
+| 우리가 묶으면 이 파일이 바뀌는가 | 묶기가 vendor의 컴파일된 라이브러리를 다시 묶어 이 파일을 만듦. 5.1.188을 Bun 1.5.0으로 묶은 파일은 upstream이 저장소에 커밋한 파일과 바이트가 같음. 5.1.164를 Bun 1.5.0으로 묶은 파일은 npm 판과 다름(204,030바이트 대 204,110바이트) | 2.2절의 묶기 확인 |
 | 원문이 허용하는 배포 | "the compiled bunshin-ts and bunshin-ts-relay client libraries built from this software may be distributed with this agreement attached, as built or bundled into the build output of the omo-ai and omo-senpi packages, inside those packages and their source repositories; this permission covers only those copies and grants no other right." | `omo-188:packages/omo-senpi/vendor/bunshin-ts/LICENSE` 3항 |
 | 원문이 금지하는 것 | "copy, publish, distribute, sublicense, sell, or otherwise redistribute the software or any artifact built from it separately from an official OmO installer or get.omo.dev", "modify, merge, adapt, translate, or create derivative works of the software" | 같은 파일의 End-User License 1항, 2항 |
 
@@ -224,6 +260,8 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 ## 3. 운영자가 정할 것 (후보)
 
 각 항목은 서로 따로 정하는 결정입니다. 둘로 나눴습니다.
+
+**운영자 결정(2026-12-23, main의 명령 23으로 전달받음):** 아래 "가"의 두 가지가 정해졌습니다. 엔진을 5.1.188로 올립니다. 묶은 엔진은 우리가 만들어 나눠 줍니다(2.4절의 (가)). 독점 파일의 처리, 산출물을 둘 장소, "나"의 여덟 가지가 어떻게 정해졌는지는 이 작업이 전달받지 못했습니다. 이 절의 나머지 글은 결정 전에 쓴 기록입니다.
 
 **가. 운영자만 정할 수 있는 것 (2가지)**
 
@@ -459,8 +497,8 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 | `agent-session.ts` 병목으로 일정이 밀림 | 높음 | 이 파일을 쓰는 패치의 순서를 먼저 고정. 다른 묶음을 병렬로 |
 | 저장 형식이 오른 뒤 되돌릴 수 없음 | 영향 큼 | 5.5의 다섯 가지와 백업. 3.9의 결정 |
 | 두 번째 업데이트에서 세션이 넘어가지 않음 | 확실(코드로 확인됨) | 인계 명령을 새 엔진의 방식으로 이식(6단계) |
-| 직접 묶은 엔진이 저장소 올리기를 거부 | 표식이 들어가면 확실 | 묶음 확인 시험 |
-| 묶는 도구 차이(Bun 1.4.2와 1.5.0)로 결과가 다름 | 모름. 묶기 확인에서 봄 | upstream과 같은 버전으로 묶음 |
+| 직접 묶은 엔진이 저장소 올리기를 거부 | 표식이 들어가면 확실. 2.2절에서 묶은 omo-ai 5.1.188에는 표식이 없음(확인됨) | 묶음 확인 시험 |
+| 묶는 도구와 묶는 폴더에 따라 결과 바이트가 다름 | 확인됨(2.2절). omo-ai는 Bun 버전, senpi는 묶는 폴더의 경로에 따라 달라짐. 홈 폴더 아래에서 묶으면 홈 경로와 계정 이름이 엔진에 들어감 | upstream과 같은 Bun 버전(5.1.188은 1.5.0)으로, 고정된 중립 경로에서 묶음. 산출물에 개인정보 검사를 돌림 |
 | 라이선스(독점 파일, 수정본 배포) | 영향 큼 | 3.2, 3.3의 결정을 먼저 |
 | upstream이 계속 바뀜(하루 5~10 릴리스) | 확실 | 대상을 5.1.188로 고정. 다음 올리기는 소스 기준이라 git으로 다시 맞춤 |
 | 운영 동작 변화를 모르고 받음 | 중간 | `changelog-review.md` 5절을 배포 노트에 옮김 |
@@ -512,7 +550,7 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 | 단계 | 왜 모르는가 | 먼저 해 볼 것 | 그 확인에 걸리는 시간 |
 |---|---|---|---|
 | 0 선행 수정 5건(6.3절) | 이 종류의 게이트웨이 수정을 잰 기록을 이 검토에서 확보하지 못함 | 버그 637 하나를 먼저 고치면서 시간을 잼 | 모름. 고치면서 잼 |
-| 1 묶기 기반 | 엔진을 소스에서 묶어 본 기록이 없음. 12-06 검토가 senpi 묶기만 약 20초로 쟀음 | 허락받은 묶기 확인 3회(2.2절) | 상한 45분(한 번에 15분 한도, main이 정한 값). 끝나면 설치·묶기 시간과 npm 판과의 차이를 앎 |
+| 1 묶기 기반 | 수정하지 않은 엔진을 묶는 시간은 쟀음(2.2절: senpi 76초, omo-ai 120초, 합 196초). 우리 수정을 넣어 묶는 스크립트, 산출물 매니페스트, senpi와 omo-ai를 로컬 꾸러미로 잇는 설치는 해 본 기록이 없음 | 2.2절의 두 꾸러미 묶음을 격리 홈에 설치해 `omo --version`과 게이트웨이의 엔진 시험 실행(`smokeEngine`)이 되는지 봄 | 모름. 만들면서 잼 |
 | 2 설치기 교체 | 설치기를 바꾼 기록이 없음 | 수정하지 않은 묶음 엔진을 격리 홈에 넣고, 게이트웨이의 엔진 시험 실행(`smokeEngine`)이 통과하는 가장 작은 변경을 만들어 봄 | 모름. 만들면서 잼 |
 | 4~5 게이트웨이 코드와 시험 전환 | 패치의 `+` 줄을 변이시키는 뮤테이션 시험을 소스 기준으로 바꾼 기록이 없음. 대상은 시험 61개 | 패치 고정 시험 1개와 뮤테이션 시험 1개를 소스 기준으로 바꿔 봄 | 모름. 파일당 시간을 재서 61개에 곱함 |
 | 6 저장 형식과 인계 | 저장 형식 되돌림과 두 번째 업데이트의 인계를 시험한 기록이 없음. 있는 것은 7 → 10 전환 계약 시험 하나 | 격리 홈에서 순정 5.1.79로 저장소를 만들고, 순정 5.1.164로 열어 22로 올린 뒤, 5.1.79로 다시 엶. 두 버전 모두 npm에 있어 묶기 없이 됨 | 모름. 엔진을 띄우는 계약 시험 1건 크기 |
@@ -552,7 +590,7 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 ## 7. 하지 않은 것
 
 - 패치 이식, 게이트웨이 코드 수정, `compat.json` 변경, 엔진을 띄우는 시험.
-- 실제 묶기(2.2절). 허락은 받았고, 3.0.2-beta 시험이 끝난 뒤에 돌립니다.
+- 묶은 엔진을 설치해 띄워 보기, 우리 패치를 넣은 묶기, senpi와 omo-ai를 로컬 꾸러미로 잇는 설치 시험. 묶기 확인(2.2절)은 수정하지 않은 소스를 꾸러미로 만드는 데까지 했습니다. 묶은 결과는 밖에 올리지 않았고 운영 엔진에 넣지 않았습니다.
 - 운영 설정(`~/.omo`)의 내용 확인. 크기만 `stat`으로 쟀습니다.
 - 버그·개선 번호 배정과 `docs/patch-notes-next.md` 수정. 4절은 main에 후보로 보고합니다.
 - 운영 엔진, 운영 게이트웨이, 운영 DB, 운영 세션 파일은 건드리거나 열지 않았습니다.
@@ -562,4 +600,5 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 - `review/pm-*.md`(패치 대조 11개), `maps/patch-verdicts.json`(1절 표의 원본).
 - `review/method-upstream.md`(묶는 방법, 라이선스 인용), `review/method-gateway.md`(게이트웨이 설치 코드), `review/schema-risk.md`(저장 형식).
 - `maps/filemap.json`, `maps/per-patch.json`(측정), `dryrun/`(패치 적용 측정).
+- `bundle-check/`(2.2절의 묶기 확인): `results.json`(세 번의 시간, 크기, 견준 결과), `driver.log`와 `*.steps.txt`(실행 기록의 요점), `senpi-188-tarballs.json`(묶은 꾸러미 8개의 sha256), `senpi-188-vs-npm.txt`와 `omo-164-vs-npm.txt`(다른 파일 목록), `scripts/`(묶기와 비교 스크립트).
 - 시간 근거: 브랜치 `feat/engine-5.1.79-383c012a`, `feat/category-models-9f98efb3`의 기록과 dev 머지 커밋 `1562eb52e`, `4c19d27c5`.
