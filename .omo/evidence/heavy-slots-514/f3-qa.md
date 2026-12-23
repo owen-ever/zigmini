@@ -28,3 +28,17 @@ Cleanup: no process with its working directory in the tree, no temp folder, the 
 Not shown here: a total of three or more with real commands. task-19-gate.ts does that. The Android cards were checked by unit and render tests (task-15-android.txt).
 
 This result stands for the final commit as long as only documents, texts and evidence change after ddc1810e2.
+
+## Run again on the final source, tree 3c9e0521c
+
+2026-12-23 09:20 to 09:26 KST, one test slot of the known-good launcher per check. The source had changed since the first run (the cancel at the last moment, removed checks, the half rule), so all five checks ran again.
+
+| Check | Exit | Steps or checks true | False, non-empty failure lists, errors |
+| --- | --- | --- | --- |
+| task-9-heavy.ts | 0 | 13 | 0 |
+| task-14a-heavy.ts | 0 | 14 | 0 |
+| task-14b-heavy.ts | 0 | 9 | 0 |
+| task-22-heavy.ts | 0 | 17 | 0 |
+| task-18-heavy.ts | 0 | 103 | 0 |
+
+Cleanup receipts of all five: gateways stopped, temp homes removed, 28 of 28 browser tabs closed, no process of the runs left, the real slot folder without a file of these runs. 60 captures.

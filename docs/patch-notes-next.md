@@ -229,7 +229,7 @@
 | 248 | [required-question-resume 변이 시험이 증거에 시험 엔진의 홈 절대경로를 그대로 씀](#248-required-question-resume-변이-시험이-증거에-시험-엔진의-홈-절대경로를-그대로-씀) | 미착수 | 미정 | 미배정 |
 | 263 | [보안 기준 guard 시험이 임시 폴더가 `/tmp`이면 setgid 모드 검사에서 실패함](#263-보안-기준-guard-시험이-임시-폴더가-tmp이면-setgid-모드-검사에서-실패함) | 미착수 | 미정 | 미배정 |
 | 264 | [업데이트 재시작 계약 시험이 이전 브리지 종료를 30초 안에 못 보고 간헐적으로 실패함](#264-업데이트-재시작-계약-시험이-이전-브리지-종료를-30초-안에-못-보고-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
-| 266 | [Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음](#266-android-매뉴얼-변이-시험에서-manualresultofdefault-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
+| 266 | [Android 매뉴얼 변이 시험에서 `manualResultOf$default` 변이 2개가 살아남음](#266-android-매뉴얼-변이-시험에서-manualresultofdefault-변이-2개가-살아남음) | 수정 완료·배포 대기 | 다음 배포 | 작업 e41deb71 |
 | 273 | [Android 에이전트 변이 시험의 JVM 감시가 실패함](#273-android-에이전트-변이-시험의-jvm-감시가-실패함) | 미착수 | 미정 | 미배정 |
 | 274 | [에이전트 규칙 변이 시험에서 매핑·로그 변이 7개가 살아남음](#274-에이전트-규칙-변이-시험에서-매핑로그-변이-7개가-살아남음) | 미착수 | 미정 | 미배정 |
 | 275 | [형식 검증 변이 시험에서 상태 발행 변이 1개가 살아남음](#275-형식-검증-변이-시험에서-상태-발행-변이-1개가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -346,6 +346,7 @@
 | 688 | [계정 없이 끝낸 온보딩의 마지막 안내와 설치 문서가 없어진 대화 화면 위쪽 버튼을 누르라고 함](#688-계정-없이-끝낸-온보딩의-마지막-안내와-설치-문서가-없어진-대화-화면-위쪽-버튼을-누르라고-함) | 수정 완료·배포 대기 | 다음 beta | 작업 a7a1f145 |
 | 693 | [하위 요청 두 개의 회신을 받은 협업 요청이 첫 회신의 턴에서 결과 없이 끝나면 interrupted로 닫히고 둘째 회신이 사라짐](#693-하위-요청-두-개의-회신을-받은-협업-요청이-첫-회신의-턴에서-결과-없이-끝나면-interrupted로-닫히고-둘째-회신이-사라짐) | 미착수 | 미정 | 미배정 |
 | 694 | [scan과 고장 카드의 뮤테이션 감시가 코드 세 줄의 변이를 잡지 못함](#694-scan과-고장-카드의-뮤테이션-감시가-코드-세-줄의-변이를-잡지-못함) | 수정 완료·배포 대기 | 다음 배포 | 작업 be87303b |
+| 695 | [Android 앱이 매뉴얼을 불러오지 못했을 때의 문장을 늘 영어로 보여 줌](#695-android-앱이-매뉴얼을-불러오지-못했을-때의-문장을-늘-영어로-보여-줌) | 미착수 | 미정 | 미배정 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -2462,6 +2463,15 @@
 - **담당 / 예정 버전 / 상태:** 작업 be87303b / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/answer-lost-454-be87303b/mutation.txt`, `.omo/evidence/heavy-slots-514/final-mutation.txt`, `test/unit/security-scan-cli.guards.ts`, `test/unit/security-scan-cli-probe.guards.ts`, `test/unit/work-broken-card.guards.ts`.
 
+### 695. Android 앱이 매뉴얼을 불러오지 못했을 때의 문장을 늘 영어로 보여 줌
+
+- **발견:** 2026-12-23 KST, 작업 e41deb71(개선 514)이 버그 266의 원인을 확인하다가 찾았습니다. 운영자는 아직 모릅니다.
+- **증상(코드로 확인됨, 폰에서 재현하지 않음):** 앱의 언어가 한국어여도, 게이트웨이가 매뉴얼 요청에 404가 아닌 오류로 답하면 "Could not load the manual (HTTP 500)"처럼 영어 문장이 나옵니다.
+- **원인(확인됨, 코드):** `Gateway.kt`의 `manual`이 `manualResultOf`를 언어 없이 부릅니다. 생략한 언어의 기본값은 영어입니다(`Manual.kt:30`). `AppModel.kt:1277`은 그 문장을 그대로 화면에 넣습니다. 한국어 문장은 `ManualStrings.kt`에 이미 있습니다.
+- **영향 범위:** Android 앱의 매뉴얼 화면에서, 불러오기가 실패했을 때의 한 문장입니다. 매뉴얼의 내용과 다른 화면에는 영향이 없습니다.
+- **고칠 방향 후보(결정 아님):** 앱의 언어를 `manual`에 넘기고, `manualResultOf`의 기본값을 없애 생략할 수 없게 합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
@@ -2912,8 +2922,11 @@
 - **영향:** Android 뮤테이션 전체 실행(`./android/build.sh mutation`)이 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다. 일반 테스트(`./android/build.sh test`)는 통과합니다.
 - **다시 관찰(2026-12-04, 에이전트 격리 작업 8a5b5044 할 일 28):** 같은 `ManualMutationTest`의 `manualResultOf$default` 변이가 시드 `1907890818400124`(`ARETURN#0:returnNull`)와 `1912883953386024`(`IFEQ#0:negate`)에서도 살아남아 `./android/build.sh mutation`이 종료 코드 1로 끝났습니다. 할 일 28 검증자는 Manual.kt와 그 시험을 바꾸지 않은 474dcca5에서 같은 시드로 재현했습니다. 원인은 위와 같이 추정으로 남깁니다(감시 누락인지 동등 변이인지 확인하지 않음). 근거: `.omo/evidence/agent-isolation/8a5b5044/task-28/progress.md:54`, `.omo/evidence/agent-isolation/8a5b5044/task-28/verify-attempt-2/notes.md:69`.
 - **다시 관찰(2026-12-12, 작업 c9818246):** `./android/build.sh mutation`(시드 `13318162542937`)에서 `manualResultOf$default@ICONST_4#0:4to3`이 살아남아 종료 코드 1로 끝났습니다. 그 브랜치는 Manual.kt와 그 시험을 바꾸지 않았습니다(`git diff origin/dev...HEAD -- android`에는 계정 파일만 있음). 원인은 위와 같이 추정입니다. 근거: `.omo/evidence/remove-accounts-notice-c9818246/mutation/summary.md`.
-- **담당:** 미배정(발견: 작업 ff65ebf1). **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
+- **원인(확인됨, 바이트코드):** `ARETURN`, `IFEQ`, `ICONST_4`의 `4to3` 변이는 감시 누락이었습니다. 감시 시험이 언어를 생략한 호출을 하지 않았습니다. 앱의 실제 호출(`Gateway.kt`의 `manual`)은 언어를 생략합니다. `4to5`는 동등 변이입니다. 더해지는 비트 1은 기본값이 없는 `status`의 자리라서, 어떤 호출도 이 비트를 넘기지 않습니다.
+- **고친 내용(2026-12-23, 작업 e41deb71):** 언어를 생략한 호출을 감시에 더하고, `4to5`만 이유와 함께 제외했습니다. 매뉴얼 묶음의 변이 62개를 모두 돌려 살아남은 것이 0개입니다. 제품 코드는 바꾸지 않았습니다.
+- **함께 고친 것:** 답변 통계 묶음의 제외 항목 `turnStatsDescription@ICONST_0#3`이 틀린 자리를 가리켰습니다. 코드가 바뀌어 순번이 밀렸고, 잡을 수 있는 변이를 돌리지 않고 넘겼습니다. `joinToString`의 개수 제한 자리를 바이트코드에서 찾는 `joinToStringLimits`로 바꿨습니다.
+- **담당:** 작업 e41deb71(발견: 작업 ff65ebf1). **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/heavy-slots-514/android-mutation.txt`. 작업 ff65ebf1은 Android의 매뉴얼 코드와 그 감시 테스트를 바꾸지 않았습니다(`git diff origin/dev --stat -- android`에 매뉴얼 파일 없음). `ManualGuardTest.kt`는 문서 파일이 아니라 코드 안의 고정 문자열만 씁니다. 기록: `.omo/evidence/formal-install-ff65ebf1/android-mutation.log`, `.omo/evidence/mutation/android-manual-20261102-151700-seed3263492050438319.txt`.
 
 ### 267. 웹에서 언어를 바꿔도 메시지 머리의 "참조" 버튼 글자가 이전 언어로 남음
 

@@ -79,6 +79,7 @@ internal fun guardUnknownBareAndOldLines(rule: HeavyUseText) {
         listOf("헤비슬롯 대기 중: android", "android · gradle test · 20분 전"),
         rule(HeavyUse("android", "gradle test", "2026-12-22T01:00:00Z"), false, heavyContext(UiLanguage.KO)),
     )
+    assertEquals("a start that is no time adds no part", "test · bun test", rule(HeavyUse("test", "bun test", "soon"), true, heavyContext(UiLanguage.KO))[1])
 }
 
 internal fun guardCapacityLine(rule: HeavyCapacityText) {

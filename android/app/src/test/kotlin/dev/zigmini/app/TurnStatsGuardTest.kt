@@ -116,10 +116,9 @@ private val TURN_STATS_EQUIVALENT = mapOf(
     Regex("number@ARETURN#0:returnNull") to "the unparseable-number early exit already returns null",
     Regex("messageStats@ICONST_1#[03]:1to2") to "isNotBlank true crosses GOTO and NOP into IFEQ; both 1 and 2 are nonzero",
     Regex("turnStats(?:Line|Description)@ICONST_3#0:3to[24]") to "ArrayList initial capacity changes but all additions and resulting elements are unchanged",
-    Regex("turnStats(?:Line|Description)@ICONST_0#3:0to(?:1|-1)") to "joinToString default mask 62 overrides this limit argument with -1",
     Regex("turnStatsDescription@BIPUSH#0:62to63") to "the default joinToString separator is the same comma-space supplied explicitly here",
     Regex("oneDecimal@ICONST_1#0:1to2") to "String.format with one conversion ignores the extra null argument in the enlarged vararg array",
-)
+) + joinToStringLimits("dev.zigmini.core.TurnStatsKt") { it in TURN_STATS_METHODS }
 
 internal object TurnStatsMutator : CodeMutator("dev.zigmini.core.TurnStatsKt", { it in TURN_STATS_METHODS }, TURN_STATS_EQUIVALENT) {
     fun rulesOf(bytes: ByteArray): TurnStatsRules {

@@ -14,7 +14,17 @@ private object HeavySlotMutator : CodeMutator("dev.zigmini.app.ui.WorkStatusKt",
 
 private val heavyTextMethods = setOf("heavyUseLines", "heavyEstimateText", "heavyCapacityLine")
 
-private object HeavyTextMutator : CodeMutator("dev.zigmini.app.ui.WorkStatusKt", { it in heavyTextMethods }, emptyMap())
+private const val ONE_MORE_NULL = "listOfNotNull gets an array with one more place, which stays null and is filtered out"
+
+/** Checked against javap -c on the compiled class. */
+private val heavyTextEquivalent = mapOf(
+    Regex("heavyEstimateText@ICONST_2#0:2to3") to ONE_MORE_NULL,
+    Regex("heavyUseLines@ICONST_5#0:5to6") to ONE_MORE_NULL,
+    Regex("heavyCapacityLine@ICONST_2#1:2to3") to ONE_MORE_NULL,
+    Regex("heavyUseLines@BIPUSH#0:62to63") to "the default joinToString separator is the same comma-space that the slots line passes",
+) + joinToStringLimits("dev.zigmini.app.ui.WorkStatusKt") { it in heavyTextMethods }
+
+private object HeavyTextMutator : CodeMutator("dev.zigmini.app.ui.WorkStatusKt", { it in heavyTextMethods }, heavyTextEquivalent)
 
 class HeavySlotMutationTest {
     @Test(timeout = 10_000)
