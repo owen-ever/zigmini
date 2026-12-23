@@ -249,10 +249,12 @@ internal val shippedWaves = WaveRules(::wavesRun, ::waveRateOf, ::waveGridNs, ::
 internal val shippedFrames = FrameRules(::frameStepNs, ::frameDue)
 
 private val WAVE_TARGETS = setOf("wavesRun", "waveRateOf", "waveGridNs", "waveSleepMs", "waveAdvanceNs", "ringTurn", "waveSlide", "waveLift", "cycle")
+private const val LINES_MEET = "the lines of waveLift meet at 0.25 and at 0.75: there both sides give exactly -1 and exactly 1, because 0.25, 0.5 and 0.75 are exact floats, so it does not matter which side takes the point itself"
 private const val NAN_ONLY = "FCMPL and FCMPG differ only when an operand is NaN; the scale, the cycle and the layer values are finite numbers"
 
 internal object WaveMutator : CodeMutator(
-    "dev.zigmini.app.ui.SendModeWavesKt", { it in WAVE_TARGETS }, mapOf(Regex(".*@FCMP[LG]#\\d+:toFCMP[LG]") to NAN_ONLY),
+    "dev.zigmini.app.ui.SendModeWavesKt", { it in WAVE_TARGETS },
+    mapOf(Regex(".*@FCMP[LG]#\\d+:toFCMP[LG]") to NAN_ONLY, Regex("waveLift.*@IFGE#[01]:boundary") to LINES_MEET),
 ) {
     fun rulesOf(bytes: ByteArray): WaveRules {
         val methods = load(bytes).declaredMethods.filter { it.name in WAVE_TARGETS }.onEach { it.isAccessible = true }.associateBy { it.name }
@@ -453,6 +455,8 @@ class SendModeWaveGuardTest {
     fun theMutatorsFindMutantsInEveryRule() {
         val mutated = WaveMutator.all().map { it.method.substringBefore('(') }.toSet()
         assertTrue("every rule has mutants: $mutated", mutated.containsAll(WAVE_TARGETS))
+        // An exclusion that matches no mutant any more is out of date.
+        assertEquals(setOf(NAN_ONLY, LINES_MEET), WaveMutator.all().mapNotNull { WaveMutator.excludedReason(it) }.toSet())
         assertTrue(FrameMutator.all().isNotEmpty())
         assertTrue(GlassMutator.all().isNotEmpty())
     }

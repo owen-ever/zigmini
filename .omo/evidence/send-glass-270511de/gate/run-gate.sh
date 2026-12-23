@@ -4,7 +4,8 @@
 # Example: env -u ZIGMINI_HOME -u ZGW_HOME run-gate.sh /tmp/x/test-all.log bun run heavy test --clean-env --limit 150 -- bun run test:all
 # An update of this Mac's gateway while the command runs is no accident: it first starts a bridge of another version, and only then
 # replaces the gateway. Once such a bridge is seen the command goes on, and it stops only when the gateway or that bridge stays away
-# for a minute. Every other change (gone, or started again in the same version) stops the command at once.
+# for a minute. After an update the bridge of the version before stays until its sessions have moved; its end is no accident either, as
+# long as the gateway and the newest bridge stay. Every other change (gone, or started again in the same version) stops the command at once.
 # GATE_PRODUCTION_FAKE=<file> reads the state from a file, to try this script.
 # Exit code: the command's own; 90 when production changed (the command is stopped at once); 91 when the stand-in is not first;
 # 92 when the gateway or the bridge is not found before the start.
@@ -32,6 +33,17 @@ production() {
 	ps -axo pid=,lstart=,command= | awk '/\/\.zigmini\/generations\/[^ ]*\/host\/omo-bridge\/bridge\.ts/ && !/awk/ { match($0, /generations\/[^\/ ]*/); print "bridge", $1, $2, $3, $4, $5, $6, substr($0, RSTART + 12, RLENGTH - 12) }' | sort
 }
 # The versions of the running bridges, one a line.
+# The bridge that started last.
+newest() {
+	echo "$1" | while read -r kind pid day month date time year version; do
+		[ "$kind" = bridge ] && echo "$(LC_ALL=C date -j -f '%a %b %d %T %Y' "$day $month $date $time $year" +%s) $kind $pid $day $month $date $time $year $version"
+	done | sort -n | tail -1 | cut -d' ' -f2-
+}
+# Whether the only change from $1 to $2 is that bridges older than the newest one have ended.
+drained() {
+	[ -z "$(comm -13 <(echo "$1" | sort) <(echo "$2" | sort))" ] || return 1
+	echo "$2" | grep -q '^gateway ' && echo "$2" | grep -qxF -- "$(newest "$1")"
+}
 versions() { echo "$1" | awk '$1 == "bridge" { print $NF }' | sort -u; }
 
 before="$(production)"
@@ -56,7 +68,10 @@ while kill -0 "$job" 2>/dev/null; do
 	if [ -z "$updated" ] && [ "$now" != "$before" ]; then
 		sleep 1
 		now="$(production)"
-		if [ "$now" != "$before" ]; then
+		if drained "$before" "$now"; then
+			echo "GATE_OLD_BRIDGE_ENDED $(date +%H:%M:%S)"
+			before="$now"
+		elif [ "$now" != "$before" ]; then
 			updated="$(comm -13 <(versions "$before") <(versions "$now") | tail -1)"
 			[ -n "$updated" ] || stop_now "without an update"
 			echo "GATE_PRODUCTION_UPDATE $updated $(date +%H:%M:%S)"

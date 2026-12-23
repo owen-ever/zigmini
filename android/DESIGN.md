@@ -187,7 +187,8 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
      outline. Swarm send has a red glow from below. Both have a soft highlight spot near the top left, a light top edge
      and a thin line along the edge, which the ring of Ultra send covers.
   Under a pill lie the mockup's two shadows (`pillShadeAlpha`), as one picture that is drawn outside the pill only, as a
-  CSS shadow is. The three soft pictures (dense middle, band of the soft ring, shadow) are painted once for each pill
+  CSS shadow is. The picture has a layer of its own that reaches as far as the shadow does (`shadeRoom`): on
+  Android 8 it ended in a grey box at the edge of the pill's own layer. The three soft pictures (dense middle, band of the soft ring, shadow) are painted once for each pill
   from `softEdge`, one pixel for each dp (one for every 2dp of the shadow), and work on every Android version the app supports.
   `ui/SendModeWaves.kt` is the only owner of the water: its layer table, its clock, the switch that stops it and its
   drawing. Another way to produce the waves replaces that file only.

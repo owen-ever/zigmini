@@ -69,6 +69,7 @@ import dev.zigmini.app.ui.WaveClock
 import dev.zigmini.app.ui.Zig
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.pillShadeAlpha
 import dev.zigmini.app.ui.rememberSendModeBackdrop
 import dev.zigmini.app.ui.rememberWaveClock
 import dev.zigmini.app.ui.sendModeBackdrop
@@ -193,6 +194,30 @@ class SendModeScreenTest {
         rule.onNodeWithTag("input").performTextReplacement("")
         rule.onNodeWithTag("send-mode-ultra").assertDoesNotExist()
         rule.onNodeWithTag("send-mode-swarm").assertDoesNotExist()
+    }
+
+    /**
+     * On Android 8 the shadow ended in a grey box at the edge of the pill's own layer. So the shadow has a layer that
+     * reaches to where it is gone.
+     */
+    @Test
+    fun theShadowOfAPillHasALayerThatHoldsAllOfIt() {
+        show { base(commands = listOf(ultra, swarm)) }
+        type("고쳐 줘")
+        for (mode in listOf("ultra", "swarm")) {
+            val touch = rule.onNodeWithTag("send-mode-$mode").getUnclippedBoundsInRoot()
+            val layer = rule.onNodeWithTag("send-mode-shade-$mode", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val width = (touch.right - touch.left).value
+            // The pill is 44 dp high in the middle of its 48 dp touch height.
+            val top = touch.top.value + 2f
+            fun shade(x: Float, y: Float) = pillShadeAlpha(x, y, width, 44f, mode == "ultra")
+            assertTrue("$mode has a shadow to hold", shade(width / 2, 50f) > 0.1f)
+            val edges = listOf(
+                shade(layer.left.value - touch.left.value, 22f), shade(layer.right.value - touch.left.value, 22f),
+                shade(width / 2, layer.top.value - top), shade(width / 2, layer.bottom.value - top),
+            )
+            assertTrue("$mode: the shadow is gone at the edges of its layer: $edges", edges.all { it < 1f / 255f })
+        }
     }
 
     @Test

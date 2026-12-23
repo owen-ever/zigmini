@@ -3,7 +3,8 @@
     "시안",
     "웹",
     "앱, 안드로이드 13",
-    "앱, 안드로이드 12"
+    "앱, 안드로이드 12",
+    "앱, 안드로이드 8"
   ],
   "rows": [
     {
@@ -12,7 +13,8 @@
         "mockup-light-0.png",
         "web-light-0.png",
         "../app/app33-light-0.png",
-        "../app/app31-light-0.png"
+        "../app/app31-light-0.png",
+        "../app/app26-light-0.png"
       ]
     },
     {
@@ -21,7 +23,8 @@
         "mockup-light-1500.png",
         "web-light-1500.png",
         "../app/app33-light-1500.png",
-        "../app/app31-light-1500.png"
+        "../app/app31-light-1500.png",
+        "../app/app26-light-1500.png"
       ]
     },
     {
@@ -30,7 +33,8 @@
         "mockup-dark-1500.png",
         "web-dark-1500.png",
         "../app/app33-dark-1500.png",
-        "../app/app31-dark-1500.png"
+        "../app/app31-dark-1500.png",
+        "../app/app26-dark-1500.png"
       ]
     },
     {
@@ -39,7 +43,8 @@
         "mockup-app-0.png",
         "web-app-0.png",
         "../app/app33-app-0.png",
-        "../app/app31-app-0.png"
+        "../app/app31-app-0.png",
+        "../app/app26-app-0.png"
       ]
     },
     {
@@ -48,7 +53,8 @@
         "mockup-app-1500.png",
         "web-app-1500.png",
         "../app/app33-app-1500.png",
-        "../app/app31-app-1500.png"
+        "../app/app31-app-1500.png",
+        "../app/app26-app-1500.png"
       ]
     }
   ]

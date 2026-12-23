@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -73,6 +74,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -191,6 +193,8 @@ private const val SHADE_CLOSE_DROP_DP = 2
 private const val SHADE_CLOSE_BLUR_DP = 3f
 /** The shadow's picture reaches this far beyond the pill; further out the wide shadow is below one step of 8 bit colour. */
 private const val SHADE_REACH_DP = 44
+private const val SHADE_ABOVE_DP = SHADE_REACH_DP - SHADE_WIDE_DROP_DP
+private const val SHADE_BELOW_DP = SHADE_REACH_DP + SHADE_WIDE_DROP_DP
 
 /**
  * The shadow's opacity at [x], [y] (dp from the left and top of a pill of [width] by [height] dp). The wide shadow is so
@@ -355,38 +359,41 @@ private fun SendModePill(mode: SendMode, offered: Boolean, riseDp: Int, waitMs: 
             .testTag("send-mode-${mode.code}"),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.drawWithCache { pillShadow(soft.shade) }.clip(CircleShape)) {
-            if (backdrop != null) SendModeLens(backdrop, { shown.value }, Modifier.matchParentSize())
-            Spacer(Modifier.matchParentSize().drawWithCache { glassBody(ultra, soft.core) })
-            Spacer(Modifier.matchParentSize().sendModeWater(ultra, clock, { widest }, { joined.value }, { swell.value }))
-            // Only the ring of Ultra send turns with the clock, so only it gets a layer: a tick redraws the ring and not the glass.
-            // The layer is offscreen, because the soft ring is cut out of its turning colours inside it.
-            val softRing = soft.ring
-            Spacer(
-                Modifier.matchParentSize().then(if (softRing != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
-                    .drawWithCache { if (softRing != null) ultraLight(clock, softRing) else swarmLight() },
-            )
-            Row(
-                Modifier
-                    // The pill is as wide as its drop at first and as its content at rest; the content keeps its place at the left.
-                    .layout { measurable, constraints ->
-                        val full = measurable.measure(constraints.copy(minWidth = 0))
-                        val drop = PILL_DP.dp.roundToPx()
-                        fun widened(share: Float) = (drop + (full.width - drop) * share).roundToInt().coerceAtLeast(0)
-                        // At rest the share is 1; the settle curve takes the pill a little past it on the way.
-                        widest = widened(SETTLE_PEAK)
-                        layout(widened(pillWiden(shown.value)), full.height) { full.place(0, 0) }
-                    }
-                    .height(PILL_DP.dp)
-                    .padding(horizontal = PILL_INSET_DP.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(if (ultra) UltraIcon else SwarmIcon, contentDescription = null, tint = ink, modifier = Modifier.size(ICON_DP.dp))
-                Text(
-                    name, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = pillLabel(shown.value) },
+        Box {
+            Spacer(Modifier.matchParentSize().shadeRoom().testTag("send-mode-shade-${mode.code}").drawWithCache { pillShadow(soft.shade) })
+            Box(Modifier.clip(CircleShape)) {
+                if (backdrop != null) SendModeLens(backdrop, { shown.value }, Modifier.matchParentSize())
+                Spacer(Modifier.matchParentSize().drawWithCache { glassBody(ultra, soft.core) })
+                Spacer(Modifier.matchParentSize().sendModeWater(ultra, clock, { widest }, { joined.value }, { swell.value }))
+                // Only the ring of Ultra send turns with the clock, so only it gets a layer: a tick redraws the ring and not the glass.
+                // The layer is offscreen, because the soft ring is cut out of its turning colours inside it.
+                val softRing = soft.ring
+                Spacer(
+                    Modifier.matchParentSize().then(if (softRing != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)
+                        .drawWithCache { if (softRing != null) ultraLight(clock, softRing) else swarmLight() },
                 )
+                Row(
+                    Modifier
+                        // The pill is as wide as its drop at first and as its content at rest; the content keeps its place at the left.
+                        .layout { measurable, constraints ->
+                            val full = measurable.measure(constraints.copy(minWidth = 0))
+                            val drop = PILL_DP.dp.roundToPx()
+                            fun widened(share: Float) = (drop + (full.width - drop) * share).roundToInt().coerceAtLeast(0)
+                            // At rest the share is 1; the settle curve takes the pill a little past it on the way.
+                            widest = widened(SETTLE_PEAK)
+                            layout(widened(pillWiden(shown.value)), full.height) { full.place(0, 0) }
+                        }
+                        .height(PILL_DP.dp)
+                        .padding(horizontal = PILL_INSET_DP.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(if (ultra) UltraIcon else SwarmIcon, contentDescription = null, tint = ink, modifier = Modifier.size(ICON_DP.dp))
+                    Text(
+                        name, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = pillLabel(shown.value) },
+                    )
+                }
             }
         }
     }
@@ -465,7 +472,7 @@ private const val SHADE_END_DP = 50
 
 /** The soft pictures of one pill: its shadow, its dense middle and, on Ultra send, the band of its soft ring. */
 private class SoftGlass(ultra: Boolean) {
-    val shade = SoftPicture(grain = 2, end = SHADE_END_DP, side = SHADE_REACH_DP, above = SHADE_REACH_DP - SHADE_WIDE_DROP_DP, below = SHADE_REACH_DP + SHADE_WIDE_DROP_DP) { x, y, width ->
+    val shade = SoftPicture(grain = 2, end = SHADE_END_DP, side = SHADE_REACH_DP, above = SHADE_ABOVE_DP, below = SHADE_BELOW_DP) { x, y, width ->
         ZigSend.shadow.copy(alpha = pillShadeAlpha(x, y, width, PILL_DP.toFloat(), ultra)).toArgb()
     }
     val core = SoftPicture(grain = 1, end = CORE_END_DP) { x, y, width ->
@@ -480,10 +487,26 @@ private class SoftGlass(ultra: Boolean) {
     val ring = if (ultra) SoftPicture(grain = 1, end = PILL_DP / 2 + 1) { x, y, width -> Color.White.copy(alpha = ringSoftAlpha(pillInside(x, y, width, PILL_DP.toFloat()))).toArgb() } else null
 }
 
-/** The shadow that lifts a pill off the messages: the picture of [pillShadeAlpha], outside the pill only, as the stylesheet's shadow is. */
+/**
+ * Room for the shadow of a pill: this element reaches as far beyond the pill as the shadow's picture does and has a layer
+ * of its own. On Android 8 the shadow, which is drawn through a clip, ended in a grey box at the edge of the pill's own
+ * layer; in a layer of its own size it does not.
+ */
+private fun Modifier.shadeRoom(): Modifier = layout { measurable, pill ->
+    val side = SHADE_REACH_DP.dp.roundToPx()
+    val above = SHADE_ABOVE_DP.dp.roundToPx()
+    val room = measurable.measure(Constraints.fixed(pill.maxWidth + 2 * side, pill.maxHeight + above + SHADE_BELOW_DP.dp.roundToPx()))
+    layout(pill.maxWidth, pill.maxHeight) { room.place(-side, -above) }
+}.graphicsLayer {}
+
+/** The shadow that lifts a pill off the messages, drawn in its [shadeRoom]: the picture of [pillShadeAlpha], outside the pill only, as the stylesheet's shadow is. */
 private fun CacheDrawScope.pillShadow(shade: SoftPicture): DrawResult {
-    val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2))) }
-    return onDrawBehind { clipPath(outline, ClipOp.Difference) { shade.draw(this) } }
+    val side = SHADE_REACH_DP.dp.roundToPx().toFloat()
+    val above = SHADE_ABOVE_DP.dp.roundToPx().toFloat()
+    val below = SHADE_BELOW_DP.dp.roundToPx().toFloat()
+    val high = size.height - above - below
+    val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width - 2 * side, high, CornerRadius(high / 2))) }
+    return onDrawBehind { inset(side, above, side, below) { clipPath(outline, ClipOp.Difference) { shade.draw(this) } } }
 }
 
 /** Where the light meets the glass: a soft ellipse near the top left (the mockup's `.three`), in [color]; [glassSpotAlpha] is its rule. */
