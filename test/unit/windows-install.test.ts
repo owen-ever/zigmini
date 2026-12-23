@@ -12,7 +12,16 @@ import { unsupportedFeature } from "../../src/runtime/platform.ts";
 import { say } from "../../src/server-text.ts";
 import { GUARDS } from "./windows-install.guards.ts";
 
-for (const guard of GUARDS) test(`windows install: ${guard.name}`, () => guard.run({ ...link, ...installer, ...moveFolder, ...handoff, ...omoVersion }));
+const onMac = process.platform === "win32" ? test.skip : test;
+/** These also check the Mac side, which needs a Mac's own links, file modes or path separators, so they run on a Mac only. */
+const MAC_HOST = new Set([
+	"mac-link-keeps-the-raw-value-and-switches-by-rename",
+	"windows-candidate-starts-from-omo-js-and-refuses-an-escape",
+	"mac-candidate-starts-from-the-bin-link",
+	"windows-build-gets-a-senpi-cmd-when-new-and-when-reused",
+	"mac-build-gets-no-senpi-cmd",
+]);
+for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`windows install: ${guard.name}`, () => guard.run({ ...link, ...installer, ...moveFolder, ...handoff, ...omoVersion }));
 
 test("windows install: the RPC daemon cleanup says it is not supported on Windows instead of running ps", async () => {
 	const printed = spyOn(console, "error").mockImplementation(() => {});
@@ -22,7 +31,7 @@ test("windows install: the RPC daemon cleanup says it is not supported on Window
 	} finally { printed.mockRestore(); }
 });
 
-test("windows install: the RPC daemon cleanup reads a junction as its version and a Mac link as before", () => {
+onMac("windows install: the RPC daemon cleanup reads a junction as its version and a Mac link as before", () => {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-win-gc-")));
 	try {
 		mkdirSync(join(root, "5.1-zgw"));

@@ -10,10 +10,15 @@ import { GUARDS } from "./windows-setup.guards.ts";
 const ROOT = join(import.meta.dir, "../..");
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
-for (const guard of GUARDS) test(`windows setup: ${guard.name}`, () => guard.run({ setup, consent, messages }));
+const onMac = process.platform === "win32" ? test.skip : test;
+/** These also check the Mac side, which needs a Mac's own links, file modes or path separators, so they run on a Mac only. */
+const MAC_HOST = new Set([
+	"the pinned engine is ready through a Windows junction and its script, on a Mac through the raw link and .bin/omo",
+]);
+for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`windows setup: ${guard.name}`, () => guard.run({ setup, consent, messages }));
 
 // A changed Mac notice makes every Mac user agree again: these pins hold both texts, the version and the gate sentence.
-test("the Mac notice keeps its version, its Korean and English texts and the package.json copy", () => {
+onMac("the Mac notice keeps its version, its Korean and English texts and the package.json copy", () => {
 	const file = JSON.parse(readFileSync(join(ROOT, "assets/permission-notice.json"), "utf8"));
 	expect(file.version).toBe(1);
 	expect(sha256(file.text)).toBe("8150f4d9f79e4c51e3fd0ee2dbf9e4d8c22c99e78b899bee3b65aba6e9872503");
@@ -33,7 +38,7 @@ test("the Windows notice is shown in English through the same localize step as t
 	expect(english).not.toContain("macOS");
 });
 
-test("a process that sees win32 loads the Windows notice by default", () => {
+onMac("a process that sees win32 loads the Windows notice by default", () => {
 	const own = Object.getOwnPropertyDescriptor(process, "platform")!;
 	Object.defineProperty(process, "platform", { ...own, value: "win32" });
 	try {

@@ -128,6 +128,38 @@
 		{
 			"file": "test/unit/windows-testbase.test.ts",
 			"reason": "Pins the Mac result of each owned-temp branch with Mac paths and uids, which cannot hold on Windows; the runner itself uses owned-temp's Windows branch there."
+		},
+		{
+			"file": "test/unit/accounts-service.test.ts",
+			"reason": "Expects session paths written with the Mac separator."
+		},
+		{
+			"file": "test/unit/agent-tool-aside.test.ts",
+			"reason": "Expects the path of the Mac's Aside program."
+		},
+		{
+			"file": "test/unit/engine-boundary.test.ts",
+			"reason": "Compares repository paths written with the Mac separator; it checks source text, the same on every platform."
+		},
+		{
+			"file": "test/unit/generation-recovery.test.ts",
+			"reason": "Removes its folder while its database is open, which Windows refuses."
+		},
+		{
+			"file": "test/unit/heavy-switch.test.ts",
+			"reason": "Expects a path written with the Mac separator; heavy slots are not in the Windows version."
+		},
+		{
+			"file": "test/unit/misc-text.test.ts",
+			"reason": "One case opens agent files, which the Windows version does not have."
+		},
+		{
+			"file": "test/unit/mutation-closure.test.ts",
+			"reason": "Compares repository paths written with the Mac separator; mutation runs are Mac only."
+		},
+		{
+			"file": "test/unit/no-legacy-home.test.ts",
+			"reason": "Compares repository paths written with the Mac separator; it checks source text, the same on every platform."
 		}
 	]
 }

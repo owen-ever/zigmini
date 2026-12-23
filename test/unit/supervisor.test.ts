@@ -13,11 +13,15 @@ import * as services from "../../src/supervisor/services.ts";
 import { GUARDS } from "./supervisor.guards.ts";
 
 const modules = { core, services, shutdown, control, launchd, paths, windowsProcess };
-for (const guard of GUARDS) test(`supervisor: ${guard.name}`, () => guard.run(modules));
+const onMac = process.platform === "win32" ? test.skip : test;
+/** These also check the Mac side, which needs a Mac's own links, file modes or path separators, so they run on a Mac only. */
+const MAC_HOST = new Set([
+	"a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is",
+]);
+for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`supervisor: ${guard.name}`, () => guard.run(modules));
 
 // The real entry on this Mac with fake services. These prove the Mac branches of main.ts (detached children that outlive the
 // supervisor, ps start times, process-group force) and the request path; the Windows branches are pinned by the guards above.
-const onMac = process.platform === "win32" ? test.skip : test;
 
 const ENTRY = join(import.meta.dir, "../../src/supervisor/main.ts");
 /** Bounds each wait; the verdict is an event (a line, a file, an exit), never a fixed wait. */
