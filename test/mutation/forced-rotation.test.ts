@@ -12,12 +12,12 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/forced-rotation
 const EQUIVALENT: Record<string, string> = {
 	"src/hub.ts#boolean-flip#0#return forced ? this.rotationBlockers(conv, false).some((blocker) => blocker.kind === \"main_turn\") : this.rotationBlocked(conv);":
 		"The inbox flag only adds decision blockers; the forced check reads main_turn blockers alone.",
-	"src/store.ts#relational-flip#0#WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ?`,":
+	"src/store.ts#relational-flip#0#WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ? LIMIT ?)`,":
 		"The input seq belongs to its main.input event, so no turn.completed event has that seq.",
 	"src/store.ts#relational-flip#0#\"SELECT COUNT(*) AS n FROM events WHERE conv = ? AND seq > ? AND type = 'session.compaction' AND json_extract(data, '$.status') = 'completed'\",":
 		"The boundary seq is a session.rotated event (or 0), never a session.compaction event.",
 	"src/store.ts#number-shift#0#).get(conv, afterSeq)?.n ?? 0;": "COUNT(*) always returns one row, so the fallback never runs.",
-	"src/store.ts#number-shift#0#).get(conv, inputSeq, inputSeq)?.n ?? 0;": "COUNT(*) always returns one row, so the fallback never runs.",
+	"src/store.ts#number-shift#0#).get(conv, inputSeq, inputSeq, turns)?.n ?? 0;": "COUNT(*) always returns one row, so the fallback never runs.",
 };
 
 test("bug 72 follow-up guard tests kill a seeded sample of code mutants of the input release and the forced rotation", async () => {

@@ -43,6 +43,7 @@ const ACCEPTED: readonly { readonly sql: RegExp; readonly most: number; readonly
 	{ sql: /^SELECT COUNT\(\*\) AS n FROM events WHERE type = 'message\.user'$/, most: 200, reason: "zigmini doctor counts the messages; it reads the index only" },
 	{ sql: /^SELECT COUNT\(\*\) AS n FROM work_(?:items WHERE owner_conv|updates (?:INDEXED BY work_updates_reports )?WHERE work_id) = \?/, most: 200, reason: "the total beside one page of a list; it reads the index only" },
 	{ sql: /^SELECT \* FROM events WHERE type IN \('action\.request','action\.resolved'\)/, most: 1_600, reason: "runs once in the life of a database (decisions_backfill_v1)" },
+	{ sql: /'\$\.pending_input_seqs'/, most: 600, reason: "the turns after an input that never ran, up to the second one that carried it forward; then the input is released" },
 	{ sql: /omo_entries WHERE session_path = \?/, most: 1_600, reason: "the entries of the open session only, which start again with every new session" },
 	{ sql: /WITH RECURSIVE (?:folder|schedule)\(/, most: 2_000, reason: "one step per different folder or schedule, not per record" },
 	{ sql: /^SELECT id, owner_conv AS ownerConv, .* FROM work_items WHERE owner_conv = \? ORDER BY created_at, id$/, most: 800, reason: "listWorks: only the recovery of missed replies, off by default, visits every work" },

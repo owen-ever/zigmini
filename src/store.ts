@@ -3576,12 +3576,12 @@ export class Store {
 		).get(conv, afterSeq)?.n ?? 0;
 	}
 
-	/** Bug 72: of the newest `turns` completed turns after this unconsumed input, those that carried it forward (their `pending_input_seqs`). */
+	/** Bug 72: completed turns that carried this unconsumed input forward (their `pending_input_seqs`), counted up to `turns`. */
 	carriedTurns(conv: string, inputSeq: number, turns: number): number {
 		return this.db.query<{ n: number }, [string, number, number, number]>(
-			`SELECT COUNT(*) AS n FROM (SELECT data FROM events WHERE conv = ? AND type = 'turn.completed' AND seq > ? ORDER BY seq DESC LIMIT ?) AS e,
-			json_each(e.data, '$.pending_input_seqs') AS carried WHERE carried.value = ?`,
-		).get(conv, inputSeq, turns, inputSeq)?.n ?? 0;
+			`SELECT COUNT(*) AS n FROM (SELECT 1 FROM events AS e, json_each(e.data, '$.pending_input_seqs') AS carried
+			WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ? LIMIT ?)`,
+		).get(conv, inputSeq, inputSeq, turns)?.n ?? 0;
 	}
 
 	mainUserDispatched(conv: string, messageSeq: number): boolean {

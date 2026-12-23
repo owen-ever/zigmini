@@ -149,6 +149,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(store.lastActivity(conv), all.at(-1)!.ts);
 		}
 		strictEqual(store.lastActivity("nobody"), null);
+		// An interrupted turn ends without naming the inputs that wait, so the turns that carried one need not be the last ones.
+		const input = store.appendEvent("main", "main.input", {}).seq, lists = [[input], [], [input, 1], [1], [], [input], []];
+		for (const [i, list] of lists.entries()) {
+			store.appendEvent("main", "turn.completed", list.length > 0 ? { pending_input_seqs: list } : {});
+			const carried = lists.slice(0, i + 1).filter((each) => each.includes(input)).length;
+			for (const turns of [1, 2, 9]) strictEqual(store.carriedTurns("main", input, turns), Math.min(carried, turns));
+		}
 	}) },
 	{ name: "the works that are open, newest or unsettled are the ones a walk over every work finds", run: (m) => withStore(m, (store, other) => {
 		mixedWorks(other);

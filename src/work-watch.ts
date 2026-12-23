@@ -1342,8 +1342,7 @@ export class WorkWatcher {
 		// Bugs 669, 670: a model reply in the session file is a step too. It outlives a reconnect and a gateway restart, and the work's state
 		// reads cannot stand in for it: each one reads only the entries after the one before.
 		if ((this.replies.lastActivityAt(work.sessionPath) ?? -Infinity) > since) return true;
-		const report = this.store.latestWorkReport(work.id);
-		return report !== null && Date.parse(report.receivedAt) >= since;
+		return Date.parse(this.store.latestWorkReport(work.id)?.receivedAt ?? "") >= since;
 	}
 
 	private closeCards(cards: readonly Decision[], reason: string): boolean {

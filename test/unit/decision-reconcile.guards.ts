@@ -202,6 +202,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.refreshes, 2);
 		strictEqual(t.updates.length, 6);
 	}) },
+	{ name: "a disconnect announces a work that ended while its session is still attached, and no other that ended", run: (m) => withWorld(m, async (t) => {
+		for (const label of ["attached", "parked"]) {
+			const work = t.work(label);
+			t.store.recordWorkUpdate(work.id, { sourceKey: `${label}-done`, kind: "completed", commandSeq: work.latestCommandSeq, summary: "done", details: null });
+			if (label === "attached") t.router["bindings"].set(work.id, { sessionId: "native-attached", generation: 0, questions: new Set(), retryPhase: "idle", retryRevision: 0,
+				owner: { conv: "main", scope: `work:${work.id}`, sessionPath: work.sessionPath, sessionId: "native-attached", workId: work.id } as never });
+		}
+		await t.router.onStatus("disconnected");
+		deepStrictEqual(t.updates.map((w) => `${t.label(w.id)}:${w.status}`), ["attached:completed"]);
+	}) },
 	{ name: "a disconnect with no active work refreshes nothing and announces nothing", run: (m) => withWorld(m, async (t) => {
 		t.work("queued", "pending");
 		t.decision("main-pending", null);

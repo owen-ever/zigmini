@@ -20,6 +20,8 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	'src/store.ts#number-shift#0#return current && { assigned: this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq LIMIT 1`).get(workId)!, current };':
+		"get() takes the first row only, whether the query offers one or two",
 	// Only an entry time equal to now tells the two apart, and then both choose the same value: change.at is now.
 	'src/work.ts#relational-flip#1#at: change?.at && change.at >= (last?.at ?? "") && change.at <= now ? change.at : now });':
 		"change.at === now gives now from either branch, so <= and < record the same time",

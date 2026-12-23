@@ -20,12 +20,8 @@ const SUITES: readonly { readonly name: string; readonly regions: readonly Mutat
 ];
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/work.ts#relational-flip#0#const earlier = commands.filter((c) => c.seq < command.seq);":
-		"`command` itself is an instruct whose delivery is `sending` when this runs: it is never the interrupt cancel the next line looks for and never an accepted owner instruct, so including it changes nothing.",
-	"src/work.ts#literal-swap#0#const stop = earlier.filter((c) => c.kind === \"cancel\" && record(c.payload) && c.payload.mode === \"interrupt\" && c.delivery !== \"pending\").at(-1);":
+	"src/work.ts#literal-swap#0#return store.lastWorkCommand(command.workId, (c) => (c.kind === \"cancel\" && record(c.payload) && c.payload.mode === \"interrupt\" && c.delivery !== \"pending\") ||":
 		"The transmit loop sends a pending cancel before any later command (its `find` takes the first pending cancel in seq order), so no instruct is ever sent while an earlier cancel is still pending: the `pending` exclusion never decides.",
-	"src/work.ts#relational-flip#0#return stop !== undefined && !earlier.some((c) => c.seq > stop.seq && ownerInstruct(c) && c.delivery === \"accepted\");":
-		"The only command with seq equal to stop.seq is the stop itself, a cancel, which ownerInstruct rejects.",
 	"src/hub.ts#relational-flip#0#return { seq, revision, lifted: this.store.lastSeq(convId, OWNER_STOP_LIFTED) > seq };":
 		"Event seqs are unique across the Store: a lift event can never have the stop marker's own seq, so > and >= agree.",
 };
