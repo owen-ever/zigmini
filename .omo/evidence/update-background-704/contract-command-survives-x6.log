@@ -1,0 +1,63 @@
+LAB_BEFORE 16:35:11 disk_free_gib=130 fseventsd_mb=8
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/update-background.contract.test.ts: (run #1)
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-AWx3bY/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-AWx3bY/gateway-home","prefix":"zgw-test-704","ports":[60197,60198,60200],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+7703ms main: {"state":"moved"}
+BG704 T+7703ms slot a drains
+BG704 T+9275ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"waiting","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"b0eea09e-cb42-4e86-b7cf-61b28150a907\"},\"id\":\"eace8dbb\",\"parentId\":\"a3520308\",\"timestamp\":\"2026-12-23T07:35:22.272Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [15321.79ms]
+
+test/contract/update-background.contract.test.ts: (run #2)
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-VZwnK7/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-VZwnK7/gateway-home","prefix":"zgw-test-704","ports":[60259,60260,60262],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+8097ms main: {"state":"moved"}
+BG704 T+8098ms slot a drains
+BG704 T+9761ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"running","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"5ee011fd-39b2-4a77-b3ef-95b0e604a79b\"},\"id\":\"a3daa7d8\",\"parentId\":\"70451433\",\"timestamp\":\"2026-12-23T07:35:38.401Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [15457.19ms]
+
+test/contract/update-background.contract.test.ts: (run #3)
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-AIZHYC/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-AIZHYC/gateway-home","prefix":"zgw-test-704","ports":[60348,60349,60351],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+8608ms main: {"state":"moved"}
+BG704 T+8609ms slot a drains
+BG704 T+10954ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"waiting","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"5b853a93-c2e6-4ca6-8af3-aca478dbb628\"},\"id\":\"2f94c09c\",\"parentId\":\"00755e01\",\"timestamp\":\"2026-12-23T07:35:54.846Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [18238.31ms]
+
+test/contract/update-background.contract.test.ts: (run #4)
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-snRCbg/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-snRCbg/gateway-home","prefix":"zgw-test-704","ports":[60443,60444,60447],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+17363ms main: {"state":"moved"}
+BG704 T+17365ms slot a drains
+BG704 T+20489ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"waiting","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"88591753-7bb2-464e-8470-5868492dc5b9\"},\"id\":\"43088aac\",\"parentId\":\"a8b82f2f\",\"timestamp\":\"2026-12-23T07:36:23.475Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [31209.85ms]
+
+test/contract/update-background.contract.test.ts: (run #5)
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-yWgnzP/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-yWgnzP/gateway-home","prefix":"zgw-test-704","ports":[60584,60585,60587],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+11850ms main: {"state":"moved"}
+BG704 T+11850ms slot a drains
+BG704 T+13532ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"running","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"d96d9387-e319-45b2-a11a-e2a939456ac1\"},\"id\":\"937b432f\",\"parentId\":\"c14d5871\",\"timestamp\":\"2026-12-23T07:36:48.450Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [20591.62ms]
+
+test/contract/update-background.contract.test.ts: (run #6)
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-tmwpkj/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-tmwpkj/gateway-home","prefix":"zgw-test-704","ports":[60761,60762,60764],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+11271ms main: {"state":"moved"}
+BG704 T+11272ms slot a drains
+BG704 T+13252ms update promoted
+BG704_EVIDENCE {"waited":0,"cellEnded":"yes","moved":"yes","result":"promoted","alone":"yes","cell":"yes","command":"yes","done":"ended\n","cut":0,"state":"waiting","notices":["{\"type\":\"custom_message\",\"customType\":\"senpi-terminal:notification\",\"content\":\"<system-reminder>Background terminal session bash_1 finished: completed (exit code 0).</system-reminder>\",\"display\":false,\"details\":{\"ticketId\":\"5ad04fda-7b4c-43f6-81aa-9215b36ee191\"},\"id\":\"f9ea179c\",\"parentId\":\"1f7b9399\",\"timestamp\":\"2026-12-23T07:37:07.243Z\"}"]}
+(pass) background work of an ended turn survives an update, and the work goes on by itself [20051.52ms]
+
+ 6 pass
+ 12 filtered out
+ 0 fail
+ 48 expect() calls
+Ran 6 tests across 1 file. [121.02s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:37:12 disk_free_gib=123 fseventsd_mb=7 stub_calls=1
+LAB_END exit=0

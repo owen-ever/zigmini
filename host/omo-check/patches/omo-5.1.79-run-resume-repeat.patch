@@ -1,0 +1,113 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-abort-provenance.js
++++ b/@code-yeongyu/senpi/dist/core/agent-abort-provenance.js
+@@ -21,7 +21,10 @@
+     }
+     join(source, isStreaming) {
+         if (source === "user" && (this.#agentEndEvent !== undefined || this.#agentEndBoundaryOpen)) {
+-            this.#source = "user";
++            // zigmini bug 448: once the run's agent_end is out, its event alone carries this Stop. #source is cleared only by an agent_end,
++            // so set here it marked the next run as aborted by the user: a child that finished after a pause was recorded as interrupted.
++            if (this.#agentEndEvent !== undefined || this.#source !== undefined)
++                this.#source = "user";
+             if (!this.#lateUserJoinDelivered)
+                 this.#lateUserJoin = true;
+             const event = this.#agentEndEvent ?? this.#settlingAgentEndEvent;
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -450,6 +450,8 @@
+         : `The engine was updated during a step of your turn, and ${cut} was cut after a wait of ${Math.round(STEP_HANDOFF_WAIT_MS / 60_000)} minutes. Check what it already did before you repeat it.`;
+     return `<system-reminder>${what} Variables of earlier eval cells are gone; build again what you need. Go on with the work from here, do not repeat finished steps, and do not answer this notice.</system-reminder>`;
+ }
++/** zigmini bug 448: well under the 30 s a parent's RPC client waits for the answer to `resume_for_run`. */
++const RUN_RESUME_ANSWER_MS = 10_000;
+ export class AgentSession {
+     get _compactionAbortController() {
+         return this._compactionAbortControllerValue;
+@@ -7100,12 +7102,36 @@
+         return result;
+     }
+     async resumeForRun(request) {
+-        const released = this._runHolds.releaseInherited(request);
+-        if (!released.released || released.otherHoldLive || this._engineTurnHold.isHeld())
++        const { repeated, ...released } = this._runHolds.releaseInherited(request);
++        if (released.released && repeated !== true)
++            this._runResumeTurn = undefined;
++        if (!released.released || released.otherHoldLive)
+             return released;
++        // zigmini bug 448: `unattended` only says that a host reopened this child before anybody attached. The owner of the run asks for it
++        // to go on, which attends it as a person's resume does. A user's Stop and a newer pause have answered above and still hold it.
++        this._engineTurnHold.attend();
++        this._engineTurnHold.release(["unattended"], "run_resume");
+-        const { turnId, delivered } = await this._startResumeTurn();
+-        delivered.catch((error) => this._sessionLogger.warn("run_resume_settle_failed", { error: String(error) }));
+-        return turnId === undefined ? released : { ...released, turnId };
++        if (this._engineTurnHold.isHeld())
++            return { ...released, otherHoldLive: true };
++        // A person resumed the child since: its own turn runs or has ended, so the repeat starts no second one.
++        if (repeated === true && this._runResumeTurn === undefined)
++            return { ...released, turnId: String(this.externalAdmission.turnEpoch) };
++        if (this._runResumeTurn === undefined) {
++            this._runResumeTurn = this._startResumeTurn();
++            this._runResumeTurn
++                .then(({ delivered }) => delivered)
++                .catch((error) => this._sessionLogger.warn("run_resume_settle_failed", { error: String(error) }));
++        }
++        // zigmini bug 448: the resume turn can wait behind a compaction for longer than the parent waits for this answer (30 s).
++        // The child is released already, so it says so in time; no turn id means that its turn starts later.
++        let timer;
++        const late = new Promise((resolve) => {
++            timer = setTimeout(resolve, RUN_RESUME_ANSWER_MS);
++        });
++        const started = await Promise.race([this._runResumeTurn, late]).finally(() => clearTimeout(timer));
++        if (started === undefined)
++            return released;
++        return started.turnId === undefined ? { ...released, otherHoldLive: true } : { ...released, turnId: started.turnId };
+     }
+     _pauseState() {
+         const holds = this._engineTurnHold.holds.map(({ kind, key, data }) => ({
+--- a/@code-yeongyu/senpi/dist/core/run-holds.js
++++ b/@code-yeongyu/senpi/dist/core/run-holds.js
+@@ -69,7 +69,7 @@
+     releaseInherited(request) {
+         const owner = this.inheritedOwner();
+         if (owner === undefined)
+-            return { released: false, reason: "not_held" };
++            return this._repeatedRelease(request);
+         if (owner.parentSessionId !== request.parentSessionId)
+             return { released: false, reason: "wrong_parent" };
+         if (request.parentPauseSeq !== owner.highWater)
+@@ -77,7 +77,19 @@
+         const direct = this.ledger.holds.filter((hold) => hold.kind === "session_hold");
+         const observed = direct.filter((hold) => (localSeq(hold) ?? Number.POSITIVE_INFINITY) <= request.childSeqCutoff);
+         this.ledger.release([INHERITED_KEY, ...observed.map((hold) => hold.key)], "run_resume");
++        this.lastRelease = { parentSessionId: request.parentSessionId, parentPauseSeq: request.parentPauseSeq };
+         return { released: true, otherHoldLive: direct.length > observed.length };
++    }
++    /**
++     * zigmini bug 448: the parent asks again for a release this child already made, because the first answer did not reach it
++     * (a timeout, a lost connection). `not_held` told the parent the Resume was refused, and its record stayed paused for good.
++     * Only the same parent's same pause counts, and a Stop that came since is reported as a live hold, never as a release.
++     */
++    _repeatedRelease(request) {
++        const last = this.lastRelease;
++        if (last === undefined || last.parentSessionId !== request.parentSessionId || last.parentPauseSeq !== request.parentPauseSeq)
++            return { released: false, reason: "not_held" };
++        return { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === "session_hold"), repeated: true };
+     }
+ }
+ //# sourceMappingURL=run-holds.js.map
+\ No newline at end of file
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-return i.released?!0===i.otherHoldLive||void 0===i.turnId?(r(),{released:!0,otherHoldLive:!0}):{released:!0,turnId:i.turnId,outcome:e.currentOutcome()}:(r(),i)
++return i.released?!0===i.otherHoldLive?(r(),{released:!0,otherHoldLive:!0}):void 0===i.turnId?{released:!0,turnDeferred:!0}:{released:!0,turnId:i.turnId,outcome:e.currentOutcome()}:(r(),i)
+@@ replace @@
+-return t.released?void 0===t.turnId?(i.cancel(),{released:!0,otherHoldLive:!0}):{released:!0,turnId:t.turnId,outcome:i.outcome}:(i.cancel(),{released:!1,reason:t.reason})
++return t.released?!0===t.otherHoldLive?(i.cancel(),{released:!0,otherHoldLive:!0}):{released:!0,turnId:t.turnId,outcome:i.outcome}:(i.cancel(),{released:!1,reason:t.reason})
+@@ replace @@
+-async resumeTurn(e,t){let n=await ZG(e).resumeForRun({parentSessionId:t.parentSessionId,parentPauseSeq:t.parentPauseSeq,resumeId:t.resumeId,childSeqCutoff:t.childSeqCutoff});if(!n.released)throw new JG(e.task_id,n.reason);return"otherHoldLive"in n?{otherHoldLive:!0}:{turnId:n.turnId,outcome:n.outcome}}
++async resumeTurn(e,t){let zgwOff,zgwStarted=Promise.withResolvers();zgwOff=e.subscribe?.(e=>{"agent_start"===e.type&&(zgwOff?.(),zgwStarted.resolve())});let n;try{n=await ZG(e).resumeForRun({parentSessionId:t.parentSessionId,parentPauseSeq:t.parentPauseSeq,resumeId:t.resumeId,childSeqCutoff:t.childSeqCutoff})}catch(e){throw zgwOff?.(),e}if(!n.released)throw zgwOff?.(),new JG(e.task_id,n.reason);return!0===n.turnDeferred&&void 0===n.outcome?{turnId:void 0,outcome:zgwStarted.promise.then(()=>e.waitForOutcome())}:(zgwOff?.(),"otherHoldLive"in n?{otherHoldLive:!0}:{turnId:n.turnId,outcome:n.outcome})}
+@@ replace @@
+-this.registry.update(e,t,r.key,{state:"lost",lostReason:i}),s()?{key:r.key,reason:i}:"superseded"
++this.registry.update(e,t,r.key,{state:"lost",lostReason:r.lostReason??i}),s()?{key:r.key,reason:i}:"superseded"

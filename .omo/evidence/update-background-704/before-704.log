@@ -1,0 +1,263 @@
+LAB_BEFORE 15:12:23 disk_free_gib=139 fseventsd_mb=10
+LAB_PROD_BEFORE 12760 Wed Dec 23 14:28:17 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/2.7.0-beta-4ac78ccde470/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/update-background.contract.test.ts:
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-d1qnjV/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-d1qnjV/gateway-home","prefix":"zgw-test-704","ports":[58979,58980,58982,58989],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+4816ms work waits; command ticks 6, cell ticks 10
+BG704 T+6264ms slot b promoted, slot a drains
+BG704 T+6446ms closed before its background work ended: yes; {"closed":"yes","requestsAfterClose":3,"entriesAfterClose":1,"toolRan":false,"resumes":0}; ticks 12/25; work waiting
+BG704 T+66454ms command ended: no (the background command reached its end did not complete within 15000ms); cell ended: no (the cell reached its end did not complete within 15000ms); went on by itself: no (the work went on by itself did not complete within 30000ms); work state waiting; resumes 0
+BG704_TIMELINE
+06:12:29.111 pi-rules.scan startup
+06:12:29.185 session-lifecycle running
+06:12:29.191 user
+06:12:29.203 assistant
+06:12:29.351 work-custody open wake-source:terminal-background-sessions
+06:12:29.352 session-lifecycle running
+06:12:29.629 toolResult:bg_command
+06:12:29.638 assistant
+06:12:30.680 work-custody open wake-source:senpi-codemode
+06:12:30.681 session-lifecycle running
+06:12:30.683 toolResult:bg_cell
+06:12:30.690 assistant
+06:12:30.848 session-lifecycle waiting_background
+06:12:32.149 work-custody passive wake-source:terminal-background-sessions
+06:12:32.149 session-lifecycle waiting_background
+06:12:32.150 session-lifecycle waiting_background
+06:12:32.152 work-custody passive wake-source:senpi-codemode
+06:12:32.152 session-lifecycle waiting_background
+06:12:32.153 session-lifecycle done
+06:12:32.154 work-custody open delivery:senpi-codemode:notification:1f92b3a1-6de7-46c0-b3df
+06:12:32.154 session-lifecycle running
+06:12:32.154 work-custody queued delivery:senpi-codemode:notification:1f92b3a1-6de7-46c0-b3df
+06:12:32.154 work-custody queued delivery:senpi-codemode:notification:1f92b3a1-6de7-46c0-b3df
+06:12:32.286 engine-turn-start
+06:13:32.798 pi-rules.scan resume
+06:13:32.835 session-lifecycle waiting_background
+06:13:32.836 session-lifecycle waiting_background
+06:13:32.836 work-custody queued delivery:senpi-codemode:notification:1f92b3a1-6de7-46c0-b3df
+06:13:32.836 session-lifecycle running
+06:13:32.898 engine-turn-start
+06:13:32.903 session-lifecycle running
+06:13:32.903 senpi-codemode:notification
+06:13:32.903 work-custody consumed delivery:senpi-codemode:notification:1f92b3a1-6de7-46c0-b3df
+06:13:32.911 assistant
+06:13:33.674 toolResult:bg_after_1
+06:13:33.681 assistant
+06:13:33.688 toolResult:bg_report_1
+06:13:33.694 assistant
+06:13:33.726 work-custody settled delivery:senpi-codemode:notification:1f92b3a1-6de7-46c0-b3df
+06:13:33.726 session-lifecycle done
+BG704_REQUESTS [{"at":"06:12:32.290","roles":["assistant","tool","assistant","user"]},{"at":"06:12:32.295","roles":["assistant","user","assistant","tool"]},{"at":"06:12:32.299","roles":["assistant","tool","assistant","tool"]},{"at":"06:13:32.908","roles":["assistant","tool","assistant","user"]},{"at":"06:13:33.679","roles":["assistant","user","assistant","tool"]},{"at":"06:13:33.693","roles":["assistant","tool","assistant","tool"]}]
+BG704_RECEIPTS zgw.recovery_receipt {"v":1,"gatewayId":"79d366dd-6e66-4a8d-b8e9-eb6fcf68b819","pid":4292,"connectionGeneration":1,"seq":2,"at":1798006346006,"event":"open_session","outcome":"requested","reason":null,"requestId":"g5f3f09a8-70ff-412a-97c5-24b48a08a85a:6","requ
+zgw.recovery_receipt {"v":1,"gatewayId":"79d366dd-6e66-4a8d-b8e9-eb6fcf68b819","pid":4292,"connectionGeneration":1,"seq":3,"at":1798006348631,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g5f3f09a8-70ff-412a-97c5-24b48a08a85a:6","r
+zgw.recovery_receipt {"v":1,"gatewayId":"79d366dd-6e66-4a8d-b8e9-eb6fcf68b819","pid":4292,"connectionGeneration":1,"seq":4,"at":1798006348824,"event":"open_session","outcome":"requested","reason":null,"requestId":"g5f3f09a8-70ff-412a-97c5-24b48a08a85a:18","req
+zgw.recovery_receipt {"v":1,"gatewayId":"79d366dd-6e66-4a8d-b8e9-eb6fcf68b819","pid":4292,"connectionGeneration":1,"seq":5,"at":1798006349153,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g5f3f09a8-70ff-412a-97c5-24b48a08a85a:18","
+runtime: active generation is now slot b
+zgw.recovery_receipt {"v":1,"gatewayId":"dec61e18-a61e-484b-b794-d5fa40e4fb22","pid":4292,"connectionGeneration":1,"seq":2,"at":1798006352170,"event":"open_session","outcome":"requested","reason":null,"requestId":"g7e3a306f-18a5-4a8a-9fad-96dfc0f191ac:6","requ
+zgw.recovery_receipt {"v":1,"gatewayId":"dec61e18-a61e-484b-b794-d5fa40e4fb22","pid":4292,"connectionGeneration":1,"seq":3,"at":1798006353550,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g7e3a306f-18a5-4a8a-9fad-96dfc0f191ac:6","r
+zgw.recovery_receipt {"v":1,"gatewayId":"dec61e18-a61e-484b-b794-d5fa40e4fb22","pid":4292,"connectionGeneration":1,"seq":4,"at":1798006412512,"event":"open_session","outcome":"requested","reason":null,"requestId":"g7e3a306f-18a5-4a8a-9fad-96dfc0f191ac:17","req
+error: extension_request: unknown_session
+      code: "unknown_session"
+zgw.recovery_receipt {"v":1,"gatewayId":"dec61e18-a61e-484b-b794-d5fa40e4fb22","pid":4292,"connectionGeneration":1,"seq":5,"at":1798006413727,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g7e3a306f-18a5-4a8a-9fad-96dfc0f191ac:17","
+BG704_EVIDENCE {"ghost":{"closed":"yes","requestsAfterClose":3,"entriesAfterClose":1,"toolRan":false,"resumes":0},"commandEnded":"no (the background command reached its end did not complete within 15000ms)","cellEnded":"no (the cell reached its end did not complete within 15000ms)","alone":"no (the work went on by itself did not complete within 30000ms)","stateAlone":"waiting","afterSend":"yes","reports":["[{\"type\":\"text\",\"text\":\"work_http_503:{\\\"error\\\":\\\"work_unavailable\\\",\\\"detail\\\":\\\"unknown_session\\\"}\"}]"]}
+BG704_LOGS
+":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":5,"seq":14,"at":1798006367277,"event":"disconnected","bridgeEpoch":"b44cabcc-3a63-4c56-b2e8-027850d67905","nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":5,"seq":15,"at":1798006367278,"event":"disconnected","bridgeEpoch":"b44cabcc-3a63-4c56-b2e8-027850d67905","nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":6,"seq":16,"at":1798006383278,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":6,"seq":17,"at":1798006383279,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":6,"seq":18,"at":1798006383279,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+omo history read {"conv":"main","kind":"since","entries":11}
+zgw.recovery_receipt {"v":1,"gatewayId":"dec61e18-a61e-484b-b794-d5fa40e4fb22","pid":4292,"connectionGeneration":1,"seq":4,"at":1798006412512,"event":"open_session","outcome":"requested","reason":null,"requestId":"g7e3a306f-18a5-4a8a-9fad-96dfc0f191ac:17","requester":{"state":"identified","uuidSha256":"6c93dbf1a42e4a77a734f691865488062a4d92446a91400d2f65f01c092b3d9c"},"bridgeEpoch":"2ad58746-a5cd-4800-90d3-ac28238f83b2","nativeInstanceId":"de95ef55-bc74-41f6-a2d9-e3261318b8fc","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"69e57abfd0a7e243b2c7251659f90dd93289470dc5af7cfb6043227e8740b28d","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":4}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":5}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":7,"seq":19,"at":1798006413281,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":7,"seq":20,"at":1798006413282,"event":"disconnected","bridgeEpoch":"2cd37895-2e83-4278-8618-0f5e597ba6ab","nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"d025c95d-3d14-47b8-90dd-d430bfbfa643","pid":4292,"connectionGeneration":7,"seq":21,"at":1798006413282,"event":"disconnected","bridgeEpoch":"2cd37895-2e83-4278-8618-0f5e597ba6ab","nativeInstanceId":null,"nativeGeneration":null}
+work routing: 249 | 			}
+250 | 			this.pending.delete(response.id);
+251 | 			this.recovery?.handshakeResponse(p.command, response);
+252 | 			if (p.recoveryOpen) this.recovery?.openResponse(p.recoveryOpen, response);
+253 | 			if (response.success) p.resolve(response.data);
+254 | 			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error", response.errorData));
+                       ^
+error: extension_request: unknown_session
+   command: "extension_request",
+ errorData: undefined,
+      code: "unknown_session"
+
+      at handleLine (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/client.ts:254:18)
+      at dispatch (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/frame-socket.ts:307:4)
+      at handle (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/frame-socket.ts:295:9)
+      at receive (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/frame-socket.ts:251:9)
+
+zgw.recovery_receipt {"v":1,"gatewayId":"dec61e18-a61e-484b-b794-d5fa40e4fb22","pid":4292,"connectionGeneration":1,"seq":5,"at":1798006413727,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g7e3a306f-18a5-4a8a-9fad-96dfc0f191ac:17","requester":{"state":"identified","uuidSha256":"6c93dbf1a42e4a77a734f691865488062a4d92446a91400d2f65f01c092b3d9c"},"bridgeEpoch":"2ad58746-a5cd-4800-90d3-ac28238f83b2","nativeInstanceId":"de95ef55-bc74-41f6-a2d9-e3261318b8fc","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"69e57abfd0a7e243b2c7251659f90dd93289470dc5af7cfb6043227e8740b28d","requestedDurableId":null,"attached":null,"returnedPathSha256":"69e57abfd0a7e243b2c7251659f90dd93289470dc5af7cfb6043227e8740b28d","returnedRoutingId":"rpc-2","returnedDurableId":"01a2a187-9c2e-759c-aa0d-52ceb531688c"},"failureSha256":null}
+
+--- processes ---
+lders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-49a1685534c7d31b.gen-vtxK7P%2Fomo%2F5.1.79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] senpi rpc host stall: event loop blocked 716ms (sessionId=rpc-2 tool=eval; cpu=57ms heap=+2MB)
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-49a1685534c7d31b.gen-vtxK7P%2Fomo%2F5.1.79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge-b] 2026-12-23T06:12:30.991Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/z704/tmp/zgw-contract-d1qnjV/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-b] omo bridge: using $DARWIN_DIR/C/zgw-contract-engine/5.1.79-49a1685534c7d31b/omo/5.1.79-zgw.23/node_modules/.bin/omo
+[bridge-b] senpi rpc listening on unix:///private/tmp/z704/tmp/zgw-contract-d1qnjV/gateway/run/omo-rpc-b.sock
+[bridge-b] omo bridge: ws://127.0.0.1:58989 -> /private/tmp/z704/tmp/zgw-contract-d1qnjV/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/z704/tmp/zgw-contract-d1qnjV/explicit-agent)
+[bridge] senpi rpc host: draining for a generation handoff
+[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-49a1685534c7d31b.gen-vtxK7P%2Fomo%2F5.1.79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] 2026-12-23T06:12:32.260Z omo bridge: requester 3242a7a4-7808-4fa1-bf7d-8bd61225e69b lost: omo_requester_disconnected
+[bridge] senpi rpc host: dropped a record for closed session rpc-2 at 2026-12-23T06:12:32.286Z
+[bridge-b] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] 2026-12-23T06:12:33.264Z omo bridge: requester 859a21de-0160-4729-8036-58874b3de066 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:12:35.269Z omo bridge: requester 44d09fee-c858-4e8f-9301-a26a6a06e7bc lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:12:39.273Z omo bridge: requester 852e610e-fd33-437e-967c-243556467c2d lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:12:47.277Z omo bridge: requester b44cabcc-3a63-4c56-b2e8-027850d67905 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:13:03.279Z omo bridge: requester 96d665bd-6050-4b21-a0d2-9fc1702704a4 lost: omo_requester_unavailable
+[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-49a1685534c7d31b.gen-vtxK7P%2Fomo%2F5.1.79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge-b] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] 2026-12-23T06:13:33.282Z omo bridge: requester 2cd37895-2e83-4278-8618-0f5e597ba6ab lost: omo_requester_unavailable
+
+249 | 			}
+250 | 			this.pending.delete(response.id);
+251 | 			this.recovery?.handshakeResponse(p.command, response);
+252 | 			if (p.recoveryOpen) this.recovery?.openResponse(p.recoveryOpen, response);
+253 | 			if (response.success) p.resolve(response.data);
+254 | 			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error", response.errorData));
+                       ^
+error: open_session: host_draining
+   command: "open_session",
+ errorData: undefined,
+      code: "host_draining"
+
+      at handleLine (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/client.ts:254:18)
+      at dispatch (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/frame-socket.ts:307:4)
+      at handle (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/frame-socket.ts:295:9)
+      at receive (~/Developer/zigmini-gateway-wt/update-background-704112bc/src/omo/frame-socket.ts:251:9)
+(fail) background work of an ended turn survives an update handoff, and the work goes on by itself [75496.31ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-3Tg1d6/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-3Tg1d6/gateway-home","prefix":"zgw-test-704","ports":[59206,59207,59209,59213],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+4747ms slot b promoted, slot a drains
+BG704 T+4747ms the work's turn runs on the draining slot; work running
+BG704_CUT {"alone":"no (the cut work answered on the new generation did not complete within 30000ms)","state":"unknown","resumes":0,"told":[],"after":["assistant:aborted","senpi.hooks.stop-state","turn-end-liveness","session-lifecycle","rpc_client_message_admission","session-lifecycle"]}
+BG704_CUT_RECEIPTS zgw.recovery_receipt {"v":1,"gatewayId":"0d2081da-62f5-436c-843e-020639827984","pid":6161,"connectionGeneration":1,"seq":2,"at":1798006421404,"event":"open_session","outcome":"requested","reason":null,"requestId":"g176a9344-29f5-40eb-aaca-e1232024dfee:6","requ
+zgw.recovery_receipt {"v":1,"gatewayId":"0d2081da-62f5-436c-843e-020639827984","pid":6161,"connectionGeneration":1,"seq":3,"at":1798006424077,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g176a9344-29f5-40eb-aaca-e1232024dfee:6","r
+zgw.recovery_receipt {"v":1,"gatewayId":"0d2081da-62f5-436c-843e-020639827984","pid":6161,"connectionGeneration":1,"seq":4,"at":1798006424246,"event":"open_session","outcome":"requested","reason":null,"requestId":"g176a9344-29f5-40eb-aaca-e1232024dfee:18","req
+zgw.recovery_receipt {"v":1,"gatewayId":"0d2081da-62f5-436c-843e-020639827984","pid":6161,"connectionGeneration":1,"seq":5,"at":1798006424592,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g176a9344-29f5-40eb-aaca-e1232024dfee:18","
+runtime: active generation is now slot b
+zgw.recovery_receipt {"v":1,"gatewayId":"af3d352e-d4a7-4f67-a3d0-2b69f95c061f","pid":6161,"connectionGeneration":1,"seq":2,"at":1798006426047,"event":"open_session","outcome":"requested","reason":null,"requestId":"g7df3002b-deea-4f13-b03d-4ef795686931:6","requ
+zgw.recovery_receipt {"v":1,"gatewayId":"af3d352e-d4a7-4f67-a3d0-2b69f95c061f","pid":6161,"connectionGeneration":1,"seq":3,"at":1798006427491,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g7df3002b-deea-4f13-b03d-4ef795686931:6","r
+BG704_LOGS
+ration":1,"seq":3,"at":1798006426375,"event":"session_parked","bridgeEpoch":"13e22442-b975-4533-9abf-96678a56f3f6","nativeInstanceId":"208f67ee-2d0c-4e78-9389-a34e3d5d9c26","nativeGeneration":0,"sessionId":"rpc-2","sessionPathSha256":"0c3fb24a526b32ba8dee75372bec362d620c92534021907f30a61fb3821ddf84"}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":1,"seq":4,"at":1798006426376,"event":"disconnected","bridgeEpoch":"13e22442-b975-4533-9abf-96678a56f3f6","nativeInstanceId":"208f67ee-2d0c-4e78-9389-a34e3d5d9c26","nativeGeneration":0}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":2,"seq":5,"at":1798006427379,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":2,"seq":6,"at":1798006427380,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":2,"seq":7,"at":1798006427380,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"af3d352e-d4a7-4f67-a3d0-2b69f95c061f","pid":6161,"connectionGeneration":1,"seq":3,"at":1798006427491,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g7df3002b-deea-4f13-b03d-4ef795686931:6","requester":{"state":"identified","uuidSha256":"211fa0d18d387bb5d1d4f44f38fd92c28619079960a30a91a093e2f03d94d56e"},"bridgeEpoch":"b87da07e-1cf2-4400-abe9-36133a152e92","nativeInstanceId":"3c24fa61-8f30-45d6-83a6-74092928455c","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"504506704e00b9cdac628acc4bd7a8fdd6aa8764b1c0519418c2c134d55d4fd8","requestedDurableId":null,"attached":null,"returnedPathSha256":"504506704e00b9cdac628acc4bd7a8fdd6aa8764b1c0519418c2c134d55d4fd8","returnedRoutingId":"rpc-1","returnedDurableId":"01a2a188-b79f-7b2c-91f6-73d469346c7b"},"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":3,"seq":8,"at":1798006429381,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":3,"seq":9,"at":1798006429382,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":3,"seq":10,"at":1798006429382,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":4,"seq":11,"at":1798006433383,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":4,"seq":12,"at":1798006433385,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":4,"seq":13,"at":1798006433385,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":5,"seq":14,"at":1798006441388,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":5,"seq":15,"at":1798006441390,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":5,"seq":16,"at":1798006441390,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":6,"seq":17,"at":1798006457391,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":6,"seq":18,"at":1798006457392,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"1cb654ae-d06f-42d7-bcb7-eebbcce1322a","pid":6161,"connectionGeneration":6,"seq":19,"at":1798006457392,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+
+--- processes ---
+79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-49a1685534c7d31b.gen-vtxK7P%2Fomo%2F5.1.79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge-b] 2026-12-23T06:13:44.676Z schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(ENOENT: no such file or directory, open '/private/tmp/z704/tmp/zgw-contract-3Tg1d6/gateway/omo/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs')
+[bridge-b] omo bridge: using $DARWIN_DIR/C/zgw-contract-engine/5.1.79-49a1685534c7d31b/omo/5.1.79-zgw.23/node_modules/.bin/omo
+[bridge-b] senpi rpc listening on unix:///private/tmp/z704/tmp/zgw-contract-3Tg1d6/gateway/run/omo-rpc-b.sock
+[bridge-b] omo bridge: ws://127.0.0.1:59213 -> /private/tmp/z704/tmp/zgw-contract-3Tg1d6/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/tmp/z704/tmp/zgw-contract-3Tg1d6/explicit-agent)
+[bridge] senpi rpc host stall: event loop blocked 697ms (no attributed session; cpu=25ms heap=+0MB)
+[bridge] senpi rpc host: draining for a generation handoff
+[bridge-b] omo-senpi unsafe before_agent_start registration. A before_agent_start handler without previewSafe blocks the prompt-cache prewarm. {
+  component: "init-deep-advisor",
+  source: "at zgwInitDeepRunClaim (senpi-extension:0/%2Fprivate%2Fvar%2Ffolders%2Fh5%2Fr1rlnqt13ylcw_zlpvgnbclc0000gn%2FC%2Fzgw-contract-engine%2F5.1.79-49a1685534c7d31b.gen-vtxK7P%2Fomo%2F5.1.79-zgw.23%2Fnode_modules%2Fomo-ai%2Fplugin%2Fextensions%2Fomo.js:22260:5)",
+  previewSafe: false,
+}
+[bridge-b] agent rules: package=used(~/Developer/zigmini-gateway-wt/update-background-704112bc/assets/agent/gateway-rules.md) install=missing
+[bridge] 2026-12-23T06:13:46.376Z omo bridge: requester 7e775b51-ee44-40e0-903d-095493c2ed5e lost: omo_requester_disconnected
+[bridge] 2026-12-23T06:13:46.376Z omo bridge: requester 13e22442-b975-4533-9abf-96678a56f3f6 lost: omo_requester_disconnected
+[bridge-b] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+[bridge] 2026-12-23T06:13:47.379Z omo bridge: requester 81e7701d-e9c3-4c39-8900-613ac68594c3 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:13:47.380Z omo bridge: requester 743418e7-95d2-4adb-be45-8ee7f76c235d lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:13:47.617Z omo rpc host exited with 143 after a generation drain; not restarting
+[bridge] 2026-12-23T06:13:49.382Z omo bridge: requester 34992dc4-cd21-4e52-8348-552ff7388bfa lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:13:49.382Z omo bridge: requester 6d88d293-403e-47ad-b777-e798038cdc90 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:13:53.385Z omo bridge: requester ecf523f9-332d-4290-bc1f-72798797631c lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:13:53.385Z omo bridge: requester d85373e0-0bc6-427a-b32d-9e59b8a56fdb lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:14:01.388Z omo bridge: requester b5801fa4-9cff-40dd-9d9e-c7fd12c120a4 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:14:01.389Z omo bridge: requester 754522dc-52f0-485f-952c-e8d1bdf4ad20 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:14:17.391Z omo bridge: requester f601824d-5242-4aae-a69e-6c44b59a6629 lost: omo_requester_unavailable
+[bridge] 2026-12-23T06:14:17.392Z omo bridge: requester 57a918e4-260f-47fb-9fb4-60f0a0b656a1 lost: omo_requester_unavailable
+
+258 | 		() => entries().slice(before).some((entry) => entry.message?.role === "assistant" && JSON.stringify(entry.message).includes('"stopReason":"stop"')) || undefined, 30_000));
+259 | 	const state = (await workItem())?.state;
+260 | 	const told = entries().slice(before).filter((entry) => entry.message?.role === "user").map((entry) => JSON.stringify(entry.message!.content).slice(0, 700));
+261 | 	console.log(`BG704_CUT ${JSON.stringify({ alone, state, resumes: resumes(), told, after: entries().slice(before).map((entry) => entry.customType ?? `${entry.message?.role}:${JSON.stringify(entry.message).match(/"stopReason":"(\w+)"/)?.[1] ?? ""}`) })}`);
+262 | 	console.log(`BG704_CUT_RECEIPTS ${s.receipts().join("\n")}`);
+263 | 	expect({ alone, told: told.length > 0 }).toEqual({ alone: "yes", told: true });
+                                                ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "alone": "yes",
+-   "told": true,
++   "alone": "no (the cut work answered on the new generation did not complete within 30000ms)",
++   "told": false,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/update-background-704112bc/test/contract/update-background.contract.test.ts:263:43)
+      at async scenario (~/Developer/zigmini-gateway-wt/update-background-704112bc/test/contract/update-background.contract.test.ts:173:9)
+(fail) a turn the overlap deadline cuts goes on in the new generation, told what was cut [39920.76ms]
+
+ 0 pass
+ 2 fail
+ 24 expect() calls
+Ran 2 tests across 1 file. [115.44s]
+LAB_PROD_AFTER 12760 Wed Dec 23 14:28:17 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/2.7.0-beta-4ac78ccde470/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 15:14:19 disk_free_gib=139 fseventsd_mb=9 stub_calls=1
+LAB_END exit=1

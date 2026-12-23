@@ -1,0 +1,292 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session-runtime.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session-runtime.js
+@@ -579,7 +579,7 @@
+         if (options.endActiveRun === true)
+             await this.endActiveRunWithinQuitBudget(options.processExit === true);
+         this.session.beginClose?.();
+-        await emitSessionShutdownEvent(this.session.extensionRunner, { type: "session_shutdown", reason: "quit" }, options);
++        await emitSessionShutdownEvent(this.session.extensionRunner, { type: "session_shutdown", reason: "quit", ...(this.session.handedOver === true ? { handoff: true } : {}) }, options);
+         this.beforeSessionInvalidate?.();
+         this.session.dispose();
+         await this.session.whenToolChildClosed();
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js
+@@ -339,6 +339,8 @@
+         }
+         const bundle = state.bundle;
+         state.bundle = null;
++        if (event.handoff === true)
++            bundle?.handOver();
+         await bundle?.teardown();
+         if (sessionKey !== undefined)
+             await teardownParkedBundle(sessionKey);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/manager.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/manager.js
+@@ -1,5 +1,20 @@
++import { fileURLToPath } from "node:url";
+ import { loadedPty, loadPty } from "./pty.lazy.js";
+-import { DEFAULT_MAX_SESSIONS } from "./shared.js";
++import { DEFAULT_COLS, DEFAULT_MAX_SESSIONS, DEFAULT_ROWS } from "./shared.js";
++/**
++ * zigmini bug 704: the gateway's command keeper (src/keeper/client.ts) owns the PTY of a shell command, so the command goes on when
++ * an update ends this process. Without a keeper, or when it cannot start, the command runs in this process as before.
++ */
++const keeper = () => globalThis[Symbol.for("zgw.commandKeeper")];
++async function startKept(options) {
++    try {
++        return await keeper()?.start(options, fileURLToPath(new URL("./session.js", import.meta.resolve("@earendil-works/pi-pty"))));
++    }
++    catch (error) {
++        process.stderr.write(`zigmini command keeper unavailable, the command runs in the engine: ${String(error)}\n`);
++        return undefined;
++    }
++}
+ /**
+  * Owns the live terminal sessions for one agent session. Delegates id allocation,
+  * capacity caps, LRU-exited pruning, and tree-kill teardown to the pi-pty
+@@ -39,7 +54,7 @@
+         };
+     }
+     /** Spawn a new terminal session and register it under an allocated `bash_N` id. */
+-    async create(command, options) {
++    async create(command, { keep, ...options }) {
+         const pty = await loadPty();
+         const release = this.reserve();
+         if (!release)
+@@ -51,7 +66,9 @@
+         const registry = this.registry;
+         const runtimeOptions = { ...options, scrollback: this.scrollback };
+         const { TerminalRuntimeSession } = await import("./runtime-session.js");
+-        const runtime = new TerminalRuntimeSession(command, runtimeOptions);
++        const { command: file, args = [], cwd, env, cols, rows, timeoutMs } = options;
++        const kept = keep === true ? await startKept({ command: file, args, cwd, env, cols, rows, timeoutMs }) : undefined;
++        const runtime = new TerminalRuntimeSession(command, runtimeOptions, kept);
+         let entry;
+         try {
+             entry = await registry.create({ command, session: runtime.session });
+@@ -69,6 +86,32 @@
+         release();
+         this.reconcileRuntimes();
+         return { id: entry.id, runtime };
++    }
++    /** zigmini bug 704: a command an earlier engine left in the keeper is this session's again, under its old id; null when it is gone. */
++    async attach(id, command, record, redactSecretsInOutput) {
++        const kept = await keeper()?.attach(record);
++        if (!kept)
++            return null;
++        const pty = await loadPty();
++        this.registry ??= new pty.SessionRegistry({ maxSessions: this.maxSessions, ...(this.idScope === undefined ? {} : { idScope: this.idScope }) });
++        const { TerminalRuntimeSession } = await import("./runtime-session.js");
++        const runtime = new TerminalRuntimeSession(command, { command, cols: kept.cols ?? DEFAULT_COLS, rows: kept.rows ?? DEFAULT_ROWS, scrollback: this.scrollback, redactSecretsInOutput }, kept);
++        this.registry.addEntry(id, runtime.session, command);
++        this.runtimes.set(id, runtime);
++        runtime.session.onExit(() => {
++            this.exited.add(id);
++        });
++        return runtime;
++    }
++    /** zigmini bug 704: leaves a running kept command for the next engine; anything else stays and is stopped with this session. */
++    leave(id) {
++        const runtime = this.runtimes.get(id);
++        if (runtime?.kept === undefined || runtime.exited)
++            return;
++        runtime.kept.detach();
++        this.registry.removeEntry(id);
++        runtime.dispose();
++        this.runtimes.delete(id);
+     }
+     /** Look up a live-or-exited session, refreshing its LRU timestamp. */
+     get(id) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js
+@@ -20,6 +20,8 @@
+ import { restoreHandlers } from "./restore-handlers.js";
+ import { createTerminalManifestStore, TerminalManifestWriter } from "./terminal-manifest.js";
+ import { sweepTerminalStateDir } from "./terminal-state-gc.js";
++import { attestSessionSpawn } from "../../../session-spawn-attestation.js";
++import { trackBackgroundSession } from "./tools/background-auto-reap.js";
+ import { bindTerminalManifestWriter, unbindTerminalManifestWriter } from "./tools/monitor.js";
+ export const RESTORE_STATUS_KEY = "terminal-restore";
+ const errorText = (error) => (error instanceof Error ? error.message : String(error));
+@@ -104,6 +106,16 @@
+                 digest = await restoreTerminalState({
+                     manifest: writer.store,
+                     handlers: restoreHandlers(writer, toolCtx, bundle, restoreSessionTestHooks.graceMs, restoreAbort.signal),
++                    attachBackground: async ({ id, command, startedAtMs, runtime }) => {
++                        const attached = await bundle.manager.attach(id, command, runtime.kept, toolCtx.redactSecretsInOutput);
++                        if (attached === null)
++                            return false;
++                        // The record that this session started it holds on: its parent is the keeper. This engine now removes it.
++                        const attestation = attestSessionSpawn(sessionManager.getSessionId(), attached.session.pid, { hostPid: attached.kept.keeperPid });
++                        attached.session.onExit(() => void attestation.release());
++                        trackBackgroundSession(toolCtx, id, attached, { description: command, command, startedAtMs });
++                        return true;
++                    },
+                     sessionFile: sessionManager.getSessionFile?.(),
+                     processStartedAtMs: ownProcessStartedAtMs(),
+                 });
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore.js
+@@ -92,12 +92,15 @@
+         return resultFor(monitor, handled.outcome, handled);
+     }));
+     const isAlive = options.isBackgroundAlive ?? defaultBackgroundAlive;
+-    const backgroundSessions = await Promise.all(state.backgroundSessions.map(async (session) => {
++    const backgroundSessions = (await Promise.all(state.backgroundSessions.map(async (session) => {
++        // zigmini bug 704: a command that went on in the keeper is the session's again: nothing to tell, its exit is reported as usual.
++        if (session.runtime?.kept !== undefined && (await options.attachBackground?.(session)))
++            return undefined;
+         if (session.runtime !== undefined && (await isAlive(session))) {
+             return { id: session.id, command: session.command, outcome: "running", pid: session.runtime.pid };
+         }
+         return { id: session.id, command: session.command, outcome: "exited" };
+-    }));
++    }))).filter((session) => session !== undefined);
+     const digest = { ...emptyDigest(), results, backgroundSessions, downtimeMs };
+     for (const result of results)
+         digest[result.outcome] += 1;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/runtime-session.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/runtime-session.js
+@@ -20,7 +20,8 @@
+  * history costs tens of MB that nothing reads after exit (senpi#3171).
+  */
+ export class TerminalRuntimeSession {
+-    constructor(command, options) {
++    /** `kept` is the command as the gateway's command keeper runs it (zigmini bug 704); without it this process owns the PTY. */
++    constructor(command, options, kept) {
+         this.finalScreen = null;
+         this.decoder = new TextDecoder("utf-8", { fatal: false });
+         this.buffer = "";
+@@ -47,7 +48,11 @@
+             rows: options.rows,
+             scrollback: options.scrollback ?? DEFAULT_SCROLLBACK,
+         });
+-        this.session = new pty.TerminalSession(options);
++        this.kept = kept;
++        // The keeper's handle takes the place of the native one: a loaded native module and an empty environment choose that branch.
++        this.session = kept === undefined
++            ? new pty.TerminalSession(options)
++            : new pty.TerminalSession(options, { nativeLoadResult: { native: {} }, env: {}, createNativeSession: (_options, onData) => kept.handle(onData) });
+         this.unsubscribeData = this.session.onData((chunk) => {
+             const text = this.decoder.decode(chunk, { stream: true });
+             this.ingest(this.redactor ? this.redactor.push(text) : text);
+@@ -110,6 +115,7 @@
+             startedAtMs: this.startedAtMs,
+             bootAtMs: processBootAtMs(),
+             argv: this.argv,
++            ...(this.kept === undefined ? {} : { kept: this.kept.record }),
+         };
+     }
+     get exited() {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/session-bundle.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/session-bundle.js
+@@ -126,6 +126,11 @@
+             return;
+         this.#parkedExits.set(id, runtime);
+     }
++    /** zigmini bug 704: the session moves to another engine; its background commands go on there. */
++    handOver() {
++        for (const id of this.#backgrounds.keys())
++            this.manager.leave(id);
++    }
+     async teardown() {
+         if (this.#torndown)
+             return;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/terminal-manifest-parse.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/terminal-manifest-parse.js
+@@ -88,7 +88,12 @@
+     const groupId = value.processGroupId;
+     if (groupId !== undefined && !isNum(groupId))
+         invalid(`field ${field}.processGroupId must be a finite number`);
+-    return {
++    // zigmini bug 704: where the command keeper serves this command, and the token that opens it.
++    const kept = value.kept;
++    if (kept !== undefined && !(isObj(kept) && isStr(kept.socket) && isStr(kept.token)))
++        invalid(`field ${field}.kept must name a socket and a token`);
++    return {
++        ...(kept === undefined ? {} : { kept: { socket: kept.socket, token: kept.token } }),
+         pid,
+         ...(groupId !== undefined ? { processGroupId: groupId } : {}),
+         startedAtMs: num(value, "startedAtMs"),
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js
+@@ -24,10 +24,13 @@
+         rows: request.rows,
+         timeoutMs: request.timeoutMs,
+         redactSecretsInOutput: ctx.redactSecretsInOutput,
++        // zigmini bug 704: a shell command can outlive this engine. A watch starts again by itself, and a restricted command (above)
++        // is released by the engine that prepared it, so both stay here.
++        keep: request.kind === "bash",
+     });
+     const spawnedPid = created.runtime.session.pid;
+     if (request.sessionId !== undefined && spawnedPid !== undefined) {
+-        const attestation = attestSessionSpawn(request.sessionId, spawnedPid);
++        const attestation = attestSessionSpawn(request.sessionId, spawnedPid, { hostPid: created.runtime.kept?.keeperPid });
+         created.runtime.session.onExit(() => void attestation.release());
+         await attestation.recorded;
+     }
+--- a/@code-yeongyu/senpi/dist/core/session-spawn-attestation.js
++++ b/@code-yeongyu/senpi/dist/core/session-spawn-attestation.js
+@@ -36,14 +36,14 @@
+     return join(agentDir, SESSION_SPAWNS_DIR);
+ }
+ let ownIdentity;
+-/** Records that `pid`, a child this process just spawned, runs for `sessionId`. Never throws. */
++/** Records that `pid`, a child this process (or `options.hostPid`, zigmini bug 704: the command keeper) spawned, runs for `sessionId`. Never throws. */
+ export function attestSessionSpawn(sessionId, pid, options = {}) {
+     const identity = readKernelProcessIdentity(pid);
+     let path;
+     const written = (async () => {
+         const dir = options.dir ?? sessionSpawnsDir();
+         path = join(dir, `${pid}.json`);
+-        return await writeRecord(dir, path, sessionId, pid, await identity);
++        return await writeRecord(dir, path, sessionId, pid, await identity, options.hostPid ?? process.pid);
+     })().catch(() => undefined);
+     return {
+         recorded: written.then((record) => record !== undefined),
+@@ -57,9 +57,9 @@
+         },
+     };
+ }
+-async function writeRecord(dir, path, sessionId, pid, child) {
+-    const host = await (ownIdentity ??= readKernelProcessIdentity(process.pid));
+-    if (child === undefined || host === undefined || child.ppid !== process.pid)
++async function writeRecord(dir, path, sessionId, pid, child, hostPid) {
++    const host = await (hostPid === process.pid ? (ownIdentity ??= readKernelProcessIdentity(process.pid)) : readKernelProcessIdentity(hostPid));
++    if (child === undefined || host === undefined || child.ppid !== hostPid)
+         return undefined;
+     const record = {
+         version: RECORD_VERSION,
+@@ -67,7 +67,7 @@
+         startedAtMs: child.startedAtMs,
+         bootId: child.bootId ?? null,
+         sessionId,
+-        hostPid: process.pid,
++        hostPid,
+         hostStartedAtMs: host.startedAtMs,
+     };
+     await mkdir(dir, { recursive: true, mode: 0o700 });
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js
+@@ -250,6 +250,9 @@
+             return;
+         if (claim.finalizer) {
+             interruptForHostStop(host, sessionId);
++            // zigmini bug 704: the update's deadline ends a draining host; its commands still go on in the next engine.
++            if (host.draining && entry?.runtime)
++                entry.runtime.session.handedOver = true;
+             await abortForHostShutdownWithin(sessionId, entry);
+             // zigmini restart-contract: only a host draining for a generation handoff (beginDrain) records its stop
+             // park for the successor. A plain stop (SIGTERM, idle or empty exit) records nothing, so the next host
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js
+@@ -167,6 +167,9 @@
+     const claim = tryClaimClose(host, sessionId, { drainAttachments: true });
+     if (!claim)
+         return;
++    // zigmini bug 704: only a session that goes to another engine leaves its commands running; a closed or cancelled one stops them.
++    if (handoff && retained?.runtime)
++        retained.runtime.session.handedOver = true;
+     if (claim.finalizer && questionWait && retained?.runtime) {
+         interruptRequiredQuestionsForHostShutdown(retained.runtime.session.sessionManager);
+         await abortForHostShutdownWithin(sessionId, retained);

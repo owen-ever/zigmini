@@ -17,6 +17,63 @@ The sections of improvements 681, 682 and 687 below are the examples.
 7. Real check: run `omo doctor --models` before and after, then start one real sub task per changed category and read the model that
    answered in its transcript. `omo doctor --models` alone is not enough: it does not run the start check.
 
+## OMO 5.1.79 revision 24: an update takes running work with it (bugs 704 and 448, work 704112bc)
+
+Revision 24 (`5.1.79-zgw.24`) adds three patches after `omo-5.1.79-child-engine.patch`; the manifest lists 52 patches and 205 files. Every
+`originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all patches. The isolation candidate fixture lists the
+three patches last, too, and `test/unit/engine-compaction-original-package.guards.ts` pins revision 24 and their bytes. The first
+update that starts on revision 24 is the first one that works this way: the old engine is the one that gives its sessions up.
+
+### `omo-5.1.79-update-background.patch` (bug 704)
+
+- Why: a drain parked a session only after its whole turn. A long turn stayed on the old engine for 26 minutes in one update, and the old
+  generation blocked the next update for that time. When the turn was over, the park cancelled the session's eval cells and commands. The
+  notice of a cancelled cell then started a turn in the closing session: three to five model answers ran and none reached the session file.
+- Step boundary: `requestStepHandoff()` (`core/agent-session.js`) ends the run in `finishTurn`, once an answer and the results of its tool
+  calls are recorded. A foreground eval cell detaches, as it does for steering. The next engine continues from a durable
+  `zgw:engine-handoff` notice. It says that the engine was updated, or what was cut: a step may take 10 minutes, a cell may go on for 2
+  minutes after the turn. A call that still waited for its permission is named as not run, so the model can make it again.
+- Closing: `beginClose()` runs before `session_shutdown`. From then on no automatic message starts a turn. It stays in custody, and the
+  reopened session delivers it.
+- One session first: the RPC command and capability `zgw_handoff_session` moves a single session, so the gateway can move main and check
+  it before the drain (SIGUSR1) asks every other session. The drain no longer writes the `unattended` hold.
+- Open: a turn that an open itself starts asks the model only after the host answered the open. Before, the turn's own calls back to the
+  gateway were refused with `unknown_session` for as long as the turn ran.
+- Session handles carry their host's instance (`rpc-<13 characters>-<n>`). Two engines ran side by side and both called their first session
+  `rpc-1`, and the gateway mixed them up.
+- `SENPI_STEP_HANDOFF_WAIT_MS` and `SENPI_STEP_HANDOFF_CELL_WAIT_MS` shorten the two limits in tests.
+
+### `omo-5.1.79-run-resume-repeat.patch` (bug 448)
+
+- Why (CONFIRMED by reproduction): the parent asks a paused child to resume and waits 30 seconds for the answer. The child released its
+  hold at once but answered only when its next turn started, and a compaction came first. The parent gave up, and every retry was refused
+  as `not_held`, so its record of the child stayed `paused` for good. The first failure of the incident on 2026-11-26 is not known.
+- `core/run-holds.js` remembers the release it made. The same parent asking for the same pause gets the same answer again; a newer pause,
+  another parent or a Stop since then does not. `resumeForRun` answers within 10 seconds, and a repeat joins the turn that is starting.
+  `omo-task.js` takes a release without a turn id as a release.
+- `core/agent-abort-provenance.js`: a Stop that came just after a run had ended also marked the next run as aborted by the user. A child
+  that finished normally after its pause was then recorded as `interrupted`, and its answer never reached the parent. The mark now stays
+  with the run it belongs to.
+
+### `omo-5.1.79-command-keeper.patch` (bug 704)
+
+- Why: a shell command cannot move between processes. When its engine ended, it was killed, and a test run of an hour started over.
+- The gateway loads a client at `globalThis[Symbol.for("zgw.commandKeeper")]` (`src/keeper/client.ts`). `terminal/manager.js` starts shell
+  commands of the kind `bash` there, in a process of their own that owns the pseudo-terminal. Environment, folder, size, umask, time limit
+  and output are those of a command the engine starts itself. Without a client, or when the keeper cannot start, the command runs in the
+  engine as before.
+- Only a session that goes to another engine leaves its commands running (`session.handedOver`). Close, cancel, Stop, `kill_bash` and the
+  end of the engine stop them as before. The terminal manifest keeps the socket and the token of the command, and the next engine attaches
+  under the same `bash_N`, gets the output kept so far, and reports the exit as usual.
+- `core/session-spawn-attestation.js`: the proof which session started a process names the keeper as the parent, so `session-of-pid`
+  still answers.
+- Not kept: a watch (it starts again by itself) and a command of a registered agent under `sandbox-exec`. The engine that prepared such a
+  launch also releases it, so it is cut and the agent is told.
+
+Guards: `test/unit/engine-5179-update-background.guards.ts`, `engine-5179-run-resume-repeat.guards.ts` and
+`engine-5179-command-keeper.guards.ts` with their mutation suites. End to end: `test/contract/update-step-handoff`, `update-background`,
+`update-command-keeper` and `handoff-paused-child`.
+
 ## OMO 5.1.79 revision 23: sub tasks run on Claude Opus 5.6 and Sonnet 5.6 (improvement 687, work 9f98efb3)
 
 Revision 23 is not deployed yet, and the patches that ship in one deployment share one revision, so three patches join it. They come last,

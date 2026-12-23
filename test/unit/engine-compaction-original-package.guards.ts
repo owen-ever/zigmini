@@ -28,7 +28,7 @@ const PATCH_DIR = "host/omo-check/patches";
  */
 const PINNED = {
 	version: "5.1.79",
-	revision: 23,
+	revision: 24,
 	patches: {
 		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
 		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
@@ -82,6 +82,9 @@ const PINNED = {
 		"omo-5.1.79-category-models.patch": "711ff35a5d218d10cc3dc4ad3675f8a946fc414fd7af3f2d99b8abdf3dc5c0e2",
 		"omo-5.1.79-table-model-missing.patch": "d73b39369ba69947abcb86f1ca4cc6960bbc8c942490ac3a6b4a91ebcefa4bd3",
 		"omo-5.1.79-child-engine.patch": "ea5061abccfcd5959b44f3ab891dbd74e15a02bb95b9ed2b1d2757afd16dfe94",
+		"omo-5.1.79-update-background.patch": "8dfa9c8aea7bccd2dad2ddb7b9624c1d2bc0799e7c20e0569d4e28900e565ea3",
+		"omo-5.1.79-run-resume-repeat.patch": "8ea08488d529ae21d0293a5846ec15afeb5dbba3fa533681f51023352b072b7d",
+		"omo-5.1.79-command-keeper.patch": "4c8c0dd7f90714381c23a07950f95e747153368a78aa2d38e1d8303ed64f431c",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [
@@ -153,6 +156,15 @@ const PINNED = {
 		"omo-ai/plugin/extensions/omo-memory-palace.js", "omo-ai/plugin/runtime/category-coverage/index.js",
 		"@code-yeongyu/senpi/dist/core/agent-session-runtime.js", "@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
 		"@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js", "omo-ai/bin/lib/engine-environment.js",
+		// Revision 24 (bugs 704 and 448): the update-background, run-resume-repeat and command-keeper patches add these, in this order.
+		"@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-digest.js", "@code-yeongyu/senpi/dist/core/lifecycle-session-binding.js",
+		"@code-yeongyu/senpi/dist/modes/rpc/session-router-routing.js", "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-host.js",
+		"@code-yeongyu/senpi/dist/modes/rpc/method-classes.js", "@code-yeongyu/senpi/dist/modes/rpc/session-registry.js",
+		"@code-yeongyu/senpi/dist/modes/rpc/worker-session-registry.js", "@code-yeongyu/senpi/dist/core/run-holds.js",
+		"@code-yeongyu/senpi/dist/core/agent-abort-provenance.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/runtime-session.js",
+		"@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/manager.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/session-bundle.js",
+		"@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/terminal-manifest-parse.js",
+		"@code-yeongyu/senpi/dist/core/session-spawn-attestation.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */

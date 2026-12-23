@@ -1,0 +1,26 @@
+LAB_BEFORE 16:43:21 disk_free_gib=123 fseventsd_mb=7
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/handoff-paused-child.contract.test.ts:
+HANDOFF448 {"mode":{"neverStopped":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq1 a child of a parent that was never stopped runs on through the handoff [15279.61ms]
+HANDOFF448 {"mode":{},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq1p a resumed child that compacts first is not left paused [24465.17ms]
+HANDOFF448 {"mode":{"secondOpen":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq2 nor when the parent is opened again while the child compacts [25597.90ms]
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [25420.22ms]
+HANDOFF448 {"mode":{"children":["low","high"]},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"},{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq4 nor next to a child below the threshold [26177.72ms]
+
+ 5 pass
+ 0 fail
+ 21 expect() calls
+Ran 5 tests across 1 file. [116.96s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:45:19 disk_free_gib=121 fseventsd_mb=8 stub_calls=1
+LAB_END exit=0

@@ -67,7 +67,7 @@ test("a session the new engine host reopened without a connection asks one struc
 			await r.command("zgw_transport_resume", {});
 			return r;
 		};
-		const open = (r: GenerationRouter, path: string) => r.command<{ sessionId: string }>("open_session", {
+		const open = (r: GenerationRouter, path: string) => r.command<{ sessionId: string; attached?: boolean }>("open_session", {
 			sessionPath: join(h.sessionDir, path), cwd: h.workDir, kind: "interactive", retain_on_disconnect: true, auto_title: false, permissionPreset: "full-access",
 			context: { zgw_role: "main", zgw_conv: "main" },
 		});
@@ -109,7 +109,9 @@ test("a session the new engine host reopened without a connection asks one struc
 		expect((await ask(second, fresh.sessionId, "fresh")).request.method).toBe("question");
 
 		const reopened = await open(second, "main.jsonl");
-		expect(reopened.sessionId).toBe(main.sessionId);
+		// The host had reopened it already: this open joined that session. Its handle is not the old host's (bug 704).
+		expect(reopened.attached).toBe(true);
+		expect(reopened.sessionId).not.toBe(main.sessionId);
 		const asked = await ask(second, reopened.sessionId, "reopened");
 		expect(asked.request.method).toBe("question");
 		expect(asked.all.some((e) => e.title === "Anything else? (optional)")).toBe(false);

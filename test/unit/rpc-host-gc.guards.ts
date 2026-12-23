@@ -16,7 +16,7 @@ export interface Modules { readonly gc: typeof import("../../host/omo-bridge/rpc
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function parsePs", "export function daemonOf", "export function groupUnits", "export function parseLsofUnix",
 	"export function liveClients", "export function decide", "export function currentVersion", "export function sameDaemon",
-	"export async function stopUnits",
+	"export async function stopUnits", "export async function hostActivity", "export async function spareWorking",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const OMO = "/Users/x/.zigmini-gateway/omo";
@@ -171,6 +171,38 @@ const PROCESS: readonly Guard<Modules>[] = [
 			ok(!run.out.includes("아직 실행 중"), run.out);
 		} finally {
 			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-a-host-that-works-or-gives-no-answer-is-not-stopped-when-no-client-is-connected", run: async ({ script }) => {
+		// An update runs the cleanup right after the old engine ended. A child task then works on while its parent opens on the new engine.
+		const rig = new FakeRig(CURRENT);
+		try {
+			const [idle, turn, compaction, silent] = await Promise.all((["idle", "turn", "compaction", "silent"] as const).map((work) => rig.startPair(rig.omoRoot, "5.1.10-zgw", false, work)));
+			const run = await rig.runGc(script, "stop");
+			strictEqual(run.exitCode, 0, run.out);
+			deepStrictEqual([idle, turn, compaction, silent].map((pair) => [alive(pair!.host), alive(pair!.child)]), [[false, false], [true, true], [true, true], [true, true]], run.out);
+			for (const [pair, why] of [[turn, "일하는 중"], [compaction, "일하는 중"], [silent, "확인하지 못해"]] as const) {
+				ok(run.out.split("\n").some((line) => line.includes(`pid ${pair!.host}(host)`) && line.includes(why)), run.out);
+			}
+			const listed = JSON.parse((await rig.runGc(script, "list", "--json")).out) as { pids: number[]; verdict: string }[];
+			deepStrictEqual([turn, compaction, silent].map((pair) => listed.find((unit) => unit.pids.includes(pair!.host))?.verdict), ["working", "working", "work-unknown"]);
+		} finally {
+			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-asks-a-host-with-the-agent-folder-of-the-bridge-wherever-its-socket-is", run: async ({ gc }) => {
+		// The engine puts the socket into a temp folder when the agent folder's path is too long; the key of the connection stays in the agent folder.
+		const socketPath = "/tmp/omo-rpc-ab12/p-1.sock";
+		const [unit] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw").replace(/--socket .*/, `--socket ${socketPath}`)), proc(101, 100, childCmd("5.1.10-zgw"))]);
+		const before = process.env.ZGW_OMO_AGENT_DIR;
+		process.env.ZGW_OMO_AGENT_DIR = "/agents/own";
+		try {
+			const asked: unknown[] = [];
+			const spared = await gc.spareWorking([{ unit: unit!, verdict: "stop", clients: [] }], OMO, async (host) => { asked.push(host); return "working"; });
+			deepStrictEqual([asked, spared.map((one) => one.verdict)], [[{ socketPath, binary: `${OMO}/5.1.10-zgw/node_modules/.bin/omo`, agentDir: "/agents/own" }], ["working"]]);
+		} finally {
+			if (before === undefined) delete process.env.ZGW_OMO_AGENT_DIR;
+			else process.env.ZGW_OMO_AGENT_DIR = before;
 		}
 	} },
 	{ name: "never-signals-a-pid-that-is-no-longer-the-daemon", run: async ({ gc }) => {

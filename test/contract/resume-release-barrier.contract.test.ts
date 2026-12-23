@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
+import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { FrameSocket } from "../../src/omo/frame-socket.ts";
 import { writeRegistry } from "../../src/runtime/slots.ts";
 import { freePort, startHarness, within, type Harness } from "./harness.ts";
@@ -73,14 +74,38 @@ const tasks = (event: Event): readonly Task[] => {
 	return found;
 };
 
+/** A person at the child itself: a connection to its task host, which the gateway never opens. */
+async function atChild(h: Harness, socketPath: string) {
+	const socket = await connectEngineSocket({ socketPath, binary: omoUnderTest(), agentDir: h.agentDir });
+	const pending = new Map<string, (answer: { success: boolean; error?: string; data?: any }) => void>();
+	let rest = "";
+	socket.setEncoding("utf8").on("data", (text: string) => {
+		const lines = (rest + text).split("\n");
+		rest = lines.pop()!;
+		for (const line of lines.filter(Boolean)) { const answer = JSON.parse(line); pending.get(answer.id)?.(answer); }
+	});
+	const command = async (type: string, params: Record<string, unknown> = {}) => {
+		const id = `child448:${pending.size}`;
+		const answer = new Promise<{ success: boolean; error?: string; data?: any }>((resolve) => pending.set(id, resolve));
+		socket.write(`${JSON.stringify({ id, type, ...params })}\n`);
+		const { success, error, data } = await within(answer, type, 30_000);
+		if (!success) throw new Error(`${type}: ${error}`);
+		return data;
+	};
+	await command("set_client_info", { width: 100, capabilities: ["interactive_user"] });
+	const [{ sessionId }] = (await command("list_sessions", { include_workers: true })).sessions;
+	const holds = async () => (await command("get_entries", { sessionId })).entries.filter((entry: Entry) => entry.customType === "session-hold").map((entry: Entry) => entry.data) as Record<string, any>[];
+	return { stop: () => command("abort", { sessionId, intent: "stop" }), holds, close: () => socket.destroy() };
+}
+
 /**
- * plain: one Stop and Resume. compaction: the child's resume turn waits behind a compaction. repause: the bug 459 order,
- * the second Resume before the parent's first resume turn settled. repause-late: the second Resume after it settled.
+ * child-stop (bug 448): a person stops the paused child itself; the parent's Resume must not run it. plain: one Stop and Resume.
+ * compaction: the child's resume turn waits behind a compaction. repause: the bug 459 order, the second Resume before the parent's first resume turn settled. repause-late: the second Resume after it settled.
  */
-type Mode = "plain" | "compaction" | "repause" | "repause-late";
+type Mode = "child-stop" | "plain" | "compaction" | "repause" | "repause-late";
 
 async function run(mode: Mode) {
-	const compacts = mode !== "plain";
+	const compacts = mode !== "plain" && mode !== "child-stop";
 	const repause = mode === "repause" || mode === "repause-late";
 	let h: Harness | undefined;
 	let parent: string | undefined;
@@ -120,6 +145,36 @@ async function run(mode: Mode) {
 		await Promise.all([r.command("abort", { sessionId, intent: "stop" }), update("child paused", "paused")]);
 		expect(child.execution_mode).toBe("process");
 
+		if (mode === "child-stop") {
+			const projects = join(active.agentDir, "projects");
+			const record = (readdirSync(projects, { recursive: true }) as string[]).map((path) => join(projects, path))
+				.find((path) => path.includes("/senpi-task/tasks/") && path.endsWith(".json") && readFileSync(path, "utf8").includes(childId))!;
+			const { host_session: host, parent_session_id: owner } = JSON.parse(readFileSync(record, "utf8"));
+			const person = await atChild(active, host.socket);
+			// The person's Stop gives the child's own session a registry in this folder too.
+			const pause = join(dirname(dirname(record)), "pause");
+			const participant = () => JSON.parse(readFileSync(join(pause, `${owner}.json`), "utf8")).participants[childId]?.state;
+			const answered = Promise.withResolvers<void>();
+			const look = () => { if (["held_by_user", "resumed", "lost"].includes(participant())) answered.resolve(); };
+			const watcher = watch(pause, look);
+			try {
+				await person.stop();
+				const stopped = (await person.holds()).filter((hold) => hold.op === "add").at(-1)!.key as string;
+				const childRequests = async () => ((await control("/__control/requests", "GET")) as string[]).filter((line) => line.includes(" child ")).length;
+				const before = await childRequests();
+				await r.command("resume_session", { sessionId });
+				look();
+				await within(answered.promise, "the child's answer to the Resume", 45_000);
+				const released = (await person.holds()).filter((hold) => hold.op === "release").flatMap((hold) => hold.keys);
+				console.log(`RESUME459_EVIDENCE ${JSON.stringify({ mode, participant: participant(), stopped, released })}`);
+				expect(stopped).toStartWith("session_hold:");
+				expect(released).toContain("inherited_hold");
+				expect(released).not.toContain(stopped);
+				expect(participant()).toBe("held_by_user");
+				expect(await childRequests()).toBe(before);
+			} finally { watcher.close(); person.close(); }
+			return;
+		}
 		evidence.executionMode = child.execution_mode;
 		const steps: string[] = [];
 		evidence.steps = steps;
@@ -173,3 +228,4 @@ test("459 a second Resume right after a second Stop releases the new holds and t
 test("459 a second Resume after the parent's first resume turn settled still returns the child's result", () => run("repause-late"), 240_000);
 test("459 a run Resume whose child turn waits behind a compaction still returns the child's result", () => run("compaction"), 240_000);
 test("459 a plain run Resume still unpauses the child and returns its result", () => run("plain"), 240_000);
+test("448 a person's Stop on the paused child outlives the parent's Resume", () => run("child-stop"), 240_000);

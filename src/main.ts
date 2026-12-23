@@ -62,6 +62,7 @@ import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
 import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
+import { type MainState, MainMover } from "./omo/main-move.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
@@ -416,7 +417,7 @@ const omo = new GenerationRouter(startup.endpoints, startup.active, {
 		if (accounts.onEvent(e)) return;
 		if (work.onEvent(e)) return;
 		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
-		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error));
+		void Promise.resolve(hub.onEvent(e)).catch((error) => console.error("native event:", error)).then(() => mainMover.event(e));
 	},
 	onStatus: (s, d) => {
 		accounts.onStatus(s);
@@ -480,8 +481,17 @@ const accountsApi = new AccountsApi({
 	ready: () => omo.currentStatus === "ready",
 	log: (line) => console.log(line),
 });
-// Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
-// a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.
+const mainMover = new MainMover({
+	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
+	supported: () => omo.stepHandoff,
+	handOff: (sessionId) => omo.handOff(sessionId),
+	open: () => hub.openMain(),
+	state: (sessionId) => omo.command<MainState>("get_state", { sessionId }),
+	worksBack: () => work.attached,
+});
+// Sessions released by the draining generation reopen on the active one: main through recover(), and a work when a decision
+// still waits on it (its parked question is asked again there) or when it was going on (bug 704: its watches start again and
+// its kept notices arrive). Releases during one recovery run coalesce.
 let releaseRunning: Promise<void> | null = null;
 let releaseAgain = false;
 function releaseRecovery(): void {
@@ -494,7 +504,7 @@ function releaseRecovery(): void {
 			releaseAgain = false;
 			await hub.recover().catch((error) => console.error("runtime release recovery:", error));
 			const waiting = new Set(store.openDecisions().filter((decision) => decision.workId !== null).map((decision) => decision.workId!));
-			for (const workId of waiting) await work.reconcile(workId).catch((error) => console.error(`runtime release work ${workId}:`, error));
+			await work.reopenReleased(waiting);
 		} while (releaseAgain);
 	})().finally(() => { releaseRunning = null; });
 }
@@ -551,8 +561,8 @@ const work = new WorkRouter(store, omo, {
 		watcher.humanRequests(owner.scope.slice("work:".length), hub.uncardedRequests(owner, [...(pendingQuestions ?? []), ...(pendingDialogs ?? [])]));
 	},
 	onInterrupted: (owner) => hub.cancelScopedDialogs(owner),
-	onUnbound(owner) {
-		hub.releaseScopedUiOwner(owner);
+	onUnbound(owner, reason) {
+		hub.releaseScopedUiOwner(owner, reason === "parked");
 	},
 	onInstructionQueued: (owner) => hub.releaseScopedQuestions(owner),
 	onDialogAnswers: (owner, receipts) => decisions.dialogAnswersReceived(owner, receipts),
@@ -1200,7 +1210,8 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
 		// Todo 15: a promote to an already ready generation reports no new engine ready; resume() waits while the old one still drains.
 		accounts.resume();
-	} else if (body?.action === "notice") {
+	} else if (body?.action === "move-main") return Response.json({ main: mainMover.poll(), ...runtimeView() });
+	else if (body?.action === "notice") {
 		const message = (body as { message?: unknown }).message;
 		if (typeof message !== "string" || message.trim() === "") return Response.json({ error: "message_required" }, { status: 400 });
 		hub.runtimeNotice(message.trim());

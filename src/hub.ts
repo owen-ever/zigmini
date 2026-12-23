@@ -1,5 +1,5 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
-import { GIT_GUARD_CLEARED, type DecisionOwner, type DecisionService } from "./decisions.ts";
+import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
@@ -4174,7 +4174,7 @@ export class Hub {
 				this.collaboration?.retire(conv);
 				this.collaborationIncarnations.delete(conv);
 				this.sessionToConv.delete(sessionId);
-				this.releaseScopedUiOwner(owner);
+				this.releaseScopedUiOwner(owner, event.type === "session_parked" || event.reason === "handoff_parked");
 				rt.sessionId = null;
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = null;
@@ -4532,10 +4532,13 @@ export class Hub {
 		return this.omoStatus === "ready" && current?.sessionId === owner.sessionId && current.sessionPath === owner.sessionPath && current.conv === owner.conv;
 	}
 
-	releaseScopedUiOwner(owner: ScopedUiOwner): void {
+	/** `moved`: the session goes on in another engine (bug 704). */
+	releaseScopedUiOwner(owner: ScopedUiOwner, moved = false): void {
 		const current = this.uiOwners.get(owner.scope);
 		if (!current || current.sessionId !== owner.sessionId || current.sessionPath !== owner.sessionPath) return;
-		this.decisions?.release(owner);
+		for (const decision of this.decisions?.release(owner, moved) ?? []) {
+			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(PERMISSION_WITHDRAWN));
+		}
 		this.uiOwners.delete(owner.scope);
 		if (this.uiSessionScopes.get(owner.sessionId) === owner.scope) this.uiSessionScopes.delete(owner.sessionId);
 	}
@@ -5365,6 +5368,13 @@ export class Hub {
 
 	private nextId(prefix: string): string {
 		return `${prefix}${Date.now().toString(36)}${(this.counter++).toString(36)}`;
+	}
+
+	/** Bug 704: opens (or attaches to) main without a message, for the update's move and check; null before its first conversation file. */
+	async openMain(): Promise<string | null> {
+		await this.rt("main").rotationDone;
+		const main = this.store.getConversation("main");
+		return main?.threadId ? (await this.ensureSession(main)).sessionId : null;
 	}
 
 	/** Improvement 77: one line in main about the update handoff (deadline moved, old generation ended). */

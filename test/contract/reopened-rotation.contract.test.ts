@@ -113,9 +113,10 @@ test("main rotates after a stale parked record let the next slot a host reopen i
 		await send("hello on slot b");
 		expect(db.getConversation("main")?.threadId).toBe(oldPath);
 
-		// A new slot a host reads the stale record and is refused while slot b holds main; slot b then drains.
+		// A new slot a host reads the stale record and is refused while slot b holds main; slot b then drains. Slot a is active here: a
+		// generation that an update starts drops such a record first (bug 704, src/engine/left-parks.ts), a restarted active one reads it.
 		const nextAPort = freePort();
-		writeRegistry(slotsFile, { schema: 1, slots: [slot("a", "starting", nextAPort), slot("b", "active", bPort)] });
+		writeRegistry(slotsFile, { schema: 1, slots: [slot("a", "active", nextAPort), slot("b", "draining", bPort)] });
 		const held = active.waitForOutput(/successor reopen parked session [^\n]*(?:failed|waiting on the holder):[^\n]*session_held/,
 			"slot a reopen refused while slot b holds main", 60_000);
 		const pastCap = active.waitForOutput(/waiting on the holder:[^\n]*session_held[\s\S]*waiting on the holder:[^\n]*session_held|gave up reopening parked session/,

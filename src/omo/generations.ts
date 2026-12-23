@@ -62,6 +62,8 @@ export interface SlotView {
 type Listed = { sessionId?: unknown; sessionPath?: unknown };
 
 const LIVENESS_TIMEOUT_MS = 5000;
+/** The engine command, and the capability of the same name, that moves one session. */
+const HANDOFF_SESSION = "zgw_handoff_session";
 
 /**
  * Bug 134: an installed gateway gets ZGW_OMO_URL from config.env, and it names this Mac's own slot a bridge. That value
@@ -235,6 +237,19 @@ export class GenerationRouter implements OmoRpc {
 		this.checkReady();
 	}
 
+	/** Bug 704: whether every non-active generation can release a session at a step boundary (engine revision 24). */
+	get stepHandoff(): boolean {
+		return [...this.generations.values()].every((gen) => {
+			const protocol = gen.client.protocolInfo as { capabilities?: unknown } | null;
+			return gen.endpoint.slot === this.active || (Array.isArray(protocol?.capabilities) && protocol.capabilities.includes(HANDOFF_SESSION));
+		});
+	}
+
+	/** Asks the generation that holds this session to release it at its next step boundary; the release arrives as its close event. */
+	handOff(sessionId: string): Promise<unknown> {
+		return this.command(HANDOFF_SESSION, { sessionId });
+	}
+
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		if (type === "list_sessions") return this.listAll(params) as Promise<T>;
 		if (type === "open_session") return this.open(params) as Promise<T>;
@@ -398,13 +413,16 @@ export class GenerationRouter implements OmoRpc {
 		if (gone.length > 0 || retry) this.handlers.onReleased?.(slot);
 	}
 
-	/** Bug 345: a generation that owned no session and refused no command gives the active one nothing to reopen. */
+	/**
+	 * Bug 345: a generation that owned no session and refused no command gives the active one nothing to reopen.
+	 * Bug 704: a session a non-active generation still held when it ended was cut by the update (`cutByUpdate`), not parked.
+	 */
 	private release(gen: Generation, type: "session_closed" | "session_parked", reason: string): void {
 		const slot = gen.endpoint.slot;
 		const ids = [...this.owner].filter(([, owner]) => owner === slot).map(([id]) => id);
 		for (const sessionId of ids) {
 			this.forget(sessionId);
-			this.handlers.onEvent({ type, sessionId, reason, synthetic: true });
+			this.handlers.onEvent({ type, sessionId, reason, synthetic: true, cutByUpdate: true });
 		}
 		if (ids.length === 0 && !gen.refused) return;
 		gen.refused = false;
@@ -417,7 +435,8 @@ export class GenerationRouter implements OmoRpc {
 		const ends = event.type === "session_closed" || event.type === "session_parked";
 		if (sessionId !== undefined && ends) this.forget(sessionId);
 		else if (sessionId !== undefined && !this.owner.has(sessionId)) this.owner.set(sessionId, slot);
-		this.handlers.onEvent(sessionId === undefined || sessionId === event.sessionId ? event : { ...event, sessionId });
+		const seen = sessionId === undefined || sessionId === event.sessionId ? event : { ...event, sessionId };
+		this.handlers.onEvent(ends && slot !== this.active && event.reason === "host_shutdown" ? { ...seen, cutByUpdate: true } : seen);
 		if (ends && slot !== this.active) this.handlers.onReleased?.(slot);
 	}
 
