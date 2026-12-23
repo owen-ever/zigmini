@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Patch notes: bug 702 happened again (work 66b5d3f4, docs only). On 2026-12-23 the gateway of this Mac, on 3.0.0-beta, stopped answering twice for minutes while 3.0.1-beta was being released, and came back by itself. Why: a CPU report of macOS shows a database read at work in the first case, which confirms the known cause; which read it is stays unknown. No behavior change.
+- Release evidence: 3.0.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.23`, setup page 11/0 and 3.0.0-beta to 3.0.1-beta update 10/0; work 66b5d3f4). `watch-cleanup.json` shows that the check also removes its own service watch, with nothing left 90 seconds later. Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
+
 ## 3.0.1-beta - 2026-12-23
 
 Bug fix release, Android versionCode 60, engine `5.1.79-zgw.23` (unchanged). PATCH by semantic versioning: the only user-visible changes since 3.0.0-beta are the fixes for bugs 701, 705 and 706. The notes list the automatic recovery as improvement 703. It counts as a bug fix here, because it repairs a fault: a gateway or bridge that went away did not come back. The rest is patch notes and release evidence.
