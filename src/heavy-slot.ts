@@ -62,7 +62,7 @@
  *
  * Improvement 514 E (bug 461): a mutation run is a normal kind capped at mutationCap(total), half the total rounded
  * down and at least one; it runs beside other commands, since its unmutated control is no longer timed by the wall clock
- * of a quiet Mac. This engine never runs a command alone. Copies from before 514 E still do: their exclusive mutation run
+ * of a quiet Mac. Copies from before 514 E still run it alone: their exclusive mutation run
  * holds total-1 and total-2 (holdsAlone), and their waiter holds EXCLUSIVE_WAIT. A live EXCLUSIVE_WAIT of another pid
  * (unless the claim backfills) or a live pid holding both total-1 and total-2 blocks new starts under any total; the
  * recount checks the second again.
@@ -79,8 +79,20 @@
  * claim. Each 514+ waiter publishes `.wait-<pid>.order.json` (key, changed files of a mutation run, overtakes) beside its
  * unchanged wait marker, counts every new holder that asked after it once, and on the claim writes that record as
  * order.json into its slots. While an older copy's command waits to run alone (its EXCLUSIVE_WAIT), a command may still
- * start when it is expected to end before the running ones (backfill); beside this engine's own waiters backfill never applies. The order never overrides the total, a kind cap, a blocked disk or the rules
+ * start when it is expected to end before the running ones (backfill); the same holds while a command of this engine keeps new
+ * starts back (improvement 741). The order never overrides the total, a kind cap, a blocked disk or the rules
  * gate; unreadable order files mean request order. A finished run adds one line to the duration history.
+ *
+ * Improvement 741: memory. Every run is read with its child processes (src/runtime/tree-use.ts) and its history line keeps the
+ * most memory and CPU it reached; `check -- <command>` answers from those lines. A command starts beside running ones only
+ * when the memory it needs is free (src/heavy-use.ts): a measured command needs what its history says, a first run what
+ * FIRST_RUN says, and a first run also keeps every other first run back for its first minutes. The claim writes the need into
+ * order.json (null for a first run), and the runner keeps the most it has reached in USE_FILE of its kind slot.
+ * - I5 The recount checks the memory too, against every other claim it sees, so commands that claim at the same moment never
+ *   count on the same free memory; the argument is that of I1. A command without room takes no slot at all. After a while it
+ *   takes EXCLUSIVE_WAIT (drains()), so a stream of small commands never holds back a large one for ever.
+ * Nothing running is ever stopped for memory. Copies from before this change, systems without a reader and a run with
+ * ZGW_HEAVY_MEMORY=off (the tests of the slot counts) know the slot counts only.
  *
  * Usage, refusal, limit and notice lines come in Korean and English; resolveLanguage (as the zigmini CLI uses) picks
  * one from the `language` file of the runtime home that holds the slot folder, else the locale. They name the command the
@@ -89,18 +101,25 @@
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
-import { mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveLanguage, type Language } from "./cli/messages.ts";
 import { cancelHeavy, takeCancel } from "./heavy-cancel.ts";
 import { HEAVY_RULES, kindCap, readCapacity } from "./heavy-capacity.ts";
+import { useKey } from "./heavy-command.ts";
 import { watchInput } from "./heavy-input.ts";
 import { heavyQueue, SLOT_ORDER_FILE } from "./heavy-queue.ts";
-import { appendDuration, commandKey, runOrderName, type RunOrder, writeRunOrder } from "./heavy-schedule.ts";
+import {
+	appendDuration, commandKey, compactDurations, type DurationLine, readDurations, readRunOrder, runOrderName, type RunOrder, writeRunOrder,
+} from "./heavy-schedule.ts";
+import { createSwitchedOff } from "./heavy-switch.ts";
 import { changedFiles, historyLine, mayBackfill, overtakes, turn } from "./heavy-turn.ts";
+import { type CommandUse, commandUse, drains, FIRST_RUN, type FirstRunPolicy, type Hold, holdOf, USE_TRUST_MS } from "./heavy-use.ts";
 import { reasonWord } from "./heavy-words.ts";
+import { GIB } from "./runtime/overlap-policy.ts";
 import { childTree, processRows, processTable, send, type SignalDeps } from "./runtime/process-tree.ts";
+import { childBytes, type ProcessReader, processReader, type RunUse, USE_SAMPLE_MS, UseMeter } from "./runtime/tree-use.ts";
 import {
 	commandText, END_KEEP_MS, endRecordName, EXCLUSIVE_WAIT, HEAVY_LIMIT_MS, heavySlotsDir, holdsAlone, INPUT_CHANGED_FILE, isAlive, isKind, KINDS, readEndRecord,
 	readHeavySlots, SLOT_INFO_FILE, SLOT_RUN_FILE, slotInfo, slotOwner as ownerOf, slotRun, slotsInUse, type HeavyEndRecord, type HeavySnapshot, type HeavyWait,
@@ -119,6 +138,11 @@ export const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP", "SIGALRM"] as const;
 export type StopSignal = typeof STOP_SIGNALS[number];
 const POLL_MS = 500;
 const GROUP_POLL_MS = 50;
+/** Improvement 741: in the kind slot, a line with the most bytes the run has reached each time that grew by USE_STEP. */
+const USE_FILE = "use.txt";
+const USE_STEP = 1.05;
+/** The exit status of `check` by its answer. */
+const CHECK_EXIT = { light: 0, heavy: 1, none: 3 } as const satisfies Record<CommandUse["verdict"], number>;
 /** setTimeout fires at once for a longer delay, so a longer --limit is refused. */
 const MAX_LIMIT_MS = 2 ** 31 - 1;
 const CLEAN_OPTION = "--clean-env";
@@ -137,8 +161,8 @@ const RUN_COMMAND: Readonly<Record<Entry, string>> = { repo: "bun run heavy", cl
 
 const TEXT = {
 	usage: {
-		ko: `사용법: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>\n       {run} cancel [<pid>]`,
-		en: `Usage: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>\n       {run} cancel [<pid>]`,
+		ko: `사용법: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <분>] -- <명령...>\n       {run} cancel [<pid>]\n       {run} check -- <명령...>`,
+		en: `Usage: {run} <${KINDS.join("|")}> [${CLEAN_OPTION}] [${LIMIT_OPTION} <minutes>] -- <command...>\n       {run} cancel [<pid>]\n       {run} check -- <command...>`,
 	},
 	badPid: { ko: "cancel 뒤에는 pid(1 이상의 정수) 하나만 줍니다: {value}", en: "cancel takes one pid (a whole number above 0): {value}" },
 	cancelled: {
@@ -174,6 +198,10 @@ const TEXT = {
 		ko: "HEAVY_INPUT_FAILED: 입력 변경 표시를 쓰지 못해 이 실행의 입력 검사를 멈춥니다. 명령은 계속됩니다: {error}",
 		en: "HEAVY_INPUT_FAILED: the input-changed mark could not be written, so this run checks its input no more. The command goes on: {error}",
 	},
+	useFailed: {
+		ko: "HEAVY_USE_FAILED: 이 실행이 쓰는 메모리를 헤비슬롯에 적지 못해 그만 적습니다. 명령은 계속됩니다: {error}",
+		en: "HEAVY_USE_FAILED: the memory this run uses could not be written into its heavy slot, so it is written no more. The command goes on: {error}",
+	},
 	cancelFailed: {
 		ko: "HEAVY_CANCEL_FAILED: 취소 파일을 읽지 못했습니다. 다음 확인에서 다시 읽습니다: {error}",
 		en: "HEAVY_CANCEL_FAILED: the cancel file could not be read; the next poll tries again: {error}",
@@ -207,6 +235,25 @@ const TEXT = {
 	expectedStart: { ko: "예상 시작 {time}", en: "expected start {time}" },
 	noEstimate: { ko: "예상 없음", en: "no estimate" },
 	prioritized: { ko: "운영자 지정", en: "operator priority" },
+	heldFirstRun: { ko: "기록 없는 명령을 혼자 재는 중", en: "a command without a record is measured alone" },
+	heldAlone: { ko: "혼자 돌 차례를 기다림", en: "waits to run alone" },
+	heldMemory: { ko: "빈 메모리 {size} 필요", en: "needs {size} of free memory" },
+	checkLight: {
+		ko: "가벼움: 메모리 최대 {size}, CPU 최대 {cores}코어({at}에 잼, 기록 {runs}개). 헤비슬롯 없이 바로 돌려도 됩니다.",
+		en: "light: at most {size} of memory and {cores} CPU cores (measured {at}, records: {runs}). It may run without a heavy slot.",
+	},
+	checkHeavy: {
+		ko: "무거움: 메모리 최대 {size}, CPU 최대 {cores}코어({at}에 잼, 기록 {runs}개). 헤비슬롯에서 돌리세요: {run} <종류> -- <명령>",
+		en: "heavy: at most {size} of memory and {cores} CPU cores (measured {at}, records: {runs}). Run it in a heavy slot: {run} <kind> -- <command>",
+	},
+	checkOutside: {
+		ko: "무거움: 실제 일이 Docker 같은 가상 머신에서 돌아 메모리를 잴 수 없습니다({at}에 봄, 기록 {runs}개). 헤비슬롯에서 돌리세요: {run} <종류> -- <명령>",
+		en: "heavy: its work runs in a virtual machine such as Docker, where the memory cannot be measured (seen {at}, records: {runs}). Run it in a heavy slot: {run} <kind> -- <command>",
+	},
+	checkNone: {
+		ko: "기록 없음: 지난 {days}일 동안 이 명령을 끝까지 잰 기록이 없습니다. 헤비슬롯에서 하나만 돌려 재세요: {run} <종류> -- <명령>",
+		en: "no record: no run of this command was measured to its end in the last {days} days. Run it once in a heavy slot to measure it: {run} <kind> -- <command>",
+	},
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
 function text(lang: Language, key: keyof typeof TEXT, values: Readonly<Record<string, string | number>> = {}): string {
@@ -444,6 +491,42 @@ export interface ClaimRequest {
 	readonly order?: RunOrder;
 	/** Improvement 514 B: the run is expected to end before the running ones, so another pid's EXCLUSIVE_WAIT does not stop it. */
 	readonly backfill?: boolean;
+	/** Improvement 741: the memory rule at `now`; absent where only the slot counts apply. */
+	readonly memory?: { readonly use: Pick<CommandUse, "first" | "need">; readonly now: number; readonly gate: MemoryGate };
+}
+
+/** Improvement 741: what the memory rule asks before a start. */
+export interface MemoryGate {
+	/** From the history as it is now: another run of the same command may have ended while this one waited. */
+	readonly expected: (now: number) => Pick<CommandUse, "first" | "need">;
+	readonly available: () => number;
+	/** What the command of a holder uses now. */
+	readonly bytesOf: (holder: number) => number;
+	readonly policy: FirstRunPolicy;
+}
+
+/** The bytes a run has written into its slot; none before its first reading and for an older copy of the tool. A line cut short is only a smaller number. */
+function reachedBytes(slot: string): number[] {
+	try {
+		return readFileSync(join(slot, USE_FILE), "utf8").split("\n").map(Number);
+	} catch {
+		return [];
+	}
+}
+
+/** I5: why the memory rule keeps this command from starting beside the claims it sees now; null when it may start. */
+function memoryHold(dir: string, { pid, alive, memory }: Pick<ClaimRequest, "pid" | "alive" | "memory">): Hold | null {
+	if (memory === undefined) return null;
+	const { use, now, gate } = memory;
+	const running = readHeavySlots(dir, alive, now).holders.filter((holder) => holder.pid !== pid).map((holder) => {
+		const mem = readRunOrder(join(dir, holder.slots[0]!, SLOT_ORDER_FILE))?.mem;
+		const bytes = gate.bytesOf(holder.pid);
+		return {
+			first: mem === null, need: mem ?? null, bytes, peak: Math.max(bytes, ...holder.slots.flatMap((name) => reachedBytes(join(dir, name)))),
+			claimedAt: holder.claimedAt === null ? null : Date.parse(holder.claimedAt),
+		};
+	});
+	return holdOf(use, running, gate.available(), now, gate.policy);
 }
 
 /** True when keeping the claims of `request` would break I1, or an older copy's exclusive run holds slots. */
@@ -501,7 +584,7 @@ export function* attempt(dir: string, request: ClaimRequest): Generator<string, 
 	if (own === undefined) return yield* giveUp("busy");
 	claimed.push(own);
 	yield `claim ${own}`;
-	const over = overLimit(dir, request);
+	const over = overLimit(dir, request) || memoryHold(dir, request) !== null;
 	yield "recount";
 	if (over) return yield* giveUp("collided");
 	return slotOf(dir, pid, claimed);
@@ -540,6 +623,8 @@ export interface WaitOptions {
 	readonly key?: string | null;
 	/** Improvement 514 B: the changed files of a mutation run, published in the waiter's record when known. */
 	readonly files?: Promise<number | null>;
+	/** Improvement 741: absent for a caller that starts by the slot counts alone. */
+	readonly memory?: MemoryGate;
 }
 
 /** True when the counts of the running commands leave a slot this command could use (the claim recounts it). */
@@ -562,12 +647,28 @@ export interface WaitView {
 	readonly reason: string;
 	readonly expectedStart: number | null;
 	readonly prioritized: boolean;
+	/** Improvement 741: why the memory rule holds the command back although a slot is free. */
+	readonly hold?: Hold | null;
 }
+
+const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** HH:MM in local time. */
 function clockTime(ms: number): string {
 	const time = new Date(ms);
-	return `${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
+	return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
+}
+
+function sizeText(bytes: number): string {
+	return bytes < GIB ? `${Math.ceil(bytes / 1024 ** 2)} MiB` : `${(bytes / GIB).toFixed(1)} GiB`;
+}
+
+function holdText(hold: Hold, lang: Language): string {
+	switch (hold.why) {
+		case "first_run": return text(lang, "heldFirstRun");
+		case "alone": return text(lang, "heldAlone");
+		case "memory": return text(lang, "heldMemory", { size: sizeText(hold.bytes) });
+	}
 }
 
 export function waitLine(view: WaitView, lang: Language = "ko"): string {
@@ -575,6 +676,7 @@ export function waitLine(view: WaitView, lang: Language = "ko"): string {
 	const parts = [
 		text(lang, "inUse", { used: view.used, total: view.total }),
 		...(word === null ? [] : [word]),
+		...(view.hold ? [holdText(view.hold, lang)] : []),
 		view.expectedStart === null ? text(lang, "noEstimate") : text(lang, "expectedStart", { time: clockTime(view.expectedStart) }),
 		...(view.prioritized ? [text(lang, "prioritized")] : []),
 	];
@@ -608,7 +710,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	const record = info ?? slotInfo(kind, [], process.env, new Date(now()));
 	const self: HeavyWait = { pid, kind, command: record.command, startedAt: record.startedAt, session: record.session, root: record.root ?? null };
 	const requestedAt = Date.parse(record.startedAt);
-	const own = { key: options.key === undefined ? commandKey(record.command) : options.key, files: null as number | null, passedBy: 0 };
+	const own = { key: options.key === undefined ? commandKey(record.command) : options.key, files: null as number | null, passedBy: 0, held: false };
 	const sidecar = join(dir, runOrderName(pid));
 	let waiting = true;
 	let recorded = true;
@@ -630,6 +732,8 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 	let restart = false;
 	let unreadable = false;
 	let marked = false;
+	let heldSince: number | null = null;
+	let draining = false;
 	let told: number | null = null;
 	let shown: WaitView | null = null;
 	try {
@@ -659,7 +763,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				const view = marked ? snapshot : { ...snapshot, waiting: [...snapshot.waiting.filter((wait) => wait.pid !== pid), self] };
 				let order = view.waiting.map((wait) => wait.pid);
 				let backfill = false;
-				// Backfill applies only beside an older copy's exclusive waiter; this engine never waits to run alone.
+				// Backfill applies only beside another command's exclusive wait.
 				const held = exclusiveWaiting(dir, pid, alive);
 				shown = {
 					kind, position: order.indexOf(pid) + 1 || order.length + 1, used: slotsInUse(snapshot, total), total, reason: reason ?? "default", expectedStart: null,
@@ -679,11 +783,32 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 				const decision = turn({ order, pid, usable, freeSince, restart, now: at });
 				freeSince = decision.freeSince;
 				if (decision.claim) {
-					outcome = runToEnd(attempt(dir, { kind, pid, alive, total, info, run, order: { v: 1, ...own }, backfill }));
+					const memory = options.memory && { use: options.memory.expected(at), now: at, gate: options.memory };
+					const request: ClaimRequest = {
+						kind, pid, alive, total, info, run, backfill, memory,
+						order: { v: 1, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },
+					};
+					// Asked before the claim, so a command without room never takes a slot from one that has it.
+					const hold = memoryHold(dir, request);
+					if (hold === null) outcome = runToEnd(attempt(dir, request));
+					else {
+						heldSince ??= at;
+						shown = { ...shown, expectedStart: null, hold };
+					}
+					if (own.held !== (hold !== null)) {
+						own.held = hold !== null;
+						publish();
+					}
 				}
 				restart = outcome === "collided";
 			}
 			if (typeof outcome === "object") return outcome;
+			const drain = heldSince !== null && drains(heldSince, at);
+			if (drain && !draining) draining = claim(dir, EXCLUSIVE_WAIT, pid, record);
+			else if (!drain && draining) {
+				discard(dir, EXCLUSIVE_WAIT, pid);
+				draining = false;
+			}
 			if (!marked) {
 				marked = true;
 				writeFileSync(temp, JSON.stringify(record));
@@ -698,6 +823,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 		}
 	} finally {
 		waiting = false;
+		if (draining) discard(dir, EXCLUSIVE_WAIT, pid);
 		if (marked) {
 			rmSync(temp, { force: true });
 			rmSync(marker, { force: true });
@@ -709,7 +835,7 @@ export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}
 /** `limitMs` is null when no --limit was given: a slot run then has its kind's default, a run without a slot none. */
 export type Parsed = {
 	readonly kind: Kind; readonly command: readonly string[]; readonly clean: boolean; readonly limitMs: number | null;
-} | { readonly cancel: number | null } | { readonly error: string };
+} | { readonly cancel: number | null } | { readonly check: readonly string[] } | { readonly error: string };
 
 /** A --limit value: positive decimal minutes as ms, or null. */
 function limitOf(value: string | undefined): number | null {
@@ -720,11 +846,18 @@ function limitOf(value: string | undefined): number | null {
 
 /**
  * `run <kind> [--clean-env] [--limit <minutes>] [--] <command...>`, options in any order; `bun run heavy` may drop the `--`.
- * `cancel [<pid>]` or `cancel --pid <pid>`, also after `run` (package.json fixes `bun run heavy` to `run`).
+ * `cancel [<pid>]` or `cancel --pid <pid>`, and `check [<kind>] [--] <command...>`, also after `run` (package.json fixes
+ * `bun run heavy` to `run`).
  */
 export function parseArgs(args: readonly string[], lang: Language = "ko", entry: Entry = "repo"): Parsed {
 	const usage = text(lang, "usage", { run: RUN_COMMAND[entry] });
-	const cancel = args[0] === "cancel" ? args.slice(1) : args[0] === "run" && args[1] === "cancel" ? args.slice(2) : null;
+	const after = (word: string) => args[0] === word ? args.slice(1) : args[0] === "run" && args[1] === word ? args.slice(2) : null;
+	const check = after("check");
+	if (check !== null) {
+		const command = check.slice(isKind(check[0] ?? "") && check[1] === "--" ? 2 : check[0] === "--" ? 1 : 0);
+		return command.length === 0 ? { error: `${text(lang, "noCommand")}\n${usage}` } : { check: command };
+	}
+	const cancel = after("cancel");
 	if (cancel !== null) {
 		if (cancel.length === 0) return { cancel: null };
 		const [value, ...more] = cancel[0] === "--pid" ? cancel.slice(1) : cancel;
@@ -765,7 +898,12 @@ export function exitStatus(code: number | null, signal: string | null): number {
 	return 128 + (number ?? 0);
 }
 
-export interface RunOptions extends WaitOptions {
+export interface RunOptions extends Omit<WaitOptions, "memory"> {
+	/** Improvement 741: how the run and the ones beside it are read; the kernel of this Mac by default, null to measure nothing. */
+	readonly reader?: ProcessReader | null;
+	readonly firstRun?: FirstRunPolicy;
+	/** A run without a slot leaves a history line, in a folder made with the switch off when there is none. */
+	readonly history?: boolean;
 	readonly env?: Env;
 	readonly dir?: string;
 	readonly cwd?: string;
@@ -801,6 +939,42 @@ interface Outcome {
 	readonly exitCode: number | null;
 	readonly signal: string | null;
 	readonly timedOut: boolean;
+	/** Null when nothing could be measured. */
+	readonly use: RunUse | null;
+}
+
+/** Null with ZGW_HEAVY_MEMORY=off and on a system without a reader: the run is not measured and only the slot counts apply. */
+function readerOf({ reader }: Pick<RunOptions, "reader">, env: Env): ProcessReader | null {
+	return reader !== undefined ? reader : env.ZGW_HEAVY_MEMORY === "off" ? null : processReader();
+}
+
+/** A failure is told, not thrown (IS-17): it only makes a later estimate less exact. */
+function addHistory(dir: string, line: DurationLine | null, slotted: boolean, tell: (error: unknown) => void): void {
+	if (line === null) return;
+	try {
+		if (!slotted) createSwitchedOff(dir);
+		appendDuration(dir, line);
+		// With the switch off the gateway does not shorten the file.
+		if (!slotted) compactDurations(dir);
+	} catch (error) {
+		tell(error);
+	}
+}
+
+/** Writes the most bytes a run has reached into its slot, where the memory rule of the other commands reads it. */
+export function useWriter(slot: string, onError: (error: unknown) => void): (bytes: number) => void {
+	let written = 0;
+	let failed = false;
+	return (bytes) => {
+		if (failed || bytes <= written * USE_STEP) return;
+		try {
+			appendFileSync(join(slot, USE_FILE), `${bytes}\n`);
+			written = bytes;
+		} catch (error) {
+			failed = true;
+			onError(error);
+		}
+	};
 }
 
 /**
@@ -834,6 +1008,7 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	// The key of the whole command: the display text in the wait marker may be cut, and a cut text has no key.
 	const key = commandKey(commandText(command, env));
 	const files = kind === "mutation" ? changedFiles(cwd) : null;
+	const reader = readerOf(options, env);
 	// Bug 571: the first stop is kept and ends the wait (acquire), the time before the start (checked after the gate) or the
 	// running command (supervise binds `running`). Nothing between the claim and the spawn awaits after that check, so no
 	// stop is dropped.
@@ -867,9 +1042,15 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	}, options.cancelPollMs ?? POLL_MS);
 	cancelTimer.unref();
 	try {
+		// A git that does not answer must not hold a stop: the wait below then ends at once.
+		const cmd = reader === null ? null : await Promise.race([useKey(commandText(command, env), cwd, env.HOME), stopped.promise.then(() => null)]);
+		const memory: MemoryGate | null = reader === null ? null : {
+			expected: (at) => commandUse(knownRuns(dir), cmd, at, options.firstRun),
+			available: () => reader.availableBytes(), bytesOf: (holder) => childBytes(reader, holder), policy: options.firstRun ?? FIRST_RUN,
+		};
 		let slot: Slot;
 		try {
-			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise, key, ...(files ? { files } : {}) }, info, limitMs);
+			slot = await acquire(dir, kind, { ...options, lang, stop: stopped.promise, key, ...(files ? { files } : {}), ...(memory ? { memory } : {}) }, info, limitMs);
 		} catch (error) {
 			if (error instanceof HeavyStopped) return exitStatus(null, error.signal);
 			if (!(error instanceof HeavyRefusal)) throw error;
@@ -888,11 +1069,12 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 			await options.gate?.();
 			if (first.signal !== null) return exitStatus(null, first.signal);
 			// A command that could not start ended without an exit code.
-			let ended: Omit<Outcome, "status"> = { exitCode: null, signal: null, timedOut: false };
+			let ended: Omit<Outcome, "status"> = { exitCode: null, signal: null, timedOut: false, use: null };
 			let finished: Outcome | null = null;
 			try {
+				const onPeak = useWriter(join(dir, kindSlot), (error) => notice(text(lang, "useFailed", { error: String(error) })));
 				const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs, lang)),
-					(bound) => { running = bound; });
+					(bound) => { running = bound; }, reader, onPeak);
 				ended = outcome;
 				finished = outcome;
 				return outcome.status;
@@ -906,15 +1088,10 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 					notice(text(lang, "endFailed", { error: String(error) }));
 				}
 				if (finished !== null) {
-					const line = historyLine({
+					addHistory(dir, historyLine({
 						kind, key, requestedAt: Date.parse(info.startedAt), claimedAt, endedAt, files: files === null ? null : await files,
-						exit: first.signal !== null || finished.timedOut ? null : finished.status,
-					});
-					try {
-						if (line !== null) appendDuration(dir, line);
-					} catch (error) {
-						notice(text(lang, "historyFailed", { error: String(error) }));
-					}
+						exit: first.signal !== null || finished.timedOut ? null : finished.status, cmd, use: finished.use,
+					}), true, (error) => notice(text(lang, "historyFailed", { error: String(error) })));
 				}
 			}
 		} finally {
@@ -927,10 +1104,20 @@ export async function runHeavy(requested: Kind, command: readonly string[], opti
 	}
 }
 
+/** The history for the memory rule. Unreadable files count as no record; acquire has told about them (HEAVY_ORDER_UNREADABLE). */
+function knownRuns(dir: string): readonly DurationLine[] {
+	try {
+		return readDurations(dir);
+	} catch {
+		return [];
+	}
+}
+
 /**
- * Runs `command` without a slot (ZGW_HEAVY_SLOTS=off, or the 헤비슬롯 switch off for `zigmini heavy`), at once and with no
- * slot folder, but like a slot run with its time limit and stop signals, and with ZGW_HEAVY_SLOT=<kind>. It writes no end
- * record and no history line, since no slot is held.
+ * Runs `command` without a slot (ZGW_HEAVY_SLOTS=off, or the 헤비슬롯 switch off for `zigmini heavy`), at once, but like a
+ * slot run with its time limit and stop signals, and with ZGW_HEAVY_SLOT=<kind>. It writes no end record, since no slot is
+ * held. With `history` (the switch off) a run that was not stopped is measured and leaves a history line, so `heavy check`
+ * knows the command there too.
  */
 export async function runUnslotted(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
 	const env = options.env ?? process.env;
@@ -944,12 +1131,22 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 		first ??= signal;
 		running?.(signal);
 	});
+	const reader = options.history === true ? readerOf(options, env) : null;
+	const startedAt = Date.now();
 	try {
 		const childEnv = { ...(options.clean ? cleanEnv(env) : env), ZGW_HEAVY_SLOT: kind };
 		const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {
 			running = bound;
 			if (first !== null) bound(first);
-		});
+		}, reader);
+		if (reader !== null && first === null) {
+			const endedAt = Date.now();
+			const words = commandText(command, env);
+			addHistory(options.dir ?? slotDir(env), historyLine({
+				kind, key: commandKey(words), requestedAt: startedAt, claimedAt: startedAt, endedAt, files: null, exit: outcome.timedOut ? null : outcome.status,
+				cmd: await useKey(words, options.cwd ?? process.cwd(), env.HOME), use: outcome.use,
+			}), false, (error) => notice(text(lang, "historyFailed", { error: String(error) })));
+		}
 		return outcome.status;
 	} finally {
 		unlisten();
@@ -958,14 +1155,19 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
 
 /**
  * Runs `command` in a process group of its own and returns how it ended. At `limitMs` (after `onLimit`) or on a stop
- * signal handed to `bind`'s callback, the whole group is stopped with stopGroup.
+ * signal handed to `bind`'s callback, the whole group is stopped with stopGroup. With a `reader` the run is measured, and
+ * `onPeak` hears the most bytes so far at every reading.
  */
 async function supervise(command: readonly string[], env: Env, limitMs: number | null, graceMs: number, onLimit: () => void,
-	bind: (stop: (signal: StopSignal) => void) => void): Promise<Outcome> {
+	bind: (stop: (signal: StopSignal) => void) => void, reader: ProcessReader | null, onPeak: (bytes: number) => void = () => {}): Promise<Outcome> {
 	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: true, windowsHide: true });
-	let stopped = null as Omit<Outcome, "exitCode"> | null;
+	const meter = reader === null ? null : new UseMeter(reader, child.pid, Date.now());
+	const read = () => { if (meter !== null) onPeak(meter.sample(Date.now())); };
+	read();
+	const sampler = meter === null ? undefined : setInterval(read, USE_SAMPLE_MS);
+	let stopped = null as Omit<Outcome, "exitCode" | "use"> | null;
 	let stopping: Promise<void> = Promise.resolve();
-	const stop = (outcome: Omit<Outcome, "exitCode">) => {
+	const stop = (outcome: Omit<Outcome, "exitCode" | "use">) => {
 		if (stopped) return;
 		stopped = outcome;
 		stopping = stopGroup(child.pid, graceMs);
@@ -979,10 +1181,13 @@ async function supervise(command: readonly string[], env: Env, limitMs: number |
 		await child.exited;
 	} finally {
 		clearTimeout(timer);
+		clearInterval(sampler);
 	}
+	const last = child.resourceUsage();
+	const use = meter === null || last === undefined ? null : meter.end(Date.now(), { maxRss: last.maxRSS, cpuMs: Number(last.cpuTime.total) / 1_000 });
 	await stopping;
-	if (stopped) return { ...stopped, exitCode: null };
-	return { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false };
+	if (stopped) return { ...stopped, exitCode: null, use };
+	return { status: exitStatus(child.exitCode, child.signalCode), exitCode: child.exitCode, signal: child.signalCode, timedOut: false, use };
 }
 
 export interface StopDeps extends SignalDeps {
@@ -1067,6 +1272,35 @@ async function spawnAndWait(command: readonly string[], env: Env): Promise<numbe
 	return exitStatus(child.exitCode, child.signalCode);
 }
 
+export interface CheckOptions {
+	readonly env?: Env;
+	readonly cwd?: string;
+	readonly dir?: string;
+	readonly lang?: Language;
+	readonly entry?: Entry;
+	readonly now?: number;
+	readonly print?: (line: string) => void;
+}
+
+/** `check`: says what the history knows about `command` without running it, and returns CHECK_EXIT of the answer. */
+export async function checkHeavy(command: readonly string[], options: CheckOptions = {}): Promise<number> {
+	const env = options.env ?? process.env;
+	const dir = options.dir ?? slotDir(env);
+	const lang = options.lang ?? resolveLanguage(dirname(dir), env);
+	const cmd = await useKey(commandText(command, env), options.cwd ?? process.cwd(), env.HOME);
+	const { verdict, measured } = commandUse(readDurations(dir), cmd, options.now ?? Date.now());
+	const run = RUN_COMMAND[options.entry ?? "repo"];
+	const print = options.print ?? ((line: string) => console.log(line));
+	if (measured === null) print(text(lang, "checkNone", { days: USE_TRUST_MS / 86_400_000, run }));
+	else {
+		const at = new Date(measured.at);
+		const day = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())} ${clockTime(at.valueOf())}`;
+		print(text(lang, measured.outside ? "checkOutside" : verdict === "light" ? "checkLight" : "checkHeavy",
+			{ size: sizeText(measured.mem), cores: measured.cpu, at: day, runs: measured.runs, run }));
+	}
+	return CHECK_EXIT[verdict];
+}
+
 export async function main(args: readonly string[], entry: Entry = "repo"): Promise<number> {
 	const lang = resolveLanguage(dirname(slotDir(process.env)), process.env);
 	const parsed = parseArgs(args, lang, entry);
@@ -1075,5 +1309,6 @@ export async function main(args: readonly string[], entry: Entry = "repo"): Prom
 		return 2;
 	}
 	if ("cancel" in parsed) return cancelHeavy(slotDir(process.env), parsed.cancel, { lang });
+	if ("check" in parsed) return checkHeavy(parsed.check, { lang, entry });
 	return runHeavy(parsed.kind, parsed.command, { clean: parsed.clean, lang, entry, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });
 }

@@ -1,0 +1,280 @@
+import { expect } from "bun:test";
+import { totalmem } from "node:os";
+import type { DurationLine } from "../../src/heavy-schedule.ts";
+import type { GitRunner } from "../../src/heavy-turn.ts";
+import type { FirstRunPolicy, Hold, Running } from "../../src/heavy-use.ts";
+import type { ProcessReader, ProcessUse } from "../../src/runtime/tree-use.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Improvement 741: what a measured run says about the next one, which runs are the same command, and how a tree is read.
+// Histories, clocks, git answers and process tables are given; only the last guard asks the kernel of this Mac.
+
+export interface Modules {
+	readonly use: typeof import("../../src/heavy-use.ts");
+	readonly command: typeof import("../../src/heavy-command.ts");
+	readonly tree: typeof import("../../src/runtime/tree-use.ts");
+}
+
+const USE = "src/heavy-use.ts", COMMAND = "src/heavy-command.ts", TREE = "src/runtime/tree-use.ts";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	...([["export const LIGHT_BYTES", 2], ["export const USE_TRUST_MS", 3], ["export const FIRST_RUN:", 1], ["export const OUTSIDE_BYTES", 1],
+		["export const FIRST_RUN_GROWTH", 1], ["export const HOLD_MS", 2], ["export const HOLD_LIMIT_MS", 1]] as const).map(([anchor, lines]) => ({ file: USE, anchor, lines })),
+	...["export function useLoad(", "export function commandUse(", "function expectedPeak(", "export function holdOf(", "export function drains("].map((anchor) => ({ file: USE, anchor })),
+	{ file: COMMAND, anchor: "const LIMIT_WRAPPER", lines: 2 },
+	...["function escaped(", "export async function useKey("].map((anchor) => ({ file: COMMAND, anchor })),
+	{ file: TREE, anchor: "export const USE_SAMPLE_MS", lines: 2 },
+	...["export function processReader(", "function walk(", "export function childBytes(", "export class UseMeter"].map((anchor) => ({ file: TREE, anchor })),
+];
+/** The kernel calls: their struct offsets are left alone, since a shifted one may read outside a buffer and end the process. */
+export const KERNEL_REGIONS: readonly MutationRegion[] = [{ file: TREE, anchor: "function openDarwin(" }];
+
+const GIB = 1024 ** 3, MIB = 1024 ** 2, MIN = 60_000, DAY = 86_400_000;
+const NOW = Date.parse("2026-12-24T00:00:00.000Z");
+const line = (change: Partial<DurationLine> = {}): DurationLine =>
+	({ v: 1, kind: "test", key: "k", ms: MIN, waitMs: 0, exit: 0, at: new Date(NOW - MIN).toISOString(), cmd: "c", mem: 400 * MIB, cpu: 1.2, ...change });
+const running = (change: Partial<Running> = {}): Running => ({ first: false, need: GIB, bytes: GIB, peak: 0, claimedAt: NOW - 60 * MIN, ...change });
+
+/** The answer for a command with a measured run that needs `need` bytes. */
+const held = (u: Modules["use"], need: number, beside: readonly Running[], available: number, policy?: FirstRunPolicy): Hold | null =>
+	u.holdOf({ first: false, need }, beside, available, NOW, policy);
+
+/** A process table: pid to its parent, group, memory and CPU; `peak` is the most memory the process ever had. */
+interface Row { readonly ppid: number; readonly pgid: number; readonly bytes: number; readonly peak?: number; readonly cpuMs?: number; readonly start?: number; readonly name?: string }
+function table(rows: () => Readonly<Record<number, Row>>): ProcessReader {
+	const pids = (match: (row: Row) => boolean) => Object.entries(rows()).filter(([, row]) => match(row)).map(([pid]) => Number(pid));
+	return {
+		children: (pid) => pids((row) => row.ppid === pid), group: (pgid) => pids((row) => row.pgid === pgid),
+		use: (pid): ProcessUse | null => {
+			const row = rows()[pid];
+			return row ? { start: BigInt(row.start ?? pid), bytes: row.bytes, peakBytes: row.peak ?? row.bytes, cpuMs: row.cpuMs ?? 0 } : null;
+		},
+		name: (pid) => rows()[pid]?.name ?? "sh", availableBytes: () => 0,
+	};
+}
+
+const REPO = "/vol1/a/repo/.git\n";
+/** A git of one repository with two worktrees; `prefix` is the folder of the command inside it. */
+const git = (prefix = "", common = REPO): GitRunner => async (_cwd, args) => ({
+	code: 0, stdout: args.includes("rev-parse") ? `${common}${prefix}\n` : "worktree /vol1/a/repo\nHEAD 1\n\nworktree /vol1/a/repo-wt/one\nHEAD 2\n\nworktree /vol1/a/repo-wt/one-more\nHEAD 3\n",
+});
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the limits keep their decided values", run: ({ use: u, tree: t }) => {
+		expect([u.LIGHT_BYTES, u.LIGHT_CORES, u.USE_TRUST_MS, u.USE_RUNS, u.USE_MARGIN, u.OUTSIDE_BYTES, u.FIRST_RUN_GROWTH, u.HOLD_MS, u.DRAIN_MS, u.HOLD_LIMIT_MS])
+			.toEqual([GIB, 2, 7 * DAY, 5, 1.25, 4 * GIB, 1.5, 10 * MIN, 15 * MIN, 60 * MIN]);
+		expect(u.FIRST_RUN).toEqual({ aloneMs: 3 * MIN, besideBytes: 4 * GIB, admitMeasured: true });
+		expect([t.USE_SAMPLE_MS, t.CPU_WINDOW_MS]).toEqual([200, 1_000]);
+	} },
+	{ name: "a run is light up to both limits, and never when its work ran in a virtual machine", run: ({ use: u }) => {
+		expect([u.useLoad({ mem: GIB, cpu: 2 }), u.useLoad({ mem: GIB + 1, cpu: 0 }) > 1, u.useLoad({ mem: 0, cpu: 2.1 }) > 1, u.useLoad({}), u.useLoad({ mem: 1, cpu: 0, out: true })])
+			.toEqual([1, true, true, 0, Infinity]);
+	} },
+	{ name: "a command without a measured run has no record and needs the share of a first run", run: ({ use: u }) => {
+		const none = { verdict: "none", measured: null, first: true, need: 4 * GIB } as const;
+		const unmeasured = line();
+		const { cmd: _cmd, mem: _mem, cpu: _cpu, ...old } = unmeasured;
+		expect([u.commandUse([], "c", NOW), u.commandUse([line()], "other", NOW), u.commandUse([old], null, NOW)]).toEqual([none, none, none]);
+		expect(u.commandUse([], "c", NOW, { aloneMs: 0, besideBytes: 7, admitMeasured: false }).need).toBe(7);
+	} },
+	{ name: "one measured success makes a small command light, with its values and a margin on its memory", run: ({ use: u }) => {
+		expect(u.commandUse([line({ mem: 1_001 })], "c", NOW)).toEqual({
+			verdict: "light", first: false, need: 1_252, measured: { mem: 1_001, cpu: 1.2, at: line().at, runs: 1, outside: false },
+		});
+		// A run exactly at both limits is light, and one that failed there shows nothing.
+		const limit = { mem: GIB, cpu: 2 };
+		expect([u.commandUse([line(limit)], "c", NOW).verdict, u.commandUse([line({ ...limit, exit: 1 })], "c", NOW).verdict]).toEqual(["light", "none"]);
+	} },
+	{ name: "the largest of the last five successes counts, and an older one no more", run: ({ use: u }) => {
+		const at = (hours: number) => new Date(NOW - hours * 60 * MIN).toISOString();
+		const runs = [line({ mem: 9 * GIB, at: at(9) }), line({ mem: 700, cpu: 0.5, at: at(5) }), line({ mem: 900, cpu: 0.4, at: at(4) }), line({ mem: 100, at: at(3) }),
+			line({ mem: 100, cpu: 1.9, at: at(2) }), line({ mem: 100, at: at(1) })];
+		expect(u.commandUse(runs, "c", NOW)).toMatchObject({ verdict: "light", need: 1_125, measured: { mem: 900, cpu: 1.9, at: at(1), runs: 5 } });
+		expect(u.commandUse(runs.slice(0, 5), "c", NOW)).toMatchObject({ verdict: "heavy", measured: { mem: 9 * GIB, runs: 5 } });
+	} },
+	{ name: "a failed run is no evidence that a command is light, also when the machine for its containers was asleep", run: ({ use: u }) => {
+		expect(u.commandUse([line({ exit: 1 }), line({ exit: 124 })], "c", NOW)).toMatchObject({ verdict: "none", first: true });
+		const asleep = u.commandUse([line({ exit: 1, mem: MIB, out: true })], "c", NOW);
+		expect([asleep.verdict, asleep.first]).toEqual(["heavy", true]);
+	} },
+	{ name: "a failed run that was heavy shows that the command is, and the command stays a first run until one succeeds", run: ({ use: u }) => {
+		expect(u.commandUse([line({ exit: 124, mem: 8 * GIB, cpu: 6 })], "c", NOW)).toMatchObject({ verdict: "heavy", first: true, need: 10 * GIB });
+		expect(u.commandUse([line({ exit: 124, mem: 2 * GIB })], "c", NOW).need).toBe(4 * GIB);
+		expect(u.commandUse([line(), line({ exit: 1, mem: 2 * GIB })], "c", NOW)).toMatchObject({ verdict: "heavy", first: false, need: 2.5 * GIB, measured: { runs: 2 } });
+	} },
+	{ name: "a record is trusted for seven days", run: ({ use: u }) => {
+		const aged = (ms: number) => u.commandUse([line({ at: new Date(NOW - ms).toISOString() })], "c", NOW).verdict;
+		expect([aged(7 * DAY), aged(7 * DAY + 1)]).toEqual(["light", "none"]);
+	} },
+	{ name: "a command that works in a virtual machine is heavy and counts as one slot's share", run: ({ use: u }) => {
+		expect(u.commandUse([line({ mem: MIB, out: true })], "c", NOW)).toMatchObject({ verdict: "heavy", first: false, need: 4 * GIB, measured: { outside: true } });
+	} },
+	{ name: "with nothing running every command may start, whatever its size", run: ({ use: u }) => {
+		expect([held(u, Infinity, [], 0), held(u, 50 * GIB, [], 0), u.holdOf({ first: true, need: 4 * GIB }, [], 0, NOW)]).toEqual([null, null, null]);
+	} },
+	{ name: "no other first run starts in the first three minutes of a first run, or while its claim is going on", run: ({ use: u }) => {
+		const beside = (claimedAt: number | null, first = true) => u.holdOf({ first: true, need: 1 }, [running(), running({ first, need: null, claimedAt })], 100 * GIB, NOW);
+		expect([beside(NOW - 3 * MIN + 1), beside(null), beside(NOW - 3 * MIN), beside(NOW, false)]).toEqual([{ why: "first_run" }, { why: "first_run" }, null, null]);
+	} },
+	{ name: "a command starts when it fits into the free memory after 2 GiB, to the byte", run: ({ use: u }) => {
+		const hold = (available: number) => held(u, 3 * GIB, [running()], available);
+		expect([hold(5 * GIB), hold(5 * GIB - 1)]).toEqual([null, { why: "memory", bytes: 3 * GIB }]);
+	} },
+	{ name: "what the running commands may still take is not free: the need of a measured one, or more once it has reached more", run: ({ use: u }) => {
+		const free = (run: Partial<Running>) => { // The largest need, in MiB, that still starts with 10 GiB available.
+			let need = 0;
+			while (held(u, (need + 256) * MIB, [running(run)], 10 * GIB) === null) need += 256;
+			return need / 1_024;
+		};
+		expect([free({ need: 4 * GIB, bytes: GIB }), free({ need: GIB, bytes: GIB, peak: 3 * GIB }), free({ need: 4 * GIB, bytes: GIB, peak: 6 * GIB })]).toEqual([5, 6, 3]);
+	} },
+	{ name: "while a command uses more than it was counted with and more than 4 GiB, nothing starts, however much memory is free", run: ({ use: u }) => {
+		const beside = (run: Partial<Running>) => held(u, 1, [running(), running(run)], 1_000 * GIB);
+		const over = { why: "memory", bytes: 1 } as const;
+		expect([beside({ need: GIB, bytes: 4 * GIB }), beside({ need: GIB, bytes: 4 * GIB + 1 }), beside({ need: GIB, bytes: GIB, peak: 9 * GIB })]).toEqual([null, over, null]);
+		expect([beside({ need: 6 * GIB, bytes: 6 * GIB }), beside({ need: 6 * GIB, bytes: 6 * GIB + 1 })]).toEqual([null, over]);
+		expect([beside({ first: true, need: null, bytes: 4 * GIB + 1 }), beside({ first: true, need: null, bytes: 4 * GIB }), beside({ need: null, bytes: 4 * GIB + 1 })]).toEqual([over, null, over]);
+	} },
+	{ name: "the switch for the first minutes lets measured commands in beside the share of the first run, and never another first run", run: ({ use: u }) => {
+		const open: FirstRunPolicy = { aloneMs: 5 * MIN, besideBytes: 4 * GIB, admitMeasured: true };
+		const young = (change: Partial<Running> = {}) => [running({ first: true, need: null, claimedAt: NOW - MIN, ...change })];
+		expect([held(u, 2 * GIB, young(), 7 * GIB, open), held(u, 2 * GIB, young(), 7 * GIB - 1, open), held(u, 2 * GIB, young({ claimedAt: null }), 7 * GIB - 1, open)])
+			.toEqual([null, { why: "memory", bytes: 2 * GIB }, { why: "memory", bytes: 2 * GIB }]);
+		expect(held(u, GIB, young({ bytes: 3 * GIB }), 4.5 * GIB - 1, open)).toEqual({ why: "memory", bytes: GIB });
+		expect(held(u, 2 * GIB, young({ claimedAt: NOW - 5 * MIN }), 4.5 * GIB, open)).toBeNull();
+		expect([u.holdOf({ first: true, need: 1 }, young(), 100 * GIB, NOW, open), held(u, 1, young(), 100 * GIB, { ...open, admitMeasured: false })]).toEqual([{ why: "first_run" }, { why: "first_run" }]);
+	} },
+	{ name: "after its first minutes a first run counts as one and a half times what it has reached, now or before", run: ({ use: u }) => {
+		const beside = (bytes: number, peak: number) => held(u, 4 * GIB, [running({ first: true, need: null, bytes, peak })], 7 * GIB);
+		expect([beside(2 * GIB, 2 * GIB), beside(2 * GIB + 2, 0), beside(GIB, GIB + 4 * MIB), beside(GIB, 2 * GIB)])
+			.toEqual([null, { why: "memory", bytes: 4 * GIB }, null, { why: "memory", bytes: 4 * GIB }]);
+	} },
+	{ name: "the other policy, alone to the end, needs its two values only", run: ({ use: u }) => {
+		const alone = { aloneMs: Infinity, besideBytes: Infinity, admitMeasured: false };
+		expect(held(u, 1, [running({ first: true, need: null, claimedAt: NOW - DAY })], 100 * GIB, alone)).toEqual({ why: "first_run" });
+		expect(u.holdOf(u.commandUse([], "c", NOW, alone), [running()], 100 * GIB, NOW, alone)).toEqual({ why: "alone" });
+		expect(u.holdOf(u.commandUse([], "c", NOW, alone), [], 0, NOW, alone)).toBeNull();
+	} },
+	{ name: "a held command lets others pass for 10 minutes, keeps them back for 15, and from 60 minutes on until it starts", run: ({ use: u }) => {
+		const at = [0, 10 * MIN - 1, 10 * MIN, 25 * MIN - 1, 25 * MIN, 35 * MIN, 59 * MIN, 60 * MIN, 75 * MIN].map((ms) => u.drains(NOW, NOW + ms));
+		expect(at).toEqual([false, false, true, true, false, true, false, true, true]);
+	} },
+	{ name: "one command in two worktrees, with another time limit or another temp folder, is the same command", run: async ({ command: c }) => {
+		const key = (text: string, cwd = "/vol1/a/repo") => c.useKey(text, cwd, "/vol1/a", git());
+		const plain = await key("bun test ~/repo/test/a.test.ts --timeout 5000 --out /tmp/x1/q");
+		expect(plain).toMatch(/^[0-9a-f]{16}$/);
+		expect(await Promise.all([
+			key("bun test ~/repo-wt/one/test/a.test.ts --timeout 60000 --out /tmp/x2/r", "/vol1/a/repo-wt/one"),
+			key("bun test ~/repo-wt/one-more/test/a.test.ts --timeout 1 --out /private/tmp/y"),
+			key("perl -e alarm shift; exec @ARGV 900 bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
+			key("timeout 30 bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
+			key("/opt/bin/perl -e 'alarm shift; exec @ARGV' 5 gtimeout -k 9 1.5m bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
+			key("timeout --foreground -s KILL 30s bun test ~/repo/test/a.test.ts --timeout 7 --out /tmp/x"),
+		])).toEqual([plain, plain, plain, plain, plain, plain]);
+	} },
+	{ name: "another file, another project, another folder of it and a look-alike path are other commands", run: async ({ command: c }) => {
+		const key = (text: string, run = git(), cwd = "/vol1/a/repo") => c.useKey(text, cwd, "/vol1/a", run);
+		const keys = await Promise.all([
+			key("tsc --noEmit"), key("tsc --noEmit -p b"), key("tsc --noEmit", git("web/")), key("tsc --noEmit", git("", "/vol1/a/other/.git\n")),
+			key("sh ~/repo/x"), key("sh ~/repository/x"), key("sh ~/repo.old/x"), key("sh ~/repo-wt/x"), key("run --timeout=5 --depth 5"), key("run --timeout=5 --depth 6"),
+		]);
+		expect(new Set(keys).size).toBe(keys.length);
+	} },
+	{ name: "outside git, and with a git that cannot start, the folder is the project", run: async ({ command: c }) => {
+		const none: GitRunner = async () => ({ code: 128, stdout: REPO });
+		const broken: GitRunner = async () => { throw new Error("no git"); };
+		const key = (cwd: string, run: GitRunner) => c.useKey("make all", cwd, undefined, run);
+		const here = await key("/work/a", none);
+		expect([await key("/work/a", broken), await key("/work/b", none) === here]).toEqual([here, false]);
+	} },
+	{ name: "git is asked in the folder of the command and without a lock", run: async ({ command: c }) => {
+		const asked: string[] = [];
+		await c.useKey("x", "/w", "/vol1/a", async (cwd, args) => { asked.push(`${cwd} ${args.join(" ")}`); return { code: 0, stdout: "" }; });
+		expect(asked.sort()).toEqual(["/w --no-optional-locks rev-parse --path-format=absolute --git-common-dir --show-prefix", "/w --no-optional-locks worktree list --porcelain"]);
+	} },
+	{ name: "the memory of a command is that of every descendant of its slot tool once, without the tool and strangers", run: ({ tree: t }) => {
+		const reader = table(() => ({ 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 10, pgid: 10, bytes: 20 }, 12: { ppid: 11, pgid: 12, bytes: 300 }, 13: { ppid: 1, pgid: 10, bytes: 4_000 } }));
+		expect([t.childBytes(reader, 10), t.childBytes(reader, 11), t.childBytes(reader, 99)]).toEqual([320, 300, 0]);
+		// A child that ends between the list and its reading adds nothing.
+		const ending = { ...reader, children: (pid: number) => pid === 10 ? [...reader.children(pid), 777] : reader.children(pid) };
+		expect([ending.use(777), t.childBytes(ending, 10)]).toEqual([null, 320]);
+	} },
+	{ name: "a meter adds up children, group members and children that lost their parent, and keeps the most", run: ({ tree: t }) => {
+		let rows: Record<number, Row> = { 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 10, pgid: 11, bytes: 20 }, 13: { ppid: 5, pgid: 10, bytes: 300 }, 14: { ppid: 5, pgid: 5, bytes: 4_000 } };
+		const meter = new t.UseMeter(table(() => rows), 10, NOW);
+		expect(meter.sample(NOW)).toBe(321);
+		rows = { 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 1, pgid: 11, bytes: 500 }, 15: { ppid: 11, pgid: 11, bytes: 7_000 } };
+		expect(meter.sample(NOW + 200)).toBe(7_501);
+		rows = { 10: { ppid: 1, pgid: 10, bytes: 1 } };
+		expect(meter.sample(NOW + 400)).toBe(7_501);
+		expect(meter.end(NOW + 600, { maxRss: 7_000, cpuMs: 0 }).mem).toBe(7_501);
+	} },
+	{ name: "a pid that a stranger took over is not counted, and a new child that got an old pid is", run: ({ tree: t }) => {
+		let rows: Record<number, Row> = { 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 10, pgid: 11, bytes: 2, start: 1 } };
+		const meter = new t.UseMeter(table(() => rows), 10, NOW);
+		meter.sample(NOW);
+		rows = { 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 7, pgid: 7, bytes: 9_000, start: 2 }, 16: { ppid: 11, pgid: 7, bytes: 8_000 } };
+		expect(meter.sample(NOW + 200)).toBe(3);
+		rows = { 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 10, pgid: 10, bytes: 50, start: 2 } };
+		expect(meter.sample(NOW + 400)).toBe(51);
+	} },
+	{ name: "a peak between two readings counts, and a run shorter than one reading is known from its end", run: ({ tree: t }) => {
+		const spike = new t.UseMeter(table(() => ({ 10: { ppid: 1, pgid: 10, bytes: 5, peak: 900 } })), 10, NOW);
+		expect(spike.sample(NOW)).toBe(900);
+		const short = new t.UseMeter(table(() => ({})), 10, NOW);
+		expect([short.sample(NOW), short.end(NOW + 90, { maxRss: 1234.4, cpuMs: 90 })]).toEqual([0, { mem: 1_234, cpu: 0.1, outside: false }]);
+	} },
+	{ name: "CPU is the busiest second, not the average and not a moment", run: ({ tree: t }) => {
+		let cpuMs = 0;
+		const meter = new t.UseMeter(table(() => ({ 10: { ppid: 1, pgid: 10, bytes: 1, cpuMs } })), 10, NOW);
+		for (const [at, total] of [[200, 600], [999, 700], [1_000, 1_000], [2_000, 7_500], [3_000, 7_600], [3_500, 9_600]] as const) {
+			cpuMs = total;
+			meter.sample(NOW + at);
+		}
+		expect(meter.end(NOW + 3_600, { maxRss: 0, cpuMs: 9_700 }).cpu).toBe(6.5);
+		const second = (total: number) => {
+			const edge = new t.UseMeter(table(() => ({ 10: { ppid: 1, pgid: 10, bytes: 1, cpuMs: total } })), 10, NOW);
+			edge.sample(NOW + 1_000);
+			return edge.end(NOW + 1_000, { maxRss: 0, cpuMs: total }).cpu;
+		};
+		expect([second(950), second(949)]).toEqual([1, 0.9]);
+		const last = new t.UseMeter(table(() => ({})), 10, NOW);
+		expect([last.end(NOW + 500, { maxRss: 0, cpuMs: 2_000 }).cpu, new t.UseMeter(table(() => ({})), 10, NOW).end(NOW + 4_000, { maxRss: 0, cpuMs: 8_000 }).cpu]).toEqual([2, 2]);
+	} },
+	{ name: "a client of a virtual machine anywhere in the tree marks the run, and only such a client does", run: ({ tree: t }) => {
+		const outside = (name: string) => {
+			const meter = new t.UseMeter(table(() => ({ 10: { ppid: 1, pgid: 10, bytes: 1 }, 11: { ppid: 10, pgid: 10, bytes: 1, name }, 12: { ppid: 10, pgid: 10, bytes: 1 } })), 10, NOW);
+			meter.sample(NOW);
+			return meter.end(NOW + 200, { maxRss: 1, cpuMs: 0 }).outside;
+		};
+		expect(["docker", "com.docker.cli", "podman", "container", "bun", "docker-notes"].map(outside)).toEqual([true, true, true, true, false, false]);
+	} },
+	{ name: "a system without a kernel reader has none", run: ({ tree: t }) => {
+		expect([t.processReader("linux"), t.processReader("win32"), t.processReader("darwin") === t.processReader("darwin")]).toEqual([null, null, true]);
+	} },
+	{ name: "the kernel of this Mac answers for a real child, for a pid that is gone and for the free memory", run: async ({ tree: t }) => {
+		const reader = t.processReader();
+		if (process.platform !== "darwin") return expect(reader).toBeNull();
+		if (reader === null) throw new Error("no kernel reader on macOS");
+		const child = Bun.spawn(["/bin/sleep", "30"], { stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: true });
+		try {
+			expect([reader.children(process.pid).includes(child.pid), reader.group(child.pid), reader.name(child.pid)]).toEqual([true, [child.pid], "sleep"]);
+			const own = reader.use(process.pid)!;
+			expect([own.bytes > MIB, own.peakBytes >= own.bytes, own.bytes < 8 * GIB, reader.use(child.pid)!.start !== own.start]).toEqual([true, true, true, true]);
+			// The kernel value also holds the children this process has waited for, so the two are compared by what one spell of work adds.
+			const cpuMs = () => { const { user, system } = process.cpuUsage(); return (user + system) / 1_000; };
+			const from = cpuMs();
+			while (cpuMs() - from < 100);
+			expect(Math.abs(reader.use(process.pid)!.cpuMs - own.cpuMs - (cpuMs() - from))).toBeLessThan(30);
+			expect([reader.availableBytes() > 0, reader.availableBytes() < totalmem()]).toEqual([true, true]);
+		} finally {
+			child.kill("SIGKILL");
+			await child.exited;
+		}
+		expect([reader.use(child.pid), reader.children(child.pid)]).toEqual([null, []]);
+	} },
+];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	use: await import(`${src}/heavy-use.ts`), command: await import(`${src}/heavy-command.ts`), tree: await import(`${src}/runtime/tree-use.ts`),
+});

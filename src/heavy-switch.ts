@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { readVoiceSetting, writeVoiceSetting } from "./voice-setting.ts";
 
@@ -16,6 +16,24 @@ export function heavySwitchFile(slotsDir: string): string {
 
 export function heavySlotsEnabled(slotsDir: string): boolean {
 	return existsSync(slotsDir) && readVoiceSetting(heavySwitchFile(slotsDir));
+}
+
+/**
+ * Improvement 741: the slot folder of an install that never used the slots, for the history of its measured commands. The
+ * folder appears in one rename with the switch off in it, because a folder without a switch file counts as on. When another
+ * command made it in the meantime, that folder stays.
+ */
+export function createSwitchedOff(slotsDir: string): void {
+	if (existsSync(slotsDir)) return;
+	const temp = `${slotsDir}.${process.pid}.tmp`;
+	writeVoiceSetting(heavySwitchFile(temp), false);
+	try {
+		renameSync(temp, slotsDir);
+	} catch (error) {
+		if (!existsSync(slotsDir)) throw error;
+	} finally {
+		rmSync(temp, { recursive: true, force: true });
+	}
 }
 
 export async function handleHeavySlotsSetting(req: Request, trusted: boolean, slotsDir: string, publish: (enabled: boolean) => void): Promise<Response | null> {

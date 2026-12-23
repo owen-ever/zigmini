@@ -17,7 +17,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export const SHORT_RATIO", lines: 13 },
 	...["commandKey", "estimate", "estimateBySize", "rank", "schedule", "readDurations", "compactDurations", "waiterOf", "readRunOrder", "readWorkOrder"]
 		.map((name) => ({ file: FILE, anchor: `export function ${name}(` })),
-	...["compareBase", "mayPass", "median"].map((name) => ({ file: FILE, anchor: `function ${name}(` })),
+	...["bareCommand", "textKey"].map((name) => ({ file: FILE, anchor: `export function ${name}(` })),
+	...["compareBase", "mayPass", "median", "durationOf", "measuredRuns"].map((name) => ({ file: FILE, anchor: `function ${name}(` })),
 ];
 
 export const MIN = 60_000;
@@ -75,7 +76,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "the order constants keep their decided values", run: ({ schedule: s }) => {
 		expect([s.SHORT_RATIO, s.MAX_OVERTAKES, s.MAX_OVERTAKE_WAIT_MS, s.TIE_WINDOW_MS, s.MS_PER_CHANGED_FILE, s.HISTORY_RUNS, s.MIN_HISTORY_RUNS,
-			s.HISTORY_MAX_BYTES, s.HISTORY_KEEP]).toEqual([0.25, 4, 3_600_000, 1_000, 26_000, 5, 2, 262_144, 500]);
+			s.HISTORY_MAX_BYTES, s.HISTORY_KEEP, s.MEASURED_KEEP]).toEqual([0.25, 4, 3_600_000, 1_000, 26_000, 5, 2, 262_144, 500, 500]);
 	} },
 	{ name: "a command key ignores an alarm wrapper and temp folders, and keeps script names", run: ({ schedule: s }) => {
 		const key = s.commandKey("bunx tsc --noEmit");
@@ -234,6 +235,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		s.compactDurations(dir);
 		const kept = s.readDurations(dir);
 		expect([kept.length, kept[0]!.waitMs, kept.at(-1)!.waitMs, readdirSync(dir)]).toEqual([500, 154, 653, [s.DURATIONS_FILE]]);
+	}) },
+	{ name: "improvement 741: measured lines and lines from before them read back, and a line with a broken measurement is skipped", run: ({ schedule: s }) => inDir((dir) => {
+		const measured = { cmd: "c", mem: 5, cpu: 0.5 };
+		const good = [line(1), line(2, measured), line(3, { ...measured, cpu: 0, out: true })];
+		for (const entry of good) s.appendDuration(dir, entry);
+		for (const change of [{ cmd: 1 }, { mem: undefined }, { cpu: undefined }, { mem: -1 }, { mem: 1.5 }, { mem: "5" }, { cpu: "1" }, { cpu: -0.1 }, { out: false }]) {
+			writeFileSync(join(dir, s.DURATIONS_FILE), `${JSON.stringify({ ...line(4, measured), ...change })}\n`, { flag: "a" });
+		}
+		expect(s.readDurations(dir)).toEqual(good);
+	}) },
+	{ name: "improvement 741: a shortened history keeps the heaviest trusted run of each command from before its last lines", run: ({ schedule: s }) => inDir((dir) => {
+		const file = join(dir, s.DURATIONS_FILE);
+		const at = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
+		const old = [
+			line(1, { cmd: "first", mem: 1, cpu: 0, at: at(1) }), line(1, { cmd: "a", mem: 10, cpu: 0, at: at(1) }), line(2, { cmd: "a", mem: 30, cpu: 0, at: at(1) }), line(3, { cmd: "a", mem: 20, cpu: 0, at: at(1) }),
+			line(4, { cmd: "late", mem: 1, cpu: 0, at: at(7) }), line(5, { cmd: "gone", mem: 1, cpu: 0, at: at(7.01) }), line(15, { cmd: "failed", mem: 1, cpu: 0, at: at(1), exit: 1 }), line(30, { at: at(1) }),
+			line(60, { cmd: "same", mem: 7, cpu: 0, at: at(2) }), line(3, { cmd: "b", mem: 1, cpu: 0, at: at(1) }), line(1, { cmd: "same", mem: 7, cpu: 0, at: at(1) }),
+		];
+		const recent = Array.from({ length: s.HISTORY_KEEP }, (_, n) => line(1, { waitMs: n }));
+		writeFileSync(file, [...old, ...recent].map((entry) => `${JSON.stringify(entry).padEnd(600, " ")}\n`).join(""));
+		s.compactDurations(dir, NOW);
+		expect(s.readDurations(dir)).toEqual([old[0]!, old[2]!, old[4]!, old[9]!, old[10]!, ...recent]);
+		const many = Array.from({ length: s.MEASURED_KEEP + 3 }, (_, n) => line(1, { cmd: `c${n}`, mem: 1, cpu: 0, at: at(1) }));
+		writeFileSync(file, [...many, ...recent].map((entry) => `${JSON.stringify(entry).padEnd(300, " ")}\n`).join(""));
+		s.compactDurations(dir, NOW);
+		expect(s.readDurations(dir).slice(0, -s.HISTORY_KEEP).map(({ cmd }) => cmd)).toEqual(many.slice(3).map(({ cmd }) => cmd));
+	}) },
+	{ name: "improvement 741: a record keeps the memory of its run and whether the waiter is held back", run: ({ schedule: s }) => inDir((dir) => {
+		const file = join(dir, s.runOrderName(43));
+		const order = { v: 1, key: null, files: null, passedBy: 0 } as const;
+		for (const [change, read] of [[{ mem: null, held: true }, { mem: null, held: true }], [{ mem: 5, held: false }, { mem: 5 }], [{ mem: 0 }, { mem: 0 }], [{ held: "yes" }, {}]] as const) {
+			writeFileSync(file, JSON.stringify({ ...order, ...change }));
+			expect(s.readRunOrder(file)).toEqual({ ...order, ...read });
+		}
+		writeFileSync(file, JSON.stringify({ ...order, mem: "5" }));
+		expect(s.readRunOrder(file)).toBeNull();
 	}) },
 	{ name: "a waiter's own record reads back and a broken one counts as absent", run: ({ schedule: s }) => inDir((dir) => {
 		const file = join(dir, s.runOrderName(42));

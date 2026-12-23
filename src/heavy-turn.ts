@@ -1,5 +1,7 @@
 import type { DurationLine, Estimate, Holder } from "./heavy-schedule.ts";
 import type { HeavyHolder } from "./heavy-slots.ts";
+import { useLoad } from "./heavy-use.ts";
+import type { RunUse } from "./runtime/tree-use.ts";
 
 /**
  * Improvement 514 B: the decisions a waiting heavy command makes at each poll. Plain functions of the facts the engine
@@ -87,8 +89,8 @@ function backfillWindow(holders: readonly Pick<Holder, "claimedAt" | "estimate">
 }
 
 /**
- * Since improvement 514 E only a copy from before 514 E has an exclusive waiter (its exclusive-wait folder); this engine
- * never waits to run alone. While such a waiter exists, another waiter may start only when it is expected to end before the current
+ * An exclusive waiter (the exclusive-wait folder) is a mutation run of a copy from before improvement 514 E or a command
+ * that the memory rule holds back (improvement 741, drains() in heavy-use.ts). While it waits, another waiter may start only when it is expected to end before the current
  * holders do. The exclusive waiter cannot starve: it needs every slot free, which happens when the holders end, at the
  * end of the window W. A backfill run is expected to end inside W, so the window never grows past W; W only shrinks
  * as time passes, and at 0 nothing fits. An unknown holder or waiter never backfills, and an overrun only delays the
@@ -152,14 +154,24 @@ export interface FinishedRun {
 	readonly files: number | null;
 	/** The exit status, 128 + n when the command died by its own signal; null for a run stopped from outside: cancel, signal or time limit. */
 	readonly exit: number | null;
+	/** Improvement 741: the key that compares runs by use, and what the run reached; absent where it could not be measured. */
+	readonly cmd?: string | null;
+	readonly use?: RunUse | null;
 }
 
-/** The history line of a finished run; null for a run stopped from outside (its time says nothing) or without a key. */
+/** The exit status written for a run stopped from outside: any failure, so no reader takes its time for an estimate. */
+const STOPPED_EXIT = 124;
+
+/**
+ * The history line of a finished run; null without a key. The time of a run stopped from outside says nothing, so it gets a
+ * line only when it was heavy already.
+ */
 export function historyLine(run: FinishedRun): DurationLine | null {
-	if (run.exit === null || run.key === null) return null;
+	const use = run.cmd && run.use ? { cmd: run.cmd, mem: run.use.mem, cpu: run.use.cpu, ...(run.use.outside ? { out: true as const } : {}) } : null;
+	if (run.key === null || (run.exit === null && (use === null || useLoad(use) <= 1))) return null;
 	const line: DurationLine = {
 		v: 1, kind: run.kind, key: run.key, ms: Math.max(0, Math.round(run.endedAt - run.claimedAt)),
-		waitMs: Math.max(0, Math.round(run.claimedAt - run.requestedAt)), exit: run.exit, at: new Date(run.endedAt).toISOString(),
+		waitMs: Math.max(0, Math.round(run.claimedAt - run.requestedAt)), exit: run.exit ?? STOPPED_EXIT, at: new Date(run.endedAt).toISOString(), ...use,
 	};
 	return run.files === null ? line : { ...line, files: run.files };
 }

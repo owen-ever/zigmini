@@ -17,4 +17,7 @@ const PATHS: Readonly<Record<string, string>> = {
 	"agent.collaboration.input": "$.continuationId", "agent.collaboration.stage.rejected": "$.continuationId",
 };
 
-export const EVENT_REF = `json_extract(data, CASE type ${Object.entries(PATHS).map(([type, path]) => `WHEN '${type}' THEN '${path}'`).join(" ")} END)`;
+const ref = (row: string) => `json_extract(${row}data, CASE ${row}type ${Object.entries(PATHS).map(([type, path]) => `WHEN '${type}' THEN '${path}'`).join(" ")} END)`;
+export const EVENT_REF = ref("");
+/** The same key for a query that joins events as `e` with another table that also has a data column. */
+export const E_REF = ref("e.");

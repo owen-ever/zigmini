@@ -732,7 +732,7 @@ export class AttachmentService {
 		return this.o.store.attachments.assertSelectedExportEligible(tx, receipt, this.gate);
 	}
 	/** Startup (C5): dead readers are gone, workers resume only from sealed bytes, and usable records are compared with their bytes. */
-	recover(): void {
+	recover(): Promise<void> {
 		const attachments = this.o.store.attachments;
 		attachments.clearReadLeases();
 		for (const row of attachments.unsettled()) {
@@ -743,9 +743,15 @@ export class AttachmentService {
 				await this.prepareBody(job, job.encoding ?? undefined, job.convId, signal);
 			});
 		}
-		for (const row of attachments.integrityRows()) {
+		return this.compareOriginals();
+	}
+	/** One record per turn of the event loop, so many large files do not hold the gateway. Every use of a file checks its bytes again, so none is trusted early. */
+	private async compareOriginals(): Promise<void> {
+		const attachments = this.o.store.attachments;
+		for (let row = attachments.usableAfter(""); row; row = attachments.usableAfter(row.id)) {
 			const original = this.originalFacts(row.id);
 			if (original?.bytes !== row.bytes || original.sha256 !== row.sha256) attachments.markUnavailable(row.id);
+			await new Promise<void>((resolve) => setImmediate(resolve));
 		}
 	}
 }

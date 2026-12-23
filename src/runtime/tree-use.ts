@@ -1,0 +1,183 @@
+import { dlopen, FFIType } from "bun:ffi";
+
+/**
+ * Improvement 741: how much memory and CPU a command uses, its child processes included. The macOS kernel answers per
+ * process in microseconds, so a run can be read every USE_SAMPLE_MS; `ps` would cost a process of its own each time and
+ * shows no memory that macOS compressed. Other systems have no reader here: a command then stays without a record.
+ */
+
+export interface ProcessUse {
+	/** Tells a reused pid from the process it had. */
+	readonly start: bigint;
+	/** The physical footprint: private memory, compressed memory included, shared files left out. */
+	readonly bytes: number;
+	/** The largest footprint of the whole life of the process, kept by the kernel, so a peak between two reads counts. */
+	readonly peakBytes: number;
+	/** The CPU time of the process and of the children it has waited for. */
+	readonly cpuMs: number;
+}
+
+export interface ProcessReader {
+	children(pid: number): readonly number[];
+	group(pgid: number): readonly number[];
+	/** Null when the process is gone or belongs to another user. */
+	use(pid: number): ProcessUse | null;
+	name(pid: number): string;
+	/** Free, inactive and purgeable memory, the sum parseAvailableBytes takes from vm_stat. */
+	availableBytes(): number;
+}
+
+const PROC_PGRP_ONLY = 2;
+const PROC_PPID_ONLY = 6;
+const RUSAGE_INFO_V4 = 4;
+const HOST_VM_INFO64 = 4;
+const MAX_PIDS = 8_192;
+const NAME_BYTES = 64;
+
+function openDarwin(): ProcessReader {
+	const { symbols: proc } = dlopen("/usr/lib/libproc.dylib", {
+		proc_listpids: { args: [FFIType.u32, FFIType.u32, FFIType.ptr, FFIType.i32], returns: FFIType.i32 },
+		proc_pid_rusage: { args: [FFIType.i32, FFIType.i32, FFIType.ptr], returns: FFIType.i32 },
+		proc_name: { args: [FFIType.i32, FFIType.ptr, FFIType.u32], returns: FFIType.i32 },
+	});
+	const { symbols: system } = dlopen("/usr/lib/libSystem.B.dylib", {
+		mach_timebase_info: { args: [FFIType.ptr], returns: FFIType.i32 },
+		mach_host_self: { args: [], returns: FFIType.u32 },
+		host_statistics64: { args: [FFIType.u32, FFIType.i32, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
+		getpagesize: { args: [], returns: FFIType.i32 },
+	});
+	const pids = new Int32Array(MAX_PIDS);
+	const list = (type: number, id: number) => {
+		const bytes = proc.proc_listpids(type, id, pids, pids.byteLength);
+		return [...pids.subarray(0, Math.max(0, bytes) / Int32Array.BYTES_PER_ELEMENT)].filter((pid) => pid > 0);
+	};
+	const timebase = new Uint32Array(2);
+	system.mach_timebase_info(timebase);
+	const msPerTick = timebase[0]! / timebase[1]! / 1e6;
+	// struct rusage_info_v4 as 64-bit words: a 16-byte uuid, then one counter per word.
+	const usage = new BigUint64Array(64);
+	const word = (index: number) => Number(usage[index]);
+	const name = new Uint8Array(NAME_BYTES);
+	const host = system.mach_host_self();
+	const pageBytes = system.getpagesize();
+	// struct vm_statistics64 as 32-bit words; its free count holds the speculative pages too.
+	const memory = new Uint32Array(128);
+	const count = new Uint32Array(1);
+	return {
+		children: (pid) => list(PROC_PPID_ONLY, pid),
+		group: (pgid) => list(PROC_PGRP_ONLY, pgid),
+		use(pid) {
+			if (proc.proc_pid_rusage(pid, RUSAGE_INFO_V4, usage) !== 0) return null;
+			return { start: usage[10]!, bytes: word(9), peakBytes: word(30), cpuMs: (word(2) + word(3) + word(12) + word(13)) * msPerTick };
+		},
+		name(pid) {
+			return new TextDecoder().decode(name.subarray(0, Math.max(0, proc.proc_name(pid, name, name.length))));
+		},
+		availableBytes() {
+			count[0] = memory.length;
+			const status = system.host_statistics64(host, HOST_VM_INFO64, memory, count);
+			if (status !== 0) throw new Error(`host_statistics64_failed:${status}`);
+			return (memory[0]! + memory[2]! + memory[22]!) * pageBytes;
+		},
+	};
+}
+
+let darwin: ProcessReader | undefined;
+
+/** The kernel reader of this Mac, or null on a system it cannot read. */
+export function processReader(platform: string = process.platform): ProcessReader | null {
+	return platform === "darwin" ? darwin ??= openDarwin() : null;
+}
+
+/** Calls `visit` once for each of `roots` and their descendants; `visit` returns whether to go on below that process. */
+function walk(reader: ProcessReader, roots: Iterable<number>, visit: (pid: number) => boolean): void {
+	const met = new Set<number>();
+	const queue = [...roots];
+	for (let pid = queue.pop(); pid !== undefined; pid = queue.pop()) {
+		if (met.has(pid)) continue;
+		met.add(pid);
+		if (visit(pid)) queue.push(...reader.children(pid));
+	}
+}
+
+/** The memory that the descendants of `pid` use now: the command of a heavy slot without the slot tool that holds it. */
+export function childBytes(reader: ProcessReader, pid: number): number {
+	let bytes = 0;
+	walk(reader, reader.children(pid), (child) => {
+		const use = reader.use(child);
+		bytes += use?.bytes ?? 0;
+		return use !== null;
+	});
+	return bytes;
+}
+
+/** What one run reached. */
+export interface RunUse {
+	/** The most bytes in use at one time. */
+	readonly mem: number;
+	/** The most cores busy over CPU_WINDOW_MS, to one decimal. */
+	readonly cpu: number;
+	/** The run handed its work to a virtual machine, whose memory and CPU are not in its process tree. */
+	readonly outside: boolean;
+}
+
+export const USE_SAMPLE_MS = 200;
+export const CPU_WINDOW_MS = 1_000;
+/** Clients of a container machine: the containers run in the machine, not under the client. */
+const OUTSIDE_CLIENTS: ReadonlySet<string> = new Set(["docker", "com.docker.cli", "podman", "container"]);
+
+/**
+ * Reads the tree of one command until it ends: `root` leads its own process group. A descendant seen once stays counted
+ * when its parent ends first or it moves to another group.
+ */
+export class UseMeter {
+	private readonly seen = new Map<number, bigint>();
+	private peak = 0;
+	private cores = 0;
+	private outside = false;
+	private window: { readonly at: number; readonly cpuMs: number };
+
+	constructor(private readonly reader: ProcessReader, private readonly root: number, startedAt: number) {
+		this.window = { at: startedAt, cpuMs: 0 };
+	}
+
+	/** Reads the tree once and returns the most bytes so far. */
+	sample(now: number): number {
+		let bytes = 0;
+		let cpuMs = 0;
+		walk(this.reader, [this.root, ...this.reader.group(this.root), ...this.seen.keys()], (pid) => {
+			const use = this.reader.use(pid);
+			const start = this.seen.get(pid);
+			if (use === null || (start !== undefined && start !== use.start)) {
+				this.seen.delete(pid);
+				return false;
+			}
+			if (start === undefined) {
+				this.seen.set(pid, use.start);
+				this.outside ||= OUTSIDE_CLIENTS.has(this.reader.name(pid));
+			}
+			bytes += use.bytes;
+			cpuMs += use.cpuMs;
+			this.peak = Math.max(this.peak, use.peakBytes);
+			return true;
+		});
+		this.peak = Math.max(this.peak, bytes);
+		this.closeWindow(now, cpuMs, now - this.window.at);
+		return this.peak;
+	}
+
+	/**
+	 * The result, with what the system reports of the ended command: its largest process and its whole CPU time, children it
+	 * waited for included. A run too short for a sample is known from these two alone.
+	 */
+	end(now: number, last: { readonly maxRss: number; readonly cpuMs: number }): RunUse {
+		this.closeWindow(now, last.cpuMs, Math.max(CPU_WINDOW_MS, now - this.window.at));
+		return { mem: Math.round(Math.max(this.peak, last.maxRss)), cpu: Math.round(this.cores * 10) / 10, outside: this.outside };
+	}
+
+	private closeWindow(now: number, cpuMs: number, ms: number): void {
+		if (ms < CPU_WINDOW_MS) return;
+		this.cores = Math.max(this.cores, (cpuMs - this.window.cpuMs) / ms);
+		this.window = { at: now, cpuMs };
+	}
+}

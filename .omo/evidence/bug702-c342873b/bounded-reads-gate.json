@@ -1,0 +1,493 @@
+{
+	"commit": "36ec01a20182d6255ceeeed4a0c09e09a649c766",
+	"what": "final checks of the first part of bug 733 (messages, work board, inbox, scheduled runs)",
+	"unit": {
+		"files": 119,
+		"pass": 2392,
+		"fail": 0,
+		"typecheck": "pass",
+		"exit": 0
+	},
+	"mutation": {
+		"note": "only the files whose regions overlap the changed lines (operator decision, card 79cae8f0). The tests of the last run equal those of the commit above.",
+		"runs": [
+			{
+				"commit": "27c64848d",
+				"files": {
+					"agent-api": {
+						"seeds": [
+							1336920302
+						],
+						"sample": 16,
+						"candidates": 116,
+						"verdict": "pass"
+					},
+					"agent-collaboration-artifacts": {
+						"seeds": [
+							2192502294
+						],
+						"sample": 0,
+						"candidates": 0,
+						"verdict": "pass"
+					},
+					"agent-collaboration-f3": {
+						"seeds": [],
+						"sample": 0,
+						"candidates": 0,
+						"verdict": "pass"
+					},
+					"agent-collaboration-gaps-http": {
+						"seeds": [
+							3852911965
+						],
+						"sample": 0,
+						"candidates": 0,
+						"verdict": "pass"
+					},
+					"agent-collaboration-notice": {
+						"seeds": [
+							2889795638,
+							3458941372,
+							1170132354,
+							335528255,
+							279100295
+						],
+						"sample": 0,
+						"candidates": 0,
+						"verdict": "pass"
+					},
+					"agent-compaction": {
+						"seeds": [
+							1833466045
+						],
+						"sample": 0,
+						"candidates": 0,
+						"verdict": "pass"
+					},
+					"agent-draft-reopen": {
+						"seeds": [
+							821595378
+						],
+						"sample": 15,
+						"candidates": 15,
+						"verdict": "pass"
+					},
+					"agent-isolation-t04": {
+						"seeds": [
+							2034355949
+						],
+						"sample": 12,
+						"candidates": 168,
+						"verdict": "pass"
+					},
+					"agent-isolation-t09": {
+						"seeds": [
+							481600814,
+							1706504859
+						],
+						"sample": 14,
+						"candidates": 157,
+						"verdict": "pass"
+					},
+					"agent-isolation-t18": {
+						"seeds": [
+							978531103
+						],
+						"sample": 36,
+						"candidates": 190,
+						"verdict": "pass"
+					},
+					"agent-session": {
+						"seeds": [
+							767118054,
+							896512994
+						],
+						"sample": 36,
+						"candidates": 149,
+						"verdict": "pass"
+					},
+					"compaction-deadlock": {
+						"seeds": [
+							1471862691
+						],
+						"sample": 16,
+						"candidates": 70,
+						"verdict": "pass"
+					},
+					"compaction-failure-log": {
+						"seeds": [
+							582608790
+						],
+						"sample": 16,
+						"candidates": 32,
+						"verdict": "pass"
+					},
+					"compaction-original-input": {
+						"seeds": [
+							2121064417
+						],
+						"sample": 8,
+						"candidates": 75,
+						"verdict": "pass"
+					},
+					"decision-reconcile": {
+						"seeds": [
+							1939633258
+						],
+						"sample": 16,
+						"candidates": 22,
+						"verdict": "pass"
+					},
+					"engine-turn-stats": {
+						"seeds": [
+							1472101823
+						],
+						"sample": 16,
+						"candidates": 25,
+						"verdict": "pass"
+					},
+					"event-type-index": {
+						"seeds": [
+							1266451706
+						],
+						"sample": 12,
+						"candidates": 35,
+						"verdict": "pass"
+					},
+					"forced-rotation": {
+						"seeds": [
+							406658051
+						],
+						"sample": 16,
+						"candidates": 54,
+						"verdict": "fail"
+					},
+					"heavy-capacity-publisher": {
+						"seeds": [
+							946110831
+						],
+						"sample": 32,
+						"candidates": 66,
+						"verdict": "pass"
+					},
+					"heavy-input-notice": {
+						"seeds": [
+							3182972583
+						],
+						"sample": 26,
+						"candidates": 26,
+						"verdict": "fail"
+					},
+					"main-question-guard": {
+						"seeds": [
+							135565688
+						],
+						"sample": 24,
+						"candidates": 43,
+						"verdict": "pass"
+					},
+					"manual-compact": {
+						"seeds": [
+							1330609184
+						],
+						"sample": 24,
+						"candidates": 56,
+						"verdict": "pass"
+					},
+					"merge-notice-decision": {
+						"seeds": [
+							1243035372
+						],
+						"sample": 12,
+						"candidates": 14,
+						"verdict": "pass"
+					},
+					"notification-server": {
+						"seeds": [
+							2119734819
+						],
+						"sample": 16,
+						"candidates": 37,
+						"verdict": "pass"
+					},
+					"open-records": {
+						"seeds": [
+							649926431
+						],
+						"sample": 12,
+						"candidates": 49,
+						"verdict": "pass"
+					},
+					"pending-main-users": {
+						"seeds": [
+							1060374921
+						],
+						"sample": 4,
+						"candidates": 4,
+						"verdict": "pass"
+					},
+					"question-rebind": {
+						"seeds": [
+							1683988659
+						],
+						"sample": 16,
+						"candidates": 55,
+						"verdict": "pass"
+					},
+					"reconcile-stall": {
+						"seeds": [
+							1743618588
+						],
+						"sample": 20,
+						"candidates": 70,
+						"verdict": "pass"
+					},
+					"reconcile-store": {
+						"seeds": [
+							530629688
+						],
+						"sample": 15,
+						"candidates": 15,
+						"verdict": "pass"
+					},
+					"reconcile-work": {
+						"seeds": [
+							1663467449
+						],
+						"sample": 20,
+						"candidates": 184,
+						"verdict": "pass"
+					},
+					"rotation-hold": {
+						"seeds": [
+							483152362
+						],
+						"sample": 16,
+						"candidates": 33,
+						"verdict": "pass"
+					},
+					"scheduled-runs": {
+						"seeds": [
+							876483280
+						],
+						"sample": 24,
+						"candidates": 521,
+						"verdict": "pass"
+					},
+					"turn-stats": {
+						"seeds": [
+							2118661273
+						],
+						"sample": 12,
+						"candidates": 62,
+						"verdict": "pass"
+					},
+					"work-bounds": {
+						"seeds": [
+							1385253702
+						],
+						"sample": 20,
+						"candidates": 73,
+						"verdict": "fail"
+					},
+					"work-broken-card": {
+						"seeds": [
+							90109591
+						],
+						"sample": 14,
+						"candidates": 70,
+						"verdict": "pass"
+					},
+					"work-mode": {
+						"seeds": [
+							370063998
+						],
+						"sample": 20,
+						"candidates": 92,
+						"verdict": "pass"
+					},
+					"work-model": {
+						"seeds": [
+							1087568148
+						],
+						"sample": 24,
+						"candidates": 151,
+						"verdict": "pass"
+					},
+					"work-question-handoff": {
+						"seeds": [
+							1570543270
+						],
+						"sample": 16,
+						"candidates": 170,
+						"verdict": "pass"
+					},
+					"work-reconnect": {
+						"seeds": [
+							889146778
+						],
+						"sample": 12,
+						"candidates": 12,
+						"verdict": "fail"
+					},
+					"work-recovery": {
+						"seeds": [
+							467805918
+						],
+						"sample": 16,
+						"candidates": 64,
+						"verdict": "pass"
+					},
+					"work-watch-retest": {
+						"seeds": [
+							1260466845
+						],
+						"sample": 16,
+						"candidates": 35,
+						"verdict": "pass"
+					},
+					"work-watch-stall": {
+						"seeds": [
+							1082505609
+						],
+						"sample": 16,
+						"candidates": 73,
+						"verdict": "pass"
+					},
+					"work-watch-verdict": {
+						"seeds": [
+							491834314
+						],
+						"sample": 16,
+						"candidates": 80,
+						"verdict": "pass"
+					}
+				},
+				"survivors": 6
+			},
+			{
+				"tree": "96eed42d4f9fe635e73d6c83d2647199f706b86f",
+				"note": "every candidate of the changed test files and of the two new ones",
+				"files": {
+					"compaction-original-input": {
+						"seeds": [
+							1151068265
+						],
+						"sample": 8,
+						"candidates": 75,
+						"verdict": "pass"
+					},
+					"decision-reconcile": {
+						"seeds": [
+							224172400
+						],
+						"sample": 22,
+						"candidates": 22,
+						"verdict": "pass"
+					},
+					"event-type-index": {
+						"seeds": [
+							259687420
+						],
+						"sample": 35,
+						"candidates": 35,
+						"verdict": "pass"
+					},
+					"forced-rotation": {
+						"seeds": [
+							1781290017
+						],
+						"sample": 53,
+						"candidates": 53,
+						"verdict": "pass"
+					},
+					"heavy-input-notice": {
+						"seeds": [
+							2323689286
+						],
+						"sample": 26,
+						"candidates": 26,
+						"verdict": "pass"
+					},
+					"open-records": {
+						"seeds": [
+							382832460
+						],
+						"sample": 49,
+						"candidates": 49,
+						"verdict": "pass"
+					},
+					"reconcile-work": {
+						"seeds": [
+							668477654
+						],
+						"sample": 184,
+						"candidates": 184,
+						"verdict": "pass"
+					},
+					"work-bounds": {
+						"seeds": [
+							132363435
+						],
+						"sample": 65,
+						"candidates": 65,
+						"verdict": "pass"
+					},
+					"work-reconnect": {
+						"seeds": [
+							1607473412
+						],
+						"sample": 9,
+						"candidates": 9,
+						"verdict": "pass"
+					},
+					"work-recovery": {
+						"seeds": [
+							2127419629
+						],
+						"sample": 67,
+						"candidates": 67,
+						"verdict": "fail"
+					}
+				},
+				"survivors": 2
+			},
+			{
+				"tree": "cda6cabefe888678e141fcde5760b2083f59a059",
+				"files": {
+					"work-recovery": {
+						"seeds": [
+							1854249183
+						],
+						"sample": 71,
+						"candidates": 71,
+						"verdict": "pass"
+					}
+				},
+				"survivors": 0,
+				"note": "the log of this run was overwritten because its start script was edited while it ran; the result comes from the evidence file of the run and the exit code 0 the heavy slot recorded"
+			}
+		]
+	},
+	"mergedToDev": {
+		"sha": "ba535685bc74ac3f0fc6cbc17cd4ebee6f0ce7bf",
+		"by": "work 270511de, one merge for the batch"
+	},
+	"parked": {
+		"command": "bun run test:parked",
+		"commit": "36ec01a20182d6255ceeeed4a0c09e09a649c766",
+		"files": 41,
+		"pass": 198,
+		"fail": 0,
+		"skip": 0,
+		"exit": 0,
+		"from": "2026-12-23 22:18:26 KST",
+		"to": "2026-12-23 22:50:54 KST"
+	},
+	"fullTest": {
+		"ranBy": "work 270511de",
+		"commit": "f76daae48e0b519ead7b8080d7f66db610fe79ae",
+		"record": ".omo/evidence/send-glass-270511de/gate/full-test.json",
+		"result": "the first run ended with exit 1 for the unit and the contract part: 5 files failed. Each of them passed when it ran again alone on the same commit. The causes in that record are the judgement of work 270511de."
+	}
+}

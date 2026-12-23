@@ -1,0 +1,278 @@
+{
+  "target": "improvement 514 todo 22: main-only heavy-slot order tool",
+  "seed": 1023963141,
+  "count": 24,
+  "candidates": 74,
+  "excluded": {
+    "src/work.ts#relational-flip#0#return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];": "`completed` is the seq of a turn.completed event (or 0) and `input.seq` the seq of a main.input event; events.seq is one AUTOINCREMENT key over all events (src/store.ts), so they are never equal and `>` and `>=` agree.",
+    "src/work.ts#operator-origin-swap#0#.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"user\").at(-1);": "The swap changes only the type predicate's annotation, which TypeScript erases; the runtime test `input.origin === \"user\"` is unchanged."
+  },
+  "ms": 13115,
+  "results": [
+    {
+      "id": "src/heavy-order.ts#equality-flip#2#return typeof work === \"string\" && typeof messageSeq === \"number\" && Number.isSafeInteger(messageSeq) && typeof at === \"string\";",
+      "file": "src/heavy-order.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\treturn typeof work === \"string\" && typeof messageSeq === \"number\" && Number.isSafeInteger(messageSeq) && typeof at === \"string\";",
+      "after": "\treturn typeof work === \"string\" && typeof messageSeq === \"number\" && Number.isSafeInteger(messageSeq) && typeof at !== \"string\";",
+      "killedBy": "an operator turn stores the entry, publishes the priority and answers with the queue: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 275
+    },
+    {
+      "id": "src/heavy-order.ts#statement-deletion#0#return new Map(this.entries().map((entry, index) => [entry.work, index]));",
+      "file": "src/heavy-order.ts",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\t\treturn new Map(this.entries().map((entry, index) => [entry.work, index]));",
+      "after": "",
+      "killedBy": "an operator turn stores the entry, publishes the priority and answers with the queue: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/heavy-order.ts#equality-flip#0#this.save(action === \"front\" ? [{ work: workId, messageSeq, at: new Date(this.deps.now()).toISOString() }, ...others] : others);",
+      "file": "src/heavy-order.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\tthis.save(action === \"front\" ? [{ work: workId, messageSeq, at: new Date(this.deps.now()).toISOString() }, ...others] : others);",
+      "after": "\t\tthis.save(action !== \"front\" ? [{ work: workId, messageSeq, at: new Date(this.deps.now()).toISOString() }, ...others] : others);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/heavy-order.ts#equality-flip#1#if ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "file": "src/heavy-order.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "after": "\tif ((action !== \"front\" && action === \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "killedBy": "clear removes the entry and publishes the plain order at once: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 393
+    },
+    {
+      "id": "src/heavy-order.ts#equality-flip#2#if ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "file": "src/heavy-order.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "after": "\tif ((action !== \"front\" && action !== \"clear\") || typeof workId === \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/heavy-order.ts#statement-deletion#0#return kept;",
+      "file": "src/heavy-order.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\t\treturn kept;",
+      "after": "",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 257
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];",
+      "file": "src/work.ts",
+      "line": 574,
+      "operator": "logical-flip",
+      "before": "\t\treturn this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];",
+      "after": "\t\treturn this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed && this.store.mainInputConsumed(input)) ?? [];",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 246
+    },
+    {
+      "id": "src/heavy-queue.ts#relational-flip#0#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "relational-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end < now)) return { ...previous, capacity };",
+      "killedBy": "an expected end that passes gives one new view, which then stays: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 454
+    },
+    {
+      "id": "src/heavy-order.ts#number-shift#0#if (!works.some((work) => work.id === workId)) throw new HeavyOrderError(\"not_found\", 404);",
+      "file": "src/heavy-order.ts",
+      "line": 88,
+      "operator": "number-shift",
+      "before": "\t\tif (!works.some((work) => work.id === workId)) throw new HeavyOrderError(\"not_found\", 404);",
+      "after": "\t\tif (!works.some((work) => work.id === workId)) throw new HeavyOrderError(\"not_found\", 405);",
+      "killedBy": "the entry of an ended work is gone and the ended work cannot be adjusted: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 448
+    },
+    {
+      "id": "src/heavy-order.ts#number-shift#0#if (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "file": "src/heavy-order.ts",
+      "line": 86,
+      "operator": "number-shift",
+      "before": "\t\tif (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "after": "\t\tif (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 410);",
+      "killedBy": "with the heavy-slot switch off the call is 409 and nothing is stored: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 562
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (owner.conv !== \"main\") throw new RoutingError(\"role_forbidden\", 403);",
+      "file": "src/work.ts",
+      "line": 674,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (owner.conv !== \"main\") throw new RoutingError(\"role_forbidden\", 403);",
+      "after": "\t\t\tif (owner.conv === \"main\") throw new RoutingError(\"role_forbidden\", 403);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 387
+    },
+    {
+      "id": "src/heavy-order.ts#logical-flip#0#return Array.isArray(value) && value.every(isEntry) ? value : [];",
+      "file": "src/heavy-order.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\t\treturn Array.isArray(value) && value.every(isEntry) ? value : [];",
+      "after": "\t\treturn Array.isArray(value) || value.every(isEntry) ? value : [];",
+      "killedBy": "a broken settings value reads as no entries and the next request replaces it: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 782
+    },
+    {
+      "id": "src/heavy-order.ts#statement-deletion#0#if (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "file": "src/heavy-order.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "after": "",
+      "killedBy": "with the heavy-slot switch off the call is 409 and nothing is stored: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 822
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#heavy-order-tool-dropped#0#for (const { operation, ...tool } of [...SCHEDULE_TOOLS, HEAVY_ORDER_TOOL]) {",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 330,
+      "operator": "heavy-order-tool-dropped",
+      "before": "\t\tfor (const { operation, ...tool } of [...SCHEDULE_TOOLS, HEAVY_ORDER_TOOL]) {",
+      "after": "\t\tfor (const { operation, ...tool } of [...SCHEDULE_TOOLS]) {",
+      "killedBy": "the tool is registered only for the gateway's own main conversation: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 771
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "file": "src/heavy-queue.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "after": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt !== startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "killedBy": "an operator turn stores the entry, publishes the priority and answers with the queue: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "src/work.ts#operator-origin-swap#1#.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"user\").at(-1);",
+      "file": "src/work.ts",
+      "line": 679,
+      "operator": "operator-origin-swap",
+      "before": "\t\t\t\t.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"user\").at(-1);",
+      "after": "\t\t\t\t.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"work_update\").at(-1);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/heavy-order.ts#equality-flip#0#if (kept.length !== stored.length) this.save(kept);",
+      "file": "src/heavy-order.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\t\tif (kept.length !== stored.length) this.save(kept);",
+      "after": "\t\tif (kept.length === stored.length) this.save(kept);",
+      "killedBy": "a turn started only by a work report is refused and stores nothing: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 495
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!operator) throw new RoutingError(\"operator_message_required\", 403);",
+      "file": "src/work.ts",
+      "line": 680,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!operator) throw new RoutingError(\"operator_message_required\", 403);",
+      "after": "\t\t\tif (operator) throw new RoutingError(\"operator_message_required\", 403);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 271
+    },
+    {
+      "id": "src/heavy-order.ts#statement-deletion#0#return { action, workId: workId.trim() };",
+      "file": "src/heavy-order.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\treturn { action, workId: workId.trim() };",
+      "after": "",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 298
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key !== key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 351
+    },
+    {
+      "id": "src/heavy-order.ts#logical-flip#0#return typeof work === \"string\" && typeof messageSeq === \"number\" && Number.isSafeInteger(messageSeq) && typeof at === \"string\";",
+      "file": "src/heavy-order.ts",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "\treturn typeof work === \"string\" && typeof messageSeq === \"number\" && Number.isSafeInteger(messageSeq) && typeof at === \"string\";",
+      "after": "\treturn typeof work === \"string\" || typeof messageSeq === \"number\" && Number.isSafeInteger(messageSeq) && typeof at === \"string\";",
+      "killedBy": "a broken settings value reads as no entries and the next request replaces it: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 614
+    },
+    {
+      "id": "src/heavy-order.ts#logical-flip#0#if ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "file": "src/heavy-order.ts",
+      "line": 40,
+      "operator": "logical-flip",
+      "before": "\tif ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "after": "\tif ((action !== \"front\" || action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 275
+    },
+    {
+      "id": "src/heavy-order.ts#negation-removal#0#if (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "file": "src/heavy-order.ts",
+      "line": 86,
+      "operator": "negation-removal",
+      "before": "\t\tif (!heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "after": "\t\tif (heavySlotsEnabled(this.deps.dir)) throw new HeavyOrderError(\"heavy_slots_off\", 409);",
+      "killedBy": "guards B: a work id with spaces around it adjusts that work: expect(received).toBe(expected)",
+      "verdict": "killed",
+      "ms": 306
+    },
+    {
+      "id": "src/heavy-order.ts#number-shift#0#if ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "file": "src/heavy-order.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\tif ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 400);",
+      "after": "\tif ((action !== \"front\" && action !== \"clear\") || typeof workId !== \"string\" || workId.trim() === \"\") throw new HeavyOrderError(\"invalid_heavy_order\", 401);",
+      "killedBy": "an unknown action or a missing work id is 400 and an unknown work is 404, with nothing stored: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 619
+    }
+  ],
+  "survivors": []
+}

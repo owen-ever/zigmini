@@ -214,7 +214,7 @@ test("Q18/Q20: an answer during a running turn lets it finish under legacy; mana
 	// Given: a legacy agent with defaults web true gets one card listing each scope with its source.
 	const card = store!.createAgentToolMigration("agent-m", "conv-m", legacyToolScopes(fields(true), KNOWLEDGE))!;
 	expect(card.items.map((item) => [item.id, item.source])).toEqual([["knowledge_read", "implicit"], ["knowledge_write", "implicit"], ["history_search", "implicit"], ["web", "defaults"]]);
-	expect(store!.toolPermissions.grants("agent-m")).toEqual([]);
+	expect(store!.toolPermissions["grants"]("agent-m")).toEqual([]);
 	// When: the owner confirms two scopes while the engine is in the middle of a real turn.
 	const seen: Json = {};
 	duringTurn = () => {
@@ -250,7 +250,7 @@ test("a declined card switches to managed with zero grants: the engine holds the
 	const held = JSON.parse(String(object((object(results[0]).content as unknown[])[0]).text));
 	expect(held.state).toBe("permission_pending");
 	expect(readFileSync(join(temp, "work/counter.txt"), "utf8")).toBe(counterBefore);
-	expect(store!.toolPermissions.grants("agent-d")).toEqual([]);
+	expect(store!.toolPermissions["grants"]("agent-d")).toEqual([]);
 	evidence.push({ scenario: "decline then held call", heldState: held.state, grants: 0, counterUntouched: true });
 });
 
@@ -262,6 +262,6 @@ test("migrate route returns the same card to the verified owner and refuses a ma
 	const first = await (await call("agent-r")).json();
 	expect((await (await call("agent-r")).json()).decisionId).toBe(first.decisionId);
 	expect((await call("agent-m")).status).toBe(409);
-	expect(store!.toolPermissions.grants("agent-r")).toEqual([]);
+	expect(store!.toolPermissions["grants"]("agent-r")).toEqual([]);
 	evidence.push({ scenario: "migrate route", sameCard: true, managedRefused: 409 });
 });

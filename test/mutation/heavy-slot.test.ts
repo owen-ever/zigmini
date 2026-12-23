@@ -11,7 +11,9 @@ import { ENGINE_FILE, MUTATION_REGIONS, SCRIPT_FILE } from "../unit/heavy-slot.g
 
 // The guards run real command groups, so the unmutated control takes several seconds. The base limit stays at 45 s; runControl
 // adapts it to the measured control time (improvement 514 todo 6), so a slower guard set needs no higher base.
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts"), copy: [ENGINE_FILE, SCRIPT_FILE], timeoutMs: 45_000 };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts"), guards: ["SLOT_GUARDS"], copy: [ENGINE_FILE, SCRIPT_FILE], timeoutMs: 45_000 };
+/** Improvement 741: a mutant that the first group does not kill goes to the second, so every guard still counts. */
+const RULES: GuardSpec = { ...SPEC, guards: ["RULE_GUARDS"] };
 
 // Bug 520 replaced the four race-only `force: true` removals with discard(), whose final removal has no force flag.
 const EQUIVALENT: Record<string, string> = {
@@ -40,11 +42,12 @@ test("improvement 40 guard tests kill a seeded sample of code mutants of heavy-s
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	await runControl(sample[0]!, SPEC);
+	for (const spec of [SPEC, RULES]) await runControl(sample[0]!, spec);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
-		const result = await runMutant(mutant, SPEC);
+		const first = await runMutant(mutant, SPEC);
+		const result = first.killedBy === null ? await runMutant(mutant, RULES) : first;
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
 	}
