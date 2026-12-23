@@ -256,3 +256,28 @@ them the line may shrink and wrap (`.transition-status.forced`) and the header b
 Texts: `head.forceStatus.*` and `force.*` in web/i18n/main.js, composed by web/force-session.js; app.js
 sets them as DOM text only. Verification: test/unit/force-session-web.test.ts (guards doubling as mutation watchers in
 test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser QA belongs to the integration lane.
+
+## 13. Ultra send and Swarm send (work 013ff0d3)
+Approved mockup of 2026-12-23: look "clear glass", shown while text is typed. Two pills (`#send-modes` in `messages-wrap`,
+44px high, 10px apart, 8px above the composer block and in line with the send button) offer a second and a third way to send
+the draft: main starts a new work with it, and that work runs with `ultrawork` or `mass-ulw`. A skill command typed into the
+chat is not a mode: main runs it itself. web/sendmode.js holds every decision; app.js only connects it.
+Place: in the message area, so the reference, image and document rows, the composer text and the send button always stay
+free. The two scroll buttons move up 108px while the pills show; where the message area is too short for that (a phone browser with
+its keyboard up) they stay away while the pills show. An open memo stays in front of them, and at 640px and
+below, where the memo spans the width, the pills go while it is open.
+Shown: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
+preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command
+list has the skill (each mode on its own). Escape hides
+them until that conversation's draft is empty again. A shortcut for a mode the conversation lacks sends nothing and says so.
+Colours: the rainbow ring (`--rainbow`), the dark red fill and the glass highlights belong to these pills and to the sent
+message's tag only; they are not page tokens. Text is white on the glass and #ffe6e3 on the dark red.
+Glass: `backdrop-filter` blur everywhere; the SVG lens (`#send-lens`) that bends the rim only where the browser is Chromium
+(class `refract`). `prefers-reduced-transparency` gives solid fills.
+Motion (approved exception): a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back
+in 180ms; the ring turns once in 7s while shown; a message sent with a mode rises from the text field (420ms).
+`prefers-reduced-motion` keeps only a 120ms fade.
+Help: the page tooltip, left of the pill (`data-tip-beside`), because the other pill and the text field lie above and below.
+The bubble tag (icon and short name) comes from the stored `mode` only, so history, a reload and other clients show the same,
+and a typed skill command stays as it was typed, without a tag.
+Verification: test/unit/sendmode-web.test.ts (guards doubling as mutation watchers in test/mutation/sendmode-web.test.ts).

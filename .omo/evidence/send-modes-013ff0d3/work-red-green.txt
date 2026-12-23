@@ -1,0 +1,462 @@
+# Work 013ff0d3, "The work" (contract version 2): red and green runs
+
+Command (both runs, clean env): env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 120 bun test ./test/unit/work-mode.test.ts --timeout 60000
+
+Readers that expected a message to start with "ZGW_WORK_COMMAND " before the change (each now uses src/work-envelope.ts parseWorkEnvelope):
+- src/work.ts parseEnvelope (old line 38 PREFIX, used by matches: receipt evidence in readEvidence, resumeQueuedCommand, the supersede queue check)
+- host/omo-bridge/task-control.ts:61-64 commandEntry (zgw_work_report of a work session)
+- host/omo-bridge/git-guard.ts:46-48 latestCommand (the git guard's report to main)
+Not readers of the envelope (named, unchanged): task-control.ts:47 and :266, work.ts REPORT_RULE, hub.ts:712, omo-check-instructions.ts:38 and host/omo-check/patches/README.md:1678 only mention it in prose; hub.ts:4018 and :5470 read main session user messages only; src/housekeeping/reconcile/stall.ts:85 reads zgw.work_report entries, not envelopes; host/omo-bridge/agent-control.ts:1367 checks skill tokens only in registered agent sessions. Work titles come from zgw_work_start's title (auto_title false), not from the prompt. The compaction receipt (delegatedOriginal) keeps the bare envelope: the engine's captureOriginalInput (task-intent.js originalInputError) checks only the receipt's shape and size, not that it equals the prompt.
+
+## Red (unchanged source): 2 pass, 10 fail
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work-mode.test.ts:
+189 | 
+190 | export const GUARDS: readonly Guard<Modules>[] = [
+191 | 	{ name: "a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone", run: (m) => withRouter(m, async (t) => {
+192 | 		for (const mode of ["ultra", "swarm"] as const) {
+193 | 			const { work, command, prompt } = await t.sent({ mode });
+194 | 			deepStrictEqual(command.payload, { instructions: TEXT, mode });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    instructions: '로그인 화면을 고치고 시험까지 끝내 줘.',
+-   mode: 'ultra'
+  }
+
+ generatedMessage: true,
+     actual: {
+  instructions: "로그인 화면을 고치고 시험까지 끝내 줘.",
+},
+   expected: {
+  instructions: "로그인 화면을 고치고 시험까지 끝내 줘.",
+  mode: "ultra",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:194:4
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [26.50ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [12.51ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [12.08ms]
+241 | 		strictEqual(t.store.getWorkCommand(retried.command.id)?.delivery, "pending");
+242 | 		const result = await t.router.request({ operation: "send", requestKey: JSON.stringify([MAIN, "retry"]), sourceSessionPath: MAIN,
+243 | 			payload: { work_id: retried.work.id, retry_command_id: retried.command.id } }) as Started;
+244 | 		strictEqual(result.command.id, retried.command.id);
+245 | 		await t.router.dispatch(retried.work.id);
+246 | 		strictEqual(t.prompts.at(-1)?.message, expected(retried, "swarm"));
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'ZGW_WORK_COMMAND {"version":1,"work_id":"70658a82-e4d8-465f-8e58-50b6fb0fae1c","command_id":"23032d66-afb8-4985-bd90-98d8ee782cd2","command_seq":1,"kind":"start","payload":{"instructions":"로그인 화면을 고치고 시험까지 끝내 줘."},"report_rule":"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer. A command whose payload has \\"report\\": \\"none\\" needs no report of its own."}'
+- '/skill:mass-ulw ZGW_WORK_COMMAND {"version":1,"work_id":"70658a82-e4d8-465f-8e58-50b6fb0fae1c","command_id":"23032d66-afb8-4985-bd90-98d8ee782cd2","command_seq":1,"kind":"start","payload":{"instructions":"로그인 화면을 고치고 시험까지 끝내 줘.","mode":"swarm"},"report_rule":"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer. A command whose payload has \\"report\\": \\"none\\" needs no report of its own."}'
+
+ generatedMessage: true,
+     actual: "ZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"70658a82-e4d8-465f-8e58-50b6fb0fae1c\",\"command_id\":\"23032d66-afb8-4985-bd90-98d8ee782cd2\",\"command_seq\":1,\"kind\":\"start\",\"payload\":{\"instructions\":\"로그인 화면을 고치고 시험까지 끝내 줘.\"},\"report_rule\":\"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer. A command whose payload has \\\"report\\\": \\\"none\\\" needs no report of its own.\"}",
+   expected: "/skill:mass-ulw ZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"70658a82-e4d8-465f-8e58-50b6fb0fae1c\",\"command_id\":\"23032d66-afb8-4985-bd90-98d8ee782cd2\",\"command_seq\":1,\"kind\":\"start\",\"payload\":{\"instructions\":\"로그인 화면을 고치고 시험까지 끝내 줘.\",\"mode\":\"swarm\"},\"report_rule\":\"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. Use waitForAnswer false only when the work may continue without the answer. A command whose payload has \\\"report\\\": \\\"none\\\" needs no report of its own.\"}",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:246:3
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [12.35ms]
+257 | 		strictEqual(prompt.clientInputId, taken.command.id);
+258 | 		deepStrictEqual(prompt.originalInput?.textBlocks, [prompt.message.slice("/skill:ultrawork ".length)]);
+259 | 	}) },
+260 | 	{ name: "an invalid mode is refused and stores nothing", run: (m) => withRouter(m, async (t) => {
+261 | 		for (const mode of ["ULTRA", "ultrawork", "mass-ulw", "", " ultra", 1, null, true, {}]) {
+262 | 			await rejects(t.start({ mode }), refused("invalid_work_mode", 400), JSON.stringify(mode));
+               ^
+AssertionError: Missing expected rejection: "ULTRA"
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:262:10
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [10.67ms]
+267 | 	{ name: "a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed", run: (m) => withRouter(m, async (t) => {
+268 | 		const key = JSON.stringify([MAIN, "same"]);
+269 | 		const first = await t.start({ mode: "ultra" }, key);
+270 | 		strictEqual((await t.start({ mode: "ultra" }, key)).work.id, first.work.id);
+271 | 		t.operator("swarm");
+272 | 		await rejects(t.start({ mode: "swarm" }, key), refused("request_key_conflict"));
+              ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:272:9
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [9.85ms]
+273 | 		await rejects(t.start({}, key), refused("request_key_conflict"), "not work_mode_required after the work exists");
+274 | 		strictEqual(t.store.listWorks("main").length, 1);
+275 | 	}) },
+276 | 	{ name: "work_mode_required names the live operator message's mode until a work with it was started since that message", run: (m) => withRouter(m, async (t) => {
+277 | 		t.operator("ultra");
+278 | 		await rejects(t.start(), refused("work_mode_required", 409));
+              ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:278:9
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [9.66ms]
+299 | 		await t.start();
+300 | 		t.operator("swarm");
+301 | 		t.endTurn();
+302 | 		await t.start();
+303 | 		t.operator("swarm");
+304 | 		strictEqual((await t.start({ mode: "ultra" })).command.payload.mode, "ultra", "an explicit mode is main's call");
+        ^
+AssertionError: an explicit mode is main's call
++ actual - expected
+
++ undefined
+- 'ultra'
+
+ generatedMessage: false,
+     actual: undefined,
+   expected: "ultra",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:304:3
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [11.03ms]
+313 | 		t.entries.set(work.sessionPath, list);
+314 | 		await t.router.reconcile(work.id);
+315 | 		strictEqual(t.store.getWorkCommand(command.id)?.delivery, "unknown", "forged texts are no receipt");
+316 | 		list.push(user("real", expanded("ultrawork", `${envelope}\n\n<omo-plan>active plan</omo-plan>`, "body", "\n\n<extra/>")));
+317 | 		await t.router.reconcile(work.id);
+318 | 		deepStrictEqual([t.store.getWorkCommand(command.id)?.delivery, t.store.getWorkCommand(command.id)?.disposition], ["accepted", "command_envelope"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'unknown',
++   null
+-   'accepted',
+-   'command_envelope'
+  ]
+
+ generatedMessage: true,
+     actual: [ "unknown", null ],
+   expected: [ "accepted", "command_envelope" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:318:3
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [12.30ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+62 | 		let data: unknown;
+63 | 		// The envelope is one JSON line; OMO can append its own blocks (an active ulw-execute plan) after it.
+64 | 		try { data = JSON.parse(text.slice("ZGW_WORK_COMMAND ".length).split("\n", 1)[0] as string); } catch { continue; }
+65 | 		if (record(data) && data.version === 1 && data.work_id === workId && data.command_seq === seq && typeof data.command_id === "string") return data;
+66 | 	}
+67 | 	throw new Error("report_command_not_received");
+                ^
+error: report_command_not_received
+      at commandEntry (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/host/omo-bridge/task-control.ts:67:12)
+      at execute (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/host/omo-bridge/task-control.ts:371:9)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:337:22)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:344:26)
+      at async withGateway (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:181:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:339:9)
+      at async withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [17.09ms]
+352 | 	{ name: "the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text", run: (m) => {
+353 | 		const envelope = (seq: number, kind: string, payload: Record<string, unknown>, workId = "w1") =>
+354 | 			`${PREFIX}${JSON.stringify({ version: 1, work_id: workId, command_id: `c${seq}`, command_seq: seq, kind, payload, report_rule: "r" })}`;
+355 | 		const start = envelope(1, "start", { instructions: TEXT, mode: "ultra" });
+356 | 		const latest = (...texts: string[]) => m.guard.latestCommand(texts.map((text, index) => user(`u${index}`, text)), "w1");
+357 | 		deepStrictEqual(latest(`/skill:ultrawork ${start}`), { command_id: "c1", command_seq: 1 });
+                        ^
+TypeError: m.guard.latestCommand is not a function. (In 'm.guard.latestCommand(texts.map((text, index) => user(`u${index}`, text)), "w1")', 'm.guard.latestCommand' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:357:19)
+(fail) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.15ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+369 | 	{ name: "zgw_work_start offers the mode ultra or swarm and posts it as given", run: async (m) => {
+370 | 		const main = tools(m, { zgw_role: "main", zgw_conv: "main" }, "interactive");
+371 | 		const start = main.get("zgw_work_start");
+372 | 		ok(start);
+373 | 		const parameters = start.parameters as { properties: Record<string, { enum?: string[] }>; required: string[] };
+374 | 		deepStrictEqual(parameters.properties.mode?.enum, ["ultra", "swarm"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ undefined
+- [
+-   'ultra',
+-   'swarm'
+- ]
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: [ "ultra", "swarm" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:374:3
+(fail) work 013ff0d3 work mode: zgw_work_start offers the mode ultra or swarm and posts it as given [0.48ms]
+
+ 2 pass
+ 10 fail
+Ran 12 tests across 1 file. [160.00ms]
+
+
+## Green (after the change): 12 pass, 0 fail
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work-mode.test.ts:
+(pass) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [26.29ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [11.16ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [11.15ms]
+(pass) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [13.33ms]
+(pass) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [10.41ms]
+(pass) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [10.01ms]
+(pass) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [11.39ms]
+(pass) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [10.55ms]
+(pass) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [12.61ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [18.14ms]
+(pass) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.20ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: zgw_work_start offers the mode ultra or swarm and posts it as given [1.89ms]
+
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [163.00ms]
+
+
+## Addition (mode "none", contract update): red, defect found, green
+
+### Red: the new and changed cases on the source before the change (11 pass, 2 fail)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work-mode.test.ts:
+(pass) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [16.99ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [8.99ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [9.56ms]
+(pass) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [10.43ms]
+(pass) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [7.94ms]
+(pass) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [8.17ms]
+(pass) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [9.79ms]
+300 | 		t.operator();
+301 | 		const [status, body] = await t.post({ operation: "start", requestKey: JSON.stringify([MAIN, "plain"]), sourceSessionPath: MAIN,
+302 | 			payload: { title: "t", goal: "g", cwd: "/work", instructions: "다른 일" } });
+303 | 		deepStrictEqual([status, body.error, body.mode], [409, "work_mode_required", "swarm"]);
+304 | 		// The refusal alone tells main both ways to call again.
+305 | 		ok(typeof body.detail === "string" && body.detail.includes('mode "swarm"') && body.detail.includes('mode "none"'), String(body.detail));
+        ^
+AssertionError: undefined
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:305:3
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: mode none starts a different work for a plain message while a button message waits, before and after the mode work exists [9.63ms]
+(pass) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [8.56ms]
+(pass) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [9.18ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [14.69ms]
+(pass) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.13ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+393 | 	{ name: "zgw_work_start offers the mode ultra, swarm or none and posts it as given", run: async (m) => {
+394 | 		const main = tools(m, { zgw_role: "main", zgw_conv: "main" }, "interactive");
+395 | 		const start = main.get("zgw_work_start");
+396 | 		ok(start);
+397 | 		const parameters = start.parameters as { properties: Record<string, { enum?: string[] }>; required: string[] };
+398 | 		deepStrictEqual(parameters.properties.mode?.enum, ["ultra", "swarm", "none"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'ultra',
+    'swarm',
+-   'none'
+  ]
+
+ generatedMessage: true,
+     actual: [ "ultra", "swarm" ],
+   expected: [ "ultra", "swarm", "none" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:398:3
+(fail) work 013ff0d3 work mode: zgw_work_start offers the mode ultra, swarm or none and posts it as given [1.03ms]
+
+ 11 pass
+ 2 fail
+Ran 13 tests across 1 file. [139.00ms]
+
+
+### Defect found by the next run: "since that message" compared millisecond times with >=
+
+A work of the same millisecond as a later message counted for it, so the message's mode was lost (src/work.ts neededMode). Cause
+confirmed: the ultra work and the next ultra message were stored in one millisecond. Fix: a start counts only when stored strictly
+later (main starts the work only after it read the message). Guard: "a work stored in the same millisecond as a later message does
+not count for that message" builds that tie on purpose.
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work-mode.test.ts:
+(pass) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [18.77ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [13.43ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [12.29ms]
+(pass) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [14.03ms]
+(pass) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [10.34ms]
+(pass) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [11.41ms]
+291 | 		await t.start({ mode: "swarm" });
+292 | 		await t.start();
+293 | 		// A work with the mode started before the message does not count for it.
+294 | 		t.endTurn();
+295 | 		t.operator("ultra");
+296 | 		await rejects(t.start(), refused("work_mode_required"));
+              ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: [Function],
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:296:9
+      at withRouter (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/work-mode.guards.ts:68:9)
+(fail) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [13.54ms]
+(pass) work 013ff0d3 work mode: mode none starts a different work for a plain message while a button message waits, before and after the mode work exists [11.36ms]
+(pass) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [10.04ms]
+(pass) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [10.69ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [17.65ms]
+(pass) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.20ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: zgw_work_start offers the mode ultra, swarm or none and posts it as given [1.83ms]
+
+ 12 pass
+ 1 fail
+Ran 13 tests across 1 file. [171.00ms]
+
+
+### Green (14 pass, 0 fail)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/work-mode.test.ts:
+(pass) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [21.52ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [9.56ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [8.86ms]
+(pass) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [10.85ms]
+(pass) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [8.48ms]
+(pass) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [9.92ms]
+(pass) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [13.01ms]
+(pass) work 013ff0d3 work mode: mode none starts a different work for a plain message while a button message waits, before and after the mode work exists [11.92ms]
+(pass) work 013ff0d3 work mode: a work stored in the same millisecond as a later message does not count for that message [8.01ms]
+(pass) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [13.02ms]
+(pass) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [8.74ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [14.13ms]
+(pass) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.14ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: zgw_work_start offers the mode ultra, swarm or none and posts it as given [1.52ms]
+
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [162.00ms]
+

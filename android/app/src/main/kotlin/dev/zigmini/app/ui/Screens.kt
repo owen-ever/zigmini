@@ -29,7 +29,10 @@ import androidx.compose.ui.unit.IntOffset
 import dev.zigmini.core.MEMO_MAX_IMAGES
 import dev.zigmini.core.chatBottomRowsOf
 import dev.zigmini.core.ManualLang
+import dev.zigmini.core.SendMode
 import dev.zigmini.core.SlashCommand
+import dev.zigmini.core.offeredModes
+import dev.zigmini.core.takesMode
 import dev.zigmini.core.commandInsertText
 import dev.zigmini.core.filterCommands
 import dev.zigmini.core.resolveImageUrl
@@ -44,6 +47,7 @@ import kotlin.math.sin
 import dev.zigmini.app.BuildConfig
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -109,6 +113,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.inboxFocusDone
@@ -219,6 +224,8 @@ class AppActions(
     val refresh: () -> Unit = {},
     val send: (String) -> Boolean = { true },
     val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
+    /** Improvement 696: sends the draft with a send mode, on the same ways out as [send] and [sendWithImages]. */
+    val sendMode: (String, SendMode, () -> Unit) -> Unit = { _, _, onSent -> onSent() },
     val pickImages: () -> Unit = {},
     val openHostFiles: (String) -> Unit = {},
     val closeHostFiles: () -> Unit = {},
@@ -720,6 +727,39 @@ fun ChatScreen(
     LaunchedEffect(menuOpen, state.commands == null) {
         if (menuOpen && state.commands == null) actions.loadCommands()
     }
+    // Improvement 696: Ultra send and Swarm send. A gateway that reads a mode is asked for the conversation's skills as soon
+    // as the draft holds words; a list that could not be read is asked for again with the next draft.
+    val wantsModes = state.sendModes && takesMode(draft.text)
+    LaunchedEffect(wantsModes, state.commands == null) {
+        if (wantsModes && state.commands == null) actions.loadCommands()
+    }
+    // A mode is offered by the contract's rule (core offeredModes) and only while the send button itself would send. The
+    // open memo covers the message area, so nothing stands over it.
+    val modes = if (state.memoOpen || !sendReady(state)) emptyList() else offeredModes(
+        draft.text, state.commands, menuOpen || state.hostDraft?.open == true, state.chat.conv in state.sessionChanges, state.sendModes,
+    )
+    // The pills stand over the message area only. Where it is too short for them (the keyboard under a full composer) they
+    // are left out, so they never reach the header above or the composer below.
+    var chatHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val modesFit by remember(modes.size, density) { derivedStateOf { chatHeight >= with(density) { sendModeStackDp(modes.size).dp.roundToPx() } } }
+    val shownModes = if (modesFit) modes else emptyList()
+    val currentModes by rememberUpdatedState(shownModes)
+    // The send button's own send. A mode goes beside the same draft (input.text `mode`) on the same ways out. A send that
+    // is not taken (offline, a failed upload) keeps the draft.
+    val send: (SendMode?) -> Unit = { mode ->
+        val sending = draft
+        val conv = state.chat.conv
+        val sent: () -> Unit = { if (currentConv == conv && currentDraft == sending) setDraft(TextFieldValue()) }
+        if (mode != null) actions.sendMode(sending.text, mode, sent)
+        else if (sendsText(state)) {
+            if (sending.composition == null && actions.send(sending.text)) setDraft(TextFieldValue())
+        } else actions.sendWithImages(sending.text, sent)
+    }
+    // A tap on a pill that is on its way out, or after another tap already sent the draft, sends nothing.
+    val sendMode: (SendMode) -> Unit = { mode ->
+        if (mode in currentModes && takesMode(draft.text) && draft.composition == null) send(mode)
+    }
     // The message list keeps its scroll position while the work status screen stands in for it.
     val messages = rememberSaveableStateHolder()
     state.newSessionRequest?.let { NewSessionDialog(it, actions.confirmNewSession, actions.closeNewSession) }
@@ -736,9 +776,9 @@ fun ChatScreen(
             }
             return@Column
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported)
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
             }
             if (state.memoOpen) {
                 BackHandler { actions.setMemoOpen(false) }
@@ -747,6 +787,7 @@ fun ChatScreen(
             if (menuOpen) {
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
+            SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd))
         }
         state.versionNotice?.let {
             VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -768,7 +809,7 @@ fun ChatScreen(
         }.focusGroup()) {
             if (state.hostDraft?.open == true) HostFileSheet(state, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
                 close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey).floatAbove())
-            Composer(state, actions, draft, setDraft, onKey)
+            Composer(state, actions, draft, setDraft, onKey) { send(null) }
         }
     }
 }
@@ -837,6 +878,18 @@ internal fun Modifier.zigMenuSurface(): Modifier =
 internal fun Modifier.floatAbove(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
+}
+
+/**
+ * Draws [liftDp] higher, on the way to [restDp], without changing its place in the layout. Where the room its parent gives it is too
+ * short for [restDp] (the keyboard is up), it is left out until it comes back down: it never lies under what it made room for.
+ */
+private fun Modifier.liftedBy(restDp: Int, liftDp: () -> Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val room = (constraints.maxHeight - placeable.height).coerceAtLeast(0)
+    layout(placeable.width, placeable.height) {
+        if (restDp == 0 || restDp.dp.roundToPx() <= room) placeable.place(0, -liftDp().dp.roundToPx().coerceAtMost(room))
+    }
 }
 
 @Composable
@@ -1014,7 +1067,7 @@ private fun InboxButton(count: Int, focus: FocusRequester, open: () -> Unit) {
 }
 
 // Material Symbols paths (Apache License 2.0): volume_up, volume_off and inbox.
-private fun filledIcon(name: String, path: String): ImageVector =
+internal fun filledIcon(name: String, path: String): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .addPath(addPathNodes(path), fill = SolidColor(Color.White)).build()
 
@@ -1172,6 +1225,7 @@ private fun MessageList(
     referencesEnabled: Boolean,
     sentDocuments: Map<String, dev.zigmini.core.SentDocumentState>,
     hostSupported: Boolean,
+    navLiftDp: Int,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -1209,7 +1263,7 @@ private fun MessageList(
     LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(vertical = 8.dp)) {
         items(items, key = { it.key }) { item ->
             when (item) {
-                is ChatItem.User -> MessageRow(profile.userName, user, clock(item.ts), if (item.voice) sx("screens.tag.voice") else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
+                is ChatItem.User -> MessageRow(profile.userName, user, clock(item.ts), if (item.voice) sx("screens.tag.voice") else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey, mode = item.mode) {
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                     item.documents.forEach { document ->
@@ -1242,7 +1296,10 @@ private fun MessageList(
             }
         }
     }
-    Column(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Improvement 696: the two buttons move above the send mode pills that stand at this corner (240 ms as in the mockup; at
+    // once with the system's animations off).
+    val navLift by animateFloatAsState(navLiftDp.toFloat(), tween(240), label = "nav-lift")
+    Column(Modifier.align(Alignment.BottomEnd).liftedBy(navLiftDp) { navLift }.padding(end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NavButton("▲", "up", canUp, onClick = {
             scope.launch {
                 val first = list.firstVisibleItemIndex
@@ -1294,7 +1351,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 private fun MessageRow(
     name: String, avatar: @Composable () -> Unit, time: String, tag: String?, nameColor: Color = Zig.text,
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
-    messageKey: String = "", read: Boolean = false, body: @Composable () -> Unit,
+    messageKey: String = "", read: Boolean = false, mode: SendMode? = null, body: @Composable () -> Unit,
 ) {
     // Patch 34: the row follows a left drag and springs back when the finger lifts or the gesture is cancelled.
     var dragX by remember { mutableFloatStateOf(0f) }
@@ -1314,6 +1371,7 @@ private fun MessageRow(
                 Text(name, color = nameColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(time, color = Zig.muted, fontSize = 12.sp)
                 tag?.let { OutlineTag(it) }
+                mode?.let { SendModeTag(it) }
                 if (read) Text(sx("screens.read"), color = Zig.muted, fontSize = 11.sp, modifier = Modifier.testTag("read-$messageKey"))
             }
             body()
@@ -2522,15 +2580,21 @@ private fun PhotoTile(
     }
 }
 
+/** Whether the draft goes out as text alone: no photo and no Mac document is attached or being attached. */
+private fun sendsText(state: UiState): Boolean =
+    state.attachments.isEmpty() && state.hostDraft?.documents.orEmpty().isEmpty() && state.hostDraft?.operations.orEmpty().isEmpty()
+
+/** Whether a send with attachments would go out now: no upload runs and every attached document is ready. */
+private fun sendReady(state: UiState): Boolean = !state.sendingImages && !state.preparingImages &&
+    (state.hostDraft?.let { it.documents.isEmpty() || (it.canSend && it.submission == null && state.hostSupported) } != false)
+
 /**
  * The input. [draft] is the chat's, so the slash menu can replace it; [onKey] sees hardware keys first while that menu
- * is open. 전송 is the only thing that sends.
+ * is open. 전송 sends through [onSend], the chat's one send of the draft, which Ultra send and Swarm send share.
  */
 @Composable
-private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean) {
+private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean, onSend: () -> Unit) {
     val memoOpen by rememberUpdatedState(state.memoOpen)
-    val currentDraft by rememberUpdatedState(draft)
-    val currentConv by rememberUpdatedState(state.chat.conv)
     val pttLabel = when {
         state.recording -> sx("screens.ptt.recording")
         state.voiceBusy -> sx("screens.ptt.recognizing")
@@ -2578,14 +2642,8 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
                     }
                 },
             )
-            if (state.attachments.isEmpty() && state.hostDraft?.documents.orEmpty().isEmpty() && state.hostDraft?.operations.orEmpty().isEmpty()) PillButton(sx("screens.composer.send"), Zig.accent, modifier = Modifier.testTag("send")) { if (draft.composition == null && actions.send(draft.text)) onDraft(TextFieldValue()) }
-            else PillButton(if (state.sendingImages) sx("screens.photo.uploading") else sx("screens.composer.send"), Zig.accent, enabled = draft.composition == null && !state.sendingImages && !state.preparingImages && (state.hostDraft?.let { it.documents.isEmpty() || (it.canSend && it.submission == null && state.hostSupported) } != false), modifier = Modifier.testTag("send-images")) {
-                val sentDraft = draft
-                val sentConv = state.chat.conv
-                actions.sendWithImages(sentDraft.text) {
-                    if (currentConv == sentConv && currentDraft == sentDraft) onDraft(TextFieldValue())
-                }
-            }
+            if (sendsText(state)) PillButton(sx("screens.composer.send"), Zig.accent, modifier = Modifier.testTag("send"), onClick = onSend)
+            else PillButton(if (state.sendingImages) sx("screens.photo.uploading") else sx("screens.composer.send"), Zig.accent, enabled = draft.composition == null && sendReady(state), modifier = Modifier.testTag("send-images"), onClick = onSend)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&

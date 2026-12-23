@@ -429,10 +429,14 @@ sealed interface ActionAnswer {
 object ClientMessages {
     const val CLIENT = "android"
 
+    /**
+     * A chat socket declares what it understands: host documents, and `sendModes` (improvement 696) because it sends
+     * `input.text` with a `mode` ([sendModesSupported]). A notify-only socket declares nothing.
+     */
     fun hello(version: String, notifyOnly: Boolean = false): String = frame("hello") {
         put("data", buildJsonObject {
             put("client", CLIENT); put("version", version)
-            if (!notifyOnly) put("capabilities", buildJsonObject { put("hostFileAttachments", 1) })
+            if (!notifyOnly) put("capabilities", buildJsonObject { put("hostFileAttachments", 1); put("sendModes", 1) })
         })
     }
 
@@ -443,9 +447,12 @@ object ClientMessages {
         limit?.let { put("limit", it) }
     }
 
-    /** [images] are names returned by `POST /api/upload`; the key is left out when there are none. */
+    /**
+     * [images] are names returned by `POST /api/upload`; the key is left out when there are none. [mode] (improvement 696)
+     * goes beside the unchanged [text]; a plain send has no such key.
+     */
     fun text(conv: String, text: String, images: List<String> = emptyList(), references: List<Long> = emptyList(),
-             attachments: List<String> = emptyList(), submissionId: String? = null): String = frame("input.text") {
+             attachments: List<String> = emptyList(), submissionId: String? = null, mode: SendMode? = null): String = frame("input.text") {
         require(attachments.isEmpty() || (!submissionId.isNullOrBlank() && attachments.size <= 4 && attachments.distinct().size == attachments.size))
         put("conv", conv)
         put("data", buildJsonObject {
@@ -456,6 +463,7 @@ object ClientMessages {
                 put("attachments", buildJsonArray { attachments.forEach { add(JsonPrimitive(it)) } })
                 put("submissionId", submissionId)
             }
+            mode?.let { put("mode", it.code) }
         })
     }
 

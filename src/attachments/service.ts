@@ -8,7 +8,7 @@ import { access as agentToolAccess } from "../agent/tool-permissions.ts";
 import type { AttachmentCleanupDeps } from "../housekeeping/collectors/attachment-cleanup.ts";
 import { moveToTrash, type Trash } from "../housekeeping/trash.ts";
 import { PROTOCOL_VERSION, type MessageReference } from "../protocol.ts";
-import { documentPrompt } from "../message-references.ts";
+import { documentPrompt, type SendMode } from "../message-references.ts";
 import type { SecurityReceipt } from "../security-allow.ts";
 import type { SecurityOccurrence } from "../security-check.ts";
 import type { Store } from "../store.ts";
@@ -59,11 +59,13 @@ export interface SendRequest {
 	readonly convId: string; readonly principal: string; readonly text: string; readonly images: readonly string[];
 	readonly references: readonly MessageReference[];
 	readonly src: unknown; readonly trust: unknown; readonly submissionId: string | undefined; readonly attachments: readonly string[];
+	/** Work 013ff0d3: stored as the message's `mode` and read by main as the directive; absent for a plain send. */
+	readonly mode?: SendMode;
 }
 export interface AdmissionPlan {
 	readonly retry: AttachmentAccepted | null; readonly findings: readonly SecurityOccurrence[] | null; readonly stableDigest: string;
 	readonly admission: AttachmentAdmission | null; readonly data: Readonly<Record<string, unknown>>; readonly body: string;
-	readonly references: SendRequest["references"];
+	readonly references: SendRequest["references"]; readonly mode: SendMode | undefined;
 }
 export type CommittedAdmission = AttachmentAccepted & { readonly fresh: boolean; readonly prompt: string };
 const sha = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
@@ -483,10 +485,10 @@ export class AttachmentService {
 		const attachments = this.o.store.attachments;
 		this.assertOwner(request.principal);
 		if (request.submissionId === undefined || !UUID.test(request.submissionId)) throw new AttachmentStoreError("invalid_attachment_input", 400);
-		const stableDigest = sha(JSON.stringify([request.principal, request.convId, request.text, request.images, request.attachments, request.references.map(r => r.seq)]));
+		const stableDigest = sha(JSON.stringify([request.principal, request.convId, request.text, request.images, request.attachments, request.references.map(r => r.seq), ...(request.mode ? [request.mode] : [])]));
 		const retry = attachments.retryReceipt(request.convId, request.submissionId, stableDigest);
 		const body = request.text.trim();
-		const empty = { stableDigest, admission: null, data: {}, body, references: request.references };
+		const empty = { stableDigest, admission: null, data: {}, body, references: request.references, mode: request.mode };
 		if (retry) return { retry, findings: null, ...empty };
 		const route = await this.route(request.convId);
 		for (const id of request.attachments) await this.prepareForRoute(id, request.principal, route);
@@ -514,15 +516,15 @@ export class AttachmentService {
 		const text = body || `[Attached: ${rows.map(row => row.name).join(", ")}]`;
 		const data = { text, src: request.src, trust: request.trust, ...(body ? {} : { documentFallback: true }),
 			...(request.images.length ? { images: [...request.images] } : {}), ...(request.references.length ? { references: request.references } : {}),
-			...(request.attachments.length ? { attachments: [...request.attachments] } : {}) };
+			...(request.attachments.length ? { attachments: [...request.attachments] } : {}), ...(request.mode ? { mode: request.mode } : {}) };
 		const base = { ...first.scope, draftId, ownerPrincipal: request.principal, submissionId: request.submissionId, text, attachments: manifests,
 			inspectedTextSha256: inspectionDigest(text, rows.map(row => row.preparation)) };
 		const { attachmentRequestDigest } = await import("./store.ts");
 		const admission: AttachmentAdmission = { ...base, requestDigest: attachmentRequestDigest(base, data) };
-		return { retry: null, findings: this.o.guard?.check([body, ...texts]) ?? null, stableDigest, admission, data, body, references: request.references };
+		return { retry: null, findings: this.o.guard?.check([body, ...texts]) ?? null, stableDigest, admission, data, body, references: request.references, mode: request.mode };
 	}
 	commit(plan: AdmissionPlan, receipt?: (ref: SecurityReceipt) => void): CommittedAdmission {
-		const prompt = (attachments: readonly AttachmentMetadata[]) => documentPrompt(plan.body, attachments);
+		const prompt = (attachments: readonly AttachmentMetadata[]) => documentPrompt(plan.body, attachments, plan.mode);
 		if (plan.retry) return { ...plan.retry, fresh: false, prompt: prompt(plan.retry.attachments) };
 		if (!plan.admission) throw new AttachmentStoreError("invalid_attachment_input", 400);
 		const accepted = this.o.store.attachments.admitOnce(plan.admission, plan.data, this.gate, plan.stableDigest, receipt);

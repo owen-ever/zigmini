@@ -38,6 +38,7 @@ import { placeRow, unseenEvents } from "./chatorder.js";
 import { createTurnStats } from "./turn-stats.js";
 import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
+import { bendsBackdrop, enterMode, knownMode, mountSendModes, offersMode, riseFrom, takesMode, withMode } from "./sendmode.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
 	renderReferenceTray, ROLE_LABELS, rowSource, sentReferenceBlock, sentReferences,
@@ -160,6 +161,8 @@ const state = {
 	sessionTransitions: new Set(),
 	// The newest live session.force frame of each conversation whose forced change is scheduled or waiting (work 6f7ef2d9).
 	sessionForces: new Map(),
+	// Whether this gateway takes `mode` on input.text (snapshot capabilities.sendModes); an older one would drop it silently.
+	sendModes: false,
 	ws: null,
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
@@ -1396,7 +1399,9 @@ function renderEvent(e, fromHistory = false) {
 		case "message.user": {
 			if (decisionCommand(e)) break;
 			const tag = e.data.trust === "owner-voice" ? "chat.tag.voice" : undefined;
+			const mode = knownMode(e.data.mode);
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
+			if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
 			const quoted = sentReferences(e.data);
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
@@ -1411,6 +1416,7 @@ function renderEvent(e, fromHistory = false) {
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
 			markRead(body, e.seq);
+			if (mode && !fromHistory) riseFrom(body.parentElement, els.input.getBoundingClientRect().top);
 			break;
 		}
 		case "message.precomment": {
@@ -1752,6 +1758,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	if (e.conv === state.current && ["agent.applied", "session.rotated", "turn.completed"].includes(e.type)) void loadModels();
 	switch (e.type) {
 		case "state.snapshot":
+			state.sendModes = e.data.capabilities?.sendModes === 1;
 			documents.snapshot(e.data);
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
@@ -2335,7 +2342,7 @@ function connect() {
 		void allowedValues.connect();
 		void securityBaseline.connect();
 		renderInboxOnline();
-		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1 } } });
+		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1, sendModes: 1 } } });
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readUiLanguage();
@@ -2411,9 +2418,10 @@ els.messages.addEventListener("click", (ev) => {
 	if (button) addReferenceFromRow(button.closest(".msg"));
 });
 
-function sendText() {
+/** Sends the draft; with a `mode` (web/sendmode.js) main starts a new work with it. */
+function sendText(mode = null) {
 	if (state.sessionTransitions.has(state.current)) return;
-	if (attach.interceptSend?.()) return;
+	if (attach.interceptSend?.(mode)) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
 	const plan = planSend(text, refs.state, parseOptionCommand, attach.items.length);
@@ -2424,24 +2432,50 @@ function sendText() {
 		return;
 	}
 	if (plan.kind === "upload") {
-		void sendWithImages(text);
+		void sendWithImages(text, mode);
 		return;
 	}
 	if (plan.kind === "command") {
 		els.input.value = "";
 		els.input.style.height = "";
+		sendModes.render();
 		scrollToBottom(true);
 		void applyOptionCommand(plan.command);
 		return;
 	}
 	// Not taken by the socket (offline): the draft and the tags stay for a retry.
-	if (!send({ type: "input.text", conv: state.current, data: plan.data })) return;
+	if (!send({ type: "input.text", conv: state.current, data: withMode(mode, plan.data) })) return;
 	attach.onSent?.(state.current);
 	clearReferences(refs.state);
 	renderReferences();
 	els.input.value = "";
 	els.input.style.height = "";
+	sendModes.render();
 	scrollToBottom(true);
+}
+
+/** Whether the open conversation can start a work in a mode: the gateway said it takes modes, and no registered agent owns it. */
+function startsWorks() {
+	return state.sendModes && !currentConversation()?.agentId;
+}
+
+/**
+ * Ultra send and Swarm send: the draft goes out with its mode, never silently without it. A command list that is still on
+ * its way is waited for; a mode the conversation does not offer is said, and the draft stays. An empty draft and a typed
+ * command take no mode and go the plain way.
+ */
+async function sendWithMode(mode) {
+	const conv = state.current, draft = els.input.value;
+	if (!takesMode(draft)) return sendText();
+	slash.failed = false;
+	while (startsWorks() && !slash.omo && !slash.failed) {
+		loadSlashCommands();
+		await slash.loading;
+		if (state.current !== conv || els.input.value !== draft) return;
+	}
+	if (startsWorks() && offersMode(slash.omo, mode)) return sendText(mode);
+	systemLine(t("sendmode.unavailable", { mode: t(`sendmode.${mode}`) }), true);
+	scrollToBottom();
 }
 
 // Image attachments: picked, pasted or dropped images wait in the tray, are uploaded on send, and go out by name.
@@ -2467,6 +2501,7 @@ const documents = mountHostFiles({
 		$("send").disabled = state.sessionTransitions.has(state.current)
 			|| (!!draft.items.length && !documents.ready()) || !!draft.submission;
 		$("attach").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
+		sendModes.render();
 	},
 	selected: (draft, span) => {
 		if (draft.conv === state.current && documents.current() === draft) {
@@ -2488,10 +2523,10 @@ const documents = mountHostFiles({
 	},
 	retry: draft => void transmitDocumentSubmission(draft),
 });
-attach.interceptSend = () => {
+attach.interceptSend = (mode) => {
 	if (documents.composing) return true;
 	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
-	void sendDocumentComposition();
+	void sendDocumentComposition(mode);
 	return true;
 };
 attach.onSent = conv => { documentDraftViews.delete(conv); documents.drafts.reset(conv); };
@@ -2512,7 +2547,7 @@ function restoreDocumentDraftView() {
 function referencedDocuments() {
 	return refs.state.items.flatMap(r => documentSources.get(`${state.current}:${r.seq}`) ?? []);
 }
-async function sendDocumentComposition() {
+async function sendDocumentComposition(mode = null) {
 	const draft = documents.current();
 	if (draft.submission || attach.busy) return;
 	if (!documents.ready()) { documents.refuseSend("pending"); return; }
@@ -2524,7 +2559,7 @@ async function sendDocumentComposition() {
 	const plan = planSend(els.input.value, refs.state, () => null, attach.items.length);
 	if (plan.kind === "blocked") { refs.state.notice = plan.notice; renderReferences(); return; }
 	draft.submission = {
-		id: crypto.randomUUID(), state: "uploading", text: els.input.value,
+		id: crypto.randomUUID(), state: "uploading", mode, text: els.input.value,
 		references: referenceSeqs(refs.state), attachments: ids, images: [...attach.items], uploaded: [],
 	};
 	const referenceState = refs.state;
@@ -2551,7 +2586,7 @@ async function transmitDocumentSubmission(draft) {
 	if (!s || (s.state !== "uploading" && s.state !== "uncertain")) return;
 	if (!documents.ready(draft)) return;
 	s.state = "awaiting";
-	const data = inputData(s.text, { images: s.uploaded, references: s.references });
+	const data = withMode(s.mode, inputData(s.text, { images: s.uploaded, references: s.references }));
 	if (s.attachments.length) data.attachments = [...s.attachments];
 	data.submissionId = s.id;
 	if (!send({ type: "input.text", conv: draft.conv, data })) s.state = "uncertain";
@@ -2636,6 +2671,7 @@ function renderTray() {
 		note.textContent = t("attach.uploading");
 		attach.tray.appendChild(note);
 	}
+	sendModes.render();
 }
 
 function addAttachments(files) {
@@ -2685,7 +2721,7 @@ async function uploadImage(file) {
 	return body.name;
 }
 
-async function sendWithImages(text) {
+async function sendWithImages(text, mode = null) {
 	if (attach.busy || state.sessionTransitions.has(state.current)) return;
 	// The conversation and the tags as they are now go out with the images; the tags are locked until the upload ends.
 	const conv = state.current;
@@ -2701,7 +2737,7 @@ async function sendWithImages(text) {
 		const names = [];
 		for (const item of items) names.push(await uploadImage(item.file));
 		if (state.sessionTransitions.has(conv)) return;
-		if (!send({ type: "input.text", conv, data: inputData(text, { images: names, references }) })) return;
+		if (!send({ type: "input.text", conv, data: withMode(mode, inputData(text, { images: names, references })) })) return;
 		for (const item of items) URL.revokeObjectURL(item.url);
 		if (state.current === conv) attach.items = [];
 		clearReferences(referenceState);
@@ -2835,9 +2871,26 @@ els.composer.addEventListener("submit", (ev) => {
 	sendText();
 });
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
+const bends = bendsBackdrop(navigator);
+$("send-modes").classList.toggle("refract", bends);
+const sendModes = mountSendModes($("send-modes"), {
+	conv: () => state.current,
+	draft: () => els.input.value,
+	commands: () => slash.omo,
+	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
+	load: () => loadSlashCommands(),
+	// A command list that could not be read is asked for again with the next draft.
+	emptied: () => { slash.failed = false; },
+	send: (mode) => void sendWithMode(mode),
+	input: els.input,
+	sendButton: $("send"),
+	lens: bends ? $("send-lens-map") : null,
+	mac: /^(Mac|iP)/.test(navigator.platform),
+});
 
 function loadSlashCommands() {
 	// The list is the open conversation's: an agent session's skills are its allowlist (the gateway filters them).
+	if (slash.omo || slash.failed) return;
 	const conv = state.current;
 	slash.loading ??= fetch(`/api/commands?conv=${encodeURIComponent(conv)}`)
 		.then(async (res) => {
@@ -2853,6 +2906,7 @@ function loadSlashCommands() {
 		.finally(() => {
 			slash.loading = null;
 			renderSlashMenu();
+			sendModes.render();
 		});
 }
 
@@ -2870,7 +2924,7 @@ function resetSlashCommands() {
 function renderSlashMenu() {
 	const query = slashQuery(els.input.value);
 	if (query === null) return closeSlashMenu();
-	if (!slash.omo && !slash.loading && !slash.failed) loadSlashCommands();
+	loadSlashCommands();
 	slash.items = filterCommands([...(slash.omo ?? []), ...visibleCommands(WEB_COMMANDS, voice.enabled)], query);
 	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
 	const rows = slash.items.map((c, i) => {
@@ -2941,7 +2995,7 @@ function slashMenuKey(ev) {
 const slashIme = slashComposition();
 els.input.addEventListener("keydown", (ev) => {
 	if (ev.isComposing || ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }
-	if (documents.key(ev)) { ev.preventDefault(); return; }
+	if (documents.key(ev)) { ev.preventDefault(); sendModes.render(); return; }
 	if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }
 	if (slashMenuKey(ev)) {
 		ev.preventDefault();
@@ -2956,13 +3010,16 @@ els.input.addEventListener("keydown", (ev) => {
 			els.input.setSelectionRange(recalled.length, recalled.length);
 			els.input.style.height = "auto";
 			els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
+			sendModes.render();
 			return;
 		}
 	}
-	if (ev.key === "Escape") cancelAutoSend("Esc");
+	if (ev.key === "Escape") { cancelAutoSend("Esc"); sendModes.dismiss(); }
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
-		sendText();
+		const mode = enterMode(ev);
+		if (mode) void sendWithMode(mode);
+		else sendText();
 	}
 });
 els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key, ev.timeStamp));
@@ -2978,12 +3035,15 @@ els.input.addEventListener("input", (ev) => {
 		documents.input();
 		if (!documents.visible) renderSlashMenu();
 	}
+	sendModes.render();
 });
 els.input.addEventListener("compositionstart", () => { closeSlashMenu(); slashIme.composition(true); documents.composition(true); });
-els.input.addEventListener("compositionend", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });
+els.input.addEventListener("compositionend", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); sendModes.render(); });
 els.input.addEventListener("click", () => { slashIme.release(); documents.input(); });
 els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
 els.input.addEventListener("blur", () => { slashIme.release(); closeSlashMenu(); });
+// Leaving or entering the text field closes or keeps its menus; the two buttons follow.
+for (const type of ["blur", "focus"]) els.input.addEventListener(type, () => sendModes.render());
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 // Bug 283: while the open agent's definition changed, the question says that the new session applies it, and the
@@ -3727,6 +3787,7 @@ renderFormal();
 function restoreDraft(conv, text) {
 	if (typeof text !== "string" || state.current !== conv || els.input.value !== "" || attach.items.length || refs.state.items.length || attach.documentCount) return;
 	els.input.value = text;
+	sendModes.render();
 	els.input.focus();
 }
 

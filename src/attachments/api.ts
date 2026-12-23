@@ -30,9 +30,17 @@ function contentDisposition(name: string): string {
 	return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
-/** Snapshot field for a client that declared the feature; absent means the client shows the unsupported state. */
-export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown } }, available: boolean): { capabilities?: { hostFileAttachments: 1 } } {
-	return hello.capabilities?.hostFileAttachments === 1 && available ? { capabilities: { hostFileAttachments: 1 } } : {};
+/**
+ * Snapshot fields for a client that declared the feature; absent means the client shows the unsupported state. sendModes
+ * (work 013ff0d3) says this gateway reads `input.text` `mode` (Ultra send, Swarm send); it needs no host files.
+ */
+export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown; readonly sendModes?: unknown } },
+	available: boolean): { capabilities?: { hostFileAttachments?: 1; sendModes?: 1 } } {
+	const capabilities = {
+		...(hello.capabilities?.hostFileAttachments === 1 && available ? { hostFileAttachments: 1 as const } : {}),
+		...(hello.capabilities?.sendModes === 1 ? { sendModes: 1 as const } : {}),
+	};
+	return Object.keys(capabilities).length ? { capabilities } : {};
 }
 
 export class AttachmentApi {

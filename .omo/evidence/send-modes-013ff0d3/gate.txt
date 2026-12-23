@@ -1,0 +1,15 @@
+# Work 013ff0d3: final gate, and which results are used again (2026-12-23 KST)
+
+## First run: bun run test:all on 25162a936, 12:37 to 13:01
+Type check: passed. Unit suite: TEST_SPLIT result shared=468 alone=5 failed=none (7975 pass, 0 fail).
+Contract suite: stopped by the operator of this work at file 37 of 160 after one failure:
+test/contract/agent-compaction.contract.test.ts, agent (d). The case expected the handoff memo as one piece. Bug 699 puts the memo
+below its heading in a fence, on purpose. The case now checks the heading, the whole rest of the memo, and the fence. No product code
+changed. The file passes 4 of 4 after the change.
+
+## What runs again on the commit that holds this file (instruction 8 of main)
+Changed since 25162a936: that one contract test file and this evidence file.
+- bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts contract': all 160 contract files, to the end.
+- The unit test files that read repository files or test/contract (found by grep: test/contract, ls-files, Glob, readdirSync, cat-file, rev-list).
+- Every other unit test file: the result on 25162a936 above counts, because none of its inputs changed.
+Android tests and mutation runs: the results in mutation.txt count, because neither the app, the product code nor a guard changed.

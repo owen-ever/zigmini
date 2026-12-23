@@ -1,0 +1,231 @@
+{
+  "target": "Android tool card and tool error words copied from the web (android/core/.../strings/ScreensStrings.kt)",
+  "seed": 633319974,
+  "count": 20,
+  "candidates": 57,
+  "excluded": {},
+  "ms": 1596,
+  "results": [
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"에이전트가 다시 만들어지거나 권한이 전체 회수되어 이 요청은 더 유효하지 않습니다.\"",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 265,
+      "operator": "text-edit",
+      "before": "            \"에이전트가 다시 만들어지거나 권한이 전체 회수되어 이 요청은 더 유효하지 않습니다.\"",
+      "after": "            \"에이전트가 다시 만들어지거나 권한이 전체 회수되어 이 요청은 더 유효하지 않습니다\"",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): epoch",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#2#\"screens.tool.actionDuration\" to (\"This action only, once\" to \"이 동작 한 번만\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 203,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.actionDuration\" to (\"This action only, once\" to \"이 동작 한 번만\"),",
+      "after": "    \"screens.tool.actionDuration\" to (\"This action only, once\" to \"이 동작 한 번\"),",
+      "killedBy": "the Android action card copy equals the web action card copy in English and Korean: screens.tool.actionDuration",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#2#\"screens.tool.error.network\" to (\"Could not reach the gateway. Nothing changed.\" to \"게이트웨이에 연결하지 못했습니다. 바뀐 것은 없습니다.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 273,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.network\" to (\"Could not reach the gateway. Nothing changed.\" to \"게이트웨이에 연결하지 못했습니다. 바뀐 것은 없습니다.\"),",
+      "after": "    \"screens.tool.error.network\" to (\"Could not reach the gateway. Nothing changed.\" to \"게이트웨이에 연결하지 못했습니다. 바뀐 것은 없습니다\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): network",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"Tool access cannot be confirmed from this screen. Use the web screen opened directly at the gateway address.\" to",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 252,
+      "operator": "text-edit",
+      "before": "        \"Tool access cannot be confirmed from this screen. Use the web screen opened directly at the gateway address.\" to",
+      "after": "        \"Tool access cannot be confirmed from this screen. Use the web screen opened directly at the gateway address\" to",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): forbidden",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"Use the Allow this tool or Do not allow button to answer this request.\" to",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 230,
+      "operator": "text-edit",
+      "before": "        \"Use the Allow this tool or Do not allow button to answer this request.\" to",
+      "after": "        \"Use the Allow this tool or Do not allow button to answer this request\" to",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): response",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"screens.tool.error.forbidden\" to (",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 251,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.forbidden\" to (",
+      "after": "    \"screens.tool.error.forbidde\" to (",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"권한 정책이 그사이 바뀌었습니다. 목록을 다시 불러온 뒤 시도해 주세요.\"",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 249,
+      "operator": "text-edit",
+      "before": "            \"권한 정책이 그사이 바뀌었습니다. 목록을 다시 불러온 뒤 시도해 주세요.\"",
+      "after": "            \"권한 정책이 그사이 바뀌었습니다. 목록을 다시 불러온 뒤 시도해 주세요\"",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): policy",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"screens.tool.error.gone\" to (\"This permission no longer exists. It may have been revoked already.\" to \"이 권한을 더 찾을 수 없습니다. 이미 회수되었을 수 있습니다.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 246,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.gone\" to (\"This permission no longer exists. It may have been revoked already.\" to \"이 권한을 더 찾을 수 없습니다. 이미 회수되었을 수 있습니다.\"),",
+      "after": "    \"screens.tool.error.gon\" to (\"This permission no longer exists. It may have been revoked already.\" to \"이 권한을 더 찾을 수 없습니다. 이미 회수되었을 수 있습니다.\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#1#\"screens.tool.error.missing\" to (\"This confirmation item no longer exists.\" to \"이 확인 항목을 더 찾을 수 없습니다.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 271,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.missing\" to (\"This confirmation item no longer exists.\" to \"이 확인 항목을 더 찾을 수 없습니다.\"),",
+      "after": "    \"screens.tool.error.missing\" to (\"This confirmation item no longer exists\" to \"이 확인 항목을 더 찾을 수 없습니다.\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): missing",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#2#\"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 237,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "after": "    \"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): digest",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"screens.tool.error.generic\" to (\"The gateway could not process the request. Try again in a moment.\" to \"게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 272,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.generic\" to (\"The gateway could not process the request. Try again in a moment.\" to \"게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.\"),",
+      "after": "    \"screens.tool.error.generi\" to (\"The gateway could not process the request. Try again in a moment.\" to \"게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#2#\"screens.tool.error.generic\" to (\"The gateway could not process the request. Try again in a moment.\" to \"게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 272,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.generic\" to (\"The gateway could not process the request. Try again in a moment.\" to \"게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.\"),",
+      "after": "    \"screens.tool.error.generic\" to (\"The gateway could not process the request. Try again in a moment.\" to \"게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): generic",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"The same tool request is already being handled. Check the latest inbox item.\" to",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 268,
+      "operator": "text-edit",
+      "before": "        \"The same tool request is already being handled. Check the latest inbox item.\" to",
+      "after": "        \"The same tool request is already being handled. Check the latest inbox item\" to",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): duplicate",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"screens.tool.error.epoch\" to (",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 263,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.epoch\" to (",
+      "after": "    \"screens.tool.error.epoc\" to (",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"같은 작업이 다른 내용으로 이미 처리되었습니다. 현재 상태를 확인해 주세요.\"",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 257,
+      "operator": "text-edit",
+      "before": "            \"같은 작업이 다른 내용으로 이미 처리되었습니다. 현재 상태를 확인해 주세요.\"",
+      "after": "            \"같은 작업이 다른 내용으로 이미 처리되었습니다. 현재 상태를 확인해 주세요\"",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): operation",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"screens.tool.actionDuration\" to (\"This action only, once\" to \"이 동작 한 번만\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 203,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.actionDuration\" to (\"This action only, once\" to \"이 동작 한 번만\"),",
+      "after": "    \"screens.tool.actionDuratio\" to (\"This action only, once\" to \"이 동작 한 번만\"),",
+      "killedBy": "the Android action card copy equals the web action card copy in English and Korean: screens.tool.actionDuration",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#2#\"screens.tool.error.missing\" to (\"This confirmation item no longer exists.\" to \"이 확인 항목을 더 찾을 수 없습니다.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 271,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.missing\" to (\"This confirmation item no longer exists.\" to \"이 확인 항목을 더 찾을 수 없습니다.\"),",
+      "after": "    \"screens.tool.error.missing\" to (\"This confirmation item no longer exists.\" to \"이 확인 항목을 더 찾을 수 없습니다\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): missing",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"이 권한이 그사이 바뀌었습니다. 현재 상태를 확인한 뒤 다시 시도해 주세요.\"",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 244,
+      "operator": "text-edit",
+      "before": "            \"이 권한이 그사이 바뀌었습니다. 현재 상태를 확인한 뒤 다시 시도해 주세요.\"",
+      "after": "            \"이 권한이 그사이 바뀌었습니다. 현재 상태를 확인한 뒤 다시 시도해 주세요\"",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): grant",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#1#\"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 237,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "after": "    \"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): digest",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt#text-edit#0#\"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "file": "android/core/src/main/kotlin/dev/zigmini/core/strings/ScreensStrings.kt",
+      "line": 237,
+      "operator": "text-edit",
+      "before": "    \"screens.tool.error.digest\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "after": "    \"screens.tool.error.diges\" to (\"The request changed. Check the latest content and answer again.\" to \"요청 내용이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 답해 주세요.\"),",
+      "killedBy": "every Android tool error text equals the web text it copies in English and Korean (F2-r2 R1): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    }
+  ],
+  "survivors": []
+}

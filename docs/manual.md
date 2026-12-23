@@ -61,6 +61,19 @@ The ▲ button beside the message list jumps to your previous message. The ▼ b
 
 Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn't send.
 
+#### Ultra send and Swarm send
+
+Once you type text, two more buttons show above the send button:
+
+- **Ultra send** starts a new work that sets pass criteria and works until they are checked (skill `ultrawork`). Shortcut: Cmd+Enter or Ctrl+Enter.
+- **Swarm send** starts a new work that splits the job and runs the parts at the same time (skill `mass-ulw`). Shortcut: Option+Enter or Alt+Enter.
+
+A button doesn't make main run the skill. Main starts a new work with your text, and that work runs in the chosen way. Typing the skill command into the chat is different: main runs it itself. After the start, main tells you which work it started. That work's reports come like those of any other work. Both buttons use more tokens than a plain send. Your message shows the tag "Ultra" or "Swarm" with the button's icon, followed by the text you typed.
+
+Esc hides the two buttons until the input box is empty again. The two shortcuts still work while they are hidden. They also don't show when the text starts with "/", while the slash menu or the @ file menu is open, while the session is being replaced, when the chat doesn't offer the skill, or in a registered agent's conversation. On a narrow web page they also stay away while the memo is open. If you press a shortcut and the chat doesn't offer the skill, nothing is sent and the chat says why. Voice auto send is always a plain send. No setting turns them on or off.
+
+The Android app has the same two buttons, without shortcuts. With an older gateway, the app shows no buttons. An older app shows such a message without a tag.
+
 While the agent works, the 중단 (stop) button shows. Click it to stop the running work.
 
 #### Conversation summaries
@@ -628,6 +641,9 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | Ctrl+C | Anywhere, with no text selected | Opens or closes the inbox. With text selected, it copies as usual. |
 | Enter | Input box | Sends the message. Not during IME composition. |
 | Shift+Enter | Input box | New line. |
+| Cmd+Enter, Ctrl+Enter | Input box | Ultra send. |
+| Option+Enter, Alt+Enter | Input box | Swarm send. |
+| Esc | Input box with text | Hides Ultra send and Swarm send until the input box is empty. |
 | Esc | Input box | Cancels the wake word auto send. |
 | ArrowUp | Input box, first line | Recalls an earlier sent message. |
 | ArrowDown | Input box, last line, while recalling | Goes to a newer message or back to your draft. |

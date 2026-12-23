@@ -1,0 +1,383 @@
+# Work 013ff0d3, send mode message lane: red and green
+
+Command (both runs, clean env): bun test ./test/unit/send-mode-message.test.ts --timeout 60000
+
+## Red: unchanged source (before the src/ change)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/send-mode-message.test.ts:
+63 | const HANDOFF = `${MEMO}\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n`;
+64 | const DOC = { id: "doc-1", grantId: "grant-1", name: "plan.pdf", format: "pdf" as const, bytes: 5, sha256: "s", readMode: "pages" as const };
+65 | const DOC_ROWS = [{ attachmentId: "doc-1", name: "plan.pdf", format: "pdf", bytes: 5, readMode: "pages" }];
+66 | 
+67 | /** The directive line alone; its words are checked once by the first guard, every other guard checks where it stands. */
+68 | const directive = (refs: Refs, mode: "ultra" | "swarm") => refs.sendModePrompt("x", mode).split("\n")[0] ?? "";
+                                                                     ^
+TypeError: refs.sendModePrompt is not a function. (In 'refs.sendModePrompt("x", mode)', 'refs.sendModePrompt' is undefined)
+      at directive (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:68:65)
+      at run (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:210:17)
+(fail) work 013ff0d3 send mode message: the directive names its mode, the work tool and the value, and never a word that arms a skill [0.19ms]
+220 | 	{ name: "the user's text goes byte for byte into a fence longer than any backtick run", run: (m) => {
+221 | 		const cases: [string, string][] = [
+222 | 			["plain", "```"], ["a `b` c", "```"], ["two `` here", "```"], ["x ``` y", "````"], ["````\n```", "`````"],
+223 | 			["ends with ``````", "```````"], ["  spaced\n\ttabs  ", "```"], ["ultrawork ulw /skill:ultrawork", "```"],
+224 | 		];
+225 | 		for (const [text, fence] of cases) strictEqual(m.refs.sendModePrompt(text, "ultra"), MODE(m.refs, "ultra", text, fence), text);
+                                                              ^
+TypeError: m.refs.sendModePrompt is not a function. (In 'm.refs.sendModePrompt(text, "ultra")', 'm.refs.sendModePrompt' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:225:57)
+(fail) work 013ff0d3 send mode message: the user's text goes byte for byte into a fence longer than any backtick run [0.07ms]
+223 | 			["ends with ``````", "```````"], ["  spaced\n\ttabs  ", "```"], ["ultrawork ulw /skill:ultrawork", "```"],
+224 | 		];
+225 | 		for (const [text, fence] of cases) strictEqual(m.refs.sendModePrompt(text, "ultra"), MODE(m.refs, "ultra", text, fence), text);
+226 | 	} },
+227 | 	{ name: "only ultra and swarm with a plain text are a mode; any other value or text is refused", run: (m) => {
+228 | 		strictEqual(m.refs.sendMode(undefined, "go"), undefined);
+                           ^
+TypeError: m.refs.sendMode is not a function. (In 'm.refs.sendMode(void 0, "go")', 'm.refs.sendMode' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:228:22)
+(fail) work 013ff0d3 send mode message: only ultra and swarm with a plain text are a mode; any other value or text is refused [0.06ms]
+242 | 		await withHub(m, async (rig) => {
+243 | 			t = rig;
+244 | 			const agent = rig.store.createConversation("agent-1", "Agent", "a1");
+245 | 			const before = rig.prompts().length;
+246 | 			for (const [text, mode] of [["go", "turbo"], ["go", null], ["", "ultra"], ["   ", "swarm"], ["/skill:ultrawork go", "ultra"], [" /status", "swarm"]] as const) {
+247 | 				strictEqual(await outcome(() => send(rig, text, mode)), "invalid_send_mode", JSON.stringify([text, mode]));
+          ^
+AssertionError: ["go","turbo"]
++ actual - expected
+
++ 'accepted'
+- 'invalid_send_mode'
+
+ generatedMessage: false,
+     actual: "accepted",
+   expected: "invalid_send_mode",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:247:5
+      at withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:242:9
+(fail) work 013ff0d3 send mode message: each refusal stores nothing and sends nothing [21.14ms]
+(pass) work 013ff0d3 send mode message: a plain message and a typed skill command keep today's stored shape and prompt bytes, with no mode [11.91ms]
+266 | 	}) },
+267 | 	{ name: "a mode message stores the mode, publishes it live and main reads the directive with the text fenced", run: (m) => withHub(m, async (t) => {
+268 | 		for (const mode of MODES) {
+269 | 			const text = `fix the ${mode} login \`\`\`now\`\`\``;
+270 | 			await send(t, `  ${text}\n`, mode);
+271 | 			deepStrictEqual(data(t.stored().at(-1)), { text, src: SRC, trust: "owner", mode });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+-   mode: 'ultra',
+    src: {
+      adapter: 'guard',
+      channel: 'web'
+    },
+    text: 'fix the ultra login ```now```',
+
+ generatedMessage: true,
+     actual: {
+  text: "fix the ultra login ```now```",
+  src: [Object ...],
+  trust: "owner",
+},
+   expected: {
+  text: "fix the ultra login ```now```",
+  src: [Object ...],
+  trust: "owner",
+  mode: "ultra",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:271:4
+      at withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+(fail) work 013ff0d3 send mode message: a mode message stores the mode, publishes it live and main reads the directive with the text fenced [11.41ms]
+63 | const HANDOFF = `${MEMO}\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n`;
+64 | const DOC = { id: "doc-1", grantId: "grant-1", name: "plan.pdf", format: "pdf" as const, bytes: 5, sha256: "s", readMode: "pages" as const };
+65 | const DOC_ROWS = [{ attachmentId: "doc-1", name: "plan.pdf", format: "pdf", bytes: 5, readMode: "pages" }];
+66 | 
+67 | /** The directive line alone; its words are checked once by the first guard, every other guard checks where it stands. */
+68 | const directive = (refs: Refs, mode: "ultra" | "swarm") => refs.sendModePrompt("x", mode).split("\n")[0] ?? "";
+                                                                     ^
+TypeError: refs.sendModePrompt is not a function. (In 'refs.sendModePrompt("x", mode)', 'refs.sendModePrompt' is undefined)
+      at directive (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:68:65)
+      at MODE (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:69:87)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:281:62)
+      at async withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+(fail) work 013ff0d3 send mode message: a quote and the handoff stay in front of the directive [11.31ms]
+63 | const HANDOFF = `${MEMO}\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n`;
+64 | const DOC = { id: "doc-1", grantId: "grant-1", name: "plan.pdf", format: "pdf" as const, bytes: 5, sha256: "s", readMode: "pages" as const };
+65 | const DOC_ROWS = [{ attachmentId: "doc-1", name: "plan.pdf", format: "pdf", bytes: 5, readMode: "pages" }];
+66 | 
+67 | /** The directive line alone; its words are checked once by the first guard, every other guard checks where it stands. */
+68 | const directive = (refs: Refs, mode: "ultra" | "swarm") => refs.sendModePrompt("x", mode).split("\n")[0] ?? "";
+                                                                     ^
+TypeError: refs.sendModePrompt is not a function. (In 'refs.sendModePrompt("x", mode)', 'refs.sendModePrompt' is undefined)
+      at directive (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:68:65)
+      at MODE (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:69:87)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:291:42)
+      at async withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+(fail) work 013ff0d3 send mode message: an attached image's file path follows the fenced text and its bytes go along [10.47ms]
+296 | 		let t: Rig | undefined;
+297 | 		const docs = documentsStub(() => t!);
+298 | 		await withHub(m, async (rig) => {
+299 | 			t = rig;
+300 | 			await sendDocuments(rig, "read the plan", "swarm");
+301 | 			strictEqual(docs.plans.at(-1)?.mode, "swarm");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'swarm'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "swarm",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:301:4
+      at withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:298:9
+(fail) work 013ff0d3 send mode message: a document send gives the mode to the plan and keeps the document list in front of the directive [11.37ms]
+310 | 			ManagedBindings: m.binding.ManagedBindings, Hub: m.hub.Hub, DialogGate: m.approvals.DialogGate });
+311 | 		try {
+312 | 			const { attachmentId } = await w.select("a.txt", "BODY");
+313 | 			const submissionId = "aaaaaaaa-0000-4000-8000-0000000000a1";
+314 | 			const accepted = await w.send({ attachments: [attachmentId], text: "fix it ``` now", submissionId, mode: "ultra" });
+315 | 			strictEqual(w.store.getEvent(accepted.messageSeq).data.mode, "ultra");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'ultra'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "ultra",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:315:4
+(fail) work 013ff0d3 send mode message: a document admission stores the mode, its prompt carries the directive, a retry keeps it and a plain admission has none [14.56ms]
+63 | const HANDOFF = `${MEMO}\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n`;
+64 | const DOC = { id: "doc-1", grantId: "grant-1", name: "plan.pdf", format: "pdf" as const, bytes: 5, sha256: "s", readMode: "pages" as const };
+65 | const DOC_ROWS = [{ attachmentId: "doc-1", name: "plan.pdf", format: "pdf", bytes: 5, readMode: "pages" }];
+66 | 
+67 | /** The directive line alone; its words are checked once by the first guard, every other guard checks where it stands. */
+68 | const directive = (refs: Refs, mode: "ultra" | "swarm") => refs.sendModePrompt("x", mode).split("\n")[0] ?? "";
+                                                                     ^
+TypeError: refs.sendModePrompt is not a function. (In 'refs.sendModePrompt("x", mode)', 'refs.sendModePrompt' is undefined)
+      at directive (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:68:65)
+      at MODE (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:69:87)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:332:89)
+      at async withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+(fail) work 013ff0d3 send mode message: recovery of a pending mode message keeps the handoff, quote, documents, directive and image note in order [11.21ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+63 | const HANDOFF = `${MEMO}\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n`;
+64 | const DOC = { id: "doc-1", grantId: "grant-1", name: "plan.pdf", format: "pdf" as const, bytes: 5, sha256: "s", readMode: "pages" as const };
+65 | const DOC_ROWS = [{ attachmentId: "doc-1", name: "plan.pdf", format: "pdf", bytes: 5, readMode: "pages" }];
+66 | 
+67 | /** The directive line alone; its words are checked once by the first guard, every other guard checks where it stands. */
+68 | const directive = (refs: Refs, mode: "ultra" | "swarm") => refs.sendModePrompt("x", mode).split("\n")[0] ?? "";
+                                                                     ^
+TypeError: refs.sendModePrompt is not a function. (In 'refs.sendModePrompt("x", mode)', 'refs.sendModePrompt' is undefined)
+      at directive (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:68:65)
+      at MODE (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:69:87)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:346:39)
+      at async withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+(fail) work 013ff0d3 send mode message: a mode prompt that never reached the engine is replayed with its directive [12.13ms]
+351 | 			const text = `deploy with ${SAMPLES.github}`;
+352 | 			await send(t, text, "swarm");
+353 | 			deepStrictEqual(t.stored(), []);
+354 | 			strictEqual(t.prompts().length, 0);
+355 | 			strictEqual(await guard.decide(guard.list()[0]!.id, true), "sent");
+356 | 			strictEqual(data(t.stored().at(-1)).mode, "swarm");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'swarm'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "swarm",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:356:4
+      at withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:350:9
+(fail) work 013ff0d3 send mode message: a held mode message keeps the mode across its release, and the hold's duplicate check tells plain and mode apart [11.36ms]
+375 | 		await withHub(m, async (rig) => {
+376 | 			t = rig;
+377 | 			const submission = crypto.randomUUID();
+378 | 			await sendDocuments(rig, "held doc", "ultra", submission);
+379 | 			strictEqual(guard.list().length, 1);
+380 | 			strictEqual(await outcome(() => sendDocuments(rig, "held doc", undefined, submission)), "held_conflict");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'accepted'
+- 'held_conflict'
+
+ generatedMessage: true,
+     actual: "accepted",
+   expected: "held_conflict",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:380:4
+      at withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+      at ~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:375:9
+(fail) work 013ff0d3 send mode message: a held document send keeps the mode in its duplicate check [9.68ms]
+63 | const HANDOFF = `${MEMO}\n\nZGW_WORK_STATE []\n\n[이번 메시지]\n`;
+64 | const DOC = { id: "doc-1", grantId: "grant-1", name: "plan.pdf", format: "pdf" as const, bytes: 5, sha256: "s", readMode: "pages" as const };
+65 | const DOC_ROWS = [{ attachmentId: "doc-1", name: "plan.pdf", format: "pdf", bytes: 5, readMode: "pages" }];
+66 | 
+67 | /** The directive line alone; its words are checked once by the first guard, every other guard checks where it stands. */
+68 | const directive = (refs: Refs, mode: "ultra" | "swarm") => refs.sendModePrompt("x", mode).split("\n")[0] ?? "";
+                                                                     ^
+TypeError: refs.sendModePrompt is not a function. (In 'refs.sendModePrompt("x", mode)', 'refs.sendModePrompt' is undefined)
+      at directive (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:68:65)
+      at MODE (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:69:87)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:391:39)
+      at async withHub (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:93:9)
+(fail) work 013ff0d3 send mode message: a mode message sent while main works is steered into the running turn with its directive [11.17ms]
+392 | 		strictEqual(t.lastPrompt().streamingBehavior, "steer");
+393 | 		strictEqual(data(t.stored().at(-1)).mode, "ultra");
+394 | 	}) },
+395 | 	{ name: "the snapshot answers sendModes on the client's declaration alone and never skillContext", run: (m) => {
+396 | 		const { snapshotCapabilities } = m.api;
+397 | 		deepStrictEqual(snapshotCapabilities({ capabilities: { sendModes: 1 } }, false), { capabilities: { sendModes: 1 } });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ {}
+- {
+-   capabilities: {
+-     sendModes: 1
+-   }
+- }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:397:3)
+(fail) work 013ff0d3 send mode message: the snapshot answers sendModes on the client's declaration alone and never skillContext [0.16ms]
+
+ 1 pass
+ 15 fail
+Ran 16 tests across 1 file. [177.00ms]
+
+## Green: after the change
+
+bun test v1.4.2 (744846f84)
+
+test/unit/send-mode-message.test.ts:
+(pass) work 013ff0d3 send mode message: the directive names its mode, the work tool and the value, and never a word that arms a skill [0.12ms]
+(pass) work 013ff0d3 send mode message: the user's text goes byte for byte into a fence longer than any backtick run [0.05ms]
+(pass) work 013ff0d3 send mode message: only ultra and swarm with a plain text are a mode; any other value or text is refused [0.10ms]
+(pass) work 013ff0d3 send mode message: each refusal stores nothing and sends nothing [19.75ms]
+(pass) work 013ff0d3 send mode message: a plain message and a typed skill command keep today's stored shape and prompt bytes, with no mode [12.06ms]
+(pass) work 013ff0d3 send mode message: a mode message stores the mode, publishes it live and main reads the directive with the text fenced [9.65ms]
+(pass) work 013ff0d3 send mode message: a quote and the handoff stay in front of the directive [9.88ms]
+(pass) work 013ff0d3 send mode message: an attached image's file path follows the fenced text and its bytes go along [9.62ms]
+(pass) work 013ff0d3 send mode message: a document send gives the mode to the plan and keeps the document list in front of the directive [9.64ms]
+(pass) work 013ff0d3 send mode message: a document admission stores the mode, its prompt carries the directive, a retry keeps it and a plain admission has none [13.10ms]
+(pass) work 013ff0d3 send mode message: recovery of a pending mode message keeps the handoff, quote, documents, directive and image note in order [10.71ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) work 013ff0d3 send mode message: a mode prompt that never reached the engine is replayed with its directive [10.18ms]
+(pass) work 013ff0d3 send mode message: a held mode message keeps the mode across its release, and the hold's duplicate check tells plain and mode apart [11.47ms]
+(pass) work 013ff0d3 send mode message: a held document send keeps the mode in its duplicate check [9.99ms]
+(pass) work 013ff0d3 send mode message: a mode message sent while main works is steered into the running turn with its directive [9.54ms]
+(pass) work 013ff0d3 send mode message: the snapshot answers sendModes on the client's declaration alone and never skillContext [0.05ms]
+
+ 16 pass
+ 0 fail
+Ran 16 tests across 1 file. [161.00ms]
+
+## Addition (contract: fence only in main's prompt, mode "none" in the directive)
+
+### Red: new cases before the directive change
+
+bun test v1.4.2 (744846f84)
+
+test/unit/send-mode-message.test.ts:
+20 |       actual: value,
+21 |       expected: !0,
+22 |       message,
+23 |       operator: "==",
+24 |       stackStartFn: fn
+25 |     throw err.generatedMessage = generatedMessage, err;
+                                                           ^
+AssertionError: [전송 방식 ultra: 사용자가 새 작업을 띄우려고 이 메시지를 보냈습니다. 질문처럼 보여도 그렇습니다. zgw_work_start를 한 번 부르고 mode는 "ultra"로 주세요. 아래 코드 블록 안의 사용자 글을 고치지 말고 그대로 instructions에 넣으세요. 참조 메시지, 첨부 문서, 첨부 이미지 가운데 작업에 필요한 것은 내용이나 파일 경로로 덧붙이세요. 작업은 이 대화의 첨부를 열 수 없습니다. cwd는 대화에서 고르고, 고를 수 없을 때만 물으세요. 그다음 어떤 작업을 띄웠는지 짧게 말하고 턴을 끝내세요.]
+      at innerOk (internal:assert/utils:25:55)
+      at ok2 (node:assert:96:10)
+      at run (~/Developer/zigmini-gateway-wt/send-modes-013ff0d3/test/unit/send-mode-message.guards.ts:216:4)
+(fail) work 013ff0d3 send mode message: the directive names its mode, the work tool and the value, and never a word that arms a skill [1.74ms]
+(pass) work 013ff0d3 send mode message: the user's text goes byte for byte into a fence longer than any backtick run [0.07ms]
+(pass) work 013ff0d3 send mode message: only ultra and swarm with a plain text are a mode; any other value or text is refused [0.07ms]
+(pass) work 013ff0d3 send mode message: each refusal stores nothing and sends nothing [23.23ms]
+(pass) work 013ff0d3 send mode message: a plain message and a typed skill command keep today's stored shape and prompt bytes, with no mode [14.84ms]
+(pass) work 013ff0d3 send mode message: a mode message stores the mode, publishes it live and main reads the directive with the text fenced [11.12ms]
+(pass) work 013ff0d3 send mode message: texts that hold code fences are enclosed exactly, and the stored, published and original text stay as typed [13.70ms]
+(pass) work 013ff0d3 send mode message: a quote and the handoff stay in front of the directive [12.05ms]
+(pass) work 013ff0d3 send mode message: an attached image's file path follows the fenced text and its bytes go along [11.45ms]
+(pass) work 013ff0d3 send mode message: a document send gives the mode to the plan and keeps the document list in front of the directive [11.86ms]
+(pass) work 013ff0d3 send mode message: a document admission stores the mode, its prompt carries the directive, a retry keeps it and a plain admission has none [16.49ms]
+(pass) work 013ff0d3 send mode message: recovery of a pending mode message keeps the handoff, quote, documents, directive and image note in order [12.84ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) work 013ff0d3 send mode message: a mode prompt that never reached the engine is replayed with its directive [12.35ms]
+(pass) work 013ff0d3 send mode message: a held mode message keeps the mode across its release, and the hold's duplicate check tells plain and mode apart [13.48ms]
+(pass) work 013ff0d3 send mode message: a held document send keeps the mode in its duplicate check [12.07ms]
+(pass) work 013ff0d3 send mode message: a mode message sent while main works is steered into the running turn with its directive [12.24ms]
+(pass) work 013ff0d3 send mode message: the snapshot answers sendModes on the client's declaration alone and never skillContext [0.07ms]
+
+ 16 pass
+ 1 fail
+Ran 17 tests across 1 file. [204.00ms]
+
+### Green: after the change
+
+bun test v1.4.2 (744846f84)
+
+test/unit/send-mode-message.test.ts:
+(pass) work 013ff0d3 send mode message: the directive names its mode, the work tool and the value, and never a word that arms a skill [0.11ms]
+(pass) work 013ff0d3 send mode message: the user's text goes byte for byte into a fence longer than any backtick run [0.05ms]
+(pass) work 013ff0d3 send mode message: only ultra and swarm with a plain text are a mode; any other value or text is refused [0.09ms]
+(pass) work 013ff0d3 send mode message: each refusal stores nothing and sends nothing [24.20ms]
+(pass) work 013ff0d3 send mode message: a plain message and a typed skill command keep today's stored shape and prompt bytes, with no mode [12.17ms]
+(pass) work 013ff0d3 send mode message: a mode message stores the mode, publishes it live and main reads the directive with the text fenced [9.81ms]
+(pass) work 013ff0d3 send mode message: texts that hold code fences are enclosed exactly, and the stored, published and original text stay as typed [11.55ms]
+(pass) work 013ff0d3 send mode message: a quote and the handoff stay in front of the directive [9.79ms]
+(pass) work 013ff0d3 send mode message: an attached image's file path follows the fenced text and its bytes go along [10.43ms]
+(pass) work 013ff0d3 send mode message: a document send gives the mode to the plan and keeps the document list in front of the directive [9.20ms]
+(pass) work 013ff0d3 send mode message: a document admission stores the mode, its prompt carries the directive, a retry keeps it and a plain admission has none [12.66ms]
+(pass) work 013ff0d3 send mode message: recovery of a pending mode message keeps the handoff, quote, documents, directive and image note in order [10.12ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) work 013ff0d3 send mode message: a mode prompt that never reached the engine is replayed with its directive [9.42ms]
+(pass) work 013ff0d3 send mode message: a held mode message keeps the mode across its release, and the hold's duplicate check tells plain and mode apart [10.04ms]
+(pass) work 013ff0d3 send mode message: a held document send keeps the mode in its duplicate check [8.74ms]
+(pass) work 013ff0d3 send mode message: a mode message sent while main works is steered into the running turn with its directive [9.00ms]
+(pass) work 013ff0d3 send mode message: the snapshot answers sendModes on the client's declaration alone and never skillContext [0.05ms]
+
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [170.00ms]

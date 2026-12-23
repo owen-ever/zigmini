@@ -6,6 +6,7 @@ import {
 	proceedLabel, runGuardScan, scanCommand, withGuardAllow, withoutGuardEnv, type GuardDenial, type GuardLanguage,
 } from "../../src/security/git-guard.ts";
 import { readUiLanguage } from "../../src/ui-language.ts";
+import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
 type Entry = { readonly id: string; readonly type: string; readonly customType?: string; readonly data?: unknown; readonly message?: { readonly role: string; readonly content: unknown } };
 type Text = { readonly type: string; readonly text?: string };
@@ -36,19 +37,16 @@ const NOTE = {
 		later: "사용자가 확인함 카드에서 답합니다. 답이 오기 전에는 다시 시도하지 마세요.", user: "사용자 답" },
 } as const;
 
-/** The latest work command this session received; a work report must name it. */
-function latestCommand(entries: readonly Entry[], workId: string): { command_id: string; command_seq: number } | null {
+/** The latest work command this session received, in every shape the shared parser reads (work 013ff0d3); a work report must name it. */
+export function latestCommand(entries: readonly Entry[], workId: string): { command_id: string; command_seq: number } | null {
 	let found: { command_id: string; command_seq: number } | null = null;
 	for (const entry of entries) {
 		if (entry.type !== "message" || entry.message?.role !== "user") continue;
 		const content = entry.message.content;
 		const text = typeof content === "string" ? content : Array.isArray(content) ? content.map((part: Text) => part.text ?? "").join("\n") : "";
-		if (!text.startsWith("ZGW_WORK_COMMAND ")) continue;
-		try {
-			const data = JSON.parse(text.slice("ZGW_WORK_COMMAND ".length).split("\n", 1)[0] as string) as Record<string, unknown>;
-			if (data.work_id === workId && typeof data.command_id === "string" && typeof data.command_seq === "number" &&
-				(found === null || data.command_seq > found.command_seq)) found = { command_id: data.command_id, command_seq: data.command_seq };
-		} catch { continue; }
+		const data = parseWorkEnvelope(text);
+		if (data !== null && data.work_id === workId && typeof data.command_id === "string" && typeof data.command_seq === "number" &&
+			(found === null || data.command_seq > found.command_seq)) found = { command_id: data.command_id, command_seq: data.command_seq };
 	}
 	return found;
 }

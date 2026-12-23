@@ -347,6 +347,9 @@
 | 693 | [하위 요청 두 개의 회신을 받은 협업 요청이 첫 회신의 턴에서 결과 없이 끝나면 interrupted로 닫히고 둘째 회신이 사라짐](#693-하위-요청-두-개의-회신을-받은-협업-요청이-첫-회신의-턴에서-결과-없이-끝나면-interrupted로-닫히고-둘째-회신이-사라짐) | 미착수 | 미정 | 미배정 |
 | 694 | [scan과 고장 카드의 뮤테이션 감시가 코드 세 줄의 변이를 잡지 못함](#694-scan과-고장-카드의-뮤테이션-감시가-코드-세-줄의-변이를-잡지-못함) | 수정 완료·배포 대기 | 다음 배포 | 작업 be87303b |
 | 695 | [Android 앱이 매뉴얼을 불러오지 못했을 때의 문장을 늘 영어로 보여 줌](#695-android-앱이-매뉴얼을-불러오지-못했을-때의-문장을-늘-영어로-보여-줌) | 미착수 | 미정 | 미배정 |
+| 697 | [참조나 문서를 붙인 스킬 명령이 적용되지 않음](#697-참조나-문서를-붙인-스킬-명령이-적용되지-않음) | 수정 완료·배포 대기 | 3.0.0-beta | 작업 013ff0d3 |
+| 698 | [세션을 바꾼 뒤 첫 메시지가 스킬 명령이면 인계 메모가 함께 가지 않음](#698-세션을-바꾼-뒤-첫-메시지가-스킬-명령이면-인계-메모가-함께-가지-않음) | 수정 완료·배포 대기 | 3.0.0-beta | 작업 013ff0d3 |
+| 699 | [인계 메모에 있는 옛 글의 낱말 때문에 새 세션이 ultrawork 방식으로 바뀜](#699-인계-메모에-있는-옛-글의-낱말-때문에-새-세션이-ultrawork-방식으로-바뀜) | 수정 완료·배포 대기 | 3.0.0-beta | 작업 013ff0d3 |
 | 613 | [consent 변이 시험에서 `acceptConsent`의 `return record;` 삭제 변이가 살아남음](#613-consent-변이-시험에서-acceptconsent의-return-record-삭제-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 614 | [decision-recheck-answer 변이 시험에서 main 답 수신 확인의 `needs_review` 상태 변이가 살아남음](#614-decision-recheck-answer-변이-시험에서-main-답-수신-확인의-needs_review-상태-변이가-살아남음) | 미착수 | 미정 | 미배정 |
 | 615 | [question-deadlock 변이 시험에서 작업 카드 맥락 판정의 git 가드 카드 조건 변이가 살아남음](#615-question-deadlock-변이-시험에서-작업-카드-맥락-판정의-git-가드-카드-조건-변이가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -2474,6 +2477,37 @@
 - **고칠 방향 후보(결정 아님):** 앱의 언어를 `manual`에 넘기고, `manualResultOf`의 기본값을 없애 생략할 수 없게 합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 
+### 697. 참조나 문서를 붙인 스킬 명령이 적용되지 않음
+
+- **발견:** 2026-12-23 KST, 작업 013ff0d3(개선 696)이 전송 방식을 설계하다가 찾았습니다.
+- **증상:** 메시지 참조나 문서를 붙이고 `/skill:<이름> 글`을 보내면 스킬이 적용되지 않습니다. 엔진은 명령을 펼치지 않고 글 그대로 받습니다. 알림은 없습니다.
+- **원인(확인됨, 코드 흐름과 실행 재현):** 엔진은 프롬프트 맨 앞의 `/skill:<이름>`만 펼칩니다(엔진 `dist/core/skill-invocation.js`의 `parseSkillInvocationTokens`). 게이트웨이는 인용(참조)과 문서 목록을 메시지 앞에 넣습니다(`src/message-references.ts:43` `documentPrompt`, `src/message-references.ts:49` `referencedInput`). 그래서 명령이 맨 앞에 오지 않습니다.
+- **영향 범위:** 웹과 앱에서 참조나 문서와 함께 보낸 모든 스킬 명령. 이미지만 붙인 경우는 설명이 메시지 뒤에 붙어서 괜찮습니다.
+- **고친 방법:** 스킬 명령을 맨 앞에 두고 인용과 문서 목록을 그 뒤에 붙입니다(`src/message-references.ts` `withContext`). 재현은 `.omo/evidence/send-modes-013ff0d3/live-model.txt`(격리 게이트웨이, 가짜 모델)에 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 013ff0d3, 브랜치 `feat/send-modes-013ff0d3` / 3.0.0-beta / 수정 완료·배포 대기.
+- **근거(고치기 전 커밋 129f7e431 기준):** `src/message-references.ts:43`, `src/message-references.ts:49`·50, 호출 `src/hub.ts:1972`, `src/hub.ts:2045`, `src/hub.ts:2129`. 계약 `.omo/evidence/send-modes-013ff0d3/contract.md`.
+
+### 698. 세션을 바꾼 뒤 첫 메시지가 스킬 명령이면 인계 메모가 함께 가지 않음
+
+- **발견:** 2026-12-23 KST, 작업 013ff0d3(개선 696)이 전송 방식을 설계하다가 찾았습니다.
+- **증상:** 세션을 바꾼 뒤 첫 메시지로 스킬 명령을 보내면, 새 세션은 이전 세션의 인계 메모를 받지 못합니다. 그래서 앞의 대화와 끝나지 않은 일을 모른 채 시작합니다.
+- **원인(확인됨, 코드 흐름과 실행 재현):** `src/hub.ts:3488`이 네이티브 명령(`/skill:` 포함)이면 `handoff`를 `null`로 둡니다. 메모를 명령 앞에 넣으면 명령이 펼쳐지지 않기 때문에 뺀 것이고, 뒤에 붙이는 길은 없습니다.
+- **영향 범위:** 웹과 앱에서 세션 교체 뒤 첫 메시지가 스킬 명령인 경우.
+- **고친 방법:** 스킬 명령을 맨 앞에 두고 인계 메모를 그 뒤에 붙입니다(`src/hub.ts` `prompt`의 `skillCommand`). 재현은 `.omo/evidence/send-modes-013ff0d3/live-model.txt`(격리 게이트웨이, 가짜 모델)에 있습니다.
+- **담당 / 예정 버전 / 상태:** 작업 013ff0d3, 브랜치 `feat/send-modes-013ff0d3` / 3.0.0-beta / 수정 완료·배포 대기.
+- **근거(고치기 전 커밋 129f7e431 기준):** `src/hub.ts:3488`, `src/hub.ts:3491`. 계약 `.omo/evidence/send-modes-013ff0d3/contract.md`.
+
+### 699. 인계 메모에 있는 옛 글의 낱말 때문에 새 세션이 ultrawork 방식으로 바뀜
+
+- **발견:** 2026-12-23 KST, 작업 013ff0d3(개선 696)의 계약 시험이 찾았습니다. 운영자는 아직 모릅니다.
+- **증상:** 세션을 바꾼 뒤 보낸 첫 메시지가 ultrawork와 상관없어도, 새 세션이 ultrawork 지시문을 받고 그 방식으로 일할 수 있습니다. 앞 대화에 `ultrawork`나 `ulw`라는 낱말이 있을 때 생깁니다.
+- **원인(확인됨, 코드 흐름과 실행 재현):** 엔진 플러그인은 프롬프트 어디든 그 낱말이 있으면 ultrawork 지시문을 넣습니다. 따옴표, 인용 줄, 코드 블록 안의 낱말만 무시합니다. 게이트웨이의 인계 메모는 앞 대화의 글을 따옴표 없이 그대로 담으므로, 옛 글의 낱말이 새 요청처럼 읽힙니다. 재현에서는 `/skill:mass-ulw` 명령에 ultrawork 지시문이 함께 갔습니다.
+- **영향 범위:** 세션을 바꾼 뒤 첫 메시지. 보통 글은 전부터 이 길이 있었습니다(코드 흐름으로만 확인). 스킬 명령은 버그 698을 고쳐 메모를 붙이면서 생길 뻔했고, 배포 전에 막았습니다.
+- **고친 방법:** 메모의 제목 줄 아래를 코드 블록에 넣습니다(`src/message-references.ts` `quotedMemo`). 모델은 전과 같은 내용을 읽습니다.
+- **남은 것(고치지 않음):** 메시지 참조와 문서 목록은 JSON 한 줄이라 대부분 따옴표 안에 있습니다. 인용한 글 안에 큰따옴표로 묶은 그 낱말이 있으면 같은 일이 생길 수 있습니다(추정, 재현 안 함). 울트라 전송과 스웜 전송으로 보낸 메시지에는 생기지 않습니다.
+- **담당 / 예정 버전 / 상태:** 작업 013ff0d3, 브랜치 `feat/send-modes-013ff0d3` / 3.0.0-beta / 수정 완료·배포 대기.
+- **근거:** `test/contract/send-modes.contract.test.ts`, `.omo/evidence/send-modes-013ff0d3/work-ultrawork-rule.txt`(플러그인 규칙).
+
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
 - **발견:** 2026-11-26 07:52 KST, 격리 작업 8a5b5044의 보고(main이 발견, 작업 8e872f51이 조사). 운영자는 아직 모릅니다.
@@ -3791,6 +3825,7 @@
 | 682 | [Claude Sonnet 5.6 모델 추가: 엔진 패치 판 23, Sonnet 5.5 프롬프트 연결](#682-claude-sonnet-56-모델-추가-엔진-패치-판-23-sonnet-55-프롬프트-연결) | 수정 완료·배포 대기 | 다음 beta | 작업 25530134 |
 | 686 | [노션 연동 제거(일정·반복 알림, 토큰 설정, 일정 CLI)](#686-노션-연동-제거일정반복-알림-토큰-설정-일정-cli) | 수정 완료·배포 대기 | 다음 배포 | 작업 b2fc395c |
 | 687 | [하위 작업이 Opus 5.6·Sonnet 5.6을 쓰게 엔진의 종류별 모델 표 고치기](#687-하위-작업이-opus-56sonnet-56을-쓰게-엔진의-종류별-모델-표-고치기) | 수정 완료·배포 대기 | 다음 beta | 작업 9f98efb3 |
+| 696 | [채팅 입력의 울트라 전송·스웜 전송 버튼](#696-채팅-입력의-울트라-전송스웜-전송-버튼) | 수정 완료·배포 대기 | 3.0.0-beta | 작업 013ff0d3 |
 | 700 | [윈도우에 직접 설치하는 지그미니](#700-윈도우에-직접-설치하는-지그미니) | 설계 끝, 1단계 구현 중(별도 브랜치, dev에 넣지 않음) | 3.0.0-beta 다음(번호 미정) | 「구현: 윈도우 직접 설치 1단계 — 켜져서 대화되는 시험판」 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
@@ -5184,6 +5219,23 @@
 - **담당 / 예정 버전 / 상태:** 작업 9f98efb3 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `host/omo-check/patches/README.md`의 "sub tasks run on Claude Opus 5.6 and Sonnet 5.6" 절, 지킴 시험 `test/unit/engine-5179-category-models.guards.ts`와 `engine-5179-table-model-missing.guards.ts`, `engine-5179-child-engine.guards.ts`, 같은 이름의 뮤테이션 감시(`test/mutation/`), 계약 시험 `test/contract/category-models.contract.test.ts`, 증거 `.omo/evidence/category-models-9f98efb3/`.
 
+### 696. 채팅 입력의 울트라 전송·스웜 전송 버튼
+
+- **요청(운영자, 2026-12-23 KST):** 글을 쓰면 전송 버튼 위에 ultrawork와 mass-ulw로 보내는 버튼이 나오게 합니다. 모양은 승인한 시안의 맑은 유리입니다. 같은 날 3.0.0-beta에 넣기로 했습니다(작업 013ff0d3).
+- **바뀌는 것:**
+  - 웹과 앱의 입력창에 글이 있으면 전송 버튼 위에 "울트라 전송"과 "스웜 전송"이 보입니다. 버튼을 누르면 main이 그 글로 새 작업을 띄우고, 그 작업이 `ultrawork` 또는 `mass-ulw`로 일합니다. main은 스킬을 직접 실행하지 않고, 어떤 작업을 띄웠는지만 알리고 차례를 끝냅니다. 그 작업의 보고는 다른 작업과 똑같이 옵니다. 채팅에 `/skill:ultrawork 글`을 직접 쓰는 것은 지금처럼 main이 직접 실행합니다.
+  - 전송 방식은 `input.text`의 `data.mode`("ultra" 또는 "swarm")로 보내고, 저장한 메시지의 `mode`에 남깁니다. 글에는 `/skill:`이 들어가지 않습니다. 게이트웨이와 앱은 `capabilities.sendModes`로 서로 지원을 확인합니다. main은 `zgw_work_start`를 `mode`와 함께 부릅니다.
+  - 웹 단축키: Cmd+Enter 또는 Ctrl+Enter는 울트라, Option+Enter 또는 Alt+Enter는 스웜입니다. Esc는 입력창이 빌 때까지 두 버튼을 숨깁니다. 앱에는 단축키가 없습니다.
+  - 보낸 메시지에는 "울트라" 또는 "스웜" 표시가 붙고, 쓴 글이 그대로 보입니다.
+  - 글이 "/"로 시작하거나, 슬래시·@ 메뉴가 열려 있거나, 세션을 바꾸는 중이거나, 대화가 그 스킬을 쓸 수 없거나, 등록한 에이전트와의 대화이면 버튼이 나오지 않습니다. 호출어 자동 전송은 그냥 전송입니다. 설정은 없습니다.
+- **운영자 정정(2026-12-23 11:26 KST):** 처음 판은 버튼이 `/skill:<이름> 글`을 보내 main이 직접 스킬을 실행했습니다. 운영자는 버튼이 그 방식으로 돌아가는 새 작업을 띄워야 한다고 정정했습니다. main이 스킬을 직접 실행하면 main에 목표가 등록되고, main이 끝날 때까지 스스로 계속 확인합니다. 작업으로 띄우면 main은 차례를 끝내고 작업 보고로만 깨어납니다.
+- **함께 고치는 기존 결함:** 버그 697(참조나 문서를 붙인 스킬 명령이 적용되지 않음)과 버그 698(세션을 바꾼 뒤 첫 메시지가 스킬 명령이면 인계 메모가 함께 가지 않음).
+- **의도:** 긴 일을 맡길 때 스킬 명령을 직접 쓰지 않고 버튼 하나로 고르게 합니다. 두 방법 모두 그냥 전송보다 토큰을 더 씁니다.
+- **호환:** 새 앱은 옛 게이트웨이에서 두 버튼을 보여 주지 않습니다(`capabilities.sendModes` 답이 없음). 옛 앱은 이렇게 보낸 메시지를 표시 없이 글만 보여 줍니다.
+- **영향 범위:** 웹, 앱, 게이트웨이.
+- **담당 / 예정 버전 / 상태:** 작업 013ff0d3, 브랜치 `feat/send-modes-013ff0d3` / 3.0.0-beta / 수정 완료·배포 대기.
+- **근거:** 계약 `.omo/evidence/send-modes-013ff0d3/contract.md`.
+
 ### 700. 윈도우에 직접 설치하는 지그미니
 
 - **요청(운영자 원문, 2026-12-23 KST):**
@@ -5209,17 +5261,17 @@
   - 가장 큰 새 일은 "켜 두기"입니다. 맥에서 launchd가 하는 일을 작은 감시 프로그램이 맡습니다.
   - 등록 에이전트의 명령 격리는 첫 버전을 막지 않습니다. 등록 에이전트 기능은 맥에서도 지금 잠겨 있습니다(`src/agent/lock.ts:12`).
 - **지금 상태(확인됨):** 윈도우를 지원하지 않습니다. README와 설치 안내서도 그렇게 적습니다(`README.md:68`, `docs/setup.md:33`).
-- **막히는 곳(확인됨, dev `195ffdb6f`의 코드):** 아래 코드는 맥의 기능이나 유닉스 명령을 씁니다. 윈도우용 코드는 없습니다.
+- **막히는 곳(확인됨, dev `be0372581`의 코드):** 아래 코드는 맥의 기능이나 유닉스 명령을 씁니다. 윈도우용 코드는 없습니다.
 
   | 막히는 곳 | 지금 코드 | 파일:줄 |
   | --- | --- | --- |
   | 설치 검사 | 실행 파일은 `/bin/sh` 스크립트입니다. 실행 파일과 설치 마법사는 Apple Silicon 맥이 아니면 멈춥니다. 패키지 표기와 그 검사도 `darwin`과 `arm64`만 받습니다. | `bin/zigmini:1,3-6`, `src/cli/setup.ts:127-130`, `package.json:50-55`, `scripts/package-shape.ts:247-248` |
   | 서비스 등록과 자동 시작 | launchd만 씁니다(`launchctl`, `~/Library/LaunchAgents`의 plist). | `src/cli/launchd.ts:114,329,659` |
   | 무중단 업데이트 | 새 버전으로 바꿀 때도 launchd를 씁니다. | `src/update/handoff-system.ts:138,186-193`, `src/update/cli.ts:219-229` |
-  | 파일 처리 | `darwin`과 `linux`만 지원합니다. 그 밖에서는 모듈을 읽을 때 `unsupported_filesystem_platform` 예외가 납니다. 게이트웨이는 시작할 때 이 모듈을 읽습니다. | `src/agent/file-core.ts:23-36`, `src/main.ts:113-115`, `src/agent/api.ts:10` |
+  | 파일 처리 | `darwin`과 `linux`만 지원합니다. 그 밖에서는 모듈을 읽을 때 `unsupported_filesystem_platform` 예외가 납니다. 게이트웨이는 시작할 때 이 모듈을 읽습니다. | `src/agent/file-core.ts:23-36`, `src/main.ts:114-116`, `src/agent/api.ts:10` |
   | 등록 에이전트의 명령 격리 | `sandbox-exec`만 씁니다. 실행한 프로세스의 신원 확인도 `darwin` `arm64`에서만 됩니다. | `host/omo-bridge/agent-execution.ts:31,404` |
-  | 문서 읽기 | 맥용으로 빌드한 Swift 도우미를 씁니다. | `src/main.ts:257-267`, `assets/document-reader/manifest.json:4`, `scripts/package-shape.ts:34` |
-  | 호스트 파일 고르기 | 맥의 `libSystem`을 씁니다. | `src/attachments/host-selector.ts:210`, `src/main.ts:269-273` |
+  | 문서 읽기 | 맥용으로 빌드한 Swift 도우미를 씁니다. | `src/main.ts:258-268`, `assets/document-reader/manifest.json:4`, `scripts/package-shape.ts:34` |
+  | 호스트 파일 고르기 | 맥의 `libSystem`을 씁니다. | `src/attachments/host-selector.ts:210`, `src/main.ts:270-274` |
   | 휴지통 | `/usr/bin/trash`를 쓰고, 없으면 `osascript`를 씁니다. | `src/housekeeping/trash.ts:11-12,39-41` |
   | 음성 | 음성 서버가 Apple Silicon용 MLX를 씁니다. | `host/stt-server/server.py:19-20`, `host/tts-server/server.py:27` |
   | 프로세스 조회 | `ps`, `lsof`, `pgrep`을 씁니다. | `src/runtime/process-tree.ts:13`, `src/gc.ts:132,137`, `src/cli/launchd.ts:680,682`, `host/omo-bridge/rpc-host-gc.ts:148,156` |

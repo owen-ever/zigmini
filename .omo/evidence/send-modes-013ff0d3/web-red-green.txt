@@ -1,0 +1,35 @@
+# Work 013ff0d3 web lane: Ultra send and Swarm send (red, green, browser)
+
+2026-12-23 KST, branch feat/send-modes-013ff0d3, start commit 129f7e431.
+
+## Red: the new cases on the unchanged web files
+Command: bun test ./test/unit/sendmode-web.test.ts --timeout 60000
+Result: 0 pass, 1 fail, 1 error: Cannot find module '../../web/sendmode.js' (the feature did not exist).
+After the first implementation one case still failed (S12: the line for a mode the conversation does not offer); its cause was the test's
+missing string table, fixed in the guard's load().
+Two existing tests failed on the first placement of the new styles (agent-tool-names, agent-tool-web: only page tokens may stand after
+.inbox-tool). The styles moved next to the composer's; the tests are unchanged.
+
+## Green
+bun test on the 83 unit files that touch the web files, src/hub.ts, src/message-references.ts and src/attachments/api.ts.
+sendmode-web.test.ts: 18 guard cases (watched by test/mutation/sendmode-web.test.ts) and 4 static cases.
+
+## Browser (Aside CLI, aside repl; own background tab, closed after each run; a static server over the shipped web/ files)
+Typed text, then the listed key or click; the frame is what the page sent over the socket.
+Enter                 {"text":"그냥 전송"}
+Meta+Enter            {"text":"/skill:ultrawork 울트라로"}
+Control+Enter         {"text":"/skill:ultrawork 컨트롤로"}
+Alt+Enter             {"text":"/skill:mass-ulw 스웜으로"}
+Shift+Enter           no frame, a new line in the draft
+Escape                the buttons go and stay away while more text is typed; an emptied and new draft shows them again
+click on Swarm        {"text":"/skill:mass-ulw 새 글"}, the focus stays in the text field
+"/goal"               no buttons (slash menu)
+"파일 @"              no buttons while the file menu is open; the first Escape closes the menu, the second hides the buttons
+session change        no buttons while it runs, back after it
+only ultrawork listed only Ultra shows; Alt+Enter sends nothing and says why, the draft stays
+2 images, 2 references {"text":"/skill:mass-ulw 그림","images":[2 names],"references":[1,2]}
+ArrowUp               brings back the words without "/skill:"
+Bubbles, the last-sent line, reference chips and quotes: no "/skill:" text; tags 울트라/스웜 (Ultra/Swarm in English) after a reload too.
+Motion (every 90 ms, Swarm then Ultra: width) 24,24 / 36,30 / 110,70 / 156,141 / 159,161. Reduced motion: no transform, no animation, full width.
+Geometry 1440: pills 44 px high, 10 px apart, 8 px above the composer (or above the trays), scroll buttons 14 px above the pills.
+Pictures: ~/Documents/zigmini-output/send-modes-20261223/ (compare-web.png beside the approved mockup).

@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
             refresh = model::retryGateway,
             send = model::sendText,
             sendWithImages = model::sendWithImages,
+            sendMode = model::sendWithMode,
             addReference = model::addReference,
             removeReference = model::removeReference,
             pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },

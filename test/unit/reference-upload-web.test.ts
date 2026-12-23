@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { registerStrings, t } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import { addReference, clearReferences, createReferences, inputData, plannedImages, referenceSeqs } from "../../web/reference.js";
+import { withMode } from "../../web/sendmode.js";
 
 // app.js functions read their texts through the UI-language dictionary.
 registerStrings(mainStrings);
@@ -33,7 +34,7 @@ test("adding files while an upload is in flight cannot exceed the reference imag
 		els: { input: { value: "draft", style: { height: "" }, focus() {} } },
 		URL: { createObjectURL: (file: File) => file.name, revokeObjectURL() {} },
 		renderTray() {}, renderReferences() {}, scrollToBottom() {}, systemLine() {},
-		referenceSeqs, clearReferences, inputData,
+		referenceSeqs, clearReferences, inputData, withMode,
 		uploadImage: async (file: File) => {
 			uploaded.push(file.name);
 			entered.resolve();
@@ -107,7 +108,7 @@ test.each(["json", "html", "network"].flatMap((kind) => [1, 2].map((at) => ({ ki
 		t,
 			MAX_UPLOAD_BYTES: 8, attach, refs, els: { input },
 			state: { current: "main", sessionTransitions: new Set<string>() },
-			referenceSeqs, clearReferences, inputData,
+			referenceSeqs, clearReferences, inputData, withMode,
 			renderTray() {}, renderReferences() {}, scrollToBottom() {},
 			systemLine: (message: string) => messages.push(message),
 			URL: { revokeObjectURL() {} },
