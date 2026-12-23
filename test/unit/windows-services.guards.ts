@@ -380,6 +380,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "status-tells-services-that-run-without-their-supervisor-from-stopped-ones",
+		run: async (m) => {
+			const w = world(m, { up: true });
+			w.saved = w.saved.map((record) => ({ ...record, process: { pid: 4242, started: "t" } }));
+			const windows = await w.deps.windows!(w.ctx);
+			const said = async (alive: (pid: number) => boolean) => {
+				w.out.length = 0;
+				strictEqual(await m.launchd.statusCommand({ ...w.deps, windows: async () => ({ ...windows, control: () => null, alive }) }, w.ctx, "win32"), 1);
+				return w.out.join("");
+			};
+			const orphaned = await said((pid) => pid === 4242);
+			ok(orphaned.includes("doctor --fix") && !orphaned.includes("not running (last"), orphaned);
+			const stopped = await said(() => false);
+			ok(!stopped.includes("doctor --fix") && stopped.includes("gateway: not running"), stopped);
+		},
+	},
+	{
 		name: "the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up",
 		run: async (m) => {
 			for (const [run, name, arg] of [[m.launchd.launchUpdater, "updater", m.launchd.UPDATER_COMMAND], [m.launchd.launchGatewayRestart, "restarter", m.launchd.GATEWAY_RESTART_ARG]] as const) {

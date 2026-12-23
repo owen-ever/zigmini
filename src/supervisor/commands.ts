@@ -357,11 +357,20 @@ export async function leftServices(deps: Deps, ctx: LaunchdContext, agentDir: st
 	return [`${connection.record.pid} supervisor`, ...connection.services.flatMap(({ name, pid }) => pid === null ? [] : [`${pid} ${name}`]), ...engines];
 }
 
-/** The two service lines of `zigmini status`; true when both run. */
+/** The two service lines of `zigmini status`; true when both run. Services outlive a supervisor that is gone (S9), and only it knows their state. */
 export async function reportServices(deps: Deps, ctx: LaunchdContext): Promise<boolean> {
 	const text = speaker(deps, ctx);
+	const view = await inspectServices(deps, ctx);
+	if (view.supervisor === null) {
+		const win = await windowsDeps(deps, ctx);
+		const names = win.saved().filter(({ process }) => process !== null && win.alive(process.pid)).map(({ spec }) => spec.name);
+		if (names.length > 0) {
+			deps.out(text("supervisorGone", { names: names.join(", ") }));
+			return false;
+		}
+	}
 	let healthy = true;
-	for (const { label, service } of (await inspectServices(deps, ctx)).services) {
+	for (const { label, service } of view.services) {
 		if (service?.pid != null) deps.out(text("serviceRunningPid", { label, pid: service.pid }));
 		else {
 			deps.out(text("serviceDown", { label, exit: service?.lastExit?.code ?? "-" }));

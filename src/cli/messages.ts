@@ -131,6 +131,7 @@ const BASE_MESSAGES = {
 	loginStartFailed: { en: "zigmini will not start by itself when you sign in: {detail}\n  Run `zigmini start` after you sign in.\n", ko: "로그인할 때 zigmini가 자동으로 켜지지 않습니다: {detail}\n  로그인한 뒤 `zigmini start`를 실행하세요.\n" },
 	menuEntryFailed: { en: "Could not add Zigmini to the Start menu: {detail}\n", ko: "시작 메뉴에 Zigmini를 넣지 못했습니다: {detail}\n" },
 	supervisorSilent: { en: "The program that keeps zigmini running did not start. Log: {path}\n", ko: "zigmini를 켜 두는 프로그램이 시작하지 않았습니다. 로그: {path}\n" },
+	supervisorGone: { en: "The program that keeps zigmini running is off. These still run without it: {names}. `zigmini doctor --fix` starts it again and interrupts nothing.\n", ko: "zigmini를 켜 두는 프로그램이 꺼져 있습니다. 다음은 계속 실행 중입니다: {names}. `zigmini doctor --fix`로 다시 켭니다. 하던 일은 끊기지 않습니다.\n" },
 	notStarted: { en: "zigmini is not running. Run `zigmini start` first.\n", ko: "zigmini가 켜져 있지 않습니다. 먼저 `zigmini start`를 실행하세요.\n" },
 	serviceStarted: { en: "Started: {label}\n", ko: "켰습니다: {label}\n" },
 	serviceRestarted: { en: "Restarted: {label}\n", ko: "다시 켰습니다: {label}\n" },
