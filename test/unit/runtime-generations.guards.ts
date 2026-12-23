@@ -609,6 +609,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@a")], ["b", undefined]);
 		await h.r.command("abort", { sessionId: "rpc-1" });
 		deepStrictEqual(h.b().commands.at(-1), ["abort", { sessionId: "rpc-1" }]);
+		// An event of a session that keeps its id, and an event of no session, are passed on as they came.
+		const kept = { type: "agent_start", sessionId: "rpc-1" }, bare = { type: "auth_accounts_changed" };
+		h.b().event(kept);
+		h.b().event(bare);
+		ok(h.events.at(-2) === kept && h.events.at(-1) === bare);
 	} },
 	{ name: "bug714-a-listed-id-the-active-generation-already-uses-is-another-session", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
