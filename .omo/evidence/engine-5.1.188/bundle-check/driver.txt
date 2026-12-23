@@ -1,0 +1,10 @@
+PRECHECK name=senpi-188 disk_free_GiB=75.8 fseventsd_MB=10 at=22:59:01
+BUILD_QUEUED name=senpi-188 at=22:59:01
+BUILD_RESULT name=senpi-188 exit=0 wall_seconds=1236 ended=23:19:37 disk_free_GiB=67.6 fseventsd_MB=14
+PRECHECK name=omo-188 disk_free_GiB=67.6 fseventsd_MB=14 at=23:19:37
+BUILD_QUEUED name=omo-188 at=23:19:37
+BUILD_RESULT name=omo-188 exit=0 wall_seconds=464 ended=23:27:21 disk_free_GiB=63.3 fseventsd_MB=11
+PRECHECK name=omo-164 disk_free_GiB=63.3 fseventsd_MB=11 at=23:27:22
+BUILD_QUEUED name=omo-164 at=23:27:22
+BUILD_RESULT name=omo-164 exit=0 wall_seconds=210 ended=23:30:52 disk_free_GiB=60.0 fseventsd_MB=10
+ALL_BUILDS_DONE at=23:30:52

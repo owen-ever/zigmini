@@ -600,5 +600,5 @@ upstream이 릴리스에 올리는 단일 실행 파일(`omo-darwin-arm64` 등, 
 - `review/pm-*.md`(패치 대조 11개), `maps/patch-verdicts.json`(1절 표의 원본).
 - `review/method-upstream.md`(묶는 방법, 라이선스 인용), `review/method-gateway.md`(게이트웨이 설치 코드), `review/schema-risk.md`(저장 형식).
 - `maps/filemap.json`, `maps/per-patch.json`(측정), `dryrun/`(패치 적용 측정).
-- `bundle-check/`(2.2절의 묶기 확인): `results.json`(세 번의 시간, 크기, 견준 결과), `driver.log`와 `*.steps.txt`(실행 기록의 요점), `senpi-188-tarballs.json`(묶은 꾸러미 8개의 sha256), `senpi-188-vs-npm.txt`와 `omo-164-vs-npm.txt`(다른 파일 목록), `scripts/`(묶기와 비교 스크립트).
+- `bundle-check/`(2.2절의 묶기 확인): `results.json`(세 번의 시간, 크기, 견준 결과), `driver.txt`와 `*.steps.txt`(실행 기록의 요점), `senpi-188-tarballs.json`(묶은 꾸러미 8개의 sha256), `senpi-188-vs-npm.txt`와 `omo-164-vs-npm.txt`(다른 파일 목록), `scripts/`(묶기와 비교 스크립트).
 - 시간 근거: 브랜치 `feat/engine-5.1.79-383c012a`, `feat/category-models-9f98efb3`의 기록과 dev 머지 커밋 `1562eb52e`, `4c19d27c5`.
