@@ -31,6 +31,9 @@ export type RulesStatus = "used" | "missing" | "empty" | "too_large" | "unreadab
 /** Improvement 250: the package rule text between these markers is the repository security check duty. */
 export const REPO_SECURITY_SECTION = /<!--repo-security-check-->[\s\S]*?<!--\/repo-security-check-->/g;
 
+/** The rule text between these markers is also appended to the first prompt of every sub-task (src/sub-task-rules.ts). */
+export const SUB_TASK_SECTION = /<!--sub-tasks-->([\s\S]*?)<!--\/sub-tasks-->/g;
+
 /** What to drop from the package rules: the repository security check duty while that switch is off. */
 export function packageRulesDrop(env: Env = process.env): RegExp | undefined {
 	return readVoiceSetting(runtimePaths(env).repoSecurityCheckFile) ? undefined : REPO_SECURITY_SECTION;
@@ -114,8 +117,20 @@ export function dropReplaced(packageRaw: string, replaced: ReadonlySet<string>):
 	return [head, ...items.filter((item) => item.id === null || !replaced.has(item.id)).map((item) => item.raw)].join("\n");
 }
 
-/** The text to append after the role instructions, and one log line that names the files but never their content. */
-export function agentRules(env: Env = process.env, packageFile: string = PACKAGE_RULES_FILE): { text: string; log: string } {
+/** The marked text for sub-tasks: a replaced package item takes its section with it, and the installation's own sections count. */
+function subTaskText(pkg: { readonly status: RulesStatus; readonly raw: string }, installRaw: string, replaced: ReadonlySet<string>): string {
+	if (pkg.status !== "used") return "";
+	return [dropReplaced(pkg.raw, replaced), installRaw]
+		.flatMap((raw) => [...raw.matchAll(SUB_TASK_SECTION)].map((match) => match[1]!.replace(/<!--[\s\S]*?-->/g, "").trim()))
+		.filter((text) => text !== "")
+		.join("\n\n");
+}
+
+/**
+ * The text to append after the role instructions, the part of it that sub-tasks also get (empty when no rule is marked), and
+ * one log line that names the files but never their content.
+ */
+export function agentRules(env: Env = process.env, packageFile: string = PACKAGE_RULES_FILE): { text: string; subTasks: string; log: string } {
 	const installPath = join(runtimeHome(env), INSTALL_RULES_FILE);
 	const pkg = readRaw(packageFile);
 	const install = readRaw(installPath);
@@ -134,7 +149,7 @@ export function agentRules(env: Env = process.env, packageFile: string = PACKAGE
 	const unknown = mapping.filter((entry) => entry.state === "unknown_id").map((entry) => entry.replaces);
 	if (replaced.size > 0) notes.push(`replaced=${[...replaced].join(",")}`);
 	if (unknown.length > 0) notes.push(`unknown_ids=${unknown.join(",")}`);
-	return { text: parts.join("\n\n"), log: `agent rules: ${notes.join(" ")}` };
+	return { text: parts.join("\n\n"), subTasks: subTaskText(pkg, install.raw, replaced), log: `agent rules: ${notes.join(" ")}` };
 }
 
 /** Creates the comment-only `<home>/rules.md` when it does not exist; an existing file is never touched. */

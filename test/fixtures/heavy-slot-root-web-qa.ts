@@ -62,7 +62,7 @@ if (import.meta.main) {
 	});
 	const home = server.harness.home;
 	const dir = heavySlotsDir({ ZIGMINI_HOME: home, ZGW_HOME: home });
-	const base = { HOME: process.env.HOME, PATH: process.env.PATH, ZIGMINI_HOME: home, ZGW_HOME: home };
+	const base = { HOME: process.env.HOME, PATH: process.env.PATH, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_HEAVY_MEMORY: "off" };
 	const shells: Bun.Subprocess[] = [];
 	// Each command runs in a shell of its own; the fixture itself runs inside a heavy slot, so ZGW_HEAVY_SLOT is left out.
 	const run = (session: string | null, script: string) => {

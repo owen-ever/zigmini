@@ -170,6 +170,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const newer = times(q.heavyQueue(dir, snapshot, NOW)).waiting.map(([pid, , start]) => [pid, start]);
 		expect([older, newer]).toEqual([[[52, NOW + 20 * MIN], [53, null]], [[52, NOW], [53, NOW + 20 * MIN]]]);
 	}) },
+	{ name: "improvement 741: a waiter that the memory rule holds back has no expected start, from the moment its record says so", run: ({ queue: q, schedule: s }) => inDir((dir) => {
+		history(s, dir, 30);
+		const snapshot: HeavySnapshot = { holders: [], waiting: [wait(61, 5), wait(62, 4)], ended: [] };
+		const record = (pid: number, held: boolean) => s.writeRunOrder(join(dir, s.runOrderName(pid)), { v: 1, key: s.commandKey(COMMAND), files: null, passedBy: 0, held });
+		for (const pid of [61, 62]) record(pid, false);
+		const first = q.heavyQueue(dir, snapshot, NOW);
+		record(61, true);
+		const starts = (view: HeavyQueue) => times(view).waiting.map(([pid, , start]) => [pid, start]);
+		expect([starts(first), starts(q.heavyQueue(dir, snapshot, NOW + MIN, first))]).toEqual([[[61, NOW], [62, NOW]], [[61, null], [62, NOW + MIN]]]);
+	}) },
 	{ name: "an older copy's exclusive waiter waits for an empty pool and holds back the test behind it", run: ({ queue: q, schedule: s }) => inDir((dir) => {
 		// Improvement 514 E: only a copy from before 514 E still waits to run alone; its exclusive-wait folder names the waiter.
 		mkdirSync(join(dir, "exclusive-wait"));
