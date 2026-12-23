@@ -488,7 +488,7 @@ const server = Bun.serve<Link>({
 			if (denied) return denied;
 			if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 			const body: unknown = await req.json().catch(() => null);
-			const ending = shutdownAnswer(body, shutdown);
+			const ending = shutdownAnswer(body, () => shutdown(0));
 			if (ending !== null) return ending;
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
@@ -739,7 +739,7 @@ console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (slot ${paths.s
 
 const ENGINE_END_MS = 10_000;
 
-function shutdown(): void {
+function shutdown(code: number): void {
 	if (isWindows() && shuttingDown) return;
 	shuttingDown = true;
 	for (const link of links) {
@@ -750,16 +750,17 @@ function shutdown(): void {
 	if (isWindows()) {
 		// A kill ends only the engine itself there. taskkill ends its whole tree, as a process of its own, so this one waits for it.
 		askEngine("terminate", omo, socketPath);
-		void Promise.race([omo.exited, Bun.sleep(ENGINE_END_MS)]).then(finishShutdown);
+		void Promise.race([omo.exited, Bun.sleep(ENGINE_END_MS)]).then(() => finishShutdown(code));
 		return;
 	}
 	omo.kill();
-	finishShutdown();
+	finishShutdown(code);
 }
 
-function finishShutdown(): void {
+function finishShutdown(code: number): void {
 	if (existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() === String(process.pid)) rmSync(pidFile);
-	process.exit(0);
+	process.exit(code);
 }
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+// Not 0, for the same reason as the gateway (src/main.ts): launchd starts a bridge again that some program killed.
+process.on("SIGINT", () => shutdown(130));
+process.on("SIGTERM", () => shutdown(143));

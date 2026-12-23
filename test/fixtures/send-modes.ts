@@ -106,11 +106,12 @@ export async function startSendModes(options: { readonly gatewayEntry?: () => st
 			if (!response.ok || !body.name) throw new Error(`upload_refused:${response.status}`);
 			return body.name;
 		},
-		/** A new session of main; its first message carries the handoff memo of the old one. */
+		/** A new session of main; its first message carries the handoff memo of the old one. A refusal (main answers something) fails at once. */
 		async rotate(): Promise<void> {
-			const rotated = web.wait((e) => e.conv === "main" && e.type === "session.rotated", web.events.length, 60_000);
+			const answered = web.wait((e) => e.conv === "main" && (e.type === "session.rotated" || e.type === "error"), web.events.length, 60_000);
 			web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
-			await rotated;
+			const answer = await answered;
+			if (answer.type === "error") throw new Error(`rotate_refused:${JSON.stringify(answer.data)}`);
 		},
 	};
 }

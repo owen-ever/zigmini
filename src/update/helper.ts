@@ -1,7 +1,7 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PREV_FILE, promotePending, restorePrev } from "../consent/consent.ts";
-import { type Phase, PREV_ENGINE_FILE, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
+import { type Phase, PREV_ENGINE_FILE, readState, STALE_MS, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
 import { say, setServerLanguage, textIn, type Text } from "../server-text.ts";
 import { readUiLanguage } from "../ui-language.ts";
 import type { RestartTarget, UntouchedFailure, UpdateStrategy } from "./strategy.ts";
@@ -16,14 +16,16 @@ import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
  * `setup --engine-only` when the engine pin changed → strategy restart → wait for omo ready on the new version.
  * A failure before anything running was restarted (install, consent, engine, or an untouched strategy failure) only
  * reinstalls the previous package and restores the engine link and the consent. A later failure also stops, restores
- * the DB backup, starts and waits for the old version's web. The previous package comes back from the registry when it
- * was installed from there (`zigmini@<from>`), else from the prev tarball; the install list is checked again after it.
+ * the DB backup (not an old one, bug 706), starts and waits for the old version's web. The previous package comes back
+ * from the registry when it was installed from there (`zigmini@<from>`), else from the prev tarball; the install list is
+ * checked again after it.
  */
 
 /** The same 600 s as `zigmini start` (bug 104): reconnect recovery can keep a correct new version from being ready for minutes. */
 export const READY_WAIT_MS = 600_000;
 export const STOP_WAIT_MS = 15_000;
 export const LOST_RECORDS: Text = { en: "Records made after the pre-update backup (conversations and so on) may be lost.", ko: "업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다." };
+export const KEPT_RECORDS: Text = { en: "The DB backup of this update was old, so it was not restored. Your conversations stay as they are.", ko: "이 업데이트의 DB 백업이 오래돼 되돌리지 않았습니다. 대화 기록은 그대로입니다." };
 export const UPDATE_AGAIN: Text = { en: "The old engine could not read the shared folder schema, so the bridge stopped. Update again (a new engine is required).", ko: "옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요)." };
 
 const INSTALL_NEW: Text = { en: "Installing the new version", ko: "새 버전 설치" };
@@ -126,6 +128,10 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 	followHomeLanguage(deps.home);
 	const dir = updateDir(deps.home);
 	mkdirSync(dir, { recursive: true });
+	// Bug 706: a request without a result runs again at a later login. The gateway went on writing since the backup, so putting
+	// it back would remove those conversations: only the run that the request itself started may do that.
+	const last = readState(deps.home);
+	const oldBackup = (last?.id === request.id && last.phase !== "queued") || deps.now() - Date.parse(request.requestedAt) >= STALE_MS;
 	const logPath = join(dir, `update-${request.id}.log`);
 	const log = (line: string) => appendFileSync(logPath, `${new Date(deps.now()).toISOString()} ${line}\n`);
 	const phase = (name: Phase) => {
@@ -244,7 +250,7 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		failure = error instanceof Error ? error.message : String(error);
 		log(`실패: ${failure}`);
 	}
-	return await rollback(request, deps, { failure, ...steps });
+	return await rollback(request, deps, { failure, oldBackup, ...steps });
 }
 
 interface RollbackSteps {
@@ -287,7 +293,7 @@ async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: 
 	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo: probe?.omo ?? null, message });
 }
 
-async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & { readonly failure: string }): Promise<UpdateResult> {
+async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & { readonly failure: string; readonly oldBackup: boolean }): Promise<UpdateResult> {
 	ctx.phase("rollback");
 	const problems: string[] = [];
 	const attempt = rollbackAttempt(ctx, problems);
@@ -296,7 +302,8 @@ async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackS
 		await deps.stop("bridge");
 		await waitFor(deps, (probe) => probe === null, STOP_WAIT_MS);
 	});
-	await attempt(STEP_RESTORE_DB, () => restoreDatabase(request.backup, deps.dataDir));
+	if (ctx.oldBackup) ctx.log(`DB는 되돌리지 않음: 이 요청의 백업(${request.requestedAt})이 오래됨`);
+	else await attempt(STEP_RESTORE_DB, () => restoreDatabase(request.backup, deps.dataDir));
 	await attempt(INSTALL_PREV, ctx.reinstall);
 	await ctx.checkInstallList("되돌린 뒤");
 	await attempt(STEP_RESTORE_LINK, () => restoreEngineLink(deps));
@@ -313,7 +320,7 @@ async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackS
 	if (!back) problems.push(say(OLD_WEB_DOWN, { from: request.from }));
 	const omo = probe?.omo ?? null;
 	const message = [say(UPDATE_FAILED, { failure: ctx.failure }),
-		problems.length === 0 ? say(ROLLED_BACK, { from: request.from, lost: say(LOST_RECORDS) }) : say(ROLLBACK_PARTLY_FAILED, { problems: problems.join("; ") }),
+		problems.length === 0 ? say(ROLLED_BACK, { from: request.from, lost: say(ctx.oldBackup ? KEPT_RECORDS : LOST_RECORDS) }) : say(ROLLBACK_PARTLY_FAILED, { problems: problems.join("; ") }),
 		...(omo === "schema_too_new" ? [say(UPDATE_AGAIN)] : [])].join(" ");
 	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo, message });
 }

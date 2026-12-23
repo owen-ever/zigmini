@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
-	plistPath, plistXml, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
+	plistPath, plistXml, registeredElsewhere, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
 import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
@@ -136,7 +136,7 @@ export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: st
 		},
 		stopBridge: async (slot) => {
 			const label = slotLabel(paths.launchdPrefix, slot);
-			launchd.launchctl(["bootout", `gui/${ctx.uid}/${label}`]);
+			if (registeredElsewhere(launchd, ctx, [label]) === null) launchd.launchctl(["bootout", `gui/${ctx.uid}/${label}`]);
 			launchd.remove(plistPath(ctx.userHome, label));
 		},
 	};
@@ -183,6 +183,8 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			}
 			const spec = slotBridgeSpec(ctx, record, config);
 			const path = plistPath(ctx.userHome, spec.label);
+			const elsewhere = registeredElsewhere(launchd, ctx, [spec.label]);
+			if (elsewhere !== null) return elsewhere;
 			launchd.mkdir(paths.logs);
 			if (agentState(launchd, ctx, spec.label).loaded) launchd.launchctl(["bootout", `${domain}/${spec.label}`]);
 			launchd.writeText(path, plistXml(spec));
@@ -191,7 +193,10 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		},
 		healthCheck: (record) => generationHealth(record, token, paths.sessions, ctx.userHome),
 		restartGateway: async () => {
-			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${agentLabel(paths.launchdPrefix, "gateway")}`]);
+			const label = agentLabel(paths.launchdPrefix, "gateway");
+			const elsewhere = registeredElsewhere(launchd, ctx, [label]);
+			if (elsewhere !== null) return elsewhere;
+			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${label}`]);
 			return kicked.code === 0 ? null : kicked.stderr.trim() || say(LAUNCHCTL_CODE, { code: kicked.code });
 		},
 		gatewayReady: async () => {

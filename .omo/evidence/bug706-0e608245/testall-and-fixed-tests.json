@@ -1,0 +1,637 @@
+{
+ "work": "0e608245",
+ "testAll": {
+  "commit": "fafbb84df",
+  "started": "2026-12-23 15:27 KST",
+  "exit": 1,
+  "unit": "476 files, 0 failed",
+  "contract": "160 files, 2 tests failed, 1 skipped (needs explicit package inputs)",
+  "failed": [
+   "forced-takeover-launch.contract.test.ts: outcome \"delivering\"",
+   "send-modes.contract.test.ts: inbox_event_timeout after 60 s"
+  ],
+  "watched": {
+   "test/contract/update-restart-continuity.contract.test.ts": "2 pass, 0 fail, 0 skip",
+   "test/contract/schema-update-handoff.contract.test.ts": "7 pass, 0 fail, 1 skip",
+   "test/contract/generation-handoff.contract.test.ts": "1 pass, 0 fail, 0 skip",
+   "test/unit/agent-isolation-t12.test.ts": "8 pass, 0 fail, 0 skip",
+   "test/unit/agent-isolation-t09.test.ts": "14 pass, 0 fail, 0 skip",
+   "test/unit/updater-rerun.test.ts": "6 pass, 0 fail, 0 skip",
+   "test/unit/service-watch.test.ts": "20 pass, 0 fail, 0 skip",
+   "test/unit/service-signals.test.ts": "4 pass, 0 fail, 0 skip",
+   "test/unit/access-restart.test.ts": "10 pass, 0 fail, 0 skip",
+   "test/unit/cli-access.test.ts": "19 pass, 0 fail, 0 skip",
+   "test/unit/update-helper.test.ts": "50 pass, 0 fail, 0 skip",
+   "test/unit/cli-launchd.test.ts": "40 pass, 0 fail, 0 skip"
+  },
+  "launchctl": "stand-in first on PATH: 10 read-only calls (list, print), none reached launchd"
+ },
+ "failure1": {
+  "cause": "the engine answers task_send with \"delivering\" after 1000 ms and reports the end result later; the test read the first answer as the end",
+  "shown": "engine copy with a 0 ms limit",
+  "runs": [
+   {
+    "kind": "probe",
+    "arm": "branch",
+    "n": 1,
+    "exit": 0,
+    "outcome": "delivering",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "probe",
+    "arm": "dev",
+    "n": 1,
+    "exit": 0,
+    "outcome": "delivering",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "late",
+    "arm": "branch",
+    "n": 1,
+    "exit": 0,
+    "outcome": "delivering",
+    "lateMs": 1818,
+    "late": "task_send outcome: Revived st_01a2a1e9 (run epoch 1).",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "probe",
+    "arm": "branch",
+    "n": 2,
+    "exit": 0,
+    "outcome": "delivering",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "probe",
+    "arm": "dev",
+    "n": 2,
+    "exit": 0,
+    "outcome": "delivering",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "late",
+    "arm": "dev",
+    "n": 1,
+    "exit": 0,
+    "outcome": "delivering",
+    "lateMs": 1745,
+    "late": "task_send outcome: Revived st_01a2a1e9 (run epoch 1).",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "probe",
+    "arm": "branch",
+    "n": 3,
+    "exit": 0,
+    "outcome": "delivering",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "late",
+    "arm": "branch",
+    "n": 2,
+    "exit": 0,
+    "outcome": "delivering",
+    "lateMs": 2563,
+    "late": "task_send outcome: Revived st_01a2a1e9 (run epoch 1).",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "probe",
+    "arm": "dev",
+    "n": 3,
+    "exit": 0,
+    "outcome": "delivering",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "late",
+    "arm": "dev",
+    "n": 2,
+    "exit": 0,
+    "outcome": "delivering",
+    "lateMs": 3312,
+    "late": "task_send outcome: Revived st_01a2a1ea (run epoch 1).",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "late",
+    "arm": "branch",
+    "n": 3,
+    "exit": 0,
+    "outcome": "delivering",
+    "lateMs": 1386,
+    "late": "task_send outcome: Revived st_01a2a1ea (run epoch 1).",
+    "completionReachedNewSession": true
+   },
+   {
+    "kind": "late",
+    "arm": "dev",
+    "n": 3,
+    "exit": 0,
+    "outcome": "delivering",
+    "lateMs": 1487,
+    "late": "task_send outcome: Revived st_01a2a1ea (run epoch 1).",
+    "completionReachedNewSession": true
+   }
+  ]
+ },
+ "failure2": {
+  "cause": "the news of a finished work had woken main when the test asked for a new session; the gateway refused with turn_running (src/hub.ts rotateSession) and the test waited for session.rotated only",
+  "shown": "reproduced once on the branch at 17:01 KST with step times; all messages and works before it had arrived",
+  "productCodeOnThisPathChanged": false
+ },
+ "fixedTests": {
+  "unfixedWithForcedDelivering": {
+   "runs": 1,
+   "passed": 0
+  },
+  "forcedDelivering": {
+   "runs": 3,
+   "passed": 3
+  },
+  "forcedTakeoverFile": {
+   "runs": 1,
+   "passed": 1
+  },
+  "quiet": {
+   "launch": {
+    "runs": 10,
+    "passed": 10
+   },
+   "sendModes": {
+    "runs": 10,
+    "passed": 10
+   }
+  },
+  "load14BusyLoops": {
+   "launch": {
+    "runs": 10,
+    "passed": 10
+   },
+   "sendModes": {
+    "runs": 10,
+    "passed": 10
+   }
+  },
+  "runs": [
+   {
+    "phase": "forced",
+    "name": "before",
+    "n": 1,
+    "exit": 1,
+    "start": "17:07:18",
+    "end": "17:07:46",
+    "busy": 0,
+    "load1m": 4.69
+   },
+   {
+    "phase": "forced",
+    "name": "launch",
+    "n": 1,
+    "exit": 0,
+    "start": "17:07:46",
+    "end": "17:08:08",
+    "busy": 0,
+    "load1m": 4.05
+   },
+   {
+    "phase": "forced",
+    "name": "launch",
+    "n": 2,
+    "exit": 0,
+    "start": "17:08:08",
+    "end": "17:08:37",
+    "busy": 0,
+    "load1m": 3.9
+   },
+   {
+    "phase": "forced",
+    "name": "launch",
+    "n": 3,
+    "exit": 0,
+    "start": "17:08:37",
+    "end": "17:09:00",
+    "busy": 0,
+    "load1m": 4.48
+   },
+   {
+    "phase": "other",
+    "name": "forced-takeover",
+    "n": 1,
+    "exit": 0,
+    "start": "17:09:00",
+    "end": "17:10:17",
+    "busy": 0,
+    "load1m": 4.86
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 1,
+    "exit": 0,
+    "start": "17:10:17",
+    "end": "17:10:41",
+    "busy": 0,
+    "load1m": 3.77
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 1,
+    "exit": 0,
+    "start": "17:10:41",
+    "end": "17:11:35",
+    "busy": 0,
+    "load1m": 4.25
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 2,
+    "exit": 0,
+    "start": "17:11:35",
+    "end": "17:11:58",
+    "busy": 0,
+    "load1m": 4.97
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 2,
+    "exit": 0,
+    "start": "17:11:58",
+    "end": "17:12:51",
+    "busy": 0,
+    "load1m": 4.43
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 3,
+    "exit": 0,
+    "start": "17:12:51",
+    "end": "17:13:13",
+    "busy": 0,
+    "load1m": 4.13
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 3,
+    "exit": 0,
+    "start": "17:13:13",
+    "end": "17:14:07",
+    "busy": 0,
+    "load1m": 4.1
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 4,
+    "exit": 0,
+    "start": "17:14:07",
+    "end": "17:14:30",
+    "busy": 0,
+    "load1m": 3.85
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 4,
+    "exit": 0,
+    "start": "17:14:30",
+    "end": "17:15:23",
+    "busy": 0,
+    "load1m": 3.39
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 5,
+    "exit": 0,
+    "start": "17:15:23",
+    "end": "17:15:45",
+    "busy": 0,
+    "load1m": 4.25
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 5,
+    "exit": 0,
+    "start": "17:15:45",
+    "end": "17:16:38",
+    "busy": 0,
+    "load1m": 3.93
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 6,
+    "exit": 0,
+    "start": "17:16:38",
+    "end": "17:17:01",
+    "busy": 0,
+    "load1m": 4.67
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 6,
+    "exit": 0,
+    "start": "17:17:01",
+    "end": "17:17:57",
+    "busy": 0,
+    "overlap": "270511de Android app-test 17:17:42-17:18:48",
+    "load1m": 3.73
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 7,
+    "exit": 0,
+    "start": "17:17:57",
+    "end": "17:18:26",
+    "busy": 0,
+    "overlap": "270511de Android app-test 17:17:42-17:18:48",
+    "load1m": 5.07
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 7,
+    "exit": 0,
+    "start": "17:18:26",
+    "end": "17:19:22",
+    "busy": 0,
+    "overlap": "270511de Android app-test 17:17:42-17:18:48",
+    "load1m": 5.08
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 8,
+    "exit": 0,
+    "start": "17:19:22",
+    "end": "17:19:51",
+    "busy": 0,
+    "load1m": 4.39
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 8,
+    "exit": 0,
+    "start": "17:19:51",
+    "end": "17:20:45",
+    "busy": 0,
+    "load1m": 4.32
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 9,
+    "exit": 0,
+    "start": "17:20:45",
+    "end": "17:21:08",
+    "busy": 0,
+    "load1m": 4.26
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 9,
+    "exit": 0,
+    "start": "17:21:08",
+    "end": "17:22:01",
+    "busy": 0,
+    "load1m": 3.58
+   },
+   {
+    "phase": "quietfix",
+    "name": "launch",
+    "n": 10,
+    "exit": 0,
+    "start": "17:22:01",
+    "end": "17:22:21",
+    "busy": 0,
+    "load1m": 3.32
+   },
+   {
+    "phase": "quietfix",
+    "name": "send",
+    "n": 10,
+    "exit": 0,
+    "start": "17:22:21",
+    "end": "17:23:13",
+    "busy": 0,
+    "load1m": 2.89
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 1,
+    "exit": 0,
+    "start": "17:23:13",
+    "end": "17:23:53",
+    "busy": 14,
+    "load1m": 4.97
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 1,
+    "exit": 0,
+    "start": "17:23:53",
+    "end": "17:25:42",
+    "busy": 14,
+    "load1m": 14.31
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 2,
+    "exit": 0,
+    "start": "17:25:42",
+    "end": "17:26:21",
+    "busy": 14,
+    "load1m": 23.1
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 2,
+    "exit": 0,
+    "start": "17:26:21",
+    "end": "17:28:08",
+    "busy": 14,
+    "load1m": 22.63
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 3,
+    "exit": 0,
+    "start": "17:28:08",
+    "end": "17:28:47",
+    "busy": 14,
+    "load1m": 27.31
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 3,
+    "exit": 0,
+    "start": "17:28:47",
+    "end": "17:30:38",
+    "busy": 14,
+    "load1m": 29.26
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 4,
+    "exit": 0,
+    "start": "17:30:38",
+    "end": "17:31:17",
+    "busy": 14,
+    "load1m": 32.07
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 4,
+    "exit": 0,
+    "start": "17:31:17",
+    "end": "17:33:03",
+    "busy": 14,
+    "load1m": 30.68
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 5,
+    "exit": 0,
+    "start": "17:33:03",
+    "end": "17:33:41",
+    "busy": 14,
+    "load1m": 33.2
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 5,
+    "exit": 0,
+    "start": "17:33:41",
+    "end": "17:35:24",
+    "busy": 14,
+    "load1m": 30.48
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 6,
+    "exit": 0,
+    "start": "17:35:24",
+    "end": "17:36:02",
+    "busy": 14,
+    "load1m": 25.6
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 6,
+    "exit": 0,
+    "start": "17:36:02",
+    "end": "17:37:46",
+    "busy": 14,
+    "load1m": 28.77
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 7,
+    "exit": 0,
+    "start": "17:37:46",
+    "end": "17:38:23",
+    "busy": 14,
+    "load1m": 24.67
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 7,
+    "exit": 0,
+    "start": "17:38:23",
+    "end": "17:40:05",
+    "busy": 14,
+    "load1m": 24.99
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 8,
+    "exit": 0,
+    "start": "17:40:05",
+    "end": "17:40:43",
+    "busy": 14,
+    "load1m": 24.04
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 8,
+    "exit": 0,
+    "start": "17:40:43",
+    "end": "17:42:29",
+    "busy": 14,
+    "load1m": 25.52
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 9,
+    "exit": 0,
+    "start": "17:42:29",
+    "end": "17:43:07",
+    "busy": 14,
+    "load1m": 25.03
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 9,
+    "exit": 0,
+    "start": "17:43:07",
+    "end": "17:44:51",
+    "busy": 14,
+    "load1m": 25.58
+   },
+   {
+    "phase": "loadedfix",
+    "name": "launch",
+    "n": 10,
+    "exit": 0,
+    "start": "17:44:51",
+    "end": "17:45:29",
+    "busy": 14,
+    "load1m": 24.48
+   },
+   {
+    "phase": "loadedfix",
+    "name": "send",
+    "n": 10,
+    "exit": 0,
+    "start": "17:45:29",
+    "end": "17:47:13",
+    "busy": 14,
+    "load1m": 23.2
+   }
+  ]
+ }
+}
