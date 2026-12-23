@@ -1,6 +1,10 @@
 {
   "work": "207df211",
-  "bugs": [456, 716, 297],
+  "bugs": [
+    456,
+    716,
+    297
+  ],
   "date": "2026-12-23 KST",
   "runtime": "bun 1.4.2+744846f84, macOS arm64, loopback only, free ports, separate server process per case",
   "code_read_at": "dev 01dfa72ff",
@@ -8,37 +12,179 @@
   "slow_request": {
     "question": "Does the server cut a request that it answers later than its idle timeout?",
     "runs": [
-      { "command": "client.ts slow", "method": "GET", "idleTimeout": "default", "handlerMs": 5000, "result": 200 },
-      { "command": "client.ts slow", "method": "GET", "idleTimeout": "default", "handlerMs": 9000, "result": 200 },
-      { "command": "client.ts slow", "method": "GET", "idleTimeout": "default", "handlerMs": 14000, "result": "ECONNRESET", "ms": 12004, "message": "The socket connection was closed unexpectedly", "handlerFinished": true },
-      { "command": "client.ts slow", "method": "GET", "idleTimeout": 0, "handlerMs": 14000, "result": 200 },
-      { "command": "client.ts slow", "method": "GET", "idleTimeout": 60, "handlerMs": 14000, "result": 200 },
-      { "command": "client2.ts edge", "method": "GET", "idleTimeout": "default", "handlerMs": 11500, "result": 200 },
-      { "command": "client2.ts edge", "method": "GET", "idleTimeout": "default", "handlerMs": 12500, "result": "ECONNRESET", "ms": 12027 },
-      { "command": "client3.ts postlong", "method": "POST with a body", "idleTimeout": "default", "handlerMs": 14000, "result": 200 },
-      { "command": "client3.ts postlong", "method": "POST with a body", "idleTimeout": "default", "handlerMs": 20000, "result": 200 },
-      { "command": "client3.ts postlong", "method": "POST with a body", "idleTimeout": "default", "handlerMs": 35000, "result": 200 }
+      {
+        "command": "client.ts slow",
+        "method": "GET",
+        "idleTimeout": "default",
+        "handlerMs": 5000,
+        "result": 200
+      },
+      {
+        "command": "client.ts slow",
+        "method": "GET",
+        "idleTimeout": "default",
+        "handlerMs": 9000,
+        "result": 200
+      },
+      {
+        "command": "client.ts slow",
+        "method": "GET",
+        "idleTimeout": "default",
+        "handlerMs": 14000,
+        "result": "ECONNRESET",
+        "ms": 12004,
+        "message": "The socket connection was closed unexpectedly",
+        "handlerFinished": true
+      },
+      {
+        "command": "client.ts slow",
+        "method": "GET",
+        "idleTimeout": 0,
+        "handlerMs": 14000,
+        "result": 200
+      },
+      {
+        "command": "client.ts slow",
+        "method": "GET",
+        "idleTimeout": 60,
+        "handlerMs": 14000,
+        "result": 200
+      },
+      {
+        "command": "client2.ts edge",
+        "method": "GET",
+        "idleTimeout": "default",
+        "handlerMs": 11500,
+        "result": 200
+      },
+      {
+        "command": "client2.ts edge",
+        "method": "GET",
+        "idleTimeout": "default",
+        "handlerMs": 12500,
+        "result": "ECONNRESET",
+        "ms": 12027
+      },
+      {
+        "command": "client3.ts postlong",
+        "method": "POST with a body",
+        "idleTimeout": "default",
+        "handlerMs": 14000,
+        "result": 200
+      },
+      {
+        "command": "client3.ts postlong",
+        "method": "POST with a body",
+        "idleTimeout": "default",
+        "handlerMs": 20000,
+        "result": 200
+      },
+      {
+        "command": "client3.ts postlong",
+        "method": "POST with a body",
+        "idleTimeout": "default",
+        "handlerMs": 35000,
+        "result": 200
+      }
     ],
     "resend_by_bun": [
-      { "command": "client2.ts dup", "method": "GET", "connection": "new", "handlerMs": 13000, "result": "ECONNRESET", "ms": 12026, "arrivals": 1 },
-      { "command": "client2.ts dup", "method": "GET", "connection": "reused", "handlerMs": 13000, "result": "ECONNRESET", "ms": 24025, "arrivals": 2 }
+      {
+        "command": "client2.ts dup",
+        "method": "GET",
+        "connection": "new",
+        "handlerMs": 13000,
+        "result": "ECONNRESET",
+        "ms": 12026,
+        "arrivals": 1
+      },
+      {
+        "command": "client2.ts dup",
+        "method": "GET",
+        "connection": "reused",
+        "handlerMs": 13000,
+        "result": "ECONNRESET",
+        "ms": 24025,
+        "arrivals": 2
+      }
     ]
   },
   "closing_moment": {
     "question": "What happens to a request sent on a kept-alive connection at the moment the server closes it for being idle?",
     "deterministic": [
-      { "command": "client3.ts raw", "method": "GET", "result": 200, "note": "Bun sent it again on a second connection" },
-      { "command": "client3.ts raw", "method": "POST", "result": "ECONNRESET", "note": "sent once, not again" }
+      {
+        "command": "client3.ts raw",
+        "method": "GET",
+        "result": 200,
+        "note": "Bun sent it again on a second connection"
+      },
+      {
+        "command": "client3.ts raw",
+        "method": "POST",
+        "result": "ECONNRESET",
+        "note": "sent once, not again"
+      }
     ],
     "real_bun_server": [
-      { "command": "client4.ts race POST:reused 0", "idleTimeout": 1, "sent": 250, "ok": 168, "ECONNRESET": 82, "neverArrived": 82 },
-      { "command": "client4.ts race POST:new 0", "idleTimeout": 1, "sent": 250, "ok": 250, "ECONNRESET": 0, "neverArrived": 0 },
-      { "command": "client4.ts race POST:reused -1000", "idleTimeout": 1, "sent": 250, "ok": 250, "ECONNRESET": 0, "neverArrived": 0 },
-      { "command": "client4.ts race GET:reused 0", "idleTimeout": 1, "sent": 250, "ok": 250, "ECONNRESET": 0, "neverArrived": 0 },
-      { "command": "client6.ts default10 12000", "idleTimeout": "default", "sent": 100, "ok": 100, "ECONNRESET": 0 },
-      { "command": "client6.ts default10 12015", "idleTimeout": "default", "sent": 100, "ok": 99, "ECONNRESET": 1 },
-      { "command": "client6.ts default10 12000 new", "idleTimeout": "default", "sent": 100, "ok": 100, "ECONNRESET": 0 },
-      { "command": "client6.ts default10 11000", "idleTimeout": "default", "sent": 100, "ok": 100, "ECONNRESET": 0 }
+      {
+        "command": "client4.ts race POST:reused 0",
+        "idleTimeout": 1,
+        "sent": 250,
+        "ok": 168,
+        "ECONNRESET": 82,
+        "neverArrived": 82
+      },
+      {
+        "command": "client4.ts race POST:new 0",
+        "idleTimeout": 1,
+        "sent": 250,
+        "ok": 250,
+        "ECONNRESET": 0,
+        "neverArrived": 0
+      },
+      {
+        "command": "client4.ts race POST:reused -1000",
+        "idleTimeout": 1,
+        "sent": 250,
+        "ok": 250,
+        "ECONNRESET": 0,
+        "neverArrived": 0
+      },
+      {
+        "command": "client4.ts race GET:reused 0",
+        "idleTimeout": 1,
+        "sent": 250,
+        "ok": 250,
+        "ECONNRESET": 0,
+        "neverArrived": 0
+      },
+      {
+        "command": "client6.ts default10 12000",
+        "idleTimeout": "default",
+        "sent": 100,
+        "ok": 100,
+        "ECONNRESET": 0
+      },
+      {
+        "command": "client6.ts default10 12015",
+        "idleTimeout": "default",
+        "sent": 100,
+        "ok": 99,
+        "ECONNRESET": 1
+      },
+      {
+        "command": "client6.ts default10 12000 new",
+        "idleTimeout": "default",
+        "sent": 100,
+        "ok": 100,
+        "ECONNRESET": 0
+      },
+      {
+        "command": "client6.ts default10 11000",
+        "idleTimeout": "default",
+        "sent": 100,
+        "ok": 100,
+        "ECONNRESET": 0
+      }
     ],
     "limits": [
       "The runs with the default idle timeout hit the closing moment once. Earlier runs aimed at 6, 8 and 12 seconds with a window of 12.5 ms missed it (0 of 150, 0 of 150, 0 of 100).",
@@ -46,10 +192,26 @@
     ]
   },
   "not_reproduced": [
-    { "hypothesis": "a new server on the port of a stopped one", "command": "client.ts port", "result": "30 rounds after SIGTERM and 30 after SIGKILL: every first GET answered 200" },
-    { "hypothesis": "blocked event loop", "command": "client.ts block; client2.ts mixed", "result": "a new request and a request already in progress both answered 200 after a block of 14 seconds" },
-    { "hypothesis": "blocked event loop while POSTs use idle connections", "command": "client3.ts stall", "result": "12 cases of 30 POSTs, all 200" },
-    { "hypothesis": "blocked client", "command": "client2.ts clientblock", "result": "6 of 6 answered 200" }
+    {
+      "hypothesis": "a new server on the port of a stopped one",
+      "command": "client.ts port",
+      "result": "30 rounds after SIGTERM and 30 after SIGKILL: every first GET answered 200"
+    },
+    {
+      "hypothesis": "blocked event loop",
+      "command": "client.ts block; client2.ts mixed",
+      "result": "a new request and a request already in progress both answered 200 after a block of 14 seconds"
+    },
+    {
+      "hypothesis": "blocked event loop while POSTs use idle connections",
+      "command": "client3.ts stall",
+      "result": "12 cases of 30 POSTs, all 200"
+    },
+    {
+      "hypothesis": "blocked client",
+      "command": "client2.ts clientblock",
+      "result": "6 of 6 answered 200"
+    }
   ],
   "bun_warning": {
     "command": "client3.ts warn",
@@ -57,11 +219,48 @@
     "production_log": "17 such lines in ~/.zigmini/logs/gateway.log, each right before a later start of the gateway. The running process (30039) cannot be judged from the log."
   },
   "fix_candidate_checks": [
-    { "command": "client4.ts fix", "change": "srv.timeout(req, 0) when a request arrives", "slowGet16s": 200, "sideEffect": "the connection was not closed for being idle within 16 seconds after its answer" },
-    { "change": "keepalive: false on the caller", "result": "see POST:new and default10 ... new" }
+    {
+      "command": "client4.ts fix",
+      "change": "srv.timeout(req, 0) when a request arrives",
+      "slowGet16s": 200,
+      "sideEffect": "the connection was not closed for being idle within 16 seconds after its answer"
+    },
+    {
+      "change": "keepalive: false on the caller",
+      "result": "see POST:new and default10 ... new"
+    }
   ],
+  "real_engine": {
+    "when": "2026-12-23 22:33:45 to 22:34:36 KST, one test slot, code at e0f3efba5 (product code of 3.0.2-beta)",
+    "setup": "the contract fixture startInboxServer as it is: real gateway, bridge and engine 5.1.79-zgw.23, scripted model; its rpcFaults rule delays the engine's get_commands answer while restart() starts the gateway again. The test copy is not committed.",
+    "runs": [
+      {
+        "commandsAnswerLateMs": 5000,
+        "idleTimeout": "default",
+        "result": "ok",
+        "msAfterCommand": 5006
+      },
+      {
+        "commandsAnswerLateMs": 14000,
+        "idleTimeout": "default",
+        "result": "ECONNRESET",
+        "message": "The socket connection was closed unexpectedly",
+        "request": "/api/commands?conv=main",
+        "at": "test/fixtures/inbox-server.ts:499",
+        "msAfterCommand": 12005
+      },
+      {
+        "commandsAnswerLateMs": 14000,
+        "idleTimeout": 60,
+        "result": "ok",
+        "msAfterCommand": 14005
+      }
+    ],
+    "bunWarningInGatewayLog": true,
+    "testSeconds": 45,
+    "peakMemoryMB": 951
+  },
   "not_shown": [
-    "No contract test and no real gateway was started, because heavy slots were reserved for 3.0.2-beta.",
     "That /api/commands took 12 seconds in the three failed test runs was not measured. The logs hold no request times.",
     "That the failed precomment of 2026-12-23 19:42 KST met the closing moment was not shown. The gateway log has no record of it."
   ]
