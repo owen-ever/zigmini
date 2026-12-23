@@ -29,6 +29,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "const sending = new Set(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "const onItsWay = !queued && sending.has(input.seq);", lines: 2 },
 	{ file: "src/hub.ts", anchor: "if (input) this.inputAnswered(convId, input); // Before", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (!queued && !onItsWay && state?.isStreaming === false", lines: 2 },
 	{ file: "src/hub.ts", anchor: "private inputAnswered(convId: string" },
 	{ file: "src/hub.ts", anchor: "private endAnswerWaits(convId: string)" },
 	{ file: "src/hub.ts", anchor: "private endWakeStart(convId: string" },
@@ -71,6 +72,21 @@ const kinds = (t: Rig, kind: string) => t.frames.filter((frame) => frame.data?.k
 const asks = (t: Rig, type: string) => t.asked.filter((asked) => asked === type).length;
 /** A turn of the engine from its start to its end. */
 const wholeTurn = async (t: Rig) => { for (const type of ["agent_start", "agent_end", "agent_settled"]) await t.event(type, { messages: [] }); await turns(); };
+/** A message that is sent, read by the engine and answered in a turn of its own. */
+async function ownTurn(t: Rig, text: string): Promise<void> {
+	const count = t.wires.length + 1;
+	void t.send(text);
+	await t.written(count);
+	await t.event("message_end", { message: { role: "user", content: [{ type: "text", text }], clientInputId: t.wires.at(-1)!.id } });
+	await wholeTurn(t);
+}
+/** Sends `text`, which the engine does not answer, and lets two turns of later messages end. */
+async function twoTurnsPast(t: Rig, text: string): Promise<void> {
+	void t.send(text);
+	await t.written(1);
+	for (const later of ["two", "three"]) await ownTurn(t, later);
+}
+const released = (t: Rig) => t.frames.filter((frame) => frame.type === "main.input.handled").map((frame) => frame.data.reason);
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "messages-written-together-reach-the-engine-in-the-order-they-were-stored", run: (m) => withRig(m, async (t) => {
@@ -549,20 +565,38 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await wholeTurn(t);
 		deepStrictEqual(told(), ["user-input-consumption-unknown"], "answered, its turn ended, and it is nowhere");
 	}) },
-	{ name: "an-input-the-engine-never-answers-still-leaves-the-turn-after-two-turns", run: (m) => withRig(m, async (t) => {
-		t.engine.reply = (text) => text === "one" ? { answer: NEVER } : {};
-		t.engine.state = () => ({ pendingMessageCount: 0 });
+	{ name: "a-message-the-engine-answers-only-after-two-more-turns-is-still-run", run: (m) => withRig(m, async (t) => {
+		const answer = Promise.withResolvers<void>();
+		const ordered: Record<string, unknown>[] = [];
+		t.engine.reply = (text) => text === "one" ? { answer: answer.promise, disposition: "queued" } : {};
+		t.engine.state = () => ({ pendingMessageCount: ordered.length, queueEpoch: "epoch", ordered });
 		await t.ready();
-		void t.send("one");
-		for (const text of ["two", "three"]) {
-			void t.send(text);
-			await t.written(text === "two" ? 2 : 3);
-			await t.event("message_end", { message: { role: "user", content: [{ type: "text", text }], clientInputId: t.wires.at(-1)!.id } });
-			await wholeTurn(t);
-		}
-		deepStrictEqual(t.frames.filter((frame) => frame.type === "main.input.handled").map((frame) => frame.data.reason), ["unconsumed_released"], "bug 72: it would hold the conversation's turn for good");
-		strictEqual(kinds(t, "user-input-receipt-unknown").length, 1, "told by the line, once");
+		await twoTurnsPast(t, "one");
+		deepStrictEqual(released(t), [], "the engine still holds it, in front of its queue");
+		ordered.push({ text: "one", mode: "steer", clientInputId: t.wires[0]!.id });
+		answer.resolve();
+		for (const end = performance.now() + 1500; !t.asked.includes("resume_queued_input") && performance.now() < end;) await turns(1);
+		strictEqual(t.asked.filter((type) => type === "resume_queued_input").length, 1, "bug 750: it lies in the engine's queue, and nothing else would run it");
+		strictEqual(t.wires.length, 3, "and it is not sent again");
 	}, { messageLine: { ...LONG, answerMs: 10, missingMs: 20 } }) },
+	...(["session", "connection"] as const).map((gone): Guard<Modules> => ({
+		name: `a-message-the-engine-never-answers-leaves-the-turn-once-the-${gone}-is-gone`, run: (m) => withRig(m, async (t) => {
+			t.engine.reply = (text) => text === "one" ? { answer: NEVER } : {};
+			t.engine.state = () => ({ pendingMessageCount: 0 });
+			await t.ready();
+			await twoTurnsPast(t, "one");
+			deepStrictEqual(released(t), []);
+			strictEqual(kinds(t, "user-input-receipt-unknown").length, 1, "told by the line, once");
+			if (gone === "session") await t.event("session_closed");
+			else {
+				await t.hub.onOmoStatus("disconnected");
+				await t.hub.onOmoStatus("ready");
+			}
+			t.engine.session = "rpc-2";
+			await ownTurn(t, "four");
+			deepStrictEqual(released(t), ["unconsumed_released"], "bug 72: it would hold the conversation's turn for good");
+		}, { messageLine: { ...LONG, answerMs: 10, missingMs: 20 } }),
+	})),
 	{ name: "a-message-the-engine-read-is-known-without-its-answer", run: (m) => withRig(m, async (t) => {
 		t.engine.reply = (text) => text === "one" ? { answer: NEVER } : {};
 		await t.ready();

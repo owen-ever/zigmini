@@ -2589,10 +2589,12 @@ export class Hub {
 							}
 						});
 					}
+					// Bug 750: nothing is released while the engine owes its answer. It can hold a message in front of its queue for several turns,
+					// and one released before it is queued is never resumed. The wait ends with the answer, the session or the connection.
 					// Bug 72: native settled at least two turns past this input without it and is idle with an empty queue, so it
 					// never runs. Release it from the turn (the input and its notice stay) instead of carrying it into every
 					// later turn, where it kept the conversation's turn unfinished and held session rotation for good.
-					if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&
+					if (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&
 						this.store.carriedTurns(conv, input.seq, UNCONSUMED_INPUT_RELEASE_TURNS) >= UNCONSUMED_INPUT_RELEASE_TURNS) {
 						this.emit(conv, "main.input.handled", { input_seq: input.seq, reason: "unconsumed_released" });
 					}

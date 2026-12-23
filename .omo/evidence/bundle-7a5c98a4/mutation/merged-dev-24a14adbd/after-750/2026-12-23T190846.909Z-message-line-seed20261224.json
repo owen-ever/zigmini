@@ -1,0 +1,159 @@
+{
+  "target": "bugs 718 and 720: the owner's message line",
+  "seed": 20261224,
+  "count": 16,
+  "candidates": 146,
+  "excluded": {
+    "src/hub.ts#number-shift#0#timer = setTimeout(() => reject(new EngineAnswerTimeout()), Math.max(0, deadline - performance.now()));": "a timer of 0 ms and one of 1 ms fire alike: setTimeout raises 0 to 1",
+    "src/store.ts#number-shift#0#const open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);": "only whether there is a row is read, not what the row holds",
+    "src/hub.ts#logical-flip#0#if (input && sessionId !== null) line?.written({ input, sessionId, command });": "with a line both sides hold: the input was recorded and the session opened just above; without a line nothing is called",
+    "src/hub.ts#relational-flip#0#if (checked - from >= missing) return;": "differs only when two readings of a clock with fractions of a millisecond are exactly the limit apart; then the next check, one answer limit later, ends it"
+  },
+  "ms": 23360,
+  "results": [
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.restartLine(convId);",
+      "file": "src/hub.ts",
+      "line": 3733,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.restartLine(convId);",
+      "after": "",
+      "killedBy": "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends: only 1 of 3 prompts were written: one",
+      "verdict": "killed",
+      "ms": 2479
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "file": "src/hub.ts",
+      "line": 3602,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "after": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary === null && rt.summary.sessionId === rt.sessionId)) return;",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: null is not an object (evaluating 'rt.summary.sessionId')",
+      "verdict": "killed",
+      "ms": 174
+    },
+    {
+      "id": "src/hub.ts#negation-removal#2#if (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2597,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && rt.running &&",
+      "killedBy": "a-message-the-engine-never-answers-leaves-the-turn-once-the-session-is-gone: bug 72: it would hold the conversation's turn for good",
+      "verdict": "killed",
+      "ms": 1782
+    },
+    {
+      "id": "src/store.ts#number-shift#0#return open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "file": "src/store.ts",
+      "line": 3637,
+      "operator": "number-shift",
+      "before": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "after": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 1;",
+      "killedBy": "the-newer-record-says-whether-a-message-is-sent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 2186
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (state === null || state.isCompacting === true) return this.watchSummary(convId, summary);",
+      "file": "src/hub.ts",
+      "line": 3720,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tif (state === null || state.isCompacting === true) return this.watchSummary(convId, summary);",
+      "after": "\t\t\t\tif (state === null || state.isCompacting === false) return this.watchSummary(convId, summary);",
+      "killedBy": "a-missed-end-event-is-made-up-for-by-the-engines-own-state: the engine is asked again and again",
+      "verdict": "killed",
+      "ms": 2473
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 3601,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "after": "\t\t\t\tif (this.omoStatus !== \"ready\" && this.maintenanceId || rt.rotating) return;",
+      "killedBy": "a-message-held-by-a-work-notice-stays-unsent-while-an-update-holds-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1171
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!left && !again) return;",
+      "file": "src/hub.ts",
+      "line": 3622,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!left && !again) return;",
+      "after": "\t\t\t\tif (left && !again) return;",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: only 1 of 3 prompts were written: one",
+      "verdict": "killed",
+      "ms": 1711
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#error.command === \"prompt\" && error.code === COMPACTION_RUNNING_REFUSAL) {",
+      "file": "src/hub.ts",
+      "line": 3898,
+      "operator": "logical-flip",
+      "before": "\t\t\t\terror.command === \"prompt\" && error.code === COMPACTION_RUNNING_REFUSAL) {",
+      "after": "\t\t\t\terror.command === \"prompt\" || error.code === COMPACTION_RUNNING_REFUSAL) {",
+      "killedBy": "any-other-refusal-stays-final-and-does-not-hold-the-next-message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1039
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.lines.delete(convId);",
+      "file": "src/hub.ts",
+      "line": 3626,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.lines.delete(convId);",
+      "after": "",
+      "killedBy": "a-message-from-before-the-connection-goes-ahead-of-a-newer-one: only 0 of 3 prompts were written: ",
+      "verdict": "killed",
+      "ms": 1732
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (messageSeq !== undefined && rt.stopMessages.delete(messageSeq)) rt.stopAdmissions.add(releaseAdmission);",
+      "file": "src/hub.ts",
+      "line": 3768,
+      "operator": "equality-flip",
+      "before": "\t\tif (messageSeq !== undefined && rt.stopMessages.delete(messageSeq)) rt.stopAdmissions.add(releaseAdmission);",
+      "after": "\t\tif (messageSeq === undefined && rt.stopMessages.delete(messageSeq)) rt.stopAdmissions.add(releaseAdmission);",
+      "killedBy": "a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns: the running turn and one for each message",
+      "verdict": "killed",
+      "ms": 999
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "file": "src/hub.ts",
+      "line": 2597,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&",
+      "after": "\t\t\t\t\tif (!queued && !onItsWay && state?.isStreaming !== false && state.pendingMessageCount === 0 && !rt.running &&",
+      "killedBy": "a-message-the-engine-never-answers-leaves-the-turn-once-the-session-is-gone: bug 72: it would hold the conversation's turn for good",
+      "verdict": "killed",
+      "ms": 1576
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (state === null || state.isCompacting === true) return this.watchSummary(convId, summary);",
+      "file": "src/hub.ts",
+      "line": 3720,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (state === null || state.isCompacting === true) return this.watchSummary(convId, summary);",
+      "after": "\t\t\t\tif (state !== null || state.isCompacting === true) return this.watchSummary(convId, summary);",
+      "killedBy": "a-missed-end-event-is-made-up-for-by-the-engines-own-state: only 1 of 2 prompts were written: one",
+      "verdict": "killed",
+      "ms": 2446
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "file": "src/hub.ts",
+      "line": 3602,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "after": "\t\t\t\tif (rt.wakeStarting !== null && (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;",
+      "killedBy": "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends: nothing goes while the summary runs",
+      "verdict": "killed",
+      "ms": 873
+    }
+  ],
+  "survivors": []
+}
