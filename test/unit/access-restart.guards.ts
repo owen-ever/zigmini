@@ -220,11 +220,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const done = fakeSystem({ files, loaded });
 		strictEqual(await launchd.restartGatewayJob(done.deps, context()), 0, done.stderr);
 		deepStrictEqual([done.removed, done.loaded.get("com.zigmini.qa-9.restarter")], [[RESTARTER_PLIST], 9], "only the file goes: the job is still running this code");
+		strictEqual(launchd.registeredElsewhere(done.deps, context(), ["com.zigmini.qa-9.restarter"]), null, "launchd still names the path of the removed file, which is ours");
 		strictEqual(await launchd.launchGatewayRestart(done.deps, context()), null);
 		ok(done.files.has(RESTARTER_PLIST), "the next request registers it again");
 		const failed = fakeSystem({ files, loaded, bootstrapFailures: 10 });
 		strictEqual(await launchd.restartGatewayJob(failed.deps, context()), 1);
-		deepStrictEqual(failed.removed, []);
+		const taken = fakeSystem({ files, loaded, registeredFrom: { "com.zigmini.qa-9.gateway": "/other-home/Library/LaunchAgents/com.zigmini.qa-9.gateway.plist" } });
+		strictEqual(await launchd.restartGatewayJob(taken.deps, context()), 1);
+		deepStrictEqual([failed.removed, taken.removed], [[], []]);
 	} },
 ];
 

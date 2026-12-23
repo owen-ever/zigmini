@@ -1,25 +1,27 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
+import type * as WatchModule from "../../src/cli/service-watch.ts";
 import type * as CliModule from "../../src/update/cli.ts";
 import type * as StateModule from "../../src/update/state.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { context, fakeSystem, LAUNCH_AGENTS, QA_ENV } from "./cli-launchd.guards.ts";
+import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, QA_ENV } from "./cli-launchd.guards.ts";
 
 // Bug 706: the update helper's plist stays in LaunchAgents with RunAtLoad, so launchd runs the helper again at every login.
 // Each guard replays logins against one install in a temp folder. launchctl is the in-memory fake of cli-launchd.guards.ts,
 // `bun` is a shell script that only writes down its arguments and the version it "installed", and the gateway is a local
 // server that answers with that version. The guards take the modules as parameters so the mutation run can use a mutated src/.
 
-export interface Modules { readonly cli: typeof CliModule; readonly launchd: typeof LaunchdModule; readonly state: typeof StateModule }
+export interface Modules { readonly cli: typeof CliModule; readonly launchd: typeof LaunchdModule; readonly state: typeof StateModule; readonly watch: typeof WatchModule }
 
 const FROM = "1.0.0";
 const TO = "1.0.1";
 const GATEWAY = "com.zigmini.qa-9.gateway";
 const BRIDGE = "com.zigmini.qa-9.bridge";
-const UPDATER_PLIST = `${LAUNCH_AGENTS}/com.zigmini.qa-9.updater.plist`;
+const UPDATER = "com.zigmini.qa-9.updater";
+const UPDATER_PLIST = `${LAUNCH_AGENTS}/${UPDATER}.plist`;
 const RESTARTS = [`kickstart -k gui/501/${BRIDGE}`, `kickstart -k gui/501/${GATEWAY}`];
 
 /** The registration an already released version left behind: nothing in it says that its update is over. */
@@ -27,7 +29,7 @@ const oldPlist = (bun: string, root: string) => `<?xml version="1.0" encoding="U
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>com.zigmini.qa-9.updater</string>
+	<string>${UPDATER}</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>${bun}</string>
@@ -45,6 +47,8 @@ interface Install {
 	readonly fake: ReturnType<typeof fakeSystem>;
 	/** One start of the helper job, as launchd does it for an update request and at every login. */
 	readonly run: () => Promise<number>;
+	/** One look of the service watch, which launchd starts every minute. */
+	readonly watch: () => Promise<number>;
 	/** The `bun` commands since the last call. */
 	readonly bunCalls: () => string[];
 	/** The service restarts since the last call. */
@@ -77,12 +81,15 @@ esac
 	const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () =>
 		Response.json({ omo: "ready", current: (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version }) });
 	try {
-		const fake = fakeSystem({ files: { [UPDATER_PLIST]: oldPlist(bun, root) }, loaded: { [GATEWAY]: 7, [BRIDGE]: 8 } });
 		const ctx = { ...context({ ...QA_ENV, ZIGMINI_HOME: home, ZGW_PORT: String(server.port) }, root), bunPath: bun };
+		const fake = fakeSystem({ files: { [UPDATER_PLIST]: oldPlist(bun, root), [GATEWAY_PLIST]: m.launchd.plistXml(m.launchd.agentSpec(ctx, "gateway", {})),
+			[BRIDGE_PLIST]: m.launchd.plistXml(m.launchd.agentSpec(ctx, "bridge", {})) }, loaded: { [GATEWAY]: 7, [BRIDGE]: 8 } });
+		const readText = (path: string) => !path.startsWith(home) ? fake.deps.readText(path) : existsSync(path) ? readFileSync(path, "utf8") : null;
 		strictEqual(m.launchd.ownership(fake.deps.readAgent(UPDATER_PLIST), ctx, "updater"), "ours");
 		await body({
 			home, fake,
 			run: () => m.cli.helperCommand(fake.deps, ctx),
+			watch: () => m.watch.watchServices({ ...fake.deps, readText }, ctx),
 			bunCalls: () => {
 				const lines = readFileSync(calls, "utf8").split("\n").filter(Boolean);
 				writeFileSync(calls, "");
@@ -156,6 +163,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.state.readState(install.home)?.id, "u2");
 		await expectQuietLogin(install);
 	}) },
+	{ name: "the service watch brings a lost gateway back although the helper of a finished update has just started at login", run: (m) => withInstall(m, async (install) => {
+		install.request("u1");
+		await install.run();
+		install.bunCalls();
+		install.restarts();
+		install.fake.loaded.set(UPDATER, 55);
+		install.fake.loaded.delete(GATEWAY);
+		strictEqual(await install.watch(), 0);
+		deepStrictEqual(install.restarts(), [`bootstrap gui/501 ${GATEWAY_PLIST}`]);
+		await expectQuietLogin(install);
+		strictEqual(await install.watch(), 0);
+		deepStrictEqual(install.restarts(), [], "the helper left nothing to repair");
+	}) },
 	{ name: "without a readable request the helper changes nothing and answers a usage error", run: (m) => withInstall(m, async (install) => {
 		strictEqual(await install.run(), 2);
 		mkdirSync(join(install.home, "update"));
@@ -175,4 +195,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	cli: await import(join(src, "update/cli.ts")) as Modules["cli"],
 	launchd: await import(join(src, "cli/launchd.ts")) as Modules["launchd"],
 	state: await import(join(src, "update/state.ts")) as Modules["state"],
+	watch: await import(join(src, "cli/service-watch.ts")) as Modules["watch"],
 });
