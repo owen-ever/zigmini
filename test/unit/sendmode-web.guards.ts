@@ -45,9 +45,22 @@ class Node extends FakeElement {
 		toggle: (name: string, on: boolean): void => { if (on) this.classes.add(name); else this.classes.delete(name); },
 		contains: (name: string): boolean => this.classes.has(name),
 	};
-	readonly removed: string[] = [];
+	/** Whether the element holds the focus (":focus"). */
+	active = false;
+	override readonly style = {
+		props: new Map<string, string>(),
+		setProperty(name: string, value: string): void { this.props.set(name, value); },
+		getPropertyValue(name: string): string { return this.props.get(name) ?? ""; },
+		removeProperty(name: string): void { this.props.delete(name); },
+	};
 	override focus(): void { this.focused += 1; }
-	cloneNode(): Node { const copy = new Node(this.tagName); copy.className = this.className; return copy; }
+	override matches(selector: string): boolean { return selector === ":focus" ? this.active : super.matches(selector); }
+	cloneNode(deep = false): Node {
+		const copy = new Node(this.tagName);
+		copy.className = this.className;
+		if (deep) copy.append(...this.children.map((child) => (child as Node).cloneNode(true)));
+		return copy;
+	}
 	querySelector(selector: string): Node | null { return (this.querySelectorAll(selector)[0] as Node | undefined) ?? null; }
 }
 
@@ -58,6 +71,7 @@ function button(mode: Mode): Node {
 	el.dataset.mode = mode;
 	el.attrs.set("data-mode", mode);
 	txt.className = "txt";
+	svg.append(new Node("path"));
 	label.offsetWidth = LABEL_WIDTH[mode];
 	kbd.offsetWidth = 30;
 	txt.append(label, kbd);
@@ -89,7 +103,7 @@ function mounted(m: Modules, over: Partial<Page> = {}) {
 /** The composer's real send functions of app.js over a fake page; `frames` are the frames the socket took. */
 function composer(m: Modules, over: { draft?: string; commands?: readonly Command[] | null; images?: string[]; refs?: number[]; online?: boolean; documents?: string[] } = {}) {
 	const frames: { type: string; conv: string; data: Record<string, unknown> }[] = [];
-	const lines: string[] = [];
+	const lines: string[] = [], shown = { errors: 0, scrolls: 0, cleared: 0 };
 	const loads: ((commands: readonly Command[] | null) => void)[] = [];
 	const input = { value: over.draft ?? "", style: { height: "" }, readOnly: false };
 	const state = { current: "main", sessionTransitions: new Set<string>() };
@@ -106,10 +120,10 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 		withMode: m.sendmode.withMode, takesMode: m.sendmode.takesMode, offersMode: m.sendmode.offersMode,
 		planSend: m.reference.planSend, inputData: m.reference.inputData, referenceSeqs: m.reference.referenceSeqs, clearReferences: m.reference.clearReferences,
 		parseOptionCommand: () => null, applyOptionCommand: () => {}, t: m.t, URL: { revokeObjectURL() {} },
-		renderReferences() {}, renderTray() {}, scrollToBottom() {}, sendModes: { render() {} }, crypto,
-		systemLine: (text: string) => { lines.push(text); },
+		renderReferences() {}, renderTray() {}, scrollToBottom: () => { shown.scrolls += 1; }, sendModes: { render() {} }, crypto,
+		systemLine: (text: string, error = false) => { lines.push(text); if (error) shown.errors += 1; },
 		uploadImage: async (file: { name: string }) => `stored-${file.name}`,
-		setInterval: (tick: () => void) => { timers.push(tick); return timers.length; }, clearInterval() {},
+		setInterval: (tick: () => void) => { timers.push(tick); return timers.length; }, clearInterval: () => { shown.cleared += 1; },
 		documents: { current: () => draft, ready: () => true, render() {}, close() {}, refuseSend() {}, composing: false },
 		referencedDocuments: () => [],
 		loadSlashCommands: () => {
@@ -123,7 +137,7 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 	const wiring = /^attach\.interceptSend = .*?^};$/ms.exec(m.app)?.[0];
 	if (!wiring) throw new Error("app_intercept_missing");
 	new Function("attach", "documents", "referencedDocuments", "sendDocumentComposition", wiring)(attach, context.documents, context.referencedDocuments, app.sendDocumentComposition);
-	return { ...app, frames, lines, loads, input, state, refs, slash, draft, timers };
+	return { ...app, frames, lines, shown, loads, input, state, refs, slash, draft, timers, autoSend };
 }
 
 /** Lets the already settled promises of an upload or a command list run out; no clock is involved. */
@@ -181,7 +195,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.ultra.dispatchEvent({ type: "pointerdown", preventDefault: () => { prevented += 1; } });
 		p.ultra.dispatchEvent({ type: "click" });
 		p.swarm.dispatchEvent({ type: "click" });
-		deepStrictEqual([prevented, p.page.sent], [1, ["ultra", "swarm"]]);
+		deepStrictEqual([prevented, p.page.sent, p.input.focused], [1, ["ultra", "swarm"], 0]);
+		// A press from the keyboard: the button goes away, so the focus returns to the text.
+		p.swarm.active = true;
+		p.swarm.dispatchEvent({ type: "click" });
+		strictEqual(p.input.focused, 1);
+		// The highlight follows the pointer inside the button and leaves with it.
+		p.ultra.rect = { left: 100, top: 40, width: 157, height: 44 };
+		const light = () => ["--mx", "--my"].map((name) => p.ultra.style.getPropertyValue(name));
+		p.ultra.dispatchEvent({ type: "pointermove", clientX: 130, clientY: 50 });
+		deepStrictEqual(light(), ["30px", "10px"]);
+		p.ultra.dispatchEvent({ type: "pointerleave" });
+		deepStrictEqual(light(), ["", ""]);
 		deepStrictEqual([p.ultra, p.swarm].map((el) => el.querySelector("kbd")!.textContent), ["⌘↵", "⌥↵"]);
 		const other = mounted(m, { mac: false });
 		deepStrictEqual([other.ultra, other.swarm].map((el) => el.querySelector("kbd")!.textContent), ["Ctrl ↵", "Alt ↵"]);
@@ -261,6 +286,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await c.sendWithMode("swarm");
 		deepStrictEqual([c.frames, c.input.value, c.lines], [[], "글", [m.t("sendmode.unavailable", { mode: m.t("sendmode.swarm") })]]);
 		ok(c.lines[0]!.includes(m.t("sendmode.swarm")));
+		deepStrictEqual([c.shown.errors, c.shown.scrolls], [1, 1]);
 		await c.sendWithMode("ultra");
 		strictEqual(c.frames.length, 1);
 		const command = composer(m, { draft: "/goal 끝내기", commands: [] });
@@ -316,11 +342,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await settled();
 		strictEqual(plain.frames[0]!.data.text, "읽기만");
 	} },
-	{ name: "S15 the voice countdown sends plainly", run(m) {
+	{ name: "S15 the voice countdown sends plainly, and a mode chosen meanwhile ends it", async run(m) {
 		const c = composer(m, { draft: "음성 명령" });
 		c.scheduleAutoSend();
 		for (let i = 0; i < 3; i++) c.timers[0]!();
 		deepStrictEqual(c.frames.map((frame) => frame.data), [{ text: "음성 명령" }]);
+		// A mode chosen during the countdown sends once and ends it.
+		const chosen = composer(m, { draft: "음성 명령" });
+		chosen.scheduleAutoSend();
+		await chosen.sendWithMode("ultra");
+		deepStrictEqual([chosen.frames.map((frame) => frame.data.text), chosen.autoSend.timer, chosen.shown.cleared], [["/skill:ultrawork 음성 명령"], null, 1]);
 	} },
 	{ name: "S16 the user's own words lose the command wherever the page shows them again; a reply's text is never cut", run(m) {
 		const text = "/skill:mass-ulw 세 가지를 나눠서";
@@ -362,9 +393,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			g.document = doc;
 			try { new Function(...Object.keys(context), `switch (e.type) {\n${m.app.slice(from, end)}\n}`)(...Object.values(context)); }
 			finally { if (had) g.document = before; else delete g.document; }
-			return { blocks, risen: risen.length, tags: head.children.map((el) => [el.className, el.children[0]!.className, el.children[1]!.dataset.i18n, el.children[1]!.textContent]) };
+			return { blocks, risen: risen.length, tags: head.children.map((el) => [el.className, el.children[0]!.className, el.children[0]!.children.length, el.children[1]!.dataset.i18n, el.children[1]!.textContent]) };
 		};
-		const tag = ["msg-tag tag-ultra", "bolt", "sendmode.tag.ultra", m.t("sendmode.tag.ultra")];
+		const tag = ["msg-tag tag-ultra", "bolt", 1, "sendmode.tag.ultra", m.t("sendmode.tag.ultra")];
 		deepStrictEqual(draw({ text: "/skill:ultrawork 고쳐 줘" }, false), { blocks: ["고쳐 줘"], risen: 1, tags: [tag] });
 		deepStrictEqual(draw({ text: "/skill:ultrawork 고쳐 줘" }, true), { blocks: ["고쳐 줘"], risen: 0, tags: [tag] });
 		deepStrictEqual(draw({ text: "그냥 글" }, false), { blocks: ["그냥 글"], risen: 0, tags: [] });

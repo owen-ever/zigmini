@@ -226,8 +226,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.state.disposition = "handled";
 		await send(t, "/skill:ultrawork go");
 		strictEqual(t.lastPrompt().message, "/skill:ultrawork go");
-		const handled = t.typed("main.input.handled").map(data);
-		deepStrictEqual(handled, [{ input_seq: t.typed("main.input").at(-1)?.seq }]);
+		const handled = () => t.typed("main.input.handled").map(data);
+		deepStrictEqual(handled(), [{ input_seq: t.typed("main.input").at(-1)?.seq }]);
+		// A skill the engine started stays open until its turn, and a plain message is never closed by that answer.
+		t.state.disposition = "started";
+		await send(t, "/skill:ultrawork go");
+		t.state.disposition = "handled";
+		await send(t, "plain text");
+		strictEqual(handled().length, 1);
 	}) },
 	{ name: "a skill refused for required compaction closes its input like a plain message", run: (m) => withHub(m, async (t) => {
 		t.state.promptError = new m.client.OmoCommandError("prompt", REFUSAL);
@@ -235,6 +241,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.typed("main.input.handled").map(data), [{ input_seq: t.typed("main.input").at(-1)?.seq, reason: "prompt_rejected" }]);
 		strictEqual(t.typed("error").map(data).at(-1)?.kind, "compaction-required");
 	}) },
+	{ name: "a plain message refused for required compaction closes its input too; another error or an extension command leaves it open", run: async (m) => {
+		const open = async (text: string, error: Error) => {
+			let handled: unknown[] = [];
+			await withHub(m, async (t) => {
+				t.state.promptError = error;
+				await send(t, text);
+				strictEqual(t.prompts().length, 1);
+				handled = t.typed("main.input.handled").map((event) => data(event).reason);
+			});
+			return handled;
+		};
+		const refusal = () => new m.client.OmoCommandError("prompt", REFUSAL);
+		deepStrictEqual(await open("plain text", refusal()), ["prompt_rejected"]);
+		deepStrictEqual(await open("/status", refusal()), []);
+		for (const text of ["plain text", "/skill:ultrawork go"]) {
+			deepStrictEqual(await open(text, new Error("link lost")), [], text);
+			deepStrictEqual(await open(text, new m.client.OmoCommandError("prompt", "another refusal")), [], text);
+			deepStrictEqual(await open(text, new m.client.OmoCommandError("steer", REFUSAL)), [], text);
+		}
+	} },
 	{ name: "an older engine without input identity keeps today's skill behaviour", run: (m) => withHub(m, async (t) => {
 		await t.withMemo();
 		await send(t, "/skill:ultrawork go");

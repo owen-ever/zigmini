@@ -21,9 +21,10 @@ const DECISIONS: readonly MutationOperator[] = [
 
 test("work 013ff0d3 guards kill a fresh seeded sample of skill context mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
+	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 24);
 	const candidates = enumerateMutants(MUTATION_REGIONS, DECISIONS).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const decisions = candidates.filter((mutant) => DECISIONS.some((operator) => operator.name === mutant.operator));
-	const sample = [...decisions, ...sampleMutants(candidates.filter((mutant) => !decisions.includes(mutant)), seed, 24 - decisions.length)];
+	const sample = [...decisions, ...sampleMutants(candidates.filter((mutant) => !decisions.includes(mutant)), seed, Math.max(0, count - decisions.length))];
 	const first = sample[0];
 	if (!first) throw new Error("mutation_candidates_missing");
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);

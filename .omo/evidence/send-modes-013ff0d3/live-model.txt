@@ -15,3 +15,21 @@ Bug 698 reproduced: the first message of a new session got its skill, but not th
 Ran 1 test across 1 file. [28.21s]
 Checked per message: plain (no skill), Ultra, Swarm, Ultra + reference, Swarm + document, Ultra + image, Swarm + document + reference + image,
 Ultra as the first message of a new session (skill and handoff memo), then a plain message.
+
+## The web page on the same kind of gateway, driven through Aside (aside repl, own background tab): keys and buttons
+LIVE_MODEL {"mark":"LIVE_PLAIN","skills":[],"directive":false,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_CMD","skills":["ultrawork"],"directive":true,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_CTRL","skills":["ultrawork"],"directive":true,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_ALT","skills":["mass-ulw"],"directive":false,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_PLAIN","skills":[],"directive":true,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_BTNULTRA","skills":["ultrawork"],"directive":true,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_BTNSWARM","skills":["mass-ulw"],"directive":false,"document":false,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_PLAIN","skills":["ultrawork"],"directive":true,"document":false,"reference":true,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_DOC","skills":["mass-ulw"],"directive":false,"document":true,"reference":false,"images":0,"command":false}
+LIVE_MODEL {"mark":"LIVE_BTNULTRA","skills":[],"directive":true,"document":true,"reference":true,"images":0,"command":false}
+Order: Enter, Meta+Enter, Control+Enter, Alt+Enter, click Ultra, click Swarm, Ultra with a reference (its request also quotes LIVE_PLAIN, the
+quoted message), Swarm with a document picked in the @ menu. The rows with skills [] after the first are side requests of the engine that
+quote the transcript. While the @ menu was open the buttons were hidden.
+After a reload the bubbles read: LIVE_PLAIN (no tag), LIVE_CMD Ultra, LIVE_CTRL Ultra, LIVE_ALT Swarm, LIVE_BTNULTRA Ultra, LIVE_BTNSWARM
+Swarm, LIVE_REF Ultra with its quote, LIVE_DOC Swarm with report.txt; "/skill:" appears nowhere in the message list.
+Pictures: ~/Documents/zigmini-output/send-modes-20261223/web/live-open.png, live-doc.png, live-after-reload.png
