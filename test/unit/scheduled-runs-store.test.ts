@@ -73,7 +73,7 @@ test("create, list, update, claim, start a work, and a repeated claim finds the 
 	const requestKey = `schedule:${created.id}@${DUE1}`;
 	expect(work).toMatchObject({ ownerConv: "main", title: "Scheduled: Morning check", cwd: "/work/repo", status: "submitted", thinkingLevel: null,
 		sessionPath: join("/sessions", `zgw-work-${createHash("sha256").update(requestKey).digest("hex")}.jsonl`) });
-	const commands = store.listWorkCommands(workId);
+	const commands = store["listWorkCommands"](workId);
 	expect(commands).toHaveLength(1);
 	expect(commands[0]).toMatchObject({ kind: "start", requestKey, sourceSessionPath: "/internal/schedule" });
 	expect(JSON.stringify(commands[0]?.payload)).toContain("script output: 3 new items");

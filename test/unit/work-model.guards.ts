@@ -19,15 +19,15 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "recordWorkModel(workId: string, model: WorkModel)", lines: 9 },
-	{ file: "src/store.ts", anchor: "workModelSpans(): Map<string,", lines: 12 },
+	{ file: "src/store.ts", anchor: "workModelSpan(workId: string)", lines: 5 },
 	{ file: "src/work.ts", anchor: "function appliedModel(", lines: 5 },
 	{ file: "src/work.ts", anchor: "export function modelChangeOf(", lines: 14 },
 	{ file: "src/work.ts", anchor: "private modelRead(workId: string)", lines: 6 },
 	{ file: "src/work.ts", anchor: "private observeModel(", lines: 15 },
 	{ file: "src/work.ts", anchor: "// Improvement 349: the engine applied a model switch.", lines: 4 },
-	{ file: "src/work.ts", anchor: "const starting = this.store.listWorkCommands(work.id)", lines: 1 },
+	{ file: "src/work.ts", anchor: "const starting = last === null ||", lines: 1 },
 	{ file: "src/work-status.ts", anchor: "function workModelView(", lines: 7 },
-	{ file: "src/work-status.ts", anchor: "const span = p.models.get(work.id);", lines: 10 },
+	{ file: "src/work-status.ts", anchor: "const span = p.store.workModelSpan(work.id);", lines: 10 },
 	{ file: "src/work-watch.ts", anchor: "export function runningChildModels(", lines: 12 },
 	// Bug 646: the line between these two keeps when the wait ended; work-watch-verdict watches it.
 	{ file: "src/work-watch.ts", anchor: "private setChildren(", lines: 6 },
@@ -144,7 +144,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const b = store.createWork({ ownerConv: "main", title: "b", goal: "g", cwd: "/w", sessionPath: "/s/b.jsonl", requestKey: "b", sourceSessionPath: MAIN, payload: {} }).work.id;
 			deepStrictEqual(rows(dir, a), [], "no record yet");
 			strictEqual(store.currentWorkModel(a), null);
-			deepStrictEqual(store.workModelSpans(), new Map(), "no record, no span");
+			strictEqual(store.workModelSpan(a), null, "no record, no span");
 			ok(store.recordWorkModel(a, row(P, "m1", "high", "start", "2026-11-27T00:00:00.000Z")), "first row");
 			strictEqual(store.recordWorkModel(a, row(P, "m1", "high", "changed", "2026-11-27T00:01:00.000Z")), null, "same values add nothing");
 			ok(store.recordWorkModel(a, row(P, "m1", "low", "changed", "2026-11-27T00:02:00.000Z")), "a thinking change is a change");
@@ -153,12 +153,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(store.recordWorkModel(b, row(P, "m9", null, "start", "2026-11-27T00:05:00.000Z")));
 			deepStrictEqual(pick(rows(dir, a)), [[P, "m1", "high", "start"], [P, "m1", "low", "changed"], ["other", "m1", "low", null], ["other", "m2", "low", "fallback"]]);
 			deepStrictEqual(store.currentWorkModel(a), row("other", "m2", "low", "fallback", "2026-11-27T00:04:00.000Z"));
-			const spans = store.workModelSpans();
-			deepStrictEqual([...spans.keys()].sort(), [a, b].sort());
-			deepStrictEqual(spans.get(a), { assigned: row(P, "m1", "high", "start", "2026-11-27T00:00:00.000Z"),
+			deepStrictEqual(store.workModelSpan(a), { assigned: row(P, "m1", "high", "start", "2026-11-27T00:00:00.000Z"),
 				current: row("other", "m2", "low", "fallback", "2026-11-27T00:04:00.000Z") }, "the first row and the latest, with only the model fields");
 			const single = row(P, "m9", null, "start", "2026-11-27T00:05:00.000Z");
-			deepStrictEqual(spans.get(b), { assigned: single, current: single }, "one row is both");
+			deepStrictEqual(store.workModelSpan(b), { assigned: single, current: single }, "one row is both");
 		} finally {
 			store.close();
 			rmSync(dir, { recursive: true, force: true });
@@ -179,7 +177,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			try {
 				strictEqual(store.getWork(old)?.title, "old", "the old work survives the upgrade");
 				deepStrictEqual(rows(dir, old), []);
-				strictEqual(store.workModelSpans().has(old), false);
+				strictEqual(store.workModelSpan(old), null);
 				ok(store.recordWorkModel(old, row(P, "m1", "high", null, "2026-11-27T00:00:00.000Z")), "the upgraded table takes rows");
 			} finally {
 				store.close();

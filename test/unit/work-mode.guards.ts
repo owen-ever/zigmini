@@ -433,7 +433,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				ok(result.details.update, JSON.stringify(result.details));
 			}
 		});
-		const updates = t.store.listWorkUpdates(work.id).filter((update) => update.kind === "progress");
+		const updates = t.store["listWorkUpdates"](work.id).filter((update) => update.kind === "progress");
 		strictEqual(updates.length, 4);
 		ok(updates.every((update) => update.commandSeq === command.seq));
 	}) },

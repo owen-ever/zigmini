@@ -133,7 +133,7 @@ async function scenario(name: string, mib: number, cursor: (last: string) => str
 			await signal(`${name} report answer`, () => responses.some((r) => r.workId === workId), 90_000);
 		} catch (error) {
 			const model = h.fakeModelRequests().slice(-3).map((r) => ({ roles: r.roles, tools: r.tools.length, user: r.userMessages.map((u) => u.slice(0, 160)) }));
-			console.log(`DIAG ${JSON.stringify({ scenario: name, work: db.getWork(workId), commands: db.listWorkCommands(workId).map((c) => [c.seq, c.delivery, c.error]),
+			console.log(`DIAG ${JSON.stringify({ scenario: name, work: db.getWork(workId), commands: db["listWorkCommands"](workId).map((c) => [c.seq, c.delivery, c.error]),
 				errors: errors.map(String).slice(-5), reads: reads.slice(readsBefore), model })}`);
 			const events = h.events.filter((e) => e.type !== "message_update").slice(-40).map((e) => [e.type, (e as { toolName?: unknown }).toolName ?? null, String(e.sessionId ?? "").slice(0, 8)]);
 			console.log(`DIAG_EVENTS ${JSON.stringify({ arrivals, events })}`);

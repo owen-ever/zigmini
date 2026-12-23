@@ -121,7 +121,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await outcome(() => hub.sendText(agentConv, "hello", { client: "web" } as never, "owner", [], undefined, false, "bad")), "agents_locked");
 			strictEqual(await outcome(() => hub.sendDocuments({ convId: agentConv, text: "hello", src: { client: "web" } as never, trust: "owner", images: [],
 				referenceIds: undefined, attachments: [], submissionId: undefined, principal: null })), "agents_locked");
-			deepStrictEqual(store.eventsAfter(agentConv, 0).filter((event) => event.type === "message.user"), []);
+			deepStrictEqual(store.eventsAfter(agentConv, 0, -1).filter((event) => event.type === "message.user"), []);
 			strictEqual(readFileSync(definition, "utf8"), before);
 			strictEqual(store.listConversations(false).some((row) => row.id === agentConv && row.agentId === agentId), true);
 		});

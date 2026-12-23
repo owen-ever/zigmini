@@ -712,7 +712,7 @@ describe("Hub (native omo RPC)", () => {
 			hub.onEvent({ type: "question_resolved", sessionId: frame.sessionId, id: frame.id,
 				outcome: "cancelled", answers: {}, comment: "", unanswered: [QUESTION.id] });
 			expect(store.getDecision(old.id)).toMatchObject({ status: "needs_review", reason: "engine_wait_closed" });
-			const history = store.eventsAfter("main", 0);
+			const history = store.eventsAfter("main", 0, -1);
 
 			// When reload reissues the same native question with a new request UUID.
 			hub.onEvent({ ...frame, id: "after-reload" });
@@ -725,8 +725,8 @@ describe("Hub (native omo RPC)", () => {
 				status: "closed", reason: "replaced", supersededBy: replacement.id, answer: null, submissionId: null,
 			});
 			expect(replacement).toMatchObject({ status: "pending", required: true, bindingState: "live" });
-			expect(store.eventsAfter("main", 0).slice(0, history.length)).toEqual(history);
-			expect(store.eventsAfter("main", 0).filter((event) => event.type === "decision.replacement")).toHaveLength(1);
+			expect(store.eventsAfter("main", 0, -1).slice(0, history.length)).toEqual(history);
+			expect(store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.replacement")).toHaveLength(1);
 			expect(events.some((event) => event.type === "action.resolved" &&
 				(event.data as { decisionId?: string }).decisionId === old.id)).toBe(true);
 			expect(omo.sent).toEqual([]);

@@ -511,7 +511,7 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await attempt(h.convId), [mismatch, 0, 1]);
 			const claimed = h.store.getLedger(h.convId);
 			deepStrictEqual([claimed?.sessionPath === rotated, typeof claimed?.durableId, claimed?.durableId === "durable-x"], [true, "string", false]);
-			const refusals = (code: string) => h.store.eventsAfter(h.convId, 0).filter((event) => event.type === "error" && (event.data as { code?: string }).code === code);
+			const refusals = (code: string) => h.store.eventsAfter(h.convId, 0, -1).filter((event) => event.type === "error" && (event.data as { code?: string }).code === code);
 			ok(String((refusals("agent_session_identity_mismatch")[0]?.data as { message?: string })?.message).includes("another identity"));
 			// Recovery: the rotation starts a new file without opening the refused one again; the planted id never becomes an identity.
 			const opened = opens().length;

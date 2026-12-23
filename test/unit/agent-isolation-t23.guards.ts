@@ -74,7 +74,7 @@ function resultRun(w: World, between: () => void) {
 	return { ...x, finished: w.store.finalizeAgentActivation(x.binding.activationId!, () => w.gate) };
 }
 
-const refused = (w: World, requestId: string) => w.store.eventsAfter("target", 0).filter(e => e.type === "agent.collaboration.result_refused" &&
+const refused = (w: World, requestId: string) => w.store.eventsAfter("target", 0, -1).filter(e => e.type === "agent.collaboration.result_refused" &&
 	typeof e.data === "object" && e.data !== null && "requestId" in e.data && e.data.requestId === requestId).map(e => (e.data as { code: string }).code);
 const replies = (w: World, requestId: string) => w.store.agentActivations(requestId).filter(a => a.direction === "reply").length;
 const revokeAll = (w: World) => w.store.toolPermissions.revokeAll(w.agentId, { operationId: crypto.randomUUID(),
@@ -457,7 +457,7 @@ export const Q1_GUARDS: readonly Guard<Modules>[] = [
 			w.store.nextAgentInput(w.parent.request.requesterConv)?.activation.id], ["closed", "collaboration_request_ended", "cancelled", reply?.id]);
 		// The Hub refreshed the inbox, so the owner's pages saw the card resolve (DecisionService records it once).
 		const owner = w.store.getDecision(card.decisionId)!.ownerConv;
-		strictEqual(w.store.eventsAfter(owner, 0).filter(e => e.type === "action.resolved" && typeof e.data === "object" && e.data !== null &&
+		strictEqual(w.store.eventsAfter(owner, 0, -1).filter(e => e.type === "action.resolved" && typeof e.data === "object" && e.data !== null &&
 			"decisionId" in e.data && e.data.decisionId === card.decisionId).length, 1);
 	}) },
 	// Work 63902443 (bug 607 sweep): an agent's Stop wakes the requesters itself, also when it ends nothing, so a final reply
@@ -496,7 +496,7 @@ export const Q1_GUARDS: readonly Guard<Modules>[] = [
 
 type StoreWorld = ReturnType<typeof storeWorld>;
 const OWNER_REF = "owner:fixture";
-const intentsOn = (w: StoreWorld, conv: string) => w.store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.input" &&
+const intentsOn = (w: StoreWorld, conv: string) => w.store.eventsAfter(conv, 0, -1).filter(e => e.type === "agent.collaboration.input" &&
 	typeof e.data === "object" && e.data !== null && "origin" in e.data && e.data.origin === "collaboration_stage");
 async function withStore(m: Modules, body: (w: StoreWorld) => void): Promise<void> {
 	const w = storeWorld(m.storage);
@@ -566,7 +566,7 @@ export const Q2_GUARDS: readonly Guard<Modules>[] = [
 		await withStore(m, (w) => {
 			const e = executionStage(w);
 			w.store.rejectStageInput(e.transferId, "collaboration_security_review_required");
-			strictEqual(w.store.eventsAfter("B", 0).filter(x => x.type === "agent.collaboration.stage.rejected").length, 0);
+			strictEqual(w.store.eventsAfter("B", 0, -1).filter(x => x.type === "agent.collaboration.stage.rejected").length, 0);
 		});
 	} },
 	{ name: "T23-Q2 an allowed stage whose export has not finished queues nothing yet", run: m => withStore(m, (w) => {

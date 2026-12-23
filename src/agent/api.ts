@@ -102,8 +102,7 @@ export class AgentApi {
 	private summary(id: string, definition: AgentDefinition) {
 		const conv = this.conversation(id);
 		const merged = mergeAgentDefinition(definition, this.files.readDefaults());
-		const applied = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
-			.filter((event) => event.type === "agent.applied").at(-1)?.data;
+		const applied = this.store.latestEvent(conv.id, "agent.applied", this.store.lastSeq(conv.id, "session.rotated"))?.data;
 		const appliedSha = object(applied) && typeof applied.sha === "string" ? applied.sha : null;
 		const opened = this.hub.hasSession(conv.id) || applied !== undefined;
 		const stale = opened && appliedSha !== merged.sha;
@@ -355,8 +354,8 @@ export class AgentApi {
 	}
 
 	private tree(id: string) {
-		const copies = new Set(this.store.eventsAfter(this.conversation(id).id, 0).flatMap(event =>
-			event.type === "agent.collaboration.materialized" && object(event.data) && typeof event.data.fileIdentity === "string" ? [event.data.fileIdentity] : []));
+		const copies = new Set(this.store.eventsOf(this.conversation(id).id, ["agent.collaboration.materialized"], 0).flatMap(event =>
+			object(event.data) && typeof event.data.fileIdentity === "string" ? [event.data.fileIdentity] : []));
 		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea; modifiedAt: string | null; origin?: "user-upload" | "collaboration-copy" }[] = [];
 		const walk = (parts: readonly string[]) => {
 			for (const name of readdirSync(this.path([id, "knowledge", ...parts]))) {

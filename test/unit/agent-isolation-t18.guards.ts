@@ -228,15 +228,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const stop = calls.find((call) => call.type === "interrupt");
 			deepStrictEqual(stop?.params, { sessionId: "s1", background: "session" });
 			strictEqual(calls.some((call) => call.type === "abort"), false);
-			const receipt = store.listWorkUpdates(work.id).find((update) => update.sourceKey.startsWith("owned-stop:"));
+			const receipt = store["listWorkUpdates"](work.id).find((update) => update.sourceKey.startsWith("owned-stop:"));
 			deepStrictEqual(receipt?.details, { stopped: [{ kind: "terminal", id: "bash_1" }], failed: [] });
 			strictEqual(receipt?.summary, "owned_stop_received");
 			// No explicit evaluate: the quiet state read after the receipt schedules the evaluation that closes the work.
 			for (let i = 0; i < 20 && store.getWork(work.id)?.status !== "cancelled"; i++) await new Promise((resolve) => setImmediate(resolve));
 			strictEqual(store.getWork(work.id)?.status, "cancelled");
-			strictEqual(store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("cancel-stopped:")).length, 1);
+			strictEqual(store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.startsWith("cancel-stopped:")).length, 1);
 			watcher.evaluate();
-			strictEqual(store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("cancel-stopped:")).length, 1);
+			strictEqual(store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.startsWith("cancel-stopped:")).length, 1);
 		} finally {
 			watcher.stop();
 			router.stop();
@@ -575,7 +575,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await router.onStatus("ready");
 			await router.dispatch(work.id);
 			await drain();
-			strictEqual(store.listWorkCommands(work.id)[0]?.delivery, "accepted");
+			strictEqual(store["listWorkCommands"](work.id)[0]?.delivery, "accepted");
 			const cancel = store.addWorkCommand(work.id, { kind: "cancel", requestKey: "stop", sourceSessionPath: MAIN, payload: { mode: "interrupt" } });
 			store.setWorkCommandDelivery(cancel.id, "sending");
 			store.setWorkCommandDelivery(cancel.id, "unknown");
@@ -610,7 +610,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const steer = store.appendEvent("cb", "main.input", { origin: "user", input_ref: { message_seq: 1 }, input_id: "cancelled-1" }).seq;
 			const kept = store.appendEvent("cb", "main.input", { origin: "user", input_ref: { message_seq: 2 }, input_id: "kept-1" }).seq;
 			const turnSeqs = () => (store.mainTurn("cb")?.inputs ?? []).map((input) => input.seq);
-			const handled = () => store.eventsAfter("cb", 0).filter((e) => e.type === "main.input.handled").map((e) => e.data);
+			const handled = () => store.eventsAfter("cb", 0, -1).filter((e) => e.type === "main.input.handled").map((e) => e.data);
 			own.settleCancelledInputs("cb", { interrupted: true });
 			own.settleCancelledInputs("cb", { cancelledInputs: "cancelled-1" });
 			deepStrictEqual(turnSeqs(), [steer, kept]);

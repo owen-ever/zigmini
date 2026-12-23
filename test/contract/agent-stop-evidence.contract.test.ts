@@ -100,7 +100,7 @@ test("T18-F/A owner Stop before the Hub saw agent_start stops the agent's turn; 
 			const fromPeer = rig.h.events.length, promptsBefore = rig.prompts.length;
 			await rig.owner(convC.id, "Q2T18_ASK");
 			const ask = () => rig.store.listAgentRequests(convC.id).requests.find((r) => r.requesterConv === convC.id);
-			const told = () => rig.store.eventsAfter(convC.id, 0).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
+			const told = () => rig.store.eventsAfter(convC.id, 0, -1).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
 				&& (e.data as { requestId?: unknown }).requestId === ask()?.id && (e.data as { reason?: unknown }).reason === "target_owner_stopped");
 			// Before the fix the request ran at once: either outcome ends the wait, and the row shows which.
 			await rig.waitUntil("C told its request waits, or the request settled", () => ask() !== undefined && (told().length > 0 ||
@@ -290,7 +290,7 @@ for (const restart of [false, true]) {
 				// A peer asks B while the owner's Stop stands: C is told once why it waits; nothing runs for it.
 				await rig.owner(convC.id, "Q3T18X_ASK");
 				const ask = () => rig.store.listAgentRequests(convC.id).requests.find((r) => r.requesterConv === convC.id);
-				const told = () => rig.store.eventsAfter(convC.id, 0).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
+				const told = () => rig.store.eventsAfter(convC.id, 0, -1).filter((e) => e.type === "agent.collaboration.status" && e.data !== null && typeof e.data === "object"
 					&& (e.data as { requestId?: unknown }).requestId === ask()?.id && (e.data as { reason?: unknown }).reason === "target_owner_stopped").length;
 				await rig.waitUntil("C told its request waits for B's owner", () => ask() !== undefined && told() > 0, WAIT_MS)
 					.catch((error) => { row.toldTimeout = String(error).slice(0, 160); });

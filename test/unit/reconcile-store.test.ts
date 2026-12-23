@@ -60,7 +60,7 @@ test("an unreachable cancel closes the work as cancelled, settles every unsettle
 	expect(work?.statusReason).toBe("reconcile_cancel_unreachable");
 	expect(t.store.getWork(id)).toEqual(work);
 
-	const commands = t.store.listWorkCommands(id);
+	const commands = t.store["listWorkCommands"](id);
 	expect(commands.filter((c) => ["pending", "sending", "unknown"].includes(c.delivery))).toEqual([]);
 	for (const c of [pending, sending, cancel]) {
 		const settled = commands.find((x) => x.id === c.id);
@@ -70,7 +70,7 @@ test("an unreachable cancel closes the work as cancelled, settles every unsettle
 	expect(commands[0]?.delivery).toBe("accepted");
 	expect(commands[0]?.error).toBeNull();
 
-	const updates = t.store.listWorkUpdates(id);
+	const updates = t.store["listWorkUpdates"](id);
 	expect(updates).toHaveLength(1);
 	expect(updates[0]).toMatchObject({
 		sourceKey: `reconcile:reconcile_cancel_unreachable:${cancel.id}`,
@@ -82,7 +82,7 @@ test("an unreachable cancel closes the work as cancelled, settles every unsettle
 	expect(t.store.unreportedWorkUpdates("main")).toEqual([]);
 
 	expect(t.store.closeByReconcile(id, cancel.seq, "cancelled", "reconcile_cancel_unreachable", evidence)).toBeNull();
-	expect(t.store.listWorkUpdates(id)).toHaveLength(1);
+	expect(t.store["listWorkUpdates"](id)).toHaveLength(1);
 });
 
 test("a closed session closes the work as failed with its reason", () => {
@@ -91,8 +91,8 @@ test("a closed session closes the work as failed with its reason", () => {
 	const work = t.store.closeByReconcile(id, 1, "failed", "reconcile_session_closed", { binding: "closed" });
 	expect(work?.status).toBe("failed");
 	expect(work?.statusReason).toBe("reconcile_session_closed");
-	expect(t.store.listWorkCommands(id)[0]?.delivery).toBe("accepted");
-	expect(t.store.listWorkUpdates(id)[0]?.details).toMatchObject({ settledCommandIds: [] });
+	expect(t.store["listWorkCommands"](id)[0]?.delivery).toBe("accepted");
+	expect(t.store["listWorkUpdates"](id)[0]?.details).toMatchObject({ settledCommandIds: [] });
 });
 
 test("a stale expected seq returns null and changes nothing", () => {
@@ -105,7 +105,7 @@ test("a stale expected seq returns null and changes nothing", () => {
 	expect(t.store.closeByReconcile(id, instruct.seq + 1, "failed", "reconcile_session_closed", evidence)).toBeNull();
 	expect(t.store.getWork(id)).toEqual(before);
 	expect(t.store.getWorkCommand(instruct.id)?.delivery).toBe("unknown");
-	expect(t.store.listWorkUpdates(id)).toEqual([]);
+	expect(t.store["listWorkUpdates"](id)).toEqual([]);
 });
 
 test("an open decision keeps the work open and leaves the decision alone", () => {
@@ -118,7 +118,7 @@ test("an open decision keeps the work open and leaves the decision alone", () =>
 	expect(t.store.closeByReconcile(id, 1, "failed", "reconcile_session_closed", evidence)).toBeNull();
 	expect(t.store.getWork(id)?.status).toBe("submitted");
 	expect(t.store.getDecision(decision.id)?.status).toBe(decision.status);
-	expect(t.store.listWorkUpdates(id)).toEqual([]);
+	expect(t.store["listWorkUpdates"](id)).toEqual([]);
 });
 
 test("a missing, finished or waiting_input work is never closed", () => {
@@ -142,7 +142,7 @@ test("a closed work reopens on a new instruct, which is not blocked, and a later
 	const instruct = t.add(id, "instruct");
 	t.unknown(instruct.id);
 	expect(t.store.closeByReconcile(id, instruct.seq, "failed", "reconcile_session_closed", evidence)?.status).toBe("failed");
-	expect(t.store.listWorkUpdates(id).some((u) => u.kind !== "observation")).toBe(false);
+	expect(t.store["listWorkUpdates"](id).some((u) => u.kind !== "observation")).toBe(false);
 	const next = t.add(id, "instruct");
 	expect(t.store.getWork(id)?.status).toBe("submitted");
 	t.store.setWorkCommandDelivery(next.id, "accepted");

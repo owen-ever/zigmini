@@ -72,7 +72,7 @@ async function turn(actor: string, text: string, steps: number, attachments: rea
 	else await rig.owner(conv, text);
 	await rig.waitUntil(`${actor} ${phase} prompt sent`, () => rig.prompts.length > fromPrompts, WAIT_MS).catch((error: unknown) => {
 		console.log("T30H_STALL", clean(JSON.stringify({ phase, activity: rig.hub().activity(conv), mainTurn: rig.store.mainTurn(conv),
-			events: rig.store.eventsAfter(conv, 0).map((e) => [e.type, JSON.stringify(e.data).slice(0, 300)]).slice(-15),
+			events: rig.store.eventsAfter(conv, 0, -1).map((e) => [e.type, JSON.stringify(e.data).slice(0, 300)]).slice(-15),
 			frames: rig.h.events.slice(fromEvents).map((e) => e.type).slice(-30) })));
 		throw error;
 	});

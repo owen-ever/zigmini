@@ -48,13 +48,13 @@ test("main work tools answer a large history with bounded bodies over the real r
 		db.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "answered" });
 	}
 	const busy = ids.at(-1)!;
-	const seq = db.listWorkCommands(busy)[0]!.seq;
+	const seq = db["listWorkCommands"](busy)[0]!.seq;
 	for (let i = 0; i < 600; i++) {
 		db.recordWorkUpdate(busy, { sourceKey: `u-${i}`, kind: i % 4 ? "observation" : "progress", commandSeq: i % 4 ? null : seq,
 			summary: "update ".repeat(30), details: { step: i, note: "n".repeat(300) } });
 	}
 	// The completed works' reports are published, as in production; the busy work keeps its progress unreported.
-	db.publishWorkUpdates("main", ids.slice(0, 460).flatMap((id) => db.listWorkUpdates(id).filter((u) => u.kind === "completed").map((u) => u.id)), "published");
+	db.publishWorkUpdates("main", ids.slice(0, 460).flatMap((id) => db["listWorkUpdates"](id).filter((u) => u.kind === "completed").map((u) => u.id)), "published");
 
 	let key = 0;
 	const size = async (operation: WorkRequest["operation"], payload: Record<string, unknown>) => {

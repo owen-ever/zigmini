@@ -1036,13 +1036,11 @@ export class Hub {
 
 	/** Publish only the committed queued records; T6 owns subsequent dispatch and consumption. */
 	collaborationQueued(requestId: string, cursors: ReadonlyMap<string, number>): void {
-		for (const [conv, cursor] of cursors) for (const event of this.store.eventsAfter(conv, cursor)) {
-			if (event.type === "message.collaboration" || event.type === "agent.collaboration.status") {
-				const data = event.data;
-				if (typeof data === "object" && data !== null && "requestId" in data && data.requestId === requestId) {
-					this.publishStored(event);
-					this.noticeCollaboration(event);
-				}
+		for (const [conv, cursor] of cursors) for (const event of this.store.eventsOf(conv, ["message.collaboration", "agent.collaboration.status"], cursor)) {
+			const data = event.data;
+			if (typeof data === "object" && data !== null && "requestId" in data && data.requestId === requestId) {
+				this.publishStored(event);
+				this.noticeCollaboration(event);
 			}
 		}
 		// The same admission may have moved the parent request (waiting_peer); its status goes out with the rest.
@@ -1358,9 +1356,7 @@ export class Hub {
 				try {
 					const before = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
 					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
-					for (const event of this.store.eventsAfter(convId, before)) {
-						if (event.type === "action.request" || event.type === "action.resolved") this.publishStored(event);
-					}
+					for (const event of this.store.eventsOf(convId, ["action.request", "action.resolved"], before)) this.publishStored(event);
 				} catch (error) {
 					console.error("main question report reconciliation:", error);
 				}
@@ -1406,14 +1402,14 @@ export class Hub {
 	busy(): boolean {
 		for (const rt of this.runtime.values()) if (rt.admitting > 0 || rt.running || rt.rotating || rt.opening || rt.waking || rt.wake) return true;
 		for (const conv of this.store.listConversations()) {
-			if (this.store.listWorks(conv.id).some((work) => work.status === "running")) return true;
+			if (this.store.openWorks(conv.id).some((work) => work.status === "running")) return true;
 		}
 		return false;
 	}
 
 	activity(conv: string): ConversationActivity {
 		const runtime = this.rt(conv);
-		const works = this.store.listWorks(conv);
+		const works = this.store.openWorks(conv);
 		const main = runtime.running;
 		const runningWorks = works.filter((work) => work.status === "running").length;
 		const state = this.omoStatus !== "ready" || this.maintenanceId !== null || this.activityRecovering ||
@@ -1471,10 +1467,7 @@ export class Hub {
 		for (const conv of this.store.listConversations()) {
 			const rt = this.rt(conv.id);
 			if (rt.rotating || this.rotationBlocked(conv.id, false) || this.closeUncertain(conv.id)) return "maintenance_gateway_work";
-			for (const work of this.store.listWorks(conv.id)) {
-				if (this.store.listWorkCommands(work.id).some((command) =>
-					["pending", "sending", "unknown"].includes(command.delivery))) return "maintenance_command_unknown";
-			}
+			if (this.store.unsettledWorks(conv.id).some((work) => this.store.unsettledWorkCommands(work.id).length > 0)) return "maintenance_command_unknown";
 		}
 		return null;
 	}
@@ -1532,7 +1525,7 @@ export class Hub {
 	 * which outlive a gateway restart.
 	 */
 	private releasedMainCards(): (QuestionCard & { decisionId: string })[] {
-		return this.store.allDecisions().filter((d) => d.method === "question" && d.status === "pending" && d.sourceSessionPath !== null &&
+		return this.store.openDecisions().filter((d) => d.method === "question" && d.status === "pending" && d.sourceSessionPath !== null &&
 			((d.workId === null && d.bindingState === "closed" && d.reason === "main_released") || releasedWorkQuestion(d))).map((d) => {
 			const payload = d.payload as { title?: unknown; questions?: unknown };
 			return {
@@ -1786,8 +1779,7 @@ export class Hub {
 		const sessionPath = conv.threadId?.startsWith("/") ? conv.threadId
 			: `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		if (!existsSync(sessionPath)) return modelOrigin(definitionModel);
-		const applied = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
-			.filter(event => event.type === "agent.applied").at(-1)?.data;
+		const applied = this.store.latestEvent(conv.id, "agent.applied", this.store.lastSeq(conv.id, "session.rotated"))?.data;
 		return recordedOrigin(applied, definitionModel);
 	}
 
@@ -2213,8 +2205,7 @@ export class Hub {
 	}
 
 	private workSummary(conv: string) {
-		return this.store.listWorks(conv)
-			.filter((work) => !["completed", "failed", "cancelled"].includes(work.status))
+		return this.store.openWorks(conv)
 			.map((work) => ({
 				id: work.id, title: work.title, cwd: work.cwd, status: work.status,
 				status_reason: work.statusReason, latest_command_seq: work.latestCommandSeq, updated_at: work.updatedAt,
@@ -2315,8 +2306,7 @@ export class Hub {
 	}
 
 	private workInputAcknowledged(input: StoredEvent): boolean {
-		return this.store.eventsAfter(input.conv, input.seq).some((event) =>
-			event.type === "main.input.ack" && (event.data as { input_seq?: number }).input_seq === input.seq);
+		return this.store.eventsFor(input.conv, "main.input.ack", input.seq).length > 0;
 	}
 
 	private async reconcileWorkInput(input: StoredEvent, sessionId: string, generation: number, consumptionOnly = false): Promise<boolean> {
@@ -2478,8 +2468,7 @@ export class Hub {
 						item.mode === "steer" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));
 					const kind = queued ? "user-input-queued" : this.workInputAcknowledged(input)
 						? "user-input-consumption-unknown" : "user-input-receipt-unknown";
-					const previous = this.store.eventsAfter(conv, input.seq).filter((event) => event.type === "notice"
-						&& (event.data as { input_seq?: number }).input_seq === input.seq).at(-1);
+					const previous = this.store.eventsFor(conv, "notice", input.seq).at(-1);
 					if ((previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
 						kind, input_seq: input.seq, level: "warning",
 						message: say(queued ? HUB_TEXT.inputQueued : HUB_TEXT.inputConsumptionUnknown),
@@ -2501,7 +2490,7 @@ export class Hub {
 					// never runs. Release it from the turn (the input and its notice stay) instead of carrying it into every
 					// later turn, where it kept the conversation's turn unfinished and held session rotation for good.
 					if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&
-						this.store.carriedTurns(conv, input.seq) >= UNCONSUMED_INPUT_RELEASE_TURNS) {
+						this.store.carriedTurns(conv, input.seq, UNCONSUMED_INPUT_RELEASE_TURNS) >= UNCONSUMED_INPUT_RELEASE_TURNS) {
 						this.emit(conv, "main.input.handled", { input_seq: input.seq, reason: "unconsumed_released" });
 					}
 				}
@@ -2804,11 +2793,9 @@ export class Hub {
 
 	/** Bug 357: the input id an earlier, never-completed dispatch of this accepted message recorded, so a replay keeps it. */
 	private acceptedInputId(convId: string, messageSeq: number): string | null {
-		for (const event of this.store.eventsAfter(convId, messageSeq).reverse()) {
-			if (event.type !== "main.input") continue;
-			const data = event.data as { origin?: unknown; input_ref?: { message_seq?: unknown }; input_id?: unknown; native_identity?: unknown };
-			if (data.origin === "user" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&
-				typeof data.input_id === "string") return data.input_id;
+		for (const event of this.store.messageInputs(convId, messageSeq).reverse()) {
+			const data = event.data as { origin?: unknown; input_id?: unknown; native_identity?: unknown };
+			if (data.origin === "user" && data.native_identity === true && typeof data.input_id === "string") return data.input_id;
 		}
 		return null;
 	}
@@ -2823,8 +2810,7 @@ export class Hub {
 	 */
 	private compactionFailuresInRow(conv: string): number {
 		const failed = new Set<string>();
-		for (const event of this.store.eventsAfter(conv, this.store.lastSeq(conv, "session.rotated")).reverse()) {
-			if (event.type !== "session.compaction") continue;
+		for (const event of this.store.eventsOf(conv, ["session.compaction"], this.store.lastSeq(conv, "session.rotated")).reverse()) {
 			const data = event.data as { status?: string; requestId?: unknown; reason?: unknown };
 			if (data.status === "completed") break;
 			if (data.status === "failed" && data.reason !== "manual" && typeof data.requestId === "string") failed.add(data.requestId);
@@ -3780,7 +3766,7 @@ export class Hub {
 		if (stop === null) return;
 		for (const request of this.store.listAgentRequests(convId).requests) {
 			if (request.targetConv !== convId || request.state !== "queued") continue;
-			const told = this.store.eventsAfter(request.requesterConv, stop.seq).some((e) => e.type === "agent.collaboration.status" && typeof e.data === "object" &&
+			const told = this.store.eventsOf(request.requesterConv, ["agent.collaboration.status"], stop.seq).some((e) => typeof e.data === "object" &&
 				e.data !== null && "requestId" in e.data && e.data.requestId === request.id && "reason" in e.data && e.data.reason === OWNER_STOPPED_REASON);
 			if (!told) this.emit(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision,
 				reason: OWNER_STOPPED_REASON });
@@ -3849,8 +3835,7 @@ export class Hub {
 			.catch(async (error) => {
 				if (generation !== this.generation || this.rt(convId).sessionId !== sessionId) return;
 				// A summary that started reports its own terminal notice and failure log line (bug 223).
-				const reported = this.store.eventsAfter(convId, before).some((event) => event.type === "session.compaction" &&
-					(event.data as { status?: string }).status !== "running");
+				const reported = this.store.eventsOf(convId, ["session.compaction"], before).some((event) => (event.data as { status?: string }).status !== "running");
 				if (reported) return;
 				if (!this.providerErrorChecker) this.providerErrorChecker = (await import("./security-check.ts")).defaultChecker();
 				console.error("manual_compaction_failed", JSON.stringify({ error: sanitizeProviderError(errorMessage(error), this.providerErrorChecker) ?? "unknown" }));
@@ -4372,7 +4357,7 @@ export class Hub {
 		const actionId = scopedActionId(owner.scope, frame.id);
 		if (this.questions.has(actionId) || this.dialogs.getExact(actionId)) return;
 		if (owner.scope === `conv:${owner.conv}` && this.decisions && !this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: frame.id })) {
-			const verdict = judgeMainQuestion(openWorkQuestions(this.store.allDecisions(), owner.conv), owner.conv, frame.questions, this.acknowledgedMainQuestions);
+			const verdict = judgeMainQuestion(openWorkQuestions(this.store.openDecisions(), owner.conv), owner.conv, frame.questions, this.acknowledgedMainQuestions);
 			if (verdict.kind !== "post") {
 				this.omo?.send({ type: "extension_ui_response", id: frame.id, sessionId: owner.sessionId, answers: {}, comment: verdict.comment });
 				return;
@@ -4691,8 +4676,8 @@ export class Hub {
 			return;
 		}
 		const tries = this.store
-			.eventsAfter(conv.id, this.store.lastSeq(conv.id, "message.user"))
-			.filter((e) => e.type === "notice" && (e.data as { kind?: string }).kind === "auto-continue").length;
+			.eventsOf(conv.id, ["notice"], this.store.lastSeq(conv.id, "message.user"))
+			.filter((e) => (e.data as { kind?: string }).kind === "auto-continue").length;
 		if (tries >= AUTO_CONTINUE_LIMIT) {
 			this.emit(conv.id, "notice", { kind: "interrupted", level: "warning", message: say(HUB_TEXT.interrupted, { tries }) });
 			this.completeTurn(conv.id, "interrupted");
@@ -4903,7 +4888,7 @@ export class Hub {
 	 * this turn's instruction (5s for container/host clock skew), including answers before a mid-turn user message.
 	 */
 	private legacyTurnEntries(conv: string, ledger: LedgerState): LedgerEntry[] {
-		const firstUser = this.store.eventsAfter(conv, this.store.lastSeq(conv, "turn.completed")).find((e) => e.type === "message.user");
+		const firstUser = this.store.eventsOf(conv, ["message.user"], this.store.lastSeq(conv, "turn.completed"))[0];
 		const since = firstUser ? new Date(Date.parse(firstUser.ts) - 5000).toISOString() : "";
 		const path = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => (entry.ts ?? "") < since);
 		if (!path) throw new Error("session_history_path_unknown");
@@ -4914,8 +4899,7 @@ export class Hub {
 	private emitMissedAnswers(conv: string, texts: readonly string[]): number {
 		const shown = new Set(
 			this.store
-				.eventsAfter(conv, this.store.lastSeq(conv, "turn.completed"))
-				.filter((e) => e.type === "message.final")
+				.eventsOf(conv, ["message.final"], this.store.lastSeq(conv, "turn.completed"))
 				.map((e) => (e.data as { text?: string }).text),
 		);
 		let count = 0;
@@ -5150,8 +5134,7 @@ export class Hub {
 					// A report belongs to the session that requested it, even if a native handle is reused.
 					if (generation !== this.generation || rt.sessionId !== data.sessionId ||
 						rotated !== this.store.lastSeq(conv.id, "session.rotated")) throw new Error("stale_open_session");
-					const last = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
-						.filter(event => event.type === "agent.applied").at(-1)?.data;
+					const last = this.store.latestEvent(conv.id, "agent.applied", this.store.lastSeq(conv.id, "session.rotated"))?.data;
 					const previous = typeof last === "object" && last !== null ? last : undefined;
 					let snapshot: Record<string, unknown> | undefined;
 					if (data.attached !== true && !resumed) {
@@ -5392,8 +5375,7 @@ export class Hub {
 	/** Persisted lifecycle records also deduplicate a terminal replay after a gateway restart. */
 	private compactionSeen(conv: string, event: OmoEvent, terminal: boolean): boolean {
 		if (typeof event.requestId !== "string") return false;
-		return this.store.eventsAfter(conv, this.store.lastSeq(conv, "session.rotated")).some((stored) => {
-			if (stored.type !== "session.compaction") return false;
+		return this.store.eventsOf(conv, ["session.compaction"], this.store.lastSeq(conv, "session.rotated")).some((stored) => {
 			const data = stored.data;
 			return typeof data === "object" && data !== null && "requestId" in data && data.requestId === event.requestId &&
 				(!terminal || ("status" in data && data.status !== "running"));

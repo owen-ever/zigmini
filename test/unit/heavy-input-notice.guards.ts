@@ -82,7 +82,7 @@ function setup(m: Modules, omo = offline) {
 		store.setWorkCommandDelivery(created.command.id, "accepted");
 		return created;
 	};
-	const notices = (workId: string) => store.listWorkCommands(workId).filter((command) => command.requestKey.startsWith("heavy-input:"));
+	const notices = (workId: string) => store["listWorkCommands"](workId).filter((command) => command.requestKey.startsWith("heavy-input:"));
 	/** A gateway restart: the store is reopened from its file and a new router is made. */
 	const restart = () => {
 		current.stop();
@@ -223,7 +223,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const { work, command: start } = t.work("work.jsonl", "work-id");
 			t.router.notifyHeavyInputs([holder()]);
 			t.store.setWorkCommandDelivery(t.notices(work.id)[0]!.id, "accepted");
-			strictEqual(m.staleTerminalReport("completed", start.seq, t.store.listWorkCommands(work.id)), null);
+			strictEqual(m.staleTerminalReport("completed", start.seq, t.store["listWorkCommands"](work.id)), null);
 			t.store.recordWorkUpdate(work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: start.seq, summary: "done", details: {} });
 			strictEqual(t.store.getWork(work.id)!.status, "completed");
 		}),

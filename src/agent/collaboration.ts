@@ -259,13 +259,12 @@ export class AgentCollaboration {
 				case "request": {
 					hub.checkCollaborationText(payload.text);
 					const cursors = new Map(store.listConversations().map(c => [c.id, store.recentEvents(c.id, 1).at(-1)?.seq ?? 0]));
-					const before = new Set(store.eventsAfter(call.binding.convId, 0).flatMap(event =>
-						event.type === "message.collaboration" && record(event.data) && text(event.data.requestId) ? [event.data.requestId] : []));
 					const receipt = store.acceptAgentRequest({ toolCallId: call.verified.toolCallId, targetAgentId: payload.agentId,
 						kind: payload.kind, text: payload.text, files: payload.files, ...(payload.retryOf ? { retryOf: payload.retryOf } : {}) }, call.binding, gate);
 					testCrashPoint("collaboration.admission.after-commit");
 					hub.collaborationQueued(receipt.requestId, cursors);
-					return Response.json(receipt, { status: before.has(receipt.requestId) ? 200 : 202 });
+					const known = store.eventsFor(call.binding.convId, "message.collaboration", receipt.requestId).some(event => event.seq <= cursors.get(call.binding.convId)!);
+					return Response.json(receipt, { status: known ? 200 : 202 });
 				}
 				case "requests": {
 					if (payload.requestId) return Response.json(this.participant(payload.requestId, call.binding.convId));

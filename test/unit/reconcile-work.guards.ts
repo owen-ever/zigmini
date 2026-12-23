@@ -118,7 +118,7 @@ function rig(m: Modules, clock: Clock, wire: Partial<WorkRouterOptions> = {}) {
 		const past = new Date(clock.now - 60_000).toISOString();
 		for (const column of columns) db.query(`UPDATE work_commands SET ${column} = ? WHERE work_id = ?`).run(past, created.work.id);
 	};
-	const alerts = () => store.listWorkUpdates(created.work.id).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
+	const alerts = () => store["listWorkUpdates"](created.work.id).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
 	/** Awaits the router's own reconcile and dispatch promises for the work, as many rounds as the event chain has. */
 	const drain = async () => {
 		const own = router as unknown as { reconciliations: Map<string, Promise<void>>; flights: Map<string, Promise<void>> };

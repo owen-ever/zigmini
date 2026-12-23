@@ -72,7 +72,7 @@ function signal(label: string, predicate: () => boolean, ms = 120_000): Promise<
 			const works = [...dirs.keys()].map((id) => {
 				const work = store.getWork(id);
 				return work ? { id: work.title, status: work.status, reason: work.statusReason, verdict: watcher.verdict(work).reason, children: watcher.children(id),
-					commands: store.listWorkCommands(id).map((c) => `${c.kind}:${c.delivery}`), receipts: receiptOf(work) } : null;
+					commands: store["listWorkCommands"](id).map((c) => `${c.kind}:${c.delivery}`), receipts: receiptOf(work) } : null;
 			});
 			reject(new Error(`todo 18 signal timed out: ${label}; errors ${errors.map(String).join(" | ")}; works ${JSON.stringify(works)}; model ${model.join(" | ")}`));
 		}, ms);
@@ -187,9 +187,9 @@ async function cancel(work: WorkItem, key: string): Promise<void> {
 	store.addWorkCommand(work.id, { kind: "cancel", requestKey: key, sourceSessionPath: mainPath(), payload: { reason: "stop", mode: "interrupt" } });
 	await router.dispatch(work.id);
 }
-const receiptOf = (work: WorkItem) => store.listWorkUpdates(work.id).filter((u) => u.sourceKey.startsWith("owned-stop:")).map((u) => u.details as {
+const receiptOf = (work: WorkItem) => store["listWorkUpdates"](work.id).filter((u) => u.sourceKey.startsWith("owned-stop:")).map((u) => u.details as {
 	stopped: { kind: string; id: string }[]; failed: { kind: string; id: string; reason: string }[] });
-const closes = (work: WorkItem) => store.listWorkUpdates(work.id).filter((u) => u.sourceKey.startsWith("cancel-stopped:")).length;
+const closes = (work: WorkItem) => store["listWorkUpdates"](work.id).filter((u) => u.sourceKey.startsWith("cancel-stopped:")).length;
 const cancelled = (work: WorkItem) => transitions.filter((t) => t.workId === work.id && t.status === "cancelled");
 
 test("T18-H Stop of a running work: one cancelled transition, after every owned execution's receipt and a quiet state read", async () => {
@@ -214,7 +214,7 @@ test("T18-H Stop of a running work: one cancelled transition, after every owned 
 	console.log(`T18_CONTRACT_EVIDENCE ${JSON.stringify({ case: "H", receipt, transitions: cancelled(work), closes: closes(work), other: liveness(dirs.get(other.id) ?? "") })}`);
 
 	// QA-T18-F late result: a success reported on the cancel command after the close does not reopen the work.
-	const command = store.listWorkCommands(work.id).at(-1);
+	const command = store["listWorkCommands"](work.id).at(-1);
 	store.recordWorkUpdate(work.id, { sourceKey: "t18-late-success", kind: "completed", commandSeq: command?.seq ?? null, summary: "late success", details: {} });
 	expect(store.getWork(work.id)?.status).toBe("cancelled");
 
@@ -286,7 +286,7 @@ test("T18-F a lost Stop answer: the engine ran the Stop but without its receipt 
 	watcher.evaluate();
 	expect(receiptOf(work)).toEqual([]);
 	expect(closes(work)).toBe(0);
-	console.log(`T18_CONTRACT_EVIDENCE ${JSON.stringify({ case: "F lost answer", commands: store.listWorkCommands(work.id).map((c) => `${c.kind}:${c.delivery}`),
+	console.log(`T18_CONTRACT_EVIDENCE ${JSON.stringify({ case: "F lost answer", commands: store["listWorkCommands"](work.id).map((c) => `${c.kind}:${c.delivery}`),
 		work: { status: store.getWork(work.id)?.status, reason: store.getWork(work.id)?.statusReason }, verdict: watcher.verdict(store.getWork(work.id) ?? work), transitions: transitions.filter((t) => t.workId === work.id) })}`);
 	// Any closure (housekeeping's state read after the lost answer) came only after every owned execution had ended. Sending the interrupt
 	// marks the work unknown (interrupt_unconfirmed, src/work.ts transmit) while its executions still run, so only closures are checked;

@@ -115,7 +115,7 @@ test("happy: a due daily occurrence runs once, makes one work with the preface a
 	const works = h.worksFor(run.id);
 	expect(works).toHaveLength(1);
 	expect(works[0]).toMatchObject({ title: "Scheduled: Mail check", goal: "Scheduled run of Mail check (2026-12-17 09:00)", cwd: h.cwd, thinkingLevel: null, ownerConv: "main" });
-	const payload = h.store.listWorkCommands(works[0]!.id)[0]!.payload as { instructions: string };
+	const payload = h.store["listWorkCommands"](works[0]!.id)[0]!.payload as { instructions: string };
 	const [preface, output] = payload.instructions.split("\n\n");
 	expect(preface).toContain("Mail check");
 	expect(preface).toContain("2026-12-17 09:00");
@@ -141,7 +141,7 @@ test("Korean instructions: title, goal and preface come from the Korean text", a
 	await h.settle(0, OUTPUT, "2026-12-17T09:00:31");
 	const [work] = h.worksFor(run.id);
 	expect(work).toMatchObject({ title: "예약: 메일 확인", goal: "메일 확인 예약 실행 (2026-12-17 09:00)" });
-	const payload = h.store.listWorkCommands(work!.id)[0]!.payload as { instructions: string };
+	const payload = h.store["listWorkCommands"](work!.id)[0]!.payload as { instructions: string };
 	expect(payload.instructions.startsWith("이 작업은 예약 실행입니다.")).toBe(true);
 	expect(payload.instructions.endsWith(`\n\n${OUTPUT.text}`)).toBe(true);
 });
@@ -296,7 +296,7 @@ test("work time limit: no cancel at 09:26, one cooperative cancel and one notice
 	await h.tick("2026-12-17T09:00:30");
 	await h.settle(0, OUTPUT, "2026-12-17T09:25:00");
 	const [work] = h.worksFor(run.id);
-	const cancels = () => h.store.listWorkCommands(work!.id).filter((c) => c.kind === "cancel");
+	const cancels = () => h.store["listWorkCommands"](work!.id).filter((c) => c.kind === "cancel");
 	await h.tick("2026-12-17T09:26:00");
 	expect(cancels()).toHaveLength(0);
 	await h.tick("2026-12-17T09:35:01");
@@ -319,7 +319,7 @@ test("deleted schedule: its unfinished work still gets the time-limit cancel", a
 	const [work] = h.worksFor(run.id);
 	expect(h.store.deleteScheduledRun(run.id)).toBe(true);
 	await h.tick("2026-12-17T09:11:00");
-	expect(h.store.listWorkCommands(work!.id).filter((c) => c.kind === "cancel")).toHaveLength(1);
+	expect(h.store["listWorkCommands"](work!.id).filter((c) => c.kind === "cancel")).toHaveLength(1);
 });
 
 test("admission refused (503): nothing recorded; once admission opens, one work", async () => {

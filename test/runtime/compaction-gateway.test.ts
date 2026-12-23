@@ -102,7 +102,7 @@ for (const mode of ["idle-success", "idle-context-budget", "blocking-warm"] as c
 				for (const frame of [...frames, ...frames]) watcher.observe(work.id, frame);
 				watcher.observe(work.id, { type: "agent_settled" });
 				expect(watcher.verdict(work).reason).toBe("stopped");
-				expect(store.listWorkUpdates(work.id).filter((update) =>
+				expect(store["listWorkUpdates"](work.id).filter((update) =>
 					typeof update.details === "object" && update.details !== null && "source" in update.details &&
 					update.details.source === "compaction-watcher")).toHaveLength(0);
 				evidence("task-7-continuity", `native-${mode}`, {

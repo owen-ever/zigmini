@@ -53,7 +53,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 			const after = t.store.getDecision(asked.id)!;
 			strictEqual(after.answerRoute === "follow_up_command" || after.status === "submitted", false);
-			strictEqual(t.store.eventsAfter("main", 0).some((event) => event.type === "message.user" &&
+			strictEqual(t.store.eventsAfter("main", 0, -1).some((event) => event.type === "message.user" &&
 				String((event.data as { text?: unknown }).text).startsWith("ZGW_DECISION_COMMAND ")), false);
 		}),
 	},
@@ -91,7 +91,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const submitted = t.request(open, { mode: "resume", response: { answers } });
 			deepStrictEqual([submitted.status, submitted.answerRoute], ["submitted", "follow_up_command"]);
 			strictEqual(t.sent.length, 0);
-			const command = t.store.eventsAfter("main", 0).filter((event) => event.type === "message.user")
+			const command = t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "message.user")
 				.map((event) => String((event.data as { text?: unknown }).text)).find((text) => text.startsWith("ZGW_DECISION_COMMAND "));
 			if (!command) throw new Error("decision_command_missing");
 			const payload = JSON.parse(command.slice("ZGW_DECISION_COMMAND ".length)) as Record<string, unknown>;
@@ -129,7 +129,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const payload = t.store.getDecision(replacement.id)!.payload as Record<string, unknown>;
 			deepStrictEqual([payload.title, payload.detail, payload.options], ["Deploy · Notes?", "", []]);
 			deepStrictEqual((payload.questions as Record<string, unknown>[]).map((q) => [q.id, q.options]), [["q1", options], ["q2", []]]);
-			const card = t.store.eventsAfter("main", 0).filter((event) => event.type === "action.request").at(-1)!.data as Record<string, unknown>;
+			const card = t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "action.request").at(-1)!.data as Record<string, unknown>;
 			deepStrictEqual([card.title, card.detail, card.options, card.questions], [payload.title, "", [], payload.questions]);
 			const again = t.ask(Date.now() + 600_000);
 			const second = crypto.randomUUID();

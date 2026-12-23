@@ -20,7 +20,7 @@ export const FENCES: readonly Guard<Modules>[] = [
 			// Then no late input can change the frozen ordinary manifest.
 			strictEqual(files[0]?.storageClass, "source_copy");
 			deepStrictEqual(files[0]?.provenance.inputArtifactIds, []);
-			strictEqual(w.store.eventsAfter("A", 0).filter(event => event.type === "agent.collaboration.release").length, 0);
+			strictEqual(w.store.eventsAfter("A", 0, -1).filter(event => event.type === "agent.collaboration.release").length, 0);
 			w.store.settleAgentArtifactReader(reader.readId, { helperStopped: true, leaseReleased: true });
 		} finally { w.close(); }
 	} },

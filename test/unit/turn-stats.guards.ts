@@ -93,7 +93,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			] as const) strictEqual(store.appendTurnStats(conv, sessionId, data), null);
 			const saved = store.appendTurnStats("main", "native-one", measured);
 			deepStrictEqual(saved?.data, { itemId: "answer-one", messageSeq: answer.seq, turnId: "turn-one", stats: measured.stats });
-			strictEqual(store.eventsAfter("main", 0).filter((e) => e.type === "message.stats").length, 1);
+			strictEqual(store.eventsAfter("main", 0, -1).filter((e) => e.type === "message.stats").length, 1);
 		}),
 	},
 	{
@@ -106,7 +106,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const resumed = new modules.storage.Store(dir);
 			try {
 				strictEqual(resumed.appendTurnStats("main", "native-one", measured), null);
-				strictEqual(resumed.eventsAfter("main", 0).filter((e) => e.type === "message.stats").length, 1);
+				strictEqual(resumed.eventsAfter("main", 0, -1).filter((e) => e.type === "message.stats").length, 1);
 			} finally {
 				resumed.close();
 			}
@@ -118,7 +118,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			store.appendEvent("main", "message.final", { text: "published work report", work_update_ids: ["update-one"] });
 			store.appendEvent("main", "message.final", { itemId: "legacy-answer", text: "old answer" });
 			strictEqual(store.appendTurnStats("main", "native-one", measured), null);
-			strictEqual(store.eventsAfter("main", 0).length, 2);
+			strictEqual(store.eventsAfter("main", 0, -1).length, 2);
 		}),
 	},
 	{
@@ -130,7 +130,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				});
 				const saved = store.appendTurnStats(conv, "native-one", measured);
 				strictEqual(saved?.conv, conv);
-				strictEqual(store.eventsAfter(conv, 0).filter((e) => e.type === "message.stats").length, 1);
+				strictEqual(store.eventsAfter(conv, 0, -1).filter((e) => e.type === "message.stats").length, 1);
 			}
 		}),
 	},

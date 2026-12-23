@@ -214,7 +214,7 @@ test("restoring under a new id reuses the agent's hidden conversation when no ot
 		// Then the same conversation, with its history, is visible again and bound to the new id; the taken folder stays.
 		expect(detail.convId).toBe(conv.id);
 		expect(store.listConversations(false).find((row) => row.id === conv.id)?.agentId).toBe(detail.id);
-		expect(store.eventsAfter(conv.id, 0).some((event) => event.type === "message.user")).toBe(true);
+		expect(store.eventsAfter(conv.id, 0, -1).some((event) => event.type === "message.user")).toBe(true);
 		expect(readdirSync(join(files.root, id))).toEqual([]);
 		expect(files.read(detail.id).fields.name).toBe("Interviewer");
 		expect((await api.handle(request(`/${detail.id}`), true)).status).toBe(200);

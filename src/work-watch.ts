@@ -816,9 +816,9 @@ export class WorkWatcher {
 		let live = this.lives.get(workId);
 		if (!live) {
 			live = newLive(this.clock());
-			for (const update of this.store.listWorkUpdates(workId)) {
+			for (const update of this.store.workSignals(workId)) {
 				const details = update.details;
-				if (update.kind !== "observation" || !record(details) ||
+				if (!record(details) ||
 					typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;
 				if (details.source === ERROR_SOURCE) {
 					const kind = details.kind === "model_error" || details.kind === "retry_exhausted" ? details.kind : null;
@@ -1139,10 +1139,11 @@ export class WorkWatcher {
 
 	verdict(work: WorkItem, now = this.clock()): Verdict {
 		const terminal = TERMINAL.has(work.status);
+		const commands = terminal ? [] : this.store.currentWorkCommands(work.id);
 		return judge({
 			work,
-			commands: terminal ? [] : this.store.listWorkCommands(work.id),
-			updates: terminal ? [] : this.store.listWorkUpdates(work.id),
+			commands,
+			updates: this.judgedUpdates(work.id, judgedCommand(commands)),
 			openDecisions: terminal ? 0 : this.store.awaitingWorkDecisions(work.id),
 			decisionEndedAt: terminal ? null : this.store.workDecisionEndedAt(work.id),
 			live: terminal || !this.ready ? newLive(now) : this.live(work.id),
@@ -1150,6 +1151,13 @@ export class WorkWatcher {
 			now,
 			...(terminal ? {} : { stall: this.stallFacts(work) }),
 		}, this.config);
+	}
+
+	/** The updates a verdict reads: the reports on the judged command or a later one, the newest report, and the command's Stop receipt. */
+	private judgedUpdates(workId: string, command: WorkCommand | undefined): WorkUpdate[] {
+		if (!command) return [];
+		return [this.store.workUpdateBySource(workId, `${OWNED_STOP_KEY}${command.id}`), ...this.store.workReportsSince(workId, command.seq), this.store.latestWorkReport(workId)]
+			.filter((update) => update !== null);
 	}
 
 	/** Work 567c0b80: the last activity in the work session file and the heavy slot runs of the work (by its session file, or its root id). */
@@ -1192,13 +1200,7 @@ export class WorkWatcher {
 		let cards = false;
 		const seen = new Set<string>();
 		for (const conv of this.store.listConversations()) {
-			for (const work of this.store.listWorks(conv.id)) {
-				if (TERMINAL.has(work.status)) {
-					// A work that just ended closes its open broken-work card through the decision service (its context ends).
-					if (this.lastKeys.delete(work.id)) changed = cards = true;
-					this.lives.delete(work.id);
-					continue;
-				}
+			for (const work of this.store.openWorks(conv.id)) {
 				seen.add(work.id);
 				let verdict = this.verdict(work, now);
 				// Bug 72: a cancel confirmed stopped is stored as cancelled, so it stops holding main session rotation.
@@ -1228,7 +1230,14 @@ export class WorkWatcher {
 				}
 			}
 		}
-		for (const id of [...this.lastKeys.keys()]) if (!seen.has(id)) this.lastKeys.delete(id);
+		for (const id of new Set([...this.lastKeys.keys(), ...this.lives.keys()])) {
+			if (seen.has(id)) continue;
+			const work = this.store.getWork(id);
+			const ended = work !== null && TERMINAL.has(work.status);
+			// A work that just ended closes its open broken-work card through the decision service (its context ends).
+			if (this.lastKeys.delete(id) && ended) changed = cards = true;
+			if (ended) this.lives.delete(id);
+		}
 		if (changed) this.hooks.changed();
 		if (cards) this.hooks.cardsChanged?.();
 		if (this.ready && Number.isFinite(next)) {
@@ -1242,7 +1251,7 @@ export class WorkWatcher {
 	 * evaluation never wakes main again for the same stall. It wakes main like a broken alert; it opens no operator card.
 	 */
 	private wakeMain(work: WorkItem, verdict: Verdict): void {
-		const command = this.store.listWorkCommands(work.id).at(-1);
+		const command = this.store.latestWorkCommand(work.id);
 		if (!command) return;
 		const recorded = this.store.recordWatchAlert(work.id, {
 			sourceKey: `watch:stall:${work.id}:${iso(verdict.since)}`,
@@ -1255,7 +1264,7 @@ export class WorkWatcher {
 
 	private requestStatus(work: WorkItem): void {
 		// The verdict that asks for this names a judged command that is not a status request itself.
-		const command = judgedCommand(this.store.listWorkCommands(work.id))!;
+		const command = judgedCommand(this.store.currentWorkCommands(work.id))!;
 		this.hooks.requestStatus(work.id, `watch:status:${work.id}:${command.seq}`, STATUS_REQUEST_INSTRUCTIONS);
 	}
 
@@ -1266,7 +1275,7 @@ export class WorkWatcher {
 	 */
 	private breakage(work: WorkItem): number {
 		// Every work has its start command (Store.createWork), so both judged commands always exist.
-		const commands = this.store.listWorkCommands(work.id);
+		const commands = this.store.currentWorkCommands(work.id);
 		const judged = judgedCommand(commands)!;
 		const asked = judgedCommand(commands.filter((command) => !isStatusRequest(command)))!;
 		const card = this.store.workBrokenCards(work.ownerConv, work.id).filter((each) => brokenCardRef(each)!.commandSeq === asked.seq).at(-1);
@@ -1333,7 +1342,8 @@ export class WorkWatcher {
 		// Bugs 669, 670: a model reply in the session file is a step too. It outlives a reconnect and a gateway restart, and the work's state
 		// reads cannot stand in for it: each one reads only the entries after the one before.
 		if ((this.replies.lastActivityAt(work.sessionPath) ?? -Infinity) > since) return true;
-		return workReports(this.store.listWorkUpdates(work.id)).some((update) => Date.parse(update.receivedAt) >= since);
+		const report = this.store.latestWorkReport(work.id);
+		return report !== null && Date.parse(report.receivedAt) >= since;
 	}
 
 	private closeCards(cards: readonly Decision[], reason: string): boolean {

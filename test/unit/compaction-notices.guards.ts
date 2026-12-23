@@ -126,7 +126,7 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 		emit(t.hub, "compaction_start", { ...fields, requestId: "compact-next" });
 		emit(t.hub, "compaction_end", { ...fields, requestId: "compact-next", aborted: true });
 		strictEqual(t.events.filter((event) => data(event).kind === "compaction-cancelled").length, 1);
-		strictEqual(t.store.eventsAfter("main", 0).filter((event) => event.type === "notice").length, 4);
+		strictEqual(t.store.eventsAfter("main", 0, -1).filter((event) => event.type === "notice").length, 4);
 	}) },
 	{ name: "warmup-never-emits-chat-or-completion-records", run: (m) => withHub(m, async ({ hub, events }) => {
 		for (const fields of [{ reason: "speculative" }, { reason: "idle" }, { reason: "extension", blocking: false }]) {
@@ -198,7 +198,7 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			watcher.observe(work.id, failure);
 			// Then: the same safe failure and original timestamp survive without duplicate replay.
 			deepStrictEqual(watcher.verdict(work), before);
-			ok(!JSON.stringify(store.listWorkUpdates(work.id)).includes("PRIVATE_FIXTURE"));
+			ok(!JSON.stringify(store["listWorkUpdates"](work.id)).includes("PRIVATE_FIXTURE"));
 			// A new run alone does not reduce the context; an applied compaction ends the run of failures.
 			watcher.observe(work.id, { type: "agent_start" });
 			watcher.observe(work.id, { type: "agent_settled" });
@@ -252,9 +252,9 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 				watcher.observe(work.id, { type: "compaction_end", requestId: `applied-${failureKind}`, accepted: true, result: {} });
 				for (const attempt of [1, 2]) watcher.observe(work.id, { type: "compaction_end", aborted: true, accepted: false,
 					requestId: `watch-${failureKind}-${attempt}`, failure: { kind: failureKind, provider: "PRIVATE_FIXTURE" }, errorMessage: "PRIVATE_FIXTURE" });
-				const updatesAfterFailure = store.listWorkUpdates(work.id).length;
+				const updatesAfterFailure = store["listWorkUpdates"](work.id).length;
 				watcher.observe(work.id, { type: "agent_settled" });
-				strictEqual(store.listWorkUpdates(work.id).length, updatesAfterFailure,
+				strictEqual(store["listWorkUpdates"](work.id).length, updatesAfterFailure,
 					"settling without changing the failure does not persist another compaction observation");
 				const verdict = watcher.verdict(work);
 				strictEqual(verdict.state, "broken");

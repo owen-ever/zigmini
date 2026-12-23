@@ -474,7 +474,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await send({ agentId: "fixture", code: "skill_missing_sdk:l", message: "M", startup: true });
 			await send({ agentId: "fixture", code: 7, message: "M", startup: false });
 			await send({ agentId: "fixture", code: "skill_missing_sdk:l", message: "M", startup: false });
-			const notices = t.store.eventsAfter(conv.id, before ?? 0).filter((event) => event.type === "notice").map((event) => event.data);
+			const notices = t.store.eventsAfter(conv.id, before ?? 0, -1).filter((event) => event.type === "notice").map((event) => event.data);
 			deepStrictEqual(notices, [{ kind: "agent-warning", level: "warning", code: "skill_missing_sdk:l", message: "M" }]);
 		});
 		deepStrictEqual([m.hub.agentWarningNotice(null), m.hub.agentWarningNotice({ code: "c", message: "m" }), m.hub.agentWarningNotice({ code: "c", message: 1, startup: false }),

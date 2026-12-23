@@ -363,7 +363,7 @@ test("a work's reported rises when main publishes its report to the user, never 
 	expect(reportedOf(published, b.work.id)).toEqual({ slot: 0, item: 0 });
 
 	store.observeWork(b.work.id, "unknown", "session_closed");
-	const observation = store.listWorkUpdates(b.work.id).find((update) => update.kind === "observation");
+	const observation = store["listWorkUpdates"](b.work.id).find((update) => update.kind === "observation");
 	if (observation?.kind !== "observation") throw new Error("observation update missing");
 	store.publishWorkUpdates("main", [observation.id], "b state");
 	expect(reportedOf(feed.refresh(), b.work.id)).toEqual({ slot: 0, item: 0 });
