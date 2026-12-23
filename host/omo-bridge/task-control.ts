@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError, type CollaborationControl } from "./agent-collaboration.ts";
 import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
@@ -10,6 +11,7 @@ import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
 import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { appendSubTaskRules } from "../../src/sub-task-rules.ts";
 import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
@@ -21,6 +23,7 @@ type Tool = {
 	execute(id: string, params: Params, signal: AbortSignal | undefined, update: unknown, ctx: Context): Promise<unknown>;
 };
 interface ExtensionApi {
+	readonly cwd?: string;
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
 	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void; emit(name: string, data: unknown): void };
@@ -30,7 +33,7 @@ interface ExtensionApi {
 	on(event: "before_provider_request", handler: (event: ProviderRequestEvent) => unknown): void;
 	on(event: "input", handler: (event: { inputId: string; text: string }) => unknown): void;
 	on(event: "session_abort" | "session_shutdown" | "agent_settled", handler: () => void): void;
-	on(event: "tool_call", handler: (event: { toolName: string }) => unknown): void;
+	on(event: "tool_call", handler: (event: { toolName: string; input?: unknown }, ctx: { sessionManager: { getSessionId(): string } }) => unknown): void;
 	registerTool(tool: Tool): void;
 	appendEntry(customType: string, data: unknown): void;
 }
@@ -206,6 +209,18 @@ async function postWork(operation: string, requestKey: string, sourceSessionPath
 	return result;
 }
 
+/**
+ * The engine's default task folders for a work folder (resolveStateDir in its task extension): in the project when records are
+ * there, else under the agent folder. A folder set as task.state_dir in omo.json is not known here.
+ */
+function taskStateDirs(cwd: string, env: NodeJS.ProcessEnv = process.env): string[] {
+	const path = realpathSync.native(resolve(cwd));
+	const agentDir = [env.OMO_CODING_AGENT_DIR, env.SENPI_CODING_AGENT_DIR, env.PI_CODING_AGENT_DIR].map((dir) => dir?.trim()).find(Boolean)
+		?? join(env.HOME ?? homedir(), ".omo", "agent");
+	const project = `${basename(path).replace(/[^\p{L}\p{N}._-]/gu, "_") || "root"}-${createHash("sha256").update(path).digest("hex").slice(0, 12)}`;
+	return [join(resolve(cwd), ".omo", "senpi-task"), join(resolve(agentDir), "projects", project, "senpi-task")];
+}
+
 // allow: SIZE_OK - existing main/work lifecycle and report protocol; the shared file adapter owns the new file logic.
 export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<NativeFileSdk> = () => loadEngineSdk<NativeFileSdk>()): void {
 	const role = pi.sessionContext.zgw_role;
@@ -244,6 +259,8 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	console.warn(rules.log);
 	const rulesText = rules.text === "" ? "" : `\n\n${rules.text}`;
 	const mainSha = createHash("sha256").update(rulesText).digest("hex");
+	pi.on("tool_call", (event, ctx) => appendSubTaskRules(event, rules.subTasks,
+		() => ({ dirs: taskStateDirs(pi.cwd ?? process.cwd()), sessionId: ctx.sessionManager.getSessionId() })));
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
 

@@ -146,6 +146,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect([t.historyLine({ ...run, exit: null }), t.historyLine({ ...run, key: null })]).toEqual([null, null]);
 		expect(t.historyLine({ ...run, requestedAt: NOW + 10, endedAt: NOW - 10 })).toMatchObject({ ms: 0, waitMs: 0 });
 	} },
+	{ name: "improvement 741: a measured run keeps its memory and CPU beside its times, and nothing else without its key or its use", run: ({ turn: t }) => {
+		const run = { kind: "test", key: "k1", requestedAt: NOW, claimedAt: NOW, endedAt: NOW, files: 2, exit: 1, cmd: "c1", use: { mem: 5, cpu: 0.4, outside: false } } as const;
+		const plain = { v: 1, kind: "test", key: "k1", ms: 0, waitMs: 0, exit: 1, at: iso(NOW), files: 2 };
+		expect(t.historyLine(run)).toEqual({ ...plain, cmd: "c1", mem: 5, cpu: 0.4 } as never);
+		expect(t.historyLine({ ...run, use: { mem: 5, cpu: 0.4, outside: true } })).toEqual({ ...plain, cmd: "c1", mem: 5, cpu: 0.4, out: true } as never);
+		expect([t.historyLine({ ...run, cmd: null }), t.historyLine({ ...run, use: null })]).toEqual([plain, plain] as never);
+	} },
+	{ name: "improvement 741: a stopped run leaves a line only when it was heavy already, and as a failure", run: ({ turn: t }) => {
+		const stopped = (mem: number, key: string | null = "k1") => t.historyLine({ kind: "test", key, requestedAt: NOW, claimedAt: NOW, endedAt: NOW, files: null, exit: null, cmd: "c1", use: { mem, cpu: 1, outside: false } });
+		expect([stopped(1024 ** 3), stopped(1024 ** 3 + 1)?.exit, stopped(1024 ** 3 + 1)?.mem, stopped(1024 ** 3 + 1, null)]).toEqual([null, 124, 1024 ** 3 + 1, null]);
+	} },
 ];
 
 /** Imports the module the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

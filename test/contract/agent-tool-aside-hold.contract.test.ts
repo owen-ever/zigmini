@@ -135,7 +135,7 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 		expect(entries.filter((e) => e.type === "custom" && e.customType === "agent_tool_resume")).toHaveLength(1);
 		expect(store.toolPermissions.invocation(invocationId)!.state).toBe("succeeded");
 		// Tool unit: the one allow of an open_owned card gave the whole Aside tool (every operation).
-		expect(store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active").map((grant) => grant.operations))
+		expect(store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active").map((grant) => grant.operations))
 			.toEqual([["click", "close", "fill", "list", "navigate", "open_owned", "read", "view"]]);
 		const finals = log().filter((r) => r.kind === "final");
 		expect(finals).toHaveLength(1);
@@ -327,8 +327,8 @@ test("tool unit: an agent without the permission gets one card for its first Asi
 			const ends = w.events().filter((e, i) => i >= afterOpen && e.sessionId === w.sessionId && e.type === "tool_execution_end");
 			expect(JSON.stringify(ends)).not.toContain("permission_pending");
 			expect(w.log().some((r) => r.last.includes("snapshotRevision"))).toBe(true);
-			expect(w.store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active")).toHaveLength(1);
-			Object.assign(w.evidence, { cards: requestRows(w.store).length, reads: w.aside.events.dom.length, grants: w.store.toolPermissions.grants(AGENT).map((grant) => grant.operations) });
+			expect(w.store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active")).toHaveLength(1);
+			Object.assign(w.evidence, { cards: requestRows(w.store).length, reads: w.aside.events.dom.length, grants: w.store.toolPermissions["grants"](AGENT).map((grant) => grant.operations) });
 		} finally { service.stop(); }
 	}, () => {});
 }, 300_000);

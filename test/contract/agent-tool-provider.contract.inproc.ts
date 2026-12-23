@@ -49,7 +49,7 @@ function grant(tool: string): void {
 		response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);
 }
 function revoke(tool: string): void {
-	for (const row of h.store.toolPermissions.grants(AGENT).filter((row) => row.state === "active" && row.toolKey.originalName === tool)) {
+	for (const row of h.store.toolPermissions["grants"](AGENT).filter((row) => row.state === "active" && row.toolKey.originalName === tool)) {
 		h.store.toolPermissions.revokeGrant(AGENT, row.id, { operationId: randomUUID(), expectedRevision: row.revision }, OWNER);
 	}
 }
@@ -77,7 +77,7 @@ async function registerProviders(): Promise<void> {
 }
 /** The owner's managed open: every grant revoked, `tools` granted, a fresh session, the Hub's bind and push, the capture providers. */
 async function open(tools: readonly string[], model: { provider: string; id: string } = RESPONSES): Promise<void> {
-	for (const row of h.store.toolPermissions.grants(AGENT).filter((row) => row.state === "active")) {
+	for (const row of h.store.toolPermissions["grants"](AGENT).filter((row) => row.state === "active")) {
 		h.store.toolPermissions.revokeGrant(AGENT, row.id, { operationId: randomUUID(), expectedRevision: row.revision }, OWNER);
 	}
 	for (const tool of tools) grant(tool);

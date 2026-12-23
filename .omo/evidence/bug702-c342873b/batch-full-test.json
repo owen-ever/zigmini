@@ -1,0 +1,52 @@
+{
+	"what": "the one full test of the batch: second part of bug 733 (c342873b), improvements 741 and 745 (db4ee867) with the rule sentence of work 4a90e352",
+	"commit": "91fa0d256797d01312cc9b8a00a6b7a1d6acc37c",
+	"parts": {
+		"c342873b": "e22831196bb4176a91a8410877e4fe483028e6b7",
+		"db4ee867": "69ce495cceb0659f395ff235391524c9d2854c58",
+		"dev": "deb82e1be59dd173befe29911344788944aef597"
+	},
+	"how": "through the installed zigmini heavy (3.0.2-beta), not through the changed heavy-slot tool of the joint tree",
+	"parkedFiles": {
+		"why": "db4ee867 changed host/omo-bridge/task-control.ts and src/agent-rules.ts, which registered agents use too. All 41 parked files passed before on e22831196; only the ones about sub-tasks and rules ran again.",
+		"chosen": {
+			"agent-native-children": "an agent starts sub-tasks on the real engine",
+			"agent-isolation-chain": "an agent starts a sub-task, stops and goes on",
+			"agent-skill-workspace": "skills that start sub-tasks",
+			"agent-skill-registry": "the kinds of sub-tasks the skills name",
+			"agent-control-native": "the system prompt of an agent, made with the rules",
+			"agent-research": "the rules of an agent with web access"
+		},
+		"files": 6,
+		"pass": 86,
+		"fail": 0,
+		"skip": 0,
+		"exit": 0,
+		"from": "2026-12-24 02:04:20 KST",
+		"to": "2026-12-24 02:08:49 KST"
+	},
+	"fullTest": {
+		"command": "bun run test:all",
+		"from": "2026-12-24 02:15:32 KST",
+		"to": "2026-12-24 03:12:36 KST",
+		"exit": 0,
+		"reruns": 0,
+		"typecheck": "pass",
+		"unit": {
+			"files": 483,
+			"pass": 8123,
+			"fail": 0,
+			"skip": 0
+		},
+		"contract": {
+			"files": 120,
+			"pass": 430,
+			"fail": 0,
+			"skip": 1
+		},
+		"skipped": [
+			"packaged beta7 live-old/schema10 update preserves real registered state and completes"
+		],
+		"treeCheck": "clean"
+	}
+}

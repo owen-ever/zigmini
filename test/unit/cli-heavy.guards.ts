@@ -16,6 +16,16 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 
 const BASE_ENV = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp", LANG: "en_US.UTF-8" };
 
+/**
+ * Improvement 741: with the switch off a measured run leaves its history line in a folder that says off, so nothing turns on by
+ * itself. A system that cannot measure leaves nothing.
+ */
+export function onlyHistoryOf(slots: string): void {
+	if (process.platform !== "darwin") return strictEqual(existsSync(slots), false);
+	deepStrictEqual(readdirSync(slots).sort(), [".durations.jsonl", ".switch"]);
+	strictEqual(readFileSync(join(slots, ".switch"), "utf8"), "off\n");
+}
+
 /** A temp runtime home; `slots` is where the slot folder would be. The env never carries a bypass or a slot marker. */
 async function withHome(run: (home: string, slots: string, env: Record<string, string>) => Promise<void>): Promise<void> {
 	const home = mkdtempSync(join(tmpdir(), "zgw-cli-heavy-"));
@@ -61,27 +71,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await heavy.heavyCommand(["build", "--", "true"], env, fake.engine);
 		deepStrictEqual(fake.calls, [["run", "build", "--", "true"]]);
 	}) },
-	{ name: "cancel-goes-to-the-engine-entry-with-its-own-word-whether-the-switch-is-on-or-off", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+	{ name: "cancel-and-check-go-to-the-engine-entry-with-their-own-word-whether-the-switch-is-on-or-off", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
 		const fake = recordingEngine(4);
 		strictEqual(await heavy.heavyCommand(["cancel", "123"], env, fake.engine), 4);
 		slotsOn(slots, "off\n");
 		await heavy.heavyCommand(["cancel"], env, fake.engine);
-		deepStrictEqual(fake.calls, [["cancel", "123"], ["cancel"]]);
+		await heavy.heavyCommand(["check", "--", "true"], env, fake.engine);
+		deepStrictEqual(fake.calls, [["cancel", "123"], ["cancel"], ["check", "--", "true"]]);
 	}) },
-	{ name: "switch-off-runs-the-command-at-once-keeps-its-status-and-creates-no-slot-folder", run: async ({ heavy }) => withHome(async (home, slots, env) => {
+	{ name: "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history", run: async ({ heavy }) => withHome(async (home, slots, env) => {
 		const fake = recordingEngine(99);
 		strictEqual(await heavy.heavyCommand(["test", "--", "sh", "-c", "exit 7"], env, fake.engine), 7);
 		strictEqual(await heavy.heavyCommand(["test", "sh", "-c", "exit 0"], env, fake.engine), 0);
 		deepStrictEqual(fake.calls, []);
-		strictEqual(existsSync(slots), false);
-		deepStrictEqual(readdirSync(home), []);
+		onlyHistoryOf(slots);
+		deepStrictEqual(readdirSync(home), process.platform === "darwin" ? ["heavy-slots"] : []);
 	}) },
-	{ name: "switch-off-with-a-folder-adds-nothing-to-the-folder", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
+	{ name: "switch-off-with-a-folder-adds-only-the-history-to-the-folder", run: async ({ heavy }) => withHome(async (_home, slots, env) => {
 		slotsOn(slots, "off\n");
 		const fake = recordingEngine(99);
 		strictEqual(await heavy.heavyCommand(["android", "--", "sh", "-c", "exit 3"], env, fake.engine), 3);
 		deepStrictEqual(fake.calls, []);
-		deepStrictEqual(readdirSync(slots), [".switch"]);
+		if (process.platform === "darwin") onlyHistoryOf(slots);
+		else deepStrictEqual(readdirSync(slots), [".switch"]);
 	}) },
 	{ name: "switch-off-a-command-named-cancel-after-the-kind-runs-as-the-command", run: async ({ heavy }) => withHome(async (home, slots, env) => {
 		const bin = join(home, "bin");
@@ -91,7 +103,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const fake = recordingEngine(99);
 		strictEqual(await heavy.heavyCommand(["build", "cancel"], { ...env, PATH: `${bin}:${env.PATH}` }, fake.engine), 5);
 		deepStrictEqual(fake.calls, []);
-		strictEqual(existsSync(slots), false);
+		onlyHistoryOf(slots);
 	}) },
 	{ name: "a-command-killed-by-a-signal-gives-128-plus-the-signal-in-both-modes", run: async ({ heavy }) => withHome(async (_home, _slots, env) => {
 		strictEqual(await heavy.heavyCommand(["test", "--", "sh", "-c", "kill -9 $$"], env, recordingEngine(99).engine), 137);
