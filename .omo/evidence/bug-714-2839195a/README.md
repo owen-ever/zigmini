@@ -49,7 +49,28 @@
 
 ## 새 시험과 뮤테이션 감시
 
-새 시험은 10개입니다. 그 가운데 가드 5개(50%)가 뮤테이션 감시입니다(`test/mutation/runtime-generations.test.ts`, `test/mutation/session-entries.test.ts`). 감시 대상에 `target`, `known`(`src/omo/generations.ts`), `readHistory`(`src/omo/session-entries.ts`), `collaborationBranch`(`src/agent/collaboration-session.ts`)를 더했습니다.
+새 시험은 11개입니다. 그 가운데 가드 6개(55%)가 뮤테이션 감시입니다(`test/mutation/runtime-generations.test.ts`, `test/mutation/session-entries.test.ts`, `test/mutation/generation-recovery.test.ts`). 감시 대상에 `target`, `known`(`src/omo/generations.ts`), `readHistory`(`src/omo/session-entries.ts`), `collaborationBranch`(`src/agent/collaboration-session.ts`)를 더했습니다.
+
+뮤테이션 실행은 모두 `bun run heavy mutation --clean-env`로, 매번 새 무작위 시드로 돌렸습니다(2026-12-23 KST).
+
+| 시각 | 커밋 | 방법 | 결과 |
+| --- | --- | --- | --- |
+| 19:55~20:05 | 7f6226523 | 표본(시험 5개) | 살아남음 2종. `generations.ts:341` 줄 삭제(시드 2132892110, 707677844), `collaboration-session.ts:70` `return true`→`false`(시드 841249781) |
+| 20:11~20:18 | 45d1a700b | 표본 새 시드 + 위 시드 3개 | runtime-generations와 session-entries는 모두 죽임. generation-recovery는 `generations.ts:341`이 살아남음(시드 387543726, 2132892110). 이 시험은 자기 가드 파일만 씀 |
+| 20:27~20:29 | 45d1a700b + 준비한 확인 | 감시 구역의 변이 전부(`ZGW_MUTATION_COUNT=100000`) | generation-recovery 44/44. runtime-generations 225/226(`generations.ts:420` `||`→`&&`). session-entries 126/128(`collaboration-session.ts:60`, `:67`의 `&&`→`||`) |
+| 20:31~20:33 | ce6baa8d1 | 감시 구역의 변이 전부 | generation-recovery 44/44(시드 1712386644), runtime-generations 226/226(시드 2108258818), session-entries 128/128(시드 620835717). 살아남음 0 |
+
+살아남은 변이는 모두 가드에 확인을 더해 막았습니다. 동등 변이로 뺀 것은 없습니다. 각 확인은 그 변이를 넣은 사본에서 실패하고 원래 코드에서 통과했습니다. 마지막 실행의 결과 파일은 `mutation/`에 있습니다.
+
+agent-collaboration-api와 agent-collaboration-read 뮤테이션 시험은 정해진 줄 하나씩만 변이하고, 그 줄은 이 작업이 바꾸지 않았습니다. 두 시험은 19:55 실행에서 통과했습니다. 모든 뮤테이션 시험의 감시 대상 확인: 확인 3,670, 없음 0.
+
+## 남은 문제의 재현
+
+작업에 보낸 지시가 `unknown_session`으로 거절되는 경우를 가짜 엔진으로 재현했습니다(저장소 밖 임시 시험). 거절 직후 prompt 1번, 지시 상태 `rejected`. 세션을 다시 연 뒤(열기 2번)에도 prompt는 1번이고 지시는 `rejected` 그대로였습니다. 설명은 패치 노트 714의 "남은 문제"에 있습니다.
+
+## 최종 시험
+
+이 브랜치는 따로 머지하지 않습니다. 작업 619b0ff8(시험 줄이기)의 브랜치가 버그 702, 버그 714, 시험 줄이기를 함께 담고, 그 트리에서 전수 시험을 한 번 돌려 dev에 넣습니다(main의 결정, 2026-12-23). 이 작업이 처음 건 최종 시험(커밋 aab109ab4)은 수정이 더 필요해 취소했고 결과를 쓰지 않았습니다.
 
 ## 같은 재현에서 나오지 않은 것
 
