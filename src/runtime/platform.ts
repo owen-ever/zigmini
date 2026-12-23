@@ -37,8 +37,6 @@ const WINDOWS_UNSUPPORTED = {
 	migrate: { en: "Moving an old installation is a Mac feature. Windows has no old installation.", ko: "옛 설치를 옮기는 기능은 맥 전용입니다. 윈도우에는 옛 설치가 없습니다." },
 	voice: { en: "Voice is not supported on Windows yet.", ko: "윈도우에서는 음성을 아직 지원하지 않습니다." },
 	scheduleScript: { en: "Scheduled scripts are not supported on Windows yet. A written instruction works.", ko: "윈도우에서는 스크립트 예약을 아직 지원하지 않습니다. 글로 쓴 지시문은 예약할 수 있습니다." },
-	doctor: { en: "The check command (doctor) is not supported on Windows yet.", ko: "윈도우에서는 점검 명령(doctor)을 아직 지원하지 않습니다." },
-	rotate: { en: "Replacing the main session by command is not supported on Windows yet.", ko: "윈도우에서는 명령으로 main 세션 바꾸기를 아직 지원하지 않습니다." },
 	heavy: { en: "The heavy command queue is a developer tool for the Mac. It does not run on Windows.", ko: "무거운 명령 순서 기능은 맥에서 쓰는 개발 도구입니다. 윈도우에서는 돌지 않습니다." },
 } as const satisfies Record<string, Text>;
 export type PlatformFeature = keyof typeof WINDOWS_UNSUPPORTED;

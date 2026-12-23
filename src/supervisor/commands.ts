@@ -2,10 +2,12 @@ import { join, win32 } from "node:path";
 import { FIREWALL_RULE, type FirewallDeps, firewallRuleExists, removeFirewallRule, systemFirewallDeps } from "../cli/firewall.ts";
 import { type AgentSpec, type LaunchdContext, type LaunchdDeps, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
+import { engineExecutable } from "../engine/index.ts";
+import { connectEngineSocket, type EngineSocketOptions } from "../engine/rpc-socket.ts";
 import { type Env, type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
 import { activeRecord, readRegistry, type SlotRecord } from "../runtime/slots.ts";
 import type { RestartTarget } from "../update/strategy.ts";
-import { ACCOUNT_IO, type AccountIo, commandFolder, installCommand, installLoginStart, LOGIN_NAME, removeAccount } from "./account.ts";
+import { ACCOUNT_IO, type AccountIo, type AccountState, commandFolder, inspectAccount, installCommand, installLoginStart, LOGIN_NAME, removeAccount } from "./account.ts";
 import { type ControlRecord, type ControlRequest, readControl, SupervisorRequestError, supervisorRequest } from "./control.ts";
 import { type ServiceRecord, type ServiceSpec, type ServiceStatus, serviceSpec } from "./core.ts";
 import { launchSupervisor, serviceBase } from "./launch.ts";
@@ -28,6 +30,8 @@ export interface WindowsDeps {
 	/** Ends services whose supervisor is gone (S9) and returns their names. */
 	readonly endLeft: () => Promise<readonly string[]>;
 	readonly saved: () => readonly ServiceRecord[];
+	/** The engines that still answer; `agentDir` holds the key their pipe asks for. */
+	readonly engines: (agentDir: string) => Promise<readonly string[]>;
 	/** The bridge and the gateway this home should run. */
 	readonly services: (config: Readonly<Record<string, string>>) => readonly ServiceSpec[];
 	readonly account: AccountIo;
@@ -54,6 +58,7 @@ export function systemWindowsDeps(ctx: LaunchdContext): WindowsDeps {
 		launch: (args) => launchSupervisor(ctx, args),
 		endLeft: () => endLeftServices(ctx),
 		saved: () => fileStore(join(run, STORE_FILE), home).read(),
+		engines: (agentDir) => enginesLeft(ctx, agentDir),
 		services: (config) => firstServices(ctx, config, base),
 		account: ACCOUNT_IO,
 		firewall: systemFirewallDeps(),
@@ -135,16 +140,27 @@ export async function commandStep(deps: Deps, ctx: LaunchdContext): Promise<numb
 	}
 }
 
-/** The Run entry keeps the name of launchd's prefix, so a second home with its own prefix has its own entry. */
-function loginStep(win: WindowsDeps, deps: Deps, ctx: LaunchdContext): void {
+const loginArgs = (ctx: LaunchdContext) => [ctx.bunPath, join(ctx.packageRoot, "src", "cli", "main.ts"), "start"];
+
+/** The start at sign-in, again at every start like commandStep. The Run entry keeps the name of launchd's prefix, so a second home with its own prefix has its own entry. */
+export async function loginStep(deps: Deps, ctx: LaunchdContext): Promise<number> {
+	const win = await windowsDeps(deps, ctx);
 	const { PATH: _macPath, ...env } = serviceEnvironment(ctx, {});
 	const { home, logs, launchdPrefix } = ctx.paths;
 	try {
 		installLoginStart(win.account, { home, bunPath: ctx.bunPath, packageRoot: ctx.packageRoot }, launchdPrefix,
-			{ args: [ctx.bunPath, join(ctx.packageRoot, "src", "cli", "main.ts"), "start"], cwd: home, env, log: join(logs, `${LOGIN_NAME}.log`) });
+			{ args: loginArgs(ctx), cwd: home, env, log: join(logs, `${LOGIN_NAME}.log`) });
+		return 0;
 	} catch (error) {
 		deps.err(speaker(deps, ctx)("loginStartFailed", { detail: detailOf(error) }));
+		return 1;
 	}
+}
+
+/** What the two steps above left in the account, read without changing it. */
+export async function accountState(deps: Deps, ctx: LaunchdContext): Promise<AccountState> {
+	const { home, launchdPrefix } = ctx.paths;
+	return inspectAccount((await windowsDeps(deps, ctx)).account, { home, bunPath: ctx.bunPath, packageRoot: ctx.packageRoot }, launchdPrefix, loginArgs(ctx));
 }
 
 /** `zigmini start` up to the point where the services run; the caller then waits for the gateway's health. */
@@ -153,7 +169,7 @@ export async function startServices(deps: Deps, ctx: LaunchdContext, config: Rea
 	const text = speaker(deps, ctx);
 	// The gateway works without these two, so a PC that refuses them still gets its services.
 	await commandStep(deps, ctx);
-	loginStep(win, deps, ctx);
+	await loginStep(deps, ctx);
 	const connection = await connect(win) ?? await bringUp(deps, win);
 	if (connection === null) {
 		deps.err(text("supervisorSilent", { path: join(ctx.paths.logs, "supervisor.log") }));
@@ -239,14 +255,101 @@ export async function restartServices(deps: Deps, ctx: LaunchdContext, targets: 
 	return 0;
 }
 
+export interface ServicesView {
+	/** The supervisor's process, or null when none answers; the services may run on without it. */
+	readonly supervisor: number | null;
+	readonly services: readonly { readonly target: RestartTarget; readonly label: string; readonly service: ServiceStatus | undefined }[];
+}
+
+export async function inspectServices(deps: Deps, ctx: LaunchdContext): Promise<ServicesView> {
+	const connection = await connect(await windowsDeps(deps, ctx));
+	return {
+		supervisor: connection?.record.pid ?? null,
+		services: (["gateway", "bridge"] as const).map((target) => {
+			const label = serviceName(ctx, target);
+			return { target, label, service: connection?.services.find((entry) => entry.name === label) };
+		}),
+	};
+}
+
+/**
+ * `zigmini doctor --fix`: restarts the services in `targets` and nothing else. A supervisor that is gone is started first. It
+ * takes the running services over, so one that is fine keeps its work, and it starts the others itself: those need no restart.
+ */
+export async function reviveServices(deps: Deps, ctx: LaunchdContext, targets: readonly RestartTarget[]): Promise<{ readonly failed: readonly RestartTarget[]; readonly changed: boolean }> {
+	const text = speaker(deps, ctx);
+	const failed: RestartTarget[] = [];
+	let changed = false;
+	try {
+		const win = await windowsDeps(deps, ctx);
+		let connection = await connect(win);
+		let started: readonly string[] = [];
+		if (connection === null) {
+			const records = win.saved();
+			if (records.length > 0) connection = await bringUp(deps, win);
+			if (connection === null) {
+				deps.err(text(records.length > 0 ? "supervisorSilent" : "notStarted", { path: join(ctx.paths.logs, "supervisor.log") }));
+				return { failed: targets, changed };
+			}
+			changed = true;
+			started = connection.services.filter((service) => service.pid !== null && !records.some((record) => record.process?.pid === service.pid)).map((service) => service.name);
+		}
+		for (const target of targets) {
+			const label = serviceName(ctx, target);
+			if (started.includes(label)) {
+				deps.out(text("serviceStarted", { label }));
+				continue;
+			}
+			try {
+				if (!connection.services.some((service) => service.name === label)) throw new Error(text("doctorServiceMissing"));
+				await win.request(connection.record, { action: "restart", name: label });
+				changed = true;
+				deps.out(text("serviceRestarted", { label }));
+			} catch (error) {
+				deps.err(text("serviceFailed", { label, error: detailOf(error) }));
+				failed.push(target);
+			}
+		}
+		return { failed, changed };
+	} catch (error) {
+		deps.err(`${detailOf(error)}\n`);
+		return { failed: targets, changed };
+	}
+}
+
+const ENGINE_ANSWER_MS = 5_000;
+type ConnectEngine = (options: EngineSocketOptions) => Promise<{ destroy(): void }>;
+
+/** The engines of this home whose pipe still takes a connection. Only WMI knows a command line, and it refuses an SSH session. */
+export async function enginesLeft(ctx: LaunchdContext, agentDir: string, connectEngine: ConnectEngine = connectEngineSocket, limitMs = ENGINE_ANSWER_MS): Promise<string[]> {
+	const { omo, omoCurrent, run, slotsFile } = ctx.paths;
+	const left: string[] = [];
+	for (const { slot, engine } of readRegistry(slotsFile)?.slots ?? [{ slot: "a", engine: null } as const]) {
+		const binary = engineExecutable(engine === null ? omoCurrent : join(omo, engine), "win32");
+		const answer = connectEngine({ socketPath: join(run, `omo-rpc${slotSuffix(slot)}.sock`), binary, agentDir }).then((socket) => {
+			socket.destroy();
+			return true;
+		}, () => false);
+		// A pipe that neither answers nor refuses still belongs to an engine.
+		if (await Promise.race([answer, Bun.sleep(limitMs).then(() => true)])) left.push(`engine (slot ${slot})`);
+	}
+	return left;
+}
+
+/** What still runs after `zigmini stop`, for the rotate runner: "pid name" of the supervisor and the services, and the engines. */
+export async function leftServices(deps: Deps, ctx: LaunchdContext, agentDir: string): Promise<string[]> {
+	const win = await windowsDeps(deps, ctx);
+	const connection = await connect(win);
+	const engines = await win.engines(agentDir);
+	if (connection === null) return [...win.saved().flatMap(({ spec, process }) => process !== null && win.alive(process.pid) ? [`${process.pid} ${spec.name}`] : []), ...engines];
+	return [`${connection.record.pid} supervisor`, ...connection.services.flatMap(({ name, pid }) => pid === null ? [] : [`${pid} ${name}`]), ...engines];
+}
+
 /** The two service lines of `zigmini status`; true when both run. */
 export async function reportServices(deps: Deps, ctx: LaunchdContext): Promise<boolean> {
-	const connection = await connect(await windowsDeps(deps, ctx));
 	const text = speaker(deps, ctx);
 	let healthy = true;
-	for (const target of ["gateway", "bridge"] as const) {
-		const label = serviceName(ctx, target);
-		const service = connection?.services.find((entry) => entry.name === label);
+	for (const { label, service } of (await inspectServices(deps, ctx)).services) {
 		if (service?.pid != null) deps.out(text("serviceRunningPid", { label, pid: service.pid }));
 		else {
 			deps.out(text("serviceDown", { label, exit: service?.lastExit?.code ?? "-" }));

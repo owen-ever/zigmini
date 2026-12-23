@@ -26,7 +26,7 @@ import { heavyCommand } from "./heavy.ts";
 import { isWindows, type PlatformFeature, unsupportedFeature } from "../runtime/platform.ts";
 import type { Text } from "../server-text.ts";
 
-export const HELP = message("ko", "help");
+export const HELP = message("ko", isWindows() ? "helpWindows" : "help");
 
 export interface CliResult {
 	readonly code: number;
@@ -52,8 +52,7 @@ const INSTALL_COMMAND = "install-command";
 
 /** Improvement 700: the commands the Windows version leaves out, with the feature whose sentence answers them. */
 const WINDOWS_LEFT_OUT: ReadonlyMap<string, PlatformFeature> = new Map([
-	["migrate", "migrate"], ["migrate-run", "migrate"],
-	["doctor", "doctor"], [ROTATE_COMMAND, "rotate"], [ROTATE_RUN_COMMAND, "rotate"], ["heavy", "heavy"],
+	["migrate", "migrate"], ["migrate-run", "migrate"], ["heavy", "heavy"],
 ]);
 
 /** The sentence that refuses `command` on this platform, or null when the command runs here. */

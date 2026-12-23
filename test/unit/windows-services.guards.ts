@@ -36,14 +36,16 @@ export const load = async (src: string): Promise<Modules> => ({
 	cli: await import(join(src, "cli/main.ts")),
 });
 
-const HOME = "C:\\Users\\u\\.zigmini";
+export const HOME = "C:\\Users\\u\\.zigmini";
 const BUN = "C:\\Users\\u\\.bun\\bin\\bun.exe";
 const PACKAGE = "C:\\Users\\u\\.bun\\install\\global\\node_modules\\zigmini";
-const FOLDER = `${HOME}\\bin`;
+export const FOLDER = `${HOME}\\bin`;
 
 interface Ran { readonly command: readonly string[]; readonly cwd: string; readonly env: Readonly<Record<string, string>> }
 
-function fakeAccount(options: { files?: Record<string, string>; fails?: (command: readonly string[]) => boolean } = {}) {
+interface AccountOptions { files?: Record<string, string>; fails?: (command: readonly string[]) => boolean; stdout?: () => string }
+
+function fakeAccount(options: AccountOptions = {}) {
 	const files = new Map(Object.entries(options.files ?? {}));
 	const ran: Ran[] = [];
 	const removed: string[] = [];
@@ -53,7 +55,7 @@ function fakeAccount(options: { files?: Record<string, string>; fails?: (command
 			if (options.fails?.(command)) return { code: 1, stdout: "", stderr: "refused by Windows\nmore" };
 			const out = command.indexOf("--outfile");
 			if (out >= 0) files.set(command[out + 1]!, "a program");
-			return { code: 0, stdout: "", stderr: "" };
+			return { code: 0, stdout: options.stdout?.() ?? "", stderr: "" };
 		},
 		readText: (path) => files.get(path) ?? null,
 		writeText: (path, text) => { files.set(path, text); },
@@ -67,7 +69,7 @@ function fakeAccount(options: { files?: Record<string, string>; fails?: (command
 const script = (ran: Ran) => ran.command.at(-1)!;
 const compiles = (ran: readonly Ran[]) => ran.filter(({ command }) => command.includes("--compile"));
 
-interface World {
+export interface World {
 	deps: Launchd.LaunchdDeps;
 	ctx: Launchd.LaunchdContext;
 	out: string[];
@@ -85,11 +87,11 @@ interface World {
 
 const PID = 700;
 
-/** A PC with a supervisor (`up`) or without one; `launch` brings one up, as the real one does. */
-function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; comesUp?: boolean; config?: string; slots?: string; left?: string[]; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
+/** A PC with a supervisor (`up`), without one, or with services whose supervisor is `gone`; `launch` brings one up, as the real one does. */
+export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; gone?: boolean; account?: AccountOptions; engines?: string[]; comesUp?: boolean; config?: string; slots?: string; left?: string[]; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
 	const env = { HOME: "C:\\Users\\u", ZIGMINI_HOME: HOME, LANG: "en_US.UTF-8" };
 	const ctx: Launchd.LaunchdContext = { packageRoot: PACKAGE, bunPath: BUN, paths: m.paths.runtimePaths(env, () => false), env, userHome: "C:\\Users\\u", uid: 0 };
-	const account = fakeAccount();
+	const account = fakeAccount(options.account);
 	let supervisor: number | null = options.up ? PID : null;
 	let rule = options.rule !== undefined;
 	let clock = 0;
@@ -99,7 +101,7 @@ function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; c
 	const run = (name: string, state: Core.ServiceStatus["state"] = "running") => {
 		w.services = [...w.services.filter((service) => service.name !== name), { name, pid: state === "running" ? 1000 + name.length : null, state, oneShot: false, lastExit: null }];
 	};
-	if (options.up) for (const name of ["bridge", "gateway"]) {
+	if (options.up || options.gone) for (const name of ["bridge", "gateway"]) {
 		run(name);
 		w.saved.push({ spec: spec(name, w.config), process: null, stopped: false, lastExit: null });
 	}
@@ -128,6 +130,7 @@ function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; c
 		},
 		endLeft: async () => options.left ?? [],
 		saved: () => w.saved,
+		engines: async () => options.engines ?? [],
 		services: (config) => [spec("bridge", config), spec("gateway", config)],
 		account: account.io,
 		firewall: { platform: "win32", systemRoot: "C:\\Windows", run: async (command) => {
@@ -153,7 +156,7 @@ function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; c
 	return w;
 }
 
-const sent = (w: World) => w.requests.map((request) => `${request.action} ${"name" in request ? request.name : "spec" in request ? request.spec.name : ""}`.trim());
+export const sent = (w: World) => w.requests.map((request) => `${request.action} ${"name" in request ? request.name : "spec" in request ? request.spec.name : ""}`.trim());
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{

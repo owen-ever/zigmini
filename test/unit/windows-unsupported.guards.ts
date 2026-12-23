@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as CliMain from "../../src/cli/main.ts";
+import type * as Messages from "../../src/cli/messages.ts";
 import type * as Launchd from "../../src/cli/launchd.ts";
 import type * as Platform from "../../src/runtime/platform.ts";
 import type * as Paths from "../../src/runtime/paths.ts";
@@ -21,6 +22,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export interface Modules {
 	readonly cli: typeof CliMain;
+	readonly messages: typeof Messages;
 	readonly launchd: typeof Launchd;
 	readonly platform: typeof Platform;
 	readonly paths: typeof Paths;
@@ -34,6 +36,7 @@ export interface Modules {
 
 export const load = async (src: string, root: string): Promise<Modules> => ({
 	cli: await import(join(src, "cli/main.ts")),
+	messages: await import(join(src, "cli/messages.ts")),
 	launchd: await import(join(src, "cli/launchd.ts")),
 	platform: await import(join(src, "runtime/platform.ts")),
 	paths: await import(join(src, "runtime/paths.ts")),
@@ -70,9 +73,7 @@ async function withDir<T>(run: (dir: string) => Promise<T> | T): Promise<T> {
 }
 
 const REFUSED_COMMANDS: readonly (readonly [readonly string[], Platform.PlatformFeature])[] = [
-	[["migrate"], "migrate"],
-	[["migrate-run"], "migrate"], [["doctor"], "doctor"], [["doctor", "--fix"], "doctor"], [["rotate-main"], "rotate"], [["_rotate-main-run"], "rotate"],
-	[["heavy", "test", "--", "true"], "heavy"],
+	[["migrate"], "migrate"], [["migrate-run"], "migrate"], [["heavy", "test", "--", "true"], "heavy"],
 ];
 
 /** Every system call of the fake deps throws, so a guard that lets a call through fails with the call's name. */
@@ -133,21 +134,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual({ argv, platform, code, seen }, { argv, platform, code: null, seen: [argv] });
 			};
 			for (const [argv] of REFUSED_COMMANDS) await enter(argv, "darwin");
-			for (const argv of [["setup", "--lang", "ko"], ["pair"], ["pair", "--apk"], ["scan"], ["consent"], ["--version"], []]) await enter(argv, "win32");
+			for (const argv of [["setup", "--lang", "ko"], ["pair"], ["pair", "--apk"], ["scan"], ["consent"], ["doctor"], ["doctor", "--fix"], ["rotate-main"], ["_rotate-main-run", "--wait", "9"], ["--version"], []]) await enter(argv, "win32");
 		},
 	},
 	{
 		name: "windows-cli-keeps-version-and-help",
 		run: (m) => withDir(async (dir) => {
 			deepStrictEqual(await informational(m, dir, "--version"), { code: 0, out: `${m.cli.packageVersion(m.root)}\n` });
-			deepStrictEqual(await informational(m, dir, "--help"), { code: 0, out: m.cli.HELP });
+			deepStrictEqual(await informational(m, dir, "--help"), { code: 0, out: m.messages.message("ko", "helpWindows") });
+			strictEqual(m.cli.HELP, m.messages.message("ko", "help"));
+			for (const lang of ["en", "ko"] as const) {
+				const [mac, windows] = [m.messages.message(lang, "help").split("\n"), m.messages.message(lang, "helpWindows").split("\n")];
+				ok(!/launchd|plist|migrate|heavy|Docker|맥/.test(windows.join("\n")), windows.join("\n"));
+				// Only the lines about Mac parts differ; every command that works on Windows keeps its own.
+				const lost = mac.filter((line) => /^ {2}[a-z]/.test(line)).map((line) => line.trim().split(" ")[0]).filter((command) => !windows.some((line) => line.trim().startsWith(command!)));
+				deepStrictEqual([...new Set(lost)].sort(), ["heavy", "migrate", "migrate-run"]);
+			}
 		}),
 	},
 	{
 		name: "mac-cli-refuses-no-command",
 		run: (m) => {
 			for (const [[command]] of REFUSED_COMMANDS) strictEqual(m.cli.unsupportedCommand(command, "darwin"), null, String(command));
-			for (const command of ["setup", "scan", "consent", "rules", "security", "--version", "--help", undefined, "constructor"]) {
+			for (const command of ["setup", "scan", "consent", "rules", "security", "doctor", "rotate-main", "_rotate-main-run", "--version", "--help", undefined, "constructor"]) {
 				strictEqual(m.cli.unsupportedCommand(command, "win32"), null, String(command));
 			}
 		},

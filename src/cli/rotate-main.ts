@@ -3,8 +3,10 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from
 import { basename, dirname, join } from "node:path";
 import { agentDir } from "../model-accounts.ts";
 import { ROTATION_HELD_MESSAGE } from "../protocol.ts";
+import { isWindows } from "../runtime/platform.ts";
 import { isTextOf } from "../server-text.ts";
 import { type LaunchdContext, type LaunchdDeps, ownProcess, parseConfigEnv, startCommand, stopCommand } from "./launchd.ts";
+import { message, resolveLanguage } from "./messages.ts";
 
 /**
  * Improvement 162: `zigmini rotate-main` moves the main conversation to a fresh engine session the same way the web
@@ -19,6 +21,9 @@ import { type LaunchdContext, type LaunchdDeps, ownProcess, parseConfigEnv, star
  * With --force (for a main that never becomes free) the runner does not wait for the turn: it asks the gateway to
  * schedule the rotation, which the gateway runs after the turn ends, and follows the session.force frames until the
  * result.
+ *
+ * Improvement 700: on Windows the runner starts like the supervisor, outside the job of the caller (src/supervisor/launch.ts). It
+ * is no job of the supervisor, because --restart ends the supervisor with everything it runs.
  */
 
 export const ROTATE_COMMAND = "rotate-main";
@@ -181,7 +186,7 @@ export interface RotateDeps {
 	readonly stop: () => Promise<number>;
 	readonly start: () => Promise<number>;
 	/** This installation's gateway, bridge and engine processes still running ("pid command"). */
-	readonly processes: () => readonly string[];
+	readonly processes: () => readonly string[] | Promise<readonly string[]>;
 	/** Parked engine records of main sessions the next engine would reopen. */
 	readonly parkedMain: () => readonly string[];
 }
@@ -274,7 +279,7 @@ async function forceRotation(deps: RotateDeps, waitMs: number, deadline: number)
 async function waitProcessesGone(deps: RotateDeps): Promise<readonly string[]> {
 	const deadline = deps.now() + PROCESSES_GONE_MS;
 	for (;;) {
-		const left = deps.processes();
+		const left = await deps.processes();
 		if (left.length === 0 || deps.now() >= deadline) return left;
 		await deps.sleep(1000);
 	}
@@ -445,13 +450,31 @@ export function logLine(at: Date, pid: number, step: string, result: string): st
 	return `${at.toISOString()} [${pid}] ${step}: ${result.replace(/\s+/g, " ")}\n`;
 }
 
-export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext): RotateDeps {
+export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): RotateDeps {
 	const logFile = join(ctx.paths.logs, LOG_FILE);
 	const config = (): Record<string, string> => {
 		const text = launchd.readText(join(ctx.paths.home, "config.env"));
 		return text === null ? {} : parseConfigEnv(text);
 	};
-	const quiet: LaunchdDeps = { ...launchd, out: () => {}, err: (text) => appendFileSync(logFile, logLine(new Date(), process.pid, "launchd", text)) };
+	const quiet: LaunchdDeps = { ...launchd, out: () => {}, err: (text) => appendFileSync(logFile, logLine(new Date(), process.pid, isWindows(platform) ? "services" : "launchd", text)) };
+	// The Windows commands throw where launchctl answers with an exit code. The runner must still reach its recovery, or the PC stays without a gateway.
+	const settled = async (run: () => Promise<number>): Promise<number> => {
+		if (!isWindows(platform)) return await run();
+		try {
+			return await run();
+		} catch (error) {
+			quiet.err(String(error));
+			return 1;
+		}
+	};
+	const windowsLeft = async (): Promise<readonly string[]> => {
+		try {
+			return await (await import("../supervisor/commands.ts")).leftServices(quiet, ctx, agents());
+		} catch (error) {
+			return [`? ${String(error)}`];
+		}
+	};
+	const agents = () => agentDir({ ...ctx.env, ...config() });
 	return {
 		health: async () => {
 			try {
@@ -471,19 +494,30 @@ export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Rot
 			appendFileSync(logFile, logLine(new Date(), process.pid, step, result));
 		},
 		out: (text) => { process.stdout.write(text); },
-		stop: () => stopCommand(quiet, ctx, false),
-		start: () => startCommand(quiet, ctx),
-		processes: () => {
+		stop: () => settled(() => stopCommand(quiet, ctx, false, platform)),
+		start: () => settled(() => startCommand(quiet, ctx, platform)),
+		processes: isWindows(platform) ? windowsLeft : () => {
 			const ps = Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="], { windowsHide: true });
 			return leftoverProcesses(ps.stdout.toString(), ctx, [process.pid, process.ppid]);
 		},
-		parkedMain: () => parkedMainSessions(agentDir({ ...ctx.env, ...config() })),
+		parkedMain: () => parkedMainSessions(agents()),
 	};
 }
 
-/** Starts the runner in its own session (setsid) with no terminal, so it survives the engine or shell that called it. */
-export function launchDetached(ctx: LaunchdContext, options: RotateOptions): number {
+const launchOutsideJob = async (ctx: LaunchdContext, log: string, command: readonly string[]): Promise<void> =>
+	(await import("../supervisor/launch.ts")).launchCommand(ctx, log, command);
+
+/**
+ * Starts the runner in its own session (setsid) with no terminal, so it survives the engine or shell that called it. Resolves to
+ * its pid, or null on Windows, where another process starts it.
+ */
+export async function launchDetached(ctx: LaunchdContext, options: RotateOptions, platform: string = process.platform,
+	launch: (ctx: LaunchdContext, log: string, command: readonly string[]) => void | Promise<void> = launchOutsideJob): Promise<number | null> {
 	mkdirSync(ctx.paths.logs, { recursive: true });
+	if (isWindows(platform)) {
+		await launch(ctx, LOG_FILE, runnerArgs(options));
+		return null;
+	}
 	const child = spawn(ctx.bunPath, [join(ctx.packageRoot, "src/cli/main.ts"), ...runnerArgs(options)], {
 		detached: true,
 		stdio: "ignore",
@@ -495,7 +529,7 @@ export function launchDetached(ctx: LaunchdContext, options: RotateOptions): num
 }
 
 export async function rotateCommand(args: readonly string[], launchd: LaunchdDeps, ctx: LaunchdContext,
-	detach: (ctx: LaunchdContext, options: RotateOptions) => number = launchDetached): Promise<number> {
+	detach: (ctx: LaunchdContext, options: RotateOptions) => number | null | Promise<number | null> = launchDetached): Promise<number> {
 	const options = parseRotateArgs(args);
 	if (typeof options === "string") {
 		launchd.err(`${options}\n\n${ROTATE_HELP}\n`);
@@ -503,8 +537,12 @@ export async function rotateCommand(args: readonly string[], launchd: LaunchdDep
 	}
 	const logFile = join(ctx.paths.logs, LOG_FILE);
 	if (!options.foreground) {
-		const pid = detach(ctx, options);
-		launchd.out(`분리 실행을 시작했습니다: pid ${pid}, 모드 ${options.restart ? "재시작 후 교체" : options.force ? "강제 교체" : "교체"}. 결과: ${logFile}\n`);
+		const pid = await detach(ctx, options);
+		if (pid === null) {
+			const lang = resolveLanguage(ctx.paths.home, ctx.env, launchd.readText);
+			const mode = message(lang, options.restart ? "rotateRestart" : options.force ? "rotateForce" : "rotatePlain");
+			launchd.out(message(lang, "rotateStarted", { mode, path: logFile }));
+		} else launchd.out(`분리 실행을 시작했습니다: pid ${pid}, 모드 ${options.restart ? "재시작 후 교체" : options.force ? "강제 교체" : "교체"}. 결과: ${logFile}\n`);
 		return EXIT_OK;
 	}
 	return await runRotate(options, systemRotateDeps(launchd, ctx));

@@ -9,6 +9,8 @@ import { childEnv } from "../runtime/windows-process.ts";
  * Improvement 700: starts the Windows supervisor so that it outlives the command that started it. Windows keeps the programs of
  * an SSH session (and of some tools that run commands for an agent) in one job and ends them all with it, detached or not, so
  * `zigmini start` first starts this file outside the job, and this file starts the supervisor. launchd does the same for a Mac.
+ * The rotate runner (src/cli/rotate-main.ts) must outlive the engine that asked for it and starts the same way. This file ends at
+ * once, which also breaks the chain of parents by which taskkill finds a tree.
  */
 
 const CREATE_BREAKAWAY_FROM_JOB = 0x0100_0000;
@@ -51,19 +53,41 @@ export function serviceBase(env: Env): Env {
 	return Object.fromEntries(Object.entries(env).filter(([key]) => !/^(ZGW|ZIGMINI|SENPI|OMO|PI)_/i.test(key)));
 }
 
-function startSupervisor(ctx: LaunchdContext, args: readonly string[]): void {
+/** Marks the arguments of a zigmini command: its log file's name, then the command. */
+const CLI_COMMAND = "command";
+
+/** What this file starts for `args`. Without the mark they are the supervisor's own: an update helper of an older version sends only those. */
+export function programOf(ctx: LaunchdContext, args: readonly string[]): { readonly command: readonly string[]; readonly log: string } {
+	const cli = args[0] === CLI_COMMAND;
+	return {
+		command: [ctx.bunPath, join(ctx.packageRoot, "src", cli ? "cli" : "supervisor", "main.ts"), ...cli ? args.slice(2) : args],
+		log: join(ctx.paths.logs, cli ? args[1]! : "supervisor.log"),
+	};
+}
+
+function startProgram(ctx: LaunchdContext, args: readonly string[]): void {
 	const { PATH: _macPath, ...own } = serviceEnvironment(ctx, {});
-	const log = openSync(join(ctx.paths.logs, "supervisor.log"), "a");
+	const program = programOf(ctx, args);
+	const log = openSync(program.log, "a");
 	try {
-		Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "main.ts"), ...args], { cwd: ctx.paths.home, env: childEnv(serviceBase(ctx.env), own),
+		Bun.spawn([...program.command], { cwd: ctx.paths.home, env: childEnv(serviceBase(ctx.env), own),
 			stdin: "ignore", stdout: log, stderr: log, detached: true, windowsHide: true }).unref();
 	} finally {
 		closeSync(log);
 	}
 }
 
-export function launchSupervisor(ctx: LaunchdContext, args: readonly string[]): void {
-	if (!createOutsideJob([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "launch.ts"), ...args], ctx.paths.home)) startSupervisor(ctx, args);
+function launch(ctx: LaunchdContext, args: readonly string[], outside: typeof createOutsideJob = createOutsideJob, start: typeof startProgram = startProgram): void {
+	if (!outside([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "launch.ts"), ...args], ctx.paths.home)) start(ctx, args);
 }
 
-if (import.meta.main) startSupervisor(systemContext(), process.argv.slice(2));
+export function launchSupervisor(ctx: LaunchdContext, args: readonly string[]): void {
+	launch(ctx, args);
+}
+
+/** Starts a zigmini command that outlives the caller; its output goes to <home>/logs/<log>. */
+export function launchCommand(ctx: LaunchdContext, log: string, command: readonly string[], outside?: typeof createOutsideJob, start?: typeof startProgram): void {
+	launch(ctx, [CLI_COMMAND, log, ...command], outside, start);
+}
+
+if (import.meta.main) startProgram(systemContext(), process.argv.slice(2));

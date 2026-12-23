@@ -111,10 +111,10 @@ export interface LoginSettings {
 export const LOGIN_NAME = "zigmini-login";
 const LOGIN_VERSION = 1;
 
-function savedLoginVersion(text: string | null): unknown {
+function savedLogin(text: string | null): Partial<LoginSettings> | null {
 	if (text === null) return null;
 	try {
-		return (JSON.parse(text) as Partial<LoginSettings> | null)?.version;
+		return JSON.parse(text) as Partial<LoginSettings> | null;
 	} catch {
 		return null;
 	}
@@ -129,7 +129,7 @@ export function installLoginStart(io: AccountIo, install: Install, name: string,
 	const folder = commandFolder(install.home);
 	const starter = win32.join(folder, `${LOGIN_NAME}.exe`);
 	const file = win32.join(folder, `${LOGIN_NAME}.json`);
-	const current = io.exists(starter) && savedLoginVersion(io.readText(file)) === LOGIN_VERSION;
+	const current = io.exists(starter) && savedLogin(io.readText(file))?.version === LOGIN_VERSION;
 	io.mkdir(folder);
 	if (!current) {
 		const built = io.run([install.bunPath, "build", "--compile", "--windows-hide-console", win32.join(install.packageRoot, "src", "supervisor", "login.ts"), "--outfile", starter], folder, {});
@@ -137,6 +137,45 @@ export function installLoginStart(io: AccountIo, install: Install, name: string,
 	}
 	io.writeText(file, `${JSON.stringify({ version: LOGIN_VERSION, ...settings }, null, 2)}\n`);
 	setting(io, install.home, RUN_SCRIPT, { ZGW_ACCOUNT_NAME: name, ZGW_ACCOUNT_STARTER: starter });
+}
+
+/** Changes nothing. Windows compares the values itself, because its output would garble a folder name in Korean letters. */
+const INSPECT_SCRIPT = [
+	"$ErrorActionPreference='Stop'",
+	"$user=[Microsoft.Win32.Registry]::CurrentUser",
+	"$list=@(([string]$user.OpenSubKey('Environment').GetValue('Path','')).ToLowerInvariant() -split ';' | ForEach-Object { $_.TrimEnd('\\') })",
+	"$own=[array]::IndexOf($list,$env:ZGW_ACCOUNT_FOLDER.ToLowerInvariant())",
+	"$bun=[array]::IndexOf($list,$env:ZGW_ACCOUNT_BUN.ToLowerInvariant())",
+	"$run=$user.OpenSubKey('Software\\Microsoft\\Windows\\CurrentVersion\\Run')",
+	"$value=''",
+	"if ($run -ne $null) { $value=[string]$run.GetValue($env:ZGW_ACCOUNT_NAME,'') }",
+	"$quote=[string][char]34",
+	"'PATH '+$(if ($own -lt 0) { 'missing' } elseif ($bun -ge 0 -and $bun -lt $own) { 'late' } else { 'ok' })",
+	"'RUN '+$(if ($value -eq '') { 'missing' } elseif ($value -eq ($quote+$env:ZGW_ACCOUNT_STARTER+$quote)) { 'ok' } else { 'old' })",
+].join("; ");
+
+/** old: made for another Bun, package or version. late: Bun's own zigmini.exe comes first on PATH. null: Windows did not say. */
+export interface AccountState {
+	readonly command: "ok" | "missing" | "old";
+	readonly path: "ok" | "missing" | "late" | null;
+	readonly login: "ok" | "missing" | "old" | null;
+}
+
+/** For `zigmini doctor`: whether the account still has what installCommand and installLoginStart (with `loginArgs`) made. */
+export function inspectAccount(io: AccountIo, install: Install, name: string, loginArgs: readonly string[]): AccountState {
+	const folder = commandFolder(install.home);
+	const starter = win32.join(folder, `${LOGIN_NAME}.exe`);
+	const files = commandFiles(install).map((file) => ({ wanted: file.text, found: io.readText(win32.join(folder, file.name)) }));
+	const said = io.run(powershellCommand(INSPECT_SCRIPT), install.home,
+		{ ZGW_ACCOUNT_FOLDER: folder, ZGW_ACCOUNT_BUN: win32.dirname(install.bunPath), ZGW_ACCOUNT_NAME: name, ZGW_ACCOUNT_STARTER: starter }).stdout;
+	const run = (/^RUN (ok|missing|old)\r?$/m.exec(said)?.[1] ?? null) as AccountState["login"];
+	const settings = savedLogin(io.readText(win32.join(folder, `${LOGIN_NAME}.json`)));
+	const starts = io.exists(starter) && settings?.version === LOGIN_VERSION && JSON.stringify(settings.args) === JSON.stringify(loginArgs);
+	return {
+		command: files.some((file) => file.found === null) ? "missing" : files.every((file) => file.found === file.wanted) ? "ok" : "old",
+		path: (/^PATH (ok|missing|late)\r?$/m.exec(said)?.[1] ?? null) as AccountState["path"],
+		login: run === "ok" && !starts ? "old" : run,
+	};
 }
 
 /** Takes the Run entry, the PATH entry and the folder away. Every step is tried; the errors of those that failed come back. */

@@ -142,15 +142,69 @@ const BASE_MESSAGES = {
 	firewallRemoving: { en: "Windows asks for an administrator's approval to remove the firewall rule of the phone connection.\n", ko: "폰 연결에 쓰던 방화벽 규칙을 지우려고 윈도우가 관리자 허가를 묻습니다.\n" },
 	firewallLeft: { en: "The firewall rule was not removed. To remove it later, run this in PowerShell as administrator: netsh advfirewall firewall delete rule name={rule}\n", ko: "방화벽 규칙을 지우지 않았습니다. 나중에 지우려면 관리자 권한으로 연 PowerShell에서 실행하세요: netsh advfirewall firewall delete rule name={rule}\n" },
 	accountLeft: { en: "Some of it could not be removed from this Windows account: {detail}\n", ko: "이 윈도우 계정에서 지우지 못한 것이 있습니다: {detail}\n" },
+	doctorSupervisorLabel: { en: "Program that keeps zigmini running", ko: "zigmini를 켜 두는 프로그램" },
+	doctorSupervisorDown: { en: "not running. The services may still run without it. `zigmini doctor --fix` starts it again", ko: "꺼져 있습니다. 서비스는 계속 실행 중일 수 있습니다. `zigmini doctor --fix`로 다시 켭니다" },
+	doctorServiceUnknown: { en: "unknown, because the program that keeps zigmini running is off", ko: "zigmini를 켜 두는 프로그램이 꺼져 있어 확인하지 못했습니다" },
+	doctorServiceDown: { en: "not running (last exit code {exit})", ko: "꺼져 있음 (마지막 종료 코드 {exit})" },
+	doctorServiceMissing: { en: "it was never started here. Run `zigmini start`", ko: "아직 켠 적이 없습니다. `zigmini start`를 실행하세요" },
+	doctorEngineLabel: { en: "Engine of the bridge", ko: "브리지의 엔진" },
+	doctorEngineRuns: { en: "running, but the gateway is not connected to it. `zigmini doctor --fix` restarts only the gateway", ko: "실행 중이지만 게이트웨이와 연결되지 않았습니다. `zigmini doctor --fix`는 게이트웨이만 다시 켭니다" },
+	doctorEngineGone: { en: "not running or not answering", ko: "꺼져 있거나 응답이 없습니다" },
+	doctorHostsUnknown: { en: "Windows did not give the list. It refuses this in an SSH session", ko: "윈도우가 목록을 주지 않았습니다. SSH 세션에서는 목록을 주지 않습니다" },
+	doctorCommandLabel: { en: "zigmini command", ko: "zigmini 명령" },
+	doctorCommandMissing: { en: "missing. `zigmini doctor --fix` makes it", ko: "없습니다. `zigmini doctor --fix`로 만듭니다" },
+	doctorCommandOld: { en: "starts another Bun or another zigmini folder. `zigmini doctor --fix` corrects it", ko: "다른 Bun이나 다른 zigmini 폴더를 실행합니다. `zigmini doctor --fix`로 고칩니다" },
+	doctorPathLabel: { en: "PATH entry of the zigmini command", ko: "zigmini 명령의 PATH 항목" },
+	doctorPathMissing: { en: "missing. `zigmini doctor --fix` adds it", ko: "없습니다. `zigmini doctor --fix`로 더합니다" },
+	doctorPathLate: { en: "comes after Bun's folder, so another zigmini runs first. `zigmini doctor --fix` moves it to the front", ko: "Bun 폴더보다 뒤에 있어 다른 zigmini가 먼저 실행됩니다. `zigmini doctor --fix`로 맨 앞에 옮깁니다" },
+	doctorLoginLabel: { en: "Start at sign-in", ko: "로그인할 때 자동 시작" },
+	doctorLoginMissing: { en: "off. `zigmini doctor --fix` turns it on", ko: "꺼져 있습니다. `zigmini doctor --fix`로 켭니다" },
+	doctorLoginOld: { en: "starts an old or missing program. `zigmini doctor --fix` corrects it", ko: "예전 프로그램이나 없는 프로그램을 켭니다. `zigmini doctor --fix`로 고칩니다" },
+	doctorAccountUnknown: { en: "Windows did not show the setting", ko: "윈도우가 설정을 보여 주지 않았습니다" },
+	doctorGitMissing: { en: "not found, so agents cannot run commands. Install Git for Windows from https://git-scm.com/download/win, then run `zigmini restart bridge` when no agent is working", ko: "찾지 못했습니다. 그래서 에이전트가 명령을 실행하지 못합니다. https://git-scm.com/download/win 에서 Git for Windows를 설치한 뒤, 작업 중인 에이전트가 없을 때 `zigmini restart bridge`를 실행하세요" },
+	doctorFirewallLabel: { en: "Firewall rule for the phone", ko: "폰 연결용 방화벽 규칙" },
+	doctorFirewallMissing: { en: "missing for TCP port {port}, so your phone may not be able to connect. Run `zigmini pair` in a Windows terminal and allow the change", ko: "TCP 포트 {port}용 규칙이 없어 폰이 연결하지 못할 수 있습니다. 윈도우 터미널에서 `zigmini pair`를 실행하고 변경을 허가하세요" },
+	doctorRepaired: { en: "Repaired: {label}\n", ko: "고쳤습니다: {label}\n" },
+	doctorNothingToFix: { en: "--fix cannot repair any of these problems.\n", ko: "--fix로 고칠 수 있는 문제가 없습니다.\n" },
+	rotateStarted: { en: "Started in the background ({mode}). Result: {path}\n", ko: "백그라운드에서 시작했습니다({mode}). 결과: {path}\n" },
+	rotatePlain: { en: "new session", ko: "교체" },
+	rotateRestart: { en: "restart, then new session", ko: "재시작 후 교체" },
+	rotateForce: { en: "forced new session", ko: "강제 교체" },
 	schemaRefused: { en: "The bridge was not started. Gateway health ({url}) reports omo=schema_too_new.\n", ko: "브리지를 시작하지 않았습니다. 게이트웨이 health({url})가 omo=schema_too_new를 보입니다.\n" },
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
+const HELP_TEXT = {
+	en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
+	ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
+} as const;
+
+/** The lines of the help that name a Mac part, as they are on Windows; a command that does not run there loses its lines. */
+const WINDOWS_HELP: Readonly<Record<Language, readonly (readonly [string, string])[]>> = {
+	en: [
+		["engine, configuration and launchd services", "engine, configuration and the start at sign-in"],
+		["Register and start the gateway and bridge with launchd", "Start the gateway and bridge, now and at every sign-in"],
+		["also removes this package's launchd plists", "also removes the start at sign-in, the command and its PATH entry"],
+		["Show launchd, health", "Show the services, health"],
+		["restarts only unhealthy launchd agents", "restarts only unhealthy services"],
+	],
+	ko: [
+		["설정, launchd 등록과 시작", "설정, 시작, 로그인할 때 자동 시작"],
+		["게이트웨이와 브리지를 launchd에 등록하고 시작합니다", "게이트웨이와 브리지를 켭니다. 로그인할 때 자동으로 켜지게 합니다"],
+		["이 패키지의 launchd plist를 모두 지웁니다", "자동 시작, zigmini 명령, PATH 항목을 지웁니다"],
+		["launchd 상태, health", "서비스 상태, health"],
+		["이상 있는 launchd 에이전트만 다시 띄움", "이상 있는 서비스만 다시 켬"],
+	],
+};
+const LEFT_OUT_ON_WINDOWS = /^ {2}(?:heavy|migrate|migrate-run) .*\n(?: {30}.*\n)*/gm;
+
+function windowsHelp(lang: Language): string {
+	return WINDOWS_HELP[lang].reduce((text, [mac, windows]) => text.replace(mac, windows), HELP_TEXT[lang] as string).replace(LEFT_OUT_ON_WINDOWS, "");
+}
+
 export const MESSAGES = {
 	...BASE_MESSAGES,
-	help: {
-		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
-		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
-	},
+	help: HELP_TEXT,
+	helpWindows: { en: windowsHelp("en"), ko: windowsHelp("ko") },
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 
 export type MessageKey = keyof typeof MESSAGES;

@@ -76,7 +76,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
    - If the result is anything else, for example `ARM64`, stop. This PC is not supported.
 3. Check the free space on drive C in GB.
    ```powershell
-   [math]::Floor((Get-PSDrive C).Free / 1GB)
+   [math]::Floor([IO.DriveInfo]::new('C').AvailableFreeSpace / 1GB)
    ```
    - If the result is `3` or more, go to step 4.
    - If the result is lower, stop and free some space first.
@@ -157,7 +157,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 1. **Language**: press **English** or **한국어**.
 2. **Permission**: read the permission notice. If you agree, type `동의` into the field and press **Agree**. If you have no Korean keyboard, copy the word from this page and paste it. **Do not agree** ends the setup and installs nothing.
 3. **License**: read the summary of the engine license. The full text is under **Read the full license**. Press **Accept**.
-4. **Engine**: press **Install**. The page shows Download, License, Check and Ready. If it fails, press **Try again**. During Check, little changes on the page for a while, because Windows Defender reads the tens of thousands of new files. This took about 50 seconds on the PC we tried.
+4. **Engine**: press **Install**. The page shows Download, License, Check and Ready. If it fails, press **Try again**. Check took about 50 seconds on the PC we tried, because Windows Defender scans the new files. The page shows the seconds.
 5. **Start**: press **Start**. The page moves on by itself when the gateway is ready.
 
 The whole setup took a little over two minutes on that PC. A slower PC or connection takes longer.
@@ -192,6 +192,7 @@ These commands work in PowerShell, in the Command Prompt and in Git Bash:
 | `zigmini stop` | Stops the gateway and all agent work. It starts again at the next sign-in |
 | `zigmini start` | Starts it again |
 | `zigmini restart` | Restarts it |
+| `zigmini doctor` | Checks the installation. With `--fix` it repairs only what is wrong |
 | `zigmini update` | Installs the newest version |
 | `zigmini --version` | Shows the installed version |
 
@@ -237,7 +238,6 @@ You can update while an agent is writing. The answer is not cut off. If question
 - Voice.
 - Attaching files from the computer. You can still tell the agent where a file is.
 - Scheduled scripts. A written instruction can be scheduled.
-- The check command `zigmini doctor`. Use `zigmini status`.
 
 ## Troubleshooting
 

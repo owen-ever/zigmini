@@ -20,6 +20,8 @@ const TEXT = {
 		"start.body": "zigmini registers the gateway with launchd and starts it. Then you sign in to a model account on the gateway page.",
 		"start.go": "Start", "start.wait": "Starting. This page moves on when the gateway is ready.",
 		"start.failed": "The gateway did not start. Check the terminal and `zigmini status`.",
+		"wait.download": "Downloading. {seconds} seconds so far.",
+		"wait.check": "Checking that the engine runs. {seconds} seconds so far. The first time this can take a few minutes, because Windows scans the new files. Keep this page open.",
 		"start.bodyWindows": "zigmini starts the gateway and sets it to start whenever you sign in to Windows. Then you sign in to a model account on the gateway page.",
 		"end.declined": "You did not agree", "end.declinedBody": "Nothing was installed. Close this page.",
 		"end.license": "License not accepted", "end.licenseBody": "Setup stopped. Run `zigmini setup` again to continue.",
@@ -42,6 +44,8 @@ const TEXT = {
 		"start.body": "launchd에 게이트웨이를 등록하고 시작합니다. 그다음 게이트웨이 화면에서 모델 계정에 로그인합니다.",
 		"start.go": "시작", "start.wait": "시작하는 중입니다. 게이트웨이가 준비되면 다음 화면으로 넘어갑니다.",
 		"start.failed": "게이트웨이가 시작되지 않았습니다. 터미널과 `zigmini status`를 확인하세요.",
+		"wait.download": "내려받는 중입니다. {seconds}초 지났습니다.",
+		"wait.check": "엔진이 실행되는지 확인하는 중입니다. {seconds}초 지났습니다. 처음에는 윈도우가 새 파일을 검사하므로 몇 분 걸릴 수 있습니다. 이 화면을 닫지 마세요.",
 		"start.bodyWindows": "게이트웨이를 켜고, 윈도우에 로그인할 때마다 자동으로 켜지게 합니다. 그다음 게이트웨이 화면에서 모델 계정에 로그인합니다.",
 		"end.declined": "동의하지 않았습니다", "end.declinedBody": "아무것도 설치하지 않았습니다. 이 화면을 닫으세요.",
 		"end.license": "라이선스에 동의하지 않았습니다", "end.licenseBody": "설치를 멈췄습니다. 이어서 하려면 `zigmini setup`을 다시 실행하세요.",
@@ -52,6 +56,7 @@ const TEXT = {
 let lang = "en";
 let state = null;
 let poll = null;
+let waiting = { phase: null, since: 0 };
 const $ = (id) => document.getElementById(id);
 const t = (key) => TEXT[lang][key] ?? TEXT.en[key] ?? key;
 
@@ -81,6 +86,14 @@ function stepList() {
 	}));
 }
 
+/** On Windows one phase can stand still for a minute; the seconds, read again at every poll, show that the page is alive. */
+function waitLine() {
+	const waits = Boolean(state.windows && state.installing && (state.phase === "download" || state.phase === "check"));
+	if (waits && waiting.phase !== state.phase) waiting = { phase: state.phase, since: Date.now() };
+	$("install-wait").hidden = !waits;
+	if (waits) $("install-wait").textContent = t(`wait.${state.phase}`).replace("{seconds}", String(Math.round((Date.now() - waiting.since) / 1000)));
+}
+
 function render(next) {
 	state = next;
 	lang = state.lang;
@@ -99,6 +112,7 @@ function render(next) {
 		item.className = state.phase === null ? "" : PHASES.indexOf(phase) < at ? "done" : phase === state.phase ? "current" : "";
 		return item;
 	}));
+	waitLine();
 	$("install-error").hidden = state.error === null;
 	$("install-error").textContent = state.error ?? "";
 	$("install-go").disabled = state.installing;
