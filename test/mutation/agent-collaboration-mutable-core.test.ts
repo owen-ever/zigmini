@@ -15,7 +15,7 @@ test("mutable guards kill fresh seeded real-source changes", async () => {
 		{ id: "expected-version", anchor: "if (expected && (expected.ancestry", before: "expected &&", after: "false &&", guard: "mutable stale size" },
 		{ id: "ancestor-version", anchor: "if (expected && (expected.ancestry", before: "expected.ancestry !== ancestry", after: "false", guard: "mutable stale ancestor" },
 		{ id: "admission", anchor: "try { input.beforeMutation(); }", before: "input.beforeMutation()", after: "void 0", guard: "mutable denied callback leaves file" },
-		{ id: "nofollow", anchor: "const fd = native.openat(parent", before: "flags | constants.O_NOFOLLOW", after: "flags", guard: "mutable rejects leaf symlink" },
+		{ id: "nofollow", anchor: "const fd = native().openat(parent", before: "flags | constants.O_NOFOLLOW", after: "flags", guard: "mutable rejects leaf symlink" },
 		{ id: "create-admission", anchor: "create();", before: "create();", after: "void 0;", guard: "mutable denied callback leaves missing" },
 		{ id: "exclusive", anchor: "fd = this.open(parent, name, constants.O_RDWR | constants.O_NONBLOCK |", before: " | constants.O_EXCL", after: "", guard: "mutable exclusive create" },
 		{ id: "root-link", anchor: "if (!identity(this.rootIdentity", before: "!identity(this.rootIdentity, fstatSync(root, { bigint: true }))", after: "false", guard: "mutable detects root replacement" },
