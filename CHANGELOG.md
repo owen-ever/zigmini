@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Working rule: the full test now runs once for each batch, not once for each work (work 54bedf4f, docs only). Every work must still pass the full test before it merges into `dev`. A batch is the works that go into one full test run together: usually 2 or 3, and an urgent work goes in alone. The rule is in `AGENTS.md` and in the rules for changing main in `docs/operator.md`. Why: with several works open, each one ran its own full test of about 60 minutes, so merges fell behind. No behavior change.
+
 ## 3.0.2-beta - 2026-12-23
 
 Bug fix release, Android versionCode 61, engine `5.1.79-zgw.23` (unchanged). PATCH by semantic versioning: the user-visible changes since 3.0.1-beta are the fixes for bug 702 (opening the web settings could stop the gateway for minutes) and bug 714 (during an update, what was meant for the main conversation could go to the conversation of a work). The rest is the trimmed test command, patch notes and release evidence. We recommend this update for every Mac.
