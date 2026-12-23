@@ -588,6 +588,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// No user message on the branch: the walk ends at the first entry. A dead lease or a session with no leaf reads nothing useful.
 		const rootless = await m.collab.collaborationBranch(lease(chained("r", 3, null)));
 		deepStrictEqual([rootless!.leafId, rootless!.entries.size], ["r-2", 3]);
+		// A branch that ends at its own first entry, after the long history of another branch: the read stops there.
+		reads.length = 0;
+		const rooted = await m.collab.collaborationBranch(lease([...chained("h", 60, null), ...chained("n", 3, null)]));
+		deepStrictEqual([rooted!.leafId, rooted!.entries.has("n-0"), rooted!.entries.has("h-0")], ["n-2", true, false]);
+		ok(reads.length < 6, "no page of the other branch is asked for");
 		strictEqual(await m.collab.collaborationBranch(lease(short, () => false)), null);
 		strictEqual(await m.collab.collaborationBranch(lease([])), null);
 	} },
