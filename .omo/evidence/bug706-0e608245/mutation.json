@@ -1,0 +1,147 @@
+{
+  "work": "0e608245",
+  "date": "2026-12-23",
+  "launchctl": "stand-in first on PATH, 0 calls recorded",
+  "selection_run": {
+    "commit": "66a691d1f",
+    "command": "bun run test:mutation (changed files against origin/dev ef1aab85c, fresh random seeds)",
+    "anchors_missing": 0,
+    "suites": [
+      {
+        "suite": "access-restart",
+        "seed": 358311671,
+        "result": "20/20"
+      },
+      {
+        "suite": "accounts-api",
+        "seed": 1490593973,
+        "result": "mutants=133 survived=0"
+      },
+      {
+        "suite": "accounts-web",
+        "seed": 1192369201,
+        "result": "64"
+      },
+      {
+        "suite": "bridge-plist-sync",
+        "seed": 2092012482,
+        "result": "19/19"
+      },
+      {
+        "suite": "cli-access",
+        "seed": 1065080072,
+        "result": "19/20"
+      },
+      {
+        "suite": "cli-doctor",
+        "seed": 185692427,
+        "result": "20/20"
+      },
+      {
+        "suite": "cli-launchd",
+        "seed": 1192123893,
+        "result": "20/20"
+      },
+      {
+        "suite": "onboarding-server",
+        "seed": 951540305,
+        "result": "24/24"
+      },
+      {
+        "suite": "required-question-resume",
+        "seed": 34035752,
+        "result": "15/15"
+      },
+      {
+        "suite": "schema-guard",
+        "seed": 338142199,
+        "result": "16/16"
+      },
+      {
+        "suite": "server-text",
+        "seed": 165019312,
+        "result": "6/6"
+      },
+      {
+        "suite": "service-watch",
+        "seed": 1704755506,
+        "result": "20/20"
+      },
+      {
+        "suite": "settings-text",
+        "seed": 2096281394,
+        "result": "8/8"
+      },
+      {
+        "suite": "setup-wizard",
+        "seed": 330850865,
+        "result": "24/24"
+      },
+      {
+        "suite": "update-check",
+        "seed": 464211309,
+        "result": "16/16"
+      },
+      {
+        "suite": "update-handoff-health",
+        "seed": 1845871936,
+        "result": "12/12"
+      },
+      {
+        "suite": "update-handoff",
+        "seed": 660126987,
+        "result": "24/24"
+      },
+      {
+        "suite": "update-helper",
+        "seed": 548953223,
+        "result": "20/20"
+      },
+      {
+        "suite": "update-text",
+        "seed": 1267872214,
+        "result": "8/8"
+      },
+      {
+        "suite": "updater-rerun",
+        "seed": 724402083,
+        "result": "7/7"
+      },
+      {
+        "suite": "voice-install",
+        "seed": 608385241,
+        "result": "16/16"
+      }
+    ]
+  },
+  "every_candidate_of_the_new_lines": {
+    "updater-rerun (helperCommand, all 7)": {
+      "seed": 1237015368,
+      "killed": "7/7"
+    },
+    "update-helper (oldBackup, readState lines)": {
+      "seed": 559331586,
+      "killed": "8/8"
+    },
+    "access-restart (the line that removes the restarter plist)": "the mutation tool has no operator for this statement; without the line the guard fails (before-fix-tests.txt)"
+  },
+  "survivor_closed": {
+    "suite": "cli-access",
+    "seed": 1065080072,
+    "mutant": "src/cli/access.ts:229 status 500 -> 501",
+    "all_candidates_before": {
+      "seed": 1385794474,
+      "killed": "126/130",
+      "lines": [
+        210,
+        229
+      ]
+    },
+    "fix": "two assertions in test/unit/cli-access.guards.ts",
+    "all_candidates_after": {
+      "seed": 850007589,
+      "killed": "130/130"
+    }
+  },
+  "watching_share_of_new_tests": "8 of 8 new guards run in the mutation suites"
+}
