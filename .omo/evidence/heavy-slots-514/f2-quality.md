@@ -27,3 +27,12 @@ The last fix, red then green: (fail) heavy slots: 514 F4: slots in use count eve
 - Solved, a real defect: a cancel that its runner took in the last moment before the 20 s deadline was reported as "did not take the cancel (an older copy)" with exit 1. The file now belongs to the side that removes it (takeCancel), so the canceller says "took the cancel" and exits 0. Red: (fail) heavy slot: 514 A: a cancel file that its runner takes away while the canceller looks is no error [6.22ms] | (fail) heavy slot: 514 A: a cancel file that its runner takes away while the canceller looks is no error [6.22ms] |  157 pass |  1 fail | SHORT_TEST exit=1 left=0. Green:  158 pass |  0 fail | SHORT_TEST exit=0 left=0 ||  84 pass |  0 fail | SHORT_TEST exit=0 left=0. Mutants by hand: line removed: caught, negated: caught.
 - Solved: the two guards on the moment of the kill no longer depend on the poll step; one comment and one function name were wrong.
 - Not taken: empty git settings for the guard that commits in a temp repository. That would also skip a commit hook set for the whole Mac, which main ruled out (command_seq 14).
+
+## Sixth look, 129f7e431: APPROVE (2026-12-23, reviewer model Claude Opus 5.5, read only)
+
+Scope: everything after a41e16d59. No product code changed in that range. All EQUIVALENT claims hold.
+The reviewer could not see bytecode. Read afterwards with javap -c: both ICONST_4 of readToolGrant and of pairingStatusOf are GatewayException masks; ICONST_2#0 of heavyCapacityLine is the array of I18n.t and stays a candidate, #1 is the array of listOfNotNull.
+Fixed after it: the wording of the load in CHANGELOG and note 514, the cause of bug 266, the missing Docker log of bug 690 (docker-690.txt), the source of the counts in note 694, the raw numbers of the overlap check (task-6-overlap-result.json).
+Left as they are, because they are right today and changing test code would void the running final gate:
+- joinToStringLimits would exclude a wrong zero for a call such as joinToString(transform = f(0, null)). No such call exists in the two classes that use it.
+- The guard of a failed hash sync relies on syncHashes reading the terms after it has looked at the destination.

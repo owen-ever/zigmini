@@ -65,7 +65,7 @@ function heavy(name: string, kind: string, cwd: string, command: readonly string
 		run.exit = proc.exitCode;
 		run.signal = proc.signalCode;
 		run.seconds = Math.round((performance.now() - started) / 1000);
-		run.lines = text(name).split("\n").filter((line) => /^MUTATION_(RUN files|FILE_FAILED|FILE_TIMEOUT|TOTAL_TIMEOUT|INTERRUPTED)|^\s*\d+ (pass|fail)$|^\(fail\)|TREE_CHECK|error TS/.test(line)).slice(0, 60);
+		run.lines = text(name).split("\n").filter((line) => /^MUTATION_(RUN files|FILE_FAILED|FILE_TIMEOUT|TOTAL_TIMEOUT|INTERRUPTED)|^\s*\d+ (pass|fail)$|^\(fail\)|TREE_CHECK|error TS/.test(line)).slice(-60); // the totals of a mutation run are its last line
 		return run;
 	});
 	return Object.assign(run, { done });

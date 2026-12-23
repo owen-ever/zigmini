@@ -1,0 +1,13 @@
+Checks of the merge candidate of improvement 514 that have no file of their own (2026-12-23 KST)
+
+GUARD SHARE (at least 20% wanted): 408 new cases against dev f334d4a3e and the ends of works 687 and 454, 340 of them mutation-watched guards: 83.3%.
+  TypeScript: 336 guards, 58 other unit cases. Android: 4 in guard or mutation classes, 10 others. The 12 new cases that run the mutants themselves are not counted.
+
+AFTER THE GATE: zigmini merge-check --tested 129f7e431 --target 5d7f52b98: exit 4, 11 files, all documents, no code. The five test files it named: 81 passed, 0 failed.
+  The commit of this file changes documents and evidence again; the same check and the named tests ran on it, see the candidate report.
+
+SECURITY SCAN: zigmini scan before every commit. On 5d7f52b98: exit 0, SECURITY_SCAN_SUMMARY status complete, didScan true, counts total 0, baseline revision 6 verified.
+
+MERGE TURN: feat/heavy-slots-514 is registered for dev (zgw_merge). No claim before the operator has approved the merge. origin/dev is still f334d4a3e and is contained in the branch.
+
+TIMING-SENSITIVE FILES: the plan wanted a separate soak. It was not run on its own. The files of test/timing-sensitive.json ran inside the final gate while four commands held slots: unit 5 alone and contract 3 alone in test:all, and the unit ones again in six rounds beside it. All passed.
