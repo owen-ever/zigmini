@@ -90,6 +90,7 @@ import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { insideFolder, unsupportedFeature } from "./runtime/platform.ts";
+import { shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -1185,6 +1186,8 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 	if (denied) return denied;
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const body = await req.json().catch(() => null) as { action?: unknown } | null;
+	const ending = shutdownAnswer(body, shutdown);
+	if (ending !== null) return ending;
 	if (body?.action === "reload") {
 		let registry;
 		try {

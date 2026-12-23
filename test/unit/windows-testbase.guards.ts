@@ -16,7 +16,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/owned-temp.ts", anchor: "if (path.split(isWindows(platform)", lines: 1 },
 	{ file: "test/fixtures/owned-temp.ts", anchor: "if (!isWindows(platform) && stat.uid", lines: 1 },
 	{ file: "scripts/windows-tests.ts", anchor: "export function parseList(" },
-	{ file: "scripts/windows-tests.ts", anchor: "export function expandList(" },
+	{ file: "scripts/windows-tests.ts", anchor: "export function expandList(", lines: 14 },
 	{ file: "scripts/windows-tests.ts", anchor: "export function junitCounts(" },
 	{ file: "scripts/windows-tests.ts", anchor: "export function fileVerdict(" },
 	{ file: "scripts/windows-tests.ts", anchor: "export function runEnv(" },

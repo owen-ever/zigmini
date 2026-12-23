@@ -243,6 +243,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(find({ SENPI_GIT_BASH_PATH: "C:\\Windows\\System32\\bash.exe", Path: "C:\\Windows\\System32" },
 				["C:\\Windows\\System32\\bash.exe", "C:\\Windows\\System32\\git.exe"]), undefined);
 			strictEqual(find({ Path: "C:\\Windows\\System32;C:\\Bun" }, ["C:\\Windows\\System32\\bash.exe"]), undefined);
+			// A bash.exe beside a folder without git.exe is another program's.
+			strictEqual(find({ Path: "C:\\Other\\cmd" }, ["C:\\Other\\bin\\bash.exe"]), undefined);
 		},
 	},
 	{

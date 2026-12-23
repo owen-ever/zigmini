@@ -48,8 +48,8 @@ export interface SupervisorDeps {
 	readonly now: () => number;
 	/** Runs `run` after `ms`; the result cancels it. */
 	readonly later: (ms: number, run: () => void) => () => void;
-	/** Asks a service to end normally; false when this platform has no way to ask yet, so the end is forced at once. */
-	readonly requestEnd: (name: string, pid: number) => Promise<boolean>;
+	/** Asks a service to end normally; false when it did not take the request, so the end is forced at once. */
+	readonly requestEnd: (service: ServiceSpec, pid: number) => Promise<boolean>;
 	/** Ends the process tree of one service, never anything else (S6). */
 	readonly forceEnd: (pid: number) => void;
 	readonly log: (text: string) => void;
@@ -300,10 +300,10 @@ export function createSupervisor(deps: SupervisorDeps, store: ServiceStore): Sup
 		// A start time is slow to read on Windows; an own child needs none, so a stop right after a restart still ends it.
 		const ours = async () => proc.own ? slot.proc === proc : await same(proc);
 		if (await ours()) {
-			const asked = await deps.requestEnd(name, proc.pid);
+			const asked = await deps.requestEnd(slot.spec, proc.pid);
 			if (asked && await endsWithin(proc, STOP_WAIT_MS)) return;
 			deps.log(asked ? `${name} still runs ${STOP_WAIT_MS / 1000} s after the end request; forcing it`
-				: `${name}: a normal end cannot be asked on this platform yet; forcing it`);
+				: `${name} did not take the end request; forcing it`);
 			if (await ours()) deps.forceEnd(proc.pid);
 		} else if (deps.alive(proc.pid)) {
 			deps.log(`${name}: pid ${proc.pid} now belongs to another program (other start time); not ended`);

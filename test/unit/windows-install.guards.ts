@@ -86,6 +86,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "windows-sets-the-engine-link-as-a-junction-to-a-full-path",
+		run: (m) => scratch((root) => {
+			const current = join(root, "current");
+			m.setEngineLink(current, "5.1-zgw", "win32");
+			// This Mac makes a plain link of it; its target is the full Windows form, never the bare name of a Mac link.
+			deepStrictEqual([readlinkSync(current) === "5.1-zgw", m.readEngineLink(current, "win32")], [false, "5.1-zgw"]);
+		}),
+	},
+	{
 		name: "windows-failed-junction-puts-the-old-link-back",
 		run(m) {
 			const links = new Map([[CURRENT, "C:\\z\\omo\\5.0-zgw"]]);

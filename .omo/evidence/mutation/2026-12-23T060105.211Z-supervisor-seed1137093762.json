@@ -1,0 +1,190 @@
+{
+  "target": "supervisor",
+  "seed": 1137093762,
+  "count": 16,
+  "results": [
+    {
+      "id": "src/supervisor/core.ts#logical-flip#1#else if (slot.spec.oneShot || (status.code === 0 && status.signal === null)) {",
+      "file": "src/supervisor/core.ts",
+      "line": 228,
+      "operator": "logical-flip",
+      "before": "\t\telse if (slot.spec.oneShot || (status.code === 0 && status.signal === null)) {",
+      "after": "\t\telse if (slot.spec.oneShot || (status.code === 0 || status.signal === null)) {",
+      "killedBy": "bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/supervisor/control.ts#negation-removal#0#if (!(error instanceof SupervisorError)) throw error;",
+      "file": "src/supervisor/control.ts",
+      "line": 82,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof SupervisorError)) throw error;",
+      "after": "\t\t\t\tif ((error instanceof SupervisorError)) throw error;",
+      "killedBy": "control-takes-only-versioned-requests-with-the-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/supervisor/control.ts#statement-deletion#0#if (!(error instanceof SupervisorError)) throw error;",
+      "file": "src/supervisor/control.ts",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!(error instanceof SupervisorError)) throw error;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 71
+    },
+    {
+      "id": "src/supervisor/control.ts#statement-deletion#0#return Response.json({ ok: true, result: await handle(parseRequest(body, home)) ?? null });",
+      "file": "src/supervisor/control.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn Response.json({ ok: true, result: await handle(parseRequest(body, home)) ?? null });",
+      "after": "",
+      "killedBy": "control-takes-only-versioned-requests-with-the-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "file": "src/supervisor/core.ts",
+      "line": 144,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "after": "\tif (isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "killedBy": "forced-end-and-start-time-commands-follow-the-platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/supervisor/core.ts#no-reread#0#slot.spec = spec ?? store.read().find((record) => record.spec.name === name)?.spec ?? slot.spec;",
+      "file": "src/supervisor/core.ts",
+      "line": 369,
+      "operator": "no-reread",
+      "before": "\t\t\tslot.spec = spec ?? store.read().find((record) => record.spec.name === name)?.spec ?? slot.spec;",
+      "after": "\t\t\tslot.spec = spec ?? slot.spec;",
+      "killedBy": "restarting-the-gateway-leaves-both-bridges-and-the-updater-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/supervisor/control.ts#equality-flip#0#if (request.method !== \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "file": "src/supervisor/control.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (request.method !== \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "after": "\t\t\tif (request.method === \"POST\" || new URL(request.url).pathname !== \"/request\") return new Response(null, { status: 404 });",
+      "killedBy": "control-takes-only-versioned-requests-with-the-token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#1#const running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "file": "src/supervisor/core.ts",
+      "line": 320,
+      "operator": "equality-flip",
+      "before": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === \"waiting\");",
+      "after": "\tconst running = (slot: Slot | undefined) => slot !== undefined && (slot.proc === null || slot.state === \"waiting\");",
+      "killedBy": "bridge-exit-0-stays-down-and-exit-1-starts-again-10-seconds-after-its-last-start: already_running: bridge",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (slot.proc === null) slot.state = \"stopped\";#copy2",
+      "file": "src/supervisor/core.ts",
+      "line": 392,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (slot.proc === null) slot.state = \"stopped\";",
+      "after": "\t\t\t\tif (slot.proc !== null) slot.state = \"stopped\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 73
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "file": "src/supervisor/core.ts",
+      "line": 77,
+      "operator": "negation-removal",
+      "before": "\tif (!strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "after": "\tif (strings(spec.args) || spec.args.length === 0) throw new SupervisorError(\"bad_spec\", \"args\");",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: bad_spec: args",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#0#if (slot.proc === proc) save();",
+      "file": "src/supervisor/core.ts",
+      "line": 265,
+      "operator": "equality-flip",
+      "before": "\t\tif (slot.proc === proc) save();",
+      "after": "\t\tif (slot.proc !== proc) save();",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 72
+    },
+    {
+      "id": "src/supervisor/services.ts#statement-deletion#0#return first;",
+      "file": "src/supervisor/services.ts",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "\treturn first;",
+      "after": "",
+      "killedBy": "a-new-home-runs-its-bridge-from-a-copy-as-slot-a-and-a-slot-record-is-followed-as-it-is: undefined is not an object (evaluating 'record.slot')",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/supervisor/core.ts#equality-flip#1#if (typeof spec.log !== \"string\" || spec.log === \"\") throw new SupervisorError(\"bad_spec\", \"log\");",
+      "file": "src/supervisor/core.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (typeof spec.log !== \"string\" || spec.log === \"\") throw new SupervisorError(\"bad_spec\", \"log\");",
+      "after": "\tif (typeof spec.log !== \"string\" || spec.log !== \"\") throw new SupervisorError(\"bad_spec\", \"log\");",
+      "killedBy": "a-spec-must-run-in-the-zigmini-home-with-a-plain-name: bad_spec: log",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/supervisor/core.ts#boolean-flip#0#resolve(true);",
+      "file": "src/supervisor/core.ts",
+      "line": 291,
+      "operator": "boolean-flip",
+      "before": "\t\t\tresolve(true);",
+      "after": "\t\t\tresolve(false);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 77
+    },
+    {
+      "id": "src/supervisor/core.ts#statement-deletion#0#if (!isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "file": "src/supervisor/core.ts",
+      "line": 144,
+      "operator": "statement-deletion",
+      "before": "\tif (!isWindows(platform)) return [\"ps\", \"-o\", \"lstart=\", \"-p\", String(pid)];",
+      "after": "",
+      "killedBy": "forced-end-and-start-time-commands-follow-the-platform: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/supervisor/core.ts#negation-removal#0#if (!isWindows(platform)) return { ...spec, env: agent.env };",
+      "file": "src/supervisor/core.ts",
+      "line": 127,
+      "operator": "negation-removal",
+      "before": "\tif (!isWindows(platform)) return { ...spec, env: agent.env };",
+      "after": "\tif (isWindows(platform)) return { ...spec, env: agent.env };",
+      "killedBy": "windows-environment-has-one-path-with-bun-first-and-a-mac-keeps-the-plist-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    }
+  ],
+  "survivors": [
+    "src/supervisor/control.ts#statement-deletion#0#if (!(error instanceof SupervisorError)) throw error;",
+    "src/supervisor/core.ts#equality-flip#0#if (slot.proc === null) slot.state = \"stopped\";#copy2",
+    "src/supervisor/core.ts#equality-flip#0#if (slot.proc === proc) save();",
+    "src/supervisor/core.ts#boolean-flip#0#resolve(true);"
+  ],
+  "excluded": {}
+}

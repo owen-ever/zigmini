@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Launchd from "../../src/cli/launchd.ts";
 import type * as Paths from "../../src/runtime/paths.ts";
+import type * as Shutdown from "../../src/runtime/shutdown-request.ts";
 import type * as WindowsProcess from "../../src/runtime/windows-process.ts";
 import type * as Control from "../../src/supervisor/control.ts";
 import type * as Core from "../../src/supervisor/core.ts";
@@ -21,6 +22,7 @@ export interface Modules {
 	readonly control: typeof Control;
 	readonly launchd: typeof Launchd;
 	readonly paths: typeof Paths;
+	readonly shutdown: typeof Shutdown;
 	readonly windowsProcess: typeof WindowsProcess;
 }
 
@@ -30,6 +32,7 @@ export const load = async (src: string): Promise<Modules> => ({
 	control: await import(join(src, "supervisor/control.ts")),
 	launchd: await import(join(src, "cli/launchd.ts")),
 	paths: await import(join(src, "runtime/paths.ts")),
+	shutdown: await import(join(src, "runtime/shutdown-request.ts")),
 	windowsProcess: await import(join(src, "runtime/windows-process.ts")),
 });
 
@@ -78,6 +81,7 @@ function harness(m: Modules, options: { records?: Core.ServiceRecord[]; live?: [
 	const procs: FakeProcess[] = [];
 	const live = new Map<number, string>(options.live ?? []);
 	const events: string[] = [];
+	const logs: string[] = [];
 	let saved: Core.ServiceRecord[] = structuredClone(options.records ?? []);
 	let next = 100;
 	const nameOf = (pid: number) => procs.find((proc) => proc.pid === pid)?.name ?? saved.find((entry) => entry.process?.pid === pid)?.spec.name ?? `pid${pid}`;
@@ -103,7 +107,7 @@ function harness(m: Modules, options: { records?: Core.ServiceRecord[]; live?: [
 		alive: (pid) => live.has(pid),
 		now: clock.now,
 		later: clock.later,
-		requestEnd: async (name, pid) => {
+		requestEnd: async ({ name }, pid) => {
 			events.push(`ask ${name}`);
 			if (options.askable === false) return false;
 			if (options.endsOnRequest !== false) endPid(pid, 0, null);
@@ -113,12 +117,12 @@ function harness(m: Modules, options: { records?: Core.ServiceRecord[]; live?: [
 			events.push(`force ${nameOf(pid)}@${clock.time}`);
 			endPid(pid, null, "SIGKILL");
 		},
-		log: () => {},
+		log: (text) => { logs.push(text); },
 	};
 	const store: Core.ServiceStore = { read: () => structuredClone(saved), write: (records) => { saved = structuredClone([...records]); } };
 	const supervisor = m.core.createSupervisor(deps, store);
 	return {
-		clock, procs, events, live, supervisor,
+		clock, procs, events, logs, live, supervisor,
 		saved: () => saved,
 		edit: (records: Core.ServiceRecord[]) => { saved = records; },
 		last: (name: string) => procs.filter((proc) => proc.name === name).at(-1)!,
@@ -296,6 +300,59 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "stop-all-stops-a-service-that-waits-for-its-next-start-and-a-normal-end-is-not-logged-as-a-leftover",
+		run: async (m) => {
+			const h = harness(m);
+			await h.supervisor.boot([spec("bridge"), spec("gateway")]);
+			h.last("gateway").exit(1);
+			await settle();
+			strictEqual(h.supervisor.status()[1]!.state, "waiting");
+			const stopped = h.supervisor.stopAll();
+			strictEqual(h.supervisor.status()[0]!.state, "running");
+			await stopped;
+			deepStrictEqual(h.supervisor.status().map((service) => service.state), ["stopped", "stopped"]);
+			await h.clock.advance(60_000);
+			deepStrictEqual(h.events.slice(2), ["ask bridge"]);
+			deepStrictEqual(h.logs.filter((line) => line.includes("still runs")), []);
+		},
+	},
+	{
+		name: "a-service-added-while-it-runs-is-saved-with-its-pid-and-start-time",
+		run: async (m) => {
+			const h = harness(m);
+			await h.supervisor.boot([spec("bridge"), spec("gateway")]);
+			await h.supervisor.start(spec("bridge-b"));
+			const { pid } = h.last("bridge-b");
+			deepStrictEqual(h.saved().at(-1), { spec: spec("bridge-b"), process: { pid, started: `t${pid}` }, stopped: false, lastExit: null });
+		},
+	},
+	{
+		name: "only-the-named-windows-process-takes-an-end-request-and-ends-after-its-answer",
+		run: async (m) => {
+			const ended = Promise.withResolvers<string>();
+			const calls: string[] = [];
+			const end = () => { calls.push("end"); ended.resolve("ended"); };
+			strictEqual(m.shutdown.shutdownAnswer({ action: "shutdown", pid: 7 }, end, 7, "darwin"), null);
+			for (const other of [null, "shutdown", { action: "reload", pid: 7 }]) strictEqual(m.shutdown.shutdownAnswer(other, end, 7, "win32"), null);
+			const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async (request) => {
+				if (request.headers.get("authorization") !== "Bearer t0ken") return new Response(null, { status: 401 });
+				return m.shutdown.shutdownAnswer(await request.json(), end, 7, "win32") ?? new Response(null, { status: 400 });
+			} });
+			const url = `http://127.0.0.1:${server.port}/`;
+			try {
+				strictEqual(await m.shutdown.requestShutdown(url, "wrong", 7), false);
+				strictEqual(await m.shutdown.requestShutdown(url, "t0ken", 8), false);
+				strictEqual(await m.shutdown.requestShutdown(url, "t0ken", 7), true);
+				strictEqual(await Promise.race([ended.promise, Bun.sleep(5_000)]), "ended");
+				deepStrictEqual(calls, ["end"]);
+			} finally { await server.stop(true); }
+			strictEqual(await m.shutdown.requestShutdown(url, "t0ken", 7), false);
+			const env = { ZGW_PORT: "8700", ZGW_OMO_PORT: "18990" };
+			deepStrictEqual(["gateway", "bridge", "bridge-b", "updater"].map((name) => m.shutdown.shutdownUrl({ name, env })),
+				["http://127.0.0.1:8700/internal/runtime", "http://127.0.0.1:18990/internal/generation", "http://127.0.0.1:18990/internal/generation", null]);
+		},
+	},
+	{
 		name: "stop-forces-at-once-where-a-normal-end-cannot-be-asked",
 		run: async (m) => {
 			const h = harness(m, { askable: false });
@@ -421,6 +478,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const server = m.control.serveControl("t0ken", HOME, async (request) => {
 				seen.push(request);
 				if (request.action === "stop") throw new m.core.SupervisorError("not_found", request.name);
+				if (request.action === "stopAll") throw new Error("a fault of the supervisor");
 				return { done: request.action };
 			});
 			try {
@@ -439,6 +497,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual((await call({ version: v, action: "stop", name: "nope" }))[0], 404);
 				deepStrictEqual(await call({ version: v, action: "restart", name: "gateway" }), [200, { ok: true, result: { done: "restart" } }]);
 				deepStrictEqual(seen, [{ action: "stop", name: "nope" }, { action: "restart", name: "gateway" }]);
+				// A fault is never answered as a result.
+				deepStrictEqual(await call({ version: v, action: "stopAll" }), [500, { ok: false, error: "internal_error", detail: "Error: a fault of the supervisor" }]);
 			} finally { server.stop(true); }
 		},
 	},
@@ -452,6 +512,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/core.ts", anchor: "export function processStartCommand(" },
 	{ file: "src/supervisor/core.ts", anchor: "export function createSupervisor(" },
 	{ file: "src/supervisor/control.ts", anchor: "export function serveControl(" },
+	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownAnswer(" },
+	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownUrl(" },
+	{ file: "src/runtime/shutdown-request.ts", anchor: "export async function requestShutdown(" },
 	{ file: "src/supervisor/services.ts", anchor: "export function firstServices(" },
 	{ file: "src/supervisor/services.ts", anchor: "function activeBridge(" },
 ];

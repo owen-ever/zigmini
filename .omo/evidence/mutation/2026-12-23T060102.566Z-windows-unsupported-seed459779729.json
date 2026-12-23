@@ -1,0 +1,141 @@
+{
+  "target": "windows-unsupported",
+  "seed": 459779729,
+  "count": 12,
+  "results": [
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (refusal === null) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\tif (refusal === null) return null;",
+      "after": "",
+      "killedBy": "mac-launchd-entry-points-still-reach-launchd: Missing expected rejection: start",
+      "verdict": "killed",
+      "ms": 265
+    },
+    {
+      "id": "src/schedule/api.ts#boolean-flip#0#if (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "file": "src/schedule/api.ts",
+      "line": 80,
+      "operator": "boolean-flip",
+      "before": "\tif (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "after": "\tif (noScripts !== null) return { ok: true, code: \"script_unsupported\", message: say(noScripts) };",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: {\"ok\":true,\"code\":\"script_unsupported\",\"message\":\"Scheduled scripts are not supported on Windows yet. A written instruction works.\"}",
+      "verdict": "killed",
+      "ms": 255
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (refusal === null) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\tif (refusal === null) return null;",
+      "after": "\tif (refusal !== null) return null;",
+      "killedBy": "windows-launchd-entry-points-answer-before-any-system-call: reached:readAgent",
+      "verdict": "killed",
+      "ms": 239
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (noPhone !== null) return Response.json({ error: \"unsupported_platform\", message: say(noPhone) }, { status: 501 });",
+      "file": "src/enroll.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\tif (noPhone !== null) return Response.json({ error: \"unsupported_platform\", message: say(noPhone) }, { status: 501 });",
+      "after": "",
+      "killedBy": "windows-enroll-token-is-refused-with-the-phone-sentence: reached:accessUrl",
+      "verdict": "killed",
+      "ms": 243
+    },
+    {
+      "id": "src/schedule/api.ts#text-schedule-refused#0#const noScripts = contentKind === \"script\" ? unsupportedFeature(\"scheduleScript\", platform) : null;",
+      "file": "src/schedule/api.ts",
+      "line": 79,
+      "operator": "text-schedule-refused",
+      "before": "\tconst noScripts = contentKind === \"script\" ? unsupportedFeature(\"scheduleScript\", platform) : null;",
+      "after": "\tconst noScripts = true ? unsupportedFeature(\"scheduleScript\", platform) : null;",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 245
+    },
+    {
+      "id": "src/cli/main.ts#statement-deletion#0#return feature === undefined ? null : unsupportedFeature(feature, platform);",
+      "file": "src/cli/main.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\treturn feature === undefined ? null : unsupportedFeature(feature, platform);",
+      "after": "",
+      "killedBy": "windows-cli-refuses-each-left-out-command-in-the-saved-language-before-the-system-is-built: undefined is not an object (evaluating 'refused[resolveLanguage(ctx.paths.home, ctx.env)]')",
+      "verdict": "killed",
+      "ms": 171
+    },
+    {
+      "id": "src/schedule/script-runner.ts#statement-deletion#0#if (unsupported !== null) return { kind: \"failed\", reason: say(unsupported) };",
+      "file": "src/schedule/script-runner.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (unsupported !== null) return { kind: \"failed\", reason: say(unsupported) };",
+      "after": "",
+      "killedBy": "windows-saved-script-schedule-fails-with-the-sentence: {\"kind\":\"failed\",\"reason\":\"script_spawn:SPAWNED\"}",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/housekeeping/trash.ts#equality-flip#0#if (unsupported !== null) return { ok: false, method: \"trash\", error: say(unsupported) };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (unsupported !== null) return { ok: false, method: \"trash\", error: say(unsupported) };",
+      "after": "\tif (unsupported === null) return { ok: false, method: \"trash\", error: say(unsupported) };",
+      "killedBy": "windows-trash-deletes-nothing-and-says-so: {\"ok\":true,\"method\":\"deleted\",\"why\":\"no_macos_trash\"}",
+      "verdict": "killed",
+      "ms": 251
+    },
+    {
+      "id": "src/schedule/api.ts#statement-deletion#0#if (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "file": "src/schedule/api.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\tif (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "after": "",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: {\"ok\":true,\"value\":{\"name\":\"n\",\"rule\":{\"kind\":\"daily\",\"time\":\"09:00\"},\"contentKind\":\"script\",\"content\":\"echo hi\",\"cwd\":\"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-rHLQaK/zgw-win-unsup-qkcBJe\",\"scriptTimeoutS\":60,\"workLimitMin\":120,\"enabled\":true}}",
+      "verdict": "killed",
+      "ms": 258
+    },
+    {
+      "id": "src/cli/launchd.ts#return-change#0#if (refusal === null) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 83,
+      "operator": "return-change",
+      "before": "\tif (refusal === null) return null;",
+      "after": "\tif (refusal === null) return \"context_changed\";",
+      "killedBy": "mac-launchd-entry-points-still-reach-launchd: Missing expected rejection: start",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/housekeeping/trash.ts#boolean-flip#0#if (unsupported !== null) return { ok: false, method: \"trash\", error: say(unsupported) };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 49,
+      "operator": "boolean-flip",
+      "before": "\tif (unsupported !== null) return { ok: false, method: \"trash\", error: say(unsupported) };",
+      "after": "\tif (unsupported !== null) return { ok: true, method: \"trash\", error: say(unsupported) };",
+      "killedBy": "windows-trash-deletes-nothing-and-says-so: {\"ok\":true,\"method\":\"trash\",\"error\":\"Moving files to the Recycle Bin is not supported on Windows yet. Nothing was deleted.\"}",
+      "verdict": "killed",
+      "ms": 250
+    },
+    {
+      "id": "src/schedule/api.ts#equality-flip#0#if (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "file": "src/schedule/api.ts",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\tif (noScripts !== null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "after": "\tif (noScripts === null) return { ok: false, code: \"script_unsupported\", message: say(noScripts) };",
+      "killedBy": "windows-script-schedule-is-refused-and-a-written-instruction-is-not: {\"ok\":true,\"value\":{\"name\":\"n\",\"rule\":{\"kind\":\"daily\",\"time\":\"09:00\"},\"contentKind\":\"script\",\"content\":\"echo hi\",\"cwd\":\"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-tB8Zos/zgw-win-unsup-XyvWdU\",\"scriptTimeoutS\":60,\"workLimitMin\":120,\"enabled\":true}}",
+      "verdict": "killed",
+      "ms": 273
+    }
+  ],
+  "survivors": [],
+  "excluded": {}
+}

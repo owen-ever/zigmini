@@ -3,6 +3,7 @@ import { closeSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, write
 import { join } from "node:path";
 import { badPort, ConfigEnvError, type LaunchdContext, parseConfigEnv, systemContext } from "../cli/launchd.ts";
 import { isWindows } from "../runtime/platform.ts";
+import { requestShutdown, shutdownUrl } from "../runtime/shutdown-request.ts";
 import { applyRequest, type ControlRecord, type ControlRequest, readControl, serveControl, SUPERVISOR_PROTOCOL, supervisorRequest } from "./control.ts";
 import { acquireLock, createSupervisor, forceEndCommand, type LockFiles, parseSpec, processStartCommand, releaseLock, type ServiceRecord,
 	type ServiceSpec, type ServiceStore, type SupervisorDeps } from "./core.ts";
@@ -98,7 +99,7 @@ function spawnService(spec: ServiceSpec) {
 	}
 }
 
-export function systemDeps(platform: string = process.platform): SupervisorDeps {
+export function systemDeps(tokenFile: string, platform: string = process.platform): SupervisorDeps {
 	const stamp = () => new Date().toISOString();
 	return {
 		spawn: spawnService,
@@ -113,10 +114,12 @@ export function systemDeps(platform: string = process.platform): SupervisorDeps 
 			const timer = setTimeout(run, ms);
 			return () => clearTimeout(timer);
 		},
-		// Windows: process.kill ends a process at once without cleanup, so it is not a normal-end request. The gateway's
-		// POST /internal/runtime and the bridge's POST /internal/generation need a shutdown action first (S8).
-		requestEnd: async (_name, pid) => {
-			if (isWindows(platform)) return false;
+		requestEnd: async (service, pid) => {
+			if (isWindows(platform)) {
+				const url = shutdownUrl(service);
+				const token = files.read(tokenFile)?.trim();
+				return url !== null && token !== undefined && await requestShutdown(url, token, pid);
+			}
 			signal(pid, "SIGTERM");
 			return true;
 		},
@@ -168,7 +171,7 @@ export async function main(args: readonly string[], platform: string = process.p
 		process.stderr.write(`zigmini supervisor: already running for ${home} (pid ${lock.pid})\n`);
 		return 1;
 	}
-	const deps = systemDeps(platform);
+	const deps = systemDeps(ctx.paths.omoTokenFile, platform);
 	if (lock.tookOver !== null) deps.log(`took over the lock of supervisor pid ${lock.tookOver}, which is gone`);
 	const supervisor = createSupervisor(deps, fileStore(join(run, "supervisor-services.json"), home));
 	// A home without saved services starts the bridge, then the gateway, as `zigmini start` does on a Mac.

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as launchd from "../../src/cli/launchd.ts";
 import * as paths from "../../src/runtime/paths.ts";
+import * as shutdown from "../../src/runtime/shutdown-request.ts";
 import * as slots from "../../src/runtime/slots.ts";
 import * as windowsProcess from "../../src/runtime/windows-process.ts";
 import * as control from "../../src/supervisor/control.ts";
@@ -11,7 +12,7 @@ import * as core from "../../src/supervisor/core.ts";
 import * as services from "../../src/supervisor/services.ts";
 import { GUARDS } from "./supervisor.guards.ts";
 
-const modules = { core, services, control, launchd, paths, windowsProcess };
+const modules = { core, services, shutdown, control, launchd, paths, windowsProcess };
 for (const guard of GUARDS) test(`supervisor: ${guard.name}`, () => guard.run(modules));
 
 // The real entry on this Mac with fake services. These prove the Mac branches of main.ts (detached children that outlive the

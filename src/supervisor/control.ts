@@ -79,8 +79,9 @@ export function serveControl(token: string, home: string, handle: (request: Cont
 			try {
 				return Response.json({ ok: true, result: await handle(parseRequest(body, home)) ?? null });
 			} catch (error) {
-				if (!(error instanceof SupervisorError)) throw error;
-				return Response.json({ ok: false, error: error.code, detail: error.message }, { status: HTTP[error.code] });
+				if (error instanceof SupervisorError) return Response.json({ ok: false, error: error.code, detail: error.message }, { status: HTTP[error.code] });
+				console.error("zigmini supervisor:", error);
+				return Response.json({ ok: false, error: "internal_error", detail: String(error) }, { status: 500 });
 			}
 		},
 	});

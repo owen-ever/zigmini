@@ -102,7 +102,7 @@ for (const use of [() => new AgentContentFiles("C:\\\\zigmini\\\\agents"), () =>
 	{
 		name: "config-web-folder-is-the-real-path-and-the-cwd-without-home-follows-the-platform",
 		run: (m) => withoutEnv(["ZGW_WEB_DIR", "ZGW_OMO_CWD", "HOME"], () => {
-			strictEqual(m.config.loadConfig().webDir, join(m.root, "web"));
+			strictEqual(m.config.loadConfig().webDir, join(realpathSync(m.root), "web"));
 			strictEqual(m.config.loadConfig("darwin").omoCwd, "/");
 			const windows = m.config.loadConfig("win32").omoCwd;
 			strictEqual(windows, homedir());

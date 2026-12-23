@@ -127,6 +127,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(guard.bypassReason(command, DIRS, PROFILE, WIN), "guard_files_changed", command);
 		}
 		strictEqual(guard.bypassReason("rm -rf C:/Users/x/.zigmini/git-guard/hooks", DIRS, PROFILE, MAC), null);
+		// Guard folders outside the profile have no ~ form, so no part of their path reads as one.
+		const elsewhere = ["D:\\data\\zig\\git-guard\\hooks"];
+		strictEqual(guard.bypassReason("rm -rf D:/data/zig/git-guard/hooks", elsewhere, PROFILE, WIN), "guard_files_changed");
+		strictEqual(guard.bypassReason(`rm -rf ~${"D:/data/zig/git-guard/hooks".slice(PROFILE.length)}`, elsewhere, PROFILE, WIN), null);
 		strictEqual(guard.bypassReason("ls C:/Users/x/.zigmini/git-guard/hooks", DIRS, PROFILE, WIN), null);
 		strictEqual(guard.evalBypassReason(`writeFileSync("C:\\\\Users\\\\x\\\\.zigmini\\\\git-guard\\\\hooks\\\\pre-commit", "")`, DIRS, PROFILE, "js", WIN), "guard_files_changed");
 		strictEqual(guard.evalBypassReason(`writeFileSync("c:/users/x/.zigmini/git-guard/state/a", "")`, DIRS, PROFILE, "js", WIN), "guard_files_changed");

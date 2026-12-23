@@ -12,6 +12,8 @@ import { engineExecutable } from "../../src/engine/omo-ai.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
+import { isWindows } from "../../src/runtime/platform.ts";
+import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
 import { childEnv } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
@@ -486,6 +488,8 @@ const server = Bun.serve<Link>({
 			if (denied) return denied;
 			if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 			const body: unknown = await req.json().catch(() => null);
+			const ending = shutdownAnswer(body, shutdown);
+			if (ending !== null) return ending;
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
 				// src/engine/ready.ts askEngine: the signal (Mac) or taskkill (Windows terminate); a refused Windows drain leaves the bridge as it was.
@@ -733,14 +737,27 @@ function generationStatus(): Record<string, unknown> {
 
 console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (slot ${paths.slot}, agent dir ${agentDir})`);
 
+const ENGINE_END_MS = 10_000;
+
 function shutdown(): void {
+	if (isWindows() && shuttingDown) return;
 	shuttingDown = true;
 	for (const link of links) {
 		link.upstream?.end();
 		link.upstream = null;
 	}
 	server.stop(true);
+	if (isWindows()) {
+		// A kill ends only the engine itself there. taskkill ends its whole tree, as a process of its own, so this one waits for it.
+		askEngine("terminate", omo, socketPath);
+		void Promise.race([omo.exited, Bun.sleep(ENGINE_END_MS)]).then(finishShutdown);
+		return;
+	}
 	omo.kill();
+	finishShutdown();
+}
+
+function finishShutdown(): void {
 	if (existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() === String(process.pid)) rmSync(pidFile);
 	process.exit(0);
 }
