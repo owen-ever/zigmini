@@ -14,12 +14,20 @@
  *    without a readable repository file is test data, not a region.
  * 2. Only when there is no region object: the repository files the modules name with such an expression
  *    (`const file = "test/fixtures/x.ts"`, `join(import.meta.dir, "../fixtures/x.ts")`).
- * A file with unknown targets is always selected and listed. A file is also selected when it or a test module it
- * imports changed. The anchor check covers every region object with a readable anchor: the file must exist and contain
- * the anchor on one line, as test/fixtures/mutation.ts finds it (anywhere when the anchor spans lines).
+ * A file with unknown targets is always selected and listed. The anchor check covers every region object with a readable
+ * anchor: the file must exist and contain the anchor on one line, as test/fixtures/mutation.ts finds it (anywhere when the
+ * anchor spans lines).
+ *
+ * Work 619b0ff8 (operator decision, 2026-12-23: only the mutation tests that watch the changed part): a file whose regions
+ * this reader can place on lines is selected only when a changed line is inside one of them. That needs a file that makes its
+ * mutants with enumerateMutants of test/fixtures/mutation.ts, and region objects with nothing but `file`, `anchor` and
+ * `lines`. Any other region counts as its whole file, so a file is left out only when its lines are certain. A file is also
+ * selected when it or a test module it imports itself changed; test/fixtures/ is shared by most mutation files and counts
+ * only as a target.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
+import { region } from "../test/fixtures/mutation.ts";
 
 interface Token {
 	readonly kind: "string" | "template" | "name" | "number" | "punct";
@@ -190,6 +198,9 @@ interface RegionObject {
 	readonly line: number;
 	readonly file?: readonly Token[];
 	readonly anchor?: readonly Token[];
+	readonly lines?: readonly Token[];
+	/** The object has only the properties of a MutationRegion (REGION_KEYS). */
+	readonly plain: boolean;
 	/** `["a", "b"].map((name) => ({ ... }))`: the object is made once for each item, with `name` bound to it. */
 	readonly each?: { readonly name: string; readonly list: readonly Token[] };
 	/** `const rule = (file: string, anchor: string) => ({ file, anchor })`: the object is made by each call of `rule`. */
@@ -254,13 +265,16 @@ function destructuring(tokens: readonly Token[], open: number): boolean {
 	return isPunct(tokens[end + 1], ")") && isPunct(tokens[end + 2], "=") && isPunct(tokens[end + 3], ">");
 }
 
+const REGION_KEYS = new Set(["file", "anchor", "lines"]);
+
 /** Object literals with a `file` or an `anchor` property; a type member (`file: string;`) is not one. */
 function regionObjects(tokens: readonly Token[]): RegionObject[] {
 	const found: RegionObject[] = [];
 	for (let i = 0; i < tokens.length; i++) {
 		if (!isPunct(tokens[i], "{") || destructuring(tokens, i)) continue;
 		const props = new Map<string, Token[]>();
-		for (const part of splitTop(tokens.slice(i + 1, closing(tokens, i)), ",")) {
+		const parts = splitTop(tokens.slice(i + 1, closing(tokens, i)), ",").filter((part) => part.length > 0);
+		for (const part of parts) {
 			const [key, colon] = part;
 			if (key?.kind === "name" && part.length === 1) props.set(key.text, part);
 			if (!key || (key.kind !== "name" && key.kind !== "string") || !isPunct(colon, ":")) continue;
@@ -271,7 +285,8 @@ function regionObjects(tokens: readonly Token[]): RegionObject[] {
 		}
 		const file = props.get("file");
 		const anchor = props.get("anchor");
-		if (file || anchor) found.push({ line: tokens[i]!.line, file, anchor, each: mapOver(tokens, i), maker: maker(tokens, i) });
+		const plain = parts.every((part) => REGION_KEYS.has(part[0]!.text));
+		if (file || anchor) found.push({ line: tokens[i]!.line, file, anchor, lines: props.get("lines"), plain, each: mapOver(tokens, i), maker: maker(tokens, i) });
 	}
 	return found;
 }
@@ -345,6 +360,7 @@ const UNREADABLE = Symbol("unreadable");
 export class SourceReader {
 	private readonly modules = new Map<string, ModuleInfo>();
 	private readonly bindings = new Map<string, Value | typeof UNREADABLE>();
+	private readonly texts = new Map<string, readonly string[]>();
 	private scope: { readonly info: ModuleInfo; readonly locals: ReadonlyMap<string, Value> } | null = null;
 
 	module(path: string): ModuleInfo {
@@ -354,6 +370,15 @@ export class SourceReader {
 			this.modules.set(path, info);
 		}
 		return info;
+	}
+
+	lines(path: string): readonly string[] {
+		let lines = this.texts.get(path);
+		if (!lines) {
+			lines = readFileSync(path, "utf8").split("\n");
+			this.texts.set(path, lines);
+		}
+		return lines;
 	}
 
 	resolveImport(from: string, specifier: string): string | null {
@@ -529,11 +554,22 @@ export interface Anchor {
 	readonly at: string;
 }
 
+/** Lines of a repo file, counted from 1, both ends included. */
+export interface Area {
+	readonly file: string;
+	readonly start: number;
+	readonly end: number;
+}
+
 export interface MutationTargets {
-	/** Repo paths of the mutation file and the test modules it imports. */
-	readonly modules: readonly string[];
+	/** Repo paths of the mutation file and the test modules it imports itself, without the shared test/fixtures/. */
+	readonly own: readonly string[];
 	/** Repo paths the file mutates. */
 	readonly targets: readonly string[];
+	/** The lines of the regions this reader can place. */
+	readonly areas: readonly Area[];
+	/** Targets with a region it cannot place: any change of the file counts. */
+	readonly whole: readonly string[];
 	/** "region": read from region objects; "path": only from named repository files; "unknown": not readable. */
 	readonly source: "region" | "path" | "unknown";
 	readonly unknown: readonly string[];
@@ -618,6 +654,27 @@ function evaluators(reader: SourceReader, info: ModuleInfo, object: RegionObject
 	return calls.length > 0 ? calls : [(tokens) => reader.value(info, tokens)];
 }
 
+/** Whether the mutation file makes its mutants with the shared enumerateMutants, which gives `anchor` and `lines` their meaning. */
+function enumeratesRegions(reader: SourceReader, root: string, file: string): boolean {
+	const imported = reader.module(file).imports.get("enumerateMutants");
+	return imported !== undefined && reader.resolveImport(file, imported.from) === join(root, "test/fixtures/mutation.ts");
+}
+
+/** The lines of a region, or null when its anchor is gone (the anchor check reports that) or its body does not close. */
+function areaOf(reader: SourceReader, root: string, file: string, anchor: string, span: number | undefined): Area | null {
+	try {
+		const [start, end] = region(reader.lines(join(root, file)), anchor, span);
+		return { file, start: start + 1, end: end + 1 };
+	} catch {
+		return null;
+	}
+}
+
+function ownModules(reader: SourceReader, root: string, file: string): string[] {
+	const imported = reader.module(file).specifiers.map((specifier) => reader.resolveImport(file, specifier)).filter((path) => path !== null);
+	return [...new Set([file, ...imported])].map((path) => relative(root, path)).filter((path) => path.startsWith("test/") && !path.startsWith("test/fixtures/"));
+}
+
 /** What the mutation file at `file` (absolute) mutates, read from its source and the test modules it imports. */
 export function mutationTargets(reader: SourceReader, root: string, file: string): MutationTargets {
 	const modules = reader.closure(file, join(root, "test"));
@@ -625,6 +682,20 @@ export function mutationTargets(reader: SourceReader, root: string, file: string
 	const unknown: string[] = [];
 	const anchors: Anchor[] = [];
 	const uncheckedAnchors: string[] = [];
+	const areas: Area[] = [];
+	const whole = new Set<string>();
+	const enumerates = enumeratesRegions(reader, root, file);
+	const place = (target: string, object: RegionObject, evaluate: Evaluate): void => {
+		const anchor = object.anchor && evaluate(object.anchor);
+		const span = object.lines && evaluate(object.lines);
+		const files = existing(root, target);
+		let area: Area | null = null;
+		if (enumerates && object.plain && typeof anchor === "string" && files?.length === 1 && (object.lines === undefined || typeof span === "number")) {
+			area = areaOf(reader, root, files[0]!, anchor, typeof span === "number" ? span : undefined);
+		}
+		if (area === null) whole.add(target);
+		else areas.push(area);
+	};
 	let regions = 0;
 	for (const path of modules) {
 		const info = reader.module(path);
@@ -644,7 +715,10 @@ export function mutationTargets(reader: SourceReader, root: string, file: string
 				if (object.anchor === undefined) {
 					const files = paths.filter((path): path is string => path !== null && (existing(root, path) ?? []).length > 0);
 					if (files.length > 0) regions++;
-					for (const target of files) targets.add(target);
+					for (const target of files) {
+						targets.add(target);
+						whole.add(target);
+					}
 					continue;
 				}
 				if (values === null || !paths.every((path) => path !== null)) {
@@ -655,6 +729,7 @@ export function mutationTargets(reader: SourceReader, root: string, file: string
 				const anchor = evaluate(object.anchor);
 				for (const target of paths as string[]) {
 					targets.add(target);
+					place(target, object, evaluate);
 					const files = existing(root, target);
 					if (typeof anchor !== "string") {
 						if (anchor === undefined && isChain(object.anchor)) defaults.add(target);
@@ -693,10 +768,12 @@ export function mutationTargets(reader: SourceReader, root: string, file: string
 				if (target) targets.add(target);
 			}
 		}
-		if (targets.size > 0) source = "path";
-		else unknown.push("no region object and no repository path");
+		if (targets.size > 0) {
+			source = "path";
+			for (const target of targets) whole.add(target);
+		} else unknown.push("no region object and no repository path");
 	}
-	return { modules: modules.map((path) => relative(root, path)), targets: [...targets].sort(), source, unknown, anchors, uncheckedAnchors };
+	return { own: ownModules(reader, root, file), targets: [...targets].sort(), areas, whole: [...whole].sort(), source, unknown, anchors, uncheckedAnchors };
 }
 
 export interface Selection {
@@ -704,34 +781,53 @@ export interface Selection {
 	readonly reasons: readonly string[];
 }
 
+export type LineRange = readonly [from: number, to: number];
+/** The changed lines of the working tree by repo path. */
+export type Changes = ReadonlyMap<string, readonly LineRange[]>;
+
 export interface SelectionResult {
 	readonly selected: readonly Selection[];
+	/** Files not selected although a file they watch changed, with the lines they watch in it. */
+	readonly outside: readonly Selection[];
 	/** Files selected because their targets are unknown, with why. */
 	readonly unknown: readonly Selection[];
 	/** Files whose targets came only from named repository files (rule 2). */
 	readonly pathOnly: readonly string[];
 }
 
-/** The mutation files (names in `dir`) that watch a changed repo path, each with its reasons. */
-export function selectMutationFiles(root: string, dir: string, names: readonly string[], changed: readonly string[], reader = new SourceReader()): SelectionResult {
-	const changes = new Set(changed);
+const spans = (path: string, areas: readonly Area[]): string =>
+	`${path}:${areas.map(({ start, end }) => start === end ? `${start}` : `${start}-${end}`).join(",")}`;
+
+/** The mutation files (names in `dir`) that watch a changed line, each with its reasons. */
+export function selectMutationFiles(root: string, dir: string, names: readonly string[], changed: Changes, reader = new SourceReader()): SelectionResult {
 	const selected: Selection[] = [];
+	const outside: Selection[] = [];
 	const unknown: Selection[] = [];
 	const pathOnly: string[] = [];
 	for (const name of names) {
 		const found = mutationTargets(reader, root, join(dir, name));
-		const reasons = [
-			...changed.filter((path) => found.targets.some((target) => targetMatches(target, path))).map((path) => `target ${path}`),
-			...found.modules.filter((module) => changes.has(module)).map((module) => `test code ${module}`),
-		];
+		const reasons: string[] = [];
+		const unchanged: string[] = [];
+		for (const [path, ranges] of changed) {
+			if (found.whole.some((target) => targetMatches(target, path))) {
+				reasons.push(`target ${path}`);
+				continue;
+			}
+			const areas = found.areas.filter((area) => area.file === path);
+			const touched = areas.filter(({ start, end }) => ranges.some(([from, to]) => from <= end && to >= start));
+			if (touched.length > 0) reasons.push(`lines ${spans(path, touched)}`);
+			else if (areas.length > 0) unchanged.push(`no change in ${spans(path, areas)}`);
+		}
+		reasons.push(...found.own.filter((module) => changed.has(module)).map((module) => `test code ${module}`));
 		if (found.source === "path") pathOnly.push(name);
 		if (found.source === "unknown") {
 			unknown.push({ name, reasons: found.unknown });
 			reasons.push(`targets unknown (${found.unknown.join(", ")})`);
 		}
 		if (reasons.length > 0) selected.push({ name, reasons });
+		else if (unchanged.length > 0) outside.push({ name, reasons: unchanged });
 	}
-	return { selected, unknown, pathOnly };
+	return { selected, outside, unknown, pathOnly };
 }
 
 export interface AnchorMiss extends Anchor {
@@ -793,11 +889,30 @@ export async function baseCommit(root: string, base: string | null): Promise<str
 	return (await git(root, ["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`]))[0]!;
 }
 
-/** Repo paths that differ between `base` and the working tree (a rename counts as both paths), plus untracked files. */
-export async function changedFiles(root: string, base: string): Promise<string[]> {
+/** The new-file lines of the hunks of a `git diff --unified=0` of one file. Removed text counts as the lines on both sides of it. */
+export function hunkRanges(diff: readonly string[]): LineRange[] {
+	return diff.flatMap((line): LineRange[] => {
+		const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+		if (!hunk) return [];
+		const from = Number(hunk[1]);
+		const count = Number(hunk[2] ?? 1);
+		return [[from, count === 0 ? from + 1 : from + count - 1]];
+	});
+}
+
+const WHOLE_FILE: readonly LineRange[] = [[1, Number.MAX_SAFE_INTEGER]];
+
+/** The lines that differ between `base` and the working tree (a rename counts as both paths), and every untracked file as a whole. */
+export async function changedLines(root: string, base: string): Promise<Map<string, readonly LineRange[]>> {
 	const tracked = await git(root, ["diff", "--name-only", "--no-renames", base, "--"]);
 	const untracked = await git(root, ["ls-files", "--others", "--exclude-standard"]);
-	return [...new Set([...tracked, ...untracked])].sort();
+	const changes = new Map<string, readonly LineRange[]>();
+	for (const path of [...new Set([...tracked, ...untracked])].sort()) {
+		const ranges = hunkRanges(await git(root, ["diff", "--unified=0", "--no-renames", "--no-color", "--no-ext-diff", base, "--", path]));
+		// An untracked file, a binary file and a mode change have no hunk.
+		changes.set(path, ranges.length > 0 ? ranges : WHOLE_FILE);
+	}
+	return changes;
 }
 
 export function mutationFiles(dir: string): string[] {
@@ -808,7 +923,7 @@ export const RUN_USAGE = "usage: bun run test:mutation [--base <commit>] [--list
 
 export type RunArgs = { readonly mode: "changed" | "all" | "names"; readonly names: readonly string[]; readonly base: string | null; readonly list: boolean };
 
-/** No argument: the files that watch changed files. `--all`: every file. Names: the files whose name contains one. */
+/** No argument: the files that watch changed lines. `--all`: every file. Names: the files whose name contains one. */
 export function parseRunArgs(argv: readonly string[]): RunArgs | { readonly error: string } {
 	let all = false;
 	let list = false;
@@ -848,7 +963,8 @@ const stop = (exit: number): RunPlan => ({ exit, files: [], finish: () => {} });
 
 /**
  * What `bun run test:mutation` runs. With no argument (or `--base`) it prints and records the selection and the anchor
- * check: every selected file with its reasons, the files with unknown or path-only targets, every missing anchor.
+ * check: every selected file with its reasons, the files left out and why, the files with unknown or path-only targets,
+ * every missing anchor.
  */
 export async function planRun(argv: readonly string[], options: { root: string; dir: string; evidenceDir: string; log?: (line: string) => void }): Promise<RunPlan> {
 	const log = options.log ?? ((line: string) => console.log(line));
@@ -869,10 +985,10 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 		return args.list ? stop(0) : { exit: null, files, finish: () => {} };
 	}
 	let base: string;
-	let changed: string[];
+	let changed: Changes;
 	try {
 		base = await baseCommit(options.root, args.base);
-		changed = await changedFiles(options.root, base);
+		changed = await changedLines(options.root, base);
 	} catch (error) {
 		log(`MUTATION_SELECT ${error instanceof Error ? error.message : String(error)}\npass --base <commit>, --all or names`);
 		return stop(2);
@@ -880,8 +996,11 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 	const reader = new SourceReader();
 	const selection = selectMutationFiles(options.root, options.dir, all, changed, reader);
 	const anchors = checkAnchors(options.root, options.dir, all, reader);
-	log(`MUTATION_SELECT base=${base} changed=${changed.length} files=${all.length} selected=${selection.selected.length} unknown=${selection.unknown.length} pathOnly=${selection.pathOnly.length}`);
+	const unwatched = all.length - selection.selected.length - selection.outside.length;
+	log(`MUTATION_SELECT base=${base} changed=${changed.size} files=${all.length} selected=${selection.selected.length} outside=${selection.outside.length} unwatched=${unwatched} unknown=${selection.unknown.length} pathOnly=${selection.pathOnly.length}`);
 	for (const { name, reasons } of selection.selected) log(`MUTATION_SELECTED ${name} <- ${reasons.join("; ")}`);
+	for (const { name, reasons } of selection.outside) log(`MUTATION_NOT_SELECTED ${name} <- ${reasons.join("; ")}`);
+	log(`MUTATION_NOT_SELECTED_OTHER count=${unwatched} <- no file they watch changed`);
 	log(`MUTATION_TARGETS_UNKNOWN count=${selection.unknown.length} files=${selection.unknown.map(({ name }) => name).join(",")}`);
 	log(`MUTATION_TARGETS_BY_PATH count=${selection.pathOnly.length} files=${selection.pathOnly.join(",")}`);
 	log(`MUTATION_ANCHORS checked=${anchors.checked} missing=${anchors.missing.length} unchecked=${anchors.unchecked.length}`);
@@ -889,14 +1008,14 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 	log(`MUTATION_ANCHORS_UNCHECKED files=${anchors.unchecked.map(({ name }) => name).join(",")}`);
 	mkdirSync(options.evidenceDir, { recursive: true });
 	const evidence = join(options.evidenceDir, `${new Date().toISOString().replaceAll(":", "")}-mutation-select.json`);
-	const record = { base, changed, files: all.length, selected: selection.selected, unknown: selection.unknown, pathOnly: selection.pathOnly, anchors };
+	const record = { base, changed: Object.fromEntries(changed), files: all.length, selected: selection.selected, outside: selection.outside, unwatched, unknown: selection.unknown, pathOnly: selection.pathOnly, anchors };
 	const write = (outcomes?: readonly FileOutcome[]) => writeFileSync(evidence, `${JSON.stringify(outcomes ? { ...record, outcomes } : record, null, 2)}\n`);
 	write();
 	log(`MUTATION_EVIDENCE ${evidence}`);
 	if (anchors.missing.length > 0) return stop(1);
 	if (args.list) return stop(0);
 	if (selection.selected.length === 0) {
-		log("MUTATION_RUN no mutation file watches the changed files");
+		log("MUTATION_RUN no mutation file watches the changed lines");
 		return stop(0);
 	}
 	return { exit: null, files: selection.selected.map(({ name }) => name), finish: write };

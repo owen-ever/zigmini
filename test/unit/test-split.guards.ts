@@ -13,6 +13,7 @@ export const SCRIPT_FILE = "scripts/test-split.ts";
 export type Modules = typeof import("../../scripts/test-split.ts");
 
 const entry = (file: string, bugs: unknown = [270], reason: unknown = "fixed limit") => ({ file, bugs, reason });
+const parkedEntry = (file: string, reason: unknown = "locked") => ({ file, reason });
 const list = (...items: unknown[]) => JSON.stringify(items);
 
 function recorder(codes: Record<string, number> = {}) {
@@ -81,42 +82,89 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[list(entry("test/unit/a.test.ts"), entry("test/unit/a.test.ts")), "timing_list_invalid:1:duplicate"],
 		] as const) throws(() => m.parseTimingList(text), { message: error });
 	} },
+	{ name: "the parked list keeps files with their reasons and rejects every malformed field", run: (m) => {
+		deepStrictEqual(m.parseParkedList(list(parkedEntry("test/contract/a.contract.test.ts"), parkedEntry("test/unit/b.test.ts", "r"))), [
+			{ file: "test/contract/a.contract.test.ts", reason: "locked" },
+			{ file: "test/unit/b.test.ts", reason: "r" },
+		]);
+		for (const [text, error] of [
+			['{"file":"test/unit/a.test.ts"}', "parked_list_invalid:not_array"],
+			["[null]", "parked_list_invalid:0"],
+			[list(parkedEntry("test/mutation/a.test.ts")), "parked_list_invalid:0:file"],
+			[list(parkedEntry("test/contract/a.contract.inproc.ts")), "parked_list_invalid:0:file"],
+			[list(parkedEntry("test/contract/../unit/a.test.ts")), "parked_list_invalid:0:file"],
+			[list({ file: "test/unit/a.test.ts" }), "parked_list_invalid:0:reason"],
+			[list(parkedEntry("test/unit/a.test.ts", " ")), "parked_list_invalid:0:reason"],
+			[list(parkedEntry("test/unit/a.test.ts"), parkedEntry("test/unit/a.test.ts")), "parked_list_invalid:1:duplicate"],
+		] as const) throws(() => m.parseParkedList(text), { message: error });
+	} },
 	{ name: "the plan moves only this suite's listed files out of the shared run", run: (m) => {
 		const files = ["test/unit/a.test.ts", "test/unit/b.test.ts", "test/unit/c.test.ts"];
 		const timing = m.parseTimingList(list(entry("test/unit/c.test.ts"), entry("test/unit/a.test.ts"), entry("test/contract/a.test.ts")));
-		deepStrictEqual(m.plan(files, timing, "unit"), { shared: ["test/unit/b.test.ts"], alone: ["test/unit/a.test.ts", "test/unit/c.test.ts"] });
-		deepStrictEqual(m.plan(["test/contract/a.test.ts", "test/contract/b.test.ts"], timing, "contract"),
-			{ shared: ["test/contract/b.test.ts"], alone: ["test/contract/a.test.ts"] });
-		deepStrictEqual(m.plan(files, [], "unit"), { shared: files, alone: [] });
-		throws(() => m.plan(files.slice(1), timing, "unit"), { message: "timing_list_missing:test/unit/a.test.ts" });
+		deepStrictEqual(m.plan(files, timing, [], "unit"), { shared: ["test/unit/b.test.ts"], alone: ["test/unit/a.test.ts", "test/unit/c.test.ts"], parked: [] });
+		deepStrictEqual(m.plan(["test/contract/a.test.ts", "test/contract/b.test.ts"], timing, [], "contract"),
+			{ shared: ["test/contract/b.test.ts"], alone: ["test/contract/a.test.ts"], parked: [] });
+		deepStrictEqual(m.plan(files, [], [], "unit"), { shared: files, alone: [], parked: [] });
+		throws(() => m.plan(files.slice(1), timing, [], "unit"), { message: "timing_list_missing:test/unit/a.test.ts" });
+	} },
+	{ name: "the plan leaves this suite's parked files out, and refuses a missing file and a file in both lists", run: (m) => {
+		const files = ["test/unit/a.test.ts", "test/unit/b.test.ts", "test/unit/c.test.ts"];
+		const timing = m.parseTimingList(list(entry("test/unit/c.test.ts")));
+		const parked = m.parseParkedList(list(parkedEntry("test/unit/b.test.ts"), parkedEntry("test/contract/z.test.ts")));
+		deepStrictEqual(m.plan(files, timing, parked, "unit"), { shared: ["test/unit/a.test.ts"], alone: ["test/unit/c.test.ts"], parked: ["test/unit/b.test.ts"] });
+		throws(() => m.plan(["test/contract/y.test.ts"], timing, parked, "contract"), { message: "parked_list_missing:test/contract/z.test.ts" });
+		// A file in both lists is refused by the run of either suite.
+		const both = m.parseParkedList(list(parkedEntry("test/unit/c.test.ts")));
+		for (const suite of ["unit", "contract"] as const) {
+			throws(() => m.plan(suite === "unit" ? files : [], timing, both, suite), { message: "test_lists_overlap:test/unit/c.test.ts" });
+		}
+	} },
+	{ name: "a suite run leaves the parked files of the checkout out, and the parked run has exactly those files", run: (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-test-split-"));
+		try {
+			for (const suite of ["unit", "contract"]) {
+				mkdirSync(join(root, "test", suite), { recursive: true });
+				for (const name of ["kept.test.ts", "parked.test.ts", "timed.test.ts"]) writeFileSync(join(root, "test", suite, name), "");
+			}
+			writeFileSync(join(root, m.LIST_FILE), list(entry("test/contract/timed.test.ts")));
+			writeFileSync(join(root, m.PARKED_FILE), list(parkedEntry("test/contract/parked.test.ts"), parkedEntry("test/unit/parked.test.ts")));
+			deepStrictEqual(m.workOf(root, "unit"), { shared: ["test/unit/kept.test.ts", "test/unit/timed.test.ts"], alone: [], parked: ["test/unit/parked.test.ts"] });
+			deepStrictEqual(m.workOf(root, "contract"),
+				{ shared: ["test/contract/kept.test.ts"], alone: ["test/contract/timed.test.ts"], parked: ["test/contract/parked.test.ts"] });
+			deepStrictEqual(m.workOf(root, "parked"), { shared: ["test/unit/parked.test.ts", "test/contract/parked.test.ts"], alone: [], parked: [] });
+			rmSync(join(root, "test/unit/parked.test.ts"));
+			throws(() => m.workOf(root, "parked"), { message: "parked_list_missing:test/unit/parked.test.ts" });
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	} },
 	{ name: "the shared run goes first once, then every listed file runs alone once", run: async (m) => {
 		const ok = recorder();
-		strictEqual(await m.runPlan({ shared: ["s1", "s2"], alone: ["t1", "t2"] }, ok.runner, ok.log), 0);
+		strictEqual(await m.runPlan({ shared: ["s1", "s2"], alone: ["t1", "t2"], parked: ["p1"] }, ok.runner, ok.log), 0);
 		deepStrictEqual(ok.calls, [["s1", "s2"], ["t1"], ["t2"]]);
 		deepStrictEqual(ok.lines, ["TEST_SPLIT shared files=2 exit=0", "TEST_SPLIT alone file=t1 exit=0", "TEST_SPLIT alone file=t2 exit=0",
-			"TEST_SPLIT result shared=2 alone=2 failed=none"]);
+			"TEST_SPLIT parked files=1 left out of this run; run them with: bun run test:parked", "TEST_SPLIT result shared=2 alone=2 failed=none"]);
 		const none = recorder();
-		strictEqual(await m.runPlan({ shared: [], alone: ["t1"] }, none.runner, none.log), 0);
+		strictEqual(await m.runPlan({ shared: [], alone: ["t1"], parked: [] }, none.runner, none.log), 0);
 		deepStrictEqual(none.calls, [["t1"]]);
 	} },
 	{ name: "any failing run fails the whole command without a retry", run: async (m) => {
 		const shared = recorder({ "s1": 1 });
-		strictEqual(await m.runPlan({ shared: ["s1"], alone: ["t1"] }, shared.runner, shared.log), 1);
+		strictEqual(await m.runPlan({ shared: ["s1"], alone: ["t1"], parked: [] }, shared.runner, shared.log), 1);
 		deepStrictEqual(shared.calls, [["s1"], ["t1"]]);
 		strictEqual(shared.lines.at(-1), "TEST_SPLIT result shared=1 alone=1 failed=shared");
 		const alone = recorder({ "t2": 3 });
-		strictEqual(await m.runPlan({ shared: ["s1"], alone: ["t1", "t2", "t3"] }, alone.runner, alone.log), 1);
+		strictEqual(await m.runPlan({ shared: ["s1"], alone: ["t1", "t2", "t3"], parked: [] }, alone.runner, alone.log), 1);
 		deepStrictEqual(alone.calls, [["s1"], ["t1"], ["t2"], ["t3"]]);
 		deepStrictEqual(alone.lines.slice(2), ["TEST_SPLIT alone file=t2 exit=3", "TEST_SPLIT alone file=t3 exit=0",
-			"TEST_SPLIT result shared=1 alone=3 failed=t2"]);
-		await rejects(m.runPlan({ shared: ["s1"], alone: [] }, async () => { throw new Error("runner_failed"); }, () => {}), { message: "runner_failed" });
+			"TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked", "TEST_SPLIT result shared=1 alone=3 failed=t2"]);
+		await rejects(m.runPlan({ shared: ["s1"], alone: [], parked: [] }, async () => { throw new Error("runner_failed"); }, () => {}), { message: "runner_failed" });
 	} },
 	{ name: "bug 469: the files run in the run temp folder, which is removed once after a pass", run: async (m) => {
 		const ok = recorder();
 		const { temp, removed } = fakeTemp(m, ok.lines);
 		const seen: string[] = [];
-		strictEqual(await m.runInTemp({ shared: ["s1"], alone: ["t1"] }, temp, (tmp) => { seen.push(tmp); return ok.runner; }, ok.log), 0);
+		strictEqual(await m.runInTemp({ shared: ["s1"], alone: ["t1"], parked: [] }, temp, (tmp) => { seen.push(tmp); return ok.runner; }, ok.log), 0);
 		deepStrictEqual(seen, ["/fake/zgw-test-a"]);
 		deepStrictEqual(ok.calls, [["s1"], ["t1"]]);
 		deepStrictEqual(removed, ["/fake/zgw-test-a"]);
@@ -128,11 +176,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bug 469: the run temp folder is removed after a failing file and after a runner that throws", run: async (m) => {
 		const failing = recorder({ "t1": 1 });
 		const first = fakeTemp(m, failing.lines);
-		strictEqual(await m.runInTemp({ shared: [], alone: ["t1"] }, first.temp, () => failing.runner, failing.log), 1);
+		strictEqual(await m.runInTemp({ shared: [], alone: ["t1"], parked: [] }, first.temp, () => failing.runner, failing.log), 1);
 		deepStrictEqual(first.removed, ["/fake/zgw-test-a"]);
 		const lines: string[] = [];
 		const second = fakeTemp(m, lines);
-		await rejects(m.runInTemp({ shared: ["s1"], alone: [] }, second.temp, () => async () => { throw new Error("runner_failed"); }, () => {}),
+		await rejects(m.runInTemp({ shared: ["s1"], alone: [], parked: [] }, second.temp, () => async () => { throw new Error("runner_failed"); }, () => {}),
 			{ message: "runner_failed" });
 		deepStrictEqual(second.removed, ["/fake/zgw-test-a"]);
 		deepStrictEqual(lines, ["TEST_SPLIT temp removed"]);
@@ -140,7 +188,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "bug 469: a failed removal fails a passing run once and names the error", run: async (m) => {
 		const ok = recorder();
 		const { temp, removed } = fakeTemp(m, ok.lines, new Error("owned_temp_not_owner:/fake/zgw-test-a"));
-		strictEqual(await m.runInTemp({ shared: ["s1"], alone: [] }, temp, () => ok.runner, ok.log), 1);
+		strictEqual(await m.runInTemp({ shared: ["s1"], alone: [], parked: [] }, temp, () => ok.runner, ok.log), 1);
 		strictEqual(ok.lines.at(-1), "TEST_SPLIT temp_cleanup_failed owned_temp_not_owner:/fake/zgw-test-a");
 		strictEqual(temp.end(), false);
 		deepStrictEqual(removed, ["/fake/zgw-test-a"]);
@@ -156,7 +204,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const lines: string[] = [];
 		const temp = m.runTemp(() => mkdtempSync(join(tmpdir(), "zgw-test-split-run-")), (dir) => removeOwnedTemp(dir), (line) => { lines.push(line); });
 		const left = join(temp.dir, "collaboration-store-a", "gateway.sqlite");
-		strictEqual(await m.runInTemp({ shared: ["s1"], alone: [] }, temp, (tmp) => async () => {
+		strictEqual(await m.runInTemp({ shared: ["s1"], alone: [], parked: [] }, temp, (tmp) => async () => {
 			mkdirSync(join(tmp, "collaboration-store-a"));
 			writeFileSync(left, "left by a fixture");
 			return 0;
@@ -167,7 +215,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export function isSuite", "export function suiteFiles", "export function parseTimingList", "export function plan",
+	...["export function isSuite", "export function suiteFiles", "function listEntries", "export function parseTimingList", "export function parseParkedList",
+		"export function plan", "export function workOf",
 		"export async function runPlan", "export function runTemp", "export async function runInTemp", "export function runEnv"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 	{ file: SCRIPT_FILE, anchor: "const TEST_FILE", lines: 1 },
 ];
