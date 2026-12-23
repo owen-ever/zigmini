@@ -28,4 +28,6 @@ Overlap check of todo 6, step 6 (operator decision 2026-12-06: the half rule onl
   round 1 engine-5179-settle-order.test.ts       seed 226272665   exit 0    4088 ms  mutants 2, all killed
   round 1 engine-5148-compaction.test.ts         seed 226272665   exit 0    1391 ms  mutants 2, all killed
 
+The numbers of all runs and samples, attempt 1 included, are in task-6-overlap-result.json. Compared were the load average and the CPU share, not memory or disk.
+
 DECISION: a mutation run uses at most half of the total. The texts say so (mutation-rule-texts.ts half). The final gate runs mutation beside test:all once more.

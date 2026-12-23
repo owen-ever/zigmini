@@ -17,6 +17,9 @@ SURVIVORS AND WHAT WAS DONE (no product code changed)
 4. forced-takeover    host/omo-bridge/continuity-control.ts  statement deletion of "if (!record(snapshot)) return null;": EQUIVALENT, reason in the suite.
 Each new guard fails with its mutant put in by hand and passes without it.
 
+HOW MUCH OF THE TWO LARGE SUITES A RUN DRAWS
+security-scan-cli: 32 of 316 candidates. forced-takeover: 16 of 212 (211 since number 4 is excluded). Lines that were not drawn may hide more gaps (estimate).
+
 RUN AGAIN ON 7447f3287, seed 220969296, 09:14 to 09:15 KST
 The three suites: exit 0, 59 mutants, 0 survive. Survivors 1 and 3 were drawn again and killed.
 Survivor 2 was not drawn again: with number 4 excluded the same seed gives another sample. So all three equality mutants of that line ran by id (ZGW_MUTATION_ID): 3 of 3 killed.
