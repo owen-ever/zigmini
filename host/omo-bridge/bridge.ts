@@ -7,8 +7,7 @@ import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenanc
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
-import { engine, engineSearchPath } from "../../src/engine/index.ts";
-import { engineExecutable } from "../../src/engine/omo-ai.ts";
+import { engine, engineExecutable, engineSearchPath } from "../../src/engine/index.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
