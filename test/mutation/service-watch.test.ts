@@ -39,7 +39,7 @@ test("service watch guards kill a seeded sample of code mutants of the recovery 
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-service-watch-${slice ? `slice${slice[1]}of${slice[2]}` : `seed${seed}`}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "service watch and foreign registration refusals (src/cli/service-watch.ts, src/cli/launchd.ts, src/update/cli.ts)", seed, slice: slice?.[0] ?? null, count,
+	writeFileSync(file, `${JSON.stringify({ target: "service watch and foreign registration refusals (src/cli/service-watch.ts, src/cli/launchd.ts, src/update/cli.ts, src/update/handoff-system.ts)", seed, slice: slice?.[0] ?? null, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

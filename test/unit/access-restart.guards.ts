@@ -156,6 +156,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const first = fakeSystem({ files });
 		strictEqual(await launchd.launchGatewayRestart(first.deps, context()), null);
 		deepStrictEqual(first.calls, [...checked("restarter"), "print gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
+		// An unchanged restarter runs again; only the service watch, which launchd starts by itself, stays as it is.
+		first.calls.length = 0;
+		strictEqual(await launchd.launchGatewayRestart(first.deps, context()), null);
+		deepStrictEqual(first.calls.slice(2), ["bootout gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
+		const held = fakeSystem({ files, loaded: { "com.zigmini.qa-9.restarter": null }, registeredFrom: { "com.zigmini.qa-9.restarter": "/other-home/restarter.plist" } });
+		ok((await launchd.launchGatewayRestart(held.deps, context()))?.includes("/other-home/restarter.plist"));
+		deepStrictEqual([held.calls, held.writes], [checked("restarter"), []]);
+		const watch = "com.zigmini.qa-9.watch";
+		const jobEnv = context({ ...QA_ENV, XPC_SERVICE_NAME: "com.zigmini.qa-9.gateway" });
+		const watched = fakeSystem({ files, loaded: { "com.zigmini.qa-9.gateway": 7 } });
+		for (const expected of [[`bootstrap gui/501 ${LAUNCH_AGENTS}/${watch}.plist`], []]) {
+			watched.calls.length = 0;
+			strictEqual(await launchd.ensureWatchAgent(watched.deps, jobEnv, 7), null);
+			deepStrictEqual(watched.calls.filter((call) => !call.startsWith("print ")), expected);
+		}
 		const stuck = fakeSystem({ files, bootstrapFailures: 10 });
 		strictEqual(await launchd.launchGatewayRestart(stuck.deps, context()), "Bootstrap failed: 5: Input/output error");
 		const broken = fakeSystem({ files: { ...files, "/z/config.env": "not a line\n" } });
@@ -192,6 +207,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const foreign = fakeSystem({ files: { [GATEWAY_PLIST]: legacyPlist("/repo") }, loaded: { "com.zigmini.qa-9.gateway": 7 } });
 		strictEqual(await launchd.restartGatewayJob(foreign.deps, context(env)), 1);
 		deepStrictEqual([foreign.writes, foreign.calls.filter((call) => !call.startsWith("print"))], [[], []]);
+		const elsewhere = fakeSystem({ files, loaded: { "com.zigmini.qa-9.gateway": 7 }, registeredFrom: { "com.zigmini.qa-9.gateway": "/other-home/gateway.plist" } });
+		strictEqual(await launchd.restartGatewayJob(elsewhere.deps, context(env)), 1);
+		deepStrictEqual([elsewhere.writes, elsewhere.calls], [[], checked("gateway")]);
 		const failing = fakeSystem({ files, loaded: { "com.zigmini.qa-9.gateway": 7 }, bootstrapFailures: 10 });
 		strictEqual(await launchd.restartGatewayJob(failing.deps, context(env)), 1);
 		ok(failing.stderr.includes("com.zigmini.qa-9.gateway"), failing.stderr);

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type * as WatchModule from "../../src/cli/service-watch.ts";
 import type * as UpdateCliModule from "../../src/update/cli.ts";
+import type * as HandoffModule from "../../src/update/handoff-system.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BRIDGE_PLIST, context, EXPECTED_GATEWAY_PLIST, type FakeOptions, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
 
@@ -12,7 +13,7 @@ import { BRIDGE_PLIST, context, EXPECTED_GATEWAY_PLIST, type FakeOptions, fakeSy
 // plist of another HOME, comes back, and no command of this install touches a registration of another one. launchctl, the
 // files and the clock are the in-memory fake of cli-launchd.guards.ts; nothing here reaches the real launchd.
 
-export interface Modules { readonly launchd: typeof LaunchdModule; readonly watch: typeof WatchModule; readonly update: typeof UpdateCliModule }
+export interface Modules { readonly launchd: typeof LaunchdModule; readonly watch: typeof WatchModule; readonly update: typeof UpdateCliModule; readonly handoff: typeof HandoffModule }
 type Fake = ReturnType<typeof fakeSystem>;
 
 const PREFIX = "com.zigmini.qa-9";
@@ -88,6 +89,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await helper.restart("bridge"), null);
 		await helper.stop("bridge");
 		deepStrictEqual(changes(taken), [`kickstart -k gui/501/${BRIDGE}`, `bootout gui/501/${BRIDGE}`]);
+	} },
+	{ name: "a zero-downtime update leaves a gateway and a slot bridge another home holds, and switches its own", run: async ({ launchd, handoff }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-service-watch-"));
+		try {
+			writeFileSync(join(dir, "token"), "stand-in\n");
+			const ctx = { ...context(), paths: { ...context().paths, omoTokenFile: join(dir, "token") } };
+			const options = { overlap: false, cleanupDaemons: async () => {}, out: () => {}, log: () => {} } as unknown as Parameters<typeof handoff.systemHandoffDeps>[2];
+			const record = { slot: "b", state: "starting", port: 18185, version: "3.1.0", snapshot: null, engine: null, since: "2026-12-23T00:00:00.000Z" } as const;
+			const loaded = { [GATEWAY]: 8, [BRIDGE_B]: 7 };
+			const taken = installed(launchd, { loaded, registeredFrom: { [GATEWAY]: `${OTHER}/${GATEWAY}.plist`, [BRIDGE_B]: `${OTHER}/${BRIDGE_B}.plist` } });
+			const refused = handoff.systemHandoffDeps(taken.deps, ctx, options);
+			ok((await refused.startBridge(record))?.includes(`${OTHER}/${BRIDGE_B}.plist`));
+			ok((await refused.restartGateway())?.includes(`${OTHER}/${GATEWAY}.plist`));
+			deepStrictEqual(taken.writes, []);
+			await refused.stopBridge("b");
+			deepStrictEqual(changes(taken), []);
+			const own = installed(launchd, { loaded });
+			const deps = handoff.systemHandoffDeps(own.deps, ctx, options);
+			deepStrictEqual([await deps.startBridge(record), await deps.restartGateway()], [null, null]);
+			await deps.stopBridge("b");
+			const plist = `${LAUNCH_AGENTS}/${BRIDGE_B}.plist`;
+			deepStrictEqual([changes(own), own.removed], [[`bootout gui/501/${BRIDGE_B}`, `bootstrap gui/501 ${plist}`, `kickstart -k gui/501/${GATEWAY}`, `bootout gui/501/${BRIDGE_B}`], [plist]]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	} },
 	{ name: "the update helper registers a missing job again and names the reason when launchd refuses it", run: async ({ launchd, update }) => {
 		const fake = installed(launchd, { loaded: {} });
@@ -311,6 +337,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/launchd.ts", anchor: "export async function launchUpdater(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function ensureWatchAgent(" },
 	{ file: "src/update/cli.ts", anchor: "export function systemHelperDeps(" },
+	{ file: "src/update/handoff-system.ts", anchor: "if (registeredElsewhere(launchd, ctx, [label]) === null) launchd.launchctl([\"bootout\"", lines: 1 },
+	{ file: "src/update/handoff-system.ts", anchor: "const elsewhere = registeredElsewhere(launchd, ctx, [spec.label]);", lines: 2 },
+	{ file: "src/update/handoff-system.ts", anchor: "const elsewhere = registeredElsewhere(launchd, ctx, [label]);", lines: 2 },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
@@ -318,4 +347,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	launchd: await import(join(src, "cli", "launchd.ts")) as Modules["launchd"],
 	watch: await import(join(src, "cli", "service-watch.ts")) as Modules["watch"],
 	update: await import(join(src, "update", "cli.ts")) as Modules["update"],
+	handoff: await import(join(src, "update", "handoff-system.ts")) as Modules["handoff"],
 });

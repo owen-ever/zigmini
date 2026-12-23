@@ -77,6 +77,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		foreign.files.set(CONFIG, APP_KEYS);
 		strictEqual(await launchd.restartGatewayJob(foreign.deps, context(JOB_ENV)), 1);
 		deepStrictEqual([foreign.writes, foreign.files.get(BRIDGE_PLIST)], [[], bridge]);
+		const elsewhere = await started(launchd, null);
+		elsewhere.registered.set(GATEWAY, "/other-home/gateway.plist");
+		elsewhere.files.set(CONFIG, APP_KEYS);
+		strictEqual(await launchd.restartGatewayJob(elsewhere.deps, context(JOB_ENV)), 1);
+		deepStrictEqual([elsewhere.writes, elsewhere.calls], [[], checked("gateway")]);
 		const failing = await started(launchd, null);
 		failing.files.set(CONFIG, APP_KEYS);
 		const deps = { ...failing.deps, launchctl: (args: readonly string[]) => args[0] === "bootstrap" ? { code: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error" } : failing.deps.launchctl(args), sleep: async () => {} };
