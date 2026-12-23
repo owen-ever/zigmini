@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import type * as ApprovalsModule from "../../src/approvals.ts";
 import type * as HubModule from "../../src/hub.ts";
 import type { OmoClient } from "../../src/omo/client.ts";
@@ -28,6 +28,8 @@ async function opened(m: Modules, options: { readonly platform?: string; readonl
 	const store = new m.Store(dir);
 	const events: Envelope[] = [];
 	const openedWith: string[] = [];
+	// The engine answers with the path as its own platform spells it.
+	const file = () => options.platform === "win32" ? win32.normalize(openedWith.at(-1) ?? "") : openedWith.at(-1);
 	const omo = {
 		send() {},
 		async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
@@ -37,7 +39,9 @@ async function opened(m: Modules, options: { readonly platform?: string; readonl
 			}
 			if (type === "list_sessions") return { sessions: [] };
 			if (type === "get_commands") return { commands: [] };
-			if (type === "get_state") return { sessionId: "native-1", isStreaming: false, pendingQuestions: [] };
+			if (type === "get_state") return { sessionId: "native-1", sessionFile: file(), isStreaming: false, isCompacting: false, isBashRunning: false, pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [] };
+			if (type === "get_entries") return { entries: [], leafId: null };
+			if (type === "extension_request" && params.name === "zgw.continuity_readiness") return { version: 1, status: "ready", reason: null, sessionId: "native-1", sessionPath: file() };
 			return {};
 		},
 	};
@@ -78,6 +82,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "a Windows conversation can move to a new session again and again",
+		run: (m) => opened(m, { platform: "win32", sessionDir: "C:\\z\\sessions" }, async ({ hub, openedWith }) => {
+			for (const round of [1, 2, 3]) {
+				const { threadId } = await hub.rotateSession("main", "manual");
+				ok(/^C:\\z\\sessions\\zgw-main-[0-9TZ]+-[0-9a-f]{8}\.jsonl$/.test(threadId ?? ""), `round ${round}: ${threadId}`);
+				await hub.commands("main");
+				strictEqual(openedWith.at(-1), threadId);
+			}
+		}),
+	},
+	{
 		name: "a Mac keeps its rule: only a path from the root is a session file",
 		run: async (m) => {
 			await opened(m, { platform: "darwin", sessionDir: "/sessions/", stored: "C:\\z\\old.jsonl" }, async ({ openedWith }) => {
@@ -104,9 +119,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/session-path.ts", anchor: "export function storedSessionFile(" },
+	{ file: "src/session-path.ts", anchor: "export function sessionFileIn(" },
 	{ file: "src/session-path.ts", anchor: "export function defaultSessionFile(" },
 	{ file: "src/hub.ts", anchor: "private ownerForConversation(" },
-	{ file: "src/hub.ts", anchor: "const sessionPath = this.sessionFile(conv) ?? defaultSessionFile(this.options.sessionDir, conv.id, this.options.platform);\n\t\tlet agent", lines: 1 },
+	{ file: "src/hub.ts", anchor: "const to = sessionFileIn(", lines: 1 },
+	{ file: "src/hub.ts", anchor: "const sessionPath = storedPath ?? defaultSessionFile(this.options.sessionDir, conv.id, this.options.platform);", lines: 1 },
 ];
 
 export const load = async (src: string): Promise<Modules> => ({

@@ -10,7 +10,7 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { defaultSessionFile, storedSessionFile } from "./session-path.ts";
+import { defaultSessionFile, sessionFileIn, storedSessionFile } from "./session-path.ts";
 import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
@@ -2876,7 +2876,7 @@ export class Hub {
 		rt.statsTurnId = null;
 		rt.statsMessageIndex = 0;
 		rt.notified.clear();
-		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
+		const to = sessionFileIn(this.options.sessionDir, `zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`, this.options.platform);
 		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff, this.retiredThinkingLevel(convId, retirement));
 		this.emit(convId, "conversation.thread", { threadId: to });
 		this.emit(convId, "session.rotated", { reason: retirement.reason, from: retirement.from, to });
