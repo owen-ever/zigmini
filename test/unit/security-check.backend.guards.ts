@@ -264,7 +264,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Work 63902443 (bug 607 sweep): an unknown id has no detail either.
 		strictEqual(guard.detail("missing"), null);
 		throws(() => store.claimSecurityHold("missing", intent(true)), { code: "held_conflict" });
-		deepStrictEqual(store.securityHolds(), []);
+		deepStrictEqual(store["db"].query("SELECT data FROM security_holds").all(), []);
 		deepStrictEqual(store.securityAllowedValues(), { revision: 0, values: [] });
 	}) },
 	{ name: "stopped-guard-unsubscribes-from-late-receipts", run: (m) => fixture(m, async ({ store, guard, hold }) => {

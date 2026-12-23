@@ -20,7 +20,7 @@ test("a created agent and its clone start managed with zero grants and never get
 		const { id } = await (await api.handle(request("", "POST", { source: BASE.replace("---\n", "---\ntools:\n  web: true\n") }), true)).json();
 		const cloned = await (await api.handle(request(`/${id}/clone`, "POST", {}), true)).json();
 		for (const agentId of [id, cloned.id]) {
-			expect([mode(s, agentId), s.toolPermissions.grants(agentId).length]).toEqual(["managed", 0]);
+			expect([mode(s, agentId), s.toolPermissions["grants"](agentId).length]).toEqual(["managed", 0]);
 			expect(hub.ensureToolMigration(agentId, files)).toBeNull();
 		}
 	});
@@ -41,7 +41,7 @@ test("an existing legacy agent gets one card with its current scopes; the hub sw
 		expect(mode(s, id)).toBe("legacy");
 		hub.toolMigrationIdle(conv.id);
 		expect(mode(s, id)).toBe("managed");
-		expect(s.toolPermissions.grants(id).map((g) => g.toolKey.originalName).sort()).toEqual(["edit", "read", "write"]);
+		expect(s.toolPermissions["grants"](id).map((g) => g.toolKey.originalName).sort()).toEqual(["edit", "read", "write"]);
 	});
 });
 
@@ -75,7 +75,7 @@ test("migrate route: the verified owner gets the same card; no principal is refu
 		expect(first.status).toBe(200);
 		const card = await first.json();
 		expect((await (await call(id)).json()).decisionId).toBe(card.decisionId);
-		expect(s.toolPermissions.grants(id)).toEqual([]);
+		expect(s.toolPermissions["grants"](id)).toEqual([]);
 		expect((await call(id, {})).status).toBe(400);
 		principal = Response.json({ error: "agent_tool_client_required" }, { status: 403 });
 		expect((await call(id)).status).toBe(403);

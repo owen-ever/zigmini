@@ -12,9 +12,9 @@ const Q08 = "Q-08 race reply-first", STEER = "Q-11 late cancel after an owner st
 	CLAIM = "Q-11 queued claim wins over a cancel", Q19 = "Q-19 missing, failed, unknown and cancel_requested",
 	ROOT_FIRST = "Q-08 race root-first", QUEUED_CANCEL = "Q-11 queued cancel wins", ACTIVE_CANCEL = "Q-11 active cancel wins", ACTIVE_RESULT = "Q-11 active result commit wins";
 const targets = [
-	{ file: "src/store.ts", anchor: "AND id<>? AND state IN ('attempted','acknowledged','consumed','unknown') AND quiesced=0\").get(binding.convId, activation.id))", variants: [
-		variant("quiesced=0\").get(binding.convId", "quiesced=1\").get(binding.convId", Q08),
-		variant("AND id<>? AND state IN ('attempted'", "AND id=? AND state IN ('attempted'", ROOT_FIRST)] },
+	{ file: "src/store.ts", anchor: "AND id<>? AND state NOT IN ('queued','rejected') AND quiesced=0\").get(binding.convId, activation.id))", variants: [
+		variant("quiesced=0\").get(binding.convId", "quiesced=0 AND quiesced=1\").get(binding.convId", Q08),
+		variant("AND id<>? AND state NOT IN ('queued'", "AND id=? AND state NOT IN ('queued'", ROOT_FIRST)] },
 	{ file: "src/store.ts", anchor: "const targetConv = direction === \"reply\" ? request.requesterConv : request.targetConv;", variants: [
 		variant("direction === \"reply\" ?", "direction !== \"reply\" ?", Q08),
 		variant("? request.requesterConv :", "? request.targetConv :", Q08)] },
@@ -27,7 +27,7 @@ const targets = [
 	{ file: "web/collaboration.js", anchor: "if (state === \"completed\") return \"ok\";", variants: [
 		variant("state === \"completed\"", "isTerminal(state)", Q19),
 		variant("state === \"completed\"", "state !== null", Q19)] },
-	{ file: "src/store.ts", anchor: "\"SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0\"", variants: [
+	{ file: "src/store.ts", anchor: "WHERE state IN ('attempted','acknowledged') AND state NOT IN ('queued','rejected') AND quiesced=0\"", variants: [
 		variant("('attempted','acknowledged')", "('attempted','acknowledged','unknown')", Q19),
 		variant("('attempted','acknowledged')", "('attempted','acknowledged','consumed')", Q19)] },
 	{ file: "src/store.ts", anchor: "if (request.revision !== input.expectedRevision || agentRequestTerminal(request.state)) throw", variants: [

@@ -182,7 +182,7 @@ async function codeSession(temp: string, grants: (live: Live) => readonly Grant[
 		};
 		await push();
 		const revoke = async (name: string) => {
-			const grant = store.toolPermissions.grants(AGENT).find(row => row.state === "active" && row.toolKey.originalName === name)!;
+			const grant = store.toolPermissions["grants"](AGENT).find(row => row.state === "active" && row.toolKey.originalName === name)!;
 			store.toolPermissions.revokeGrant(AGENT, grant.id, { operationId: crypto.randomUUID(), expectedRevision: grant.revision }, OWNER);
 			await push();
 		};

@@ -137,6 +137,8 @@ const FINAL_STATE: Readonly<Record<string, string>> = { agent_requests: "complet
 /** Tables whose size is set by the user or by the installation, not by time; main_user_open holds open messages only. */
 const BOUNDED = new Set(["conversations", "devices", "memo", "settings", "pairing_guard", "enroll_tokens", "omo_ledger", "scheduled_runs",
 	"main_user_open", "security_baseline_terms", "security_allowed_values", "security_allow_revision", "agent_lifecycle", "attachment_recipient_epochs", "attachment_read_leases"]);
+/** Columns that hold the same few owners however long the gateway runs, so their finished rows pile up under one value. */
+const CROWDED = /^(?:agent_id|owner_principal|recipient_id|device_id|requester_agent)$/;
 export const MAIN = "main", OTHER = "other", WORK = "work-1", SESSION = "/sessions/main.jsonl", TYPE = "message.user";
 const at = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 1000).toISOString();
 
@@ -173,6 +175,7 @@ export function grow(db: Db, statements: readonly SourceStatement[], src: string
 			if (fixed !== undefined) return fixed;
 			if (name === "events" && column === "type") return types[i % types.length]!;
 			if (/^(?:conv|conv_id|owner_conv|target_conv)$/.test(column)) return MAIN;
+			if (CROWDED.test(column)) return column;
 			if (column === "work_id") return i % 2 === 0 ? WORK : `work-${i}`;
 			if (/session_path$/.test(column)) return SESSION;
 			if (column === "scope") return `conv:${MAIN}`;
@@ -193,6 +196,8 @@ export function valuesFor(sql: string, newestSeq: number, conv: string): Bound[]
 		if (/work_id\s*(?:=|IS)\s*$/i.test(before)) return WORK;
 		if (/session_path\s*(?:=|IS)\s*$/i.test(before)) return SESSION;
 		if (/scope\s*(?:=|IS)\s*$/i.test(before)) return `conv:${conv}`;
+		const owner = /(\w+)\s*=\s*$/.exec(before)?.[1];
+		if (owner !== undefined && CROWDED.test(owner)) return owner;
 		if (/\b(?:seq|ord|rowid)\s*>=?\s*$/i.test(before)) return 1;
 		if (/\b(?:seq|ord|rowid)\s*<=?\s*$/i.test(before)) return newestSeq + 1;
 		if (/_at\s*[<>]=?\s*$/i.test(before)) return at(10 ** 6);

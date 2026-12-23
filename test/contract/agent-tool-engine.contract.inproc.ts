@@ -85,7 +85,7 @@ describe("registered path: the shared candidate engine with the production bridg
 	 * again), then the Hub's open_session context and Hub.bindAgentTools (bind, first push).
 	 */
 	async function managedOpen() {
-		for (const grant of h.store.toolPermissions.grants(AGENT).filter((row) => row.state === "active")) {
+		for (const grant of h.store.toolPermissions["grants"](AGENT).filter((row) => row.state === "active")) {
 			h.store.toolPermissions.revokeGrant(AGENT, grant.id, { operationId: randomUUID(), expectedRevision: grant.revision }, OWNER);
 		}
 		await h.restartEngine({ fresh: true, sessionContext: agent().context });
