@@ -420,7 +420,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 
 ### Automatic start at login (launchd)
 
-`zigmini start` (and `zigmini setup`) registers LaunchAgents of this macOS user. The gateway and the bridge start at login, and launchd starts them again if they end with an error.
+`zigmini start` (and `zigmini setup`) registers LaunchAgents of this macOS user. The gateway and the bridge start at login, and launchd starts them again if they crash or another program kills them. To stop them, use `zigmini stop`; `kill` alone doesn't.
 
 | Label | What it does | Log |
 | --- | --- | --- |
@@ -428,6 +428,15 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 | `com.zigmini.bridge` | The bridge and the engine (runtime slot a) | `~/.zigmini/logs/bridge.log` |
 | `com.zigmini.bridge-b` | The other runtime slot b during a zero-downtime switch | `~/.zigmini/logs/bridge-b.log` |
 | `com.zigmini.updater` | The update helper. It runs only once per update | `~/.zigmini/logs/updater.log` |
+| `com.zigmini.watch` | The service watch. Once a minute it checks for a moment that macOS still has the gateway and the bridge registered | `~/.zigmini/logs/watch.log` |
+
+launchd can't restart a service it no longer has registered, so the service watch does that part:
+
+- When a registration is gone, or another install has taken its name, the watch registers the service again within about 70 seconds. You get one notification once the bridge is ready.
+- It does nothing after `zigmini stop`, after `zigmini stop --uninstall`, or while an update is running.
+- After three repairs it stops trying and tells you once. The count clears when the services have stayed registered for an hour.
+- The gateway registers the watch when it starts, so an update is enough to get it. macOS may then tell you that a background item was added. That item is the watch.
+- `zigmini start`, `stop`, `restart` and an update change nothing while another install holds the registration. The message shows which file it was registered from.
 
 - Unregister: `zigmini stop --uninstall`.
 - Check: `zigmini status`, or `launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'`.

@@ -6,7 +6,7 @@ import type * as AccessModule from "../../src/cli/access.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { APP_PORT, network, TS_RUNNING, WEB_PORT } from "./cli-access.guards.ts";
-import { BRIDGE_PLIST, context, EXPECTED_GATEWAY_PLIST, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
+import { BRIDGE_PLIST, checked, context, EXPECTED_GATEWAY_PLIST, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
 
 // Plan web-onboarding-login todo 12: the Mac web turns the app port on. POST /api/access while the port is off writes the
 // app-port keys into config.env, saves the choice, answers 202 and restarts only the gateway through a one-shot launchd
@@ -143,7 +143,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const made: string[] = [];
 		strictEqual(await launchd.launchGatewayRestart({ ...fake.deps, mkdir: (path) => { made.push(path); } }, context()), null);
 		deepStrictEqual(made, ["/z/logs", LAUNCH_AGENTS]);
-		deepStrictEqual(fake.calls, ["print gui/501/com.zigmini.qa-9.restarter", "bootout gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
+		deepStrictEqual(fake.calls, [...checked("restarter"), "print gui/501/com.zigmini.qa-9.restarter", "bootout gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
 		deepStrictEqual(fake.writes, [RESTARTER_PLIST]);
 		ok(fake.files.get(RESTARTER_PLIST)!.includes(`<key>ZGW_LAN_PORT</key>\n\t\t<string>${APP_PORT}</string>`));
 		deepStrictEqual([fake.loaded.get("com.zigmini.qa-9.gateway"), fake.loaded.get("com.zigmini.qa-9.bridge")], [7, 8]);
@@ -155,7 +155,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		const first = fakeSystem({ files });
 		strictEqual(await launchd.launchGatewayRestart(first.deps, context()), null);
-		deepStrictEqual(first.calls, ["print gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
+		deepStrictEqual(first.calls, [...checked("restarter"), "print gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
+		// An unchanged restarter runs again; only the service watch, which launchd starts by itself, stays as it is.
+		first.calls.length = 0;
+		strictEqual(await launchd.launchGatewayRestart(first.deps, context()), null);
+		deepStrictEqual(first.calls.slice(2), ["bootout gui/501/com.zigmini.qa-9.restarter", `bootstrap gui/501 ${RESTARTER_PLIST}`]);
+		const held = fakeSystem({ files, loaded: { "com.zigmini.qa-9.restarter": null }, registeredFrom: { "com.zigmini.qa-9.restarter": "/other-home/restarter.plist" } });
+		ok((await launchd.launchGatewayRestart(held.deps, context()))?.includes("/other-home/restarter.plist"));
+		deepStrictEqual([held.calls, held.writes], [checked("restarter"), []]);
+		const watch = "com.zigmini.qa-9.watch";
+		const jobEnv = context({ ...QA_ENV, XPC_SERVICE_NAME: "com.zigmini.qa-9.gateway" });
+		const watched = fakeSystem({ files, loaded: { "com.zigmini.qa-9.gateway": 7 } });
+		for (const expected of [[`bootstrap gui/501 ${LAUNCH_AGENTS}/${watch}.plist`], []]) {
+			watched.calls.length = 0;
+			strictEqual(await launchd.ensureWatchAgent(watched.deps, jobEnv, 7), null);
+			deepStrictEqual(watched.calls.filter((call) => !call.startsWith("print ")), expected);
+		}
 		const stuck = fakeSystem({ files, bootstrapFailures: 10 });
 		strictEqual(await launchd.launchGatewayRestart(stuck.deps, context()), "Bootstrap failed: 5: Input/output error");
 		const broken = fakeSystem({ files: { ...files, "/z/config.env": "not a line\n" } });
@@ -184,7 +199,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(fake.stdout.includes("com.zigmini.qa-9.gateway"), fake.stdout);
 		const stopped = fakeSystem({ files });
 		strictEqual(await launchd.restartGatewayJob(stopped.deps, context(env)), 0);
-		deepStrictEqual(stopped.calls, ["print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`]);
+		deepStrictEqual(stopped.calls, [...checked("gateway"), "print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`]);
 		const broken = fakeSystem({ files: { ...files, "/z/config.env": "not a line\n" }, loaded: { "com.zigmini.qa-9.gateway": 7 } });
 		strictEqual(await launchd.restartGatewayJob(broken.deps, context(env)), 1);
 		deepStrictEqual([broken.calls, broken.writes, broken.loaded.get("com.zigmini.qa-9.gateway")], [[], [], 7]);
@@ -192,6 +207,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const foreign = fakeSystem({ files: { [GATEWAY_PLIST]: legacyPlist("/repo") }, loaded: { "com.zigmini.qa-9.gateway": 7 } });
 		strictEqual(await launchd.restartGatewayJob(foreign.deps, context(env)), 1);
 		deepStrictEqual([foreign.writes, foreign.calls.filter((call) => !call.startsWith("print"))], [[], []]);
+		const elsewhere = fakeSystem({ files, loaded: { "com.zigmini.qa-9.gateway": 7 }, registeredFrom: { "com.zigmini.qa-9.gateway": "/other-home/gateway.plist" } });
+		strictEqual(await launchd.restartGatewayJob(elsewhere.deps, context(env)), 1);
+		deepStrictEqual([elsewhere.writes, elsewhere.calls], [[], checked("gateway")]);
 		const failing = fakeSystem({ files, loaded: { "com.zigmini.qa-9.gateway": 7 }, bootstrapFailures: 10 });
 		strictEqual(await launchd.restartGatewayJob(failing.deps, context(env)), 1);
 		ok(failing.stderr.includes("com.zigmini.qa-9.gateway"), failing.stderr);

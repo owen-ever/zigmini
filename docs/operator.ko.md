@@ -443,7 +443,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 
 ### 로그인할 때 자동 실행 (launchd)
 
-`zigmini start`(그리고 `zigmini setup`)가 이 macOS 사용자의 LaunchAgent를 등록합니다. 게이트웨이와 브리지는 로그인할 때 뜨고, 오류로 끝나면 launchd가 다시 띄웁니다.
+`zigmini start`(그리고 `zigmini setup`)가 이 macOS 사용자의 LaunchAgent를 등록합니다. 게이트웨이와 브리지는 로그인할 때 뜨고, 오류로 끝나거나 다른 프로그램이 강제로 끄면 launchd가 다시 띄웁니다. 멈출 때는 `zigmini stop`을 씁니다. `kill`만으로는 멈추지 않습니다.
 
 | 라벨 | 하는 일 | 로그 |
 | --- | --- | --- |
@@ -451,6 +451,15 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 | `com.zigmini.bridge` | 브리지와 엔진 (실행 슬롯 a) | `~/.zigmini/logs/bridge.log` |
 | `com.zigmini.bridge-b` | 무중단 전환 중의 다른 실행 슬롯 b | `~/.zigmini/logs/bridge-b.log` |
 | `com.zigmini.updater` | 업데이트 도우미. 업데이트 때 한 번만 돕니다 | `~/.zigmini/logs/updater.log` |
+| `com.zigmini.watch` | 서비스 지킴이. 1분마다 잠깐 켜져 게이트웨이와 브리지가 macOS에 등록되어 있는지 확인합니다 | `~/.zigmini/logs/watch.log` |
+
+launchd는 등록이 사라진 서비스를 다시 띄우지 못합니다. 그 일은 서비스 지킴이가 맡습니다.
+
+- 등록이 사라지거나 다른 설치가 같은 이름을 차지하면 약 70초 안에 다시 등록합니다. 브리지가 준비되면 한 번 알립니다.
+- `zigmini stop`이나 `zigmini stop --uninstall` 뒤, 그리고 업데이트 중에는 아무것도 하지 않습니다.
+- 3번 되살린 뒤에도 또 사라지면 멈추고 한 번 알립니다. 등록이 1시간 동안 유지되면 횟수를 지웁니다.
+- 게이트웨이가 시작할 때 지킴이를 등록하므로 업데이트만 하면 생깁니다. 그때 macOS가 백그라운드 항목이 추가되었다고 알릴 수 있습니다. 그 항목이 서비스 지킴이입니다.
+- 다른 설치가 등록을 차지하고 있으면 `zigmini start`, `stop`, `restart`와 업데이트는 아무것도 바꾸지 않습니다. 어느 파일로 등록되었는지 문구에 나옵니다.
 
 - 등록 해제: `zigmini stop --uninstall`.
 - 확인: `zigmini status`, 또는 `launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'`.
