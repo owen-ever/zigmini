@@ -85,6 +85,7 @@ const PINNED = {
 		"omo-5.1.79-update-background.patch": "8dfa9c8aea7bccd2dad2ddb7b9624c1d2bc0799e7c20e0569d4e28900e565ea3",
 		"omo-5.1.79-run-resume-repeat.patch": "8ea08488d529ae21d0293a5846ec15afeb5dbba3fa533681f51023352b072b7d",
 		"omo-5.1.79-command-keeper.patch": "4c8c0dd7f90714381c23a07950f95e747153368a78aa2d38e1d8303ed64f431c",
+		"omo-5.1.79-task-send-lane.patch": "4b4638027cd9d0285fb31dffe717856e1bbf1e87d146876f085d3beed30ae97b",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [
@@ -165,6 +166,8 @@ const PINNED = {
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/manager.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/session-bundle.js",
 		"@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore.js", "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/terminal-manifest-parse.js",
 		"@code-yeongyu/senpi/dist/core/session-spawn-attestation.js",
+		// Revision 24, too (bug 711): the task-send-lane patch adds the client that carries a parent's steer to a sub task.
+		"@code-yeongyu/senpi/dist/modes/rpc/rpc-client.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */

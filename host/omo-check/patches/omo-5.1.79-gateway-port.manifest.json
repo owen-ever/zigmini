@@ -61,7 +61,8 @@
     "omo-5.1.79-child-engine.patch",
     "omo-5.1.79-update-background.patch",
     "omo-5.1.79-run-resume-repeat.patch",
-    "omo-5.1.79-command-keeper.patch"
+    "omo-5.1.79-command-keeper.patch",
+    "omo-5.1.79-task-send-lane.patch"
   ],
   "files": [
     {
@@ -72,7 +73,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "0638bcaa7be2d28fbe3d36a30cd1c824365bc4cdc68f657752b98814110ecc9f"
+      "patchedSha256": "879606370f3db80e004343c0ff27388f77acb94ec1064fad019777e5a22c81e6"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
@@ -147,7 +148,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
       "originalSha256": "e9e6c7093a67a86dda9f03b64e0365137ab51a61e8b9f2d57625a9320824e203",
-      "patchedSha256": "15ec70e98770a21d3263dfda3397b5ff53a4ce84760e9498489f0cb924d95a40"
+      "patchedSha256": "b1aedc50552936ba2de9153e7bdce3bbe93be48ee79a01f926c594415ebb74f1"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
@@ -1088,6 +1089,11 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/session-spawn-attestation.js",
       "originalSha256": "64d10d380c606ae7fc72e3b9176b156610498a342e7c92816d8a6bddffc79255",
       "patchedSha256": "e7f054427457860c15534c482faef0285ac6451d2ecc080bed9c461508f43e9d"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-client.js",
+      "originalSha256": "84efa351b5e449ae2a92c32eca92fa1ff6dd1640a9136c665b28b5cb0e75f46b",
+      "patchedSha256": "0d5c6017b87d5c54cfec746477c6f3b2c7fd42cae3d495450f7429a2f9e676dd"
     }
   ]
 }

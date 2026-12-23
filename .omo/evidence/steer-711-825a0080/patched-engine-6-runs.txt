@@ -1,0 +1,188 @@
+RUN 1
+(pass) 711 process child > workflow send: the running child reads the message at its next step [5364.01ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [404.33ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [254.01ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [293.86ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [298.85ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [289.43ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [116.67ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [164.44ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [308.18ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [204.05ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [282.30ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [297.83ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [6432.87ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a269\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26a as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a269\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26a as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Revived dag node child with the message.\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a26e (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a270 as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2a271 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","delivery":null,"status":"running","reachedAtRequest":2}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 13 pass
+ 0 fail
+RUN 2
+(pass) 711 process child > workflow send: the running child reads the message at its next step [6221.78ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [477.90ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [288.13ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [348.13ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [417.97ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [396.51ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [206.04ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [335.84ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [988.62ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [571.16ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [571.46ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [273.70ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [5029.80ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a269\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26a as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26a\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26b as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Revived dag node child with the message.\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a26e (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a270 as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2a271 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","delivery":null,"status":"running","reachedAtRequest":2}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 13 pass
+ 0 fail
+RUN 3
+(pass) 711 process child > workflow send: the running child reads the message at its next step [5582.49ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [734.80ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [298.17ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [406.51ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [386.79ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [261.20ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [215.17ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [167.66ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [441.45ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [349.89ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [267.87ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [342.89ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [4666.90ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26a\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26b as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26a\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26b as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Revived dag node child with the message.\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a26f (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a271 as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2a272 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","delivery":null,"status":"running","reachedAtRequest":2}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 13 pass
+ 0 fail
+RUN 4
+(pass) 711 process child > workflow send: the running child reads the message at its next step [6330.29ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [500.85ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [231.55ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [275.01ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [350.75ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [236.81ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [115.95ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [224.46ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [485.39ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [557.00ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [340.46ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [255.28ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [4981.98ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26b\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26c as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26b\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26c as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Revived dag node child with the message.\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a270 (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a272 as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2a273 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","delivery":null,"status":"running","reachedAtRequest":2}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 13 pass
+ 0 fail
+RUN 5
+(pass) 711 process child > workflow send: the running child reads the message at its next step [7070.86ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [532.93ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [372.44ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [322.01ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [299.15ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [273.55ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [127.64ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [164.93ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [310.87ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [258.65ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [215.82ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [289.01ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [4297.82ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26b\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26c as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26c\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26d as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Revived dag node child with the message.\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a270 (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a272 as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2a273 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","delivery":null,"status":"running","reachedAtRequest":2}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 13 pass
+ 0 fail
+RUN 6
+(pass) 711 process child > workflow send: the running child reads the message at its next step [5490.34ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [337.35ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [389.85ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [282.53ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [310.50ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [299.13ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [125.94ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [195.20ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [474.02ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [306.61ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [338.82ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [286.42ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [4089.78ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26c\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26d as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a26c\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"queued\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a26d as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Revived dag node child with the message.\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a271 (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Queued the message for dag node child. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":"queued","reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Queued for st_01a2a273 as steer. Its model has not read it yet; it reads it at its next step. Do not send it again.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"The task host is slow to answer; delivery to st_01a2a274 continues in the background and the outcome arrives as a notification. Do not resend it.\"}]","delivery":null,"status":"running","reachedAtRequest":2}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 13 pass
+ 0 fail
+ALL_RUNS_EXIT 0
+HEAVY_EXIT 0
