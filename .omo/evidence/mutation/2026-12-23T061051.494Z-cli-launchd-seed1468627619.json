@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 9 launchd agents and service commands (src/cli/launchd.ts, src/cli/main.ts)",
+  "seed": 1468627619,
+  "slice": null,
+  "count": 20,
+  "candidates": 270,
+  "excluded": {},
+  "ms": 4036,
+  "results": [
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#export const THROTTLE_SECONDS = 10;",
+      "file": "src/cli/launchd.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "export const THROTTLE_SECONDS = 10;",
+      "after": "export const THROTTLE_SECONDS = 11;",
+      "killedBy": "the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#1#return healthy && health.status === 200 && health.omo === \"ready\" ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 721,
+      "operator": "logical-flip",
+      "before": "\treturn healthy && health.status === 200 && health.omo === \"ready\" ? 0 : 1;",
+      "after": "\treturn healthy && health.status === 200 || health.omo === \"ready\" ? 0 : 1;",
+      "killedBy": "status-shows-each-agent-and-health-and-is-0-only-when-all-are-up: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 140
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (result.code !== 0) {",
+      "file": "src/cli/launchd.ts",
+      "line": 585,
+      "operator": "number-shift",
+      "before": "\t\tif (result.code !== 0) {",
+      "after": "\t\tif (result.code !== 1) {",
+      "killedBy": "bug-104-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds: com.zigmini.qa-9.bridge 재시작 실패: ",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "file": "src/cli/launchd.ts",
+      "line": 406,
+      "operator": "equality-flip",
+      "before": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "after": "\t\t\t} else if (disconnectedSince === null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "killedBy": "start-reports-a-bridge-that-has-been-disconnected-for-exactly-10-seconds: 등록됨: com.zigmini.qa-9.bridge (/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist)",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (global) return global[1]!;",
+      "file": "src/cli/launchd.ts",
+      "line": 120,
+      "operator": "number-shift",
+      "before": "\tif (global) return global[1]!;",
+      "after": "\tif (global) return global[2]!;",
+      "killedBy": "the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package: undefined is not an object (evaluating 'text.replaceAll')",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return 2;",
+      "file": "src/cli/launchd.ts",
+      "line": 362,
+      "operator": "number-shift",
+      "before": "\t\treturn 2;",
+      "after": "\t\treturn 3;",
+      "killedBy": "bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#1#if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);",
+      "file": "src/cli/launchd.ts",
+      "line": 133,
+      "operator": "number-shift",
+      "before": "\t\tif (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);",
+      "after": "\t\tif (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 2}번째 줄이 KEY=VALUE 형식이 아닙니다`);",
+      "killedBy": "a-malformed-config-env-line-is-reported-by-number-without-its-value: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return 1;#copy2",
+      "file": "src/cli/launchd.ts",
+      "line": 369,
+      "operator": "number-shift",
+      "before": "\t\treturn 1;",
+      "after": "\t\treturn 2;",
+      "killedBy": "bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return `${prefix}.${name}`;",
+      "file": "src/cli/launchd.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn `${prefix}.${name}`;",
+      "after": "",
+      "killedBy": "the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package: undefined is not an object (evaluating 'text.replaceAll')",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/launchd.ts#relational-flip#0#for (let i = 0; i < lines.length; i++) {",
+      "file": "src/cli/launchd.ts",
+      "line": 128,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < lines.length; i++) {",
+      "after": "\tfor (let i = 0; i <= lines.length; i++) {",
+      "killedBy": "config-env-merges-over-the-defaults-and-its-path-replaces-the-default-path: undefined is not an object (evaluating 'lines[i].trim')",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 456,
+      "operator": "number-shift",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "\tif (refused.length > 1) return refuse(deps, refused);",
+      "killedBy": "an-old-format-or-unreadable-plist-is-refused-and-left-untouched: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (out.code !== 0) {",
+      "file": "src/cli/launchd.ts",
+      "line": 539,
+      "operator": "number-shift",
+      "before": "\t\t\tif (out.code !== 0) {",
+      "after": "\t\t\tif (out.code !== 1) {",
+      "killedBy": "stop-boots-out-both-agents-and-waits-for-their-processes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#await deps.sleep(500);",
+      "file": "src/cli/launchd.ts",
+      "line": 377,
+      "operator": "number-shift",
+      "before": "\t\tawait deps.sleep(500);",
+      "after": "\t\tawait deps.sleep(501);",
+      "killedBy": "bootstrap-is-retried-up-to-ten-times: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (existing.args === null) return \"foreign\";",
+      "file": "src/cli/launchd.ts",
+      "line": 297,
+      "operator": "statement-deletion",
+      "before": "\tif (existing.args === null) return \"foreign\";",
+      "after": "",
+      "killedBy": "an-old-format-or-unreadable-plist-is-refused-and-left-untouched: null is not an object (evaluating 'existing.args.includes')",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/main.ts#equality-flip#0#return rest.length === 1 && rest[0] === \"--uninstall\" ? await stopCommand(deps, ctx, true) : usage();",
+      "file": "src/cli/main.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\t\treturn rest.length === 1 && rest[0] === \"--uninstall\" ? await stopCommand(deps, ctx, true) : usage();",
+      "after": "\t\treturn rest.length !== 1 && rest[0] === \"--uninstall\" ? await stopCommand(deps, ctx, true) : usage();",
+      "killedBy": "the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return null;#copy2",
+      "file": "src/cli/launchd.ts",
+      "line": 287,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "protected-folders-and-only-they-are-refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#deps.out(message(lang, \"launchState\", { state: message(lang, state.pid !== null ? \"running\" : state.loaded ? \"stopped\" : \"unloaded\"), pid: state.pid ?? \"-\", exit: state.lastExit ?? \"?\" }));",
+      "file": "src/cli/launchd.ts",
+      "line": 404,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tdeps.out(message(lang, \"launchState\", { state: message(lang, state.pid !== null ? \"running\" : state.loaded ? \"stopped\" : \"unloaded\"), pid: state.pid ?? \"-\", exit: state.lastExit ?? \"?\" }));",
+      "after": "\t\t\t\tdeps.out(message(lang, \"launchState\", { state: message(lang, state.pid === null ? \"running\" : state.loaded ? \"stopped\" : \"unloaded\"), pid: state.pid ?? \"-\", exit: state.lastExit ?? \"?\" }));",
+      "killedBy": "bug-104-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds: 등록됨: com.zigmini.qa-9.bridge (/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist)",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (target !== undefined && target !== \"gateway\" && target !== \"bridge\") {",
+      "file": "src/cli/launchd.ts",
+      "line": 565,
+      "operator": "equality-flip",
+      "before": "\tif (target !== undefined && target !== \"gateway\" && target !== \"bridge\") {",
+      "after": "\tif (target === undefined && target !== \"gateway\" && target !== \"bridge\") {",
+      "killedBy": "an-old-format-or-unreadable-plist-is-refused-and-left-untouched: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx);",
+      "file": "src/cli/launchd.ts",
+      "line": 486,
+      "operator": "statement-deletion",
+      "before": "\treturn guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx);",
+      "after": "",
+      "killedBy": "start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 142
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return env.BUN_INSTALL || dirname(dirname(bunPath));",
+      "file": "src/cli/launchd.ts",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\treturn env.BUN_INSTALL || dirname(dirname(bunPath));",
+      "after": "",
+      "killedBy": "bun-install-root-comes-from-the-global-package-path-then-bun-install-then-the-binary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 135
+    }
+  ],
+  "survivors": []
+}

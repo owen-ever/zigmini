@@ -1,0 +1,232 @@
+{
+  "target": "service watch and foreign registration refusals (src/cli/service-watch.ts, src/cli/launchd.ts, src/update/cli.ts, src/update/handoff-system.ts)",
+  "seed": 99899356,
+  "slice": null,
+  "count": 20,
+  "candidates": 132,
+  "excluded": {},
+  "ms": 2960,
+  "results": [
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#if (ownership(deps.readAgent(plist), ctx, name) !== \"ours\") return [];",
+      "file": "src/cli/service-watch.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\t\tif (ownership(deps.readAgent(plist), ctx, name) !== \"ours\") return [];",
+      "after": "",
+      "killedBy": "a removed install and a plist of another program are not started: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (agentState(deps, ctx, gateway).pid !== pid || registeredElsewhere(deps, ctx, [gateway]) !== null) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 638,
+      "operator": "statement-deletion",
+      "before": "\tif (agentState(deps, ctx, gateway).pid !== pid || registeredElsewhere(deps, ctx, [gateway]) !== null) return null;",
+      "after": "",
+      "killedBy": "only the gateway launchd runs from this package registers the watch; any other gateway never calls launchctl: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "file": "src/cli/launchd.ts",
+      "line": 621,
+      "operator": "equality-flip",
+      "before": "\treturn booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "after": "\treturn booted.code !== 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;",
+      "killedBy": "an update does not start, restart or stop a service another home holds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#return updateRunning(state, deps.now()) && agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, \"updater\")).pid !== null;",
+      "file": "src/cli/service-watch.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\treturn updateRunning(state, deps.now()) && agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, \"updater\")).pid !== null;",
+      "after": "",
+      "killedBy": "a running update is left alone, but a helper that died in the middle does not keep the services down: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#if (kicked.code === 0) return null;",
+      "file": "src/update/cli.ts",
+      "line": 222,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (kicked.code === 0) return null;",
+      "after": "",
+      "killedBy": "an update does not start, restart or stop a service another home holds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/service-watch.ts#logical-flip#0#if (before !== null && deps.now() - before.lastAt >= RESET_MS) deps.remove(file);",
+      "file": "src/cli/service-watch.ts",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\t\tif (before !== null && deps.now() - before.lastAt >= RESET_MS) deps.remove(file);",
+      "after": "\t\tif (before !== null || deps.now() - before.lastAt >= RESET_MS) deps.remove(file);",
+      "killedBy": "a healthy install costs one print for each service: no plist is read, nothing is written and nothing waits: null is not an object (evaluating 'before.lastAt')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#if (loaded && (path === null || path === plist)) return [];",
+      "file": "src/cli/service-watch.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\t\tif (loaded && (path === null || path === plist)) return [];",
+      "after": "",
+      "killedBy": "a healthy install costs one print for each service: no plist is read, nothing is written and nothing waits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#if (registeredElsewhere(launchd, ctx, [label]) === null) launchd.launchctl([\"bootout\", `gui/${ctx.uid}/${label}`]);",
+      "file": "src/update/handoff-system.ts",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (registeredElsewhere(launchd, ctx, [label]) === null) launchd.launchctl([\"bootout\", `gui/${ctx.uid}/${label}`]);",
+      "after": "\t\t\tif (registeredElsewhere(launchd, ctx, [label]) !== null) launchd.launchctl([\"bootout\", `gui/${ctx.uid}/${label}`]);",
+      "killedBy": "a zero-downtime update leaves a gateway and a slot bridge another home holds, and switches its own: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#if (elsewhere !== null) return elsewhere;",
+      "file": "src/update/cli.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (elsewhere !== null) return elsewhere;",
+      "after": "",
+      "killedBy": "an update does not start, restart or stop a service another home holds: undefined == true",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#1#return path === null || path === plistPath(ctx.userHome, label) ? [] : [{ label, path }];",
+      "file": "src/cli/launchd.ts",
+      "line": 324,
+      "operator": "equality-flip",
+      "before": "\t\treturn path === null || path === plistPath(ctx.userHome, label) ? [] : [{ label, path }];",
+      "after": "\t\treturn path === null || path !== plistPath(ctx.userHome, label) ? [] : [{ label, path }];",
+      "killedBy": "start, stop, uninstall, restart and the gateway restarter change nothing while another home holds either service: 아무것도 바꾸지 않았습니다. launchd 서비스 com.zigmini.qa-9.bridge 등록은 다른 설치의 것입니다.",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#0#if (lost.length === 0) return 0;",
+      "file": "src/cli/service-watch.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tif (lost.length === 0) return 0;",
+      "after": "\tif (lost.length !== 0) return 0;",
+      "killedBy": "the gateway and the bridge come back when both registrations are gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/update/cli.ts#statement-deletion#0#return slotLabel(ctx.paths.launchdPrefix, registry === null ? \"a\" : activeRecord(registry).slot);",
+      "file": "src/update/cli.ts",
+      "line": 206,
+      "operator": "statement-deletion",
+      "before": "\t\treturn slotLabel(ctx.paths.launchdPrefix, registry === null ? \"a\" : activeRecord(registry).slot);",
+      "after": "",
+      "killedBy": "an update does not start, restart or stop a service another home holds: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#config = text === null ? {} : parseConfigEnv(text);",
+      "file": "src/cli/launchd.ts",
+      "line": 603,
+      "operator": "equality-flip",
+      "before": "\t\tconfig = text === null ? {} : parseConfigEnv(text);",
+      "after": "\t\tconfig = text !== null ? {} : parseConfigEnv(text);",
+      "killedBy": "an update does not start, restart or stop a service another home holds: null is not an object (evaluating 'text.split')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#0#if (booted.code !== 0) code = 1;",
+      "file": "src/cli/service-watch.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\t\tif (booted.code !== 0) code = 1;",
+      "after": "\t\tif (booted.code === 0) code = 1;",
+      "killedBy": "the gateway and the bridge come back when both registrations are gone: 1970-01-01T00:00:10.000Z 다시 등록함: com.zigmini.qa-9.bridge (/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist)",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/service-watch.ts#statement-deletion#0#return code;",
+      "file": "src/cli/service-watch.ts",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "\treturn code;",
+      "after": "",
+      "killedBy": "the gateway and the bridge come back when both registrations are gone: 1970-01-01T00:00:10.000Z 다시 등록함: com.zigmini.qa-9.bridge (/u/Library/LaunchAgents/com.zigmini.qa-9.bridge.plist)",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (ctx.env.XPC_SERVICE_NAME !== gateway) return null;",
+      "file": "src/cli/launchd.ts",
+      "line": 636,
+      "operator": "statement-deletion",
+      "before": "\tif (ctx.env.XPC_SERVICE_NAME !== gateway) return null;",
+      "after": "",
+      "killedBy": "only the gateway launchd runs from this package registers the watch; any other gateway never calls launchctl: a shell",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/cli/service-watch.ts#equality-flip#0#if (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "file": "src/cli/service-watch.ts",
+      "line": 99,
+      "operator": "equality-flip",
+      "before": "\tif (record === null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "after": "\tif (record !== null || record.notice === null || (record.notice === \"restored\" && !ready)) return null;",
+      "killedBy": "the gateway tells of a recovery once and only when the bridge is ready; giving up is told at once: null",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };",
+      "file": "src/cli/launchd.ts",
+      "line": 314,
+      "operator": "statement-deletion",
+      "before": "\treturn { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };",
+      "after": "",
+      "killedBy": "launchctl print: the plist path is the job's own first-level entry, never one of an inner block: undefined is not an object (evaluating 'launchd.agentState(fake.deps, context(), GATEWAY).path')",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/update/handoff-system.ts#equality-flip#0#if (elsewhere !== null) return elsewhere;#copy2",
+      "file": "src/update/handoff-system.ts",
+      "line": 197,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (elsewhere !== null) return elsewhere;",
+      "after": "\t\t\tif (elsewhere === null) return elsewhere;",
+      "killedBy": "a zero-downtime update leaves a gateway and a slot bridge another home holds, and switches its own: undefined == true",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/update/cli.ts#equality-flip#0#if (registeredElsewhere(launchd, ctx, [label(target)]) === null) launchd.launchctl([\"bootout\", `${domain}/${label(target)}`]);",
+      "file": "src/update/cli.ts",
+      "line": 227,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (registeredElsewhere(launchd, ctx, [label(target)]) === null) launchd.launchctl([\"bootout\", `${domain}/${label(target)}`]);",
+      "after": "\t\t\tif (registeredElsewhere(launchd, ctx, [label(target)]) !== null) launchd.launchctl([\"bootout\", `${domain}/${label(target)}`]);",
+      "killedBy": "an update does not start, restart or stop a service another home holds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    }
+  ],
+  "survivors": []
+}

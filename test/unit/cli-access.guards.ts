@@ -194,6 +194,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const off = await call(access, apiDeps(home, { appPort: 0, restart: async () => { restarts.push("gateway"); return null; } }), "POST", { choice: "lan" });
 		deepStrictEqual([off.status, off.json, restarts], [202, { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }, restarting: true }, ["gateway"]]);
 		strictEqual(readFileSync(join(home, "config.env"), "utf8"), `ZGW_LAN_PORT=${APP_PORT}\nZGW_LAN_HOST=0.0.0.0\n`);
+		const stuck = await call(access, apiDeps(home, { appPort: 0, restart: async () => "launchctl exit code 5" }), "POST", { choice: "lan" });
+		deepStrictEqual([stuck.status, stuck.json.error], [500, "restart_failed"]);
+		writeFileSync(join(home, "config.env"), "not a line\n");
+		const broken = await call(access, apiDeps(home, { appPort: 0 }), "POST", { choice: "lan" });
+		deepStrictEqual([broken.status, broken.json.error], [500, "config_env"]);
 		rmSync(file);
 		for (const body of [{ choice: "wifi" }, {}, "not json"]) deepStrictEqual((await call(access, apiDeps(home), "POST", body)).status, 400);
 		strictEqual((await call(access, apiDeps(home, { network: network(null) }), "POST", { choice: "lan" })).status, 422);

@@ -1,0 +1,67 @@
+# 도우미 본체(runHelper)를 같은 요청으로 두 번 돌린 결과. 가짜 의존, 임시 폴더. 고치기 전에는 로그인할 때마다 이 두 번째 실행이 일어남.
+bun test v1.4.2 (744846f84)
+
+../../../../..<tmp>/zgw-706-smt4zs/scratch/severity.test.ts:
+A1 첫 업데이트 {
+ "ok": true,
+ "rolledBack": false,
+ "installed": "1.0.1",
+ "db": "대화: 11-04까지",
+ "message": "1.0.1으로 업데이트했습니다",
+ "calls": [
+  "pm pack --filename <home>/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+  "add -g zigmini@1.0.1",
+  "restart bridge",
+  "restart gateway"
+ ]
+}
+A2 8일 뒤 로그인 때 다시 돎 {
+ "ok": false,
+ "rolledBack": true,
+ "installed": "1.0.0",
+ "db": "대화: 11-04까지",
+ "message": "업데이트에 실패했습니다: 새 버전이 5초 안에 준비되지 않았습니다(health 응답 없음). 1.0.0으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.",
+ "calls": [
+  "pm pack --filename <home>/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+  "add -g zigmini@1.0.1",
+  "restart bridge",
+  "restart gateway",
+  "stop gateway",
+  "stop bridge",
+  "add -g zigmini@1.0.0",
+  "start bridge",
+  "start gateway"
+ ]
+}
+✓ A 끝난 업데이트가 다시 돌다 준비되지 않으면 [7.67ms]
+B1 첫 업데이트 {
+ "ok": true,
+ "rolledBack": false,
+ "installed": "1.0.1",
+ "db": "대화: 11-04까지",
+ "message": "1.0.1으로 업데이트했습니다",
+ "calls": [
+  "pm pack --filename <home>/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+  "add -g zigmini@1.0.1",
+  "restart bridge",
+  "restart gateway"
+ ]
+}
+B2 다음 로그인 때 다시 돎 {
+ "ok": false,
+ "rolledBack": true,
+ "installed": "1.0.0",
+ "db": "대화: 11-04까지",
+ "message": "업데이트에 실패했습니다: 새 권한 안내에 대한 동의 기록이 없습니다. 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 1.0.0으로 되돌렸습니다.",
+ "calls": [
+  "pm pack --filename <home>/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+  "add -g zigmini@1.0.1",
+  "add -g zigmini@1.0.0"
+ ]
+}
+✓ B 권한 안내가 바뀐 업데이트가 다시 돌면 [6.59ms]
+
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [33.00ms]
+exit=0
