@@ -30,9 +30,17 @@ function contentDisposition(name: string): string {
 	return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
-/** Snapshot field for a client that declared the feature; absent means the client shows the unsupported state. */
-export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown } }, available: boolean): { capabilities?: { hostFileAttachments: 1 } } {
-	return hello.capabilities?.hostFileAttachments === 1 && available ? { capabilities: { hostFileAttachments: 1 } } : {};
+/**
+ * Snapshot fields for a client that declared the feature; absent means the client shows the unsupported state. skillContext
+ * (work 013ff0d3) says this gateway keeps a leading skill command first when it adds quotes or documents; it needs no host files.
+ */
+export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown; readonly skillContext?: unknown } },
+	available: boolean): { capabilities?: { hostFileAttachments?: 1; skillContext?: 1 } } {
+	const capabilities = {
+		...(hello.capabilities?.hostFileAttachments === 1 && available ? { hostFileAttachments: 1 as const } : {}),
+		...(hello.capabilities?.skillContext === 1 ? { skillContext: 1 as const } : {}),
+	};
+	return Object.keys(capabilities).length ? { capabilities } : {};
 }
 
 export class AttachmentApi {

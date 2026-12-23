@@ -259,7 +259,7 @@ export interface AccountsAttentionData {
 }
 
 export type ClientMessage =
-	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown } } }
+	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown; skillContext?: unknown } } }
 	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }

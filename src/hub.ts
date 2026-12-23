@@ -15,7 +15,7 @@ import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { COMPACT_COMMAND, compactInstructions } from "./compact.ts";
-import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
+import { MessageReferenceError, referencedInput, resolveMessageReferences, startsWithSkillCommand, withContext } from "./message-references.ts";
 import type { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError, type AttachmentMetadata } from "./attachments/types.ts";
 import { readProfile } from "./profile.ts";
@@ -3465,6 +3465,9 @@ export class Hub {
 		const run = rt.run;
 		let input: StoredEvent | null = null;
 		let nativeCommand = false;
+		// Work 013ff0d3: a listed skill command is model input the engine expands, not a UI command. With input identity it takes
+		// the handoff (after the command), binds collaboration tools and closes on a required-compaction refusal like a plain message.
+		let skillCommand = false;
 		let sessionId: string | null = null;
 		const releaseAdmission = () => {
 			rt.stopAdmissions.delete(releaseAdmission);
@@ -3483,9 +3486,10 @@ export class Hub {
 			const commandName = body.slice(1).split(" ", 1)[0];
 			nativeCommand = !authored && ((body === "." && images.length === 0) ||
 				(body.startsWith("/") && (await this.commands(convId)).some((command) => command.name === commandName)));
+			skillCommand = nativeCommand && rt.clientInputIdentity && startsWithSkillCommand(body);
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
-			const handoff = nativeCommand || authored ? null : this.store.getSessionMeta(convId).handoff;
+			const handoff = (nativeCommand && !skillCommand) || authored ? null : this.store.getSessionMeta(convId).handoff;
 			const attached = attachmentSnapshot ?? this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
 			const context = handoff ? `${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}` : null;
@@ -3494,7 +3498,7 @@ export class Hub {
 			const inputId = collaboration?.activation.inputId ?? (original !== null ? this.acceptedInputId(convId, reference) : null) ?? crypto.randomUUID();
 			const originalReceipt = original !== null
 				? originalInput({ inputId, origin: "human", receiptId: messageReceiptId(reference), text: original }) : null;
-			const message = context ? `${context}\n\n[이번 메시지]\n${text}` : text;
+			const message = context ? withContext(`${context}\n\n[이번 메시지]\n`, text) : text;
 			const wire = nativeCommand || rt.clientInputIdentity ? message : `ZGW_MAIN_INPUT ${JSON.stringify({ input_id: inputId, message_seq: reference })}\n${message}`;
 			const params: Record<string, unknown> = {
 				sessionId, message: wire,
@@ -3554,7 +3558,7 @@ export class Hub {
 			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			if (!authored) {
-				if (!nativeCommand && rt.clientInputIdentity) {
+				if ((!nativeCommand || skillCommand) && rt.clientInputIdentity) {
 					// The owner's own message never depends on collaboration capability: a refused bind only leaves the tools unbound.
 					try { await this.collaboration?.bind(convId, inputId); }
 					catch (error) {
@@ -3591,7 +3595,7 @@ export class Hub {
 			const retired = sessionId !== null && rt.sessionId !== sessionId;
 			// Bug 224: the engine refused this prompt before accepting it, so it never runs and must not hold the turn.
 			// Native commands ("." continues through a queued custom message) and unknown delivery stay open.
-			const refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&
+			const refused = !retired && input !== null && (!nativeCommand || skillCommand) && error instanceof OmoCommandError &&
 				error.command === "prompt" && REQUIRED_COMPACTION_REFUSALS.has(error.code) && !this.store.mainInputConsumed(input);
 			if (refused && input) this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "prompt_rejected" });
 			if (protectedPayload) throw new SecurityRuntimeError("dispatch_unknown");
