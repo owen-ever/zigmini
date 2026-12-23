@@ -1,0 +1,151 @@
+{
+  "what": "The document-reader mutation of work 619b0ff8, run once on its own after the merge",
+  "commit": "9416ec184",
+  "start": "2026-12-23 21:45:41 KST",
+  "end": "2026-12-23 21:46:58 KST",
+  "exit": 0,
+  "before": "The first run at 6de045da2 failed before any mutant: its Swift compile was killed at the 90 s limit (exit 137) while other heavy commands ran",
+  "seed": 2902384856,
+  "mutations": [
+    {
+      "language": "typescript",
+      "before": "original.length > 10 * 1024 * 1024",
+      "after": "original.length > 11 * 1024 * 1024",
+      "sourceSha256": "ac2b98d66dba8e48ef03c89efd4ab53a9a5a137f59862c2576404a4eb15c2cde",
+      "killedBy": [
+        "reader refuses original byte overflow before any helper access"
+      ]
+    },
+    {
+      "language": "typescript",
+      "before": "if (context.signal.aborted) throw",
+      "after": "if (false) throw",
+      "sourceSha256": "25b9e3879aa008136a5c279d5470274cf6bd4ad31b734f2399ad76a6c075481f",
+      "killedBy": [
+        "reader refuses pre-aborted input before any helper access"
+      ]
+    },
+    {
+      "language": "typescript",
+      "before": "if (!context.isCurrent()) throw",
+      "after": "if (false) throw",
+      "sourceSha256": "0fadd280f9194dae784f0812b0feebccd31901978f59fb3ab821dbbc998ad520",
+      "killedBy": [
+        "reader refuses stale preparation before any helper access"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "(deny default)",
+      "after": "(allow default)",
+      "sourceSha256": "faf836d443c8c53f57c1488d208768c173d5f08f96f506bfd9f42b89e82d6d5a",
+      "killedBy": [
+        "kernel-default-denial",
+        "ocr-sandbox-narrow"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "pdf.pageCount <= 300",
+      "after": "pdf.pageCount <= 301",
+      "sourceSha256": "1da65648b8ecc179c5ff0cb96054e21dc05dd9771180a25f388f0f9337fc7ce6",
+      "killedBy": [
+        "exact-page-ceiling"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "1568 / max(width, height)",
+      "after": "1700 / max(width, height)",
+      "sourceSha256": "99a48089ede71b810c30a87ca1adf8bb6b4e4bf7e119df9ad916ad6385a9d4dd",
+      "killedBy": [
+        "exact-raster-edge"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "request.recognitionLanguages = [\"ko-KR\", \"en-US\"]",
+      "after": "request.recognitionLanguages = [\"en-US\"]",
+      "sourceSha256": "3f0219d914373de31069c17f78054207ee592fc036691e97c67c0f747bd7bd08",
+      "killedBy": [
+        "korean-ocr"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "(subpath \\\"\\(quoted)\\\")",
+      "after": "(subpath \\\"/Users\\(quoted.prefix(0))\\\")",
+      "sourceSha256": "c8159bd72dc85357580f0aec11902def10c5ecba65b5545c8f926aef2b5d060e",
+      "killedBy": [
+        "ocr-sandbox-narrow"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "DocumentReadFailure.failed(.passwordRequired)",
+      "after": "DocumentReadFailure.failed(.ocrFailed)",
+      "sourceSha256": "f26443bd0876d6250ea6868a7f41005d04f3a882268342ea7da5953e975809ec",
+      "killedBy": [
+        "locked-code"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "12_000_000",
+      "after": "48_000_000",
+      "sourceSha256": "77a99f58f337eded647e367c235ed5fa72346778afbcd88b09fde864235360e4",
+      "killedBy": [
+        "ocr-pixel-ceiling"
+      ]
+    },
+    {
+      "language": "swift",
+      "before": "CFStringEncodings.dosKorean.rawValue",
+      "after": "CFStringEncodings.EUC_KR.rawValue",
+      "sourceSha256": "2ea5ad46b4cc2e6ff7a8cf0e37f16f87a876a443aa6f581b3a9b99c3fd53f816",
+      "killedBy": [
+        "cp949-table"
+      ]
+    },
+    {
+      "language": "typescript",
+      "before": "bytes > 16 * 1024 * 1024",
+      "after": "bytes > 64 * 1024 * 1024",
+      "sourceSha256": "5c57e16c6f6493490e880de0960108b167fbf6dc156e82a7e39b7e10f630fc20",
+      "killedBy": [
+        "resource"
+      ]
+    },
+    {
+      "language": "typescript",
+      "before": "bytes > 48 * 1024 || lines",
+      "after": "bytes > 96 * 1024 || lines",
+      "sourceSha256": "81039bd323853cb23624a920cea3c4eb406539a28f876f7a30f2b3d3c8ef3dc4",
+      "killedBy": [
+        "resource"
+      ]
+    },
+    {
+      "language": "typescript",
+      "before": "decoded.length > 4 * 1024 * 1024",
+      "after": "decoded.length > 16 * 1024 * 1024",
+      "sourceSha256": "e2c902690e3bbf340b66b1c5e0ea321dad328e99e59b0b0436908ee0301727e6",
+      "killedBy": [
+        "resource"
+      ]
+    },
+    {
+      "language": "typescript",
+      "before": "context.signal.addEventListener(\"abort\", abort, { once: true });",
+      "after": "void abort, void 0;",
+      "sourceSha256": "374f338ff03e7dde9325529eb7b97b7f994c19a3ce120b12790a74c17360cfd4",
+      "killedBy": [
+        "cancel"
+      ]
+    }
+  ],
+  "killed": 15,
+  "survivors": 0,
+  "equivalents": [],
+  "timeouts": 0
+}
