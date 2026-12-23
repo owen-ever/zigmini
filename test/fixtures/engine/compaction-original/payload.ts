@@ -10,6 +10,7 @@ import { loadLab, PATCH, PAYLOAD_PATCH, type Lab } from "./lab.ts";
 import { bounded } from "./state.ts";
 import { receipt, userEntry } from "./transcript.ts";
 import type { OriginalInputV1, ProtectedOriginalV1 } from "./types.ts";
+import { endSession } from "./end-session.ts";
 
 const K = "core/extensions/builtin/compaction";
 export const SUMMARY_MARK = "[INTERNAL COMPACTION";
@@ -128,7 +129,7 @@ export interface PayloadHarness {
 	/** `scripted` only: the payloads the provider hands to the dispatch's hook (push to add), and what each call returned or threw. */
 	readonly probes: Probe[];
 	readonly probeResults: ProbeResult[];
-	close(): void;
+	close(): Promise<void>;
 }
 
 export interface PayloadModules {
@@ -220,6 +221,7 @@ export async function loadPayloadEngine(src: string, root: string, patches: read
 		`${K}/transient-failure.js`, `${K}/openai-remote-convert.js`, `${K}/openai-remote.js`], patches);
 	const core = (name: string) => lab.path(`core/${name}`);
 	const { createAgentSession } = await import(core("sdk.js"));
+	const runner = await import(core("extensions/runner.js"));
 	const { SessionManager } = await import(core("session-manager.js"));
 	const { SettingsManager } = await import(core("settings-manager.js"));
 	const { ModelRuntime } = await import(core("model-runtime.js"));
@@ -325,8 +327,8 @@ export async function loadPayloadEngine(src: string, root: string, patches: read
 				await settled();
 				return added;
 			},
-			close() {
-				session.dispose();
+			async close() {
+				await endSession(runner, session);
 				void receiver.close();
 				rmSync(temp, { recursive: true, force: true });
 			},

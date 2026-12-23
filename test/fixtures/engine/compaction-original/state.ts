@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { loadLab, type Lab } from "./lab.ts";
+import { endSession } from "./end-session.ts";
 
 const MODEL = { id: "e1a-offline", name: "E1a offline", provider: "e1a-offline", api: "openai-completions",
 	baseUrl: "http://127.0.0.1:1", reasoning: false, input: ["text"], contextWindow: 200000, maxTokens: 2048,
@@ -36,7 +37,7 @@ export interface Harness {
 	/** The next provider call waits until `release()`; `started` resolves when that call arrives. */
 	holdNextTurn(): { readonly started: Promise<void>; release(): void };
 	readonly providerCalls: () => number;
-	close(): void;
+	close(): Promise<void>;
 }
 
 export function bounded<T>(promise: Promise<T>, label: string, ms = STEP_TIMEOUT): Promise<T> {
@@ -49,6 +50,7 @@ export async function loadEngine(src: string, root: string): Promise<Engine> {
 	const lab = await loadLab(src, root, ["core/sdk.js"]);
 	const core = (name: string) => lab.path(`core/${name}`);
 	const { createAgentSession } = await import(core("sdk.js"));
+	const runner = await import(core("extensions/runner.js"));
 	const { SessionManager } = await import(core("session-manager.js"));
 	const { SettingsManager } = await import(core("settings-manager.js"));
 	const { ModelRuntime } = await import(core("model-runtime.js"));
@@ -98,9 +100,9 @@ export async function loadEngine(src: string, root: string): Promise<Engine> {
 				return { started: bounded(next.arrived.promise, "provider_turn_started"), release: () => next.gate.resolve() };
 			},
 			providerCalls: () => calls,
-			close() {
+			async close() {
 				held?.gate.resolve();
-				created.session.dispose();
+				await endSession(runner, created.session);
 				rmSync(temp, { recursive: true, force: true });
 			},
 		};

@@ -273,7 +273,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<PayloadEngine>[] = [
 					strictEqual(Buffer.byteLength(records.find((record) => record.inputId === `${api}-1`)?.textBlocks[1] ?? "", "utf8"), 9900);
 					check(engine, body, expectation);
 				} finally {
-					harness.close();
+					await harness.close();
 				}
 			}
 		},
@@ -310,7 +310,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<PayloadEngine>[] = [
 				strictEqual(answer.at(-1)?.stopReason, "stop");
 				strictEqual(harness.receiver.turns().length, sent + 1);
 			} finally {
-				harness.close();
+				await harness.close();
 			}
 			const native = await compacted(engine, "openai-responses");
 			try {
@@ -321,7 +321,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<PayloadEngine>[] = [
 				strictEqual(native.receiver.turns().length, sent);
 				ok(MISMATCH.test(String(answer.at(-1)?.errorMessage)));
 			} finally {
-				native.close();
+				await native.close();
 			}
 		},
 	},
@@ -353,7 +353,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<PayloadEngine>[] = [
 				deepStrictEqual({ ...passed }, { ...expectation });
 				ok(Object.isFrozen(passed));
 			} finally {
-				harness.close();
+				await harness.close();
 			}
 		},
 	},
