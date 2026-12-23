@@ -1,0 +1,85 @@
+built omo-ai 5.1.164 with Bun 1.5.0 (a) against the npm package omo-ai 5.1.164 (b)
+FILES a=1404 b=1405 SAME=1351 DIFFERENT=30 ONLY_A=23 ONLY_B=24
+--- different (same name)
+./package/plugin/extensions/memory-run-supervisor.mjs
+./package/plugin/extensions/omo-computer-run-worker.mjs
+./package/plugin/extensions/omo-device-account.js
+./package/plugin/extensions/omo-member.js
+./package/plugin/extensions/omo-memory-commands.js
+./package/plugin/extensions/omo-memory-doctor.js
+./package/plugin/extensions/omo-memory-sync.js
+./package/plugin/extensions/omo-side-panel.js
+./package/plugin/extensions/omo-task.js
+./package/plugin/extensions/omo-telemetry-otlp.js
+./package/plugin/extensions/omo-telemetry-posthog.js
+./package/plugin/extensions/omo-thread-client.js
+./package/plugin/extensions/omo-wake.js
+./package/plugin/extensions/omo.js
+./package/plugin/runtime/ast-grep-mcp/manifest.json
+./package/plugin/runtime/bunshin-ts/sdk.js
+./package/plugin/runtime/category-coverage/index.js
+./package/plugin/runtime/omo-sdk/account.js
+./package/plugin/runtime/omo-sdk/config.js
+./package/plugin/runtime/omo-sdk/custody.js
+./package/plugin/runtime/omo-sdk/enroll.js
+./package/plugin/runtime/omo-sdk/sdk.js
+./package/plugin/runtime/omo-sdk/sign-in.js
+./package/plugin/runtime/omo-sdk/stamp.json
+./package/plugin/runtime/omo-sdk/threads.js
+./package/plugin/runtime/omo-sdk/topics.js
+./package/plugin/runtime/task-config/index.js
+./package/plugin/runtime/thread-sdk/sdk.js
+./package/plugin/skills/browser/runtime/omowright/index.js
+./package/plugin/skills/browser/runtime/omowright/manifest.json
+--- only in a
+./package/plugin/runtime/omo-sdk/chunk-253at677-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-2zkg65eq-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-43v6y9ah-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-481wffyq-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-484srepj-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-86jth1wt-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-8rw4vg86-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-90ztgt1r-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-9dr5k45q-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-9tn5acw8-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-ap58nfjv-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-c3v2wb6n-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-g9cjf8qp-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-h6c7k8jt-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-jr5ycm0s-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-nk4ycszb-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-r855wk30-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-ss7c5php-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-vtgp0mg8-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-y4ynz3rx-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-y6kfnv94-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-zde5yxgp-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-zxnaxxq1-QhOJ0pcwGcJuag9D.js
+--- only in b
+./package/bin/darwin/omo-keychain
+./package/plugin/runtime/omo-sdk/chunk-07v4eh2e-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-0f94deet-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-2kcdt1qp-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-2y38ab0q-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-5q0bsfws-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-788yskbn-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-7a5y0hdq-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-7r1gakq1-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-bvwqtnb8-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-cva317ct-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-ds8a0yge-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-e8h1961y-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-hxv8fest-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-j97b74m7-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-k07pehxz-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-kfg4f7b7-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-nj1reb6t-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-r2abp95x-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-r6a07kp5-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-rv38vkhp-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-x49znhjk-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-xf1qh53k-QhOJ0pcwGcJuag9D.js
+./package/plugin/runtime/omo-sdk/chunk-za3rdam2-QhOJ0pcwGcJuag9D.js
+--- first lines of omo.js (input hash : output hash)
+// omo:uzXQQhMAAuJjvV6qZLtPzMbJPjFHGbPr9wDGzcZv3yo:cQeZaFT087Khuej8tdH4KuqXoo1bj_yBP5OM8SIvk00
+// omo:uzXQQhMAAuJjvV6qZLtPzMbJPjFHGbPr9wDGzcZv3yo:a2ZEzpuik0OtpfZQUwM4rFWQ0i3SnT3NdH9NEhrODVE

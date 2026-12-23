@@ -1,0 +1,61 @@
+{
+	"version": "2026.12.23-4",
+	"packages": [
+		{
+			"name": "@code-yeongyu/senpi-ai",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-ai-2026.12.23-4.tgz",
+			"sha256": "1dff14041f86b2ab719c2142dc4e0c42f85964260d48f48208c3b0766f81e92a"
+		},
+		{
+			"name": "@code-yeongyu/senpi-agent-core",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-agent-core-2026.12.23-4.tgz",
+			"sha256": "9b82fe8db5897d6845a4a3a5bde0b17ccbef07716ee5aa2bba9348a69408d4af"
+		},
+		{
+			"name": "@code-yeongyu/senpi-tui",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-tui-2026.12.23-4.tgz",
+			"sha256": "af4c654618f6b157c8b7d29d4cea85b84160a11deaec946ca230e97108cf077e"
+		},
+		{
+			"name": "@code-yeongyu/senpi-pty",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-pty-2026.12.23-4.tgz",
+			"sha256": "47180f09b29c6637401ecd5a119e51f91e22648615c86d92e73c067c672df9cb"
+		},
+		{
+			"name": "@code-yeongyu/senpi-telemetry",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-telemetry-2026.12.23-4.tgz",
+			"sha256": "b1945e6b0c6fa9d9cf16c82a696f53254108151735606462b2c5d95d117c802e"
+		},
+		{
+			"name": "@code-yeongyu/senpi-realm-registry",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-realm-registry-2026.12.23-4.tgz",
+			"sha256": "a495f31361a64ed12ef7e2bf881bff7829bd4a88b410d4072dc1dd771a82af32"
+		},
+		{
+			"name": "@code-yeongyu/senpi-codemode",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-codemode-2026.12.23-4.tgz",
+			"sha256": "5b662e0a91c972aee2707e9f2ad3e5fd216a6e8f816b24aa83ad29ba51d32f03"
+		},
+		{
+			"name": "@code-yeongyu/senpi",
+			"version": "2026.12.23-4",
+			"published": true,
+			"tarball": "code-yeongyu-senpi-2026.12.23-4.tgz",
+			"sha256": "b9d88a1b5fa7eff66769c8d99232b8e5a5c10c77b59c370c53b4dd0d7422ff95"
+		}
+	]
+}
