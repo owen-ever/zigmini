@@ -318,8 +318,10 @@ export function smokeEnv(scratch: string, base: Readonly<Record<string, string |
 }
 
 /**
- * The first start of a new engine folder on Windows reads some 3,000 module files that the virus scanner has not seen yet: more
- * than 30 s on a real Windows 10 PC, 6 s afterwards. Only a hanging engine waits this long; one that ends fails at once.
+ * Measured on a real Windows 10 PC: the first start of a new engine folder takes 40 to 45 s until it listens, about 31 s of it
+ * because Defender scans each new file when the engine first opens it; the second start takes 11 s, and 1 s with its module
+ * cache. Waiting after the download, or keeping the folder out of the search index, changes nothing. A slower PC gets four
+ * times that. Only a hanging engine waits this long; one that ends fails at once.
  */
 const WINDOWS_SMOKE_MS = 180_000;
 

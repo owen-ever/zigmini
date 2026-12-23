@@ -228,9 +228,15 @@ async function engineStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 		const answer = await deps.prompt(message(lang, "engineLicense"));
 		return answer?.trim().toLowerCase() === "y";
 	};
+	// Improvement 700: on Windows both steps take long enough to look like a hang. A Mac's output stays as it was.
+	const progress: { readonly [phase in EnginePhase]?: "engineDownloading" | "engineChecking" } = isWindows(deps.platform.platform) ? { download: "engineDownloading", check: "engineChecking" } : {};
+	const onPhase = (phase: EnginePhase) => {
+		const key = progress[phase];
+		if (key !== undefined) deps.out(message(lang, key));
+	};
 	try {
 		const agentDir = engineAgentDir(options, deps);
-		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense });
+		const target = await deps.installEngine({ home: deps.paths.home, agentDir, acceptLicense: options.acceptLicense, engineOnly: options.engineOnly, confirmLicense, onPhase });
 		deps.out(message(lang, "engineDone", { target }));
 		return 0;
 	} catch (error) {

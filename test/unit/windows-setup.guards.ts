@@ -129,6 +129,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			});
 		}
 	} },
+	{ name: "a Windows terminal says what the engine install is doing; a Mac's output stays as it was", run: async ({ setup, messages }) => {
+		for (const platform of [WIN, MAC]) {
+			await withSandbox({ platform }, async (box) => {
+				const installEngine: typeof box.deps.installEngine = async (options) => {
+					for (const phase of ["download", "license", "check", "ready"] as const) options.onPhase?.(phase);
+					return "5.0.0";
+				};
+				strictEqual(await setup.runSetup({ ...BASE, lang: "ko" }, { ...box.deps, installEngine }), 0);
+				const out = box.out.join("");
+				const lines = [messages.message("ko", "engineDownloading"), messages.message("ko", "engineChecking")];
+				deepStrictEqual(lines.map((line) => out.split(line).length - 1), platform === WIN ? [1, 1] : [0, 0]);
+				if (platform === WIN) ok(out.indexOf(lines[0]!) < out.indexOf(lines[1]!));
+			});
+		}
+	} },
 	{ name: "a ready home starts and opens the gateway page, on Windows as on a Mac", run: async ({ setup }) => {
 		for (const platform of [WIN, MAC]) {
 			await withSandbox({ platform }, async (box) => {

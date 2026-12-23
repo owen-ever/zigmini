@@ -30,6 +30,8 @@ const BASE_MESSAGES = {
 	loginHint: { en: "Run `{command}` in a terminal and type `/login`.", ko: "모델 계정에 로그인하세요: 터미널에서 `{command}`를 실행한 뒤 `/login`을 입력합니다." },
 	loginBlock: { en: "\n========================================\n{hint}\n========================================\n\n", ko: "\n========================================\n{hint}\n========================================\n\n" },
 	engineLicense: { en: "Type y to accept the engine license: ", ko: "엔진 라이선스에 동의하면 y를 입력하세요: " },
+	engineDownloading: { en: "Downloading and preparing the engine. This can take a minute.\n", ko: "엔진을 내려받고 준비하는 중입니다. 1분쯤 걸릴 수 있습니다.\n" },
+	engineChecking: { en: "Checking that the engine runs. The first time this can take a few minutes, because Windows scans the new files.\n", ko: "엔진이 실행되는지 확인하는 중입니다. 처음에는 윈도우가 새 파일을 검사하므로 몇 분 걸릴 수 있습니다.\n" },
 	engineDone: { en: "Engine: {target} installed and smoke-tested.\n", ko: "엔진: {target} 설치와 기본 동작 확인을 마쳤습니다.\n" },
 	engineDeclined: { en: "Installation stopped because the engine license was not accepted. Non-interactive setup requires --accept-license.\n", ko: "엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.\n" },
 	engineFailed: { en: "Engine installation failed: {error}\n", ko: "엔진 설치 실패: {error}\n" },

@@ -37,10 +37,24 @@ export function systemTrashTools(): TrashTools {
 	};
 }
 
+/** One SHFileOperationW delete; true when the item was taken. The path ends with two zeros, as that function wants its list. */
+const RECYCLE_SOURCE = `using System; using System.Runtime.InteropServices;
+public static class ZgwRecycle {
+	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Operation { public IntPtr window; public uint function; [MarshalAs(UnmanagedType.LPWStr)] public string from;
+		[MarshalAs(UnmanagedType.LPWStr)] public string to; public ushort flags; public bool aborted; public IntPtr names; [MarshalAs(UnmanagedType.LPWStr)] public string title; }
+	[DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref Operation operation);
+	public static bool Take(string path) {
+		Operation operation = new Operation(); operation.function = 3; operation.from = path + (char)0 + (char)0; operation.flags = 0x4454;
+		return SHFileOperationW(ref operation) == 0 && !operation.aborted;
+	}
+}`;
+
 /**
  * Moves $env:ZGW_TRASH_PATH to the Recycle Bin, or prints the step that failed (ASCII, unlike Windows' own messages) and exits 1.
  * The checks come first because the shell would otherwise act on its own: it shows a dialog for a file in use, and it deletes
  * for good, without asking, what the Recycle Bin cannot take (another kind of drive, a bin turned off, an item over its size).
+ * The flags are silent, no confirmation, no error window, allow undo, and 0x4000: ask before anything is deleted for good. The
+ * shorter VisualBasic.FileIO call is no choice: without a desktop (a remote session) it deletes for good and reports success.
  */
 const RECYCLE = `$ErrorActionPreference = 'Stop'; $step = 'not_found'; $path = $env:ZGW_TRASH_PATH
 try {
@@ -51,10 +65,8 @@ try {
 	if ((New-Object IO.DriveInfo ($path.Substring(0, 1))).DriveType -ne 'Fixed') { throw $step }
 	foreach ($bin in @(Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\BitBucket\\Volume\\*' -ErrorAction SilentlyContinue)) {
 		if ($bin.NukeOnDelete -eq 1 -or ($null -ne $bin.MaxCapacity -and $size -gt [long]$bin.MaxCapacity * 1MB)) { throw $step } }
-	$step = 'recycle_failed'; Add-Type -AssemblyName Microsoft.VisualBasic
-	if ($item.PSIsContainer) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
-	else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin') }
-	if (Test-Path -LiteralPath $path) { throw $step }
+	$step = 'recycle_failed'; Add-Type -TypeDefinition ('${RECYCLE_SOURCE.replaceAll('"', "' + [char]34 + '")}')
+	if (-not [ZgwRecycle]::Take($item.FullName.TrimEnd([char]92)) -or (Test-Path -LiteralPath $path)) { throw $step }
 	exit 0
 } catch { [Console]::Error.Write($step); exit 1 }`;
 

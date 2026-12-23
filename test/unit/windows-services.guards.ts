@@ -260,6 +260,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a-slow-first-engine-start-is-no-reason-to-advise-a-new-install-before-a-minute",
+		run: async (m) => {
+			const said = async (platform: string, seconds: number) => {
+				const w = world(m, { up: true });
+				const ready = () => w.deps.now() >= seconds * 1000;
+				const deps = { ...w.deps, health: async () => ({ status: 200, omo: ready() ? "ready" : "disconnected", voice: null }), readText: () => null };
+				strictEqual(await m.launchd.waitReady(deps, w.ctx, platform), true);
+				return w.out.join("");
+			};
+			const hint = "--engine-only";
+			ok(!(await said("win32", 55)).includes(hint));
+			ok((await said("win32", 85)).includes(hint));
+			ok((await said("darwin", 25)).includes(hint), "a Mac keeps its 10 seconds");
+			const silent = world(m, { up: true });
+			await m.launchd.waitReady({ ...silent.deps, health: async () => silent.deps.now() >= 15_000 ? { status: 200, omo: "ready", voice: null } : null, readText: () => null }, silent.ctx, "win32");
+			ok(silent.out.join("").includes("gateway last log line") && !silent.out.join("").includes("launchd"), silent.out.join(""));
+		},
+	},
+	{
 		name: "a-refused-account-setting-is-said-and-the-services-still-start",
 		run: async (m) => {
 			const w = world(m);
@@ -433,4 +452,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/commands.ts", anchor: "export async function removeSlot(" },
 	{ file: "src/supervisor/commands.ts", anchor: "export async function renewSupervisor(" },
 	{ file: "src/supervisor/launch.ts", anchor: "export function serviceBase(", lines: 2 },
+	{ file: "src/cli/launchd.ts", anchor: "const repairAfter =", lines: 1 },
 ];

@@ -398,6 +398,8 @@ export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform
 	let report = started + PROGRESS_EVERY_MS;
 	let diagnose = started + DIAGNOSTIC_EVERY_MS;
 	let disconnectedSince: number | null = null;
+	// The first engine start on Windows waits for the virus scanner, so a repair is advised only after the bridge's own limit.
+	const repairAfter = isWindows(platform) ? 60_000 : DIAGNOSTIC_EVERY_MS;
 	for (;;) {
 		const health = await deps.health(healthUrl(ctx));
 		if (health?.omo === "ready") return true;
@@ -412,7 +414,7 @@ export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform
 					deps.out(message(lang, "launchState", { state: message(lang, state.pid !== null ? "running" : state.loaded ? "stopped" : "unloaded"), pid: state.pid ?? "-", exit: state.lastExit ?? "?" }));
 				}
 				deps.out(message(lang, "logLine", { service: "gateway", line: lastLogLine(deps, join(ctx.paths.logs, "gateway.log"), lang) }));
-			} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {
+			} else if (disconnectedSince !== null && now - disconnectedSince >= repairAfter) {
 				const bridge = bridgeAgents(deps, ctx)[0];
 				const file = `bridge${bridge?.record ? slotSuffix(bridge.record.slot) : ""}.log`;
 				deps.out(message(lang, "logLine", { service: "bridge", line: lastLogLine(deps, join(ctx.paths.logs, file), lang) }));

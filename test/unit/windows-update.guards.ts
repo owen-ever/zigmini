@@ -347,7 +347,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			match(argv[0]!, POWERSHELL);
 			deepStrictEqual(env, { ZGW_TRASH_PATH: path });
 			ok(!argv.join(" ").includes("old.sqlite") && !argv.join(" ").includes('"'));
-			for (const part of ["DeleteFile(", "DeleteDirectory(", "'OnlyErrorDialogs'", "'SendToRecycleBin'", "$env:ZGW_TRASH_PATH"]) ok(argv.at(-1)!.includes(part), part);
+			// 0x4454: allow undo, and ask instead of deleting for good. The VisualBasic call deletes for good in a session without a
+			// screen and reports success, which is how the first version of this lost its files on a real PC.
+			for (const part of ["SHFileOperationW", "0x4454", "$env:ZGW_TRASH_PATH"]) ok(argv.at(-1)!.includes(part), part);
+			ok(!/VisualBasic|Remove-Item|::Delete|DeleteFile/.test(argv.at(-1)!));
 			const fake = trashTools({}, { ZGW_TRASH_BIN: "C:\\fake.exe" });
 			await m.trash.moveToTrash(path, "x", fake.tools, "win32");
 			deepStrictEqual(fake.runs, [{ argv: ["C:\\fake.exe", path], env: undefined }]);
