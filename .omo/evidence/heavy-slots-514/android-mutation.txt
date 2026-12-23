@@ -25,3 +25,7 @@ EVERY MUTANT OF THE FIVE SUITES (ZGW_MUTANTS=all, seed 220969296)
   android-heavy-slot-text, after that: 108 killed, 0 survive
 
 The other 42 records of attempt 2 had no survivor, and neither their guards nor the app sources changed after it. No app source changed.
+
+FULL ANDROID TESTS (./android/build.sh test) AFTER THESE CHANGES
+  09:29 on 5b46105f4: 1 of 798 app tests failed. CodeMutatorTest pins the exact list of exclusions of the pairing suite, and the four new ones were not in it. They are listed there now one by one, together with a check of the fact they rest on: the default detail of GatewayException is null.
+  09:31 with that change: BUILD SUCCESSFUL, 798 tests in core and app, 0 failed, 10 skipped (as before this work).
