@@ -38,6 +38,8 @@ class SlotClient {
 	sessions: Listed[] = [];
 	/** Each command of this type fails once with the error, in order. */
 	failures = new Map<string, Error[]>();
+	/** Bug 714: the next open_session answers without a session id. */
+	noId = false;
 	/** A command of this type waits until the test settles it. */
 	hold: { type: string; settle?: (error: Error) => void } | null = null;
 	private connected = false;
@@ -59,6 +61,7 @@ class SlotClient {
 	private answer(type: string, params: Record<string, unknown>): unknown {
 		if (type === "list_sessions") return { sessions: [...this.sessions] };
 		if (type === "open_session") {
+			if (this.noId) { this.noId = false; return { note: "no id" }; }
 			const sessionId = `${this.slot}${this.next++}`;
 			this.sessions.push({ sessionId, sessionPath: String(params.sessionPath) });
 			return { sessionId, state: { sessionId: `native-${sessionId}`, isStreaming: false, pendingQuestions: [] } };
@@ -369,6 +372,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		r.a().event({ type: "session_closed", sessionId: "a1", reason: "handoff_parked" });
 		r.r.removeSlot("a");
 		deepStrictEqual(r.released, ["a", "a"]);
+	} },
+	{ name: "bug714-an-open-answer-without-a-session-id-is-passed-on-and-names-no-session", run: async ({ router }) => {
+		const h = routerHarness(router);
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		h.a().noId = true;
+		deepStrictEqual(await h.r.command("open_session", { sessionPath: "/s/odd.jsonl" }), { note: "no id" });
+		deepStrictEqual(h.r.slots().map((view) => view.sessions), [0, 0]);
 	} },
 ];
 
