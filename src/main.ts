@@ -203,7 +203,7 @@ const tts = createTtsProvider(config.ttsProvider, {
 // Docker run keeps the host voice scripts and the setting-only rule.
 const npmInstall = installKind() === "npm";
 const voiceFiles = voiceLayout(runtimePaths().voice);
-const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? () => voiceInstalled(voiceFiles) : null);
+const voiceSetting = new VoiceSetting(config.voiceSettingFile, unsupportedFeature("voice") !== null ? () => false : npmInstall ? () => voiceInstalled(voiceFiles) : null);
 async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	if (!npmInstall) return [];
 	const errors = await applyVoiceAgents(systemDeps(), systemContext(), voiceFiles, enabled);
