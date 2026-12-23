@@ -1,0 +1,121 @@
+{
+  "commit": "871fba7f3897c13ef198134c16e1cfdce91584f3",
+  "unit": {
+    "exit": 0,
+    "files": 477,
+    "pass": 8015,
+    "fail": 0,
+    "typecheck": "pass"
+  },
+  "mutation": {
+    "note": "only the files whose regions overlap the changed lines (operator decision, card 79cae8f0): 2 of 79; anchors 3673 checked, 0 missing",
+    "files": [
+      {
+        "file": "attachment-lifecycle.test.ts",
+        "seed": 1255456418,
+        "survivors": 0
+      },
+      {
+        "file": "event-key-lookups.test.ts",
+        "seed": 124440934,
+        "killed": "12/12 of 26 candidates"
+      }
+    ]
+  },
+  "contract": {
+    "exit": 1,
+    "files": 119,
+    "failedTests": 18,
+    "leftOutByOperatorDecision": {
+      "card": "79cae8f0",
+      "count": 37,
+      "files": [
+        "test/contract/agent-api.contract.test.ts",
+        "test/contract/agent-authority-guard-bridge.contract.test.ts",
+        "test/contract/agent-authority-guard.contract.test.ts",
+        "test/contract/agent-code-tools.contract.test.ts",
+        "test/contract/agent-compaction.contract.test.ts",
+        "test/contract/agent-control-native.contract.test.ts",
+        "test/contract/agent-control.contract.test.ts",
+        "test/contract/agent-goal-wake-hub.contract.test.ts",
+        "test/contract/agent-goal-wake.contract.test.ts",
+        "test/contract/agent-history.contract.test.ts",
+        "test/contract/agent-isolation-chain.contract.test.ts",
+        "test/contract/agent-list-tool.contract.test.ts",
+        "test/contract/agent-media-tools.contract.test.ts",
+        "test/contract/agent-memory-background.contract.test.ts",
+        "test/contract/agent-memory-facts.contract.test.ts",
+        "test/contract/agent-memory-identity.contract.test.ts",
+        "test/contract/agent-native-children.contract.test.ts",
+        "test/contract/agent-process-children.contract.test.ts",
+        "test/contract/agent-research.contract.test.ts",
+        "test/contract/agent-session-resume.contract.test.ts",
+        "test/contract/agent-skill-registry.contract.test.ts",
+        "test/contract/agent-skill-workspace.contract.test.ts",
+        "test/contract/agent-stop-evidence.contract.test.ts",
+        "test/contract/agent-subtask-inheritance.contract.test.ts",
+        "test/contract/agent-terminal-handles.contract.test.ts",
+        "test/contract/agent-thread-owner-grant.contract.test.ts",
+        "test/contract/agent-thread-ownership.contract.test.ts",
+        "test/contract/agent-tool-application.contract.test.ts",
+        "test/contract/agent-tool-aside-hold.contract.test.ts",
+        "test/contract/agent-tool-engine.contract.test.ts",
+        "test/contract/agent-tool-isolation.contract.test.ts",
+        "test/contract/agent-tool-migration.contract.test.ts",
+        "test/contract/agent-tool-policy-gate.contract.test.ts",
+        "test/contract/agent-tool-provider-process.contract.test.ts",
+        "test/contract/agent-tool-races.contract.test.ts",
+        "test/contract/agent-tool-registry.contract.test.ts",
+        "test/contract/agent-tool-resume.contract.test.ts"
+      ]
+    },
+    "addedBackAndPassed": {
+      "files": [
+        "test/contract/agent-maintenance.contract.test.ts",
+        "test/contract/agent-request-rules.contract.test.ts",
+        "test/contract/agent-rules.contract.test.ts",
+        "test/contract/agent-session.contract.test.ts"
+      ],
+      "pass": 26,
+      "fail": 0
+    },
+    "failures": [
+      {
+        "kind": "the engine module has no such export",
+        "count": 17,
+        "files": {
+          "compaction-deadlock": 3,
+          "compaction-policy": 5,
+          "compaction-recovery": 1,
+          "provider-retry-resume-native": 7,
+          "turn-stats-live-boundary": 1
+        },
+        "missingNames": [
+          "appendRecordWrites",
+          "sanitizeProviderErrorMessage",
+          "redactCredentialShapes"
+        ],
+        "cause": "attachment-engine loads the old engine 5.1.51-zgw.4 in the test process. When an engine loads extensions it registers its own packages for the whole process with Bun.plugin, so a later import from 5.1.79-zgw.23 gets the old package. Proved by work 619b0ff8 (its .omo/evidence/619b0ff8/engine-module-registration.json); fixing the tests is that work's task.",
+        "inAFreshProcess": "every test of the five files passed (9, 7 and 2 tests)",
+        "order": {
+          "attachment-engine then compaction-policy": "5 fail with the same error",
+          "compaction-policy then attachment-engine": "32 pass",
+          "attachment-engine then compaction-deadlock, compaction-recovery": "4 fail with the same error",
+          "attachment-engine then provider-retry-resume-native": "7 fail with the same error"
+        },
+        "unknown": "why these files passed in earlier runs with every test file"
+      },
+      {
+        "kind": "connection closed (ECONNRESET) on GET /api/commands?conv=main while the test gateway starts",
+        "count": 1,
+        "files": {
+          "work-notice": 1
+        },
+        "statement": "버그 456과 같은 증상이 다시 생김, 원인 모름, 이번 수정과 무관하다는 것은 입증되지 않음",
+        "inAFreshProcess": "1 pass; this does not explain the failure",
+        "unknown": "which side closed the connection, and why",
+        "logs": "~/Documents/zigmini-output/bug456-work-notice-c342873b/contract.log (local, not in the repository)"
+      }
+    ]
+  }
+}

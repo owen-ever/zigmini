@@ -660,6 +660,12 @@ export class Store {
 			-- Bug 445: lookups by event type (decision operations, native permission evidence, collaboration reads) read only
 			-- that type's rows. Without it each one read the whole table on the gateway's one thread.
 			CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);
+			-- Bug 702: the inputs of one message, the receipts of one input and the copy record of one artifact are found by key,
+			-- so these lookups read the same few rows however long the conversation gets.
+			CREATE INDEX IF NOT EXISTS main_input_message ON events(json_extract(data, '$.input_ref.message_seq')) WHERE type='main.input';
+			CREATE INDEX IF NOT EXISTS main_input_settled ON events(json_extract(data, '$.input_seq')) WHERE type IN ('main.input.ack','main.input.handled');
+			CREATE INDEX IF NOT EXISTS agent_materialization ON events(json_extract(data, '$.artifactId'), seq)
+				WHERE type IN ('agent.collaboration.materializing','agent.collaboration.materialized');
 			CREATE TABLE IF NOT EXISTS devices (
 				id TEXT PRIMARY KEY,
 				name TEXT NOT NULL,
@@ -701,6 +707,8 @@ export class Store {
 				cancelled INTEGER NOT NULL DEFAULT 0,
 				PRIMARY KEY (session_path, entry_id)
 			);
+			-- Bug 702: most rows only record that an entry was seen (data is NULL); this index holds the real notifications alone.
+			CREATE INDEX IF NOT EXISTS reply_notifications_real ON reply_notifications(cancelled, id) WHERE data IS NOT NULL;
 			CREATE TABLE IF NOT EXISTS reply_notification_acks (
 				id TEXT NOT NULL,
 				device_id TEXT NOT NULL,

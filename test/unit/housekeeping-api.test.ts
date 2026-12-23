@@ -7,9 +7,16 @@ import type { GcEntry } from "../../src/gc.ts";
 import { auditPath, createAudit, type AuditLine } from "../../src/housekeeping/audit.ts";
 import { handleHousekeeping, serialize } from "../../src/housekeeping/api.ts";
 import { createHousekeeping, type Housekeeping } from "../../src/housekeeping/engine.ts";
+import * as housekeepingRegistry from "../../src/housekeeping/registry.ts";
 import { registry, type RegistryDeps } from "../../src/housekeeping/registry.ts";
+import * as housekeepingEngine from "../../src/housekeeping/engine.ts";
+import * as attachmentCleanup from "../../src/housekeeping/collectors/attachment-cleanup.ts";
+import { ManagedBindings } from "../../src/attachments/managed-binding.ts";
+import { AttachmentService } from "../../src/attachments/service.ts";
+import * as store from "../../src/store.ts";
 import type { ReconcileItem } from "../../src/housekeeping/collectors/reconcile-work.ts";
 import type { BoundCollector, Candidate } from "../../src/housekeeping/types.ts";
+import { attachment, dbOf, input, MARK, message, settle, uuid, withRig } from "./event-key-lookups.guards.ts";
 import { fakeDeps, ROOTS } from "./gc.guards.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
@@ -58,11 +65,11 @@ function deps(gcDeps = fakeDeps(world()), items: ReconcileItem[] = []): Registry
 	};
 }
 
-function setup(options: { gcDeps?: ReturnType<typeof fakeDeps>; items?: ReconcileItem[] } = {}) {
+function setup(options: { gcDeps?: ReturnType<typeof fakeDeps>; items?: ReconcileItem[]; attachments?: RegistryDeps["attachments"] } = {}) {
 	const gcDeps = options.gcDeps ?? fakeDeps(world());
 	const home = temp();
 	const audit = createAudit(auditPath(home));
-	const collectors = registry(deps(gcDeps, options.items));
+	const collectors = registry({ ...deps(gcDeps, options.items), ...(options.attachments ? { attachments: options.attachments } : {}) });
 	const housekeeping = serialize(createHousekeeping({ collectors, audit, now: () => NOW }));
 	const ctx = { housekeeping, kind: "npm" as const, audit, collectors: collectors.map((c) => c.name) };
 	const call = async (method: string, path: string, body?: unknown) => {
@@ -216,3 +223,28 @@ test("a failing scan does not block the next queued call", async () => {
 	await expect(hk.scan("web_open")).rejects.toThrow("boom");
 	expect(await hk.scan("web_open")).toHaveLength(1);
 });
+
+// Bug 702: the size of the conversation that stopped the operator's gateway for minutes when the web settings opened. Every record
+// that belongs to no attachment is broken on disk, so reading a single one of them fails the scan at once, whatever the Mac's load.
+test("GET /api/housekeeping over 180,000 records reads none of the 10,000 deliveries that belong to no attachment", async () => {
+	await withRig({ store, engine: housekeepingEngine, registry: housekeepingRegistry, cleanup: attachmentCleanup }, async (rig) => {
+		const free = attachment(rig.store, uuid(1));
+		const open = message(rig.store), done = message(rig.store);
+		const waiting = attachment(rig.store, uuid(2), [{ seq: open }]), settled = attachment(rig.store, uuid(3), [{ seq: done }]);
+		input(rig.store, open);
+		settle(rig.store, "main.input.ack", input(rig.store, done));
+		dbOf(rig.store).exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<180000), base(seq) AS (SELECT max(seq) FROM events)
+			INSERT INTO events (conv,type,data,ts) SELECT 'main', CASE i%18 WHEN 0 THEN 'main.input' WHEN 1 THEN 'main.input.ack' WHEN 17 THEN 'message.user' ELSE 'progress.update' END,
+				CASE i%18 WHEN 0 THEN json_object('pad','${MARK}','origin','user','input_ref',json_object('message_seq',seq+i-1)) WHEN 1 THEN json_object('pad','${MARK}','input_seq',seq+i-1)
+					ELSE json_object('pad','${MARK}','text','x') END, '2026-12-23' FROM n, base`);
+		expect(rig.reopen()).toBe(180_000);
+		const service = new AttachmentService({ store: rig.store, runtimeHome: temp(), selector: null, helper: null, bindings: new ManagedBindings(rig.store), emit: () => {}, agentExists: () => true });
+		const res = await setup({ attachments: service.housekeeping }).call("GET", "/api/housekeeping");
+		expect(res!.status).toBe(200);
+		const { candidates, kept, collectors } = res!.body.roles.gc;
+		expect(collectors.filter((c: { error: string | null }) => c.error !== null)).toEqual([]);
+		const ids = (rows: { id: string; collector: string }[]) => rows.filter((row) => row.collector === "attachment-cleanup").map((row) => row.id);
+		expect(ids(candidates)).toEqual([`attachment-cleanup:${free}`, `attachment-cleanup:${settled}`]);
+		expect(ids(kept)).toEqual([`attachment-cleanup:${waiting}`]);
+	});
+}, 60_000);
