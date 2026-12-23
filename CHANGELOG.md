@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix bug 701 and improvement 703 (work 2c5a8c73): the gateway and the bridge come back by themselves when macOS loses them, and one install no longer takes the services of another. Why: launchd restarts only a job it still has registered. On 2026-12-23 a command run with another home folder replaced the registrations of the installed gateway and bridge, and nothing brought them back. An update rollback or a `zigmini start` whose registration step failed could leave a user in the same state until the next login.
+  - Recovery: a small new background job, the service watch (`com.zigmini.watch`), looks once a minute for a moment. When a registration is gone or belongs to another install, it registers the service again within about 70 seconds, also when both are gone, and you get one notification. It does nothing after `zigmini stop`, after an uninstall or while an update runs. An update helper that died halfway doesn't hold it back. After three repairs it stops and tells you once.
+  - Refusal: `zigmini start`, `stop`, `restart` and an update change nothing when launchd registered the service from another install's file. The message names that file.
+  - Killed services: a gateway or bridge that another program ends with `kill` starts again. Before, it reported a clean exit (code 0), so launchd left it down. It now ends with 143 (SIGTERM) or 130 (SIGINT). To stop the services use `zigmini stop`; `kill` alone no longer does.
+  - For existing installs the update is enough: the gateway registers the watch when it starts. macOS may show a notice about a new background item; that item is the watch. There is no new setting. An older version ignores the watch.
+
 ## 3.0.0-beta - 2026-12-23
 
 Regular release, Android versionCode 59, engine `5.1.79-zgw.23` (was `5.1.79-zgw.22`). MAJOR by semantic versioning, decided by the operator: the Notion integration is gone (improvement 686), so something that worked before no longer works. The same release adds Ultra send and Swarm send (improvement 696), heavy slots that size themselves (improvements 514 and 596), sub tasks on Claude Opus 5.6 and Sonnet 5.6 (improvements 682 and 687) and automatic cleanup of update files (improvements 680 and 683), and fixes bugs 266, 446, 454, 461, 571, 668 to 679, 684, 685, 688, 689, 694 and 697 to 699.

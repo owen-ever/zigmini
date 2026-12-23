@@ -95,7 +95,8 @@ import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuard
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
-import { launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { takeWatchNotice } from "./cli/service-watch.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
@@ -1460,8 +1461,15 @@ function tickSchemaNotice(): void {
 	console.error(`schema guard: ${notice.note}`);
 	reminders.notify(notice.title, notice.note, Date.now());
 }
+function tickServiceWatch(): void {
+	const notice = takeWatchNotice(systemDeps(), runtime.run, omo.currentStatus === "ready");
+	if (notice === null) return;
+	console.error(`service watch: ${notice.note}`);
+	reminders.notify(notice.title, notice.note, Date.now());
+}
 function tickMinute(): void {
 	tickSchemaNotice();
+	tickServiceWatch();
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void scheduledRuns.tick(Date.now());
@@ -1470,21 +1478,22 @@ function tickMinute(): void {
 }
 const minuteTick = setInterval(tickMinute, config.reminderTickMs);
 tickMinute();
+void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error !== null) console.error(`service watch: ${error}`); });
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
 housekeepingScan("start");
 
 let shuttingDown = false;
-function shutdown(): void {
+function shutdown(code: number): void {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(sessionSweep);
 	clearInterval(minuteTick);
 	// Improvement 477: scheduled script groups end and their temp folders go before the exit (bounded, never rejects).
-	void stopAllScheduleScripts().finally(finishShutdown);
+	void stopAllScheduleScripts().finally(() => finishShutdown(code));
 }
-function finishShutdown(): void {
+function finishShutdown(code: number): void {
 	voiceSetting.stop();
 	updateChecker.stop();
 	clearInterval(updateTick);
@@ -1499,7 +1508,9 @@ function finishShutdown(): void {
 	trustedServer.stop();
 	lanServer?.stop();
 	store.close();
-	process.exit(0);
+	process.exit(code);
 }
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+// 128 + the signal number, never 0: launchd (KeepAlive SuccessfulExit=false) then starts a gateway again that some program
+// killed. `zigmini stop` and the updater take the launchd registration away first, so what they stop stays stopped.
+process.on("SIGINT", () => shutdown(130));
+process.on("SIGTERM", () => shutdown(143));

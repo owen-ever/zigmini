@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../consent/consent.ts";
-import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath } from "../cli/launchd.ts";
+import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath, registeredElsewhere } from "../cli/launchd.ts";
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
@@ -216,13 +216,15 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Hel
 		omoCurrent: ctx.paths.omoCurrent,
 		run: runCommand,
 		restart: async (target) => {
+			const elsewhere = registeredElsewhere(launchd, ctx, [label(target)]);
+			if (elsewhere !== null) return elsewhere;
 			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${label(target)}`]);
 			if (kicked.code === 0) return null;
 			const booted = await bootstrap(launchd, ctx, plistPath(ctx.userHome, label(target)));
 			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 		},
 		stop: async (target) => {
-			launchd.launchctl(["bootout", `${domain}/${label(target)}`]);
+			if (registeredElsewhere(launchd, ctx, [label(target)]) === null) launchd.launchctl(["bootout", `${domain}/${label(target)}`]);
 		},
 		start: async (target) => {
 			const booted = await bootstrap(launchd, ctx, plistPath(ctx.userHome, label(target)));

@@ -14,9 +14,9 @@ import { message, resolveLanguage } from "./messages.ts";
  * `LaunchdDeps`, so tests and a future macOS app can drive the same functions.
  */
 
-export type ServiceName = "gateway" | "bridge" | "updater" | "restarter" | "stt" | "tts";
+export type ServiceName = "gateway" | "watch" | "bridge" | "updater" | "restarter" | "stt" | "tts";
 export const RUN_SERVICES = ["bridge", "gateway"] as const satisfies readonly ServiceName[];
-export const OWNED_SERVICES = ["gateway", "bridge", "updater", "restarter", "stt", "tts"] as const satisfies readonly ServiceName[];
+export const OWNED_SERVICES = ["gateway", "watch", "bridge", "updater", "restarter", "stt", "tts"] as const satisfies readonly ServiceName[];
 export const SCRIPTS: Readonly<Record<(typeof RUN_SERVICES)[number], string>> = { gateway: "src/main.ts", bridge: "host/omo-bridge/bridge.ts" };
 export const PROTECTED_FOLDERS = ["Documents", "Desktop", "Downloads"] as const;
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
@@ -170,6 +170,8 @@ export interface AgentSpec {
 	readonly log: string;
 	/** Runs once: no KeepAlive, so a failed run is not restarted (the update helper). */
 	readonly oneShot?: boolean;
+	/** launchd starts the job again this many seconds after the last start (the service watch). */
+	readonly everySeconds?: number;
 }
 
 export const UPDATER_COMMAND = "_update-helper";
@@ -196,6 +198,25 @@ export function restarterSpec(ctx: LaunchdContext, config: Readonly<Record<strin
 		env: serviceEnvironment(ctx, config),
 		log: join(ctx.paths.logs, "restarter.log"),
 		oneShot: true,
+	};
+}
+
+export const WATCH_ARG = "watch-services";
+
+/**
+ * The service watch (src/cli/service-watch.ts): KeepAlive restarts a job that ended, but nothing in launchd brings back a job
+ * whose registration is gone, so a third job looks after the other two. The program is this file, not service-watch.ts: an
+ * older version that an update rolled back to still has it and ends at once on the unknown argument.
+ */
+export function watchSpec(ctx: LaunchdContext, config: Readonly<Record<string, string>>): AgentSpec {
+	return {
+		label: agentLabel(ctx.paths.launchdPrefix, "watch"),
+		args: [ctx.bunPath, join(ctx.packageRoot, "src/cli/launchd.ts"), WATCH_ARG],
+		workingDirectory: ctx.paths.home,
+		env: serviceEnvironment(ctx, config),
+		log: join(ctx.paths.logs, "watch.log"),
+		oneShot: true,
+		everySeconds: 60,
 	};
 }
 
@@ -240,7 +261,9 @@ ${env}
 	</dict>
 	<key>RunAtLoad</key>
 	<true/>
-${spec.oneShot ? "" : `	<key>KeepAlive</key>
+${spec.everySeconds === undefined ? "" : `	<key>StartInterval</key>
+	<integer>${spec.everySeconds}</integer>
+`}${spec.oneShot ? "" : `	<key>KeepAlive</key>
 	<dict>
 		<key>SuccessfulExit</key>
 		<false/>
@@ -278,14 +301,37 @@ export function ownership(existing: ExistingAgent, ctx: LaunchdContext, name: Se
 	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? "ours" : "foreign";
 }
 
-interface AgentState { readonly loaded: boolean; readonly pid: number | null; readonly lastExit: string | null }
+/** `path` is the plist launchd registered the job from; null when the job is not loaded or its print has no such line. */
+interface AgentState { readonly loaded: boolean; readonly pid: number | null; readonly lastExit: string | null; readonly path: string | null }
 
 export function agentState(deps: LaunchdDeps, ctx: LaunchdContext, label: string): AgentState {
 	const printed = deps.launchctl(["print", `gui/${ctx.uid}/${label}`]);
-	if (printed.code !== 0) return { loaded: false, pid: null, lastExit: null };
+	if (printed.code !== 0) return { loaded: false, pid: null, lastExit: null, path: null };
 	const pid = /^\s*pid = (\d+)$/m.exec(printed.stdout);
 	const lastExit = /^\s*last exit code = (.+)$/m.exec(printed.stdout);
-	return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null };
+	// One tab: the job's own entry. Inner blocks (endpoints, spawn type) indent theirs further.
+	const path = /^\tpath = (.+)$/m.exec(printed.stdout);
+	return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null, path: path ? path[1]!.trim() : null };
+}
+
+/**
+ * Why these jobs must be left as they are, or null. launchd knows a job by its label alone, so a command run with another
+ * HOME finds this user's jobs under the same labels; only the plist a job was registered from tells whose it is.
+ */
+export function registeredElsewhere(deps: LaunchdDeps, ctx: LaunchdContext, labels: readonly string[]): string | null {
+	const taken = labels.flatMap((label) => {
+		const { path } = agentState(deps, ctx, label);
+		return path === null || path === plistPath(ctx.userHome, label) ? [] : [{ label, path }];
+	});
+	if (taken.length === 0) return null;
+	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
+	return taken.map(({ label, path }) => message(lang, "registeredElsewhere", { label, path, uid: ctx.uid })).join("\n");
+}
+
+function heldElsewhere(deps: LaunchdDeps, ctx: LaunchdContext, names: readonly ServiceName[]): boolean {
+	const reason = registeredElsewhere(deps, ctx, names.flatMap((name) => serviceLabels(deps, ctx, name)));
+	if (reason !== null) deps.err(`${reason}\n`);
+	return reason !== null;
 }
 
 function foreignAgents(deps: LaunchdDeps, ctx: LaunchdContext, names: readonly ServiceName[]): string[] {
@@ -408,6 +454,7 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Prom
 	if (typeof config === "number") return config;
 	const refused = foreignAgents(deps, ctx, RUN_SERVICES);
 	if (refused.length > 0) return refuse(deps, refused);
+	if (heldElsewhere(deps, ctx, RUN_SERVICES)) return 1;
 	const guard = deps.schemaGuard?.({ ...ctx.env, ...config }, ctx.paths);
 	reportSchema(deps, guard);
 	deps.mkdir(ctx.paths.logs);
@@ -475,9 +522,12 @@ async function waitGone(deps: LaunchdDeps, targets: readonly StopTarget[], ms: n
 }
 
 export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean): Promise<number> {
-	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "bridge"];
+	// The watch goes right after the gateway: a gateway that has just started registers the watch (ensureWatchAgent), so a watch
+	// booted out before it could come back and undo the stop. Its 10-second second look keeps it from acting in between.
+	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "watch", "bridge"];
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
+	if (heldElsewhere(deps, ctx, names)) return 1;
 	const pids: StopTarget[] = [];
 	for (const label of names.flatMap((name) => serviceLabels(deps, ctx, name))) {
 		const path = plistPath(ctx.userHome, label);
@@ -521,16 +571,17 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 	const names: readonly ServiceName[] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
-	for (const name of names) {
-		const label = serviceLabels(deps, ctx, name)[0]!;
-		const path = plistPath(ctx.userHome, label);
-		if (deps.readAgent(path).kind === "missing") {
-			deps.err(`${label} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
-			return 1;
-		}
+	const labels = names.map((name) => serviceLabels(deps, ctx, name)[0]!);
+	const missing = labels.find((label) => deps.readAgent(plistPath(ctx.userHome, label)).kind === "missing");
+	if (missing !== undefined) {
+		deps.err(`${missing} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
+		return 1;
+	}
+	if (heldElsewhere(deps, ctx, names)) return 1;
+	for (const label of labels) {
 		const result = agentState(deps, ctx, label).loaded
 			? deps.launchctl(["kickstart", "-k", `gui/${ctx.uid}/${label}`])
-			: await bootstrap(deps, ctx, path);
+			: await bootstrap(deps, ctx, plistPath(ctx.userHome, label));
 		if (result.code !== 0) {
 			deps.err(`${label} 재시작 실패: ${result.stderr.trim()}\n`);
 			return 1;
@@ -541,10 +592,10 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 }
 
 /**
- * Starts a one-shot job (the update helper of plan Todo 23, the gateway restarter of web onboarding todo 12): a previous
- * run's job is booted out first, because a loaded one-shot job does not run again. Resolves to an error text, or null.
+ * Starts a one-shot job (the update helper of plan Todo 23, the gateway restarter of web onboarding todo 12, the service watch):
+ * a previous run's job is booted out first, because a loaded one-shot job does not run again. Resolves to an error text, or null.
  */
-async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "updater" | "restarter",
+async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "updater" | "restarter" | "watch",
 	specOf: (ctx: LaunchdContext, config: Readonly<Record<string, string>>) => AgentSpec): Promise<string | null> {
 	const text = deps.readText(join(ctx.paths.home, "config.env"));
 	let config: Record<string, string>;
@@ -556,16 +607,36 @@ async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "upda
 	const spec = specOf(ctx, config);
 	const path = plistPath(ctx.userHome, spec.label);
 	if (ownership(deps.readAgent(path), ctx, name) === "foreign") return `${LEGACY_REFUSAL} (${path})`;
+	const elsewhere = registeredElsewhere(deps, ctx, [spec.label]);
+	if (elsewhere !== null) return elsewhere;
+	const { loaded } = agentState(deps, ctx, spec.label);
+	const plist = plistXml(spec);
+	// A current watch stays: it runs again by itself, and it may be the process that is bringing this very gateway back.
+	if (name === "watch" && loaded && deps.readText(path) === plist) return null;
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
-	if (agentState(deps, ctx, spec.label).loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
-	deps.writeText(path, plistXml(spec));
+	if (loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
+	deps.writeText(path, plist);
 	const booted = await bootstrap(deps, ctx, path);
 	return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 }
 
 export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
-	return await launchOneShot(deps, ctx, "updater", updaterSpec);
+	return registeredElsewhere(deps, ctx, RUN_SERVICES.flatMap((name) => serviceLabels(deps, ctx, name)))
+		?? await launchOneShot(deps, ctx, "updater", updaterSpec);
+}
+
+/**
+ * The gateway registers the service watch at its start, so an install that was only updated gets it too. Only the gateway that
+ * launchd runs from this package may do so. launchd puts the job's label into XPC_SERVICE_NAME, so a test, checkout or
+ * Windows gateway ends here before any launchctl call; children inherit that name, so the plist and the pid must match as well.
+ */
+export async function ensureWatchAgent(deps: LaunchdDeps, ctx: LaunchdContext, pid: number = process.pid): Promise<string | null> {
+	const gateway = agentLabel(ctx.paths.launchdPrefix, "gateway");
+	if (ctx.env.XPC_SERVICE_NAME !== gateway) return null;
+	if (ownership(deps.readAgent(plistPath(ctx.userHome, gateway)), ctx, "gateway") !== "ours") return null;
+	if (agentState(deps, ctx, gateway).pid !== pid || registeredElsewhere(deps, ctx, [gateway]) !== null) return null;
+	return await launchOneShot(deps, ctx, "watch", watchSpec);
 }
 
 /**
@@ -610,6 +681,7 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext):
 	if (typeof config === "number") return config;
 	const refused = foreignAgents(deps, ctx, ["gateway"]);
 	if (refused.length > 0) return refuse(deps, refused);
+	if (heldElsewhere(deps, ctx, ["gateway"])) return 1;
 	const spec = agentSpec(ctx, "gateway", config);
 	const path = plistPath(ctx.userHome, spec.label);
 	deps.writeText(path, plistXml(spec));
@@ -719,3 +791,4 @@ export function systemContext(env: Env = process.env): LaunchdContext {
 
 // Not a top-level await: every module that imports this file would otherwise load asynchronously.
 if (import.meta.main && process.argv[2] === GATEWAY_RESTART_ARG) void restartGatewayJob(systemDeps(), systemContext()).then((code) => process.exit(code));
+if (import.meta.main && process.argv[2] === WATCH_ARG) void import("./service-watch.ts").then(({ watchServices }) => watchServices(systemDeps(), systemContext())).then((code) => process.exit(code));

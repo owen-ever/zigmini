@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { APP_PORT } from "./cli-access.guards.ts";
-import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, QA_ENV } from "./cli-launchd.guards.ts";
+import { BRIDGE_PLIST, checked, context, fakeSystem, GATEWAY_PLIST, legacyPlist, QA_ENV } from "./cli-launchd.guards.ts";
 
 // Plan web-onboarding-login todo 17: after the web turned the app port on, the app-port keys are in config.env and so in every
 // service environment. The restarter job brings the bridge plist up to date without reloading the bridge, so a later
@@ -42,7 +42,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		fake.calls.length = 0;
 		fake.writes.length = 0;
 		strictEqual(await launchd.startCommand(fake.deps, context()), 0, fake.stderr);
-		deepStrictEqual(fake.calls, [`print gui/501/${BRIDGE}`, `kickstart gui/501/${BRIDGE}`, `print gui/501/${GATEWAY}`, `kickstart gui/501/${GATEWAY}`]);
+		deepStrictEqual(fake.calls, [...checked("bridge", "gateway"), `print gui/501/${BRIDGE}`, `kickstart gui/501/${BRIDGE}`, `print gui/501/${GATEWAY}`, `kickstart gui/501/${GATEWAY}`]);
 		deepStrictEqual([fake.writes, fake.loaded.get(BRIDGE)], [[], bridgePid]);
 	} },
 	{ name: "a bridge plist that is missing, already current, or differs in more than the app-port keys is left for start", run: async ({ launchd }) => {
@@ -54,7 +54,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([stale.writes, stale.files.get(BRIDGE_PLIST)], [[GATEWAY_PLIST], before]);
 		stale.calls.length = 0;
 		strictEqual(await launchd.startCommand(stale.deps, context()), 0, stale.stderr);
-		deepStrictEqual(stale.calls.slice(0, 3), [`print gui/501/${BRIDGE}`, `bootout gui/501/${BRIDGE}`, `bootstrap gui/501 ${BRIDGE_PLIST}`]);
+		deepStrictEqual(stale.calls.slice(0, 5), [...checked("bridge", "gateway"), `print gui/501/${BRIDGE}`, `bootout gui/501/${BRIDGE}`, `bootstrap gui/501 ${BRIDGE_PLIST}`]);
 		// Already current: the app-port keys were there when start wrote it.
 		const current = await started(launchd, APP_KEYS);
 		strictEqual(await launchd.restartGatewayJob(current.deps, context(JOB_ENV)), 0, current.stderr);
