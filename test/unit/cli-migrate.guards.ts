@@ -5,6 +5,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as MigrateModule from "../../src/cli/migrate.ts";
+import type * as InstallModule from "../../src/voice/install.ts";
 import { newRecord, writeConsent } from "../../src/consent/consent.ts";
 import { parseConfigEnv } from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -13,7 +14,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 // can execute them against a mutated copy of src/. The old home, the checkout and the new home are temp folders; the
 // scripts, the CLI, health, ports, Docker and launchd are fakes that record their calls.
 
-export interface Modules { readonly migrate: typeof MigrateModule }
+export interface Modules { readonly migrate: typeof MigrateModule; readonly install: typeof InstallModule }
 type RunDeps = MigrateModule.MigrateRunDeps;
 
 export const NOTICE = { version: 1, text: "qa 권한 안내" } as const;
@@ -233,7 +234,6 @@ export function expectedUpdates(b: Box, path: string | null = SERVICE_PATH, lanH
 		ZGW_OMO_PORT: "18602",
 		ZGW_STT_PORT: "18603",
 		ZGW_TTS_PORT: "18604",
-		ZGW_NOTION_TOKEN_FILE: join(home, "secrets", "notion-token"),
 	};
 	if (path !== null) updates.PATH = path;
 	return updates;
@@ -289,10 +289,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(paths.data, "/u/.zigmini/data");
 		strictEqual(paths.sessions, "/u/.zigmini/sessions");
 		strictEqual(paths.omoTokenFile, "/u/.zigmini/secrets/omo-ws-token");
-		strictEqual(paths.notionTokenFile, "/u/.zigmini/secrets/notion-token");
 		strictEqual(paths.voiceSettingFile, "/u/.zigmini/data/voice-setting");
 		strictEqual(paths.bridgeSocket, "/u/.zigmini/run/omo-rpc.sock");
-		strictEqual(paths.scheduleFile, "/u/.zigmini/data/schedule.json");
 		strictEqual(paths.transcripts, "/u/.zigmini/data/transcripts");
 		strictEqual(paths.media, "/u/.zigmini/data/media");
 		strictEqual(paths.ports.web, 18600);
@@ -448,7 +446,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(existsSync(join(paths.omo, PINNED, "node_modules", ".bin", "omo")));
 			strictEqual(existsSync(join(paths.omo, "5.0.0")), false);
 			strictEqual(readlinkSync(join(paths.omo, `${PINNED}-zgw`, "node_modules", "omo-link")), "../omo-ai/bin");
-			strictEqual(readFileSync(join(paths.voice, "installed.json"), "utf8"), `${JSON.stringify(m.migrate.voicePlan(UV, b.from, b.deps), null, "\t")}\n`);
+			const voice = m.install.voiceLayout(paths.voice);
+			strictEqual(readFileSync(join(paths.voice, "migrate-plan.json"), "utf8"), `${JSON.stringify(m.migrate.voicePlan(UV, b.from, b.deps), null, "\t")}\n`);
+			strictEqual(voice.migratePlan, join(paths.voice, "migrate-plan.json"));
+			// Bug 679: the plan is not the voice install's "finished" marker, so the moved home still offers the voice install.
+			strictEqual(existsSync(voice.installed), false);
+			strictEqual(m.install.voiceInstalled(voice), false);
 			strictEqual(readFileSync(paths.voiceSettingFile, "utf8"), "on\n");
 			deepStrictEqual(noPlist(b.calls), [`docker:${b.checkout}`]);
 			ok(text(b.out).includes(`되돌리기: zigmini stop --uninstall → ${join(b.checkout, "host/launchd/install.sh")} → ${join(b.checkout, "host/launchd/install-voice-watch.sh")}\n`), text(b.out));
@@ -792,4 +795,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
-export const load = async (src: string, _root: string): Promise<Modules> => ({ migrate: await import(join(src, "cli", "migrate.ts")) as Modules["migrate"] });
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	migrate: await import(join(src, "cli", "migrate.ts")) as Modules["migrate"],
+	install: await import(join(src, "voice", "install.ts")) as Modules["install"],
+});

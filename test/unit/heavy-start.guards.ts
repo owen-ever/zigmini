@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { HeavySlotFolder } from "../../src/work-status.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Bug 653: a work card showed the time a heavy command joined the queue for its slot as the time it started. These guards
@@ -40,6 +41,8 @@ type Heavy = NonNullable<ReturnType<InstanceType<Modules["status"]["WorkStatusFe
 interface Scene {
 	/** The heavy uses on the card of the work that ran the command, read from the slot folder `dir` at `now`. */
 	card(dir: string, now: number): Heavy | undefined;
+	/** The same card with the queue view of the folder, as src/main.ts connects it. */
+	queuedCard(dir: string, now: number): Heavy | undefined;
 	/** The heavy uses on the card of another work. */
 	otherCard(dir: string, now: number): Heavy | undefined;
 	/** The heavy uses on the card when the gateway has no slot source. */
@@ -64,8 +67,8 @@ async function scene(m: Modules, body: (s: Scene) => Promise<void>): Promise<voi
 		const owner = work("owner");
 		const other = work("other");
 		const judge = { verdict: () => ({ state: "running" as const, reason: "test", since: T0, next: Infinity }), childModels: () => [] };
-		const heavyOn = (id: string, source?: () => ReturnType<Modules["slots"]["readHeavySlots"]>) => {
-			const feed = new m.status.WorkStatusFeed(store, { activity: () => ({ main: false, works: 0, state: "idle", rev: 1 }) }, judge, () => {}, source);
+		const heavyOn = (id: string, source?: () => ReturnType<Modules["slots"]["readHeavySlots"]>, folder?: HeavySlotFolder) => {
+			const feed = new m.status.WorkStatusFeed(store, { activity: () => ({ main: false, works: 0, state: "idle", rev: 1 }) }, judge, () => {}, source, folder);
 			const item = feed.refresh().items.find((candidate) => candidate.id === id);
 			ok(item, "the work has its card");
 			return item.heavy;
@@ -73,6 +76,7 @@ async function scene(m: Modules, body: (s: Scene) => Promise<void>): Promise<voi
 		const from = (dir: string, now: number) => () => m.slots.readHeavySlots(dir, ALIVE, now);
 		await body({
 			card: (dir, now) => heavyOn(owner.id, from(dir, now)),
+			queuedCard: (dir, now) => heavyOn(owner.id, from(dir, now), { dir, now: () => now }),
 			otherCard: (dir, now) => heavyOn(other.id, from(dir, now)),
 			cardWithoutSource: () => heavyOn(owner.id),
 			run: async (waitMin, limitMs, whileWaiting) => {
@@ -140,6 +144,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// whether it waited, so the gateway does not know when the command began.
 		const dir = await s.run(WAIT_MIN);
 		const now = T0 + (WAIT_MIN + 1) * MIN;
+		strictEqual("expectedEndAt" in held(s.queuedCard(dir, now)), true, "a run with a known start says when it is expected to end, or that this is not known");
 		for (const [label, text] of [["missing", null], ["half-written", '{"v":1,"limitMs":18']] as const) {
 			const old = `${dir}-${label}`;
 			cpSync(dir, old, { recursive: true });
@@ -151,6 +156,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const heavy = s.card(old, now);
 			const use = held(heavy);
 			strictEqual(use.startedAt, null, `run.json ${label}: the card has no start time`);
+			strictEqual("expectedEndAt" in held(s.queuedCard(old, now)), false, `run.json ${label}: without a start nothing is said about the end`);
 			deepStrictEqual(m.ws.heavyLines(heavy, now), [holdingLine(m, use, null)], `run.json ${label}: the line has no time`);
 		}
 	}) },

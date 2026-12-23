@@ -1,0 +1,38 @@
+# bun test test/e2e/work-watch-retest-b.test.ts at 4096058ce (fixed code, before the merge of the Opus 5.6 and 678 engine patches)
+$ bun host/heavy-slot.ts run test --clean-env -- perl -e "alarm shift; exec @ARGV or die \"exec failed\"" "1500" sh -c "bun test/fixtures/contract-engine.ts && bun test test/e2e/work-watch-retest-b.test.ts"
+CONTRACT_ENGINE <cache>/zgw-contract-engine/5.1.79-9898bd135e04acab/omo/5.1.79-zgw.21/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/e2e/work-watch-retest-b.test.ts:
+[engine] build 5.1.79-zgw.21, {"omo":"5.1.79","senpi":"2026.11.18-3"}
+[669 A0] +342 ms the work's first model call is held
+[669 A0] +7478 ms first breakage: card b11a7a48-199e-40f6-9c14-86cec003a57c and alert watch:broken:<work>:1
+[669 A0] +7735 ms the operator answered keep waiting and main received the answer
+[669 A0] +7754 ms the work ran again (model replied) and stopped without a report
+[669 A0] +15932 ms status request sent; the work ran a turn on it and stopped without a report
+[669 A0] +21008 ms the board shows the work broken again
+[669 A0] +21012 ms alerts ["watch:broken:0575871c-a366-4298-b8fd-249727bd3cab:1","reconcile:reconcile_confirm_no_report:ee4bd80b-94a9-46c0-8017-2bbd3c8bb0c8","reconcile:reconcile_confirm_no_report:a193a4ca-b72c-4269-aa09-010dfa048f7a","watch:broken:0575871c-a366-4298-b8fd-249727bd3cab:2"] open cards ["2:pending/status_request_unanswered"]
+(pass) 669 A0 control: keep waiting, the work runs and stops, its status request goes unanswered: second alert and card [29719.53ms]
+[669 A1] +371 ms the work's first model call is held
+[669 A1] +7475 ms first breakage: card 343a3d08-b202-4d9a-ae64-2730b7fe1184 and alert watch:broken:<work>:1
+[669 A1] +7729 ms the operator answered keep waiting and main received the answer
+[669 A1] +7750 ms the work ran again (model replied) and stopped without a report
+[669 A1] +15893 ms status request sent; the work ran a turn on it and stopped without a report
+[669 A1] +15986 ms the gateway restarted after the work's last turn, before the verdict
+[669 A1] +31245 ms the board shows the work broken again
+[669 A1] +31248 ms alerts ["watch:broken:3225e90e-cd24-4291-9f30-ab27ed64a2f2:1","reconcile:reconcile_confirm_no_report:a832f45e-fa0c-4307-bec6-715256bffed9","reconcile:reconcile_confirm_no_report:2561549e-3003-4897-b85f-e55efbcb65f3","watch:broken:3225e90e-cd24-4291-9f30-ab27ed64a2f2:2"] open cards ["2:pending/status_request_unanswered"]
+(pass) 669 A1: as A0, but the gateway restarts after the work's turn on the status request: second alert and card [39872.80ms]
+[670] +1014 ms the work reported waiting, then stopped on a provider error: card 8aaca0f8-18fd-497f-83ce-9afe33b4a9a5 and its alert
+[670] +2177 ms the work replied while the gateway was down; session lines after the error: ["custom:rpc_client_message_admission","custom:session-lifecycle","custom:work-custody","custom:session-lifecycle","custom:work-custody","custom:session-lifecycle","custom:work-custody","custom:work-custody","custom:session-lifecycle","custom:engine-turn-start","custom:session-lifecycle","custom_message","custom:work-custody","message:assistant","custom:senpi.hooks.stop-state","custom:work-custody","custom:session-lifecycle"]
+[670] +2431 ms verdict after the restart: waiting (Report: Waiting for the background command)
+[670] +2432 ms card after the restart: closed/work_broken_recovered
+(pass) 670: a work recovers with a good reply while the gateway is down: after the restart its broken card closes as recovered [10537.38ms]
+[673 N] +316 ms the parent's model call is held: its turn runs with no events
+[673 N] +10610 ms child runs 3 until +60316 ms; heavy shown on the card: true; after the parent's last event: unresponsive 4962 ms, broken alert 9928 ms
+(pass) 673 N: a parent turn with no events while its child runs heavy commands, one after another: broken from its own quiet [18431.97ms]
+
+ 4 pass
+ 0 fail
+ 13 expect() calls
+Ran 4 tests across 1 file. [98.77s]
+RUN_EXIT 0

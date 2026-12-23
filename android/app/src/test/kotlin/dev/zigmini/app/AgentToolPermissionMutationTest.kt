@@ -531,7 +531,10 @@ internal object ToolDisplayMutator : CodeMutator("dev.zigmini.core.DecisionsKt",
 }
 
 /** The same mutator on the paged grant lookup of a tool card in `ProtocolKt` (todo 28). */
-internal object ToolLookupMutator : CodeMutator("dev.zigmini.core.ProtocolKt", { it == "findToolGrant" || it == "readToolGrant" }, emptyMap()) {
+internal object ToolLookupMutator : CodeMutator("dev.zigmini.core.ProtocolKt", { it == "findToolGrant" || it == "readToolGrant" }, mapOf(
+    Regex("readToolGrant@ICONST_4#[01]:4to[35]") to
+        "GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing (javap -c)",
+)) {
     fun ruleOf(bytes: ByteArray): ToolRule {
         val lookup = load(bytes).declaredMethods.single { it.name == "findToolGrant" }
         return ToolRule(::toolAnswerAllowed, { it.toolGrantProposal() }, ::toolGrantRevokeOf, lookup = { id, p, load -> call(lookup, id, p, load) as ToolGrantLookup })

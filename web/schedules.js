@@ -626,7 +626,7 @@ export function mountScheduledRuns(deps) {
 
 	// The form's labels were written in the old language: it is built again from what it holds, as the same form, so a save
 	// that is on its way still ends on it.
-	onLanguageChange(() => {
+	const unmount = onLanguageChange(() => {
 		const form = s.form;
 		if (form !== null) {
 			Object.assign(form, buildForm(form.id, form.read(), form.revision), { saving: form.saving });
@@ -634,5 +634,5 @@ export function mountScheduledRuns(deps) {
 		}
 		render();
 	});
-	return { start, reload: load };
+	return { start, reload: load, unmount };
 }

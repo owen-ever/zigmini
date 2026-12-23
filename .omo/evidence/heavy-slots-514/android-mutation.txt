@@ -1,0 +1,31 @@
+Android mutation tests of improvement 514 (2026-12-23 KST, exclusive slots of the known-good launcher)
+
+ATTEMPT 1, 09:15: did not start. build.sh said that the toolchain image is missing. The image was there: Docker Desktop had stopped its engine after 5 idle minutes and its cache denied the short name (bug 690, cause confirmed). The engine was awake for every later run.
+
+ATTEMPT 2, 09:16:59 to 09:20, tree 7447f3287, a fresh random seed per suite: 47 records, 658 mutants killed, 5 survivors, exit 1.
+  android-heavy-slot-text: heavyCapacityLine@ICONST_0#3:0to-1
+  android-manual: manualResultOf$default@ICONST_4#0:4to3
+  android-turn-stats: turnStatsDescription@ICONST_0#7:0to1
+  android-agent-tool-permissions: readToolGrant@ICONST_4#0:4to5
+  android-pairing-status: pairingStatusOf@ICONST_4#0:4to3
+
+THE SURVIVORS, read in the compiled classes with javap -c
+  heavyCapacityLine ICONST_0#3, turnStatsDescription ICONST_0#7: the limit argument of joinToString$default, replaced by mask 62. EQUIVALENT; the new rule joinToStringLimits finds the place in the bytecode.
+  readToolGrant, pairingStatusOf ICONST_4: the default mask of GatewayException. Its constructor tests only bit 4, and the passed value and the default are both null. EQUIVALENT.
+  manualResultOf$default ICONST_4 4to3: a real gap (bug 266). The guard now leaves the language out, as the app does.
+  Found on the way: the exclusion turnStatsDescription ICONST_0#3 had moved to an array index and skipped mutants that the guards catch. Removed.
+
+EVERY MUTANT OF THE FIVE SUITES (ZGW_MUTANTS=all, seed 220969296)
+  android-manual: 62 killed, 0 survive
+  android-agent-tool-permissions: 207 killed, 0 survive
+  android-turn-stats: 143 killed, 0 survive
+  android-pairing-status: 29 killed, 0 survive
+  android-heavy-slot-text, first run: 107 killed, 5 survive. Four EQUIVALENT (three arrays of listOfNotNull with one more null place, one separator that equals the default), one real gap in code of 514: a start time that is no time must add no part to the card line. New guard.
+  android-heavy-slot, after that: 8 killed, 0 survive
+  android-heavy-slot-text, after that: 108 killed, 0 survive
+
+The other 42 records of attempt 2 had no survivor, and neither their guards nor the app sources changed after it. No app source changed.
+
+FULL ANDROID TESTS (./android/build.sh test) AFTER THESE CHANGES
+  09:29 on 5b46105f4: 1 of 798 app tests failed. CodeMutatorTest pins the exact list of exclusions of the pairing suite, and the four new ones were not in it. They are listed there now one by one, together with a check of the fact they rest on: the default detail of GatewayException is null.
+  09:31 with that change: BUILD SUCCESSFUL. App: 798 tests, 0 failed, 10 skipped. Core: 225 tests, 0 failed, 1 skipped; Gradle took its result of 12-22 20:23:42 KST, because no input of the core module has changed since.

@@ -20,17 +20,16 @@ export const TODAY_LEGACY = {
 	transcripts: "/u/.zigmini-gateway/gateway-data/transcripts",
 	media: "/u/.zigmini-gateway/gateway-data/media",
 	backups: "/u/.zigmini-gateway/gateway-data/backups",
-	scheduleFile: "/u/.zigmini-gateway/gateway-data/schedule.json",
 	voiceSettingFile: "/u/.zigmini-gateway/gateway-data/voice-setting",
 	securityCheckFile: "/u/.zigmini-gateway/gateway-data/security-check",
 	repoSecurityCheckFile: "/u/.zigmini-gateway/gateway-data/repo-security-check",
 	mainGoalFile: "/u/.zigmini-gateway/gateway-data/main-goal",
+	autoCleanFile: "/u/.zigmini-gateway/gateway-data/auto-clean.json",
 	formalVerificationFile: "/u/.zigmini-gateway/gateway-data/formal-verification.json",
 	formalToolsDir: "/u/.zigmini-gateway/formal-tools",
 	logs: "/u/.zigmini-gateway/logs",
 	secrets: "/u/.zigmini-gateway/secrets",
 	omoTokenFile: "/u/.zigmini-gateway/secrets/omo-ws-token",
-	notionTokenFile: "/u/.zigmini-gateway/secrets/notion-token",
 	run: "/u/.zigmini-gateway/run",
 	slot: "a",
 	bridgeSocket: "/u/.zigmini-gateway/run/omo-rpc.sock",
@@ -53,17 +52,16 @@ export const FRESH_INSTALL = {
 	transcripts: "/u/.zigmini/data/transcripts",
 	media: "/u/.zigmini/data/media",
 	backups: "/u/.zigmini/data/backups",
-	scheduleFile: "/u/.zigmini/data/schedule.json",
 	voiceSettingFile: "/u/.zigmini/data/voice-setting",
 	securityCheckFile: "/u/.zigmini/data/security-check",
 	repoSecurityCheckFile: "/u/.zigmini/data/repo-security-check",
 	mainGoalFile: "/u/.zigmini/data/main-goal",
+	autoCleanFile: "/u/.zigmini/data/auto-clean.json",
 	formalVerificationFile: "/u/.zigmini/data/formal-verification.json",
 	formalToolsDir: "/u/.zigmini/formal-tools",
 	logs: "/u/.zigmini/logs",
 	secrets: "/u/.zigmini/secrets",
 	omoTokenFile: "/u/.zigmini/secrets/omo-ws-token",
-	notionTokenFile: "/u/.zigmini/secrets/notion-token",
 	run: "/u/.zigmini/run",
 	slot: "a",
 	bridgeSocket: "/u/.zigmini/run/omo-rpc.sock",
@@ -102,16 +100,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "explicit-variables-win-in-both-layouts", run: ({ paths }) => {
 		const env = {
-			HOME: "/u", ZGW_DATA_DIR: "/d", ZGW_TRANSCRIPT_DIR: "/t", ZGW_MEDIA_DIR: "/m", ZGW_SCHEDULE_FILE: "/s.json",
-			ZGW_VOICE_SETTING_FILE: "/v", ZGW_OMO_TOKEN_FILE: "/tok", ZGW_NOTION_TOKEN_FILE: "/n", ZGW_OMO_SOCKET: "/sock",
+			HOME: "/u", ZGW_DATA_DIR: "/d", ZGW_TRANSCRIPT_DIR: "/t", ZGW_MEDIA_DIR: "/m",
+			ZGW_VOICE_SETTING_FILE: "/v", ZGW_OMO_TOKEN_FILE: "/tok", ZGW_OMO_SOCKET: "/sock",
 			ZGW_OMO_SESSION_DIR: "/sess", ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-2",
 			ZGW_PORT: "18040", ZGW_LAN_PORT: "18041", ZGW_OMO_PORT: "18042", ZGW_STT_PORT: "18043", ZGW_TTS_PORT: "18044",
 		};
 		for (const exists of [never, legacyAt("/u/.zigmini")]) {
 			const p = paths.runtimePaths(env, exists);
 			deepStrictEqual(
-				[p.data, p.transcripts, p.media, p.backups, p.scheduleFile, p.voiceSettingFile, p.omoTokenFile, p.notionTokenFile, p.bridgeSocket, p.sessions, p.launchdPrefix],
-				["/d", "/t", "/m", "/d/backups", "/s.json", "/v", "/tok", "/n", "/sock", "/sess", "com.zigmini.qa-2"],
+				[p.data, p.transcripts, p.media, p.backups, p.voiceSettingFile, p.omoTokenFile, p.bridgeSocket, p.sessions, p.launchdPrefix],
+				["/d", "/t", "/m", "/d/backups", "/v", "/tok", "/sock", "/sess", "com.zigmini.qa-2"],
 			);
 			deepStrictEqual(p.ports, { web: 18040, app: 18041, bridge: 18042, stt: 18043, tts: 18044 });
 		}
@@ -119,12 +117,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-docker-environment-keeps-its-container-paths", run: ({ paths }) => {
 		const p = paths.runtimePaths({
 			HOME: "/home/bun", ZGW_DATA_DIR: "/data", ZGW_OMO_TOKEN_FILE: "/run/secrets/omo-ws-token",
-			ZGW_NOTION_TOKEN_FILE: "/run/secrets/notion-token", ZGW_OMO_SESSION_DIR: "/Users/x/.zigmini-gateway/omo-agent/sessions",
+			ZGW_OMO_SESSION_DIR: "/Users/x/.zigmini-gateway/omo-agent/sessions",
 		}, never);
 		deepStrictEqual(
-			[p.data, p.transcripts, p.media, p.scheduleFile, p.voiceSettingFile, p.omoTokenFile, p.notionTokenFile, p.sessions],
-			["/data", "/data/transcripts", "/data/media", "/data/schedule.json", "/data/voice-setting", "/run/secrets/omo-ws-token",
-				"/run/secrets/notion-token", "/Users/x/.zigmini-gateway/omo-agent/sessions"],
+			[p.data, p.transcripts, p.media, p.voiceSettingFile, p.omoTokenFile, p.sessions],
+			["/data", "/data/transcripts", "/data/media", "/data/voice-setting", "/run/secrets/omo-ws-token",
+				"/Users/x/.zigmini-gateway/omo-agent/sessions"],
 		);
 	} },
 	{ name: "empty-variables-count-as-unset", run: ({ paths }) => {

@@ -74,7 +74,7 @@ reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waiti
 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
 Cards carry a per-work hue frame
 (#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).
-A card whose session holds or waits for a heavy command slot (`bun run heavy <kind>`, improvement 371) carries one
+A card whose session holds or waits for a heavy slot (`bun run heavy <kind>`, improvement 371) carries one
 small tag (`ws-heavy`): 10 units high, a 700 8px monospace label naming the kind of the first slot it holds and "+N"
 for its other uses. The tag is filled with the card's hue (label in the canvas colour) while the session holds a slot,
 and is a dashed outline (label in the hue) while it only waits, dashed like the "+N 대기" tag and the empty slots, so
@@ -82,8 +82,10 @@ the two never differ by colour alone. On a work card it is right-aligned in the 
 line and moves no other line. The hub is the main session, so the main session's tag hangs centred under the hub: 20
 units under the hub circle, just under the particle figure, in the hub ring's tint (#a3acff). It stands beside the hub
 group and takes focus; the user card never changes. The tooltip adds one line for each use (slots or kind · command ·
-relative start), and the same lines end the spoken label of the card or of the hub's tag. Without a use nothing new is
-drawn. The tag has no motion.
+relative start; improvement 514: then the expected end or start with its basis, and `input changed` or `operator
+priority`; a wait starts with its place in the queue) and one line for the heavy slots in use, the current limit and its
+reason. The main session's detail has that last line too. The same lines end the spoken label of the card or of the hub's
+tag. Without a use nothing new is drawn. The tag has no motion.
 The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
 connection's snapshot or while disconnected the drawing dims and the caption says it is checking. At
 640px and below (sidebar hidden) the head Zig switches the screen to this region alone, scaled to the
@@ -254,3 +256,28 @@ them the line may shrink and wrap (`.transition-status.forced`) and the header b
 Texts: `head.forceStatus.*` and `force.*` in web/i18n/main.js, composed by web/force-session.js; app.js
 sets them as DOM text only. Verification: test/unit/force-session-web.test.ts (guards doubling as mutation watchers in
 test/mutation/force-session-web.test.ts). Desktop, phone, light and dark browser QA belongs to the integration lane.
+
+## 13. Ultra send and Swarm send (work 013ff0d3)
+Approved mockup of 2026-12-23: look "clear glass", shown while text is typed. Two pills (`#send-modes` in `messages-wrap`,
+44px high, 10px apart, 8px above the composer block and in line with the send button) offer a second and a third way to send
+the draft: main starts a new work with it, and that work runs with `ultrawork` or `mass-ulw`. A skill command typed into the
+chat is not a mode: main runs it itself. web/sendmode.js holds every decision; app.js only connects it.
+Place: in the message area, so the reference, image and document rows, the composer text and the send button always stay
+free. The two scroll buttons move up 108px while the pills show; where the message area is too short for that (a phone browser with
+its keyboard up) they stay away while the pills show. An open memo stays in front of them, and at 640px and
+below, where the memo spans the width, the pills go while it is open.
+Shown: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
+preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command
+list has the skill (each mode on its own). Escape hides
+them until that conversation's draft is empty again. A shortcut for a mode the conversation lacks sends nothing and says so.
+Colours: the rainbow ring (`--rainbow`), the dark red fill and the glass highlights belong to these pills and to the sent
+message's tag only; they are not page tokens. Text is white on the glass and #ffe6e3 on the dark red.
+Glass: `backdrop-filter` blur everywhere; the SVG lens (`#send-lens`) that bends the rim only where the browser is Chromium
+(class `refract`). `prefers-reduced-transparency` gives solid fills.
+Motion (approved exception): a drop leaves the send button, rises and stretches (420ms, the lower pill first), and goes back
+in 180ms; the ring turns once in 7s while shown; a message sent with a mode rises from the text field (420ms).
+`prefers-reduced-motion` keeps only a 120ms fade.
+Help: the page tooltip, left of the pill (`data-tip-beside`), because the other pill and the text field lie above and below.
+The bubble tag (icon and short name) comes from the stored `mode` only, so history, a reload and other clients show the same,
+and a typed skill command stays as it was typed, without a tag.
+Verification: test/unit/sendmode-web.test.ts (guards doubling as mutation watchers in test/mutation/sendmode-web.test.ts).

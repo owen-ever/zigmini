@@ -37,6 +37,40 @@ object Zig {
 }
 
 /**
+ * Ultra send and Swarm send (improvement 696): the colours of the approved mockup's glass look. Only ui/SendModes.kt uses
+ * them, and its fills stay dense enough for 4.5:1 text over any message behind a pill (SendModeLookTest).
+ */
+object ZigSend {
+    /** The mockup's `--rainbow` for the ring of Ultra send; the last stop repeats the first, so the sweep closes. */
+    val rainbow = listOf(
+        Color(0xFFFF3D6E), Color(0xFFFF9A3D), Color(0xFFFFE14D), Color(0xFF4DFFA1), Color(0xFF3DC8FF), Color(0xFF8A6BFF), Color(0xFFFF5CE1), Color(0xFFFF3D6E),
+    )
+    /** The softer rainbow of the glow just inside that ring. */
+    val rainbowSoft = listOf(
+        Color(0xFFFF8FB0), Color(0xFFFFC48A), Color(0xFFFFF08F), Color(0xFF8FFFC7), Color(0xFF8FE0FF), Color(0xFFB8A4FF), Color(0xFFFFA0EC), Color(0xFFFF8FB0),
+    )
+    val ultraFill = Color(0xFF2F3040)
+    val ultraText = Color(0xFFFFFFFF)
+    val ultraTagLine = Color(0xFF8F7FD6)
+    val ultraTagIcon = Color(0xFFFFC2EA)
+    /** The gradient of the name in the Ultra tag. */
+    val ultraTagName = listOf(Color(0xFFFF9DB5), Color(0xFFFFE08A), Color(0xFF8DFFC4), Color(0xFF8FDCFF), Color(0xFFC9B8FF))
+    val swarmTop = Color(0xFF36060B)
+    val swarmBottom = Color(0xFF0C0204)
+    val swarmGlow = Color(0xFFE2162A)
+    val swarmText = Color(0xFFFFE6E3)
+    val swarmLine = Color(0xFFFF6E68)
+    val swarmSheen = Color(0xFFFFB0A8)
+    val swarmTagLine = Color(0xFF6D1620)
+    val swarmTagFill = Color(0xFF1A0507)
+    val swarmTagText = Color(0xFFFF9D97)
+    /** The light the glass of Ultra send catches: its sheen, its top highlight and its thin inner line. */
+    val light = Color(0xFFFFFFFF)
+    /** The soft shadow that lifts a pill off the messages behind it. */
+    val shadow = Color(0xFF000000)
+}
+
+/**
  * Korean prose breaks between words (eojeol) instead of between syllables. Phrase word breaking applies to Korean on
  * Android 14+; a word wider than the line still breaks inside the word, so long URLs and code stay on screen.
  */

@@ -33,6 +33,29 @@ Rules: `Color.White` only as text on a filled pill/chip/avatar and `Color.Black.
 behind an overlay icon on a photo. Disabled pills are the same color at `alpha = 0.4` (PillButton). Never add a literal
 color in a screen; add a token here first.
 
+### Send mode colors (`ZigSend` object, Theme.kt)
+
+Ultra send and Swarm send (improvement 696) carry the glass look of the approved send button mockup. These tokens are for
+`ui/SendModes.kt` only; no other screen uses them.
+
+| Token | Hex | Usage |
+|---|---|---|
+| `ZigSend.rainbow` | `#FF3D6E` `#FF9A3D` `#FFE14D` `#4DFFA1` `#3DC8FF` `#8A6BFF` `#FF5CE1`, closed with the first | The turning ring of Ultra send |
+| `ZigSend.rainbowSoft` | `#FF8FB0` `#FFC48A` `#FFF08F` `#8FFFC7` `#8FE0FF` `#B8A4FF` `#FFA0EC`, closed with the first | The glow just inside that ring, at 30% |
+| `ZigSend.ultraFill` | `#2F3040` at 92% | The glass of Ultra send |
+| `ZigSend.ultraText`, `ZigSend.light` | `#FFFFFF` | Label and icon of Ultra send; its sheen (12% to 3%), top highlight (50% to 0) and inner line (30%) |
+| `ZigSend.swarmTop`, `ZigSend.swarmBottom` | `#36060B` at 86%, `#0C0204` at 94% | The glass of Swarm send, top to bottom |
+| `ZigSend.swarmGlow` | `#E2162A`, up to 68% | The red glow from below |
+| `ZigSend.swarmText` | `#FFE6E3` | Label and icon of Swarm send |
+| `ZigSend.swarmLine`, `ZigSend.swarmSheen` | `#FF6E68` at 34%, `#FFB0A8` | Inner line; top highlight (62% to 0) and highlight spot |
+| `ZigSend.ultraTagLine`, `ultraTagIcon`, `ultraTagName` | `#8F7FD6`, `#FFC2EA`, `#FF9DB5` `#FFE08A` `#8DFFC4` `#8FDCFF` `#C9B8FF` | The Ultra tag: outline, icon, gradient of the name |
+| `ZigSend.swarmTagLine`, `swarmTagFill`, `swarmTagText` | `#6D1620`, `#1A0507`, `#FF9D97` | The Swarm tag: outline, fill, icon and name |
+| `ZigSend.shadow` | `#000000` at 12%, 6% and 4% | Three soft outlines under a pill |
+
+The fills are dense on purpose. Compose has no backdrop blur of its own and no library is added for one, so the message
+behind a pill shows through its fill. With the sheen and the highlight spot (12%) over the fill, the label keeps at least
+4.5:1 over a white and over a black message (`SendModeLookTest`).
+
 ## 3. Typography (system font; `FontFamily.Monospace` for code, details and command names)
 
 | Role | Size | Weight | Line height |
@@ -53,12 +76,14 @@ overlays); 24dp on the pairing screen. Card inner padding 12dp, overlay panel in
 Gaps: 6dp inside a row of controls, 8dp between pills, 10dp between inbox items.
 
 Corner radii: 4dp tags and code blocks, 6dp pills, cards, thumbnails and menu rows, 8dp composer, memo panel, slash menu
-and chat images, 10dp status chips, `CircleShape` avatars, badges, nav and overlay icon buttons. Borders are always
-`1.dp, Zig.neutral`. Dividers are a 1dp `Zig.deep` line.
+and chat images, 10dp status chips, `CircleShape` avatars, badges, nav and overlay icon buttons and send mode pills. Borders
+are always `1.dp, Zig.neutral`, except the send mode tags and pills, which have their own lines. Dividers are a 1dp
+`Zig.deep` line.
 
 Fixed sizes: avatar column 36dp (face image 30dp), nav button 40dp, thumbnail 64dp with a 22dp remove button, overlay
 icon button 34dp, memo text field filling the chat area, chat image max width 280dp (220dp for user photos), slash menu max height
-280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp.
+280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp, send mode pill
+44dp high in a 48dp touch row with an 18dp icon.
 
 ## 5. Components (Screens.kt unless noted)
 
@@ -122,6 +147,33 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   "올리는 중" on a 60% black scrim instead of the button. Used by the composer attachments and the memo photos.
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **NavButton**: 40dp circle, `input` at 92% alpha, neutral border, ▲/▼ glyph.
+- **Send mode pills** (`ui/SendModes.kt`, improvement 696, after the approved send button mockup): "Ultra send" above
+  "Swarm send", right-aligned over the bottom end of the chat area, their right edge on the send button's (18dp from the
+  screen edge: the composer's 12dp margin and 6dp inner padding). Each is a 44dp-high pill with a full radius inside a
+  48dp touch row, 10dp apart as seen and 8dp above the composer block: an 18dp icon (the mockup's bolt for Ultra, a
+  centre with six points for Swarm), 10dp, the name at 14sp SemiBold on one line. Glass without blur: a dense
+  translucent fill, a soft highlight spot near the top left, a light top edge and a thin inner line. Ultra send has a
+  2dp rainbow ring with a softer 3dp glow inside it; Swarm send is dark red with a red glow from below. A phone has no
+  shortcuts, so the pills show none.
+  They show while core `offeredModes` offers a mode and the send button itself would send: the draft holds words and
+  does not start with "/", neither the slash menu nor the Mac file sheet is open, the memo is closed, no session change
+  and no upload runs, attached documents are ready, and the conversation's commands list the skill, each mode on its
+  own. A gateway that did not answer `sendModes` in its snapshot would drop the mode, so it gets none and is not asked
+  for the commands. The commands are asked for when a draft first holds words; a list that could not be read offers
+  nothing and is asked for again with the next draft. A chat area shorter than the stack (54dp per pill) shows none, so
+  the pills never reach the header or a row of the composer block.
+  A tap sends the draft through the send button's own send, with the mode beside the unchanged text (`input.text`
+  `mode`); main then starts a new work with it. A send that is not taken keeps the draft. A refusal of the gateway
+  (`invalid_send_mode`, `send_mode_unavailable`) is an `error` event and shows like any other send error: the chat's
+  error line, and a held document submission is released with its code. A long press shows the mode's help above the
+  pills in the work status bubble style (`card`, 1dp `neutral`, 6dp corners, 10dp padding, 13sp `text`, at most 280dp
+  wide); a tap on it, the same long press or a send puts it away. Tags: `send-modes`, `send-mode-ultra`,
+  `send-mode-swarm`, `send-mode-help`.
+- **Send mode tag**: in the head of a message that was sent with a mode, after the voice tag: the pill's icon at 12dp
+  and "Ultra" or "Swarm" at 11sp SemiBold in a 4dp-rounded 1dp outline with 4dp side padding (Ultra: `ultraTagLine`
+  outline and a gradient name; Swarm: `swarmTagFill` with a `swarmTagLine` outline). The mode is read from the message's
+  stored `mode` field only (core `sendModeOf`), so history shows it too. A skill command the user typed is no mode
+  send: it stays as typed and gets no tag. Tags: `send-mode-tag-ultra`, `send-mode-tag-swarm`.
 - **Inbox item**: card with tag row, work label (`botName` 13sp SemiBold), title, folded detail, times, reason, form,
   failure line, action row. The question and its choices always read inside the item: a live or resumable item shows
   the form (question header 14sp SemiBold, option pills with descriptions), every other item shows 원래 선택지 (12sp
@@ -251,6 +303,14 @@ reverse cubic (1000ms); an off-board work sends it straight from drawing bottom 
 The hub flashes its core ring (600ms); reports never relay to or flash the user card.
 Simultaneous reports animate together. Initial snapshots, new work ids,
 sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline and active reports.
+Approved exception (improvement 696, the approved send button mockup): the send mode pills move when they come and go.
+A pill rises from behind the send button (Swarm 46dp, Ultra 98dp and 45 ms later) while it grows from a drop of 0.55 at
+its right edge and fades in over its first 90 ms. 90 ms into the rise it widens from a 44dp circle to its full width,
+and its name fades in from 230 ms. The rise and the widening take 420 ms each on the mockup's settle curve, which runs a
+little past the end and comes to rest. One progress drives all of a pill, so one that turns back never jumps; the way
+back takes 180 ms. The ring of Ultra send turns once in 7 s. The two scroll buttons move above the pills in 240 ms. All
+of it follows the animator duration scale: at 0 the pills only appear, the ring stands still and the scroll buttons jump.
+
 An accepted LIVE `message.user` socket envelope with conv `main` increments `UiState.userMessageSignal`.
 On a new signal a light #E3E8FF V-shaped chevron (2dp stroke, small glow) descends from the user's bottom edge to the
 hub top (800ms), then the hub core ring flashes in the same light colour (600ms). Other conversations, history pages
@@ -270,6 +330,9 @@ The Galaxy Fold cover screen and the inner
 screen use the same code with no breakpoints (checked at 360dp and 416dp too); `ScreensTest` renders at 390x844dp and at
 390x460dp (keyboard open). The slash menu never pushes the composer: it is placed over the chat area with
 `Alignment.BottomCenter`. The open memo replaces the composer, so its field keeps the height above the keyboard.
+The send mode pills are an overlay at `Alignment.BottomEnd` of the chat area and take no height either. While they stand
+there the two scroll buttons sit one stack higher (54dp per pill). Where the chat area is too short for that (the keyboard is
+up) they are left out until the pills go.
 
 ## 8. Accessibility and testing hooks
 
@@ -278,6 +341,8 @@ toggle says 음성 답변 켜짐 / 꺼짐; the header's Zig is the
 `status-toggle` button: "작업 상태 보기" / "채팅으로 돌아가기", selected while the status screen is shown); status text that changes on its own
 uses `liveRegion = Polite`; selectable choices set `semantics { selected }`. Hardware keys: Escape closes the inbox and
 the slash menu, Up/Down move the menu highlight, Enter/Tab pick it. Text is never below 11sp.
+A send mode pill is a button whose `contentDescription` is its name; its `stateDescription` says what the mode does, and
+its long-click action ("Show what it does") shows the same text on screen.
 
 ## 9. Accepted debt
 

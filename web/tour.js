@@ -1,17 +1,21 @@
-import { onLanguageChange, registerStrings, subjectName, t } from "./i18n.js";
+import { getLanguage, onLanguageChange, registerStrings, subjectName, t } from "./i18n.js";
 import strings from "./i18n/tour.js";
 import { TIP_QUIET_ATTR } from "./tooltip.js";
 
 registerStrings(strings);
 
-// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of nine steps in the
+// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of ten steps in the
 // operator's order. Each step frames one real element in a hole of a dimmed overlay and the user acts on that element to
 // go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or "+ 에이전트". The
 // composer and sidebar steps also show 다음, so a user who does not see that the element is the way on can still go on.
 // The 새 세션 step ends with 다음 only, because the real click would start a new engine session. The profile step
 // frames the user's own name and leaves it usable: a double-click edits the nickname through the page (the tour saves
-// nothing itself) and 다음 goes on. The last step (improvement 477) frames the scheduled runs section inside the settings
-// dialog and ends with 다음, which leaves the dialog open with the focus on its title. Esc skips the rest.
+// nothing itself) and 다음 goes on. The 헤비슬롯 step (improvement 514) frames the 헤비슬롯 section of the settings dialog
+// behind a shield, because a real click would change the setting. It says what the settings info icon says (one
+// dictionary key), adds two lines about mutation commands and has a button to the manual section; the manual cannot be
+// read under the tour's shade, so that button ends the tour and the page opens the manual there (app.js). The last step
+// (improvement 477) frames the scheduled runs section inside the settings dialog and ends with 다음, which leaves the
+// dialog open with the focus on its title. Esc skips the rest.
 // A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened
 // as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. While the tour
 // runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
@@ -32,7 +36,9 @@ export const BUBBLE_MARGIN = 8;
  * handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real element
  * shielded). `next`: the step also shows 다음 beside its own way on. `drawer`: a step in the sidebar, which opens the
  * sidebar as a drawer where it is hidden. `opens`: the dialog the step needs open. `within`: where app.js draws a target
- * that index.html does not hold.
+ * that index.html does not hold. `text`: the dictionary keys of the step's lines when it shows more than its own sentence
+ * `tour.step.<id>`: the first is the sentence, the others stand under it. `link`: the manual section the step links to,
+ * as the anchor of that section in the English and in the Korean manual.
  */
 export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "input", target: "#input", advance: "input", next: true }),
@@ -43,6 +49,7 @@ export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "agents", target: "#toggle-agents", advance: "click" }),
 	Object.freeze({ id: "agentCreate", target: "#pe-new", within: "#agents-body", advance: "click", opens: "agents" }),
 	Object.freeze({ id: "settings", target: "#toggle-settings", advance: "click" }),
+	Object.freeze({ id: "heavySlots", target: "#heavy-slots-settings", advance: "next", opens: "settings", text: Object.freeze(["settings.heavySlots.explain", "tour.step.heavySlots.mutation", "tour.step.heavySlots.half"]), link: Object.freeze({ en: "heavy-slots", ko: "헤비슬롯" }) }),
 	Object.freeze({ id: "scheduledRuns", target: "#scheduled-runs-settings", advance: "next", opens: "settings" }),
 ]);
 
@@ -103,6 +110,19 @@ export const TOUR_STEP_ATTR = "data-tour-step";
  * the target stands for something else (app.js marks the Agents button while agents are locked).
  */
 export const TOUR_TEXT_ATTR = "data-tour-text";
+
+/** The bubble's manual button carries this attribute: the anchor of the manual section it opens. app.js acts on the click. */
+export const MANUAL_ANCHOR_ATTR = "data-manual-anchor";
+
+/** The dictionary keys of a step's lines: the keys it lists, or else its own sentence alone. */
+export function lineKeys(step) {
+	return step.text ?? [`tour.step.${step.id}`];
+}
+
+/** The anchor of the manual section a step links to, in the manual of [lang]; null for a step without a link. */
+export function linkAnchor(step, lang) {
+	return step.link?.[lang] ?? null;
+}
 
 /** The hint line names every way the step goes on; `next` tells whether 다음 is shown beside a click. */
 export function hintKey(mode, next = false) {
@@ -208,6 +228,12 @@ export function installTour(doc, win, storage) {
 	const text = doc.createElement("p");
 	text.className = "tour-text";
 	text.id = `${TOUR_ID}-text`;
+	const more = doc.createElement("div");
+	more.className = "tour-more";
+	more.hidden = true;
+	const link = doc.createElement("button");
+	link.type = "button";
+	link.className = "text-btn tour-link";
 	const hint = doc.createElement("p");
 	hint.className = "tour-hint";
 	const foot = doc.createElement("div");
@@ -221,7 +247,7 @@ export function installTour(doc, win, storage) {
 	skip.type = "button";
 	skip.className = "text-btn tour-skip";
 	foot.append(count, next, skip);
-	bubble.append(text, hint, foot);
+	bubble.append(text, more, hint, foot);
 	root.setAttribute("aria-labelledby", text.id);
 	root.append(shield, ring, bubble);
 	doc.body.append(root);
@@ -316,13 +342,15 @@ export function installTour(doc, win, storage) {
 
 	/**
 	 * The step's real elements the keyboard can act on (on the profile step the fields the page opened inside it), then
-	 * 다음 (when shown), then 건너뛰기; a shielded element is never in it.
+	 * 다음 (when shown), then 건너뛰기; a shielded element is never in it. A step's manual button comes last, so the step
+	 * still starts on its own element or on 다음, and Tab reaches the button after 건너뛰기.
 	 */
 	const focusCycle = () => {
 		const real = mode === "next" ? [] : mode === "edit" ? hits().flatMap((el) => [...el.querySelectorAll(FOCUSABLE)]) : hits();
 		const list = real.filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));
 		if (!next.hidden) list.push(next);
 		list.push(skip);
+		if (step.link) list.push(link);
 		return list;
 	};
 	const placeOf = (el) => {
@@ -335,7 +363,7 @@ export function installTour(doc, win, storage) {
 	};
 
 	const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));
-	const sentence = () => t(doc.querySelector(firstSelector(step))?.getAttribute(TOUR_TEXT_ATTR) ?? `tour.step.${step.id}`, { name: subjectName(agentName()) });
+	const sentence = () => t(doc.querySelector(firstSelector(step))?.getAttribute(TOUR_TEXT_ATTR) ?? lineKeys(step)[0], { name: subjectName(agentName()) });
 
 	/** A step whose element became usable or unusable changes mode: every mark of the old mode goes before the new one is drawn. */
 	const switchMode = (wanted) => {
@@ -369,9 +397,25 @@ export function installTour(doc, win, storage) {
 		frame = win.requestAnimationFrame(paint);
 	};
 
+	/** The lines under the sentence and the manual button of a step that has them; the block is hidden on any other step. */
+	const drawMore = () => {
+		const lines = lineKeys(step).slice(1).map((key) => {
+			const line = doc.createElement("p");
+			line.textContent = t(key);
+			return line;
+		});
+		const anchor = linkAnchor(step, getLanguage());
+		if (anchor === null) link.removeAttribute(MANUAL_ANCHOR_ATTR);
+		else link.setAttribute(MANUAL_ANCHOR_ATTR, anchor);
+		link.textContent = t("tour.link.manual");
+		more.replaceChildren(...lines, ...(anchor === null ? [] : [link]));
+		more.hidden = more.children.length === 0;
+	};
+
 	const render = () => {
 		if (!step) return;
 		text.textContent = sentence();
+		drawMore();
 		hint.textContent = t(hintKey(mode, nextShown(mode, step)));
 		count.textContent = stepLabel(state.at);
 		next.textContent = t("tour.next");
@@ -440,6 +484,9 @@ export function installTour(doc, win, storage) {
 		if (step && nextShown(mode, step)) advance();
 	});
 	skip.addEventListener("click", skipTour);
+	// The manual opens over the page and cannot be used under the shade, so its button ends the tour first. The click
+	// then reaches the page, which opens the manual at the section the button names (app.js).
+	link.addEventListener("click", skipTour);
 
 	doc.addEventListener("click", (event) => {
 		if (!state || mode !== "click" || !(event.target instanceof win.Element)) return;

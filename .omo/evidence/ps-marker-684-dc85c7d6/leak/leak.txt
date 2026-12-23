@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "30" -- bash "~/Documents/zigmini-output/tmp/repro684-dc85c7d6/leak.sh" "~/Developer/zigmini-gateway-wt/ps-marker-684-dc85c7d6" "~/Developer/zigmini-gateway-wt/ps-marker-684-dc85c7d6/.omo/evidence/ps-marker-684-dc85c7d6/leak"
+BEFORE markers=0 at 18:26:39
+LEAK_a-agent-terminal-handles EXIT 1
+LEAK_a-agent-terminal-handles left=0
+LEAK_b-agent-terminal-handles EXIT 1
+LEAK_b-agent-terminal-handles left=0
+LEAK_c-forced-takeover EXIT 1
+LEAK_c-forced-takeover left=0
+LEAK_d-forced-takeover EXIT 1
+LEAK_d-forced-takeover left=0
+AFTER markers=0 at 18:30:10

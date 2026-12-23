@@ -1,4 +1,8 @@
+import type { UiLanguage } from "./i18n.js";
+
 export type TourAdvance = "input" | "click" | "edit" | "next";
+/** The anchor of one manual section in the manual of each UI language. */
+export type TourLink = Readonly<Record<UiLanguage, string>>;
 export interface TourStep {
 	readonly id: string;
 	readonly target: string;
@@ -6,8 +10,10 @@ export interface TourStep {
 	readonly next?: boolean;
 	readonly hit?: string;
 	readonly drawer?: boolean;
-	readonly opens?: "agents";
+	readonly opens?: "agents" | "settings";
 	readonly within?: string;
+	readonly text?: readonly string[];
+	readonly link?: TourLink;
 }
 export interface TourCover {
 	readonly id: string;
@@ -49,6 +55,9 @@ export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): T
 export function nextShown(mode: TourAdvance, step: Pick<TourStep, "next">): boolean;
 export const TOUR_STEP_ATTR: string;
 export const TOUR_TEXT_ATTR: string;
+export const MANUAL_ANCHOR_ATTR: string;
+export function lineKeys(step: Pick<TourStep, "id" | "text">): readonly string[];
+export function linkAnchor(step: Pick<TourStep, "link">, lang: UiLanguage): string | null;
 export function hintKey(mode: TourAdvance, next?: boolean): string;
 export type TourKeyPlace = "shielded" | "input" | "row" | "other";
 export type TourKeyAction = "skip" | "tab" | "block" | "activate";

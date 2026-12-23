@@ -1,0 +1,22 @@
+--- a/@earendil-works/pi-ai/dist/providers/data/anthropic.json
++++ b/@earendil-works/pi-ai/dist/providers/data/anthropic.json
+@@ replace @@
+-"type":"chat"}}
++"type":"chat"},"chat:claude-sonnet-5-6":{"id":"claude-sonnet-5-6","name":"Claude Sonnet 5.6","api":"anthropic-messages","provider":"anthropic","baseUrl":"https://api.anthropic.com","reasoning":true,"input":["text","image"],"cost":{"input":2,"output":10,"cacheRead":0.1,"cacheWrite":2.5},"contextWindow":1000000,"maxTokens":128000,"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"},"compat":{"supportsMidConvoEffort":true,"supportsMidConvoSystemMessages":true,"supportsMidConvoToolChanges":true,"supportsDisabledThinking":false,"forceAdaptiveThinking":true,"supportsTemperature":false,"supportsStrictTools":true},"promptCache":{"short":300,"long":3600},"inputLimits":{"maxRequestBytes":33554432,"images":{"maxPerRequest":600,"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}},"type":"chat"}}
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js
+@@ -216,2 +216,4 @@
+ // Sonnet 5 keeps the default dynamic prompt; only the 5.5 release has a tuned core.
+-export const CLAUDE_SONNET_55_MARKERS = ["sonnet-5-5", "sonnet-5.5"];
++// zigmini (Claude Sonnet 5.6): Sonnet 5.6 gets the Sonnet 5.5 prompt. Without this marker no preset matches it, so it
++// gets the default dynamic prompt like Sonnet 5.
++export const CLAUDE_SONNET_55_MARKERS = ["sonnet-5-5", "sonnet-5.5", "sonnet-5-6", "sonnet-5.6"];
+--- a/@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js
++++ b/@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js
+@@ -44,3 +44,5 @@
+  * rejects forced tool use too (`claude-opus-5-6`, `claude-opus-5.6`).
++ * zigmini (Claude Sonnet 5.6): Anthropic's Sonnet 5.6 migration guide allows only tool_choice `auto` or `none`, so
++ * Sonnet 5.6 rejects forced tool use too (`claude-sonnet-5-6`, `claude-sonnet-5.6`).
+  */
+-const FORCED_TOOL_CHOICE_REJECTING_MODEL_ID = /^claude-(?:(?:fable|mythos)(?:-|$)|(?:opus|sonnet)-5[.-]5(?:[.-]|$)|opus-5[.-]6(?:[.-]|$))/i;
++const FORCED_TOOL_CHOICE_REJECTING_MODEL_ID = /^claude-(?:(?:fable|mythos)(?:-|$)|(?:opus|sonnet)-5[.-]5(?:[.-]|$)|opus-5[.-]6(?:[.-]|$)|sonnet-5[.-]6(?:[.-]|$))/i;

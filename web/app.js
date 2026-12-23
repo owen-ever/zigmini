@@ -38,6 +38,7 @@ import { placeRow, unseenEvents } from "./chatorder.js";
 import { createTurnStats } from "./turn-stats.js";
 import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
+import { bendsBackdrop, enterMode, knownMode, mountSendModes, offersMode, riseFrom, takesMode, withMode } from "./sendmode.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
 	renderReferenceTray, ROLE_LABELS, rowSource, sentReferenceBlock, sentReferences,
@@ -50,11 +51,14 @@ import {
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
-import { mountNotion, mountSetup } from "./onboarding.js";
+import { mountSetup } from "./onboarding.js";
 import { mountScheduledRuns } from "./schedules.js";
 import { createAppDownload } from "./app-download.js";
 import { setupNotificationSettings } from "./notifications.js";
-import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
+import {
+	AUDIT_LINES, auditView, AUTO_CLEAN_PATH, autoCleanDays, autoCleanErrorLine, autoCleanRequest, autoCleanView, cleanRequest, cleanResultLine, formatBytes, gcView,
+	HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget,
+} from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
@@ -157,6 +161,8 @@ const state = {
 	sessionTransitions: new Set(),
 	// The newest live session.force frame of each conversation whose forced change is scheduled or waiting (work 6f7ef2d9).
 	sessionForces: new Map(),
+	// Whether this gateway takes `mode` on input.text (snapshot capabilities.sendModes); an older one would drop it silently.
+	sendModes: false,
 	ws: null,
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
@@ -1393,7 +1399,9 @@ function renderEvent(e, fromHistory = false) {
 		case "message.user": {
 			if (decisionCommand(e)) break;
 			const tag = e.data.trust === "owner-voice" ? "chat.tag.voice" : undefined;
+			const mode = knownMode(e.data.mode);
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
+			if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
 			const quoted = sentReferences(e.data);
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
@@ -1408,6 +1416,7 @@ function renderEvent(e, fromHistory = false) {
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
 			markRead(body, e.seq);
+			if (mode && !fromHistory) riseFrom(body.parentElement, els.input.getBoundingClientRect().top);
 			break;
 		}
 		case "message.precomment": {
@@ -1749,6 +1758,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	if (e.conv === state.current && ["agent.applied", "session.rotated", "turn.completed"].includes(e.type)) void loadModels();
 	switch (e.type) {
 		case "state.snapshot":
+			state.sendModes = e.data.capabilities?.sendModes === 1;
 			documents.snapshot(e.data);
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
@@ -1861,6 +1871,9 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "main-goal.updated":
 			mainGoal.apply(e.data);
+			return;
+		case "heavy-slots.updated":
+			heavySlots.apply(e.data);
 			return;
 		case "scheduled-runs.updated":
 			if (settings.open) void scheduledRuns.reload();
@@ -2329,7 +2342,7 @@ function connect() {
 		void allowedValues.connect();
 		void securityBaseline.connect();
 		renderInboxOnline();
-		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1 } } });
+		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1, sendModes: 1 } } });
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readUiLanguage();
@@ -2337,6 +2350,7 @@ function connect() {
 		void readSecuritySetting();
 		void repoSecurity.read();
 		void mainGoal.read();
+		void heavySlots.read();
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
@@ -2404,9 +2418,10 @@ els.messages.addEventListener("click", (ev) => {
 	if (button) addReferenceFromRow(button.closest(".msg"));
 });
 
-function sendText() {
+/** Sends the draft; with a `mode` (web/sendmode.js) main starts a new work with it. */
+function sendText(mode = null) {
 	if (state.sessionTransitions.has(state.current)) return;
-	if (attach.interceptSend?.()) return;
+	if (attach.interceptSend?.(mode)) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
 	const plan = planSend(text, refs.state, parseOptionCommand, attach.items.length);
@@ -2417,24 +2432,50 @@ function sendText() {
 		return;
 	}
 	if (plan.kind === "upload") {
-		void sendWithImages(text);
+		void sendWithImages(text, mode);
 		return;
 	}
 	if (plan.kind === "command") {
 		els.input.value = "";
 		els.input.style.height = "";
+		sendModes.render();
 		scrollToBottom(true);
 		void applyOptionCommand(plan.command);
 		return;
 	}
 	// Not taken by the socket (offline): the draft and the tags stay for a retry.
-	if (!send({ type: "input.text", conv: state.current, data: plan.data })) return;
+	if (!send({ type: "input.text", conv: state.current, data: withMode(mode, plan.data) })) return;
 	attach.onSent?.(state.current);
 	clearReferences(refs.state);
 	renderReferences();
 	els.input.value = "";
 	els.input.style.height = "";
+	sendModes.render();
 	scrollToBottom(true);
+}
+
+/** Whether the open conversation can start a work in a mode: the gateway said it takes modes, and no registered agent owns it. */
+function startsWorks() {
+	return state.sendModes && !currentConversation()?.agentId;
+}
+
+/**
+ * Ultra send and Swarm send: the draft goes out with its mode, never silently without it. A command list that is still on
+ * its way is waited for; a mode the conversation does not offer is said, and the draft stays. An empty draft and a typed
+ * command take no mode and go the plain way.
+ */
+async function sendWithMode(mode) {
+	const conv = state.current, draft = els.input.value;
+	if (!takesMode(draft)) return sendText();
+	slash.failed = false;
+	while (startsWorks() && !slash.omo && !slash.failed) {
+		loadSlashCommands();
+		await slash.loading;
+		if (state.current !== conv || els.input.value !== draft) return;
+	}
+	if (startsWorks() && offersMode(slash.omo, mode)) return sendText(mode);
+	systemLine(t("sendmode.unavailable", { mode: t(`sendmode.${mode}`) }), true);
+	scrollToBottom();
 }
 
 // Image attachments: picked, pasted or dropped images wait in the tray, are uploaded on send, and go out by name.
@@ -2460,6 +2501,7 @@ const documents = mountHostFiles({
 		$("send").disabled = state.sessionTransitions.has(state.current)
 			|| (!!draft.items.length && !documents.ready()) || !!draft.submission;
 		$("attach").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
+		sendModes.render();
 	},
 	selected: (draft, span) => {
 		if (draft.conv === state.current && documents.current() === draft) {
@@ -2481,10 +2523,10 @@ const documents = mountHostFiles({
 	},
 	retry: draft => void transmitDocumentSubmission(draft),
 });
-attach.interceptSend = () => {
+attach.interceptSend = (mode) => {
 	if (documents.composing) return true;
 	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
-	void sendDocumentComposition();
+	void sendDocumentComposition(mode);
 	return true;
 };
 attach.onSent = conv => { documentDraftViews.delete(conv); documents.drafts.reset(conv); };
@@ -2505,7 +2547,7 @@ function restoreDocumentDraftView() {
 function referencedDocuments() {
 	return refs.state.items.flatMap(r => documentSources.get(`${state.current}:${r.seq}`) ?? []);
 }
-async function sendDocumentComposition() {
+async function sendDocumentComposition(mode = null) {
 	const draft = documents.current();
 	if (draft.submission || attach.busy) return;
 	if (!documents.ready()) { documents.refuseSend("pending"); return; }
@@ -2517,7 +2559,7 @@ async function sendDocumentComposition() {
 	const plan = planSend(els.input.value, refs.state, () => null, attach.items.length);
 	if (plan.kind === "blocked") { refs.state.notice = plan.notice; renderReferences(); return; }
 	draft.submission = {
-		id: crypto.randomUUID(), state: "uploading", text: els.input.value,
+		id: crypto.randomUUID(), state: "uploading", mode, text: els.input.value,
 		references: referenceSeqs(refs.state), attachments: ids, images: [...attach.items], uploaded: [],
 	};
 	const referenceState = refs.state;
@@ -2544,7 +2586,7 @@ async function transmitDocumentSubmission(draft) {
 	if (!s || (s.state !== "uploading" && s.state !== "uncertain")) return;
 	if (!documents.ready(draft)) return;
 	s.state = "awaiting";
-	const data = inputData(s.text, { images: s.uploaded, references: s.references });
+	const data = withMode(s.mode, inputData(s.text, { images: s.uploaded, references: s.references }));
 	if (s.attachments.length) data.attachments = [...s.attachments];
 	data.submissionId = s.id;
 	if (!send({ type: "input.text", conv: draft.conv, data })) s.state = "uncertain";
@@ -2629,6 +2671,7 @@ function renderTray() {
 		note.textContent = t("attach.uploading");
 		attach.tray.appendChild(note);
 	}
+	sendModes.render();
 }
 
 function addAttachments(files) {
@@ -2678,7 +2721,7 @@ async function uploadImage(file) {
 	return body.name;
 }
 
-async function sendWithImages(text) {
+async function sendWithImages(text, mode = null) {
 	if (attach.busy || state.sessionTransitions.has(state.current)) return;
 	// The conversation and the tags as they are now go out with the images; the tags are locked until the upload ends.
 	const conv = state.current;
@@ -2694,7 +2737,7 @@ async function sendWithImages(text) {
 		const names = [];
 		for (const item of items) names.push(await uploadImage(item.file));
 		if (state.sessionTransitions.has(conv)) return;
-		if (!send({ type: "input.text", conv, data: inputData(text, { images: names, references }) })) return;
+		if (!send({ type: "input.text", conv, data: withMode(mode, inputData(text, { images: names, references })) })) return;
 		for (const item of items) URL.revokeObjectURL(item.url);
 		if (state.current === conv) attach.items = [];
 		clearReferences(referenceState);
@@ -2828,9 +2871,26 @@ els.composer.addEventListener("submit", (ev) => {
 	sendText();
 });
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
+const bends = bendsBackdrop(navigator);
+$("send-modes").classList.toggle("refract", bends);
+const sendModes = mountSendModes($("send-modes"), {
+	conv: () => state.current,
+	draft: () => els.input.value,
+	commands: () => slash.omo,
+	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
+	load: () => loadSlashCommands(),
+	// A command list that could not be read is asked for again with the next draft.
+	emptied: () => { slash.failed = false; },
+	send: (mode) => void sendWithMode(mode),
+	input: els.input,
+	sendButton: $("send"),
+	lens: bends ? $("send-lens-map") : null,
+	mac: /^(Mac|iP)/.test(navigator.platform),
+});
 
 function loadSlashCommands() {
 	// The list is the open conversation's: an agent session's skills are its allowlist (the gateway filters them).
+	if (slash.omo || slash.failed) return;
 	const conv = state.current;
 	slash.loading ??= fetch(`/api/commands?conv=${encodeURIComponent(conv)}`)
 		.then(async (res) => {
@@ -2846,6 +2906,7 @@ function loadSlashCommands() {
 		.finally(() => {
 			slash.loading = null;
 			renderSlashMenu();
+			sendModes.render();
 		});
 }
 
@@ -2863,7 +2924,7 @@ function resetSlashCommands() {
 function renderSlashMenu() {
 	const query = slashQuery(els.input.value);
 	if (query === null) return closeSlashMenu();
-	if (!slash.omo && !slash.loading && !slash.failed) loadSlashCommands();
+	loadSlashCommands();
 	slash.items = filterCommands([...(slash.omo ?? []), ...visibleCommands(WEB_COMMANDS, voice.enabled)], query);
 	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
 	const rows = slash.items.map((c, i) => {
@@ -2934,7 +2995,7 @@ function slashMenuKey(ev) {
 const slashIme = slashComposition();
 els.input.addEventListener("keydown", (ev) => {
 	if (ev.isComposing || ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }
-	if (documents.key(ev)) { ev.preventDefault(); return; }
+	if (documents.key(ev)) { ev.preventDefault(); sendModes.render(); return; }
 	if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }
 	if (slashMenuKey(ev)) {
 		ev.preventDefault();
@@ -2949,13 +3010,16 @@ els.input.addEventListener("keydown", (ev) => {
 			els.input.setSelectionRange(recalled.length, recalled.length);
 			els.input.style.height = "auto";
 			els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
+			sendModes.render();
 			return;
 		}
 	}
-	if (ev.key === "Escape") cancelAutoSend("Esc");
+	if (ev.key === "Escape") { cancelAutoSend("Esc"); sendModes.dismiss(); }
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
-		sendText();
+		const mode = enterMode(ev);
+		if (mode) void sendWithMode(mode);
+		else sendText();
 	}
 });
 els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key, ev.timeStamp));
@@ -2971,12 +3035,15 @@ els.input.addEventListener("input", (ev) => {
 		documents.input();
 		if (!documents.visible) renderSlashMenu();
 	}
+	sendModes.render();
 });
 els.input.addEventListener("compositionstart", () => { closeSlashMenu(); slashIme.composition(true); documents.composition(true); });
-els.input.addEventListener("compositionend", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });
+els.input.addEventListener("compositionend", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); sendModes.render(); });
 els.input.addEventListener("click", () => { slashIme.release(); documents.input(); });
 els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
 els.input.addEventListener("blur", () => { slashIme.release(); closeSlashMenu(); });
+// Leaving or entering the text field closes or keeps its menus; the two buttons follow.
+for (const type of ["blur", "focus"]) els.input.addEventListener(type, () => sendModes.render());
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 // Bug 283: while the open agent's definition changed, the question says that the new session applies it, and the
@@ -3522,24 +3589,42 @@ async function setSecurityEnabled(enabled) {
 // ---- Improvement 250 and bug 259: the repository security check switch and the formal verification tool rows ----
 const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });
 const mainGoal = setupSwitch({ path: "/api/settings/main-goal", button: $("toggle-main-goal"), nameKey: "settings.mainGoal.title" });
+// Improvement 514: 헤비슬롯 auto-sizing is off on an install that has no slot folder, so the switch shows off until the gateway answers.
+const heavySlots = setupSwitch({ path: "/api/settings/heavy-slots", button: $("toggle-heavy-slots"), nameKey: "settings.heavySlots.title", enabled: false });
 
-/** A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line. */
-function setupSwitch({ path, button, nameKey }) {
-	const sw = { enabled: true, busy: false };
+/**
+ * A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line and `enabled` is what it
+ * shows before the first answer. An answer is dropped when a newer state (the setting's event, another answer) arrived
+ * while it was on the wire, so a slow answer never puts an older state back.
+ */
+function setupSwitch({ path, button, nameKey, enabled = true }) {
+	const sw = { enabled, busy: false, seen: 0 };
 	const render = () => renderSwitch(button, sw.enabled);
 	sw.render = render;
-	sw.apply = (body) => { if (typeof body?.enabled === "boolean") sw.enabled = body.enabled; render(); };
+	sw.apply = (body) => {
+		if (typeof body?.enabled === "boolean") {
+			sw.enabled = body.enabled;
+			sw.seen += 1;
+		}
+		render();
+	};
 	sw.read = async () => {
-		try { const res = await fetch(path, { cache: "no-store" }); if (res.ok) sw.apply(await res.json()); } catch { /* Offline: the reconnect reads it again. */ }
+		const seen = sw.seen;
+		try {
+			const res = await fetch(path, { cache: "no-store" });
+			const body = res.ok ? await res.json() : null;
+			if (seen === sw.seen) sw.apply(body);
+		} catch { /* Offline: the reconnect reads it again. */ }
 	};
 	button.onclick = async () => {
 		if (sw.busy) return;
 		sw.busy = true;
+		const seen = sw.seen;
 		try {
 			const res = await fetch(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: !sw.enabled }) });
 			const body = await res.json().catch(() => ({}));
 			if (!res.ok) throw new Error(body.error ?? String(res.status));
-			sw.apply(body);
+			if (seen === sw.seen) sw.apply(body);
 		} catch (err) {
 			systemLine(t("settings.switchFailed", { name: t(nameKey), error: err instanceof Error ? err.message : err }), true);
 		} finally {
@@ -3702,6 +3787,7 @@ renderFormal();
 function restoreDraft(conv, text) {
 	if (typeof text !== "string" || state.current !== conv || els.input.value !== "" || attach.items.length || refs.state.items.length || attach.documentCount) return;
 	els.input.value = text;
+	sendModes.render();
 	els.input.focus();
 }
 
@@ -5448,10 +5534,10 @@ accessEls.form.onsubmit = async (ev) => {
 	}
 };
 
-// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section, the Notion field and the setup steps of
+// Web onboarding todo 7 (plan web-onboarding-login): the "Model accounts" section and the setup steps of
 // /setup. The chat header shows no sign-in notice: a fixed notice there took space while chat still worked (work c9818246);
 // the section's summary line says when an account must sign in again. Their rules and drawing live in web/accounts.js and web/onboarding.js; this block only
-// binds them to the page. The accounts and Notion routes are Mac-only on the server (src/owner-guard.ts), so each request
+// binds them to the page. The accounts routes are Mac-only on the server (src/owner-guard.ts), so each request
 // carries this page's owner proof; the status every caller may read goes through the plain fetch.
 const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...owner } }));
 const accountsPanel = mountAccounts({
@@ -5459,7 +5545,6 @@ const accountsPanel = mountAccounts({
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
 	onStatus: (status) => setup.status(status),
 });
-const notionToken = mountNotion({ status: $("notion-status"), form: $("notion-form"), input: $("notion-token"), save: $("notion-save"), message: $("notion-message"), request: accountsRequest });
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
@@ -5680,6 +5765,104 @@ gcEls.clean.onclick = async () => {
 	if (!gcEls.auditList.hidden) await loadGcAudit();
 };
 
+// Automatic cleanup (improvement 683): one switch and one period for the "Leftover update files" items, under the log.
+// web/gc.js decides what the controls show and what is sent. The gateway checks every value, so only its answer is shown
+// as saved: a refused or failed change names its reason and the saved values stay. One request runs at a time, and the
+// controls are off while it runs.
+const autoCleanEls = {
+	toggle: $("toggle-gc-auto"), days: $("gc-auto-days"), custom: $("gc-auto-custom"), customDays: $("gc-auto-custom-days"), save: $("gc-auto-save"),
+	status: $("gc-auto-status"),
+};
+// `body` is the last answer (absent before the first one). `choice` is what the period select shows: the saved choice, or
+// the user's pick until the gateway answers. `failure` holds the answer and the fallback text of the last change that was
+// not saved, so its line follows the language.
+const autoClean = { busy: false, choice: "7", failure: null };
+
+function renderAutoClean() {
+	const view = autoCleanView(autoClean.body, dateTimeLabel);
+	const locked = autoClean.busy || view.error;
+	renderSwitch(autoCleanEls.toggle, view.enabled, locked);
+	autoCleanEls.days.value = autoClean.choice;
+	autoCleanEls.days.disabled = locked;
+	autoCleanEls.custom.hidden = autoClean.choice !== "custom";
+	autoCleanEls.customDays.disabled = locked;
+	autoCleanEls.save.disabled = locked;
+	const failure = autoClean.failure;
+	autoCleanEls.status.textContent = failure === null ? view.status : autoCleanErrorLine(failure.body, failure.fallback);
+	autoCleanEls.status.classList.toggle("error", failure !== null || view.error);
+}
+
+/** A GET or PUT answer (null when the gateway did not answer) is what the controls show; the custom field takes the saved days. */
+function showAutoClean(body) {
+	const view = autoCleanView(body, dateTimeLabel);
+	autoClean.body = body;
+	autoClean.choice = view.choice;
+	autoClean.failure = null;
+	autoCleanEls.customDays.value = view.custom;
+	renderAutoClean();
+}
+
+async function loadAutoClean() {
+	if (autoClean.busy) return;
+	autoClean.busy = true;
+	autoClean.failure = null;
+	if ("body" in autoClean) renderAutoClean();
+	let body = null;
+	try {
+		const res = await fetch(AUTO_CLEAN_PATH, { cache: "no-store" });
+		if (res.ok) body = await res.json();
+	} catch {
+		body = null;
+	}
+	autoClean.busy = false;
+	showAutoClean(body);
+}
+
+/** Sends one change: `{ enabled }` or `{ days }`. */
+async function saveAutoClean(change) {
+	if (autoClean.busy) return;
+	autoClean.busy = true;
+	autoClean.failure = null;
+	renderAutoClean();
+	let saved = false;
+	let body = null;
+	let fallback = "";
+	try {
+		const res = await fetch(AUTO_CLEAN_PATH, autoCleanRequest(change));
+		saved = res.ok;
+		fallback = `HTTP ${res.status}`;
+		body = await res.json().catch(() => null);
+	} catch (err) {
+		fallback = err instanceof Error ? err.message : String(err);
+	}
+	autoClean.busy = false;
+	if (saved) {
+		showAutoClean(body);
+		return;
+	}
+	autoClean.failure = { body, fallback };
+	// A refused custom text stays in its field to be corrected; any other pick goes back to the saved choice.
+	if (autoClean.choice !== "custom") autoClean.choice = autoCleanView(autoClean.body, dateTimeLabel).choice;
+	renderAutoClean();
+}
+
+autoCleanEls.toggle.onclick = () => void saveAutoClean({ enabled: !autoClean.body.enabled });
+
+autoCleanEls.days.onchange = () => {
+	autoClean.choice = autoCleanEls.days.value;
+	if (autoClean.choice === "custom") {
+		autoClean.failure = null;
+		renderAutoClean();
+		return;
+	}
+	void saveAutoClean({ days: Number(autoClean.choice) });
+};
+
+autoCleanEls.custom.onsubmit = (ev) => {
+	ev.preventDefault();
+	void saveAutoClean({ days: autoCleanDays(autoCleanEls.customDays.value) });
+};
+
 function openSettings() {
 	if (settings.open) return;
 	settings.open = true;
@@ -5690,12 +5873,12 @@ function openSettings() {
 	showAccessMessage("", false);
 	void loadAccess();
 	void accountsPanel.start();
-	void notionToken.start();
 	void scheduledRuns.start();
 	void appDownload.start();
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;
 	void loadGc();
+	void loadAutoClean();
 	settings.title.focus();
 }
 
@@ -5759,7 +5942,17 @@ function showManualStatus(text, error = false) {
 	manualEls.status.hidden = text === "";
 }
 
-async function loadManual(lang) {
+/**
+ * The heading of the drawn manual that [anchor] names, or null. The anchor of a heading is its text as a link to it
+ * writes it: lower case, punctuation dropped, a hyphen for each space ("Heavy slots" is "heavy-slots").
+ */
+function manualSection(anchor) {
+	if (!anchor) return null;
+	const anchorOf = (heading) => heading.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+	return [...manualEls.body.querySelectorAll("h1, h2, h3, h4, h5, h6")].find((heading) => anchorOf(heading) === anchor) ?? null;
+}
+
+async function loadManual(lang, anchor = "") {
 	const load = ++manualView.load;
 	manualView.lang = lang;
 	manualEls.lang.textContent = t(`language.name.${otherLang(lang)}`);
@@ -5782,16 +5975,37 @@ async function loadManual(lang) {
 	}
 	showManualStatus("");
 	renderMarkdown(manualEls.body, text);
-	manualEls.body.scrollTop = 0;
+	const section = manualSection(anchor);
+	if (section) section.scrollIntoView({ block: "start" });
+	else manualEls.body.scrollTop = 0;
 }
 
-function openManual() {
-	if (manualView.open) return;
+function showManual() {
 	manualView.open = true;
 	manualEls.el.hidden = false;
 	manualEls.open.setAttribute("aria-expanded", "true");
 	manualEls.title.focus();
+}
+
+function openManual() {
+	if (manualView.open) return;
+	showManual();
 	void loadManual(getLanguage());
+}
+
+/** The manual at the section [anchor] names: opened there, or moved there when it is already open. */
+function openManualAt(anchor) {
+	if (!manualView.open) showManual();
+	void loadManual(getLanguage(), anchor);
+}
+
+/**
+ * A click on a manual link outside the manual: an element that names a section in `data-manual-anchor`. The first-run
+ * tour's 헤비슬롯 step draws one (web/tour.js) and ends itself on that click, before this listener hears it.
+ */
+function openManualLink(ev) {
+	const link = ev.target instanceof Element ? ev.target.closest("[data-manual-anchor]") : null;
+	if (link) openManualAt(link.getAttribute("data-manual-anchor"));
 }
 
 function closeManual() {
@@ -5806,6 +6020,7 @@ function closeManual() {
 manualEls.open.onclick = openManual;
 manualEls.close.onclick = closeManual;
 manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
+document.addEventListener("click", openManualLink);
 manualEls.body.addEventListener("click", (ev) => {
 	const link = ev.target instanceof Element ? ev.target.closest("a") : null;
 	const lang = manualLinkLang(link?.getAttribute("href"));
@@ -8379,6 +8594,7 @@ function rerenderLanguage() {
 	renderSecurityToggle();
 	repoSecurity.render();
 	mainGoal.render();
+	heavySlots.render();
 	renderFormal();
 	renderAllowedValues();
 	renderSecurityBaseline();
@@ -8388,6 +8604,7 @@ function rerenderLanguage() {
 		enrollment.paint();
 		appDownload.paint();
 		if ("body" in gcEls) renderGc(gcEls.body);
+		if ("body" in autoClean) renderAutoClean();
 	}
 	renderAgentGroup();
 	renderAgentHeader();

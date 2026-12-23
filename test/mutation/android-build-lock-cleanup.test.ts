@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { processesOf } from "../unit/android-build-lock.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -116,7 +116,7 @@ test("bug 65 leak check kills a seeded sample of mutants of the build-lock harne
 	expect(control.killedBy).toBeNull();
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await runHarnessMutant(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

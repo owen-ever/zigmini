@@ -1,0 +1,75 @@
+bun test v1.4.2 (744846f84)
+
+test/contract/repro684-agent-terminal-handles.contract.test.ts:
+115 | 	await done.promise;
+116 | 	const output = await exec("bash_output", { bash_id: id });
+117 | 	expect([output.isError, output.text]).toEqual([false, expect.stringContaining("got-t13-in")]);
+118 | 	const live = handleOf(await exec("bash", { command: "/bin/sleep 50.5", run_in_background: true }));
+119 | 	expect((await exec("bash_resize", { bash_id: live, cols: 100, rows: 30 })).text).toContain("100x30");
+120 | 	expect(processesNaming("sleep 50.5")).toHaveLength(1);
+                                             ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ps-marker-684-before-dc85c7d6/test/contract/repro684-agent-terminal-handles.contract.test.ts:120:40)
+(fail) QA-T13-H handles: the managed agent's own background shell takes its input, output, resize and kill [1234.71ms]
+142 | 	monitors.rpc = monitorOf(rpc);
+143 | 	expect([rpc.isError, monitors.rpc]).toEqual([false, expect.stringMatching(/^mon_/)]);
+144 | 	const self = await exec("monitor", { description: "t13 rpc self", target: (await w.identity(agent)).durableSessionId });
+145 | 	expect([self.isError, self.text]).toEqual([false, expect.stringContaining("Monitor started")]);
+146 | 	expect((await exec("kill_bash", { bash_id: monitorOf(self) })).isError).toBe(false);
+147 | 	expect(processesNaming(TICK)).toHaveLength(1);
+                                     ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ps-marker-684-before-dc85c7d6/test/contract/repro684-agent-terminal-handles.contract.test.ts:147:32)
+(fail) QA-T13-H monitors: the agent's command, file and RPC watches deliver their own events [4370.22ms]
+148 | 	evidence.push({ id: "QA-T13-H/tool-monitor", command: "line delivered", file: "modify delivered", rpc: ["children", "self"] });
+149 | }, 120_000);
+150 | 
+151 | test("QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill", async () => {
+152 | 	const old = handleOf(await exec("bash", { command: "/bin/sleep 51.25", run_in_background: true }));
+153 | 	expect(processesNaming("sleep 51.25")).toHaveLength(1);
+                                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ps-marker-684-before-dc85c7d6/test/contract/repro684-agent-terminal-handles.contract.test.ts:153:41)
+(fail) QA-T13-F stale handle: after the Hub's next bind the earlier binding's handles take no input, output, resize or kill [369.11ms]
+(pass) QA-T13-A targets: RPC all, another session, a task id and a watch outside the agent's paths are refused before anything is watched [2857.61ms]
+T13_RESTART_SAVED [{"id":"mon_BF7S1XJ4BTSCA65K","kind":"command","suspended":true},{"id":"mon_BGQBF6BNQA1CVHAQ","kind":"file","suspended":true},{"id":"mon_HM3N0E3GVTF4E4JJ","kind":"rpc","suspended":true}]
+(pass) QA-T13-H restore: after a restart only the current authority's watches come back, and only once the Hub activated the new binding [12081.54ms]
+T13_RESTART_SAVED [{"id":"mon_BGQBF6BNQA1CVHAQ","kind":"file","suspended":true},{"id":"mon_HM3N0E3GVTF4E4JJ","kind":"rpc","suspended":true},{"id":"mon_BF7S1XJ4BTSCA65K","kind":"command","suspended":true}]
+T13_RESTART_SAVED [{"id":"mon_BGQBF6BNQA1CVHAQ","kind":"file","suspended":true},{"id":"mon_HM3N0E3GVTF4E4JJ","kind":"rpc","suspended":true},{"id":"mon_BF7S1XJ4BTSCA65K","kind":"command","suspended":true}]
+216 | test("QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable", async () => {
+217 | 	await restart(() => {}, false);
+218 | 	expect(processesNaming(TICK)).toEqual([]);
+219 | 	const restored = await restart();
+220 | 	expect(restored!.outcomes).toMatchObject({ [monitors.command]: { outcome: LIVE }, [monitors.file]: { outcome: LIVE }, [monitors.rpc]: { outcome: LIVE } });
+221 | 	expect(processesNaming(TICK)).toHaveLength(1);
+                                     ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ps-marker-684-before-dc85c7d6/test/contract/repro684-agent-terminal-handles.contract.test.ts:221:32)
+(fail) QA-T13-F abort: a session closed before the Hub activated its binding starts no watch, and the watches stay restorable [14454.13ms]
+T13_RESTART_SAVED [{"id":"mon_BGQBF6BNQA1CVHAQ","kind":"file","suspended":true},{"id":"mon_HM3N0E3GVTF4E4JJ","kind":"rpc","suspended":true},{"id":"mon_BF7S1XJ4BTSCA65K","kind":"command","suspended":true}]
+(pass) QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths is not watched again after a restart [8401.83ms]
+T13_RESTART_SAVED [{"id":"mon_HM3N0E3GVTF4E4JJ","kind":"rpc","suspended":true},{"id":"mon_BF7S1XJ4BTSCA65K","kind":"command","suspended":true}]
+(pass) QA-T13-F revoke: after the owner revokes monitor no watch comes back, a rearm runs nothing, and no process is started [5978.11ms]
+AGENT_ISOLATION_T13_EVIDENCE {"engine":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-5db751fcaff557e1/omo/5.1.79-zgw.14 (E2 5.1.79 revision 14 verified; candidate omo-5.1.79-agent-isolation-t02.patch, omo-5.1.79-agent-isolation-t03.patch, omo-5.1.79-agent-isolation-t05.patch, omo-5.1.79-agent-isolation-t07.patch, omo-5.1.79-agent-isolation-t08.patch, omo-5.1.79-agent-isolation-t09.patch, omo-5.1.79-agent-isolation-t11.patch, omo-5.1.79-agent-isolation-t10.patch, omo-5.1.79-agent-isolation-t13.patch, omo-5.1.79-agent-isolation-t12.patch, omo-5.1.79-agent-isolation-t14.patch, omo-5.1.79-agent-isolation-t15.patch, omo-5.1.79-agent-isolation-t16.patch, omo-5.1.79-agent-isolation-t17.patch, omo-5.1.79-agent-isolation-t18.patch, omo-5.1.79-agent-isolation-t19.patch, omo-5.1.79-rpc-login.patch, omo-5.1.79-detached-child-answer.patch, omo-5.1.79-fallback-restore.patch, omo-5.1.79-opus-5-6.patch, omo-5.1.79-sonnet-5-6.patch; candidate manifest sha256 82e7252cc19679b9e57217aa1a29855302eef2fa0e701301d3fd7e3416d7e62c)","evidence":[{"id":"QA-T13-A/rpc-all-content-mirror+path","refused":["all","other","task","outside-path"],"mirrored":0},{"id":"QA-T13-H/restore","digestAfterActivation":true,"restored":["command","file","rpc"],"pidReuse":"unrelated process untouched"},{"id":"QA-T13-A/path-swap","file":"lost","reason":"agent_monitor_path_denied"},{"id":"QA-T13-F/revoke-restore-rearm","restored":0,"processes":0,"rearm":"blocked"}]}
+T13_CONTRACT_CLEANUP {"processesLeft":0,"action":"remove"}
+
+ 4 pass
+ 4 fail
+ 37 expect() calls
+Ran 8 tests across 1 file. [79.17s]

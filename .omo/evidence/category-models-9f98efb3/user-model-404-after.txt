@@ -1,0 +1,9 @@
+Engine: contract test engine with all revision 23 patches of this branch.
+{"case":"403 high","runner":"host-session","requests":["claude-opus-5-6:403","claude-opus-5-5:200"],"refused_at_start":["anthropic/claude-opus-5-6"],"child":["anthropic/claude-opus-5-6:error","anthropic/claude-opus-5-5:stop"],"text":"[{\"type\":\"text\",\"text\":\"ANSWERED_BY:claude-opus-5-5\\n\\n"}
+{"case":"user 5.6 404 high","runner":"host-session","requests":["claude-opus-5-6:404","claude-opus-5-5:200"],"refused_at_start":["anthropic/claude-opus-5-6"],"child":["anthropic/claude-opus-5-6:error"],"text":"[{\"type\":\"text\",\"text\":\"ANSWERED_BY:claude-opus-5-5\\n\\n"}
+{"case":"user haiku 404","runner":"host-session","requests":["claude-haiku-5-5:404"],"child":["anthropic/claude-haiku-5-5:error"],"text":"[{\"type\":\"text\",\"text\":\"404 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"not_found_error\\\",\\\"message\\\":\\\"model: claude-haiku-5-5\\\"}}\\n\\n"}
+{"case":"call haiku 404","requests":["claude-haiku-5-5:404"],"child":["anthropic/claude-haiku-5-5:error"],"text":"[{\"type\":\"text\",\"text\":\"404 {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"not_found_error\\\",\\\"message\\\":\\\"model: claude-haiku-5-5\\\"}}\\n\\n"}
+REPRO_DONE after cases=4 processesLeft=0 outside=0 []
+{"case":"user 5.6 high","runner":"host-session","requests":["claude-opus-5-6:200"],"child":["anthropic/claude-opus-5-6:stop"],"text":"[{\"type\":\"text\",\"text\":\"ANSWERED_BY:claude-opus-5-6\\n\\n"}
+{"case":"user 5.5 404 writing","runner":"host-session","requests":["claude-opus-5-5:404","claude-opus-4-6:200"],"refused_at_start":["anthropic/claude-opus-5-5"],"child":["anthropic/claude-opus-4-6:stop"],"text":"[{\"type\":\"text\",\"text\":\"ANSWERED_BY:claude-opus-4-6\\n\\n"}
+REPRO_DONE afterb cases=2 processesLeft=0 outside=0 []

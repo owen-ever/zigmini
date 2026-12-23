@@ -1,0 +1,44 @@
+Trial merges before origin/dev holds the earlier works (root, 2026-12-22 KST, command_seq 15)
+
+Ours 8c38aaa48. The bundle and the 687 branch were only read, not changed. The trial merge was made in a temporary worktree and never committed.
+
+BUNDLE feat/remove-notion-b2fc395c at bece2b07c (677, 678, 680, 683, 684, 685, 686, 688)
+Files changed on both sides: 11 (docs/manual and docs/operator in two languages, src/cli/messages.ts, src/main.ts, src/store.ts, web/app.js, web/i18n/main.js,
+web/index.html, web/style.css). Text conflicts: none.
+Both changes are alive in the merged tree: the settings hold the sections main goal, heavy slots, scheduled runs and cleanup with the automatic cleanup switch;
+the Notion section is gone; no duplicate element id and no duplicate dictionary key (551 keys); no line that this branch added names Notion.
+bunx tsc --noEmit: exit 0.
+Unit tests, 182 of 466 files (changed by either side, or reading one of the 11 files): groups 13, not zero 0, pass 3573, fail 0.
+Mutation anchors: exit 0, MUTATION_ANCHORS checked=3565 missing=0 unchecked=48.
+One process outlived its test file: "sleep 60" of test/unit/gc.test.ts:98, in origin/dev since 9ff052045. Alone the file leaves one each time, test/unit/heavy-cancel.test.ts none.
+
+687 feat/category-models-9f98efb3 at 07c797298: no file changed on both sides, no conflict.
+The bundle and 687 conflict with each other in six files (CHANGELOG.md, docs/patch-notes-next.md, the engine patch README and manifest, two test files). None is ours.
+
+SINCE the release notes of this branch are written (b3e9b22ad): CHANGELOG.md conflicts with the bundle, with 687 and with origin/dev, because all add lines at the
+top of "## Unreleased". docs/patch-notes-next.md merges without a conflict.
+HOW TO SOLVE IT: keep every line of both sides, the lines of origin/dev first, then the five lines of work e41deb71. Then check that each entry is there once, that the
+numbers 689 to 691 are still free, and run the documentation tests.
+AFTER THE MERGE: run task-6-codemod.ts again for mutation suites that the other works added, then bun scripts/mutation-run.ts --list.
+
+REAL MERGE of feat/category-models-9f98efb3 at cb7d44fd5 (root, 2026-12-22 21:3x KST); it holds the bundle at 4f9077787 and origin/dev 8a66f2360
+Conflict: CHANGELOG.md only, solved as written above; each of the five lines of work e41deb71 is there once. Converted with task-6-codemod.ts: the mutation suites
+housekeeping-auto-clean, phone-reminders, process-markers and test-server-address. bunx tsc --noEmit: exit 0. MUTATION_ANCHORS checked=3585 missing=0 unchecked=48
+A trial with the earlier commit 0b3afe459 ran 184 unit test files: 3610 pass, 1 fail. The failure was in 687 alone (test/unit/doc-tests.test.ts, reported to main) and is
+solved in cb7d44fd5, which changes nothing else. Since then this branch changed only documents, comments and evidence. Run again on the merged tree:
+documents, 8 files: 97 pass | 0 fail | SHORT_TEST exit=0 left=0
+engine, 1 files: 133 pass | 0 fail | SHORT_TEST exit=0 left=0
+heavy, 12 files: 188 pass | 0 fail | SHORT_TEST exit=0 left=0
+near, 5 files: 123 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+687 AGAIN at a3af6665a (root, 2026-12-22 21:3x KST): it adds bug 454 (5f44a8ae4). Conflict: none, solved the same way. tsc exit 0. MUTATION_ANCHORS checked=3587 missing=0 unchecked=48
+Tests of the store, works, notices, decisions and collaboration on the merged tree:
+3 files: 39 pass | 0 fail | SHORT_TEST exit=0 left=0
+14 files: 193 pass | 0 fail | SHORT_TEST exit=0 left=0
+14 files: 199 pass | 0 fail | SHORT_TEST exit=0 left=0
+14 files: 321 pass | 0 fail | SHORT_TEST exit=0 left=0
+10 files: 310 pass | 0 fail | SHORT_TEST exit=0 left=0
+
+WORKS THAT GO TO DEV WITH THIS BRANCH (root, 2026-12-22 23:1x KST; main, command_seq 28): 687 at 4994dd981, 454 at 0677974e3, base origin/dev f334d4a3e
+687 since a3af6665a: evidence and notes only. 454 since 5f44a8ae4: tests, documents and evidence only. Conflict: none. tsc exit 0. MUTATION_ANCHORS checked=3587 missing=0 unchecked=48
+Tests of the changed guards and the documents:  84 pass |  0 fail | SHORT_TEST exit=0 left=0

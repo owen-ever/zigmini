@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import type { Envelope } from "../../src/protocol.ts";
 import { cleanupInbox, type InboxSocket, startInboxServer } from "../fixtures/inbox-server.ts";
+import { processesNaming, runId } from "../fixtures/process-markers.ts";
 
 // Work 6f7ef2d9, end to end: a test gateway, its bridge and the contract engine with a scripted model (forced-takeover-model.ts),
 // full-access main like an installed gateway. One gateway run goes through the forced new session cases in order:
@@ -18,13 +19,11 @@ type Data = Record<string, unknown>;
 const data = (event: Envelope) => (event.data ?? {}) as Data;
 const finalText = (event: Envelope) => event.type === "message.final" ? String(data(event).text ?? "") : "";
 
-function processesNaming(marker: string): number[] {
-	const out = Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="]).stdout.toString();
-	return out.split("\n").flatMap((line) => {
-		const match = /^\s*(\d+)\s+(.*)$/.exec(line);
-		return match && match[2]!.includes(marker) && !match[2]!.includes("ps -axww") ? [Number(match[1])] : [];
-	});
-}
+// Bug 684: the background terminal's command names a marker with this run's id ("FT_BG <marker>", forced-takeover-model.ts), so the
+// count over the whole Mac sees this run's terminal and never the one of another run of this file on the same Mac (OTHER_LATE).
+const lateMarker = (run: string) => `FT_BG_LATE_${run}`;
+const LATE = lateMarker(runId());
+const OTHER_LATE = lateMarker(runId());
 
 test("a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap", async () => {
 	const server = await startInboxServer({
@@ -34,6 +33,7 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 	});
 	const sockets: InboxSocket[] = [];
 	const evidence: Record<string, unknown> = {};
+	let otherRun: ReturnType<typeof Bun.spawn> | undefined;
 	try {
 		const h = server.harness;
 		const control = (operation: "hold" | "entered" | "release", id: string) =>
@@ -110,10 +110,13 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		evidence.case2 = { childId, rotatedSeq: two.seq, completionAnswer: finalText(notice), reattached: takeover?.lastUser.slice(0, 1500) };
 
 		// (3) Background work that ends with the session: waited for up to the cap, then stopped and listed.
+		// Another run's background terminal runs on this Mac from before this run's terminal starts until after the check that it stopped.
+		otherRun = Bun.spawn(["/bin/sh", "-c", "read line", OTHER_LATE], { stdin: "pipe", stdout: "ignore", stderr: "ignore" });
+		expect(processesNaming(OTHER_LATE)).toEqual([otherRun.pid]);
 		from = mark();
-		say("FT_BG");
+		say(`FT_BG ${LATE}`);
 		await answered(from, "FT_BG_STARTED", 180_000);
-		expect(processesNaming("FT_LATE_BG").length).toBeGreaterThan(0);
+		expect(processesNaming(LATE).length).toBeGreaterThan(0);
 		const busy = await preview();
 		const cut = busy.cut as Record<string, { id: string }[]>;
 		expect(cut.cells!.length).toBeGreaterThan(0);
@@ -130,7 +133,7 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		for (const id of [...cut.cells!, ...cut.terminals!].map((item) => item.id)) expect(memo).toContain(id);
 		expect(memo).toContain("eval \uc140");
 		expect(memo).toContain("\ubc31\uadf8\ub77c\uc6b4\ub4dc \ud130\ubbf8\ub110");
-		expect(processesNaming("FT_LATE_BG")).toEqual([]);
+		expect(processesNaming(LATE)).toEqual([]);
 		evidence.case3 = { waiting: data(waiting), rotatedAt: three.ts, cut: { cells: cut.cells, terminals: cut.terminals, monitors: cut.monitors } };
 
 		// (4) An open question of main holds the switch; a settled turn in between does not release it.
@@ -181,6 +184,8 @@ test("a forced new session waits for the turn and open questions, reconnects chi
 		expect(String(data(sized).message)).toContain("20 MB");
 		evidence.case5 = { from: data(five).from === path, reason: data(five).reason };
 	} finally {
+		otherRun?.kill("SIGKILL");
+		await otherRun?.exited;
 		const dir = process.env.ZGW_TEST_EVIDENCE_DIR;
 		if (dir) await Bun.write(`${dir}/forced-takeover-contract.json`, `${JSON.stringify(evidence, null, 2)}\n`);
 		await cleanupInbox(server, sockets);

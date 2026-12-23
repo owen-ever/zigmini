@@ -1,0 +1,16 @@
+# Before the fix: engine 5.1.79-zgw.21 (contract cache build of the revision 21 manifest), fake CLI 2.1.321 and 2.1.351 outputs
+# command: bun run heavy test --clean-env -- env ZGW_OMO_BIN=<contract cache>/omo/5.1.79-zgw.21/node_modules/.bin/omo bun test test/contract/accounts-relogin.contract.test.ts
+(pass) 617: re-login of a Claude CLI account asks its name, then its sign-in method, and a cancel keeps the account as it was [89.61ms]
++     "address": "Copy code login (headless) 2.1.351 address did not complete within 20000ms",
++     "question": "Copy code login (headless) 2.1.351 code question did not complete within 20000ms",
+(fail) 677: a copy-code re-login shows the address either Claude Code version prints and asks for the code [40366.52ms]
++     "question": "Browser login (default) 2.1.351 code question did not complete within 20000ms",
+(fail) 677, 620: a browser re-login shows the opened address and still asks for a fallback code with either Claude Code version [20532.23ms]
+(pass) 617: re-login of a name with no stored account still ends with the engine's not-found error [9.16ms]
+(pass) 618: a new Continue with ChatGPT login reaches its sign-in address with this installation's stable device ID [28.82ms]
+(pass) 618: re-login of a Continue with ChatGPT account reaches its sign-in address for that account's client [3.99ms]
+(pass) 618: a cancelled re-login of a legacy ChatGPT account ends as cancelled, not with the abort error [8.22ms]
+ 5 pass
+ 2 fail
+Ran 7 tests across 1 file. [65.60s]
+EXIT=1

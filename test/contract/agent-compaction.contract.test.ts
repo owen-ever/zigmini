@@ -126,7 +126,11 @@ test("agent (d): consecutive failures retire the session and the next input uses
 		expect(system(request)).toContain("AGENT_ROLE_V2");
 		expect(system(request)).toContain("AGENT_MEMORY_V2");
 		expect(system(request)).not.toContain(MEMORY);
-		expect(request?.messages.filter(message => message.role === "user").map(message => text(message.content)).join("\n")).toContain(handoff);
+		// Bug 699: the model reads the whole memo, its heading and then the rest in a fence.
+		const read = request?.messages.filter(message => message.role === "user").map(message => text(message.content)).join("\n");
+		const heading = handoff.split("\n", 1)[0]!;
+		expect(read).toContain(`${heading}\n\`\`\``);
+		expect(read).toContain(`\`\`\`\n${handoff.slice(heading.length).trimStart()}`);
 		expect(t.calls.filter(call => call.type === "prompt").at(-1)?.params.sessionId).not.toBe(sessionId);
 		expect(existsSync(String(oldPath))).toBe(true);
 		console.log(`AGENT_COMPACTION_QA fresh-definition expected=${expectedSha} actual=${data(applied?.data).sha} handoff=true auto-resend=false`);

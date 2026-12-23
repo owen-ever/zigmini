@@ -140,8 +140,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .memo-text { flex: 1; min-height: 0; resize: none; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; padding: 10px 12px; }
 .memo-resize { position: absolute; right: -1px; top: -1px; width: 16px; height: 16px; cursor: nesw-resize; border-top: 3px solid #6d6f78; border-right: 3px solid #6d6f78; border-top-right-radius: 8px; }
 .mic.on { background: #248046; }
-.scroll-nav { position: absolute; right: 20px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.nav-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #4e5058; background: rgba(43, 45, 49, 0.92); color: var(--text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+/* A size container over the height of the message area, so the buttons can step aside where the send modes leave them no room. */
+.scroll-nav { position: absolute; top: 0; right: 20px; bottom: 12px; width: 34px; container-type: size; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 6px; pointer-events: none; }
+.nav-btn { pointer-events: auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #4e5058; background: rgba(43, 45, 49, 0.92); color: var(--text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 .nav-btn:hover:not(:disabled) { background: #404249; }
 .nav-btn:disabled { opacity: 0.35; cursor: default; }
 .nav-btn.unread { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -334,7 +335,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .host-file-menu .host-file-status { margin: 0; color: #949ba4; }
 .composer textarea { flex: 1; resize: none; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 15px; line-height: 1.4; max-height: 200px; padding: 6px 4px; outline: none; }
 .mic, .send { border: 0; border-radius: 6px; padding: 6px 12px; background: #4e5058; color: #fff; font-size: 13px; font-weight: 600; }
-.send { background: var(--accent); }
+.send { position: relative; z-index: 11; background: var(--accent); }
 .send.counting { background: var(--warn); color: #111; }
 .no-mic #mic, .no-mic #toggle-wake, .no-mic #toggle-clap { display: none; }
 /* Improvement 71: with the gateway's voice setting off the four voice controls disappear; #toggle-voice stays to turn it back on. */
@@ -404,6 +405,91 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.composer .mic, .composer .send, .composer .stop { min-height: 36px; }
 	.composer .send { margin-left: auto; }
 	.composer .stop { padding: 6px 14px; }
+}
+
+/* Ultra send and Swarm send (web/sendmode.js; approved mockup 2026-12-23, look "clear glass", shown while text is typed). Two
+   glass pills in the message area's lower right corner, above every tray of the composer: a drop leaves the send button (which
+   stays in front of it), rises, then stretches. The scroll buttons move up while they show; an open memo stays in front. */
+@property --send-spin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes send-spin { to { --send-spin: 360deg; } }
+.send-modes {
+	--rainbow: #ff3d6e, #ff9a3d, #ffe14d, #4dffa1, #3dc8ff, #8a6bff, #ff5ce1, #ff3d6e;
+	--settle: linear(0, 0.16 7%, 0.55 20%, 0.84 32%, 0.98 43%, 1.028 54%, 1.02 66%, 1.004 82%, 1);
+	position: absolute; z-index: 4; right: 24px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+	visibility: hidden; pointer-events: none; transition: visibility 0s 160ms;
+}
+.send-modes.open { visibility: visible; transition-delay: 0s; }
+.send-lens { position: absolute; }
+.scroll-nav { transition: transform 240ms ease-out; }
+.messages-wrap:has(.send-modes.open) .scroll-nav { transform: translateY(-108px); }
+/* 108px up and the two buttons' own 74px do not fit: they stay away until the send modes go, and never cover the header. */
+@container (max-height: 181px) { .messages-wrap:has(.send-modes.open) .nav-btn { visibility: hidden; } }
+.send-mode {
+	position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; width: 44px; height: 44px; padding: 0 13px;
+	border: 0; border-radius: 22px; background: none; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; text-align: left;
+	backdrop-filter: blur(5px) saturate(1.7); -webkit-backdrop-filter: blur(5px) saturate(1.7);
+	opacity: 0; transform: translateY(var(--from)) scale(0.55); transform-origin: 100% 50%;
+	transition: transform 180ms ease-in, width 150ms ease-in, opacity 140ms ease-in 40ms;
+}
+.send-mode[hidden] { display: none; }
+.send-modes.refract .send-mode { backdrop-filter: url(#send-lens) blur(1.5px) saturate(1.7); }
+.send-mode.ultra { --from: 98px; --wait: 45ms; }
+.send-mode.swarm { --from: 46px; --wait: 0ms; }
+.send-mode > svg { width: 18px; height: 18px; flex: none; }
+.send-mode .txt { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden; white-space: nowrap; opacity: 0; transition: opacity 80ms; }
+.send-mode kbd { font: inherit; font-size: 12px; font-weight: 500; opacity: 0.78; }
+.send-mode .mat, .send-mode .mat i { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.send-mode .mat { z-index: -1; overflow: hidden; }
+.send-modes.open .send-mode {
+	pointer-events: auto; opacity: 1; width: var(--w, 170px); transform: none; animation: send-spin 7s linear infinite;
+	transition: transform 420ms var(--settle) var(--wait), width 420ms var(--settle) calc(var(--wait) + 90ms), opacity 90ms ease-out var(--wait);
+}
+.send-modes.open .send-mode .txt { opacity: 1; transition: opacity 180ms ease-out calc(var(--wait) + 230ms); }
+.send-modes.open .send-mode:is(:hover, :focus-visible) { transform: scale(1.035); transition: transform 260ms var(--settle); }
+.send-modes.open .send-mode:active { transform: scale(0.96); transition: transform 100ms ease-out; }
+.send-mode:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.send-mode.ultra {
+	color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.95), inset 0 -1.5px 1px -0.5px rgba(255, 255, 255, 0.6);
+}
+.send-mode.ultra .mat { background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)); }
+/* The mask sits on the inner layer and the blur on the outer one, so the ring fades inwards instead of ending in a hard edge. */
+.send-mode.ultra :is(.one, .two)::before { content: ""; position: absolute; inset: 0; border-radius: inherit; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.send-mode.ultra .one { filter: blur(4px) brightness(1.25); opacity: 0.55; }
+.send-mode.ultra .one::before { padding: 4px; background: conic-gradient(from calc(var(--send-spin) + 40deg), #ff8fb0, #ffc48a, #fff08f, #8fffc7, #8fe0ff, #b8a4ff, #ffa0ec, #ff8fb0); }
+.send-mode.ultra .two { filter: blur(0.6px); opacity: 0.95; }
+.send-mode.ultra .two::before { padding: 2px; background: conic-gradient(from var(--send-spin), var(--rainbow)); }
+.send-mode.ultra .three { background: radial-gradient(60px 26px at var(--mx, 30%) var(--my, 4%), rgba(255, 255, 255, 0.42), transparent 75%); }
+.send-mode.swarm {
+	color: #ffe6e3;
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(255, 110, 104, 0.34), inset 0 1.5px 1px -0.5px rgba(255, 176, 168, 0.62), inset 0 -1.5px 1px -0.5px rgba(255, 60, 60, 0.5);
+}
+.send-mode.swarm .mat { background: linear-gradient(180deg, rgba(54, 6, 11, 0.7), rgba(12, 2, 4, 0.9)); }
+.send-mode.swarm .one { background: radial-gradient(70% 90% at 50% 125%, rgba(226, 22, 42, 0.9), transparent 75%); opacity: 0.75; }
+.send-mode.swarm .three { background: radial-gradient(60px 26px at var(--mx, 30%) var(--my, 4%), rgba(255, 140, 130, 0.26), transparent 75%); }
+/* The tag of a message sent with a mode: the button's icon and its short name. */
+.msg-tag:is(.tag-ultra, .tag-swarm) { flex: none; white-space: nowrap; align-self: center; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; }
+.msg-tag svg { width: 11px; height: 11px; }
+.msg-tag b { font-weight: 600; }
+.msg-tag.tag-ultra { border-color: #8f7fd6; color: #ffc2ea; }
+.msg-tag.tag-ultra b { background: linear-gradient(90deg, #ff9db5, #ffe08a, #8dffc4, #8fdcff, #c9b8ff); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.msg-tag.tag-swarm { border-color: #6d1620; background: #1a0507; color: #ff9d97; }
+@media (max-width: 640px) {
+	.send-modes { right: 16px; }
+	.send-mode kbd { display: none; }
+	/* The tag keeps the name and the time whole: what does not fit beside them goes to the next line. */
+	.msg-head:has(.tag-ultra, .tag-swarm) { flex-wrap: wrap; }
+	/* The memo spans a phone's width: its text would lie under the buttons. */
+	.messages-wrap:has(.memo:not([hidden])) .send-modes { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+	.send-mode, .send-modes.refract .send-mode { backdrop-filter: none; -webkit-backdrop-filter: none; }
+	.send-mode.ultra .mat { background: #2f3040; }
+	.send-mode.swarm .mat { background: #22060a; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.send-mode, .send-modes.open .send-mode, .send-modes.open .send-mode:is(:hover, :focus-visible, :active) { width: var(--w, 170px); transform: none; transition: opacity 120ms; animation: none; }
+	.scroll-nav { transition: none; }
 }
 
 .attach-tray { display: flex; gap: 8px; align-items: center; margin: 0 16px 6px; flex-wrap: wrap; }
@@ -579,7 +665,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .accounts-other summary:focus-visible, #accounts .update-run:focus-visible, .setup-foot .update-run:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
 .accounts-other[open] summary { margin-bottom: 8px; }
 .accounts-body [data-part="front-host"] { display: flex; align-items: center; gap: 8px; }
-#accounts .text-btn:disabled, #notion-settings .text-btn:disabled, .setup-foot .text-btn:disabled, #scheduled-runs-settings .text-btn:disabled { opacity: 0.5; cursor: default; }
+#accounts .text-btn:disabled, .setup-foot .text-btn:disabled, #scheduled-runs-settings .text-btn:disabled { opacity: 0.5; cursor: default; }
 /* Scheduled runs (improvement 477). A schedule is one card in the look of a provider above; its head and its recent runs are
    laid out like an account's head and rows (the shared rules above). Texts, buttons, the switch, the fields, the test result
    and the delete confirmation are the existing pieces: device-main/name/sub, text-btn, update-run, update-buttons, switch,
@@ -589,8 +675,6 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .schedule-field[hidden] { display: none; }
 .schedule-field .access-input { flex: none; }
 .schedule-blocked { color: var(--warn); }
-/* A form hidden with the hidden attribute (the Notion field off the Mac) needs its own rule: .access-form sets display. */
-.access-form[hidden] { display: none; }
 /* The setup steps of /setup: the settings card shows one step's sections at a time, the step's intro above them and the count,
    Back, Skip and Next below. The closing section never shows outside setup. */
 .setup-intro { margin: 0; padding: 12px 16px 0; }
@@ -635,6 +719,15 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .gc-audit[hidden] { display: none; }
 .gc-audit li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gc-audit li.error { color: #f38b8d; }
+/* Improvement 683: automatic cleanup under the log, set off by the hairline a card puts between its rows. Its pieces are the
+   existing ones (switch-row, switch, switch-summary, access-form, access-input, text-btn, gc-message). The period row wraps:
+   on a narrow card the custom field and Save move under the select together instead of overflowing. The custom field is
+   as tall as the select beside it. */
+.gc-auto { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.gc-auto-label { flex: none; font-size: 13px; line-height: 1.5; }
+.gc-auto-custom { flex: 1 1 140px; align-self: stretch; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.gc-auto-custom[hidden] { display: none; }
+.gc-auto-custom .access-input { align-self: stretch; }
 .settings.manual { z-index: 31; grid-template-columns: minmax(0, 1fr); }
 .manual-card { width: min(100%, 760px); height: 100%; }
 .manual-status { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
@@ -644,8 +737,9 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 	.settings { padding: 0; }
 	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
 	.device-revoke { min-height: 44px; }
-	#accounts .text-btn, #accounts .update-run, #notion-settings .text-btn, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
+	#accounts .text-btn, #accounts .update-run, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
 	#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }
+	.gc-auto .access-input, .gc-auto .text-btn { min-height: 44px; }
 }
 @media (max-width: 900px) {
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); }
@@ -732,7 +826,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .ws-node-when { fill: var(--muted); font-size: 9.5px; }
 .ws-node-model { fill: #cfd3ff; font: 9px ui-monospace, monospace; }
 .ws-node-model-none { fill: var(--muted); font-style: italic; }
-/* Improvement 371: a card's heavy command slot mark (bun run heavy), a small tag in the card's hue: filled while its session
+/* Improvement 371: a card's heavy slot mark (bun run heavy), a small tag in the card's hue: filled while its session
    holds a slot, a dashed outline while it only waits for one (dashed as the "+N" tag and the empty slots are). The main
    session's mark hangs under the hub in the hub ring's tint and takes focus to show the detail. */
 .ws-heavy-main { --hue: #a3acff; outline: none; }
@@ -1083,7 +1177,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 
 /* Plan agent-ux todo 23: the first-run tour (web/tour.js). Four shade panels dim the page and leave a hole over the
    step's element, so only that element takes clicks; the ring frames the hole and the bubble below or above it carries
-   the sentence, the hint, n/8, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
+   the sentence, the hint, the step count, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
    drawer for the sidebar and profile steps only, with its foot (the user's name) shown only for the profile step. Above every dialog (z-index 30), below the page tooltip (10000). */
 .tour { position: fixed; inset: 0; z-index: 9500; pointer-events: none; }
 .tour[hidden] { display: none; }
@@ -1094,6 +1188,14 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-bubble { position: fixed; width: min(360px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-side); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); pointer-events: auto; outline: none; }
 .tour-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .tour-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+/* Improvement 514: a step with more than its sentence (the 헤비슬롯 step) sets its lines and its manual button under the
+   sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below.
+   The type is set on the lines, not on the block: a button takes its parent's line height (button { font: inherit }),
+   and the manual button must stay as tall as 다음 and 건너뛰기. */
+.tour-more { display: grid; justify-items: start; gap: 4px; margin-top: 8px; }
+.tour-more[hidden] { display: none; }
+.tour-more p { margin: 0; font-size: 13px; line-height: 1.5; }
+.tour-link { margin-top: 4px; }
 .tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tour-count { margin-right: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tour-next { background: var(--accent); color: #fff; }

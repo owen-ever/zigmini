@@ -1,0 +1,529 @@
+{
+ "note": "Taken from the result.json files of task-6-overlap.ts; samples are [UTC time, load1, CPU share]. `fresh` is attempt 1, which does not count.",
+ "exits": [
+  "seed-overlap-slot0.log: OVERLAP_WARM loaded=true load1=6.96 seconds=61",
+  "seed-overlap-slot0.log: OVERLAP_RESULT mode=overlap runs=3 exit=0",
+  "seed-solo-slot0.log: OVERLAP_WARM loaded=true load1=none seconds=1",
+  "seed-solo-slot0.log: OVERLAP_RESULT mode=solo runs=3 exit=0",
+  "fresh-slot0.log: OVERLAP_RESULT mode=overlap runs=12 exit=0",
+  "fresh2-slot0.log: OVERLAP_WARM loaded=true load1=6.65 seconds=218",
+  "fresh2-slot0.log: OVERLAP_RESULT mode=overlap runs=12 exit=0"
+ ],
+ "fresh": {
+  "counts": false,
+  "commit": "1fa20112e",
+  "seedPolicy": "fresh",
+  "base": null,
+  "medianLoad1": 4.71,
+  "medianCpuShare": 0.0702,
+  "samples": [
+   [
+    "23:03:08",
+    3,
+    0.0702
+   ],
+   [
+    "23:03:23",
+    3.21,
+    0.0996
+   ],
+   [
+    "23:03:38",
+    4.71,
+    0.0145
+   ],
+   [
+    "23:03:53",
+    4.75,
+    0.5295
+   ],
+   [
+    "23:04:08",
+    5.15,
+    0.055
+   ]
+  ],
+  "samplesOutside": 0,
+  "loadBatches": [
+   3,
+   11
+  ],
+  "loadFailures": 0,
+  "runsLeft": 0,
+  "verdictDifferences": null,
+  "runs": [
+   {
+    "round": 1,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 1531619531,
+    "exit": 0,
+    "ms": 11665,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 2119291173,
+    "exit": 0,
+    "ms": 4022,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 1019491456,
+    "exit": 0,
+    "ms": 1538,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 2,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 1357323408,
+    "exit": 0,
+    "ms": 11075,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 2,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 1412042370,
+    "exit": 0,
+    "ms": 3947,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 2,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 1243688653,
+    "exit": 0,
+    "ms": 2886,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 3,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 925439248,
+    "exit": 0,
+    "ms": 11292,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 3,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 1450528807,
+    "exit": 0,
+    "ms": 3670,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 3,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 927614705,
+    "exit": 0,
+    "ms": 1511,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 4,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 894886045,
+    "exit": 0,
+    "ms": 12484,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 4,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 1820714635,
+    "exit": 0,
+    "ms": 4159,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 4,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 1231059794,
+    "exit": 0,
+    "ms": 1393,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   }
+  ]
+ },
+ "fresh-2": {
+  "counts": true,
+  "commit": "001582e24",
+  "seedPolicy": "fresh",
+  "base": {
+   "load1": 5.645,
+   "cpuShare": 0.04495
+  },
+  "medianLoad1": 6.39,
+  "medianCpuShare": 0.0744,
+  "samples": [
+   [
+    "23:10:27",
+    6.92,
+    0.0714
+   ],
+   [
+    "23:10:32",
+    6.69,
+    0.1251
+   ],
+   [
+    "23:10:37",
+    6.39,
+    0.0411
+   ],
+   [
+    "23:10:42",
+    6.2,
+    0.19
+   ],
+   [
+    "23:10:47",
+    7.22,
+    0.0744
+   ],
+   [
+    "23:10:52",
+    6.89,
+    0.1212
+   ],
+   [
+    "23:10:57",
+    6.65,
+    0.0004
+   ],
+   [
+    "23:11:02",
+    6.36,
+    0.0744
+   ],
+   [
+    "23:11:07",
+    6.57,
+    0.0434
+   ],
+   [
+    "23:11:12",
+    6.37,
+    0.0757
+   ],
+   [
+    "23:11:17",
+    5.94,
+    0.0004
+   ],
+   [
+    "23:11:22",
+    5.78,
+    0.1318
+   ],
+   [
+    "23:11:27",
+    5.72,
+    0.0124
+   ]
+  ],
+  "samplesOutside": 47,
+  "loadBatches": [
+   9,
+   24
+  ],
+  "loadFailures": 0,
+  "runsLeft": 0,
+  "verdictDifferences": null,
+  "runs": [
+   {
+    "round": 1,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 1875105124,
+    "exit": 0,
+    "ms": 12690,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 1356737721,
+    "exit": 0,
+    "ms": 3723,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 1942233480,
+    "exit": 0,
+    "ms": 1351,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 2,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 1008595764,
+    "exit": 0,
+    "ms": 10711,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 2,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 2100699553,
+    "exit": 0,
+    "ms": 3836,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 2,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 506084968,
+    "exit": 0,
+    "ms": 1469,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 3,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 41942032,
+    "exit": 0,
+    "ms": 10843,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 3,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 527665662,
+    "exit": 0,
+    "ms": 3823,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 3,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 1366825310,
+    "exit": 0,
+    "ms": 1366,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 4,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 828268541,
+    "exit": 0,
+    "ms": 11013,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 4,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 268598072,
+    "exit": 0,
+    "ms": 4245,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 4,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 1563846742,
+    "exit": 0,
+    "ms": 1566,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   }
+  ]
+ },
+ "seed-solo": {
+  "counts": true,
+  "commit": "001582e24",
+  "seedPolicy": "fixed 226272665",
+  "base": null,
+  "medianLoad1": null,
+  "medianCpuShare": null,
+  "samples": [],
+  "samplesOutside": 0,
+  "loadBatches": [],
+  "loadFailures": 0,
+  "runsLeft": 0,
+  "verdictDifferences": null,
+  "runs": [
+   {
+    "round": 1,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 226272665,
+    "exit": 0,
+    "ms": 9239,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 226272665,
+    "exit": 0,
+    "ms": 3248,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 226272665,
+    "exit": 0,
+    "ms": 1228,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   }
+  ]
+ },
+ "seed-overlap": {
+  "counts": true,
+  "commit": "001582e24",
+  "seedPolicy": "fixed 226272665",
+  "base": {
+   "load1": 5.645,
+   "cpuShare": 0.04495
+  },
+  "medianLoad1": 6.51,
+  "medianCpuShare": 0.0652,
+  "samples": [
+   [
+    "23:13:21",
+    6.65,
+    0.0504
+   ],
+   [
+    "23:13:26",
+    6.51,
+    0.1562
+   ],
+   [
+    "23:13:31",
+    6.39,
+    0.0652
+   ]
+  ],
+  "samplesOutside": 13,
+  "loadBatches": [
+   3,
+   12
+  ],
+  "loadFailures": 0,
+  "runsLeft": 0,
+  "verdictDifferences": [],
+  "runs": [
+   {
+    "round": 1,
+    "suite": "engine-5179-restart-contract.test.ts",
+    "seed": 226272665,
+    "exit": 0,
+    "ms": 11649,
+    "markers": [],
+    "verdicts": {
+     "killed": 10
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5179-settle-order.test.ts",
+    "seed": 226272665,
+    "exit": 0,
+    "ms": 4088,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   },
+   {
+    "round": 1,
+    "suite": "engine-5148-compaction.test.ts",
+    "seed": 226272665,
+    "exit": 0,
+    "ms": 1391,
+    "markers": [],
+    "verdicts": {
+     "killed": 2
+    }
+   }
+  ]
+ }
+}

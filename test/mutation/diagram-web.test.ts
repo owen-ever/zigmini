@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant } from "../fixtures/mutation.ts";
+import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, overBudget } from "../fixtures/mutation.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const FILE = "web/diagram.js";
@@ -109,7 +109,7 @@ test("diagram guards kill a bounded seeded sample of real-source mutations", asy
 	const results = [];
 	const start = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - start > 90_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(start, 90_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

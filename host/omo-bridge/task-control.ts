@@ -10,6 +10,7 @@ import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
 import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
@@ -35,7 +36,9 @@ interface ExtensionApi {
 }
 const string = { type: "string", minLength: 1 };
 const properties: Record<string, { fields: Params; required: string[]; description: string }> = {
-	start: { fields: { title: string, goal: string, cwd: string, instructions: string }, required: ["title", "goal", "cwd", "instructions"], description: "Accept independent work durably and return its ID immediately, not its completion. Use an absolute host cwd." },
+	start: { fields: { title: string, goal: string, cwd: string, instructions: string,
+		mode: { type: "string", enum: ["ultra", "swarm", "none"], description: "Only when the operator's message came with a send mode ([전송 방식 <mode>: ...]): that mode, for the work it asks for; the work session then starts with the mode's skill. " +
+			"none: while such a message waits, this start is a different work. Omit it otherwise." } }, required: ["title", "goal", "cwd", "instructions"], description: "Accept independent work durably and return its ID immediately, not its completion. Use an absolute host cwd." },
 	send: { fields: { work_id: string, instructions: string, retry_command_id: string, supersedes_command_id: string,
 		no_report: { type: "boolean", description: "true when the instruction needs no answer, such as \"wait for a later instruction\". The work will not report on it, and the gateway keeps judging the earlier command's report. Not with retry_command_id." } },
 		required: ["work_id"], description: "Send a new instruction to an existing work. Or retry an existing pending command with retry_command_id and no instructions. Unknown delivery is never retried: explicitly supersede only after checking execution risk." },
@@ -58,11 +61,9 @@ function commandEntry(entries: Entry[], workId: string, seq: unknown): Params {
 		if (entry.type !== "message" || entry.message?.role !== "user") continue;
 		const content = entry.message.content;
 		const text = typeof content === "string" ? content : Array.isArray(content) ? content.filter((p) => record(p) && p.type === "text").map((p) => p.text).join("\n") : "";
-		if (!text.startsWith("ZGW_WORK_COMMAND ")) continue;
-		let data: unknown;
-		// The envelope is one JSON line; OMO can append its own blocks (an active ulw-execute plan) after it.
-		try { data = JSON.parse(text.slice("ZGW_WORK_COMMAND ".length).split("\n", 1)[0] as string); } catch { continue; }
-		if (record(data) && data.version === 1 && data.work_id === workId && data.command_seq === seq && typeof data.command_id === "string") return data;
+		// Work 013ff0d3: the start of a work with a mode arrives as a skill command or as the engine's expansion of it.
+		const data = parseWorkEnvelope(text);
+		if (data !== null && data.work_id === workId && data.command_seq === seq && typeof data.command_id === "string") return data;
 	}
 	throw new Error("report_command_not_received");
 }
@@ -179,6 +180,20 @@ const SCHEDULE_TOOLS = [
 	},
 ] as const;
 
+// Improvement 514 todo 22: the operator decided (2026-12-22) to ask main in chat; the gateway accepts the call only in a turn
+// that holds the operator's own message.
+const HEAVY_ORDER_TOOL = {
+	name: "zgw_heavy_order", label: "Heavy-slot order", operation: "heavy_order",
+	description: "Move a work's waiting heavy commands (헤비슬롯: tests, builds, mutation runs) to the front of the queue, or clear that. " +
+		"Use it only when the operator asked for it in this chat turn, never because of a work report, a notice or your own judgment. " +
+		"front covers every heavy command of that work, sub-tasks included, until the work ends or you clear it; the latest request goes first. " +
+		"It changes only the order, never the number of slots or a running command. The answer lists the waiting queue: " +
+		"tell the operator the work's resulting position and expected start.",
+	parameters: { type: "object", additionalProperties: false, required: ["action", "work_id"], properties: {
+		action: { type: "string", enum: ["front", "clear"] }, work_id: { type: "string", minLength: 1 },
+	} },
+} as const;
+
 async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
 	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	const response = await fetch(new URL("/internal/work", gatewayBase()), {
@@ -293,8 +308,9 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	}
 
 	// Improvement 477 todo 8: only the gateway's own main conversation proposes scheduled runs; the gateway asks the owner on a card.
+	// Improvement 514 todo 22: the heavy-slot order tool is main-only the same way (no work session, no registered agent).
 	if (isMain && conv === "main") {
-		for (const { operation, ...tool } of SCHEDULE_TOOLS) {
+		for (const { operation, ...tool } of [...SCHEDULE_TOOLS, HEAVY_ORDER_TOOL]) {
 			pi.registerTool({
 				...tool,
 				async execute(toolCallId, params, signal, _update, ctx) {

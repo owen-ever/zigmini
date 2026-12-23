@@ -1,0 +1,57 @@
+test:all on 99f2837c4 (engine revision 23: sonnet-5-6, cli-login-url, extra-usage-release), 2026-12-22 KST
+
+run 1, 18:14-18:26: exit 1; the contract suite did not start. The 5 Notion failures are bug 685 (another server answered on the fake server's port); the file alone passed 16/16.
+TREE_CHECK before rows=0
+(fail) Notion schedule client > setup creates the database under the page and returns its data source [9.06ms]
+(fail) Notion schedule client > add, list across pages, move keeping the length, cancel hides it, delete trashes it [1.13ms]
+(fail) Notion schedule client > errors carry Notion's status and code [0.36ms]
+(fail) routines in Notion > setup makes the repeating-reminders database with time, weekday, note and on/off columns [0.80ms]
+(fail) routines in Notion > routines round-trip through Notion; switched-off ones are left out unless asked for [0.59ms]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=447 alone=5 failed=shared
+TREE_CHECK result clean
+ALL_EXIT 1
+
+run 2, 18:38-20:25: exit 1; the only failure is Q-06 (bug 454).
+TREE_CHECK before rows=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=447 alone=5 failed=none
+(fail) Q-06 a peer's required owner question holds only its request; the owner's inbox answer resumes it once and the result reaches the requester [128876.64ms]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=155 alone=3 failed=shared
+TREE_CHECK result clean
+ALL_EXIT 1
+
+Q06_FAILURE of run 2, condensed (activation ids shortened):
+requests=["interrupted"] errors=[]
+decisions=[{"method":"confirm","status":"pending","reason":"agent_tool_migration","binding":"closed"},{"method":"question","status":"needs_review","reason":"receipt_unknown","binding":"closed"}]
+model=["actor0:owner:0","actor0:owner:1","actor1:request:0","actor1:request:1","actor0:reply:0"]
+binding
+call
+operation
+status running
+status waiting_owner
+status running
+status interrupted
+final_reply interrupted result_missing
+input activation=0ae2b297
+binding activation=0ae2b297
+admitted activation=0ae2b297
+settled activation=0ae2b297
+input activation=49841a0f
+binding activation=49841a0f
+admitted activation=49841a0f
+waiting_owner
+input activation=9002f3a5
+settled activation=49841a0f
+result_missing activation=49841a0f

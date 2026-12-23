@@ -1,0 +1,142 @@
+Improvement 514, todo 5: heavy-slot switch (src/heavy-switch.ts), branch feat/heavy-slots-514-t5
+
+== Status ==
+Unit, type and neighbor checks: done (below).
+Gateway check with curl: done (section "Gateway check" below), against the code of commit a1ed4c9d3.
+
+== Event wiring (checked) ==
+The server has no list of event types. src/client-topics.ts topicOf sends every type except thinking.delta to the shared
+"clients" topic, and src/main.ts publishes with conv "*" like main-goal.updated, so heavy-slots.updated reaches the web
+and app sockets without another server edit. web/app.js:1862 and the Android model list main-goal.updated by name; they
+are out of scope here (todos 13 to 16).
+
+== Red (before src/heavy-switch.ts existed) ==
+$ bun test test/unit/heavy-switch.test.ts   (exit 1)
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-switch.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../src/heavy-switch.ts' from '~/Developer/zigmini-gateway-wt/hs514-t5-e41deb71/test/unit/heavy-switch.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [37.00ms]
+
+== Green (after the change) ==
+$ bun test test/unit/heavy-switch.test.ts   (exit 0)
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-switch.test.ts:
+(pass) the route path and the switch file name are fixed [0.05ms]
+(pass) an absent slot folder is off [0.96ms]
+(pass) a slot folder without a switch file is on [5.07ms]
+(pass) the switch file value decides: off is off, on and other content are on [4.91ms]
+(pass) GET answers the folder-based state on the trusted and the untrusted port [4.20ms]
+(pass) PUT from the untrusted port is 403 and changes nothing [1.22ms]
+(pass) PUT with a missing or non-boolean enabled is 400 enabled_required and changes nothing [1.40ms]
+(pass) PUT true creates the folder and the switch file, GET then reads on, and the event is published [5.59ms]
+(pass) PUT false writes off and keeps the folder, also when the folder did not exist [10.42ms]
+(pass) a value left by an earlier PUT is replaced by the next one, and removing the file falls back to on [8.72ms]
+(pass) other methods are not handled, trusted or not [0.60ms]
+
+ 11 pass
+ 0 fail
+ 49 expect() calls
+Ran 11 tests across 1 file. [92.00ms]
+
+== Neighbors ==
+$ bun test test/unit/main-goal-setting.test.ts test/unit/voice-setting.test.ts   (exit 0)
+bun test v1.4.2 (744846f84)
+transcribe: "heard 4"
+transcribe: "heard 4"
+transcribe: "heard 1"
+
+test/unit/main-goal-setting.test.ts:
+(pass) the main goal switch is on by default and an operator PUT stores it (usage leak 12) [3.16ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/hs514-t5-e41deb71/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/hs514-t5-e41deb71/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) with the switch off, main's goal tools are refused; on, and in work sessions, they run (usage leak 12) [6.14ms]
+
+test/unit/voice-setting.test.ts:
+(pass) improvement 71 guard: missing-garbage-or-unreadable-file-means-on [8.07ms]
+(pass) improvement 71 guard: write-is-atomic-and-round-trips [18.33ms]
+(pass) improvement 71 guard: gate-answers-503-only-for-the-four-posts-while-off [3.37ms]
+(pass) improvement 71 guard: voice-off-calls-no-adapter-on-any-route [2.90ms]
+(pass) improvement 71 guard: voice-on-keeps-every-response-shape [2.69ms]
+(pass) improvement 71 guard: voice-on-keeps-errors-defaults-and-non-voice-paths [0.90ms]
+(pass) improvement 71 guard: flipping-the-file-between-requests-needs-no-rebuild [0.67ms]
+(pass) improvement 71 guard: settings-endpoint-reads-writes-and-announces-once [1.58ms]
+(pass) improvement 71 guard: turning-voice-on-without-installed-voice-is-refused-with-409 [0.86ms]
+(pass) improvement 71 guard: poller-announces-external-changes-once [0.82ms]
+(pass) improvement 71 guard: timer-polls-and-stops [5.06ms]
+(pass) the voice setting file defaults to <data dir>/voice-setting [2.91ms]
+(pass) ZGW_VOICE_SETTING_FILE overrides the voice setting file [0.05ms]
+
+ 15 pass
+ 0 fail
+ 17 expect() calls
+Ran 15 tests across 2 files. [136.00ms]
+
+== Types ==
+$ bunx tsc --noEmit   (exit 0, no output)
+
+== Gateway check (isolated gateway, temp home, own ports, inside one "test" slot of the known-good launcher) ==
+Started as: env -u ZIGMINI_HOME -u ZGW_HOME bun <known-good launcher>/host/heavy-slot.ts run test --clean-env --limit 10 -- bun <scratch>/driver.ts <stop file>
+The driver calls startInboxServer (test/fixtures/inbox-server.ts) and prints QA_READY; the run waited for a slot first
+(holders 41068 and 50281), it is the same run and was not restarted. The web port is the trusted port, the app port is not.
+QA_READY: webUrl 127.0.0.1:<web port>, appUrl 127.0.0.1:<app port>, gateway pid 49938
+
+folder before: ls: <temp home>/heavy-slots: No such file or directory
+$ curl GET web port (trusted?), no folder
+{"enabled":false} HTTP 200
+$ curl GET app port
+{"error":"device_not_approved"} HTTP 401
+$ curl PUT {"enabled":true} web port
+{"enabled":true} HTTP 200
+folder after PUT true: drwxr-xr-x@  3 <owner>  staff   96 Dec 22 19:27 . | drwxr-xr-x@ 11 <owner>  staff  352 Dec 22 19:27 .. | -rw-r--r--@  1 <owner>  staff    3 Dec 22 19:27 .switch | on
+$ curl GET web port
+{"enabled":true} HTTP 200
+$ curl PUT {"enabled":false} app port
+{"error":"device_not_approved"} HTTP 401
+$ curl PUT {"enabled":"yes"} web port
+{"error":"enabled_required"} HTTP 400
+$ curl PUT invalid JSON web port
+{"error":"enabled_required"} HTTP 400
+$ curl GET app port (still on)
+{"error":"device_not_approved"} HTTP 401
+$ curl PUT {"enabled":false} web port
+{"enabled":false} HTTP 200
+$ curl GET web port
+{"enabled":false} HTTP 200
+folder after PUT false: drwxr-xr-x@ 3 <owner>  staff  96 Dec 22 19:27 <temp home>/heavy-slots | off | 
+
+Note: an app-port request from a client that is not an approved device never reaches the route: it gets 401
+device_not_approved first (rows "app port" above). The 403 forbidden of the route is shown below with a device that was
+enrolled through the repo fixture enroll-device.ts on this gateway.
+
+(device enrolled through the repo fixture enroll-device.ts on this gateway; credential not recorded)
+$ curl GET app port, enrolled device, header: Authorization: Bearer <credential>
+{"enabled":false} HTTP 200
+$ curl PUT {"enabled":false} app port, enrolled device (untrusted port)
+{"error":"forbidden"} HTTP 403
+$ curl PUT {"enabled":true} app port, enrolled device
+{"error":"forbidden"} HTTP 403
+$ curl GET app port, enrolled device (value unchanged by the refused PUTs)
+{"enabled":false} HTTP 200
+$ curl GET web port after the refused PUTs
+{"enabled":false} HTTP 200
+
+== Cleanup ==
+QA_CLEANED seen: true
+gateway pid 49938: /bin/sh: line 0: kill: (49938) - No such process
+exit=1
+temp home: ls: <temp root>: No such file or directory
+driver processes: pgrep_exit=1
+launcher pid 14950: /bin/sh: line 0: kill: (14950) - No such process
+exit=1
+The scratch folder with driver.ts, stop file and qa.log is outside the repository and goes to the Trash after this commit.

@@ -199,9 +199,18 @@ const STRINGS = [
 
 	// Composer
 	["composer.placeholder", "Send a message", "메시지 보내기"],
-	["composer.input.tip", "Enter sends, Shift+Enter adds a line", "Enter 전송, Shift+Enter 줄바꿈"],
+	["composer.input.tip", "Enter sends, Shift+Enter adds a line, Cmd or Ctrl+Enter is Ultra send, Option or Alt+Enter is Swarm send", "Enter 전송, Shift+Enter 줄바꿈, Cmd 또는 Ctrl+Enter 울트라 전송, Option 또는 Alt+Enter 스웜 전송"],
 	["composer.send", "Send", "전송"],
 	["composer.sendIn", "Send {n}", "전송 {n}"],
+	// Ultra send and Swarm send (web/sendmode.js)
+	["sendmode.group", "Other ways to send", "다른 방식으로 전송"],
+	["sendmode.ultra", "Ultra send", "울트라 전송"],
+	["sendmode.ultra.tip", "Starts a new work that sets pass criteria and works until they are checked (ultrawork). Uses more tokens than a plain send.", "새 작업을 띄웁니다. 그 작업은 통과 기준을 정하고, 직접 확인될 때까지 합니다 (ultrawork). 그냥 전송보다 토큰을 더 씁니다."],
+	["sendmode.swarm", "Swarm send", "스웜 전송"],
+	["sendmode.swarm.tip", "Starts a new work that splits the job and runs the parts at the same time (mass-ulw). Uses more tokens than a plain send.", "새 작업을 띄웁니다. 그 작업은 일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."],
+	["sendmode.tag.ultra", "Ultra", "울트라"],
+	["sendmode.tag.swarm", "Swarm", "스웜"],
+	["sendmode.unavailable", "{mode} is not available in this conversation. Your text is still in the box.", "이 대화에서는 {mode}을 쓸 수 없습니다. 쓰신 글은 입력창에 그대로 있습니다."],
 	["composer.stop", "Stop", "중단"],
 	["composer.stop.tip", "Stop the running work", "진행 중인 작업 중단"],
 	["composer.mic", "Mic", "마이크"],
@@ -508,6 +517,11 @@ const STRINGS = [
 	["settings.mainGoal.title", "Automatic continuation (goal)", "자동 계속(goal)"],
 	["settings.mainGoal.summary", "When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.",
 		"켜면 메인이 목표(goal)를 정하고 입력 없이 이어서 일할 수 있습니다. 끄면 메인은 목표를 정하거나 바꾸지 못하고, 긴 일은 작업으로 넘깁니다. 작업은 어느 쪽이든 목표를 씁니다."],
+	["settings.heavySlots.section", "Heavy slots", "헤비슬롯"],
+	["settings.heavySlots.title", "Heavy slot auto-sizing", "헤비슬롯 자동 조절"],
+	// The one explanation of 헤비슬롯: the settings info icon shows it as its tip and the tour's 헤비슬롯 step as its sentence (web/tour.js).
+	["settings.heavySlots.explain", "Heavy slots limit how many heavy commands, such as full test runs, builds and mutation tests, run at the same time. When on, zigmini measures CPU, memory and disk and raises or lowers the number of heavy slots. When off, agents' heavy commands start right away without waiting.",
+		"헤비슬롯은 전체 시험, 빌드, 뮤테이션 시험 같은 무거운 명령이 동시에 도는 수를 제한하는 자리입니다. 켜면 지그미니가 CPU, 메모리, 디스크를 재서 헤비슬롯 수를 늘리고 줄입니다. 끄면 에이전트의 무거운 명령이 기다리지 않고 바로 실행됩니다."],
 	["settings.gc.title", "Cleanup", "정리"],
 	["settings.gc.selectAll", "Select all", "전체 선택"],
 	["settings.gc.list.label", "Cleanup candidates", "정리 후보"],
@@ -517,10 +531,20 @@ const STRINGS = [
 	["settings.gc.audit.label", "Cleanup log", "정리 기록"],
 	["settings.gc.failedHttp", "Cleanup failed: HTTP {status}", "정리 실패: HTTP {status}"],
 	["settings.gc.failed", "Cleanup failed: {error}", "정리 실패: {error}"],
+	// Improvement 683: automatic cleanup of the Leftover update files items (the lines web/gc.js writes are in web/i18n/gc.js)
+	["settings.gc.auto.title", "Clean leftover update files automatically", "업데이트 남은 파일 자동 정리"],
+	["settings.gc.auto.summary", "When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default.",
+		"켜면 게이트웨이가 이 목록의 \"업데이트 남은 파일\" 항목을 주기마다 한 번 휴지통으로 옮깁니다. 가장 최근에 저장한 이전 버전과 진행 중인 업데이트의 파일은 남겨 둡니다. 업데이트 중에는 실행하지 않습니다. 처음에는 꺼져 있습니다."],
+	["settings.gc.auto.period", "Period", "주기"],
+	["settings.gc.auto.day1", "Every day", "1일"],
+	["settings.gc.auto.day7", "Every 7 days", "7일"],
+	["settings.gc.auto.day30", "Every 30 days", "30일"],
+	["settings.gc.auto.custom", "Custom", "직접 입력"],
+	["settings.gc.auto.days", "Days", "일수"],
 
 	// Settings: the guided tour section (the tour's own texts are in web/i18n/tour.js)
 	["settings.tour.title", "Guided tour", "안내 투어"],
-	["settings.tour.note", "Walks through the main parts of the app again in eight steps.", "앱의 주요 기능을 8단계로 다시 안내합니다."],
+	["settings.tour.note", "Walks through the main parts of the app again in ten steps.", "앱의 주요 기능을 10단계로 다시 안내합니다."],
 	["settings.tour.replay", "Show the tour again", "안내 투어 다시 보기"],
 
 	// Manual dialog (the texts of web/manual.js are in web/i18n/manual.js)

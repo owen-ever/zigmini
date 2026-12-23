@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, supervised } from "../fixtures/mutation.ts";
 import { groupTarget, killTree, reapTree, removeTemp, treeTargets } from "../fixtures/mutation-safe.ts";
-import { CHILD_REGIONS, CONTROL_REGIONS, LOCK_REGIONS, RUN_REGIONS, SUPERVISOR_REGIONS, TREE_REGIONS } from "./mutation-runner.guards.ts";
+import { CHILD_REGIONS, CONTROL_REGIONS, RUN_REGIONS, SLOT_REGIONS, SUPERVISOR_REGIONS, TIMING_REGIONS, TREE_REGIONS } from "./mutation-runner.guards.ts";
 
 // Bug 137: a mutant of the supervisor's cleanup list once removed the bun binary. The cleanup code removes only temp dirs
 // named zgw-mutant-* under a temp root (/tmp or /var/folders), and it lives outside every mutation region. Decoys stand in
@@ -57,7 +57,7 @@ const SELF = 20;
 const TABLE = ["1 0 1", "10 1 10", "20 10 10", "500 1 500", "501 500 500", "900 20 900", "901 900 900", "902 1 900", "903 901 903"].join("\n");
 
 test("bug 136: no mutation region of the runner suites covers code that sends a signal", () => {
-	const mutants = enumerateMutants([...CHILD_REGIONS, ...SUPERVISOR_REGIONS, ...TREE_REGIONS, ...CONTROL_REGIONS, ...LOCK_REGIONS, ...RUN_REGIONS]);
+	const mutants = enumerateMutants([...CHILD_REGIONS, ...SUPERVISOR_REGIONS, ...TREE_REGIONS, ...CONTROL_REGIONS, ...SLOT_REGIONS, ...RUN_REGIONS, ...TIMING_REGIONS]);
 	expect(mutants.length).toBeGreaterThan(0);
 	expect(mutants.filter((mutant) => /process\.kill|killTree|killGroup|\.kill\(/.test(mutant.before)).map((mutant) => mutant.id)).toEqual([]);
 	expect(mutants.filter((mutant) => mutant.file.endsWith("mutation-safe.ts"))).toEqual([]);

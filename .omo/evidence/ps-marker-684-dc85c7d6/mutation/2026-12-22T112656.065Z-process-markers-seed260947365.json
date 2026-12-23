@@ -1,0 +1,132 @@
+{
+  "target": "bug 684 run markers and whole-Mac process count (test/fixtures/process-markers.ts)",
+  "seed": 260947365,
+  "count": 16,
+  "candidates": 11,
+  "excluded": {},
+  "ms": 1882,
+  "results": [
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#0#export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 14,
+      "operator": "number-shift",
+      "before": "export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "after": "export const runId = (): string => String(randomInt(11 ** 8, 10 ** 9));",
+      "killedBy": "run ids have nine digits over the whole range, so a marker can be a sleep fraction and runs rarely share one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#logical-flip#0#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "\t\treturn match || Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: null is not an object (evaluating 'match[1]')",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#2#export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 14,
+      "operator": "number-shift",
+      "before": "export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "after": "export const runId = (): string => String(randomInt(10 ** 8, 11 ** 9));",
+      "killedBy": "run ids have nine digits over the whole range, so a marker can be a sleep fraction and runs rarely share one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#1#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "\t\treturn match && Number(match[1]) !== process.pid && match[3]!.includes(marker) ? [Number(match[1])] : [];",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: undefined is not an object (evaluating 'match[3].includes')",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#3#export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 14,
+      "operator": "number-shift",
+      "before": "export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "after": "export const runId = (): string => String(randomInt(10 ** 8, 10 ** 10));",
+      "killedBy": "run ids have nine digits over the whole range, so a marker can be a sleep fraction and runs rarely share one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 252
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#2#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[2])] : [];",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#equality-flip#0#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "\t\treturn match && Number(match[1]) === process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#logical-flip#1#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "\t\treturn match && Number(match[1]) !== process.pid || match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: null is not an object (evaluating 'match[2]')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#statement-deletion#0#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#0#return match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\t\treturn match && Number(match[1]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "after": "\t\treturn match && Number(match[2]) !== process.pid && match[2]!.includes(marker) ? [Number(match[1])] : [];",
+      "killedBy": "the counting process itself is never counted, even when its own command line names the marker: false == true",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "test/fixtures/process-markers.ts#number-shift#1#export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "file": "test/fixtures/process-markers.ts",
+      "line": 14,
+      "operator": "number-shift",
+      "before": "export const runId = (): string => String(randomInt(10 ** 8, 10 ** 9));",
+      "after": "export const runId = (): string => String(randomInt(10 ** 9, 10 ** 9));",
+      "killedBy": "a process of this run is counted once by its marker, and not after it ended: The value of \"max\" is out of range. It must be greater than the value of \"min\" (1000000000). Received 1000000000",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

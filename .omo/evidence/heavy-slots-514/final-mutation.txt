@@ -1,0 +1,25 @@
+Final mutation run of improvement 514 (todo 19), together with works 687 (9f98efb3) and 454 (be87303b)
+Tree 67ea6f7e6, one fresh seed 220969296, 2026-12-23 08:15 to 09:14 KST, four exclusive slots of the known-good launcher, other works first between them.
+Selected by scripts/mutation-run.ts: 384 suites. 369 ran here; the other 15 are the own suites of 514, which ran with all or many more mutants (mutation-own-suites.txt).
+Anchors: checked=3585 missing=0 unchecked=48.
+
+Part 1: files=93 passed=93 failed=0 timedOut=0 notRun=0 seconds=1147
+Part 2: files=93 passed=92 failed=1 timedOut=0 notRun=0 seconds=887
+Part 3: files=93 passed=93 failed=0 timedOut=0 notRun=0 seconds=819
+Part 4: files=94 passed=92 failed=2 timedOut=0 notRun=0 seconds=655
+(A part names its suites by substring, so a few suites ran twice.)
+Mutants in the evidence files: 4659, survivors 4, timeouts 0.
+
+SURVIVORS AND WHAT WAS DONE (no product code changed)
+1. security-scan-cli  src/cli/scan.ts        let renamed = false -> true: a failed hash sync would leave its temporary file. New guard (d05416bb9).
+2. forced-takeover    src/hub.ts             hold.kind === "dialog" -> !==: the preview of a new session would call an open dialog "other". New guard (7447f3287).
+3. heavy-start        src/work-status.ts     claimedAt !== null -> ===: a heavy command with an unknown start would get an expected end (code of 514). New guard with the queue view of the card (7447f3287).
+4. forced-takeover    host/omo-bridge/continuity-control.ts  statement deletion of "if (!record(snapshot)) return null;": EQUIVALENT, reason in the suite.
+Each new guard fails with its mutant put in by hand and passes without it.
+
+HOW MUCH OF THE TWO LARGE SUITES A RUN DRAWS
+security-scan-cli: 32 of 316 candidates. forced-takeover: 16 of 212 (211 since number 4 is excluded). Lines that were not drawn may hide more gaps (estimate).
+
+RUN AGAIN ON 7447f3287, seed 220969296, 09:14 to 09:15 KST
+The three suites: exit 0, 59 mutants, 0 survive. Survivors 1 and 3 were drawn again and killed.
+Survivor 2 was not drawn again: with number 4 excluded the same seed gives another sample. So all three equality mutants of that line ran by id (ZGW_MUTATION_ID): 3 of 3 killed.

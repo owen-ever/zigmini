@@ -34,10 +34,6 @@ export interface GatewayConfig {
 	/** The media folder's path on the Mac when the gateway runs in a container (told to the agent with attachments). */
 	mediaHostDir: string | null;
 	timeZone: string;
-	notionTokenFile: string;
-	scheduleFile: string;
-	remindDefaultMinutes: number;
-	remindAllDayHour: number;
 	reminderTickMs: number;
 	/** One-line on/off file for the voice servers (improvement 71); host scripts read the same file. */
 	voiceSettingFile: string;
@@ -49,7 +45,7 @@ function env(name: string, fallback: string): string {
 }
 
 /** ZGW_TIMEZONE when set, else the Mac's system zone, else UTC (bug 621: a fixed Asia/Seoul was wrong for other installs). */
-export function timeZoneSetting(): string {
+function timeZoneSetting(): string {
 	return env("ZGW_TIMEZONE", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 }
 
@@ -88,10 +84,6 @@ export function loadConfig(): GatewayConfig {
 		mediaDir: paths.media,
 		mediaHostDir: process.env.ZGW_MEDIA_HOST_DIR || null,
 		timeZone: timeZoneSetting(),
-		notionTokenFile: paths.notionTokenFile,
-		scheduleFile: paths.scheduleFile,
-		remindDefaultMinutes: Number(env("ZGW_REMIND_DEFAULT_MIN", "10")),
-		remindAllDayHour: Number(env("ZGW_REMIND_ALLDAY_HOUR", "8")),
 		reminderTickMs: Number(env("ZGW_REMINDER_TICK_MS", String(60 * 1000))),
 		voiceSettingFile: paths.voiceSettingFile,
 	};

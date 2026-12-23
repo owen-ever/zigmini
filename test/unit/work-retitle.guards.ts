@@ -16,7 +16,7 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "export function workTitle(" },
 	{ file: "src/work.ts", anchor: 'if (request.operation === "retitle") {' },
-	{ file: "src/work.ts", anchor: '"precomment", "merge", "retitle", "schedule_list", "schedule_propose"].includes(String(body.operation))', lines: 1 },
+	{ file: "src/work.ts", anchor: '"precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))', lines: 1 },
 	{ file: "src/store.ts", anchor: "retitleWork(workId: string, title: string): WorkItem {" },
 	{ file: "host/omo-bridge/task-control.ts", anchor: 'for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "publish", "report", "retitle"]', lines: 1 },
 ];

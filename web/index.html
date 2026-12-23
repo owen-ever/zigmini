@@ -104,6 +104,19 @@
         <button type="button" class="nav-btn" id="nav-prev" data-i18n-attr="title:chat.nav.prev;aria-label:chat.nav.prev">▲</button>
         <button type="button" class="nav-btn" id="nav-next" data-i18n-attr="title:chat.nav.next;aria-label:chat.nav.next.label">▼</button>
       </div>
+      <div class="send-modes" id="send-modes" role="group" data-i18n-attr="aria-label:sendmode.group">
+        <button type="button" class="send-mode ultra" id="send-ultra" data-mode="ultra" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.ultra" data-i18n-tip="sendmode.ultra.tip" aria-keyshortcuts="Meta+Enter Control+Enter">
+          <span class="mat" aria-hidden="true"><i class="one"></i><i class="two"></i><i class="three"></i></span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          <span class="txt"><span data-i18n="sendmode.ultra">Ultra send</span><kbd aria-hidden="true"></kbd></span>
+        </button>
+        <button type="button" class="send-mode swarm" id="send-swarm" data-mode="swarm" data-tip-keep data-tip-beside data-i18n-attr="aria-label:sendmode.swarm" data-i18n-tip="sendmode.swarm.tip" aria-keyshortcuts="Alt+Enter">
+          <span class="mat" aria-hidden="true"><i class="one"></i><i class="two"></i><i class="three"></i></span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4" r="2.2"/><circle cx="19" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/><circle cx="12" cy="20" r="2.2"/><circle cx="5" cy="16" r="2.2"/><circle cx="5" cy="8" r="2.2"/></svg>
+          <span class="txt"><span data-i18n="sendmode.swarm">Swarm send</span><kbd aria-hidden="true"></kbd></span>
+        </button>
+        <svg class="send-lens" width="0" height="0" aria-hidden="true"><filter id="send-lens" color-interpolation-filters="sRGB"><feImage id="send-lens-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="-46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
+      </div>
     </div>
     <div class="ref-tray" id="ref-tray" hidden>
       <ul class="ref-list" id="ref-list" data-i18n-attr="aria-label:refs.label"></ul>
@@ -154,7 +167,7 @@
       </section>
       <section class="settings-section tour-settings" id="tour-settings" aria-labelledby="tour-title">
         <div class="section-label"><span id="tour-title" data-i18n="settings.tour.title">Guided tour</span></div>
-        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again in eight steps.</p>
+        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again in ten steps.</p>
         <div class="update-buttons"><button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">Show the tour again</button></div>
       </section>
       <section class="settings-section update" id="update" aria-labelledby="update-title">
@@ -181,20 +194,10 @@
         </div>
         <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
       </section>
-      <!-- Web onboarding todo 7: web/accounts.js draws the section; web/onboarding.js binds the Notion field and the setup steps of /setup. -->
+      <!-- Web onboarding todo 7: web/accounts.js draws the section; web/onboarding.js binds the setup steps of /setup. -->
       <section class="settings-section accounts" id="accounts" aria-labelledby="accounts-title" tabindex="-1">
         <div class="section-label"><span id="accounts-title" data-i18n="accounts.title">Model accounts</span></div>
         <div class="accounts-body" id="accounts-body"></div>
-      </section>
-      <section class="settings-section" id="notion-settings" aria-labelledby="notion-title">
-        <div class="section-label"><span id="notion-title" data-i18n="notion.title">Notion</span></div>
-        <p class="update-note" data-i18n="notion.note">Reminders from your Notion calendar. Paste the token of a Notion integration. It is stored on this Mac and is never shown again.</p>
-        <p class="update-line" id="notion-status" role="status" aria-live="polite"></p>
-        <form class="access-form" id="notion-form" aria-labelledby="notion-title">
-          <input class="access-input" id="notion-token" type="password" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:notion.label;aria-label:notion.label">
-          <button type="submit" class="text-btn" id="notion-save" data-i18n="common.save">Save</button>
-        </form>
-        <p class="enroll-message" id="notion-message" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
         <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
@@ -290,6 +293,14 @@
         </div>
         <p class="update-note switch-summary" id="toggle-main-goal-summary" data-i18n="settings.mainGoal.summary">When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.</p>
       </section>
+      <section class="settings-section" id="heavy-slots-settings" aria-labelledby="heavy-slots-title">
+        <div class="section-label"><span id="heavy-slots-title" data-i18n="settings.heavySlots.section">Heavy slots</span></div>
+        <div class="switch-row">
+          <span class="switch-label" id="toggle-heavy-slots-label" data-i18n="settings.heavySlots.title">Heavy slot auto-sizing</span>
+          <button type="button" class="info-tip" data-tip-keep data-i18n-tip="settings.heavySlots.explain" data-i18n-attr="aria-label:common.details">i</button>
+          <button type="button" class="switch" id="toggle-heavy-slots" role="switch" aria-checked="false" aria-labelledby="toggle-heavy-slots-label"></button>
+        </div>
+      </section>
       <section class="settings-section" id="scheduled-runs-settings" aria-labelledby="scheduled-runs-title">
         <div class="section-label"><span id="scheduled-runs-title" data-i18n="schedules.title">Scheduled runs</span></div>
         <!-- Improvement 477: web/schedules.js draws the list and the form into this element. -->
@@ -301,6 +312,28 @@
         <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
         <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
         <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
+        <!-- Improvement 683: the gateway cleans the Leftover update files items by itself once per period, off until the user turns it on. web/gc.js decides, app.js wires the controls. -->
+        <div class="gc-auto" id="gc-auto" role="group" aria-labelledby="toggle-gc-auto-label">
+          <div class="switch-row">
+            <span class="switch-label" id="toggle-gc-auto-label" data-i18n="settings.gc.auto.title">Clean leftover update files automatically</span>
+            <button type="button" class="switch" id="toggle-gc-auto" role="switch" aria-checked="false" aria-labelledby="toggle-gc-auto-label" aria-describedby="toggle-gc-auto-summary" disabled></button>
+          </div>
+          <p class="update-note switch-summary" id="toggle-gc-auto-summary" data-i18n="settings.gc.auto.summary">When on, the gateway moves the Leftover update files items in this list to the Trash once per period. The newest saved previous version and the files of an update that is running stay. It does not run during an update. Off by default.</p>
+          <div class="access-form gc-auto-period">
+            <label class="gc-auto-label" for="gc-auto-days" data-i18n="settings.gc.auto.period">Period</label>
+            <select class="access-input" id="gc-auto-days" aria-describedby="gc-auto-status" disabled>
+              <option value="1" data-i18n="settings.gc.auto.day1">Every day</option>
+              <option value="7" selected data-i18n="settings.gc.auto.day7">Every 7 days</option>
+              <option value="30" data-i18n="settings.gc.auto.day30">Every 30 days</option>
+              <option value="custom" data-i18n="settings.gc.auto.custom">Custom</option>
+            </select>
+            <form class="gc-auto-custom" id="gc-auto-custom" novalidate hidden>
+              <input class="access-input" id="gc-auto-custom-days" type="number" min="1" max="365" step="1" inputmode="numeric" autocomplete="off" aria-describedby="gc-auto-status" data-i18n-attr="placeholder:settings.gc.auto.days;aria-label:settings.gc.auto.days">
+              <button type="submit" class="text-btn" id="gc-auto-save" data-i18n="common.save">Save</button>
+            </form>
+          </div>
+          <p class="gc-message" id="gc-auto-status" role="status" aria-live="polite"></p>
+        </div>
       </section>
       <section class="settings-section setup-done" id="setup-done" aria-labelledby="setup-done-title">
         <div class="section-label"><span id="setup-done-title" data-i18n="setup.done.title">Done</span></div>

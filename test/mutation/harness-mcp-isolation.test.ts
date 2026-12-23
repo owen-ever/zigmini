@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { omoUnderTest } from "../contract/harness.ts";
 import { tildeHome } from "../../src/security/terms.ts";
 
@@ -65,7 +65,7 @@ test("bug 63 guard kills a seeded sample of mutants of the contract harness MCP 
 	expect(control.killedBy).toBeNull();
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await runMutant(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

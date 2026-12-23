@@ -72,6 +72,67 @@ class WorkStatusTest {
         )
     }
 
+    // Improvement 514: queue position, expected times, their basis and the slot capacity (feed contract).
+    private fun heavyStatus(heavy: String, extra: String = "") =
+        env("work.status", """{"rev":1,"items":[${withHeavy(running, heavy)}]$extra}""").workStatusUpdate()!!
+
+    @Test
+    fun aNewGatewayCarriesPositionsExpectedTimesBasisAndCapacity() {
+        val at = "2026-12-22T01:00:00Z"
+        val status = heavyStatus(
+            """{"holding":[{"kind":"test","slots":["test-1"],"command":"bun test","startedAt":"$at","expectedEndAt":"2026-12-22T01:30:00Z","inputChangedAt":"2026-12-22T01:10:00Z","basis":{"runs":5}}],""" +
+                """"waiting":[{"kind":"build","command":null,"startedAt":"$at","position":2,"expectedStartAt":"2026-12-22T01:30:00Z","prioritized":true,"passedBy":1,"basis":{"files":12}}]}""",
+            ""","heavyCapacity":{"total":3,"used":1,"reason":"cpu_busy"}""",
+        )
+        assertEquals(
+            HeavyWorkStatus(
+                listOf(HeavyUse("test", "bun test", at, listOf("test-1"), expectedEnd = HeavyEstimate.At("2026-12-22T01:30:00Z", HeavyBasis.Runs(5)), inputChangedAt = "2026-12-22T01:10:00Z")),
+                listOf(HeavyUse("build", null, at, position = 2, expectedStart = HeavyEstimate.At("2026-12-22T01:30:00Z", HeavyBasis.Files(12)), prioritized = true)),
+            ),
+            status.items.single().heavy,
+        )
+        assertEquals(HeavyCapacity(total = 3, used = 1, reason = "cpu_busy"), status.heavyCapacity)
+    }
+
+    @Test
+    fun anOlderGatewayWithoutTheNewFieldsReadsAsBefore() {
+        val at = "2026-12-22T01:00:00Z"
+        val status = heavyStatus("""{"holding":[{"kind":"test","command":"bun test","startedAt":"$at"}],"waiting":[{"kind":"android","command":null,"startedAt":"$at"}]}""")
+        assertEquals(HeavyWorkStatus(listOf(HeavyUse("test", "bun test", at)), listOf(HeavyUse("android", null, at))), status.items.single().heavy)
+        assertNull(status.heavyCapacity)
+    }
+
+    @Test
+    fun explicitNullTimesAreUnknownAndCarryNoBasis() {
+        val status = heavyStatus(
+            """{"holding":[{"kind":"test","command":null,"startedAt":null,"expectedEndAt":null,"inputChangedAt":null,"basis":{"runs":5}}],""" +
+                """"waiting":[{"kind":"test","command":null,"startedAt":null,"position":1,"expectedStartAt":"2026-12-22T01:30:00Z","basis":null}]}""",
+        )
+        val heavy = status.items.single().heavy!!
+        assertEquals(HeavyEstimate.Unknown, heavy.holding.single().expectedEnd)
+        assertNull(heavy.holding.single().inputChangedAt)
+        assertEquals(HeavyEstimate.At("2026-12-22T01:30:00Z", null), heavy.waiting.single().expectedStart)
+    }
+
+    @Test
+    fun wrongTypesAreIgnoredAsIfAbsent() {
+        val bad = """"expectedEndAt":5,"inputChangedAt":"later","position":"1","expectedStartAt":"soon","prioritized":"true","basis":{"runs":"5"}"""
+        val roleSwapped = """"expectedStartAt":"2026-12-22T01:30:00Z","position":1,"prioritized":true"""
+        val status = heavyStatus(
+            """{"holding":[{"kind":"test",$bad},{"kind":"build",$roleSwapped}],"waiting":[{"kind":"test",$bad},{"kind":"build","position":0,"expectedEndAt":"2026-12-22T01:30:00Z","inputChangedAt":"2026-12-22T01:10:00Z"}]}""",
+            ""","heavyCapacity":{"total":"3","used":1,"reason":"normal"}""",
+        )
+        val heavy = status.items.single().heavy!!
+        assertEquals(listOf(HeavyUse("test", null, null), HeavyUse("build", null, null)), heavy.holding)
+        assertEquals(listOf(HeavyUse("test", null, null), HeavyUse("build", null, null)), heavy.waiting)
+        assertNull(status.heavyCapacity)
+        val withBasis = heavyStatus("""{"holding":[{"kind":"test","expectedEndAt":"2026-12-22T01:30:00Z","basis":{"runs":0,"files":-1}}],"waiting":[]}""")
+        assertEquals(HeavyEstimate.At("2026-12-22T01:30:00Z", null), withBasis.items.single().heavy!!.holding.single().expectedEnd)
+        for (capacity in listOf("null", "[]", """{"total":2,"used":-1,"reason":"normal"}""", """{"total":2,"used":0,"reason":3}""")) {
+            assertNull(heavyStatus("""{"holding":[],"waiting":[]}""", ""","heavyCapacity":$capacity""").heavyCapacity, capacity)
+        }
+    }
+
     @Test
     fun noHeavyDataLeavesCardsUnmarked() {
         val works = listOf(running) + listOf("null", "[]", """{"holding":[],"waiting":[{}]}""").map { withHeavy(running, it) }

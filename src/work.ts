@@ -19,13 +19,16 @@ import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_M
 import { answered, UnansweredError } from "./work-recovery.ts";
 import { homedir } from "node:os";
 import { branchChanges } from "./merge/classify.ts";
-import { asksNoReport, isMergeNotice } from "./merge/notice.ts";
+import { asksNoReport, HEAVY_INPUT_NOTICE, isGatewayNotice } from "./merge/notice.ts";
+import { heavyOwned, readSessionHeader, type HeavyHolder, type Kind } from "./heavy-slots.ts";
 import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
+import { HeavyOrderError, orderRequest, type HeavyOrder } from "./heavy-order.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
+import { parseWorkEnvelope, workEnvelope, workMode, workPrompt, type WorkMode } from "./work-envelope.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 /** Bug 655: how long recovery and the queue of long reads wait for one engine answer before they go on without it. */
@@ -33,7 +36,6 @@ const READ_TIMEOUT_MS = 30_000;
 /** Bug 655: a work recovery could not read is read again after this delay, doubled after each further miss up to the cap. */
 const RECHECK_FIRST_MS = 30_000;
 const RECHECK_MAX_MS = 600_000;
-const PREFIX = "ZGW_WORK_COMMAND ";
 const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
 type RecordValue = Record<string, unknown>;
@@ -56,9 +58,9 @@ type State = {
 	model?: unknown;
 	thinkingLevel?: unknown;
 };
-/** main's own instruct to a work (its owner input): not a watcher status request and not a merge notice. */
+/** main's own instruct to a work (its owner input): not a watcher status request and not a gateway notice. */
 function ownerInstruct(command: WorkCommand): boolean {
-	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload);
+	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isGatewayNotice(command.payload);
 }
 /** A user Stop (an interrupt cancel) was sent after the last owner instruct the session took before `command`. */
 function stoppedSince(commands: readonly WorkCommand[], command: WorkCommand): boolean {
@@ -109,7 +111,7 @@ type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boo
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -172,9 +174,12 @@ export interface WorkRouterOptions {
 	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
 	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
 	schedules?: Pick<ScheduleProposals, "list" | "propose">;
+	/** Improvement 514 todo 22: main's heavy-slot order (the tool zgw_heavy_order). */
+	heavyOrder?: Pick<HeavyOrder, "apply">;
 }
 class RoutingError extends Error {
-	constructor(readonly code: string, readonly status = 409) { super(code); }
+	/** `extra`: fields the refusal answers beside its code (work 013ff0d3: the mode work_mode_required needs). */
+	constructor(readonly code: string, readonly status = 409, readonly extra: RecordValue = {}) { super(code); }
 }
 function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
@@ -198,7 +203,7 @@ function errorText(error: unknown): string {
  */
 export function staleTerminalReport(kind: WorkUpdateKind, commandSeq: number | null, commands: readonly WorkCommand[]) {
 	if (commandSeq === null || (kind !== "completed" && kind !== "failed" && kind !== "cancelled")) return null;
-	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request") && !isMergeNotice(c.payload))) return null;
+	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request") && !isGatewayNotice(c.payload))) return null;
 	const latest = Math.max(...commands.map((c) => c.seq));
 	return {
 		work_not_closed: { reason: "stale_command_seq", report_command_seq: commandSeq, latest_command_seq: latest },
@@ -245,24 +250,18 @@ export function workNativeNotice(event: OmoEvent, omoCheck: () => boolean):
 	};
 }
 function envelope(command: WorkCommand): string {
-	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
+	return workEnvelope({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
 /**
  * Bug 357: a real start or instruct command (a decision answer is an instruct) is a delegated original: its receipt is the
- * exact envelope sent. Watcher status requests, merge notices (work 3680071a) and cancels are not, and an engine without
- * the capability gets nothing.
+ * exact envelope sent, without the skill command before the start of a work with a mode (work 013ff0d3). Watcher status
+ * requests, merge notices (work 3680071a) and cancels are not, and an engine without the capability gets nothing.
  */
 function delegatedOriginal(command: WorkCommand, message: string, protectedSession: boolean): OriginalInputV1 | null {
 	if (!protectedSession || (command.kind !== "start" && command.kind !== "instruct")) return null;
 	if (record(command.payload) && "watcher" in command.payload) return null;
-	if (isMergeNotice(command.payload)) return null;
+	if (isGatewayNotice(command.payload)) return null;
 	return originalInput({ inputId: command.id, origin: "delegated", receiptId: workCommandReceiptId(command.id), text: message });
-}
-/** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
-function parseEnvelope(value: unknown): RecordValue | null {
-	if (typeof value !== "string" || !value.startsWith(PREFIX)) return null;
-	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length).split("\n", 1)[0] as string); return record(parsed) && parsed.version === 1 ? parsed : null; }
-	catch { return null; }
 }
 function messageText(content: unknown): string {
 	if (typeof content === "string") return content;
@@ -274,6 +273,23 @@ const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
 function homePath(path: string): string {
 	const home = homedir();
 	return home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
+}
+/**
+ * The heavy input notice of one run. The display command is text another process wrote, so control and line-break
+ * characters become spaces and it is quoted: it stays one value inside one line. Only values fixed for the run go in, so a
+ * repeated notice under the same request key is the same command (the store refuses a different payload under one key).
+ */
+function heavyInputPayload(run: { readonly pid: number; readonly kind: Kind; readonly command: string | null; readonly startedAt: string }): Record<string, unknown> {
+	const { pid, kind, startedAt } = run;
+	const command = (run.command ?? "").replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ");
+	return {
+		instructions: "Gateway heavy-slot notice (informational, no report needed). " +
+			`Files in the folder of your running heavy command changed while it runs: kind ${kind}, command ${JSON.stringify(command)}, pid ${pid}, started ${startedAt}. ` +
+			"Nothing was stopped; the command keeps running. If its result will be thrown away because of the change, stop it with " +
+			`zigmini heavy cancel ${pid} (in the zigmini-gateway repository: bun run heavy cancel ${pid}).`,
+		notice: HEAVY_INPUT_NOTICE,
+		heavy_input: { pid, started_at: startedAt, kind, command },
+	};
 }
 function mergeView(entry: MergeEntry) {
 	return { work_id: entry.workId, title: entry.title, branch: entry.branch, phase: entry.phase, tested_sha: entry.testedSha,
@@ -346,6 +362,8 @@ export class WorkRouter {
 	// model_changed event counts there, and it must not make a state read that is still under way look old.
 	private attempts = 0;
 	private readonly appliedAttempts = new Map<string, number>();
+	// Bug 674: per work, the attempt count when a state read's pending requests were last applied; a read numbered at or below it overlapped that one.
+	private readonly uiSightings = new Map<string, number>();
 	// Bug 655: one timer per work that recovery could not read, and the queue that recovers works one at a time.
 	private readonly rechecks = new Map<string, ReturnType<typeof setTimeout>>();
 	private recoveries: Promise<void> = Promise.resolve();
@@ -444,15 +462,16 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
 			if (!Array.isArray(key) || key.length !== 2 || key[0] !== body.sourceSessionPath || !text(key[1])) throw new RoutingError("invalid_request_key", 400);
 			return Response.json(await this.request(body as unknown as WorkRequest));
 		} catch (error) {
-			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof RoutingError) return Response.json({ error: error.code, ...error.extra }, { status: error.status });
 			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
+			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
 				...(error.code === "invalid_replacement_details" ? { detail: INVALID_REPLACEMENT_DETAILS } : {}) },
@@ -546,6 +565,33 @@ export class WorkRouter {
 		throw new RoutingError("source_role_forbidden", 403);
 	}
 
+	/**
+	 * The inputs of main's current run. A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
+	 * during compaction) is not this run's steer: it must not keep a report-only turn open or stand for the operator now.
+	 */
+	private liveMainInputs(conv: string): StoredEvent[] {
+		const completed = this.store.lastSeq(conv, "turn.completed");
+		return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
+	}
+
+	/**
+	 * Work 013ff0d3: the mode of a live operator message sent with one that no work of this conversation was started with since
+	 * that message, so main's start without a mode is refused and the mode is never lost silently. A start already stored under
+	 * this request key is a replay, which the store answers (request_key_conflict when it differs). A start counts only when it is
+	 * stored strictly later than the message: main starts that work only after it read the message, so a start of the same
+	 * millisecond answers an earlier message.
+	 */
+	private neededMode(conv: string, requestKey: string): WorkMode | null {
+		const sent = this.liveMainInputs(conv).flatMap((input) => {
+			const data = input.data as MainInput;
+			const message = data.origin === "user" ? this.store.getEvent(data.input_ref.message_seq) : null;
+			const mode = workMode((message?.data as RecordValue | undefined)?.mode);
+			return message && mode ? [{ mode, at: message.ts }] : [];
+		});
+		return sent.find(({ mode, at }) => !this.store.listWorks(conv).some((work) => this.store.listWorkCommands(work.id).some((command) => command.kind === "start" &&
+			(command.requestKey === requestKey || ((command.payload as RecordValue).mode === mode && command.createdAt > at)))))?.mode ?? null;
+	}
+
 	async request(request: WorkRequest): Promise<unknown> {
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
@@ -622,13 +668,34 @@ export class WorkRouter {
 				this.options.onDecisionsChanged?.();
 			}
 		}
+		if (request.operation === "heavy_order") {
+			// Improvement 514 todo 22: only the gateway's own main conversation, and only in a turn that holds the operator's own
+			// message. A turn started by a work report, a notice, a schedule or another agent cannot reorder heavy commands.
+			if (owner.conv !== "main") throw new RoutingError("role_forbidden", 403);
+			const order = this.options.heavyOrder;
+			if (!order) throw new RoutingError("heavy_order_unavailable", 503);
+			const parsed = orderRequest(p);
+			const operator = this.liveMainInputs(owner.conv).map((input) => input.data as MainInput)
+				.filter((input): input is Extract<MainInput, { origin: "user" }> => input.origin === "user").at(-1);
+			if (!operator) throw new RoutingError("operator_message_required", 403);
+			return order.apply(parsed, operator.input_ref.message_seq);
+		}
 		if (request.operation === "start") {
+			// Work 013ff0d3: a send mode starts the work's session with its skill (workPrompt); the payload keeps the mode. "none" is
+			// main's answer that this start is another work than the one a waiting send-mode message asked for; it is not stored.
+			if (p.mode !== undefined && p.mode !== "none" && workMode(p.mode) === null) throw new RoutingError("invalid_work_mode", 400);
+			const mode = workMode(p.mode);
+			const needed = mode === null && p.mode !== "none" ? this.neededMode(owner.conv, request.requestKey) : null;
+			if (needed !== null) {
+				throw new RoutingError("work_mode_required", 409, { mode: needed, detail: `The operator's message in this turn was sent with send mode "${needed}". ` +
+					`Call zgw_work_start again with mode "${needed}" for the work that message asks for, or with mode "none" when this start is a different work.` });
+			}
 			const cwd = required(p.cwd);
 			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);
 			const thinkingLevel = await this.mainThinkingLevel(owner.conv, owner.sessionId, request.sourceSessionPath);
 			const result = this.store.createWork({ ownerConv: owner.conv, title: required(p.title), goal: required(p.goal), cwd,
 				sessionPath: join(this.options.sessionDir, `zgw-work-${createHash("sha256").update(request.requestKey).digest("hex")}.jsonl`),
-				thinkingLevel, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions) } });
+				thinkingLevel, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions), ...(mode === null ? {} : { mode }) } });
 			if (result.command.delivery === "pending") this.schedule(result.work.id);
 			return result;
 		}
@@ -668,11 +735,7 @@ export class WorkRouter {
 			const fresh = p.update_ids.some((id) => this.store.getWorkUpdate(id)?.reportedEventSeq === null);
 			const events = this.store.publishWorkUpdates(owner.conv, p.update_ids, required(p.text));
 			if (fresh) for (const event of events) this.options.onPublished(event);
-			// A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
-			// during compaction) is not this run's steer; it must not keep a report-only turn open.
-			const completed = this.store.lastSeq(owner.conv, "turn.completed");
-			const live = this.store.mainTurn(owner.conv)?.inputs.filter((input) =>
-				input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
+			const live = this.liveMainInputs(owner.conv);
 			return {
 				events,
 				terminate: live.some((input) => this.store.mainInputConsumed(input))
@@ -821,15 +884,39 @@ export class WorkRouter {
 	}
 
 	private sendNotices(notices: readonly MergeNotice[]): void {
-		for (const notice of notices) {
-			const target = this.store.getWork(notice.to);
-			if (!target || TERMINAL_WORK.has(target.status)) continue;
-			const command = this.store.addWorkCommand(notice.to, {
-				kind: "instruct", requestKey: `merge-notice:${notice.key}`, sourceSessionPath: target.sessionPath, payload: noticePayload(notice, homePath),
-			});
-			if (command.delivery === "pending") this.schedule(notice.to);
-			this.notify(notice.to);
+		for (const notice of notices) this.sendNotice(notice.to, `merge-notice:${notice.key}`, noticePayload(notice, homePath));
+	}
+
+	/**
+	 * Improvement 514: tells the owning open work once per run (pid and start time) that files in the folder of its running
+	 * heavy command changed. A sub-task's command belongs to its root work (heavyOwned); main's commands and commands of no
+	 * work get nothing. The request key makes a later snapshot, also after a gateway restart, add nothing. The slot watch calls
+	 * this from its timer: a notice that cannot be stored is reported and tried again at the next change of the slots.
+	 */
+	notifyHeavyInputs(holders: readonly HeavyHolder[]): void {
+		const changed = holders.filter((holder) => holder.inputChangedAt !== null);
+		if (changed.length === 0) return;
+		const snapshot = { holders: changed, waiting: [], ended: [] };
+		for (const work of this.allWorks()) {
+			for (const { pid, kind, command, startedAt } of heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id).holding) {
+				if (kind === null || startedAt === null) continue;
+				try {
+					this.sendNotice(work.id, `heavy-input:${pid}:${startedAt}`, heavyInputPayload({ pid, kind, command, startedAt }));
+				} catch (error) {
+					this.fail(error);
+				}
+			}
 		}
+	}
+
+	/** Adds one informational gateway notice to an open work and delivers it; a request key already sent adds nothing. */
+	private sendNotice(workId: string, requestKey: string, payload: Record<string, unknown>): void {
+		const target = this.store.getWork(workId);
+		if (!target || TERMINAL_WORK.has(target.status)) return;
+		const command = this.store.addWorkCommand(workId, { kind: "instruct", requestKey, sourceSessionPath: target.sessionPath, payload });
+		if (command.seq <= target.latestCommandSeq) return;
+		if (command.delivery === "pending") this.schedule(workId);
+		this.notify(workId);
 	}
 
 	private applySupersede(command: WorkCommand): void {
@@ -891,8 +978,9 @@ export class WorkRouter {
 			if (this.store.getWorkCommand(command.id)?.delivery !== "pending") continue;
 			this.store.setWorkCommandDelivery(command.id, "sending");
 			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
-			const message = envelope(command);
-			const original = interrupt ? null : delegatedOriginal(command, message, binding.originalInput === true);
+			const text = envelope(command);
+			const message = workPrompt(text, command.kind, command.payload);
+			const original = interrupt ? null : delegatedOriginal(command, text, binding.originalInput === true);
 			// Agent isolation todo 18: an interrupt is a user Stop of the whole work session; its answer is the engine's receipt for each
 			// execution the session owns (the turn, background shells, watches, eval cells, child tasks).
 			// Operator decision q1 (one Stop state): the Stop holds the work session's automatic turns until its owner's own input. main's
@@ -919,7 +1007,7 @@ export class WorkRouter {
 				if (interrupt) this.recordStopReceipt(workId, binding, command, data);
 				this.notify(workId);
 				if (!interrupt && data?.disposition === "queued" && this.current(workId, binding)) {
-					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload)) {
+					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isGatewayNotice(command.payload)) {
 						this.options.onInstructionQueued?.(binding.owner);
 					}
 					void this.omo.command<State>("get_state", { sessionId: binding.sessionId })
@@ -1017,6 +1105,8 @@ export class WorkRouter {
 			this.pendingUi.delete(opened.sessionId);
 			for (const event of replay) this.onEvent(event);
 			this.learnChildren(work.id, binding, opened.state?.sessionId);
+			// Bug 674: the refusal of the open sent again already ended this open's waiters, so nothing would read the session it opened.
+			if (this.opening.get(work.id)?.promise !== opening.promise) void this.recover(work.id, generation);
 			return binding;
 		});
 		this.opening.set(work.id, opening);
@@ -1150,7 +1240,7 @@ export class WorkRouter {
 	}
 
 	private matches(value: unknown, command: WorkCommand): boolean {
-		const e = parseEnvelope(value);
+		const e = parseWorkEnvelope(value);
 		return e !== null && e.work_id === command.workId && e.command_id === command.id && e.command_seq === command.seq && e.kind === command.kind && isDeepStrictEqual(e.payload, command.payload);
 	}
 
@@ -1203,9 +1293,10 @@ export class WorkRouter {
 
 	private async recoverNow(workId: string, generation: number, recheckMs: number): Promise<void> {
 		if (!this.ready || generation !== this.generation) return;
+		let read: Promise<void> | undefined;
 		try {
 			// The schedule belongs to the read, not to the wait: a late answer lets the work's commands go too.
-			const read = this.ensure(this.work(workId)).then(() => this.reconcile(workId)).then(() => this.schedule(workId));
+			read = this.ensure(this.work(workId)).then(() => this.reconcile(workId)).then(() => this.schedule(workId));
 			await answered(read, `work ${workId}`, READ_TIMEOUT_MS);
 		} catch (error) {
 			if (generation === this.generation) {
@@ -1215,15 +1306,26 @@ export class WorkRouter {
 					if (opening) opening.missed = true;
 					else this.reconciliations.delete(workId);
 					this.recheck(workId, generation, recheckMs);
-				} else {
-					// T2: the refusal is reconcile evidence; dispatch still runs so T1 evaluates it.
-					this.refuse(workId, error);
-					this.schedule(workId);
-					if (this.refused.get(workId)?.retryable) this.recheck(workId, generation, recheckMs);
-				}
+					// Bug 674: a refusal after the bound is evidence too, unless a read or open of the work sent after the bound was applied first.
+					const missed = this.attempts;
+					void read?.catch((late: unknown) => {
+						if (generation !== this.generation || (this.appliedAttempts.get(workId) ?? 0) > missed) return;
+						this.refusedRead(workId, generation, recheckMs, late);
+						this.fail(late);
+					});
+				} else this.refusedRead(workId, generation, recheckMs, error);
 			}
 			this.fail(error);
 		}
+	}
+
+	/** T2: a refused recovery read is reconcile evidence; dispatch still runs so T1 evaluates it. Only a refusal for now is sent again. */
+	private refusedRead(workId: string, generation: number, recheckMs: number, error: unknown): void {
+		this.refuse(workId, error);
+		this.schedule(workId);
+		// A refusal after the bound comes when the recheck of the missed read already waits.
+		if (this.refused.get(workId)?.retryable) this.recheck(workId, generation, recheckMs);
+		else clearTimeout(this.rechecks.get(workId));
 	}
 
 	/** Bug 655: nothing else reads a quiet work again on this connection, so the router does. An applied read cancels it. */
@@ -1289,7 +1391,12 @@ export class WorkRouter {
 		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		const receipts = dialogReceipts(state.answeredUiRequests);
 		if (receipts.length > 0) this.options.onDialogAnswers?.(binding.owner, receipts);
-		this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
+		// Bug 674: a read sent before an earlier read's answer was applied is no second sighting of the requests waiting without a card
+		// (src/work-watch.ts humanRequests): the gateway had no turn to card them in between. A recovery read sent again after
+		// READ_TIMEOUT_MS overlaps the one it replaced, and the UI replay that brings their cards comes only after the recovery.
+		const sighting = attempt > (this.uiSightings.get(workId) ?? 0);
+		this.uiSightings.set(workId, this.attempts);
+		if (sighting) this.options.onPendingUi?.(binding.owner, Array.isArray(state.pendingQuestions) ? state.pendingQuestions : null,
 			Array.isArray(state.pendingDialogs) ? state.pendingDialogs : null);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
@@ -1345,7 +1452,7 @@ export class WorkRouter {
 	private providerRetryGate(workId: string): "allowed" | "held" | "ended" {
 		const work = this.store.getWork(workId);
 		if (!work || TERMINAL_WORK.has(work.status)) return "ended";
-		const latest = this.store.listWorkCommands(workId).filter(command => !isMergeNotice(command.payload)).at(-1);
+		const latest = this.store.listWorkCommands(workId).filter(command => !isGatewayNotice(command.payload)).at(-1);
 		if (latest?.kind === "cancel") return "ended";
 		if (work.status === "waiting_input" || this.store.unresolvedWorkDecisions(workId) !== 0 ||
 			latest?.delivery !== "accepted") return "held";
@@ -1517,7 +1624,9 @@ export class WorkRouter {
 				const latest = commands.at(-1);
 				if (attached.has(work.id) || ["running", "waiting", "waiting_input", "unknown"].includes(work.status) ||
 					(latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
-					this.store.observeWork(work.id, "unknown", "omo_disconnected");
+					// Bug 671: a work that waits for an answer still does: its questions are the gateway's, not the connection's. Marked cut off, it
+					// lost the wait as soon as the operator answered, and the watcher asked it for its state before the answer reached it.
+					if (work.status !== "waiting_input" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, "unknown", "omo_disconnected");
 					affected.push(work.id);
 				}
 			}

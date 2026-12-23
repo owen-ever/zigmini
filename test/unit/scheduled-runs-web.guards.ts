@@ -80,6 +80,13 @@ export class FocusDocument {
 	}
 }
 
+const mounted: (() => void)[] = [];
+
+/** Takes off every view rig() drew: a view left behind redraws on each language change of every later test in the process. */
+export function unmountRigs(): void {
+	for (const unmount of mounted.splice(0)) unmount();
+}
+
 /**
  * The section drawn into a fake document over a scripted gateway: each `METHOD path` has a queue of answers, the last one
  * repeats, and a path without a queue fails like a lost connection.
@@ -118,6 +125,7 @@ export function rig(web: Modules["web"], script: Record<string, Answer[]>, title
 		document, body, request: via("owner"), fetch: via("plain"), locale: () => "en-US", workTitle: (id) => titles[id] ?? null,
 		copyWorkId: async (id) => { copied.push(id); return id !== "w-refused"; },
 	});
+	mounted.push(() => panel.unmount());
 	const sent = () => calls.filter((call) => call.method !== "GET").map((call) => [call.via, call.method, call.path, call.body]);
 	const reads = () => calls.filter((call) => call.method === "GET").length;
 	return { document, body, calls, copied, panel, script, sent, reads, hold };

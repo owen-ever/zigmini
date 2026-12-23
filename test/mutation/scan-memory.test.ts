@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
 
 // Bug 455: each change is a real source regression of the bounded scan; the guard named before "#" must kill it.
@@ -78,7 +78,7 @@ async function killEveryChange(group: string, changes: readonly Change[]) {
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error("scan_memory_mutation_budget_exceeded");
+		if (overBudget(started, 120_000)) throw new Error("scan_memory_mutation_budget_exceeded");
 		const guard = mutant.id.split("#")[0]!;
 		const spec: GuardSpec = { module: join(ROOT, "test/unit/private-strings.guards.ts"), guards: ["MEMORY_GUARDS"], only: guard, timeoutMs: 10_000 };
 		const run = async (candidate: Mutant): Promise<MutantResult> => {

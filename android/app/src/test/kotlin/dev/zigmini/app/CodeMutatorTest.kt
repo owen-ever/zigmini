@@ -1,5 +1,6 @@
 package dev.zigmini.app
 
+import dev.zigmini.core.GatewayException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -48,9 +49,13 @@ class CodeMutatorTest {
             assertNull("$id changes the IFNE branch", reasons.getValue(id))
         }
         assertEquals(
-            "only the inline marker and the bug 55 site are excluded",
-            setOf("pairingStatusOf@ICONST_0#0:0to1", "pairingStatusOf@ICONST_0#0:0to-1", "pairingStatusOf@ICONST_1#0:1to2"),
+            "only the inline marker, the bug 55 site and the default masks of the two exceptions are excluded",
+            setOf(
+                "pairingStatusOf@ICONST_0#0:0to1", "pairingStatusOf@ICONST_0#0:0to-1", "pairingStatusOf@ICONST_1#0:1to2",
+                "pairingStatusOf@ICONST_4#0:4to5", "pairingStatusOf@ICONST_4#0:4to3", "pairingStatusOf@ICONST_4#1:4to5", "pairingStatusOf@ICONST_4#1:4to3",
+            ),
             reasons.filterValues { it != null }.keys,
         )
+        assertNull("the masks change nothing only while the default detail is null, as the calls pass null", GatewayException(409, "cursor_stale").detail)
     }
 }

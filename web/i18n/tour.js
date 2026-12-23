@@ -1,6 +1,9 @@
 // The texts of web/tour.js (plan agent-ux todo 23, the first-run tour): one sentence per step, the bubble's hint lines,
 // its buttons and the dialog name. The settings section that replays the tour is static in index.html, so its keys live
 // in web/i18n/main.js. `{name}` is the agent's (gateway main's) display name; `{n}` and `{total}` are the step numbers.
+// The 헤비슬롯 step (improvement 514) has no sentence here: it shows `settings.heavySlots.explain` of web/i18n/main.js, the
+// text of the settings info icon, so that explanation exists once. This file holds only the step's two lines and the
+// label of the manual button. `tour.step.heavySlots.half` states the half rule alone, so that rule changes in one place.
 export default {
 	en: {
 		"tour.label": "App tour",
@@ -12,7 +15,7 @@ export default {
 		"tour.hint.clickNext": "Pick a conversation or press Next to go on.",
 		"tour.hint.edit": "Change the name, then press Next. To keep it, just press Next.",
 		"tour.hint.next": "Press Next; the real button is not pressed now.",
-		"tour.step.input": "Type here and {name} answers.",
+		"tour.step.input": "Type here and {name} answers. Once you type, Ultra send and Swarm send show above the send button. Each starts a new work for your text.",
 		"tour.step.sidebar": "The list on the left holds the main conversation and the agent conversations.",
 		"tour.step.profile": "Double-click your name to set your nickname. {name} calls you by this name.",
 		"tour.step.newSession": "New session starts a fresh engine session for this conversation.",
@@ -21,6 +24,9 @@ export default {
 		"tour.step.agentCreate": "+ Agent makes a new agent from a name and knowledge files.",
 		"tour.step.settings": "Settings holds the language, updates and device enrollment, and shows this tour again.",
 		"tour.step.scheduledRuns": "Scheduled runs start a work on their own at the times you set. You add, test and switch them here.",
+		"tour.step.heavySlots.mutation": "Only projects with test files in test/mutation/ run their mutation tests as mutation.",
+		"tour.step.heavySlots.half": "Mutation uses at most half of the heavy slots.",
+		"tour.link.manual": "Read more in the manual",
 	},
 	ko: {
 		"tour.label": "앱 안내 투어",
@@ -32,7 +38,7 @@ export default {
 		"tour.hint.clickNext": "대화를 하나 고르거나 다음을 누르면 넘어갑니다.",
 		"tour.hint.edit": "이름을 바꾼 뒤 다음을 누르세요. 그대로 두려면 바로 다음을 누르세요.",
 		"tour.hint.next": "다음을 누르세요. 실제 버튼은 지금 눌리지 않습니다.",
-		"tour.step.input": "여기에 말을 쓰면 {name} 답합니다.",
+		"tour.step.input": "여기에 말을 쓰면 {name} 답합니다. 글을 쓰면 전송 버튼 위에 울트라 전송과 스웜 전송도 나옵니다. 둘 다 그 글로 새 작업을 띄웁니다.",
 		"tour.step.sidebar": "왼쪽 목록에서 main 대화와 에이전트 대화를 고릅니다.",
 		"tour.step.profile": "내 이름을 두 번 눌러 닉네임을 정하세요. {name} 이 이름으로 부릅니다.",
 		"tour.step.newSession": "새 세션은 이 대화의 엔진 세션을 새로 시작합니다.",
@@ -41,5 +47,8 @@ export default {
 		"tour.step.agentCreate": "+ 에이전트를 누르면 이름과 지식 파일로 새 에이전트를 만듭니다.",
 		"tour.step.settings": "설정에서 언어·업데이트·기기 등록을 다루고, 이 투어도 다시 볼 수 있습니다.",
 		"tour.step.scheduledRuns": "예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다.",
+		"tour.step.heavySlots.mutation": "test/mutation/에 시험 파일이 있는 프로젝트만 뮤테이션 시험을 mutation으로 실행합니다.",
+		"tour.step.heavySlots.half": "mutation은 헤비슬롯의 절반까지만 씁니다.",
+		"tour.link.manual": "매뉴얼에서 자세히 보기",
 	},
 };

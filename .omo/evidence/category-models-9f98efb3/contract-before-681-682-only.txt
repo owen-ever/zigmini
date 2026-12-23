@@ -1,0 +1,28 @@
+error: expect(received).toEqual(expected)
+(fail) 687 API key install: unspecified-high runs on Claude Opus 5.6 and unspecified-low on Claude Sonnet 5.6 [14779.43ms]
+(pass) 687 a provider that does not list 5.6 keeps running on Claude Opus 5.5 [8431.14ms]
+(pass) 687 a category model the user wrote in omo.json is asked instead of 5.6 [7398.00ms]
+error: expect(received).toEqual(expected)
+(fail) 687 no such model: a sub task on the table's Opus 5.6 is answered by 5.5, in its own process and in the parent's [6844.46ms]
+error: expect(received).toEqual(expected)
+(fail) 687 no such model on the Claude subscription lane: Claude Code's model_not_found is answered by 5.5 too [12281.40ms]
+error: expect(received).toEqual(expected)
+(fail) 687 no such model: a workpool worker, which the engine never starts again on another model, goes on with 5.5 too [7400.10ms]
+(pass) 687 no such model: a model named in the task call still ends with the error [3072.13ms]
+error: expect(received).toMatch(expected)
+(fail) 687 a sub task recorded before the mark existed opens again and keeps the old rule [8808.48ms]
+C687_CONTRACT_CLEANUP {"processesLeft":0,"removed":true}
+ 3 pass
+ 5 fail
+Ran 8 tests across 1 file. [84.43s]
+error: script "heavy" exited with code 1
+
+What each child asked the fake provider for (model:HTTP status) and its transcript turns:
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["opencode/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-5:stop"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["anthropic-subscription/claude-opus-5-5:stop"]}
+{"target":"workpool","asked":["claude-opus-5-5:200"]}
+{"target":{"subagent_type":"explore","model":"anthropic/claude-opus-5-6"},"asked":["claude-opus-5-6:404"],"turns":["anthropic/claude-opus-5-6:error"]}
+{"target":"unspecified-high","asked":["claude-opus-5-5:200"],"turns":["anthropic/claude-opus-5-5:stop"]}

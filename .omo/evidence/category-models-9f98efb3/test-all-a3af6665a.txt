@@ -1,0 +1,87 @@
+bun run test:all at a3af6665ad87937b13501696c44690c2471db387 (improvement 687 with the bundle commit 4f9077787 and bug 454 commit 5f44a8ae4 merged in)
+Started 2026-12-22 21:32:30 KST, ended 22:52:59 KST, exit code 0.
+8269 pass, 0 fail, 2 skip; 616 of 616 test files ran.
+
+TREE_CHECK before rows=0
+TEST_SPLIT shared files=452 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=452 alone=5 failed=none
+TEST_SPLIT shared files=156 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=156 alone=3 failed=none
+TREE_CHECK result clean
+
+Skipped:
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+
+Tests of improvement 687 and bug 454:
+test/contract/category-models.contract.test.ts
+  (pass) 687 API key install: unspecified-high runs on Claude Opus 5.6 and unspecified-low on Claude Sonnet 5.6 [7695.24ms]
+  (pass) 687 a provider that does not list 5.6 keeps running on Claude Opus 5.5 [4406.48ms]
+  (pass) 687 a category model the user wrote in omo.json is asked instead of 5.6 [3353.96ms]
+  (pass) 687 no such model: a sub task on the table's Opus 5.6 is answered by 5.5, in its own process and in the parent's [4760.48ms]
+  (pass) 687 no such model on the Claude subscription lane: Claude Code's model_not_found is answered by 5.5 too [6827.66ms]
+  (pass) 687 no such model: a workpool worker, which the engine never starts again on another model, goes on with 5.5 too [3432.85ms]
+  (pass) 687 no such model: a model named in the task call still ends with the error [1386.67ms]
+  (pass) 687 a sub task recorded before the mark existed opens again and keeps the old rule [5625.86ms]
+test/unit/engine-5179-category-models.test.ts
+  (pass) 5179 category-models: extensions/omo.js has the 5.6 rung directly before each 5.5 rung and is stock elsewhere [97.90ms]
+  (pass) 5179 category-models: extensions/omo-task.js has the 5.6 rung directly before each 5.5 rung and is stock elsewhere [41.59ms]
+  (pass) 5179 category-models: extensions/omo-memory-palace.js has the 5.6 rung directly before each 5.5 rung and is stock elsewhere [11.62ms]
+  (pass) 5179 category-models: runtime/category-coverage/index.js has the 5.6 rung directly before each 5.5 rung and is stock elsewhere [3.77ms]
+  (pass) 5179 category-models: the four bundles hold one table, so the task tool, the memory work and omo doctor --models agree [91.05ms]
+  (pass) 5179 category-models: a Claude subscription runs 5.6 first and keeps 5.5 as the next model [6.27ms]
+  (pass) 5179 category-models: an Anthropic API key install moves from 5.5 to 5.6, although its category default comes before the table [11.09ms]
+  (pass) 5179 category-models: a model list without 5.6 keeps 5.5, on both Claude lanes [2.95ms]
+  (pass) 5179 category-models: a category model the user wrote in omo.json still comes first [3.81ms]
+  (pass) 5179 category-models: the model a new main session starts with does not change [5.71ms]
+  (pass) every model our engine patches register is in the category table of all four bundles, or in LEFT_OUT with a reason [124.11ms]
+  (pass) 5179 category-models patch binds its four files to the manifest [62.32ms]
+test/unit/engine-5179-table-model-missing.test.ts
+  (pass) 5179 table-model-missing: the category table's own models are marked, the picked one and the ones after it [5.39ms]
+  (pass) 5179 table-model-missing: a category model the user wrote is never marked, the table models after it are [0.36ms]
+  (pass) 5179 table-model-missing: a reviewer gets the marks of its category or agent table, an agent with the user's model gets none [1.06ms]
+  (pass) 5179 table-model-missing: a task record keeps the mark, and a record written before the mark existed still opens without one [0.21ms]
+  (pass) 5179 table-model-missing: "no such model" hands over only for a marked model; any other refusal hands over as before [0.77ms]
+  (pass) 5179 table-model-missing: a session opened without the list, such as main or a work, keeps the engine's rule [0.04ms]
+  (pass) 5179 table-model-missing: the host refuses a malformed list and a child in its own process keeps a good one [0.12ms]
+  (pass) 5179 table-model-missing patch binds its files to the manifest [59.06ms]
+test/unit/engine-5179-child-engine.test.ts
+  (pass) 5179 child-engine: SENPI_BIN names the engine CLI that carries the gateway's patches, not the npm bundle [2.66ms]
+  (pass) every model our engine patches register is in the model list a sub task start checks [1014.29ms]
+  (pass) 5179 child-engine patch binds its file to the manifest [54.29ms]
+test/unit/doc-tests.test.ts
+  (pass) the scan finds names, the docs folder and file lists, and skips comments [3.60ms]
+  (pass) the documentation test list names existing tests, and each untested entry matches a tracked file [18.33ms]
+  (pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [432.51ms]
+  (pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [273.20ms]
+test/contract/agent-collaboration-gaps-engine.contract.test.ts
+  (pass) Q-01 main stages a brief to A, A seals outputs/answer.txt with result DONE, and main reads the sealed bytes [9918.01ms]
+  (pass) Q-01 a peer's first call that reaches HTTP before the Hub handles its consumption frame is still admitted [8679.03ms]
+  (pass) Q-07 a child request under an open owner question stays blocked while an independent request runs, until the owner answers [10838.40ms]
+  (pass) Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once [8501.24ms]
+  (pass) Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once, across a gateway restart [8965.34ms]
+  (pass) Q-07 a child request under a security-held artifact read stays blocked while an independent request runs [12656.17ms]
+  (pass) Q-13 a definition reload between the applied-SHA handshake and bind dispatches nothing and records version_conflict; the applied SHA is kept afterwards [8851.33ms]
+  (pass) Q-13 a cold restore that reapplies a different definition never continues the waiting request and records version_conflict [9123.56ms]
+  (pass) Q-16 collaboration writes to MEMORY/notes are refused while outputs succeed; the owner's later write succeeds; a revoked allowlist refuses new peer admission [10171.80ms]
+test/unit/agent-collaboration-questions.test.ts
+  (pass) T7 a question inside a collaboration execution holds only that request while an independent request runs [14.95ms]
+  (pass) T7 a question in the owner's own turn is not linked to any request [13.29ms]
+  (pass) T7 the request cannot finish before the owner answers [14.67ms]
+  (pass) T7 the owner's answer resumes the asking request once through its own continuation, not an owner turn [23.35ms]
+  (pass) T7 the owner's answer wakes the asking conversation and every other conversation holding queued input in the request tree [19.15ms]
+  (pass) bug 454: an answer that arrives before the asking turn's late consumption evidence is delivered once, and the result reaches the requester once [15.51ms]
+  (pass) bug 454: the asking turn cannot submit a result over an answer it has not received [15.31ms]
+  (pass) bug 454: two answered questions both reach the request, although the first answer's turn ends without a result [16.48ms]
+  (pass) bug 454: a child's reply that runs before the queued answer does not end the asking request [16.80ms]
+  (pass) bug 454: a request with no answer to wait for still ends as interrupted, and its requester is told once [14.45ms]
+  (pass) bug 454: a cancel while the answer waits ends the request as cancelled and never delivers the answer [13.75ms]
+  (pass) T7 an owner question outside collaboration keeps its owner follow-up route [12.43ms]

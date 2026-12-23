@@ -1,0 +1,124 @@
+Improvement 514 todo 8 (item A: owner cancel, one stop path, input-change marker) and bug 571, plus the reader lines of todo 9
+Worktree ~/Developer/zigmini-gateway-wt/hs514-t8-e41deb71, branch feat/heavy-slots-514-t8, base a478cdf99. Date 2026-12-22.
+
+What changed
+- src/runtime/process-tree.ts (new): treeTargets, groupTarget, killTree, killGroup, send, processTable moved from
+  test/fixtures/mutation-safe.ts (the fixture re-exports them); new childTree (tree of a direct child, else empty).
+- src/runtime/tree-state.ts (new): parseStatus, snapshot, digest, take moved from scripts/tree-check.ts (re-exported there);
+  git runs with --no-optional-locks and GIT_OPTIONAL_LOCKS=0; take(root, exclude) reads from the work-tree top.
+- src/heavy-cancel.ts (new): cancel [<pid>] (owner check by session file name or root), .cancel-<pid>, takeCancel.
+- src/heavy-input.ts (new): inputState (HEAD + snapshot without .omo/), watchInput (30 s timer, marker once).
+- src/heavy-slot.ts: one stop path (signals, limit, cancel) with stopGroup over the collected tree; bug 571 (stop while
+  waiting ends acquire; stop between claim and start releases the slot); cancel parsing (cancel, --pid, run cancel);
+  HEAVY_CANCELLED; reap removes .cancel-* and .wait-<pid>.order.json of dead pids; input marker while running.
+- src/heavy-slots.ts: HeavyHolder.inputChangedAt (input-changed.json of the kind slot, exactly {at}); a pid with
+  total-1 and total-2 and no kind slot reads as kind mutation; INPUT_CHANGED_FILE. No new key in info.json or wait markers.
+- src/work.ts: HeavyInputHolder removed; notifyHeavyInputs takes HeavyHolder.
+
+Choices to know
+- Cancel exit status: 0 taken, 1 not taken within 20 s (older copy; file removed), 2 nothing to cancel or no pid outside a
+  session, 4 not the owner (no file). The canceller never signals.
+- The runner looks for its cancel file every 500 ms (POLL_MS) while waiting and while running (the plan said 1 s while
+  running; one timer is simpler and not slower).
+- A stop before the start (waiting, or between claim and start) exits 128 + signal with no end record: no command ran.
+- The input baseline is read before the command starts (one git status), so a change made by the command itself counts.
+- Residual: SIGKILL after the grace goes to the pids collected before SIGTERM; a pid reused within the grace (10 s) by
+  another process would get it. macOS hands out pids in rising order, so this is unlikely; not closed here.
+
+Tests (clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8)
+Red on the base (before the change), command:
+  bun test test/unit/heavy-slot.test.ts test/unit/heavy-cancel.test.ts test/unit/heavy-slots.test.ts test/unit/tree-check.test.ts test/unit/mutation-safe.test.ts
+  -> 106 pass, 25 fail (every new case; mutation-safe failed to load src/runtime/process-tree.ts).
+  The two moved-descendant cases had a setpgrp race in their first form and passed on the base by luck. After fixing the
+  race they were run against an archive of a478cdf99 with the new tests copied in: both fail ("the descendant in its own
+  group outlived the stop"; the moved child pid was still alive after exit 143).
+Green after the change, command:
+  bunx tsc --noEmit -> exit 0
+  bun test test/unit/heavy-slot.test.ts test/unit/heavy-cancel.test.ts test/unit/heavy-slots.test.ts test/unit/heavy-start.test.ts
+    test/unit/heavy-capacity-publisher.test.ts test/unit/heavy-input-notice.test.ts test/unit/tree-check.test.ts
+    test/unit/mutation-safe.test.ts test/unit/work-status.test.ts test/unit/work-watch.test.ts
+  -> 215 pass, 0 fail (one run).
+Test defects found and fixed while going green (test code only): perl printed the pid before setpgrp (race); a poll loop
+over a stopped watcher resolved in microtasks only and starved the commit loop (the 20-commit case now calls inputState).
+
+New tests: 24 (20 guards, 4 unit cases). Guards: 16 in test/unit/heavy-cancel.guards.ts (run inside the heavy-slot guards,
+so the heavy-slot mutation suite covers src/heavy-cancel.ts and src/heavy-input.ts regions), 2 in heavy-slots.guards.ts,
+1 in tree-check.guards.ts, 1 in mutation-safe.guards.ts. Guard share 20/24.
+Mutation regions: heavy-slot suite + src/heavy-cancel.ts (42 candidates) and src/heavy-input.ts (13); tree-check suite now
+mutates src/runtime/tree-state.ts (19) beside the script (16); mutation-safe suite mutates src/runtime/process-tree.ts (18);
+heavy-slots filter takes the new reader lines. Mutation suites were not run here (worker rules): open for the orchestrator:
+  bun run test:mutation for test/mutation/heavy-slot.test.ts, heavy-slots.test.ts, tree-check.test.ts, mutation-safe.test.ts.
+Changed expectations of existing tests: holder objects gain inputChangedAt: null (heavy-slots.guards noRun and one
+expected map, heavy-slot.guards wait-record guard, work-status.test three literals, heavy-capacity-publisher.guards holder
+helper); heavy-input-notice.guards imports HeavyHolder; the heavy-slot EQUIVALENT entry for untilGone follows its new line
+(same reason); mutation-safe guards point at src/runtime/process-tree.ts; tree-check mutation copies both files.
+
+Manual QA (temp home, ZIGMINI_HOME=ZGW_HOME=<temp>/home, CLI bun host/heavy-slot.ts, LANG=en_US.UTF-8)
+== 1. owner runs a command whose child moves to its own process group
+runner 18007, shell 18012, moved child 18013
+-- process list before (pid pgid command)
+18012 18012 sh -c echo "shell $$"; perl -e '$| = 1; setpgrp(0, 0); print "moved $$\n"; exec "sleep", 120' & wait
+18013 18013 sleep 120
+18007 18003 bun ~/Developer/zigmini-gateway-wt/hs514-t8-e41deb71/host/heavy-slot.ts run test -- sh -c echo "shell $$"; perl -e '$| = 1; setpgrp(0, 0); print "moved $$\n"; exec "sleep", 120' & wait
+-- slot folder
+test-1
+total-1
+== 2. cancel from another session
+You do not own this heavy slot command.
+exit 4
+-- cancel files after the refusal: 0
+-- process list after the refusal
+18012 18012 sh -c echo "shell $$"; perl -e '$| = 1; setpgrp(0, 0); print "moved $$\n"; exec "sleep", 120' & wait
+18013 18013 sleep 120
+18007 18003 bun ~/Developer/zigmini-gateway-wt/hs514-t8-e41deb71/host/heavy-slot.ts run test -- sh -c echo "shell $$"; perl -e '$| = 1; setpgrp(0, 0); print "moved $$\n"; exec "sleep", 120' & wait
+== 3. cancel from the owner (bun run heavy form: run cancel)
+Heavy slot command 18007 took the cancel and stops its whole command tree.
+exit 0
+runner exit 143
+-- runner stderr
+HEAVY_CANCELLED: the owner cancelled this heavy slot command; its whole command tree stops.
+-- process list after (empty means gone)
+(end of list)
+-- slot folder
+.end-1797936745781-18007.json
+-- end record
+{"v":1,"kind":"test","command":"sh -c echo \"shell $$\"; perl -e '$| = 1; setpgrp(0, 0); print \"moved $$\\n\"; exec…","startedAt":"2026-12-22T10:52:25.781Z","session":"owner.jsonl","endedAt":"2026-12-22T10:52:26.355Z","exitCode":null,"signal":"SIGTERM","timedOut":false,"limitMs":9000000}
+== 4. a stop while waiting
+-- slot folder while the mutation run 18062 waits
+.wait-18062.json
+exclusive-wait
+test-1
+test-2
+total-1
+total-2
+waiting runner exit after SIGTERM: 143
+-- slot folder after the stop
+test-1
+test-2
+total-1
+total-2
+-- end records: 1 (only the one of step 3)
+== 5. operator cancels the two holders by pid
+Heavy slot command 18048 took the cancel and stops its whole command tree.
+Heavy slot command 18049 took the cancel and stops its whole command tree.
+B exit 143
+C exit 143
+-- slot folder at the end
+(end)
+
+Adversarial classes
+- cancel/resume: after a cancel the queued command starts (unit case 3, QA step 5).
+- repeated interruptions (by design, no dedicated test): the first stop wins; later signals or cancel files only reach
+  the same running stop, which ignores repeats (no second stop path).
+- hung commands: a group that ignores SIGTERM is killed after the grace (existing guard, now through the tree path).
+- stale state: a cancel aimed at a pid in a slot that never reads it (old copy or unrelated live pid) -> status 1, file
+  removed, no signal sent (guard); cancel files and sidecars of dead pids are reaped (guard); a dead canceller needs
+  nothing, since the runner removes the file itself (by design).
+- dirty worktree: the input baseline is the dirty state; identical rewrites and .omo/ do not count, a sub folder reads
+  the same state (guard).
+- flaky tests: two harness races found and fixed (above); every wait is on a printed line, an exit or a file.
+- misleading success output: a cancelled run exits 143 with HEAVY_CANCELLED, never 0; an unread cancel exits 1.
+- Ruled out: capacity, ranking and gateway wiring are todos 9, 10 and 12 (not touched); no gateway runs, so no port or
+  production home is involved (top of ~/.zigmini listed before and after QA: unchanged).
+
+Cleanup: QA and base-copy temp folders moved to the Trash; no runner or sleep process left (ps checked).

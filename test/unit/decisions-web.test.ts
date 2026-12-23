@@ -5,6 +5,7 @@ import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
 import { registerStrings, t } from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
 import { clearReferences, createReferences, planSend } from "../../web/reference.js";
+import { withMode } from "../../web/sendmode.js";
 import { held as securityHeld } from "./security-web.guards.ts";
 import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -586,6 +587,8 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 		attach: { items: [] },
 		refs: { state: createReferences() },
 		planSend,
+		withMode,
+		sendModes: { render: () => {} },
 		clearReferences,
 		renderReferences: () => {},
 		cancelAutoSend: () => {},

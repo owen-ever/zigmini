@@ -1,4 +1,7 @@
-import { heavyOwned, readSessionHeader, type HeavySnapshot } from "./heavy-slots.ts";
+import { type HeavyQueue, heavyQueue } from "./heavy-queue.ts";
+import type { Basis } from "./heavy-schedule.ts";
+import { heavyOwned, readSessionHeader, slotsInUse, type HeavySnapshot } from "./heavy-slots.ts";
+import { heavySlotsEnabled } from "./heavy-switch.ts";
 import type { ConversationActivity } from "./protocol.ts";
 import type { Store, WorkItem, WorkModel } from "./store.ts";
 import type { ChildModel, Verdict } from "./work-watch.ts";
@@ -52,6 +55,29 @@ export interface HeavyUse {
 	readonly command: string | null;
 	/** Bug 653: when a held command began, or when a wait for a slot began; null when the gateway does not know it. */
 	readonly startedAt: string | null;
+	/**
+	 * Improvement 514 (the work-status feed contract of its plan): absent for a slot of an older copy of the
+	 * tool and from an older gateway; null when the gateway does not know the time. Held only: when the command is expected
+	 * to end.
+	 */
+	readonly expectedEndAt?: string | null;
+	/** Held only: when files in the folder of the running command first changed; null while they are as at its start. */
+	readonly inputChangedAt?: string | null;
+	/** Waiting only: the place in the queue, 1 next; when the command is expected to start; put first by the operator. */
+	readonly position?: number;
+	readonly expectedStartAt?: string | null;
+	readonly prioritized?: boolean;
+	readonly passedBy?: number;
+	/** What the expected time beside it rests on; null beside an unknown time and beside a start that is possible now. */
+	readonly basis?: Basis | null;
+}
+
+/** Improvement 514: present only while the 헤비슬롯 switch is on. `reason` is `default` without a fresh capacity file. */
+export interface HeavyCapacityView {
+	readonly total: number;
+	/** Commands that hold a slot. */
+	readonly used: number;
+	readonly reason: string;
 }
 
 /** One model of a work session as clients read it. */
@@ -78,22 +104,48 @@ export interface WorkStatusData {
 	readonly slots: readonly (WorkStatusItem | null)[];
 	/** Started works waiting for a free slot. */
 	readonly queued: number;
+	readonly heavyCapacity?: HeavyCapacityView;
 }
 
 /** The heavy use a card shows, found by the path of the card's session file. */
 type HeavyOf = (sessionPath: string) => WorkStatusItem["heavy"];
 
+/** The slot folder and its one queue view for this refresh; the view is absent without a slot folder. */
+interface HeavyState {
+	readonly snapshot: HeavySnapshot;
+	readonly queue: HeavyQueue | undefined;
+}
+
+/** The slot folder whose queue the cards show, and the clock of its expected times. */
+export interface HeavySlotFolder {
+	readonly dir: string;
+	readonly now: () => number;
+}
+
+const isoOf = (time: number | null) => time === null ? null : new Date(time).toISOString();
+
 /**
  * A card shows the commands its session holds or waits for (ownership: heavyOwned). Ended runs are for the gateway work
  * watcher (work 567c0b80) and do not show on a card. Bug 653: a holder's own startedAt is when it was called, so after a long
  * wait for the slot the card said that a command had run for hours when it had just begun; its claim time is the start.
+ * Improvement 514: the queue fields come from the one queue view; a holder of an older copy (no claim time) gets none.
  */
-function heavyOf(snapshot: HeavySnapshot | undefined, sessionId: (path: string) => string | null): HeavyOf {
+function heavyOf(heavy: HeavyState | undefined, sessionId: (path: string) => string | null): HeavyOf {
+	const queued = new Map(heavy?.queue?.waiting.map((item) => [item.wait.pid, item]));
 	return (sessionPath) => {
-		if (!snapshot) return undefined;
+		if (!heavy) return undefined;
+		const { snapshot, queue } = heavy;
 		const owned = heavyOwned(snapshot, sessionPath, sessionId);
-		const holding = owned.holding.flatMap(({ kind, slots, command, claimedAt }) => kind ? [{ kind, slots, command, startedAt: claimedAt }] : []);
-		const waiting = owned.waiting.map(({ kind, command, startedAt }) => ({ kind, command, startedAt }));
+		const holding = owned.holding.flatMap(({ pid, kind, slots, command, claimedAt, inputChangedAt }) => kind ? [{
+			kind, slots, command, startedAt: claimedAt,
+			...(queue && claimedAt !== null ? { expectedEndAt: isoOf(queue.ends.get(pid) ?? null), basis: queue.endBases.get(pid) ?? null, inputChangedAt } : {}),
+		}] : []);
+		const waiting = owned.waiting.map(({ pid, kind, command, startedAt }) => {
+			const item = queued.get(pid);
+			return { kind, command, startedAt, ...(item ? {
+				position: item.position, expectedStartAt: isoOf(item.expectedStart), basis: item.basis, prioritized: item.prioritized, passedBy: item.passedBy,
+			} : {}) };
+		});
 		return holding.length > 0 || waiting.length > 0 ? { holding, waiting } : undefined;
 	};
 }
@@ -162,8 +214,8 @@ interface Projection {
 	readonly heavy: HeavyOf;
 }
 
-function projection(store: Store, snapshot?: HeavySnapshot, sessionId: (path: string) => string | null = () => null): Projection {
-	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans(), heavy: heavyOf(snapshot, sessionId) };
+function projection(store: Store, heavy?: HeavyState, sessionId: (path: string) => string | null = () => null): Projection {
+	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans(), heavy: heavyOf(heavy, sessionId) };
 }
 
 function verdictOf(judge: WorkJudge, work: WorkItem, p: Projection): Verdict {
@@ -279,6 +331,8 @@ export class WorkStatusFeed {
 	private scheduled = false;
 	/** Session ids by session file path; a header never changes once written, so a found id is kept. */
 	private readonly sessionIds = new Map<string, string>();
+	/** The queue view of the last refresh, so an unchanged slot folder keeps its times (heavyQueue). */
+	private queue: HeavyQueue | undefined;
 
 	constructor(
 		private readonly store: Store,
@@ -286,7 +340,25 @@ export class WorkStatusFeed {
 		private readonly judge: WorkJudge,
 		private readonly publish: (data: WorkStatusData) => void,
 		private readonly heavySource?: () => HeavySnapshot,
+		private readonly slotFolder?: HeavySlotFolder,
 	) {}
+
+	/**
+	 * Improvement 514: the queue view of this refresh, read once for every card (the history file is read once), and the
+	 * total while the switch is on. With the switch off and nothing held or waiting, no file is read.
+	 */
+	private readQueue(snapshot: HeavySnapshot): HeavyCapacityView | undefined {
+		if (!this.slotFolder) return undefined;
+		const { dir, now } = this.slotFolder;
+		const enabled = heavySlotsEnabled(dir);
+		if (!enabled && snapshot.holders.length === 0 && snapshot.waiting.length === 0) {
+			this.queue = undefined;
+			return undefined;
+		}
+		this.queue = heavyQueue(dir, snapshot, now(), this.queue);
+		const { total, reason } = this.queue.capacity;
+		return enabled ? { total, used: slotsInUse(snapshot, total), reason: reason ?? "default" } : undefined;
+	}
 
 	private sessionId(path: string): string | null {
 		const known = this.sessionIds.get(path);
@@ -298,7 +370,9 @@ export class WorkStatusFeed {
 
 	/** The current projection, publishing it first when it differs from the last one. */
 	refresh(): WorkStatusData {
-		const p = projection(this.store, this.heavySource?.(), (path) => this.sessionId(path));
+		const snapshot = this.heavySource?.();
+		const heavyCapacity = snapshot && this.readQueue(snapshot);
+		const p = projection(this.store, snapshot && { snapshot, queue: this.queue }, (path) => this.sessionId(path));
 		const items = projectWorkStatus(this.store, this.activity, this.judge, p);
 		const works = allWorks(this.store, this.judge, p);
 		const state = this.saveSlots(assignSlots(readSlots(this.store), works));
@@ -307,7 +381,7 @@ export class WorkStatusFeed {
 			const work = id === null ? undefined : byId.get(id);
 			return work ? toItem(work, verdictOf(this.judge, work, p), this.judge.childModels(work.id), p) : null;
 		});
-		const data = { items, slots, queued: state.queue.length };
+		const data = { items, slots, queued: state.queue.length, ...(heavyCapacity ? { heavyCapacity } : {}) };
 		const key = JSON.stringify(data);
 		if (key === this.lastKey) return this.last;
 		this.lastKey = key;

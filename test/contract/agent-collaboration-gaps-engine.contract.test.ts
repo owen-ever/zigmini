@@ -184,6 +184,59 @@ test("Q-07 a child request under an open owner question stays blocked while an i
 	} finally { await rig.stop(); }
 }, 300000);
 
+for (const restart of [false, true]) test(`Q-06 an owner's answer given while the asking turn still runs reaches the peer once, and the requester gets its result once${restart ? ", across a gateway restart" : ""}`, async () => {
+	// Bug 454: B's history read, which proves the asking input was consumed, returns only after the owner's answer (never to a gateway that died).
+	let asking: unknown, held = true;
+	const answered = Promise.withResolvers<void>();
+	const rig = await gapsRig(restart ? "q06r" : "q06e", async (call, forward) => {
+		if (call.type === "prompt" && typeof call.params.message === "string" && call.params.message.startsWith("ZGW_COLLABORATION_INPUT ")) asking ??= call.params.sessionId;
+		if (held && call.type === "get_entries" && asking !== undefined && call.params.sessionId === asking) await answered.promise;
+		return forward();
+	});
+	try {
+		// Given: B asked the owner a required question for A's request, and B's model still works in that same turn.
+		const b = rig.define("B", []), a = rig.define("A", [b]);
+		const convA = rig.hub().createConversation("A", a), convB = rig.hub().createConversation("B", b);
+		await rig.script({
+			"A:Q06_EARLY": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "Which detail does the owner want?" } }],
+			"B:request": [{ name: "ask_user_question", arguments: question }, { park: "asking" }],
+			"B:answer": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "THE OWNER CHOSE" } }],
+		});
+		await rig.connect();
+		await rig.owner(convA.id, "Q06_EARLY");
+		await rig.parked("asking");
+		const request = () => rig.store.listAgentRequests(convA.id).requests[0]!;
+		const decision = rig.store.allDecisions(`conv:${convB.id}`).find(d => d.method === "question")!;
+		expect([request().state, decision.reason]).toEqual(["waiting_owner", "main_released"]);
+		// When: the owner's one answer is submitted (and submitted again), then the history read returns and the asking turn ends.
+		const info = rig.service().get(decision.id);
+		const questionId = (info.payload as { questions: { id: string }[] }).questions[0]!.id;
+		const body = JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "resume", response: { answers: { [questionId]: { selected: ["Short"] } } } });
+		const submit = async () => (await fetch(`${rig.server.url.origin}/api/decisions/${decision.id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body })).status;
+		expect(await submit()).toBe(200);
+		expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "main.input.consumed")).toEqual([]);
+		held = false;
+		if (restart) {
+			await rig.crash();
+			rig.rebuild();
+			await rig.connect();
+		} else answered.resolve();
+		expect(await submit()).toBe(200);
+		await rig.unpark("asking");
+		await rig.waitUntil("A settled on B's final reply", () => rig.store.agentActivations(request().id).some(x => x.direction === "reply" && x.state === "consumed" && x.quiesced));
+		await rig.settle();
+		// Then: B got the answer in one continuation and submitted one result, and A was told once.
+		const rows = await rig.observations(), activations = rig.store.agentActivations(request().id);
+		expect(request().state).toBe("completed");
+		expect(rig.store.agentResult(request().resultId!)?.text).toBe("THE OWNER CHOSE");
+		expect(activations.filter(x => x.direction === "owner_answer").map(x => [x.state, x.quiesced])).toEqual([["consumed", true]]);
+		expect([starts(rows, "B", "answer").length, starts(rows, "A", "reply").length]).toEqual([1, 1]);
+		expect(rig.store.getDecision(decision.id)?.status).toBe("delivered");
+		expect(rig.errors).toEqual([]);
+		evidence("Q-06-early-answer", { restart, requestId: request().id, state: request().state, decision: decision.id }, rig.h.home);
+	} finally { answered.resolve(); await rig.stop(); }
+}, 300000);
+
 test("Q-07 a child request under a security-held artifact read stays blocked while an independent request runs", async () => {
 	const rig = await gapsRig("q07h");
 	try {

@@ -126,6 +126,15 @@ export const SYNC_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(readFileSync(prepared, "utf8"), "fixture");
 		deepStrictEqual(readdirSync(destination), []);
 	}) },
+	{ name: "a hash sync whose replacement fails leaves no temporary file", run: ({ scan }) => withAllowRepo(async ({ repo }) => {
+		// Another process puts a directory at the destination after the sync has looked at it; reading the terms is that moment.
+		const scripts = join(repo, "scripts"), file = join(scripts, "private-strings.hashes.json");
+		const raced: ResolvedScanBaseline = { ...baseline([]), get terms() { mkdirSync(file, { recursive: true }); return [ELIGIBLE]; } };
+		await scan.syncHashes(options(scan, [repo, "--sync-hashes"]), target(repo), raced).then(
+			() => { throw new Error("expected_replacement_failure"); },
+			(error: unknown) => { ok(error instanceof scan.ScanError); strictEqual(error.code, "hash_sync_file_invalid"); });
+		deepStrictEqual(readdirSync(scripts), ["private-strings.hashes.json"]);
+	}) },
 	{ name: "sync-rejects-invalid-and-linked-existing-hash-files-without-overwrite", run: ({ scan }) => withAllowRepo(async ({ dir, repo }) => {
 		// Given: malformed existing hash files, then a symlink at the destination.
 		const scripts = join(repo, "scripts"), file = join(scripts, "private-strings.hashes.json");

@@ -1,7 +1,7 @@
 {
-  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21; omo-5.1.79-opus-5-6.patch, revision 22). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-22 hash: the shipped manifest is the base patches followed by these.",
+  "about": "Test-only view of the engine patches that follow their base (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 14): the agent isolation patches (omo-5.1.79-agent-isolation-tNN.patch), then the later patches (omo-5.1.79-rpc-login.patch, revision 19; omo-5.1.79-detached-child-answer.patch, revision 20; omo-5.1.79-fallback-restore.patch, revision 21; omo-5.1.79-opus-5-6.patch, revision 22; omo-5.1.79-sonnet-5-6.patch and omo-5.1.79-cli-login-url.patch, revision 23; omo-5.1.79-extra-usage-release.patch, omo-5.1.79-category-models.patch, omo-5.1.79-table-model-missing.patch and omo-5.1.79-child-engine.patch, revision 23). originalSha256 is the base (revision-14 patched) file hash, patchedSha256 the shipped revision-23 hash: the shipped manifest is the base patches followed by these.",
   "schema": 1,
-  "revision": 22,
+  "revision": 23,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
@@ -24,13 +24,19 @@
     "omo-5.1.79-rpc-login.patch",
     "omo-5.1.79-detached-child-answer.patch",
     "omo-5.1.79-fallback-restore.patch",
-    "omo-5.1.79-opus-5-6.patch"
+    "omo-5.1.79-opus-5-6.patch",
+    "omo-5.1.79-sonnet-5-6.patch",
+    "omo-5.1.79-cli-login-url.patch",
+    "omo-5.1.79-extra-usage-release.patch",
+    "omo-5.1.79-category-models.patch",
+    "omo-5.1.79-table-model-missing.patch",
+    "omo-5.1.79-child-engine.patch"
   ],
   "files": [
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "25c4e13579278fd42df1f29ac544672612f1df63750a91dfbd34057a86e1cb73",
-      "patchedSha256": "118f183c2f566130c3778292b59a55f16b566194a71e1b7028ed8860ce0122fb"
+      "patchedSha256": "8a31abe3f4b241f81db8861f2366afafd8285ebfe5ff95767fc271985ad26d34"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
@@ -130,7 +136,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo.js",
       "originalSha256": "28c4ebbcd0a115549c1931b3cff4cb74b3d49d36d3a87dea688e1f9948dd5110",
-      "patchedSha256": "5ad0d4324bfae12ada12aa4b9c2ddc162f5bd3f0cbe63133c703d3c3c492b422"
+      "patchedSha256": "af9ae4fa51720ceb404215b14adec8ff90a479eeff3fa2ae1bf54accbaf74d91"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/sdk.js",
@@ -345,7 +351,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "788ac72d8d0e3425778f4cf05c180ff00f310a79c5d72463ffdf98f02d319451",
-      "patchedSha256": "fcd51dec700fbd11808b167b45287946e024425ccd3069c52cd2620c5c1550c7"
+      "patchedSha256": "e1a167b2bc6bebe91cbf4fb05e3b21175502dacc4e7ee2dc729e6f46d80ae825"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
@@ -475,22 +481,87 @@
     {
       "path": "node_modules/@earendil-works/pi-ai/dist/providers/data/anthropic.json",
       "originalSha256": "4e1e3185a5e9c8766d7e3939c26f854e76a7fa95313efeda5c81c31f89a52de8",
-      "patchedSha256": "8ffa7805b571494bc407eb95418f955b76f3daa21a5d5f0f3ce7094927c5c76f"
+      "patchedSha256": "17631935948da6b69b04fc958cafe09ed79753014e92beebe114efb69ead1159"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
       "originalSha256": "0f73788ecebd77e1e290a486235adb9f6e8c75e0169b3166de184bf3f1cbb848",
-      "patchedSha256": "4f1bae5ac1ccad767e2ad1fc19eb4a6f9e943e64e0e355c0fafc65d6a40c8250"
+      "patchedSha256": "1a6f46c522bdbd935f89e0b95b2c9d27bd74bfdc794dff52dae570aa08f54c66"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js",
       "originalSha256": "4180836e3d286d0c08a535530ba1b9ce2ef562779deede51ae9c1d238b519311",
-      "patchedSha256": "6bc72639be3b8afd6dff7182cd6f6e9ba8079d36c4e4d560f7a8fbbc5ab4302f"
+      "patchedSha256": "a48b3a8da7aa8fe5b255d3064c69b90513a184036de292c62e1411ca024451de"
     },
     {
       "path": "node_modules/@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
       "originalSha256": "d2325412ea2ce3500b382191a6735c5e0e04592645fc75fe798c4773eb89f408",
-      "patchedSha256": "48b62a31551689ead1597eb0ec21bfb4cf327f8908c6d981a5ece6dff5363b7c"
+      "patchedSha256": "d745804114e1a6ae793e1cb46a7683f2e5852585a8e529b98a41f7cf731d7598"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+      "originalSha256": "ed717d8bba2fb2667e90120cce1b03ce23fbc0b43ee152bf0cf1dfe680a78179",
+      "patchedSha256": "a7c2fb33fe1caa3e722e48d62676db2befb72cb76a98e1a1ae4bbc15a87a76d0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js",
+      "originalSha256": "346c7f14d960d46159457037a57aaec45831c318409af860bd179a9b8a284c66",
+      "patchedSha256": "82e04707055b264d72f42b50ea884f2b241a4038686d2e5020fc8a9370094245"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
+      "originalSha256": "6ecfd57d44aa9e9f04ab39ed287aaef4201d1ef8d5cb67c52bda38a14a8bc763",
+      "patchedSha256": "a7079e52c44f2c7f447f40379edef3c5765a135c4554f8f4a49ef4555358d70c"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js",
+      "originalSha256": "f5861099dbef8ed7f6ef53f59a274fcd50f1aec0e2d828111226f725af068812",
+      "patchedSha256": "676971b713692437abd3d95dd068f03cfc791599486f4a54a86ae3c66d7c7fc7"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
+      "originalSha256": "1643eedfe6a85affe7d11760dda1fe8e32a8b30e4ad211d3db1a3a05c683cf3e",
+      "patchedSha256": "19a628edaac83b597f29e31a6ca290fd9453a907400272a844844d164de89293"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
+      "originalSha256": "5a20a296eea1ba87f7bd18cdcada2b848e23c80a0785b2964fce213109006bd5",
+      "patchedSha256": "e624342692f2ce47b000566465942ff2489e6a1266fa7f551bc1600ec98a4823"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo-memory-palace.js",
+      "originalSha256": "0e502363bfae58382177edd091c809e317b746f7e9e15062f4ea2616fc1ded8a",
+      "patchedSha256": "a6b21cde0b9f9c989f857669777916a3f9dc6da63685169fa2248e43bae5afba"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/runtime/category-coverage/index.js",
+      "originalSha256": "b0b7aa8427b4b04eec75e4df0a64455197b650ff482bfe6378030d6859e17224",
+      "patchedSha256": "774d58268e50057fe34b42236c605b58691ff83d7eabff18759d01bf9233d972"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session-runtime.js",
+      "originalSha256": "46907b2032d1e3ecec197bc59d3ecf2919db5114ebe1093b244c08c283c712c9",
+      "patchedSha256": "8cbec8b3209a12ea1b6620167073d6bbf6ba80adff86131df4197507ca79d5f1"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
+      "originalSha256": "a7a2020104f9173e10c027ed4482760e60dd6ee29e72311f804aff54163db0e8",
+      "patchedSha256": "ac5c4599b3d5abfc8967f4e8ac9dc963e47ba19781a80a386a39f16ba78e70b2"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+      "originalSha256": "56fef011593ed092467f4b29f47dd926142cedee5a7b678431923ea2cd1f3d65",
+      "patchedSha256": "4b89fa0572900a9e7c0a80db25c2cc99802ef860cfd75594fbf522d56b7a8869"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js",
+      "originalSha256": "6a2ac895435c93081db006fae6df64bffbe9ed62e38c571cb3375a4d39740f8a",
+      "patchedSha256": "0ab005e2965765c2e5ff6c1630f6020a83f5139b8195ed08ae38e25eb0a195f9"
+    },
+    {
+      "path": "node_modules/omo-ai/bin/lib/engine-environment.js",
+      "originalSha256": "123ed454c12e447b83ebb10442a4ba98a18220a234f1708f8ef903e913f051c6",
+      "patchedSha256": "311ff8c32793431291df562640c7ac7caa4563aff50cefccbabbd736a0ecbf82"
     }
   ]
 }

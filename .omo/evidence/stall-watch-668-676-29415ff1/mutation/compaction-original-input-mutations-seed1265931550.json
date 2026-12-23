@@ -1,0 +1,99 @@
+{
+  "seed": 1265931550,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 2433,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "file": "src/hub.ts",
+      "line": 3493,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "after": "\t\t\tconst original = !authored && originalText === undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#skippedRequest: typeof fields.skippedRequest === \"boolean\" ? fields.skippedRequest : \"unknown\" }));",
+      "file": "src/hub.ts",
+      "line": 2797,
+      "operator": "equality-flip",
+      "before": "\t\t\tskippedRequest: typeof fields.skippedRequest === \"boolean\" ? fields.skippedRequest : \"unknown\" }));",
+      "after": "\t\t\tskippedRequest: typeof fields.skippedRequest !== \"boolean\" ? fields.skippedRequest : \"unknown\" }));",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "src/engine/original-input.ts#boolean-flip#0#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "boolean-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "\tif (typeof value !== \"object\" || value === null) return true;",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "file": "src/hub.ts",
+      "line": 3493,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "after": "\t\t\tconst original = !authored && originalText !== undefined || rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "killedBy": "composed history and watcher messages are not new instructions: an engine without the capability gets no receipt: {}",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2805,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq !== messageSeq && data.native_identity === true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2805,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === false &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#return typeof state === \"object\" && state !== null &&",
+      "file": "src/engine/original-input.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn typeof state === \"object\" && state !== null &&",
+      "after": "\treturn typeof state === \"object\" && state === null &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#0#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 || typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 267
+    }
+  ],
+  "survivors": []
+}

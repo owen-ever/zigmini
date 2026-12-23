@@ -1,0 +1,207 @@
+Improvement 514, todo 9 part 1: gateway capacity publisher (src/heavy-capacity-publisher.ts) and its wiring in src/main.ts
+Branch feat/heavy-slots-514-t9, base 45aeed3b3, with todo 3's CPU busy share merged (b8b64afa8, merge commit fa4e0a1b3). Part 2 (reader changes in src/heavy-slots.ts) is not in this commit.
+
+== Status ==
+Done and checked here: publisher, main.ts wiring, unit tests, guards, mutation suite file, type check, heavy script dry run.
+OPEN: the live heavy check. Script .omo/evidence/heavy-slots-514/task-9-heavy.ts, slot kind "test", for the orchestrator's wave run:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 10 -- bun .omo/evidence/heavy-slots-514/task-9-heavy.ts
+OPEN: the mutation suite test/mutation/heavy-capacity-publisher.test.ts (picked up by bun run test:mutation); the orchestrator runs it after the merge.
+Acceptance lines left to part 2 (reader): claim exit 5 HEAVY_DISK_BLOCKED and "one of two new commands starts" on 27 GiB (the
+publisher side, total 0 disk_blocked and total 1 disk_low after a quiet minute, is covered here), inputChangedAt/claimedAt, the 5-key reader fixture.
+
+== What the publisher does ==
+- Switch on (heavySlotsEnabled): one sample every SAMPLE_MS through an unref'd interval, idle included; the first tick runs at once
+  on start() and on refresh() (the settings route calls refresh after a PUT). A tick while a sample runs joins it (no overlap).
+- Start state: resumeState(readCapacity(dir, now)) for a fresh file, else initialState(sample); then step() with the sample.
+- demand(snapshot, total, exclusive): a live waiter that cannot start at total but could at total + 1, by the live holders
+  (an older copy's mutation holder takes total-1 and total-2, so it counts two) and kindCap(kind, total + 1). An older copy's
+  exclusive mutation waiter (pid in exclusive-wait) only starts with no holder at all, so a higher total never helps it past that.
+- Writes .capacity.json after each good sample; logs one line when total or reason changes. A failed sample, a failed write or a
+  sample that has not answered for STALE_MS logs once until that step works again and writes nothing, so readers fall back to 2.
+- compactDurations on each tick (one stat when the history is small).
+- Work order: workOrder(snapshot, { works, priorities, sessionId }) with heavyOwned, so a sub-task waiter gets its root work's
+  time and a waiter without a work is left out. Written on a snapshot change (HeavySlotWatch callback), on each tick and by
+  publishOrder() (todo 22 calls it on a priority change), only while on and only when the content differs.
+- Works: openWorks(store) lists the works of every conversation the same way the work-status feed does
+  (store.listConversations().flatMap(conv => store.listWorks(conv.id)), src/work-status.ts allWorks), without completed,
+  failed and cancelled works. Priorities are an empty map until todo 22.
+- Switch off: no sampling and no folder creation; the first tick after the change (or at start) removes .capacity.json and
+  .work-order.json once, so readers use 2 at once.
+- Not darwin: start() logs one line and never starts; refresh() and publishOrder() do nothing.
+
+== main.ts wiring (no Notion line changed; grep -ci notion on the diff: 0) ==
+diff --git a/src/main.ts b/src/main.ts
+index a31adc972..d44bef62c 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -77,6 +77,8 @@ import { TranscriptLog } from "./transcript.ts";
+ import { WorkRouter } from "./work.ts";
+ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
+ import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
++import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
++import { sampleHost } from "./runtime/resource-sample.ts";
+ import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
+ import { recoverWorks } from "./work-recovery.ts";
+ import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
+@@ -341,6 +343,13 @@ const watcher = new WorkWatcher(store, {
+ const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
+ 	workStatus.schedule();
+ 	watcher.schedule();
++	capacityPublisher.publishOrder();
++});
++// Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
++const capacityPublisher = new HeavyCapacityPublisher({
++	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
++	works: () => openWorks(store), priorities: () => new Map(), now: Date.now, log: (line) => console.error(line),
++	platform: process.platform, pid: process.pid,
+ });
+ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
+ 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
+@@ -1114,9 +1123,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
+ 		if (response) return response;
+ 	}
+ 	if (url.pathname === HEAVY_SLOTS_PATH) {
+-		const response = await handleHeavySlotsSetting(req, trusted, heavySlotsDir(process.env), (enabled) => publish({
+-			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "heavy-slots.updated", data: { enabled },
+-		}));
++		const response = await handleHeavySlotsSetting(req, trusted, heavySlotsDir(process.env), (enabled) => {
++			publish({
++				v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "heavy-slots.updated", data: { enabled },
++			});
++			void capacityPublisher.refresh();
++		});
+ 		if (response) return response;
+ 	}
+ 	{
+@@ -1444,6 +1456,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
+ const updateTick = setInterval(() => updateWatcher.tick(), 1000);
+ const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+ heavySlots.start();
++capacityPublisher.start();
+ // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
+ let schemaNoticeAt: string | null = null;
+ function tickSchemaNotice(): void {
+@@ -1483,6 +1496,7 @@ function finishShutdown(): void {
+ 	decisions.stop();
+ 	messageGuard.stop();
+ 	heavySlots.stop();
++	capacityPublisher.stop();
+ 	watcher.stop();
+ 	hub.stopProviderRetries();
+ 	work.stop();
+== Red (before src/heavy-capacity-publisher.ts existed) ==
+$ bun test test/unit/heavy-capacity-publisher.test.ts   (clean env of bug 97)
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-capacity-publisher.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../src/heavy-capacity-publisher.ts' from '~/Developer/zigmini-gateway-wt/hs514-t9-e41deb71/test/unit/heavy-capacity-publisher.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [20.00ms]
+EXIT=1
+== Green (after the change) ==
+$ bun test test/unit/heavy-capacity-publisher.test.ts   (clean env of bug 97, after the merge of b8b64afa8)
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-capacity-publisher.test.ts:
+(pass) improvement 514 publisher: switch off: no sample, no folder and no file [0.69ms]
+(pass) improvement 514 publisher: switch on: the first sample runs at once and every SAMPLE_MS after [1.33ms]
+(pass) improvement 514 publisher: four good samples with a blocked waiter raise the total by one [1.84ms]
+(pass) improvement 514 publisher: idle: the file stays fresh past STALE_MS and the total never grows [3.28ms]
+(pass) improvement 514 publisher: after a quiet minute low disk blocks or limits at the next sample [2.94ms]
+(pass) improvement 514 publisher: demand: a waiter that one more slot would start, by holders and kind caps [0.15ms]
+(pass) improvement 514 publisher: a fresh file resumes its total after a restart, a stale one does not [2.98ms]
+(pass) improvement 514 publisher: a failed sample writes nothing and logs once until a sample works again [15.44ms]
+(pass) improvement 514 publisher: a slow sample is never overlapped by the next tick [2.24ms]
+(pass) improvement 514 publisher: a sample that has not answered for STALE_MS is reported once; the file goes stale and switch-off still works [1.90ms]
+(pass) improvement 514 publisher: a sample that ends after the switch went off writes nothing [0.71ms]
+(pass) improvement 514 publisher: each failing step logs once and again only after it worked [5.24ms]
+(pass) improvement 514 publisher: open works come from every conversation and leave finished works out [0.19ms]
+(pass) improvement 514 publisher: not on macOS the publisher never starts and says so once [0.50ms]
+(pass) improvement 514 publisher: a line is logged only when the total or the reason changes [2.38ms]
+(pass) improvement 514 publisher: turning the switch off removes both files at once; on again starts fresh [3.02ms]
+(pass) improvement 514 publisher: the work order maps live waiters to their work, a sub-task to its root work [0.22ms]
+(pass) improvement 514 publisher: the work order file is written on a change of waiters or priorities, only while on [1.83ms]
+(pass) a capacity file that cannot be written is logged once and the gateway keeps running [0.52ms]
+(pass) each tick compacts a long duration history [1.63ms]
+(pass) before start a switch change does nothing [0.30ms]
+
+ 21 pass
+ 0 fail
+ 37 expect() calls
+Ran 21 tests across 1 file. [70.00ms]
+EXIT=0
+New tests: 21 (18 mutation-watch guards in test/unit/heavy-capacity-publisher.guards.ts, 3 unit-only cases); guard share 86%.
+
+== Neighbors (after the merge) ==
+$ bun test test/unit/heavy-slots.test.ts test/unit/heavy-switch.test.ts test/unit/work-status-web.test.ts test/unit/work-status.test.ts test/unit/work-watch-compaction-log.test.ts test/unit/work-watch-retest.test.ts test/unit/work-watch-stall.test.ts test/unit/work-watch-verdict.test.ts test/unit/work-watch.test.ts test/unit/heavy-capacity.test.ts
+(pass) work watcher retest: bug 676 pair: a command behind a confirmed notice only waits to be sent [48.49ms]
+
+ 188 pass
+ 0 fail
+ 787 expect() calls
+Ran 188 tests across 10 files. [4.50s]
+EXIT=0
+== Type check (after the merge) ==
+$ bunx tsc --noEmit
+EXIT=0
+$ bunx tsc -p <temp config extending tsconfig.json with files: [the heavy script]>   (.omo is outside the tsconfig include)
+EXIT=0
+== Mutation suite (not run, worker rule) ==
+Candidates enumerated over MUTATION_REGIONS with RELATIONAL_FLIP and NUMBER_SHIFT: candidates 56 {"number-shift":4,"statement-deletion":27,"boolean-flip":6,"relational-flip":3,"equality-flip":9,"logical-flip":2,"negation-removal":5}
+EQUIVALENT: none.
+
+== Heavy script dry run (starts no gateway) ==
+$ bun .omo/evidence/heavy-slots-514/task-9-heavy.ts --dry-run
+{"task":"improvement-514-todo-9-heavy","dry":true,"ok":true,"failure":null,"steps":[{"step":"dry: host sampler is wired and its probes fail closed without commands","ok":true,"detail":null},{"step":"dry: capacity helper reads a fresh file","ok":true,"detail":{"total":2,"reason":"normal","source":"published","rules":1}},{"step":"dry: wait marker written","ok":true,"detail":".wait-90092.json"},{"step":"dry: free port probe","ok":true,"detail":null},{"step":"dry: gateway entry exists","ok":true,"detail":"src/main.ts"}],"cleanup":{"tempRemoved":true}}
+DRY_EXIT=0
+== Adversarial classes ==
+- stale state: a fresh file resumes its total, a stale one (61 s) starts from initialState (guard); leftover files of a switch
+  turned off while the gateway was down are removed at the first tick (enabled starts unknown).
+- cancel/resume: gateway restart resumes from the fresh file (guard); switch turned off while a sample runs writes nothing (guard);
+  switch off then on starts fresh at 2 (guard); stop() ends the timer (guard).
+- hung commands: a sampler that never answers is reported once after STALE_MS (boundary checked at STALE_MS and +1), blocks no
+  switch-off, starts no second sample and lets the file go stale so readers use 2 (guard).
+- malformed input: an unparsable work creation time gives createdAt null instead of a throw (guard); an unwritable capacity file
+  (.capacity.tmp is a folder) is logged once and the gateway keeps running (unit); a failing store, history compaction or file
+  removal each log once and again only after they worked (guard).
+- misleading success: a failed sample never rewrites the file, so its time ages and readers see the fallback; the log line
+  changes only with the total or reason; the heavy script checks the file's pid is the test gateway's and that its time advances.
+- ruled out, concurrency between writers: one gateway per runtime home (an update restarts it with launchctl kickstart -k).
+- ruled out, auth: the settings route and its trusted-only PUT are unchanged (todo 5); only a refresh call was added.
+- ruled out, path injection: file names are fixed; pids come from the snapshot's validated names.
+- ruled out, resource exhaustion: one interval, no overlapping samples, history compaction bounded by HISTORY_KEEP.
+- ruled out, time zones: times are epoch ms and UTC ISO strings.
+- ruled out, i18n: only gateway log lines, no user-visible text.
+
+== Risks and notes ==
+- Todo 3's CPU busy share (b8b64afa8) is merged and the publisher uses capacityFile(step result, sample, now, pid). The first
+  sample after a start, a resume or a switch-on has no CPU share and never counts as good, so growth needs five samples from a
+  fresh state (guards updated). Test samples come only from hostSample(), whose CPU counters advance at 20 percent per call.
+- test/unit/heavy-capacity-publisher.guards.ts is 345 non-blank lines (over the 250 ceiling): a table of 18 guard cases and their
+  rig. Splitting the rig into test/fixtures/ needs a file outside this todo's allowed list.
+- Used slots count total-N names per holder; todo 7's engine (not in this base) may name slots differently.
+
+== Review fix: a sample that never answers is given up (after f40031efc) ==
+After STALE_MS without an answer the tick logs once, gives the sample up and starts a new one at once (no second timer).
+A late answer of the given-up sample writes nothing and leaves the state unchanged (generation check).
+Red (guards changed first, code unchanged): $ bun test test/unit/heavy-capacity-publisher.test.ts
+- Expected  - 1
++ Received  + 1
+(fail) improvement 514 publisher: a sample that has not answered for STALE_MS is reported once; the file goes stale and switch-off still works [0.93ms]
+(fail) improvement 514 publisher: a sample given up after STALE_MS is replaced at once and its late answer changes nothing [5000.00ms]
+ 20 pass
+ 2 fail
+EXIT=1
+Green: $ bun test test/unit/heavy-capacity-publisher.test.ts
+ 22 pass
+ 0 fail
+EXIT=0
+$ bunx tsc --noEmit: exit 0

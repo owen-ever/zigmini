@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runGuardsInChild, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runGuardsInChild, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS as SERVER_REGIONS } from "../unit/agent-isolation-t26.guards.ts";
 import { MUTATION_REGIONS as WEB_REGIONS } from "../unit/agent-isolation-t26-web.guards.ts";
 
@@ -52,7 +52,7 @@ test("todo 26 guards kill a fresh seeded sample of mutants of the owner pre-gran
 	const started = performance.now();
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 240_000) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, 240_000)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await run(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

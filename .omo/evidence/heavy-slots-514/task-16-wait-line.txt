@@ -1,0 +1,84 @@
+Improvement 514, todo 16: the heavy-slot wait line (work e41deb71)
+All test runs through short-test.ts (main, command_seq 13): clean env, one run at a time, 2 minutes, group killed after.
+
+Line (plan todo 16), from the same heavyQueue() view the work cards read:
+  ko: 헤비슬롯 대기: <kind> <N>번째 (사용 중 <used>/<total>, <reason>, 예상 시작 HH:MM|예상 없음[, 운영자 지정])
+  en: Heavy slot wait: <kind>, position <N> (in use <used>/<total>, <reason>, expected start HH:MM|no estimate[, operator priority])
+used = commands that hold a slot (as the feed), reason = the capacity reason or "default" without a fresh file (as the
+feed), a reason word the list does not know gives no reason part, HH:MM is local time. The reason words of
+src/cli/doctor.ts and the English words of feed-contract.md are now one list, src/heavy-words.ts (doctor keeps Korean).
+
+RED (before src/heavy-words.ts and the new waitLine), short-test.ts test/unit/heavy-slot.test.ts -t "todo 16":
+error: Cannot find module '../../src/heavy-words.ts' from '~/Developer/zigmini-gateway-wt/hs514-t10-e41deb71/test/unit/heavy-slot-order.guards.ts'
+ 0 pass
+ 1 fail
+SHORT_TEST exit=1 left=0
+(A first launcher run, bash_28, was stopped while it waited for a slot on main's instruction; its dead wait marker in the
+production slot folder was mine, pid gone, and was moved to the Trash.)
+
+GREEN:
+✓ heavy slot: 514 todo 16: the wait line gives kind, position, use, reason and expected start in Korean and English [1.65ms]
+✓ heavy slot: 514 todo 16: the reason words are one list for the wait line and doctor, in both languages [0.02ms]
+✓ heavy slot: 514 todo 16: the engine's wait line shows the position and expected start of the queue view the cards read [7.88ms]
+✓ heavy slot: 514 B: every round of the acquire loop reaches a real timer, and a stop that came before the wait ends it at once [157.71ms]
+✗ CLI: with two test slots held, a third run waits, names the holders, and starts after one ends [10324.12ms]
+SHORT_TEST_LEFT [{"pid":35702,"command":"sh -c echo started-a; read x < \"$FIFO\"; exit 5"},{"pid":35710,"command":"sh -c echo started-b; read x < \"$FIFO\"; exit 5"}]
+SHORT_TEST exit=1 left=2
+  (the one failure above was the CLI test's pin: without LANG the engine now writes the English line; the pin was changed
+  and the two holder shells that failed test left behind, pids 35702 and 35710, folder this worktree, were ended by pid.)
+short-test.ts test/unit/heavy-slot.test.ts:  117 pass  0 fail SHORT_TEST exit=0 left=0
+Scoped sets (heavy-*, cli-*, mutation-safe + work-status* + work-watch*, mutation-runner), one short-test run each:
+  11 files:  170 pass  0 fail SHORT_TEST exit=0 left=0
+  7 files:  190 pass  0 fail SHORT_TEST exit=0 left=0
+  8 files:  162 pass  0 fail SHORT_TEST exit=0 left=0
+  1 files:  23 pass  0 fail SHORT_TEST exit=0 left=0
+bunx tsc --noEmit: exit 0. Mutation regions enumerate without a missing anchor: heavy-slot 317 cli-doctor 143 (cli-doctor's region of the removed HEAVY_REASON_TEXT now points at src/heavy-words.ts; cli-doctor.test after that change: 45 pass, 0 fail, SHORT_TEST exit=0 left=0).
+
+Changed expectations (todo 16):
+- heavy-slot.guards (acquire notices every NOTICE_MS): "슬롯 대기: test (사용 중: 501, 502)" ->
+  "헤비슬롯 대기: test 1번째 (사용 중 2/2, 기본값, 예상 없음)".
+- heavy-slot.test "CLI: with two test slots held, a third run waits ...": the holder pids line -> the English line (no LANG).
+- mutation-runner.guards "run-script-waits-for-a-held-slot-...": the holder pids line -> the English line (no LANG).
+
+Also in this commit (main's note on loops that never yield): guard "every round of the acquire loop reaches a real timer,
+and a stop that came before the wait ends it at once": with real sleep (poll 20 ms) a 5 ms interval of the test keeps
+running while acquire waits, a stop after 150 ms ends it (HeavyStopped), and a stop already settled before the wait ends
+it without waiting the 60 s poll. Every await of the acquire loop is a sleep (a real timer) raced with the stop.
+
+MANUAL QA (real processes, temp ZIGMINI_HOME/ZGW_HOME, repository entry and bin/zigmini):
+{
+ "ko": {
+  "lang": "ko_KR.UTF-8",
+  "line": "헤비슬롯 대기: test 1번째 (사용 중 2/2, 기본값, 예상 없음)",
+  "codes": [
+   0,
+   0,
+   0
+  ]
+ },
+ "en": {
+  "lang": "en_US.UTF-8",
+  "line": "Heavy slot wait: test, position 1 (in use 2/2, default, no estimate)",
+  "codes": [
+   0,
+   0,
+   0
+  ]
+ },
+ "switchOff": {
+  "exit": 124,
+  "seconds": 1,
+  "stderr": "Time limit reached: the test run passed its limit of 0.01 min and was stopped (pass --limit <minutes> if it needs longer).",
+  "slotFolder": false,
+  "usageExit": 2,
+  "usageFirstLines": [
+   "Unknown kind: gpu",
+   "Usage: zigmini heavy <android|test|mutation|omo-check|build> [--clean-env] [--limit <minutes>] -- <command...>"
+  ]
+ }
+}
+
+The production slot folder had no marker of this work afterwards (one live wait marker of another work, a mutation run).
+Scenario scripts were kept outside the repository and removed their temp homes.
+
+After main's review fixes (two record cases added): short-test.ts test/unit/heavy-slot.test.ts  119 pass  0 fail SHORT_TEST exit=0 left=0; bunx tsc --noEmit exit 0.

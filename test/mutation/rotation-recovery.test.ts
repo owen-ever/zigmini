@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/rotation-recovery.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/rotation-recovery.guards.ts"), copy: ["src", "host/omo-bridge"] };
@@ -17,7 +17,7 @@ test("bugs 152/153 mutation watches kill seeded recovery and monitor ownership m
 	const started = performance.now();
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 150_000) throw new Error(`rotation_recovery_mutation_budget seed=${seed}`);
+		if (overBudget(started, 150_000)) throw new Error(`rotation_recovery_mutation_budget seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { GUARD_SETS, MUTATION_REGIONS } from "../unit/scheduled-runs.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -37,7 +37,7 @@ const EQUIVALENT: Record<string, string> = {
 	// failed or started), and an occurrence key is never claimed again, so the left-over entry never matches a running row.
 	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(keyText(occurrence));":
 		"settle after finishing the row skipped_empty: the row is no longer running, its key cannot be claimed again, so reapStale never looks it up in held",
-	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(keyText(occurrence));#copy2":
+	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(keyText(occurrence));#copy3":
 		"settle after finishing the row failed: the row is no longer running, its key cannot be claimed again, so reapStale never looks it up in held",
 	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(id);#copy2":
 		"endStart after finishing the row failed: the row is no longer running, its key cannot be claimed again, so reapStale never looks it up in held",
@@ -75,7 +75,7 @@ test("improvement 477 guards kill a fresh seeded sample of scheduled-run code mu
 	for (const [file, mutant] of controlled) await runControl(mutant, specFor(file));
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await runMutant(mutant, specFor(mutant.file));
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), verdict: result.verdict, killedBy: result.killedBy })}`);

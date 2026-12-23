@@ -1,10 +1,23 @@
 import type { SessionState, WorkModelView, WorkState, WorkStatusData, WorkStatusItem } from "../src/work-status.ts";
 
+/**
+ * Improvement 514: the heavy slots the gateway allows now, the slots in use and the reason word of the limit, as the feed
+ * carries them while the gateway sizes the slots itself.
+ */
+export interface HeavyCapacity {
+	readonly total: number;
+	readonly used: number;
+	readonly reason: string;
+}
+
+/** The gateway's feed as the page keeps it after the protocol boundary; the capacity is absent when the gateway sends none. */
+export type ParsedWorkStatus = Omit<WorkStatusData, "heavyCapacity"> & { readonly heavyCapacity?: HeavyCapacity };
+
 /** Mutable display state owned by the browser for one socket connection at a time. */
 export interface WorkStatusState {
 	generation: number;
 	snapshotSeen: boolean;
-	current: WorkStatusData | null;
+	current: ParsedWorkStatus | null;
 }
 
 export interface WorkStatusRow {
@@ -29,13 +42,16 @@ export interface WorkStatusRow {
 	readonly modelText: string | null;
 	/** Work 3b1ff69b: the session's changed model and the running sub-tasks' models, or null without them. */
 	readonly modelExtra: string | null;
-	/** Improvement 371: the heavy command slots the row's session holds or waits for, or null. */
+	/** Improvement 371: the heavy slots the row's session holds or waits for, or null. */
 	readonly heavy: HeavyUses | null;
-	/** One detail line for each heavy slot use, held slots first; empty without a use. */
+	/**
+	 * One detail line for each heavy slot use, held slots first. Improvement 514: then the capacity line, on a row that holds
+	 * or waits and on the main session, while the gateway sends its capacity. Empty without a line.
+	 */
 	readonly heavyLines: readonly string[];
 }
 
-/** Improvement 371: the heavy command slots a session holds and waits for (`heavy` of a work.status item). */
+/** Improvement 371: the heavy slots a session holds and waits for (`heavy` of a work.status item). */
 export type HeavyUses = NonNullable<WorkStatusItem["heavy"]>;
 
 /** A card's heavy slot tag: its label, its width in drawing units, and whether the session only waits. */
@@ -164,7 +180,7 @@ export const GRAPH: {
 };
 export const CHILD_WAIT_LABEL: string;
 export const STATE_LABELS: Readonly<Record<SessionState | WorkState, string>>;
-export function parseWorkStatus(value: unknown): WorkStatusData | null;
+export function parseWorkStatus(value: unknown): ParsedWorkStatus | null;
 export function createWorkStatus(): WorkStatusState;
 export function beginGeneration(status: WorkStatusState): number;
 export function endGeneration(status: WorkStatusState, generation: number): boolean;

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/empty-main-model.guards.ts") };
 
@@ -27,7 +27,7 @@ test("bug 412 and 631 guards kill fresh code mutations in cold reopen, model own
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error("mutation_budget_exceeded");
+		if (overBudget(started, 60_000)) throw new Error("mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

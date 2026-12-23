@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/notification-server.guards.ts";
 import { MUTATION_REGIONS as HISTORY_REGIONS } from "../unit/notification-history.guards.ts";
 
@@ -23,7 +23,7 @@ test("server notification guards kill a bounded fresh seeded code mutation sampl
 	await runControl(first, HISTORY_SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 90_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 90_000)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		const history = mutant.file !== "src/reply-notifications.ts" && mutant.file !== "src/store.ts";
 		const result = await runMutant(mutant, history ? HISTORY_SPEC : SPEC);
 		results.push(result);

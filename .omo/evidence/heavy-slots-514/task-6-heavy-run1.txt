@@ -1,0 +1,85 @@
+# test slot run 1 (known-good launcher, --clean-env, --limit 20); 227 slot-wait notice lines removed
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+(pass) bug 121 mutation runner guard: sync-spin-mutant-ends-as-timeout-within-limit [1640.58ms]
+(pass) bug 121 mutation runner guard: killed-and-survived-verdicts-name-the-guard [203.44ms]
+(pass) bug 121 mutation runner guard: load-failure-kills-and-only-filters-guards [201.20ms]
+(pass) bug 121 mutation runner guard: child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line [120.40ms]
+(pass) bug 121 mutation runner guard: finished-child-leaves-no-process-in-its-group-and-a-moved-line-is-refused [186.71ms]
+(pass) bug 121 mutation runner guard: timeout-kills-the-grandchildren-and-removes-the-tree [3362.03ms]
+(pass) bug 121 mutation runner guard: bug133-a-verdict-removes-the-temp-dirs-the-guards-made [157.28ms]
+(pass) bug 121 mutation runner guard: bug133-an-orphan-that-names-the-mutant-tree-is-ended-after-the-verdict [153.75ms]
+(pass) bug 121 mutation runner guard: bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs [266.36ms]
+MUTATION_CONTROL ms=41 limit=10000 base=10000
+(pass) bug 121 mutation runner guard: slow-control-fails-the-run-and-fast-control-passes [1608.56ms]
+(pass) bug 121 mutation runner guard: limit-follows-env-then-spec-then-default [0.10ms]
+(pass) bug 121 mutation runner guard: run-script-runs-in-a-mutation-slot-and-releases-it-after-a-failing-suite [3415.46ms]
+(pass) bug 121 mutation runner guard: run-script-limits-a-spinning-suite-and-keeps-going [5043.73ms]
+(pass) bug 121 mutation runner guard: bug133-killed-run-script-ends-the-file-tree-and-removes-its-temp-dirs [1188.49ms]
+(pass) bug 121 mutation runner guard: bug228-file-temp-dir-sits-under-the-short-base [1343.46ms]
+(pass) bug 121 mutation runner guard: bug510-run-script-stops-without-posix-ids-before-a-temp-dir [1098.29ms]
+(pass) bug 121 mutation runner guard: run-script-takes-no-slot-for-a-list-or-when-no-file-matches [81.16ms]
+(pass) bug 121 mutation runner guard: run-script-cleans-a-finished-file-group-and-reports-an-unknown-seed [838.33ms]
+(pass) bug 121 mutation runner guard: run-script-total-limit-stops-the-rest [1730.15ms]
+(pass) bug 121 mutation runner guard: run-script-sigterm-ends-the-file-and-releases-the-slot-with-an-end-record [3251.06ms]
+693 | 			try {
+694 | 				mkdirSync(join(slotFolder(t), "total-1"), { recursive: true });
+695 | 				writeFileSync(join(slotFolder(t), "total-1", "pid"), `${holder.pid}\n`);
+696 | 				const run = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["pass"]) }, 1_500);
+697 | 				strictEqual(run.code, 143, run.out);
+698 | 				ok(run.out.includes(`슬롯 대기: mutation (사용 중: ${holder.pid})`), run.out);
+          ^
+AssertionError: 슬롯 대기: mutation (사용 중: 82732, 82733)
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:698:5
+      at within (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:171:16)
+(fail) bug 121 mutation runner guard: run-script-waits-for-a-held-slot-and-a-signal-during-the-wait-ends-it [1539.94ms]
+(pass) bug 121 mutation runner guard: run-script-refuses-inside-another-slot-and-runs-at-once-inside-a-mutation-slot [677.48ms]
+(pass) improvement 514 runner guards inside a test slot run in a temp slot folder and leave the real one alone [661.75ms]
+
+test/unit/mutation-timing.test.ts:
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control [0.29ms]
+MUTATION_CONTROL ms=2700 limit=27000 base=10000
+(pass) improvement 514 mutation timing guard: three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget [0.10ms]
+MUTATION_CONTROL ms=4000 limit=40000 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-four-times-the-base-still-fails-slow [0.08ms]
+MUTATION_CONTROL ms=999 limit=10000 base=10000
+MUTATION_CONTROL ms=1000 limit=10000 base=10000
+(pass) improvement 514 mutation timing guard: fast-control-keeps-the-base-limit-and-budget [0.10ms]
+MUTATION_CONTROL ms=200 limit=2000 base=2000
+MUTATION_CONTROL ms=3000 limit=30000 base=10000
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: fixed-env-limit-does-not-adapt [0.18ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: mutant-ending-between-the-base-and-the-calibrated-limit-keeps-its-real-verdict [1111.65ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: spinning-mutant-is-still-killed-at-the-calibrated-limit [2522.82ms]
+
+test/unit/mutation-safe.test.ts:
+(pass) bug 137: the supervisor never removes a cleanup path outside a zgw-mutant-* temp dir, not even the command itself [83.26ms]
+(pass) bug 137: removeTemp removes a zgw-mutant-* temp dir and refuses any other path before touching it [0.96ms]
+(pass) bug 136: no mutation region of the runner suites covers code that sends a signal [1.52ms]
+(pass) bug 136: the tree of a direct child holds only its descendants; launchd, self, ancestors and outside processes never join [0.04ms]
+(pass) bug 136: a root that is pid 1, self, an ancestor, an outside process or not a direct child is refused [0.09ms]
+(pass) bug 136: a group signal is refused for a group that holds launchd, self or an ancestor [0.05ms]
+(pass) bug 136: killTree with a fake signal function signals only the direct child's tree and groups [0.17ms]
+(pass) bug 136: killTree ends a real child tree and leaves a decoy outside the tree running [78.03ms]
+(pass) bug 133: reapTree ends an own-group orphan that names a zgw-mutant-* temp dir and refuses any other dir [91.78ms]
+
+1 tests failed:
+(fail) bug 121 mutation runner guard: run-script-waits-for-a-held-slot-and-a-signal-during-the-wait-ends-it [1539.94ms]
+
+ 38 pass
+ 1 fail
+ 40 expect() calls
+Ran 39 tests across 3 files. [32.72s]
+HEAVY_DONE exit=1

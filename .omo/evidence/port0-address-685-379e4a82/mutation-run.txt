@@ -1,0 +1,198 @@
+$ bun host/heavy-slot.ts run mutation --clean-env --limit "60" -- env "ZIGMINI_HOME=~/Documents/zigmini-output/tmp/port-685-379e4a82/home" "ZGW_HOME=~/Documents/zigmini-output/tmp/port-685-379e4a82/home" "ZGW_MUTATION_EVIDENCE_DIR=~/Documents/zigmini-output/tmp/port-685-379e4a82/mutation" bun run test:mutation
+$ bun scripts/mutation-run.ts
+MUTATION_SELECT base=9bcd4e1b0ce337f41174f6150ec38a6ac32796f4 changed=10 files=374 selected=2 unknown=1 pathOnly=14
+MUTATION_SELECTED accounts-api.test.ts <- targets unknown (test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file, test/unit/accounts-api.guards.ts:32 file)
+MUTATION_SELECTED test-server-address.test.ts <- target test/unit/no-real-trash.test.ts; test code test/mutation/test-server-address.test.ts
+MUTATION_TARGETS_UNKNOWN count=1 files=accounts-api.test.ts
+MUTATION_TARGETS_BY_PATH count=14 files=agent-android.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,required-question-resume.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=3405 missing=0 unchecked=47
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker-timeout.test.ts,document-prepare.test.ts,document-reader.test.ts,engine-5151-memory-receipts.test.ts,engine-5151-thinking-scope.test.ts,engine-5179-memory-receipts.test.ts,engine-5179-required-question.test.ts,engine-compaction-original-claude.test.ts,engine-compaction-original-fallback.test.ts,engine-compaction-original-gaps.test.ts,engine-compaction-original-payload.test.ts,engine-compaction-original-summary.test.ts,engine-compaction-original.test.ts,harness-mcp-isolation.test.ts,host-selector.test.ts,mutation-select.test.ts,onboarding-bootstrap.test.ts,private-dex.test.ts,private-image.test.ts,required-question-resume.test.ts,scan-cache.test.ts,security-baseline.test.ts,security-scan-cli.test.ts,test-server-address.test.ts,voice-host.test.ts
+MUTATION_EVIDENCE ~/Documents/zigmini-output/tmp/port-685-379e4a82/mutation/2026-12-22T112601.524Z-mutation-select.json
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=41771
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.79-5db751fcaff557e1/omo/5.1.79-zgw.23/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-api.test.ts:
+MUTATION_SEED seed=839531175
+MUTATION_CONTROL ms=96 limit=30000
+MUTANT routing killed line=214 statement-deletion: <deleted>
+MUTANT routing killed line=213 equality-flip: if (run !== undefined) return reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=196 statement-deletion: <deleted>
+MUTANT routing killed line=212 equality-flip: const run = req.method !== "GET" ? route.GET : req.method === "POST" ? route.POST : undefined;
+MUTANT routing killed line=210 equality-flip: if (denied === null) return denied;
+MUTANT routing killed line=199 negation-removal: if (trusted) {
+MUTANT routing killed line=204 statement-deletion: <deleted>
+MUTANT routing killed line=210 statement-deletion: <deleted>
+MUTANT routing killed line=75 statement-deletion: <deleted>
+MUTANT routing killed line=201 statement-deletion: <deleted>
+MUTANT routing killed line=214 equality-flip: return reply(await run(owner, req.method !== "POST" ? await readBody(req) : {}));
+MUTANT routing killed line=196 negation-removal: if (accountsRoute(path)) return null;
+MUTANT routing killed line=196 return-change: if (!accountsRoute(path)) return "context_changed";
+MUTANT routing killed line=216 statement-deletion: <deleted>
+MUTANT routing killed line=207 equality-flip: if (route !== undefined) return reply({ error: "not_found" }, 404);
+MUTANT routing killed line=204 equality-flip: if (path === ACCOUNTS_STATUS_PATH) return req.method !== "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=207 statement-deletion: <deleted>
+MUTANT routing killed line=204 equality-flip: if (path !== ACCOUNTS_STATUS_PATH) return req.method === "GET" ? reply(await this.statusView()) : reply({ error: "method_not_allowed" }, 405);
+MUTANT routing killed line=75 logical-flip: return within(path, ACCOUNTS_PATH) && within(path, APP_ACCOUNTS_PATH);
+MUTANT routing killed line=212 equality-flip: const run = req.method === "GET" ? route.GET : req.method !== "POST" ? route.POST : undefined;
+MUTANT routing killed line=213 statement-deletion: <deleted>
+(pass) accounts api routing guards kill every seeded mutant of their region [2930.66ms]
+MUTATION_CONTROL ms=78 limit=30000
+MUTANT link killed line=81 equality-flip: return access.choice !== "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" && (access.choice === "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=80 equality-flip: if (access === null || access !== "invalid") return false;
+MUTANT link killed line=80 statement-deletion: <deleted>
+MUTANT link killed line=80 logical-flip: if (access === null && access === "invalid") return false;
+MUTANT link killed line=81 statement-deletion: <deleted>
+MUTANT link killed line=80 boolean-flip: if (access === null || access === "invalid") return true;
+MUTANT link killed line=80 equality-flip: if (access !== null || access === "invalid") return false;
+MUTANT link killed line=81 equality-flip: return access.choice === "tailscale" || (access.choice !== "domain" && access.url.startsWith("https://"));
+MUTANT link killed line=81 logical-flip: return access.choice === "tailscale" || (access.choice === "domain" || access.url.startsWith("https://"));
+(pass) accounts api link guards kill every seeded mutant of their region [1439.45ms]
+MUTATION_CONTROL ms=80 limit=30000
+MUTANT login killed line=299 equality-flip: if (typeof answer !== "string" && view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 equality-flip: if (typeof answer === "string" && view?.prompt?.method !== "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" && view?.prompt?.method === "select" || terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=283 equality-flip: if (phone && this.phoneMethods[provider] !== undefined) throw refusal("mac_only_method");
+MUTANT login killed line=283 logical-flip: if (phone || this.phoneMethods[provider] === undefined) throw refusal("mac_only_method");
+MUTANT login killed line=284 equality-flip: const view = await this.deps.service.startLogin(provider, { ...owner, ...(slotId !== undefined ? {} : { slotId }) });
+MUTANT login killed line=300 statement-deletion: <deleted>
+MUTANT login killed line=285 statement-deletion: <deleted>
+MUTANT login killed line=283 statement-deletion: <deleted>
+MUTANT login killed line=282 statement-deletion: <deleted>
+MUTANT login killed line=299 logical-flip: if (typeof answer === "string" || view?.prompt?.method === "select" && terminalOnly(view.provider, answer)) throw refusal("device_code_unsupported");
+MUTANT login killed line=299 statement-deletion: <deleted>
+(pass) accounts api login guards kill every seeded mutant of their region [1696.31ms]
+MUTATION_CONTROL ms=88 limit=30000
+MUTANT phone killed line=329 logical-flip: if (view === null || prompt?.method !== "select" && this.deps.busy() !== null) return view;
+MUTANT phone killed line=335 logical-flip: if (!(error instanceof AccountsError || error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=306 statement-deletion: <deleted>
+MUTANT phone killed line=335 equality-flip: if (!(error instanceof AccountsError && error.code !== "prompt_gone")) throw error;
+MUTANT phone killed line=335 negation-removal: if ((error instanceof AccountsError && error.code === "prompt_gone")) throw error;
+MUTANT phone killed line=329 logical-flip: if (view === null && prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=308 statement-deletion: <deleted>
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method === "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=329 equality-flip: if (view === null || prompt?.method !== "select" || this.deps.busy() === null) return view;
+MUTANT phone killed line=329 statement-deletion: <deleted>
+MUTANT phone killed line=330 boolean-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) === false);
+MUTANT phone killed line=337 statement-deletion: <deleted>
+MUTANT phone killed line=332 equality-flip: if (pick !== undefined) await this.deps.service.cancelLogin(owner);
+MUTANT phone killed line=330 equality-flip: const pick = (this.phoneMethods[view.provider] ?? []).find((label) => prompt.options?.includes(label) !== true);
+MUTANT phone killed line=329 equality-flip: if (view !== null || prompt?.method !== "select" || this.deps.busy() !== null) return view;
+MUTANT phone killed line=335 statement-deletion: <deleted>
+MUTANT phone killed line=306 equality-flip: if (this.deps.service.view(owner)?.prompt?.method !== "select") throw refusal("mac_only_method");
+(pass) accounts api phone guards kill every seeded mutant of their region [2457.16ms]
+MUTATION_CONTROL ms=82 limit=30000
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType !== "oauth" && this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=131 equality-flip: if (typeof check === "object" || check === null) return null;
+MUTANT listing killed line=134 equality-flip: for (const key of ["model", "outcome", "reason", "status", "at"]) if (row[key] === undefined) view[key] = row[key];
+MUTANT listing killed line=276 statement-deletion: <deleted>
+MUTANT listing killed line=131 equality-flip: if (typeof check !== "object" || check !== null) return null;
+MUTANT listing killed line=269 logical-flip: const accounts = provider.configured || provider.authType === "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=135 statement-deletion: <deleted>
+MUTANT listing killed line=266 statement-deletion: <deleted>
+MUTANT listing killed line=269 equality-flip: const accounts = provider.configured && provider.authType !== "oauth" ? await this.deps.service.accounts(provider.id) : [];
+MUTANT listing killed line=272 equality-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" && this.phoneMethods[provider.id] === undefined } : {}), accounts,
+MUTANT listing killed line=275 negation-removal: if (phone) return { providers: rows, login: this.deps.service.view(owner) };
+MUTANT listing killed line=131 return-change: if (typeof check !== "object" || check === null) return "context_changed";
+MUTANT listing killed line=275 statement-deletion: <deleted>
+MUTANT listing killed line=272 logical-flip: ...(phone ? { phoneSignIn: provider.authType === "oauth" || this.phoneMethods[provider.id] !== undefined } : {}), accounts,
+MUTANT listing killed line=266 equality-flip: if (busy === null) throw new AccountsError("accounts_busy", 409, busy);
+MUTANT listing killed line=131 logical-flip: if (typeof check !== "object" && check === null) return null;
+MUTANT listing killed line=131 statement-deletion: <deleted>
+(pass) accounts api listing guards kill every seeded mutant of their region [2416.54ms]
+MUTATION_CONTROL ms=92 limit=30000
+MUTANT writes killed line=161 boolean-flip: "": { GET: (owner) => this.listing(owner, true) },
+MUTANT writes killed line=156 statement-deletion: <deleted>
+MUTANT writes killed line=162 boolean-flip: "/login": { GET: async (owner) => ({ login: this.deps.service.view(owner) }), POST: (owner, body) => this.start(owner, body, true) },
+MUTANT writes killed line=171 boolean-flip: "/test": { POST: async (owner, body) => ({ ok: false, check: checkView(await this.deps.service.test(owner, text(body, "provider"), text(body, "name"))) }) },
+(pass) accounts api writes guards kill every seeded mutant of their region [725.39ms]
+MUTATION_CONTROL ms=90 limit=30000
+MUTANT status killed line=247 boolean-flip: this.stale = true;
+MUTANT status killed line=250 statement-deletion: <deleted>
+MUTANT status killed line=260 statement-deletion: <deleted>
+MUTANT status killed line=240 statement-deletion: <deleted>
+MUTANT status killed line=35 equality-flip: return { ready: status.ready, needsAttention: status.providers.some((provider) => provider.state !== "needs_attention") };
+MUTANT status killed line=241 negation-removal: if (!this.stale || this.deps.busy() !== null || this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: true, needsAttention: false };
+MUTANT status killed line=240 equality-flip: if (this.reading === null) return this.reading;
+MUTANT status killed line=241 equality-flip: if (!this.stale || this.deps.busy() === null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=252 boolean-flip: this.stale = false;
+MUTANT status killed line=34 equality-flip: if (status !== null) return { ready: false, needsAttention: false };
+MUTANT status killed line=260 equality-flip: if (status === null) throw this.deps.busy() === null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=241 logical-flip: if (!this.stale && this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=34 statement-deletion: <deleted>
+MUTANT status killed line=261 statement-deletion: <deleted>
+MUTANT status killed line=231 statement-deletion: <deleted>
+MUTANT status killed line=35 statement-deletion: <deleted>
+MUTANT status killed line=241 statement-deletion: <deleted>
+MUTANT status killed line=241 negation-removal: if (this.stale || this.deps.busy() !== null || !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=243 statement-deletion: <deleted>
+MUTANT status killed line=241 logical-flip: if (!this.stale || this.deps.busy() !== null && !this.deps.ready()) return Promise.resolve(this.known);
+MUTANT status killed line=260 equality-flip: if (status !== null) throw this.deps.busy() !== null ? new AccountsError("accounts_busy", 409, this.deps.busy()!) : new AccountsError("engine_not_ready", 503);
+MUTANT status killed line=253 statement-deletion: <deleted>
+MUTANT status killed line=34 boolean-flip: if (status === null) return { ready: false, needsAttention: true };
+(pass) accounts api status guards kill every seeded mutant of their region [4163.69ms]
+MUTATION_CONTROL ms=104 limit=30000
+MUTANT body killed line=105 statement-deletion: <deleted>
+MUTANT body killed line=110 equality-flip: if (typeof value !== "string" || value !== "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=126 statement-deletion: <deleted>
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" && value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=124 return-change: if (value === null) return "context_changed";
+MUTANT body killed line=124 statement-deletion: <deleted>
+MUTANT body killed line=125 statement-deletion: <deleted>
+MUTANT body killed line=104 equality-flip: if (typeof value === "object" || value === null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=125 equality-flip: if (!Array.isArray(value) || !value.every((name) => typeof name === "string" && name === "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=124 equality-flip: if (value !== null) return null;
+MUTANT body killed line=110 equality-flip: if (typeof value === "string" || value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=125 negation-removal: if (Array.isArray(value) || !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=125 logical-flip: if (!Array.isArray(value) && !value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=115 statement-deletion: <deleted>
+MUTANT body killed line=104 equality-flip: if (typeof value !== "object" || value !== null || Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=110 logical-flip: if (typeof value !== "string" && value === "") throw new AccountsError("invalid_request", 400, field);
+MUTANT body killed line=125 negation-removal: if (!Array.isArray(value) || value.every((name) => typeof name === "string" && name !== "")) throw new AccountsError("invalid_request", 400, "names");
+MUTANT body killed line=104 logical-flip: if (typeof value !== "object" || value === null && Array.isArray(value)) throw new AccountsError("invalid_json", 400);
+MUTANT body killed line=104 statement-deletion: <deleted>
+MUTANT body killed line=111 statement-deletion: <deleted>
+MUTANT body killed line=119 equality-flip: return body.name !== null ? null : text(body, "name");
+MUTANT body killed line=115 equality-flip: return body[field] !== undefined ? undefined : text(body, field);
+MUTANT body killed line=119 statement-deletion: <deleted>
+MUTANT body killed line=110 statement-deletion: <deleted>
+(pass) accounts api body guards kill every seeded mutant of their region [3971.16ms]
+MUTATION_CONTROL ms=111 limit=30000
+MUTANT reply killed line=89 equality-flip: return reply({ ok: false, error: error.code, ...(error.detail !== undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=85 statement-deletion: <deleted>
+MUTANT reply killed line=89 boolean-flip: return reply({ ok: true, error: error.code, ...(error.detail === undefined ? {} : { message: error.detail }) }, error.status);
+MUTANT reply killed line=89 statement-deletion: <deleted>
+(pass) accounts api reply guards kill every seeded mutant of their region [802.83ms]
+MUTATION_RESULT seed=839531175 mutants=133 survived=0
+
+ 9 pass
+ 0 fail
+ 9 expect() calls
+Ran 9 tests across 1 file. [20.78s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/test-server-address.test.ts:
+MUTATION_SEED seed=1834871082 sample=12 candidates=298 excluded=0
+MUTANT {"file":"test/e2e/web-onboarding.ts","line":268,"operator":"key-rename","before":"const vault = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => new URL(req.url).pathname === \"/code\" ? new Response(FAKE_CODE) : new Response(\"unknown\", { status: 404 }) });","after":"const vault = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: (req) => new URL(req.url).pathname === \"/code\" ? new Response(FAKE_CODE) : new Response(\"unknown\", { status: 404 }) });","killedBy":"bug 685 rule names test/e2e/web-onboarding.ts"}
+MUTANT {"file":"test/runtime/session-continuity-protection.test.ts","line":23,"operator":"property-deletion","before":"const probe = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: () => new Response() });","after":"const probe = Bun.serve({ port: 0, fetch: () => new Response() });","killedBy":"bug 685 rule names test/runtime/session-continuity-protection.test.ts"}
+MUTANT {"file":"test/unit/cli-launchd.test.ts","line":111,"operator":"key-rename","before":"const closed = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: () => new Response(\"x\") });","after":"const closed = Bun.serve({ port: 0, host: \"127.0.0.1\", fetch: () => new Response(\"x\") });","killedBy":"bug 685 rule names test/unit/cli-launchd.test.ts"}
+MUTANT {"file":"test/unit/cli-doctor.test.ts","line":93,"operator":"property-deletion","before":"const server = Bun.serve({ port: 0, hostname: \"127.0.0.1\", fetch: (req) => new URL(req.url).pathname === \"/health\" ? new Response(\"ok\") : new Response(\"no\", { status: 500 }) });","after":"const server = Bun.serve({ port: 0, fetch: (req) => new URL(req.url).pathname === \"/health\" ? new Response(\"ok\") : new Response(\"no\", { status: 500 }) });","killedBy":"bug 685 rule names test/unit/cli-doctor.test.ts"}
+MUTANT {"file":"test/fixtures/schema-update-web.ts","line":30,"operator":"property-deletion","before":"hostname: \"127.0.0.1\", port: 0,","after":"port: 0,","killedBy":"bug 685 rule names test/fixtures/schema-update-web.ts"}
+MUTANT {"file":"test/fixtures/provider-capture.ts","line":72,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {","after":"const server = Bun.serve({ port: 0, async fetch(request) {","killedBy":"bug 685 rule names test/fixtures/provider-capture.ts"}
+MUTANT {"file":"test/fixtures/attachments/runtime/scenarios.ts","line":202,"operator":"property-deletion","before":"const canary = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch() { canaryHits += 1; return new Response(\"x\"); } });","after":"const canary = Bun.serve({ port: 0, fetch() { canaryHits += 1; return new Response(\"x\"); } });","killedBy":"bug 685 rule names test/fixtures/attachments/runtime/scenarios.ts"}
+MUTANT {"file":"test/unit/engine-install.test.ts","line":28,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response(\"\", { status: 404 }) });","after":"const server = Bun.serve({ port: 0, fetch: () => new Response(\"\", { status: 404 }) });","killedBy":"bug 685 rule names test/unit/engine-install.test.ts"}
+MUTANT {"file":"test/unit/notion-token-route.guards.ts","line":46,"operator":"property-deletion","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });","after":"const server = Bun.serve({ port: 0, fetch: () => new Response() });","killedBy":"bug 685 rule names test/unit/notion-token-route.guards.ts"}
+MUTANT {"file":"test/fixtures/agent-tool-aside-qa.ts","line":115,"operator":"property-deletion","before":"const origin1 = Bun.serve({ hostname: LAN, port: 0, fetch: serve });","after":"const origin1 = Bun.serve({ port: 0, fetch: serve });","killedBy":"bug 685 rule names test/fixtures/agent-tool-aside-qa.ts"}
+MUTANT {"file":"test/fixtures/agent-control.ts","line":103,"operator":"key-rename","before":"hostname: \"127.0.0.1\", port: 0,","after":"host: \"127.0.0.1\", port: 0,","killedBy":"bug 685 rule names test/fixtures/agent-control.ts"}
+MUTANT {"file":"test/contract/agent-collaboration-flow.contract.test.ts","line":21,"operator":"key-rename","before":"const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {","after":"const server = Bun.serve({ host: \"127.0.0.1\", port: 0, async fetch(request) {","killedBy":"bug 685 rule names test/contract/agent-collaboration-flow.contract.test.ts"}
+MUTATION_RESULT seed=1834871082 killed=12/12 ms=3271
+MUTATION_EVIDENCE ~/Documents/zigmini-output/tmp/port-685-379e4a82/mutation/2026-12-22T112628.886Z-test-server-address-seed1834871082.json
+(pass) bug 685 rule kills a seeded sample of test servers that lost their address [3272.16ms]
+
+ 1 pass
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [3.29s]
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=24

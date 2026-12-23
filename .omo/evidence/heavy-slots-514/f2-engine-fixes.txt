@@ -1,0 +1,96 @@
+Improvement 514, review F2 (engine) with F1 additions 9-10 and F4 changes 1, 11, 12 (work e41deb71)
+Branch feat/heavy-slots-514-t10, fast-forwarded to b3e9b22ad, then to 1e3208d18 before touching the publisher and work-status.
+Every test run through short-test.ts (clean env, 2 minutes, group killed). Red runs: first on the worktree before the code
+changes (numbers 1-7, 10), then on an export of the committed HEAD 1e3208d18 with only the new test files copied in
+(all numbers incl. 11, 12), and for 9 on a scratch copy whose slotInfo() writes a sixth key.
+
+Check of each finding against the code (all confirmed): 1 owns() matched siblings through target.root === caller.root;
+2 writeEnd had no catch; 3 tree-state git had no limit and each 30 s check started a new pair; 4 no test read a cancel
+text; 5 .order.tmp was neither removed in the catch nor matched by reap; 6 both callbacks threw in timers; 7 a runner
+that ended unread counted as an older copy; 8 the duplicates existed.
+
+6, what Bun does today (small real runs of runHeavy before the fix, a git repo in <TMPDIR>, check/poll every 20 ms):
+  input mark unwritable: {"uncaught":2,"tail":"STATUS 3 ends=1 | PROCESS_EXIT 0 left=[\".durations.jsonl\"] | EXIT=1"}
+  cancel file unreadable: {"uncaught":52,"tail":"STATUS 3 ends=1 | PROCESS_EXIT 1 left=[\".cancel-94776\",\".durations.jsonl\"] | EXIT=1"}
+  Bun prints each error as uncaught and keeps running: the command ended with 3, the end record was written, the slot was
+  released; the cancel poll repeated the error every 20 ms; the process exit code became 1 when the script ended by itself.
+
+RED on the committed HEAD 1e3208d18 (new tests only), heavy-slot.test.ts -t "514 F2|514 F4|cannot be written at|every cancel text":
+✗ heavy slot: 514 F2: a bare cancel of a sub-task stops only its own commands, never a sibling's [6.45ms]
+✗ heavy slot: 514 F4: a bare cancel of a root session stops only its own session's commands; its sub-tasks' only by pid [3.92ms]
+✓ heavy slot: 514 F2: a sub-task that names a sibling's pid may still cancel it (the owner check of an explicit pid is unchanged) [0.86ms]
+✗ heavy slot: 514 F2: a runner that ended before it read the cancel is reported as ended with status 0, also when its pid lives on [2.06ms]
+✗ heavy slot: 514 F2: every cancel text reads right in Korean and in English [3.42ms]
+✗ heavy slot: 514 B: a record that cannot be written at the late file count is told once and the waiter still gets its slot [11.26ms]
+✗ heavy slot: 514 B: a record that cannot be written at an overtake is told once and the waiter still gets its slot [10.07ms]
+✗ heavy slot: 514 F4: without --limit the parser gives no limit, so a run without a slot has none; a given --limit stays [0.23ms]
+✗ heavy slot: 514 F4: one exclusive run that holds every total slot counts as all of them in the wait line [2.51ms]
+✗ heavy slot: 514 F2: reap removes the record temp file of a dead waiter and keeps a live one's [0.54ms]
+✗ heavy slot: 514 F2: an end record that cannot be written is told once; the status, the history line and the release stay [18.87ms]
+✗ heavy slot: 514 F2: an input mark that cannot be written ends only the input check; the status, end record and slot stay right [98.65ms]
+✗ heavy slot: 514 F2: a cancel poll that fails is told once and goes on; the status, end record and slot stay right [22.69ms]
+✗ heavy slot: 514 F2: a git that never answers is killed at its limit, so no check leaves a git process behind, also after stop [21.64ms]
+✓ heavy slot: 514 F2: a gateway from before 514 reads the new engine's holder and waiter records the same way [4.47ms]
+ 2 pass
+ 13 fail
+SHORT_TEST exit=1 left=6
+RED, heavy-slots.test.ts -t "514 F4": ✗ heavy slots: 514 F4: slots in use count every total slot: an exclusive run of four is 4, an older one 2, a holder between its claims 1 [2.12ms]  0 pass  1 fail SHORT_TEST exit=1 left=0
+(Passing there by design: the explicit sibling pid keeps today's owner check; the compatibility guard, see 9.)
+RED 9, scratch copy with a sixth key in info.json: ✗ heavy slot: 514 F2: a gateway from before 514 reads the new engine's holder and waiter records the same way [10.17ms]  0 pass  1 fail SHORT_TEST exit=1 left=0
+  (the old reader dropped both records: holders 0, the waiter's command gone)
+
+GREEN on the worktree:
+  heavy-slot.test.ts:  132 pass  0 fail SHORT_TEST exit=0 left=0
+  heavy-cancel.test.ts heavy-capacity-publisher.test.ts heavy-capacity.test.ts heavy-input-notice.test.ts heavy-order.test.ts heavy-queue.test.ts heavy-schedule.test.ts heavy-slots-web.test.ts heavy-slots.test.ts heavy-start.test.ts heavy-switch.test.ts heavy-turn.test.ts:  186 pass  1 fail SHORT_TEST exit=1 left=0
+  cli-heavy.test.ts mutation-safe.test.ts tree-check.test.ts work-status-web.test.ts work-status.test.ts:  82 pass  0 fail SHORT_TEST exit=0 left=0
+  heavy-* (all but heavy-slot):  187 pass  0 fail SHORT_TEST exit=0 left=0
+  cli-doctor.test.ts:  45 pass  0 fail SHORT_TEST exit=0 left=0
+  bunx tsc --noEmit: exit 0
+  bun scripts/mutation-run.ts --list (ZGW_MUTATION_EVIDENCE_DIR in <TMPDIR>): MUTATION_ANCHORS checked=3519 missing=0 unchecked=47
+  During green, the git guard found that inputState returned while one of its two git calls still lived (Promise.all
+  rejects at the first failure); it now waits for both (Promise.allSettled), so a check ends only after its git calls.
+
+Per number (test names in test/unit/heavy-cancel.guards.ts, heavy-slot-order.guards.ts, heavy-slots.guards.ts):
+ 1 bare cancel = commands whose session is the caller's own file (F4). "a bare cancel of a sub-task stops only its own
+   commands", "a bare cancel of a root session stops only its own session's commands; its sub-tasks' only by pid", "a
+   sub-task that names a sibling's pid may still cancel it". owns() keeps the pid check; its comment says why it is not
+   heavyOwned() (the card view gives a sub-task's commands to the root's card).
+ 2 HEAVY_END_FAILED ko/en, status kept, history tried, slot released: "an end record that cannot be written is told once".
+ 3 tree-state git(cwd, args, limitMs?) kills at the limit (Bun.spawn timeout + SIGKILL); take() passes it; scripts/tree-
+   check.ts passes none. inputState(cwd, GIT_LIMIT_MS) uses it; boundedState() is gone. "a git that never answers is killed
+   at its limit, so no check leaves a git process behind, also after stop" (0 live fake gits after every check and stop()).
+ 4 "every cancel text reads right in Korean and in English": needPid, none, notOwner, taken, oldCopy, ended and
+   HEAVY_CANCELLED, line by line.
+ 5 publish() removes .wait-<pid>.order.tmp in its catch; reap() knows order.tmp: "reap removes the record temp file of a
+   dead waiter" and the two record cases now also expect no temp file.
+ 6 HEAVY_INPUT_FAILED (watchInput onError, the check stops) and HEAVY_CANCEL_FAILED (once, the poll goes on): "an input
+   mark that cannot be written ends only the input check", "a cancel poll that fails is told once and goes on".
+ 7 ended: the target's slot or wait marker of that request (pid + startedAt) is gone, so a reused pid does not matter;
+   file removed, status 0: "a runner that ended before it read the cancel is reported as ended with status 0".
+ 8 holdsAlone() is the one rule of an exclusive holder (exclusiveHolder and slotUsable); commandEstimate() in
+   heavy-schedule.ts is the one estimate (rank and the queue's holders). Covered by the existing order and claim guards.
+ 9 test/fixtures/heavy-slots-481993b38.ts (the reader of 481993b38, source named) parses a real claim and a real wait made
+   with slotInfo(): "a gateway from before 514 reads the new engine's holder and waiter records the same way".
+10 comment at the cancel interval in src/heavy-slot.ts: 500 ms = POLL_MS, one look at one file per poll.
+11 parseArgs gives limitMs null without --limit; runHeavy uses the kind default, runUnslotted (switch off and
+   ZGW_HEAVY_SLOTS=off) only a given --limit; supervise sets no timer without one: "without --limit the parser gives no
+   limit". Red at the parser; the runner reads the value it is given. Changed expectations: heavy-slot.guards parse
+   cases (limitMs null instead of the kind default).
+12 slotsInUse() in src/heavy-slots.ts (the publisher's former used(), which goes away) for the wait line, the feed,
+   doctor and the publisher: "one exclusive run that holds every total slot counts as all of them in the wait line"
+   (old: 1/4) and "slots in use count every total slot".
+
+Temp folders of this work (all under <TMPDIR>, created by this work, moved to the Trash at the end of the work):
+  hs514-f2-vMwkjw/ (scratch runs, red logs)
+  head-copy
+  sixth-key
+  mutation-list
+Moves:
+  hs514-f2-vMwkjw/ moved to the Trash at 2026-12-22 20:51:14 KST (reason: scratch folder of this work's red runs, created by it; holds the HEAD export, the sixth-key copy and red logs): TRASHED
+
+ADDED BY THE ROOT when reading the fixes: a commit id that git did not give in time was taken as "no commit", so an unchanged work tree got the input-changed mark.
+RED (fail) heavy slot: 514 F2: a commit id that could not be read in time is no changed input; a repository without a commit has a state [1831.28ms] | 132 pass | 1 fail | SHORT_TEST exit=1 left=0
+GREEN in the merged tree
+1 files: 133 pass | 0 fail | SHORT_TEST exit=0 left=0
+12 files: 187 pass | 0 fail | SHORT_TEST exit=0 left=0
+8 files: 135 pass | 0 fail | SHORT_TEST exit=0 left=0

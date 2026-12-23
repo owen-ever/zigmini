@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, LIB } from "../unit/voice-host.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -108,7 +108,7 @@ test("improvement 71 guard tests kill a seeded sample of shell mutants of host/v
 	console.log(`MUTATION_CONTROL ms=${Math.round(performance.now() - started)}`);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const mutantStarted = performance.now();
 		const result = await runShellMutant(mutant);
 		const mutantMs = Math.round(performance.now() - mutantStarted);

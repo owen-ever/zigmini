@@ -1,0 +1,210 @@
+Improvement 514, todo 10 part 1: rules for whose turn it is in the heavy-slot queue (work e41deb71)
+Module: src/heavy-turn.ts (renamed from heavy-queue.ts on main's instruction: todo 22 owns src/heavy-queue.ts).
+Base a478cdf99, branch feat/heavy-slots-514-t10. All runs below: clean env (HOME PATH USER LOGNAME SHELL TMPDIR LANG only).
+
+RED (before src/heavy-turn.ts existed), bun test test/unit/heavy-turn.test.ts, exit 1:
+  error: Cannot find module '../../src/heavy-turn.ts'
+  0 pass, 1 fail, 1 error
+
+FIRST GREEN ATTEMPT, seed 1724190366: 18 pass, 1 fail. The simulation reported 3 of 300 patterns, e.g.
+  "pattern seed 1724190411: a usable slot stayed free 2500 ms with 2 waiters at tick 34"
+Trace of pattern 1724190411 (total 4, no holders): waiters 103, 102, 101 claimed at ticks 32, 33, 34, each within its own
+rank delay; 104 arrived at tick 34. The pool-wide counter never reset because some other slot was still free. The measure
+was changed to one waiter: from the first tick a slot was usable for it until it claims.
+Second fresh seed 3983582: 1 failure, "pid 104 saw a usable slot free 2500 ms with 2 waiters at tick 61". Trace of
+pattern 3983759: 104 usable from tick 56 with 3 live waiters; short mutation 102 arrived at tick 59 and ranked ahead (4 live
+waiters, 104 at position 3, delay 3 s); at tick 61 106 and 102 claimed, so only 2 waiters remained when the check ran.
+Slots were being taken the whole time. The bound is now the most live waiters during that waiter's usable time
+(its rank delay follows that queue). No rule of the plan failed; both seeds replay green below.
+
+REPLAY of both seeds after the measure fix:
+SIMULATION_SEED heavy-turn seed=1724190366
+SIMULATION_RESULT seed=1724190366 patterns=300 failures=0 {"waited":993,"delayedClaims":680,"rankOvertakes":217,"stuckFirst":24860}
+✓ simulation: 300 seeded arrival patterns, every waiter starts, no slot idles, nobody is overtaken over the limit [107.02ms]
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [145.00ms]
+EXIT=0
+SIMULATION_SEED heavy-turn seed=3983582
+SIMULATION_RESULT seed=3983582 patterns=300 failures=0 {"waited":984,"delayedClaims":693,"rankOvertakes":231,"stuckFirst":21951}
+✓ simulation: 300 seeded arrival patterns, every waiter starts, no slot idles, nobody is overtaken over the limit [96.38ms]
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [118.00ms]
+EXIT=0
+
+GREEN, fresh seed: bun test test/unit/heavy-turn.test.ts test/unit/heavy-schedule.test.ts test/unit/heavy-slot.test.ts, exit 0:
+✓ improvement 514 turn: the queue constants keep their decided values [0.03ms]
+✓ improvement 514 turn: the first in line claims as soon as it sees a usable slot [0.04ms]
+✓ improvement 514 turn: rank r claims only after a slot was free for r seconds in a row [0.03ms]
+✓ improvement 514 turn: a busy moment restarts the count [0.01ms]
+✓ improvement 514 turn: a waiter missing from the order goes last; a clock that went back restarts the count [0.02ms]
+✓ improvement 514 turn: each new holder that asked after me counts once; earlier and unknown requests do not [0.07ms]
+✓ improvement 514 turn: a reused pid is a new run [0.01ms]
+✓ improvement 514 turn: a waiter backfills when 1.25 x its longest run fits the longest remaining time [0.04ms]
+✓ improvement 514 turn: a holder past its estimate counts as zero, not as unknown [0.01ms]
+✓ improvement 514 turn: an unknown holder, an unknown waiter or an empty window never backfills [0.02ms]
+✓ improvement 514 turn: changed files: committed since the merge base with origin/dev and uncommitted, each once [0.28ms]
+✓ improvement 514 turn: changed files: origin/HEAD without origin/dev, and only uncommitted files without both [0.06ms]
+✓ improvement 514 turn: changed files: null outside a git tree or when a git call fails [0.09ms]
+✓ improvement 514 turn: a finished run gives a history line with its times, exit and files [0.04ms]
+✓ improvement 514 turn: a stopped run or a command without a key gives no history line; a clock step never gives a negative time [0.03ms]
+✓ real git: committed since origin/dev plus uncommitted and untracked files, each once, from any folder [235.44ms]
+✓ real git: origin/HEAD stands in for origin/dev, and without both only uncommitted files count [279.61ms]
+✓ real git: a folder outside any git tree has no change size [17.01ms]
+SIMULATION_SEED heavy-turn seed=387616291
+SIMULATION_RESULT seed=387616291 patterns=300 failures=0 {"waited":994,"delayedClaims":690,"rankOvertakes":209,"stuckFirst":21774}
+✓ simulation: 300 seeded arrival patterns, every waiter starts, no slot idles, nobody is overtaken over the limit [108.32ms]
+✓ heavy slot: publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot [7.60ms]
+✓ heavy slot: cleans-the-wait-record-and-exclusive-lock-when-sleep-throws [3.17ms]
+✓ heavy slot: reaps-dead-wait-markers-of-any-pid-and-tolerates-one-removed-meanwhile [0.61ms]
+✓ heavy slot: acquire-tolerates-its-wait-record-removed-by-someone-else [5.79ms]
+✓ heavy slot: a-failed-mutation-wait-leaves-the-exclusive-lock-of-another-live-waiter [1.07ms]
+✓ heavy slot: reaps-dead-wait-markers-but-keeps-live-markers-and-does-not-count-them-as-holders [0.96ms]
+✓ heavy slot: liveness-check-sends-no-signal [4.19ms]
+✓ heavy slot: total-cap-makes-the-third-request-wait [6.04ms]
+✓ heavy slot: mutation-runs-alone-on-every-total-slot [15.58ms]
+✓ heavy slot: a-waiting-mutation-holds-back-new-commands [17.73ms]
+✓ heavy slot: a-dead-mutation-waiter-blocks-nothing [2.59ms]
+✓ heavy slot: each-kind-keeps-its-own-cap [6.69ms]
+✓ heavy slot: reclaims-only-slots-whose-owner-is-gone [7.17ms]
+✓ heavy slot: a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not [2.70ms]
+✓ heavy slot: bypass-only-for-slots-off-or-ci-true [0.06ms]
+✓ heavy slot: parses-run-kind-and-command [0.21ms]
+✓ heavy slot: parses-a-limit-in-minutes-and-the-clean-option-in-any-order [0.13ms]
+✓ heavy slot: claims-carry-a-run-record-whose-deadline-starts-at-the-claim-beside-an-unchanged-info-record [11.18ms]
+✓ heavy slot: reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers [2.00ms]
+✓ heavy slot: pins-the-kill-grace-and-the-stop-signals-and-names-kind-and-limit-in-the-limit-line [0.08ms]
+✓ heavy slot: waits-with-a-notice-every-10-seconds [27.94ms]
+✓ heavy slot: release-removes-only-its-own-slots-once [2.76ms]
+✓ heavy slot: claim-is-exclusive-and-leaves-no-temp [1.22ms]
+✓ heavy slot: holders-ignore-temp-and-bad-pid-files [2.63ms]
+✓ heavy slot: slot-dir-follows-the-runtime-home [0.06ms]
+✓ heavy slot: needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind [0.05ms]
+✓ heavy slot: bug-608-only-an-exclusive-kind-inside-the-slot-of-another-kind-is-refused [0.20ms]
+✓ heavy slot: reap-tolerates-paths-removed-while-it-checks-owners [1.84ms]
+✓ heavy slot: bug-520-a-waiting-mutation-reclaims-a-slot-folder-left-without-its-pid [3.63ms]
+✓ heavy slot: bug-520-reclaims-a-leftover-only-after-it-stayed-unchanged-for-leftover-ms [1.20ms]
+✓ heavy slot: bug-520-keeps-a-pidless-slot-name-that-is-not-a-folder [0.33ms]
+✓ heavy slot: bug-520-keeps-an-empty-pidless-folder-because-a-claim-renames-over-it [1.55ms]
+✓ heavy slot: bug-520-a-private-folder-of-a-dead-releaser-is-reclaimed-and-a-live-one-is-kept [2.04ms]
+✓ heavy slot: bug-520-release-clears-a-private-folder-left-by-an-earlier-process-with-the-same-pid [1.58ms]
+✓ heavy slot: bug-520-reap-keeps-a-slot-claimed-again-between-its-check-and-its-guard [1.33ms]
+✓ heavy slot: exit-status-keeps-codes-and-signals [0.07ms]
+✓ heavy slot: runs-the-command-inside-a-slot-and-keeps-its-exit-code [12.02ms]
+✓ heavy slot: runHeavy records the invocation environment and injected start time before spawning [32.88ms]
+✓ heavy slot: bug 558: clean-env records the caller's session, then runs the command in the bug 97 minimal environment [61.04ms]
+✓ heavy slot: bypass-runs-without-touching-the-slot-dir [29.58ms]
+✓ heavy slot: bug-608-runHeavy-refuses-an-exclusive-kind-inside-another-slot-without-waiting [139.87ms]
+✓ heavy slot: sigterm-sigint-and-sighup-stop-the-command-group-record-the-end-and-release-the-slot [264.57ms]
+✓ heavy slot: a-perl-alarm-around-the-cli-stops-the-command-and-records-a-timeout [1135.26ms]
+✓ heavy slot: a-normal-end-leaves-an-end-record-with-the-exit-code-and-a-run-record-while-it-runs [11.84ms]
+✓ heavy slot: the-limit-stops-the-whole-command-group-records-a-timeout-and-releases-the-slot [1057.63ms]
+✓ heavy slot: stopping-a-group-that-already-ended-is-quick-and-not-an-error [2.04ms]
+✓ heavy slot: a-stop-signal-that-cannot-be-sent-is-an-error-not-a-stopped-group [1.76ms]
+✓ heavy slot: a-group-this-user-may-not-signal-counts-as-alive-so-it-still-gets-the-kill [51.20ms]
+✓ heavy slot: a-command-that-cannot-start-leaves-an-end-record-that-is-no-timeout-and-no-slot [4.08ms]
+✓ heavy slot: after-the-grace-a-command-group-that-ignores-sigterm-is-killed [1367.14ms]
+✓ heavy slot: 514: a published total of 3 admits three test runs and makes the fourth wait [7.94ms]
+✓ heavy slot: 514: without a fresh capacity file the total is 2 [14.29ms]
+✓ heavy slot: 514: a lower total touches no running holder and new runs wait until the holders are below it [12.78ms]
+✓ heavy slot: 514: the recount counts total names above the total, and a claimer over it discards only its own claims [4.69ms]
+✓ heavy slot: 514 review H2: under a total of 2 a mutation run still holding mutation-2 and total-3 keeps a second mutation out [14.76ms]
+✓ heavy slot: 514: without exclusivity mutation takes at most half the total (5 -> 2, 1 -> 1) [42.78ms]
+✓ heavy slot: 514: an exclusive mutation claims total-1 to the larger of the total and 2 and needs no other total holder [13.21ms]
+✓ heavy slot: 514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total [7.24ms]
+✓ heavy slot: 514: a total of 0 claims nothing, also for an exclusive kind; builds run one at a time [2.27ms]
+✓ heavy slot: 514: a collision waits a jittered delay and a busy slot waits one poll [5.09ms]
+✓ heavy slot: 514: inside any known slot a nested command takes no slot, and only mutation inside another kind is refused [0.07ms]
+✓ heavy slot: 514: a build inside a test slot runs at once without touching the slot folder [6.34ms]
+✓ heavy slot: 514: projectUsesMutation needs a test code file directly in test/mutation of the project folder [483.91ms]
+✓ heavy slot: 514: a mutation request of a project without mutation tests runs as test, also inside a test slot [187.00ms]
+✓ heavy slot: 514: newer slot rules exit 3 and a blocked disk exits 5 without a running holder, both before the command [4.66ms]
+✓ heavy slot: 514: a blocked disk waits with its reason while a heavy command still runs, then claims when the total is back [4.74ms]
+✓ heavy slot: 514: usage, refusal, limit and notice lines come in English and Korean, by the language file beside the slot folder or the locale [357.69ms]
+✓ heavy slot: 514 race: two claimers beside a live total-3 under a total of 2 never both keep (200 seeded orders) [3280.01ms]
+✓ heavy slot: 514 race: three claimers under a total of 1 collide, step back and one keeps (200 seeded orders) [1166.68ms]
+✓ heavy slot: 514 race: three or four claimers fill the total and their kind caps exactly and make progress [628.41ms]
+✓ CLI: with two test slots held, a third run waits, names the holders, and starts after one ends [589.55ms]
+✓ CLI: an unknown kind or a missing command exits 2 without running anything [19.93ms]
+✓ 514: CLI usage is English with an English locale, and the saved language of the runtime home wins over the locale [20.52ms]
+✓ android/build.sh test runs Gradle inside the android slot and releases it [188.03ms]
+✓ bug 608: build.sh mutation inside an android, test or omo-check slot exits 2 at once and names the command to run instead [464.66ms]
+✓ bug 608: heavy mutation -- build.sh mutation and build.sh mutation alone run Gradle in the mutation slot; bug 461: build.sh test inside it takes no slot [373.14ms]
+✓ check.ts and android/build.sh take their slots in the same folder for the same environment [323.34ms]
+✓ check.ts takes no omo-check slot inside one (bun run heavy omo-check -- ./check-omo.sh does not deadlock) [35.25ms]
+✓ android/build.sh with ZGW_HEAVY_SLOTS=off or CI=true takes no slot [289.85ms]
+✓ improvement 514 order: the order constants keep their decided values [0.04ms]
+✓ improvement 514 order: a command key ignores an alarm wrapper and temp folders, and keeps script names [0.35ms]
+✓ improvement 514 order: a cut command text has no key [0.07ms]
+✓ improvement 514 order: an estimate is the median of the last five successful runs of the same command [0.10ms]
+✓ improvement 514 order: two runs give their middle and one run gives no estimate [0.04ms]
+✓ improvement 514 order: a mutation run is estimated from its changed files, other kinds are not [0.04ms]
+✓ improvement 514 order: the changed files win over the history; without them the history is used [0.11ms]
+✓ improvement 514 order: waiters go in request order when none is significantly shorter [0.12ms]
+✓ improvement 514 order: the operator's examples: 4 minutes goes before an earlier 60, 30 minutes does not [0.06ms]
+✓ improvement 514 order: an unknown time neither passes nor is passed [0.03ms]
+✓ improvement 514 order: a short command passes every longer one before it until one it may not pass [0.02ms]
+✓ improvement 514 order: five short commands at once: only four go ahead of a long one [0.05ms]
+✓ improvement 514 order: earlier overtakes count toward the same limit [0.07ms]
+✓ improvement 514 order: after an hour of waiting a command is passed no more [0.04ms]
+✓ improvement 514 order: requests of one second go by the age of their work, then by time and pid [0.12ms]
+✓ improvement 514 order: the operator's order goes first, whatever the length or the limits [0.07ms]
+✓ improvement 514 order: an entry of an earlier process with the same pid does not count [0.03ms]
+✓ improvement 514 order: waiters start as slots free, each with the run it waits for as its basis [0.27ms]
+✓ improvement 514 order: a start that needs an unknown end stays unknown [0.06ms]
+✓ improvement 514 order: a full kind lets the next waiter use the free slot [0.06ms]
+✓ improvement 514 order: no start is expected while the total is zero, and holders over a lower total must end first [0.07ms]
+✓ improvement 514 order: history lines read back in order and broken lines are skipped [1.43ms]
+✓ improvement 514 order: a history over its size keeps its last 500 lines, a smaller one stays [3.91ms]
+✓ improvement 514 order: a waiter's own record reads back and a broken one counts as absent [1.92ms]
+✓ improvement 514 order: the gateway's work order reads back and broken entries are left out [1.51ms]
+✓ improvement 514 order: a waiter without its own record is judged by its display text [0.09ms]
+✓ improvement 514 order: a waiter without a request time goes last [0.06ms]
+PROPERTY_SEED heavy-schedule-order seed=470315117
+✓ property: a capped waiter is ranked behind only earlier requests and the operator's choices, and nobody is passed over the limit [14.30ms]
+✓ eight processes that end at once leave eight whole history lines [32.68ms]
+ 127 pass
+ 0 fail
+ 1086 expect() calls
+Ran 127 tests across 3 files. [13.62s]
+EXIT=0
+
+bunx tsc --noEmit: exit 0.
+
+SIMULATION (test/unit/heavy-turn.test.ts): 300 patterns, seed printed as SIMULATION_SEED, ZGW_TEST_SEED=<seed> replays.
+Per pattern: total 1..4 with kindCap() (test, android, mutation), 2..8 waiters plus one that never claims (old copy),
+80% known durations from history, initial holders. Every waiter polls each 500 ms tick in a seeded random order:
+overtakes() -> passedBy, rank() over the live waiters, turn(). Checks: every waiter starts; a waiter that can use a free
+slot claims within (most live waiters) s; no waiter is overtaken more than MAX_OVERTAKES times by later requests while
+it could have used the slot. Not-vacuous check (totals > 0): waited, delayedClaims, rankOvertakes, stuckFirst.
+Test of the test, seed 387616291, in a scratch copy:
+  RANK_DELAY_MS 10_000        -> failures=238 ("pid 102 saw a usable slot free 3500 ms with at most 3 waiters")
+  overtake count removed      -> failures=3 ("pid 100 overtaken 5 times")
+  turn ignores rank           -> failures=5 ("pid 102 overtaken 5 times")
+  unchanged code, same seed   -> failures=0
+
+COUNTS: 19 new unit cases, 15 of them mutation guards (test/unit/heavy-turn.guards.ts, 79%). Suite
+test/mutation/heavy-turn.test.ts; MUTATION_REGIONS enumerate 47 candidates (relational flip only) on 20 lines, no
+missing anchor. The mutation suite was not run (worker rules: the orchestrator runs it after the merge). Open check.
+
+FINDINGS
+- Holder request time: HeavyHolder.startedAt (info.json, written by slotInfo before the wait, src/heavy-slot.ts:622,631).
+  claimedAt comes from run.json. A holder without a readable info.json has no request time and is not counted.
+- Contradiction: plan todo 10 sidecar is { v, key, files, lines, passedBy } and todo 4 shows "바뀐 줄 N x 가중치";
+  RunOrder (src/heavy-schedule.ts) and task-4-values.md use changed files only. changedFiles() returns files only.
+- Not stated in todo 4 / values: renames and untracked files. changedFiles() counts a rename as both paths and
+  includes untracked files, as scripts/mutation-select.ts:796-799 does, because WEIGHT came from those runs.
+- heavyQueue().ends (todo 22) is null for a holder past its expected end; mayBackfill() needs claimedAt + estimate per
+  holder (remaining floor 0). Part 2 must pass holders, not that map.
+
+ADVERSARIAL
+- stale state: reused pid counts as a new run (guard); dead or never-claiming waiter only delays by its rank (simulation).
+- malformed input: holder without request time ignored; holder without claim time or estimate -> no backfill; clock step
+  back restarts the free count; negative durations clamp to 0.
+- flaky tests: simulation seeded, seed printed, replay shown above; no sleeps; real git only in temp repos.
+- misleading success: simulation asserts that waits, delayed claims, rank overtakes and a first-ranked stuck waiter occurred.
+- ruled out: concurrency (pure functions, no I/O except read-only git); security (no input from outside; git args fixed);
+  resource leaks (temp repos removed in finally; git spawned with ignored stdin).

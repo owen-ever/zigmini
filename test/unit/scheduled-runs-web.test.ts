@@ -13,7 +13,7 @@ import { copyNotice } from "../../web/workid.js";
 import { FakeDocument, type ToolGrantModule } from "./agent-tool-web.guards.ts";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
-import { actions, type Answer, answer, choose, field, filledAddForm, GUARDS, LIMITS, LIST, listing, one, PATH, press, record, rig as pageRig, row, schedule, submit, TZ, VALID } from "./scheduled-runs-web.guards.ts";
+import { actions, type Answer, answer, choose, field, filledAddForm, GUARDS, LIMITS, LIST, listing, one, PATH, press, record, rig as pageRig, row, schedule, submit, TZ, unmountRigs, VALID } from "./scheduled-runs-web.guards.ts";
 
 // Improvement 477 todo 9: the "Scheduled runs" settings section (web/schedules.js). The rules are pure functions; the
 // section is drawn into a fake document and talks to a scripted gateway: each `METHOD path` has a queue of answers, the
@@ -26,6 +26,7 @@ const { t } = i18n;
 const LANGS = ["en", "ko"] as const;
 const rig = (script: Record<string, Answer[]>, titles?: Readonly<Record<string, string>>) => pageRig(web, script, titles);
 
+afterEach(unmountRigs);
 afterEach(() => i18n.setLanguage("en", null));
 
 /** True when `text` is `template` with every {placeholder} filled. */
@@ -550,6 +551,18 @@ test("the recent button opens the last runs with their words, and a run that mad
 	expect(r.sent()).toEqual([]);
 });
 
+test("a view that was taken off no longer redraws when the page language changes", async () => {
+	const r = rig({ [LIST]: [answer(listing([schedule()]))] });
+	await r.panel.start();
+	const other = i18n.getLanguage() === "ko" ? "en" : "ko";
+	const drawn = one(r.body, '[data-action="add"]');
+	i18n.setLanguage(other);
+	const redrawn = one(r.body, '[data-action="add"]');
+	r.panel.unmount();
+	i18n.setLanguage(other === "ko" ? "en" : "ko");
+	expect([redrawn === drawn, one(r.body, '[data-action="add"]') === redrawn]).toEqual([false, true]);
+});
+
 test("at the gateway's limit the add button is off and a line says why", async () => {
 	const full = Array.from({ length: LIMITS.maxSchedules }, (_, at) => schedule({ id: `s${at}`, name: `Run ${at}` }));
 	const r = rig({ [LIST]: [answer(listing(full)), answer(listing(full.slice(1)))] });
@@ -677,12 +690,12 @@ test("a language change writes an open form again in the new language with what 
 	expect([one(again, '[data-part="form-error"]').textContent, one(again, '[data-action="save"]').disabled, r.sent().length]).toEqual([web.errorText(400, { error: "once_in_past" }, LIMITS), false, 1]);
 });
 
-test("the settings hold the Scheduled runs section right after Main conversation and right before Cleanup, drawn by web/schedules.js", () => {
+test("the settings hold the Scheduled runs section after Main conversation and the 헤비슬롯 switch and right before Cleanup, drawn by web/schedules.js", () => {
 	const html = read("web/index.html");
 	expect(html).toContain('<section class="settings-section" id="scheduled-runs-settings" aria-labelledby="scheduled-runs-title">');
 	expect(html).toContain('<div class="section-label"><span id="scheduled-runs-title" data-i18n="schedules.title">Scheduled runs</span></div>');
 	expect(html).toContain('<div class="schedules-body" id="scheduled-runs-body"></div>');
-	expect(html).toMatch(/id="main-goal-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="scheduled-runs-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section gc" id="gc"/);
+	expect(html).toMatch(/id="main-goal-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="heavy-slots-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section" id="scheduled-runs-settings"(?:(?!<section )[\s\S])*<\/section>\s*<section class="settings-section gc" id="gc"/);
 	expect([strings.en["schedules.title"], strings.ko["schedules.title"]]).toEqual(["Scheduled runs", "예약 실행"]);
 });
 

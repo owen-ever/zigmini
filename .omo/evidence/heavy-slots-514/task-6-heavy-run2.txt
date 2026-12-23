@@ -1,0 +1,64 @@
+# test slot run 2 (known-good launcher, --clean-env, --limit 20); 6 slot-wait notice lines removed
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-runner.test.ts:
+(pass) bug 121 mutation runner guard: sync-spin-mutant-ends-as-timeout-within-limit [1664.31ms]
+(pass) bug 121 mutation runner guard: killed-and-survived-verdicts-name-the-guard [253.13ms]
+(pass) bug 121 mutation runner guard: load-failure-kills-and-only-filters-guards [259.07ms]
+(pass) bug 121 mutation runner guard: child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line [163.64ms]
+(pass) bug 121 mutation runner guard: finished-child-leaves-no-process-in-its-group-and-a-moved-line-is-refused [248.66ms]
+(pass) bug 121 mutation runner guard: timeout-kills-the-grandchildren-and-removes-the-tree [3367.23ms]
+(pass) bug 121 mutation runner guard: bug133-a-verdict-removes-the-temp-dirs-the-guards-made [169.00ms]
+(pass) bug 121 mutation runner guard: bug133-an-orphan-that-names-the-mutant-tree-is-ended-after-the-verdict [175.69ms]
+(pass) bug 121 mutation runner guard: bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs [299.65ms]
+MUTATION_CONTROL ms=51 limit=10000 base=10000
+(pass) bug 121 mutation runner guard: slow-control-fails-the-run-and-fast-control-passes [1689.45ms]
+(pass) bug 121 mutation runner guard: limit-follows-env-then-spec-then-default [0.12ms]
+(pass) bug 121 mutation runner guard: run-script-runs-in-a-mutation-slot-and-releases-it-after-a-failing-suite [3519.42ms]
+(pass) bug 121 mutation runner guard: run-script-limits-a-spinning-suite-and-keeps-going [5205.29ms]
+(pass) bug 121 mutation runner guard: bug133-killed-run-script-ends-the-file-tree-and-removes-its-temp-dirs [1411.99ms]
+(pass) bug 121 mutation runner guard: bug228-file-temp-dir-sits-under-the-short-base [2545.01ms]
+(pass) bug 121 mutation runner guard: bug510-run-script-stops-without-posix-ids-before-a-temp-dir [2278.36ms]
+(pass) bug 121 mutation runner guard: run-script-takes-no-slot-for-a-list-or-when-no-file-matches [149.90ms]
+(pass) bug 121 mutation runner guard: run-script-cleans-a-finished-file-group-and-reports-an-unknown-seed [1540.62ms]
+(pass) bug 121 mutation runner guard: run-script-total-limit-stops-the-rest [2318.43ms]
+(pass) bug 121 mutation runner guard: run-script-sigterm-ends-the-file-and-releases-the-slot-with-an-end-record [3284.60ms]
+(pass) bug 121 mutation runner guard: run-script-waits-for-a-held-slot-and-a-signal-during-the-wait-ends-it [1547.82ms]
+(pass) bug 121 mutation runner guard: run-script-refuses-inside-another-slot-and-runs-at-once-inside-a-mutation-slot [822.43ms]
+(pass) improvement 514 runner guards inside a test slot run in a temp slot folder and leave the real one alone [913.38ms]
+
+test/unit/mutation-timing.test.ts:
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control [0.34ms]
+MUTATION_CONTROL ms=2700 limit=27000 base=10000
+(pass) improvement 514 mutation timing guard: three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget [0.13ms]
+MUTATION_CONTROL ms=4000 limit=40000 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-four-times-the-base-still-fails-slow [0.10ms]
+MUTATION_CONTROL ms=999 limit=10000 base=10000
+MUTATION_CONTROL ms=1000 limit=10000 base=10000
+(pass) improvement 514 mutation timing guard: fast-control-keeps-the-base-limit-and-budget [0.13ms]
+MUTATION_CONTROL ms=200 limit=2000 base=2000
+MUTATION_CONTROL ms=3000 limit=30000 base=10000
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: fixed-env-limit-does-not-adapt [0.24ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: mutant-ending-between-the-base-and-the-calibrated-limit-keeps-its-real-verdict [1192.61ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: spinning-mutant-is-still-killed-at-the-calibrated-limit [2582.72ms]
+
+test/unit/mutation-safe.test.ts:
+(pass) bug 137: the supervisor never removes a cleanup path outside a zgw-mutant-* temp dir, not even the command itself [92.17ms]
+(pass) bug 137: removeTemp removes a zgw-mutant-* temp dir and refuses any other path before touching it [1.51ms]
+(pass) bug 136: no mutation region of the runner suites covers code that sends a signal [2.40ms]
+(pass) bug 136: the tree of a direct child holds only its descendants; launchd, self, ancestors and outside processes never join [0.06ms]
+(pass) bug 136: a root that is pid 1, self, an ancestor, an outside process or not a direct child is refused [0.17ms]
+(pass) bug 136: a group signal is refused for a group that holds launchd, self or an ancestor [0.08ms]
+(pass) bug 136: killTree with a fake signal function signals only the direct child's tree and groups [0.31ms]
+(pass) bug 136: killTree ends a real child tree and leaves a decoy outside the tree running [141.00ms]
+(pass) bug 133: reapTree ends an own-group orphan that names a zgw-mutant-* temp dir and refuses any other dir [116.73ms]
+
+ 39 pass
+ 0 fail
+ 40 expect() calls
+Ran 39 tests across 3 files. [38.00s]
+HEAVY_DONE exit=0

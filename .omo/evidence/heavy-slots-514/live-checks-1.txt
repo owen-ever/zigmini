@@ -1,0 +1,31 @@
+Live checks on an isolated gateway (root, 2026-12-22 KST), each in one test slot of the known-good launcher, from a frozen copy of 742caac8c
+
+TASK 9, capacity publisher: exit 0, ok true
+ok gateway started on the isolated port
+ok switch off before: GET says off and no folder exists
+ok switch on through the settings API
+ok fresh capacity file from a real sample
+ok capacity file renewed at the next sample
+ok work order leaves out a waiter that no work owns
+ok gateway keeps publishing with a waiter present
+ok switch off through the settings API
+ok both files gone at once after switch off
+ok no file comes back while off
+ok publisher logged its total
+ok the real slot folder was not written by this gateway
+cleanup {"sleeperAlive":false,"gatewayExit":0,"gatewayAlive":false,"tempRemoved":true}
+
+TASK 14b, card lines on the real page (Aside, own tabs): exit 0, pass true
+ok ko-1440x900-light
+ok ko-1440x900-dark
+ok ko-390x844-light
+ok ko-390x844-dark
+ok en-1440x900-light
+ok en-1440x900-dark
+ok en-390x844-light
+ok en-390x844-dark
+cleanup {"gatewayStopped":true,"tabsOpened":16,"tabsLeftOpen":[]}
+Captures stay outside the repository, because the page shows account data. The root looked at two of them (Korean, 1440x900 dark, a held slot; Korean, 390x844 light, a
+waiting command with the operator's priority): no cut or overlapping line.
+
+The code changed after these runs (engine order, cancel fixes). F3 repeats the checks on the final tree.

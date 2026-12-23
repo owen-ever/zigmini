@@ -62,6 +62,8 @@ import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import dev.zigmini.core.WorkModel
 import dev.zigmini.core.ChildWorkModel
+import dev.zigmini.core.HeavyCapacity
+import dev.zigmini.core.HeavyEstimate
 import dev.zigmini.core.HeavyUse
 import dev.zigmini.core.HeavyWorkStatus
 import dev.zigmini.core.UiLanguage
@@ -187,6 +189,7 @@ class WorkStatusScreenTest {
         uses[0].assertTextEquals("test-1, total-2 · bun test")
         uses[1].assertTextEquals("mutation")
         uses[2].assertTextEquals("omo-check")
+        rule.onAllNodesWithTag("work-status-heavy-capacity", useUnmergedTree = true).assertCountEquals(0)
         // The open work bubble covers the hub at this width; a tap on it closes it, as for any other card.
         rule.onNodeWithTag("work-status-name").performClick()
         rule.onNodeWithTag("work-status-name").assertDoesNotExist()
@@ -195,6 +198,35 @@ class WorkStatusScreenTest {
         uses.assertCountEquals(1)
         uses[0].assertTextContains("android · gradle test · ", substring = true)
         shoot("work-status-heavy-hub-detail-320")
+    }
+
+    @Test
+    fun queueAndEstimateLinesAndTheCapacityShowInWorkAndMainDetails() {
+        val held = HeavyWorkStatus(
+            listOf(HeavyUse("test", "bun test", null, listOf("test-1"), expectedEnd = HeavyEstimate.Unknown, inputChangedAt = "2026-12-22T01:10:00Z")),
+            emptyList(),
+        )
+        val waited = HeavyWorkStatus(emptyList(), listOf(HeavyUse("android", null, null, position = 1, expectedStart = HeavyEstimate.Unknown, prioritized = true)))
+        val work = WorkStatusItem(WorkItemKind.Work, "w1", "main", "Work", WorkItemState.Running, ago(3), heavy = held)
+        val main = work.copy(kind = WorkItemKind.Session, id = "main", title = "Main", heavy = waited)
+        val slots = listOf(null, null, work, null, null, null)
+        val capacity = HeavyCapacity(total = 2, used = 1, reason = "memory_low")
+        rule.setContent { ZigTheme { Box(Modifier.width(320.dp)) { WorkStatusPanel(WorkStatus(1, listOf(main, work), slots, heavyCapacity = capacity)) } } }
+        val headings = rule.onAllNodesWithTag("work-status-heavy-heading", useUnmergedTree = true)
+        val uses = rule.onAllNodesWithTag("work-status-heavy-use", useUnmergedTree = true)
+        val capacityLines = rule.onAllNodesWithTag("work-status-heavy-capacity", useUnmergedTree = true)
+        rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+        headings.assertCountEquals(1)
+        headings[0].assertTextEquals("Using a heavy slot: test")
+        uses[0].assertTextEquals("test-1 · bun test · no estimate · input changed")
+        capacityLines.assertCountEquals(1)
+        capacityLines[0].assertTextEquals("Heavy slots 1/2 · low memory")
+        shoot("work-status-heavy-eta-320")
+        rule.onNodeWithTag("work-status-name").performClick()
+        rule.onNodeWithTag("work-status-heavy-waiting", useUnmergedTree = true).performTouchInput { longClick() }
+        headings[0].assertTextEquals("Waiting for a heavy slot, position 1: android")
+        uses[0].assertTextEquals("android · no estimate · operator priority")
+        capacityLines[0].assertTextEquals("Heavy slots 1/2 · low memory")
     }
 
     @Test

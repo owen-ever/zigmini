@@ -46,7 +46,6 @@ model or saved model profiles; an installed gateway needs an update to receive i
 
 Notice lines can also show up in the header.
 
-- "모델 계정에 로그인하세요": you aren't logged in to a model account.
 - Schema notice: the agent engine's data format is newer than the gateway's.
 - New version notice: click it to open the update area in settings.
 - "세션 교체 중": a session switch is running. You can't send messages meanwhile.
@@ -61,6 +60,19 @@ The ▲ button beside the message list jumps to your previous message. The ▼ b
 2. Press Enter or click 전송 (send).
 
 Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn't send.
+
+#### Ultra send and Swarm send
+
+Once you type text, two more buttons show above the send button:
+
+- **Ultra send** starts a new work that sets pass criteria and works until they are checked (skill `ultrawork`). Shortcut: Cmd+Enter or Ctrl+Enter.
+- **Swarm send** starts a new work that splits the job and runs the parts at the same time (skill `mass-ulw`). Shortcut: Option+Enter or Alt+Enter.
+
+A button doesn't make main run the skill. Main starts a new work with your text, and that work runs in the chosen way. Typing the skill command into the chat is different: main runs it itself. After the start, main tells you which work it started. That work's reports come like those of any other work. Both buttons use more tokens than a plain send. Your message shows the tag "Ultra" or "Swarm" with the button's icon, followed by the text you typed.
+
+Esc hides the two buttons until the input box is empty again. The two shortcuts still work while they are hidden. They also don't show when the text starts with "/", while the slash menu or the @ file menu is open, while the session is being replaced, when the chat doesn't offer the skill, or in a registered agent's conversation. On a narrow web page they also stay away while the memo is open. If you press a shortcut and the chat doesn't offer the skill, nothing is sent and the chat says why. Voice auto send is always a plain send. No setting turns them on or off.
+
+The Android app has the same two buttons, without shortcuts. With an older gateway, the app shows no buttons. An older app shows such a message without a tag.
 
 While the agent works, the 중단 (stop) button shows. Click it to stop the running work.
 
@@ -300,7 +312,7 @@ A second model line shows up only when there is more to tell:
 For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
-- Heavy command tag: a developer of the gateway itself can run heavy commands (full tests, Android builds, mutation runs) through the host slots of `bun run heavy`. When a work runs one, its slot shows a small tag with the slot kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command and when it started. An install that doesn't use these slots never shows the tag.
+- Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
 - Click a completed or cancelled work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
 - A failed slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads cancelled or completed.
 - The fold button hides and shows the work status area.
@@ -403,10 +415,6 @@ zigmini answers with the model accounts you sign in to here. The accounts are st
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
-#### Notion
-
-Paste the token of a Notion integration to get reminders from your Notion calendar. The token is stored on this Mac and isn't shown again; the field only says whether a token is set. It can be set only in the web page on the Mac itself.
-
 #### Device registration (기기 등록)
 
 - A phone registration QR shows. Each QR works once, for 10 minutes.
@@ -434,7 +442,9 @@ A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK
 
 #### Cleanup (정리)
 
-The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files, temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+
+Under the list, "Clean leftover update files automatically" moves the "Leftover update files" items to the Trash on its own, once per period: every day, every 7 days (the default), every 30 days, or a custom whole number of days from 1 to 365. It is off until you turn it on. The first run comes one period after you turn it on, and each later run one period after the last one; a gateway restart keeps the count. It never runs during an update, and the same rules keep the newest saved package of an earlier version and the files of a running update. Nothing else in the list is cleaned automatically.
 
 #### Scheduled runs
 
@@ -488,6 +498,24 @@ A script runs with this Mac user's permissions and nobody watches it. Don't writ
 #### Voice settings
 
 Voice settings live in the header buttons, not in the settings card. See the table in 2.1 and section 2.9.
+
+#### Heavy slots
+
+Heavy slots keep full tests, builds and mutation runs from loading the Mac all at once. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one.
+
+Turn on Heavy slot auto-sizing in the settings to let the gateway decide how many slots there are. It's off on a new install, and on where heavy slots are already in use. With it off, `zigmini heavy` runs the command at once, without a slot.
+
+With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. It adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
+
+Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
+
+Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
+
+When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only the commands of its own work. In a terminal, you can stop any command by its number (PID).
+
+Mutation runs only in projects whose `test/mutation/` folder holds test code. A project with only `test/`, or an empty `test/mutation/`, runs a `mutation` request as `test`. Mutation runs use at most half of the heavy slots, so tests and builds still run beside them.
+
+Commands started from a branch older than this feature ignore the total and the order until that branch is updated.
 
 ### 2.9 Voice on the web
 
@@ -546,7 +574,7 @@ The usual flow: create the agent, upload its material, talk with it, then downlo
 - **Deleting files.** **Delete** on a file in `source/` or `outputs/` moves it to **Deleted files ({count})**, where **Restore** brings it back for 30 days. After that, **Cleanup** in Settings lists it as a candidate, and it goes to the macOS Trash only after you confirm there. There's no replace button: delete the old file and upload the new one.
 - **Duplicate.** **Duplicate** copies the definition, source files and MEMORY.md into a new agent named "<name> copy". The conversation isn't copied.
 - **Delete and restore.** To delete, type the agent's exact name. The conversation is hidden, and the definition and knowledge move to **Archive** for 30 days. After that, **Cleanup** in Settings offers them for the macOS Trash. You can't delete during a running turn or an open question. **Restore** in **Archive** brings the conversation back. If an agent with the same ID already exists (the same agent was deleted twice and one copy was restored), the row explains the conflict and offers **Restore under a new ID**, which keeps both. An existing agent is never overwritten.
-- **Tour.** On first use, a short tour walks through the input box, the sidebar, your name (profile), **New session**, the inbox, **Agents**, **+ Agent** and Settings. Most steps move on when you use the highlighted part: type one character in the input box (nothing is sent) or click the highlighted control. The input box and sidebar steps also show **Next**, so you can go on without typing or picking a conversation. The profile step frames your name at the bottom of the sidebar: double-click it to set your nickname (Enter saves, Esc keeps the old name), then press **Next**. On a phone the tour shows the sidebar for this step. The **New session** step uses the **Next** button instead, because a real click would start a new engine session; a step whose control is missing or disabled also shows **Next**, and a step whose target isn't on the screen is skipped. **Skip** or Esc ends the whole tour. The tour starts once per browser. **Show the tour again** under **Guided tour** in Settings replays it.
+- **Tour.** On first use, a short tour walks through the input box, the sidebar, your name (profile), **New session**, the inbox, **Agents**, **+ Agent**, Settings, and two sections in it: **Heavy slots** and **Scheduled runs**. Most steps move on when you use the highlighted part: type one character in the input box (nothing is sent) or click the highlighted control. The input box and sidebar steps also show **Next**, so you can go on without typing or picking a conversation. The profile step frames your name at the bottom of the sidebar: double-click it to set your nickname (Enter saves, Esc keeps the old name), then press **Next**. On a phone the tour shows the sidebar for this step. The **New session** step uses the **Next** button instead, because a real click would start a new engine session; a step whose control is missing or disabled also shows **Next**, and a step whose target isn't on the screen is skipped. **Skip** or Esc ends the whole tour. The tour starts once per browser. **Show the tour again** under **Guided tour** in Settings replays it.
 - **Default agent.** Zig can list agents (name, purpose, link) and can send them collaboration requests (see 2.13). Trashed agents aren't listed.
 - **Android.** The app stays on the default agent (main) conversation. Agent conversations are web only for now.
 
@@ -613,6 +641,9 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | Ctrl+C | Anywhere, with no text selected | Opens or closes the inbox. With text selected, it copies as usual. |
 | Enter | Input box | Sends the message. Not during IME composition. |
 | Shift+Enter | Input box | New line. |
+| Cmd+Enter, Ctrl+Enter | Input box | Ultra send. |
+| Option+Enter, Alt+Enter | Input box | Swarm send. |
+| Esc | Input box with text | Hides Ultra send and Swarm send until the input box is empty. |
 | Esc | Input box | Cancels the wake word auto send. |
 | ArrowUp | Input box, first line | Recalls an earlier sent message. |
 | ArrowDown | Input box, last line, while recalling | Goes to a newer message or back to your draft. |
@@ -682,7 +713,7 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
-- The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command and when it started.
+- The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots).
 - Tap a completed or cancelled slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
 - ID 복사 copies the work ID.
@@ -700,7 +731,7 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 - "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
 - If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.
-- Schedule reminders and explicit notifications are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
+- Scheduled run notices and explicit notifications (`/api/notify`) are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
 - Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.
 - Tapping a notification switches to the gateway that sent it.

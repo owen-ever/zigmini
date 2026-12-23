@@ -55,7 +55,10 @@ internal fun guardClearDecision(rule: PairingRule) {
     for (state in listOf("approved", "pending", "denied", "trusted")) assertFalse("$state keeps the credential", rule.clears(state, true))
 }
 
-internal object PairingParseMutator : CodeMutator("dev.zigmini.core.ProtocolKt", { it == "pairingStatusOf" }, emptyMap())
+internal object PairingParseMutator : CodeMutator("dev.zigmini.core.ProtocolKt", { it == "pairingStatusOf" }, mapOf(
+    Regex("pairingStatusOf@ICONST_4#[01]:4to[35]") to
+        "GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing (javap -c)",
+))
 
 internal object PairingDecisionMutator : CodeMutator("dev.zigmini.app.PairingDecisionKt", { it == "clearsCredential" }, emptyMap())
 

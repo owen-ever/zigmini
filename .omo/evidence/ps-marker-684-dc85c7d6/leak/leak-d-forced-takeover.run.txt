@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+test/contract/leak684-d-forced-takeover.contract.test.ts:
+114 | 		otherRun = Bun.spawn(["/bin/sh", "-c", "read line", OTHER_LATE], { stdin: "pipe", stdout: "ignore", stderr: "ignore" });
+115 | 		expect(processesNaming(OTHER_LATE)).toEqual([otherRun.pid]);
+116 | 		from = mark();
+117 | 		say(`FT_BG ${LATE}`);
+118 | 		await answered(from, "FT_BG_STARTED", 180_000);
+119 | 		expect(processesNaming(LATE).length).toBeGreaterThan(0);
+                                             ^
+error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/ps-marker-684-dc85c7d6/test/contract/leak684-d-forced-takeover.contract.test.ts:119:40)
+(fail) a forced new session waits for the turn and open questions, reconnects children, stops background work after the cap [50025.14ms]
+
+ 0 pass
+ 1 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [50.06s]

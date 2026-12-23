@@ -1,0 +1,32 @@
+bun test ./test/unit/agent-collaboration-questions.test.ts, src at 4f9077787 with the new guards
+(pass) T7 a question inside a collaboration execution holds only that request while an independent request runs [28.26ms]
+(pass) T7 a question in the owner's own turn is not linked to any request [14.24ms]
+(pass) T7 the request cannot finish before the owner answers [14.48ms]
+(pass) T7 the owner's answer resumes the asking request once through its own continuation, not an owner turn [18.42ms]
+(pass) T7 the owner's answer wakes the asking conversation and every other conversation holding queued input in the request tree [18.43ms]
+error: expect(received).toBe(expected)
+Expected: "waiting_owner"
+Received: "running"
+(fail) bug 454: an answer that arrives before the asking turn's late consumption evidence is delivered once, and the result reaches the requester once [15.51ms]
+error: expect(received).toThrow(expected)
+Expected substring: "result_conflict"
+Received function did not throw
+Received value: undefined
+(fail) bug 454: the asking turn cannot submit a result over an answer it has not received [15.26ms]
+error: expect(received).toEqual(expected)
+-   "missing": false,
++   "missing": true,
+- Expected  - 1
++ Received  + 1
+(fail) bug 454: two answered questions both reach the request, although the first answer's turn ends without a result [16.32ms]
+error: expect(received).toEqual(expected)
+-   "missing": false,
++   "missing": true,
+- Expected  - 1
++ Received  + 1
+(fail) bug 454: a child's reply that runs before the queued answer does not end the asking request [19.09ms]
+(pass) bug 454: a request with no answer to wait for still ends as interrupted, and its requester is told once [17.64ms]
+(pass) bug 454: a cancel while the answer waits ends the request as cancelled and never delivers the answer [18.43ms]
+(pass) T7 an owner question outside collaboration keeps its owner follow-up route [14.78ms]
+ 8 pass
+ 4 fail

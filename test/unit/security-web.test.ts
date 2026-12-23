@@ -100,7 +100,7 @@ test("actual composer recovery preserves newer text images references and anothe
 	const input = { value: "", focus: () => {} };
 	const context = {
 		state: { current: "main" }, els: { input }, attach: { items: [] as string[] },
-		refs: { state: { items: [] as number[] } },
+		refs: { state: { items: [] as number[] } }, sendModes: { render: () => {} },
 	};
 	const restore = new Function(...Object.keys(context), `${await hook("restoreDraft")};return restoreDraft;`)(...Object.values(context));
 	for (const setup of [

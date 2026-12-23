@@ -1,0 +1,49 @@
+Improvement 514 todo 11 part 1: input-changed notice, sending side (branch feat/heavy-slots-514-t11, base 2d3543a30)
+
+Scope done
+- src/merge/notice.ts: isMergeNotice renamed to isGatewayNotice; it is true for notice "merge" (MERGE_NOTICE) and "heavy_input"
+  (HEAVY_INPUT_NOTICE). asksNoReport uses it. File comment updated.
+- src/store.ts workNotice and src/work.ts :61 ownerInstruct, :201 staleTerminalReport, :258 delegatedOriginal, :924 queued
+  instruction notice, :1369 providerRetryGate use isGatewayNotice. src/work.ts :1633 and src/work-watch.ts :382 use asksNoReport
+  (unchanged text, now covers the new notice). Each place checked: the heavy input notice is a gateway notice there in the
+  same way as a merge notice (not main's input, not a delegated original, no report expected, no queued-instruction notice,
+  not the latest command for the provider-retry gate). No place found where that is wrong.
+- src/work.ts: sendNotices now calls one helper sendNotice(workId, requestKey, payload). New public method
+  WorkRouter.notifyHeavyInputs(holders) and type HeavyInputHolder = HeavyHolder & { inputChangedAt: string | null }.
+  Owner: heavyOwned + readSessionHeader (as the work-status feed), so a sub-task's command reaches its root work.
+  Key heavy-input:<pid>:<startedAt>; payload from fixed values only (pid, startedAt, kind, display command).
+  A key already stored adds nothing and sends no update (seq check), also after a restart (store reopened in the guard).
+  The display command: control and line-break characters (Cc, Zl, Zp) become spaces, then it is JSON-quoted.
+
+Deviation from the brief: the holder type is HeavyHolder & { inputChangedAt }, not a narrower Pick, because heavyOwned
+(src/heavy-slots.ts, not an allowed file) takes full HeavyHolder records. The reader of todo 9 returns exactly that shape.
+
+Tests (clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8)
+- RED on unchanged source: bun test test/unit/heavy-input-notice.test.ts -> 0 pass, 9 fail
+  (TypeError: t.router.notifyHeavyInputs is not a function; m.notice.isGatewayNotice is not a function).
+- GREEN: bun test test/unit/heavy-input-notice.test.ts -> 10 pass, 0 fail (one dispatch guard was added after the first green).
+- Related: bun test test/unit/heavy-input-notice.test.ts test/unit/merge-notice-decision.test.ts test/unit/merge-turn.test.ts
+  test/unit/reconcile-work.test.ts test/unit/work-notice.test.ts test/unit/work.test.ts test/unit/store.test.ts
+  test/unit/work-store.test.ts test/unit/work-watch.test.ts test/unit/decisions.test.ts test/unit/decision-store.test.ts
+  -> 427 pass, 0 fail.
+- bunx tsc --noEmit -> exit 0.
+- Hand check of the guards (source edited, test run, source restored byte for byte):
+  drop this.schedule(workId) -> "a new notice is dispatched to the work's session at once" fails;
+  !target || terminal -> !target && terminal -> "no work, a finished work, ..." fails;
+  command.seq <= latest -> < -> "two snapshots with the same holder ..." fails.
+
+New tests: 10, all of them guards in test/unit/heavy-input-notice.guards.ts (run by the unit file), so the guard share is 10/10.
+Mutation suite: test/mutation/heavy-input-notice.test.ts (operators default + RELATIONAL_FLIP, NUMBER_SHIFT, call-drop).
+Not run here (worker rules: the orchestrator runs mutation suites after the merge). OPEN: mutation run.
+Heavy check: none (test/contract/work-notice.contract.test.ts was not changed).
+
+Adversarial classes
+- prompt injection: covered by guard "the display command stays one line of data" (newline, CR, U+2028, BEL).
+- repeated interruptions: gateway restart between two snapshots covered (store reopened, new router, no second command).
+- stale state: reused pid with a new startedAt gives a new key and a new notice; same pid and startedAt never repeats.
+- misleading success output: the guards assert stored commands and payloads, not log text or return values.
+- concurrency: ruled out; the router runs on one event loop and the store insert is one immediate transaction per key.
+- resource exhaustion: ruled out; one command per (pid, startedAt), holders bounded by the slot count.
+- auth or ownership bypass: main's commands, unknown sessions, unknown roots and null sessions give no notice (guard).
+
+Cleanup: guard temp dirs are removed by each guard (rmSync of its own mkdtemp dir). No process started.

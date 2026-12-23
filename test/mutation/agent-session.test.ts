@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS as GUARD_REGIONS } from "../unit/agent-session.guards.ts";
 
 /** Command25 N3: every bundle leaves its seed, mutants and survivors as a per-seed evidence file. */
@@ -39,7 +39,7 @@ test("agent session guards kill a fresh seeded sample", async () => {
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		const legacy = await runMutant(mutant, spec);
 		// Preserve the full guard union without making one control child run both suites.
 		results.push(legacy.killedBy === null ? await runMutant(mutant, modelSpec) : legacy);
@@ -80,7 +80,7 @@ test("model provenance guards kill source, boundary and latest-definition mutati
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`model_mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`model_mutation_budget_exceeded seed=${seed}`);
 		results.push(await runMutant(mutant, spec));
 	}
 	const survivors = results.filter(result => result.killedBy === null);
@@ -155,7 +155,7 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	const started = performance.now();
 	// When each mutant runs against the real hub with the model guards.
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`command21_mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`command21_mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, spec);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

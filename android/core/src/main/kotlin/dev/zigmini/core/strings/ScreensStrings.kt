@@ -408,6 +408,20 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.composer.placeholder" to ("Send a message" to "메시지 보내기"),
     "screens.composer.send" to ("Send" to "전송"),
     "screens.composer.interrupt" to ("Stop" to "중단"),
+    // Ultra send and Swarm send (improvement 696): the names and help texts of the web's sendmode.* strings.
+    "screens.sendMode.ultra" to ("Ultra send" to "울트라 전송"),
+    "screens.sendMode.ultra.tag" to ("Ultra" to "울트라"),
+    "screens.sendMode.ultra.help" to (
+        "Starts a new work that sets pass criteria and works until they are checked (ultrawork). Uses more tokens than a plain send." to
+            "새 작업을 띄웁니다. 그 작업은 통과 기준을 정하고, 직접 확인될 때까지 합니다 (ultrawork). 그냥 전송보다 토큰을 더 씁니다."
+        ),
+    "screens.sendMode.swarm" to ("Swarm send" to "스웜 전송"),
+    "screens.sendMode.swarm.tag" to ("Swarm" to "스웜"),
+    "screens.sendMode.swarm.help" to (
+        "Starts a new work that splits the job and runs the parts at the same time (mass-ulw). Uses more tokens than a plain send." to
+            "새 작업을 띄웁니다. 그 작업은 일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."
+        ),
+    "screens.sendMode.showHelp" to ("Show what it does" to "설명 보기"),
 
     "screens.voiceStatus.title" to ("Voice" to "음성"),
     "screens.voiceStatus.hint" to ("Install voice and turn it on or off in the web settings on the Mac." to "음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다."),

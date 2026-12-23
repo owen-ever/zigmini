@@ -1,0 +1,97 @@
+START 19:35:00
+CASE schedule-1-before-alone exit=0 pass=16 fail=0 listening=0 refused=0 to_intruder=0
+CASE schedule-2-before-shared exit=1 pass=11 fail=5 listening=1 refused=0 to_intruder=5
+CASE schedule-3-after-shared exit=0 pass=16 fail=0 listening=0 refused=1 to_intruder=0
+CASE tts-1-before-alone exit=0 pass=7 fail=0 listening=0 refused=0 to_intruder=0
+CASE tts-2-before-shared exit=1 pass=5 fail=2 listening=1 refused=0 to_intruder=3
+CASE tts-3-after-shared exit=0 pass=7 fail=0 listening=0 refused=1 to_intruder=0
+CASE work-1-before-alone exit=0 pass=136 fail=0 listening=0 refused=0 to_intruder=0
+CASE work-2-before-shared exit=1 pass=135 fail=1 listening=1 refused=5 to_intruder=1
+CASE work-3-after-shared exit=0 pass=136 fail=0 listening=0 refused=6 to_intruder=0
+CASE document-prepare-1-before-alone exit=0 pass=22 fail=0 listening=0 refused=0 to_intruder=0
+CASE document-prepare-2-before-shared exit=0 pass=22 fail=0 listening=1 refused=0 to_intruder=0
+CASE document-prepare-3-after-shared exit=0 pass=22 fail=0 listening=0 refused=1 to_intruder=0
+CASE document-prepare-4-before-leak-alone exit=1 pass=21 fail=1 listening=0 refused=0 to_intruder=0
+CASE document-prepare-5-before-leak-shared exit=0 pass=22 fail=0 listening=1 refused=0 to_intruder=4
+CASE document-prepare-6-after-leak-shared exit=1 pass=21 fail=1 listening=0 refused=1 to_intruder=0
+CASE rule-1-before exit=1 pass=5 fail=1 listening=0 refused=0 to_intruder=0
+CASE rule-2-after exit=0 pass=6 fail=0 listening=0 refused=0 to_intruder=0
+END 19:35:53
+
+== schedule-2-before-shared
+error: notion 404 http_error: Not Found
+(fail) Notion schedule client > setup creates the database under the page and returns its data source
+(fail) Notion schedule client > add, list across pages, move keeping the length, cancel hides it, delete trashes it
+error: expect(received).toMatchObject(expected)
++ [NotionError: notion 404 http_error: Not Found]
+(fail) Notion schedule client > errors carry Notion's status and code
+(fail) routines in Notion > setup makes the repeating-reminders database with time, weekday, note and on/off columns
+(fail) routines in Notion > routines round-trip through Notion; switched-off ones are left out unless asked for
+   1 REQUEST_TO_INTRUDER PATCH /v1/pages/missing
+   2 REQUEST_TO_INTRUDER POST /v1/databases
+   2 REQUEST_TO_INTRUDER POST /v1/pages
+   1 SERVER schedule.test.ts:17 hostname=none intruder=listening
+
+== tts-2-before-shared
+error: tts_failed:404
+(fail) openai-compatible tts posts model, language and text, returns audio
+(fail) long text is synthesized sentence-chunk by chunk and joined into one wav
+   1 REQUEST_TO_INTRUDER POST /nope/audio/speech
+   2 REQUEST_TO_INTRUDER POST /v1/audio/speech
+   1 SERVER tts.test.ts:26 hostname=none intruder=listening
+
+== work-2-before-shared
+SyntaxError: JSON Parse error: Unexpected identifier "Not"
+(fail) work 3680071a: the work session's zgw_merge tool posts the merge operation with its cwd as the default repository
+   1 REQUEST_TO_INTRUDER POST /internal/work
+   1 SERVER work.test.ts:1881 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:1925 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:1981 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:2043 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:2535 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:3107 hostname=none intruder=listening
+
+== document-prepare-4-before-leak-alone
+error: expect(received).toBe(expected)
+Expected: 0
+Received: 4
+(fail) inert HTML removes active subtrees and decodes entities without network or execution
+
+== document-prepare-5-before-leak-shared
+   1 REQUEST_TO_INTRUDER GET /image
+   1 REQUEST_TO_INTRUDER GET /link
+   1 REQUEST_TO_INTRUDER GET /script
+   1 REQUEST_TO_INTRUDER GET /style
+   1 SERVER document-prepare.test.ts:107 hostname=none intruder=listening
+
+== document-prepare-6-after-leak-shared
+error: expect(received).toBe(expected)
+Expected: 0
+Received: 4
+(fail) inert HTML removes active subtrees and decodes entities without network or execution
+   1 SERVER document-prepare.test.ts:107 hostname=127.0.0.1 intruder=EADDRINUSE
+
+== schedule-3-after-shared
+   1 SERVER schedule.test.ts:17 hostname=127.0.0.1 intruder=EADDRINUSE
+
+== tts-3-after-shared
+   1 SERVER tts.test.ts:26 hostname=127.0.0.1 intruder=EADDRINUSE
+
+== work-3-after-shared
+   1 SERVER work.test.ts:1881 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:1925 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:1981 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:2043 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:2535 hostname=127.0.0.1 intruder=EADDRINUSE
+   1 SERVER work.test.ts:3107 hostname=127.0.0.1 intruder=EADDRINUSE
+
+== document-prepare-3-after-shared
+   1 SERVER document-prepare.test.ts:107 hostname=127.0.0.1 intruder=EADDRINUSE
+
+== rule-1-before
+error: expect(received).toEqual(expected)
++   "test/unit/document-prepare.test.ts",
++   "test/unit/schedule.test.ts",
++   "test/unit/tts.test.ts",
++   "test/unit/work.test.ts",
+(fail) bug 685: every test server on port 0 names its address

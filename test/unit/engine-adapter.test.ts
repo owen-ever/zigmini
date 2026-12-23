@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import * as engine from "../../src/engine/index.ts";
+import { sandboxEnv } from "../../host/omo-bridge/agent-execution.ts";
 import { GUARDS } from "./engine-adapter.guards.ts";
 
 for (const guard of GUARDS) test(`engine adapter guard: ${guard.name}`, () => guard.run(engine));
@@ -29,6 +30,42 @@ test("npm engine command executes JavaScript without Node on PATH", async () => 
 		if (saved === undefined) delete process.env.ZGW_OMO_BIN; else process.env.ZGW_OMO_BIN = saved;
 		rmSync(home, { recursive: true, force: true });
 	}
+});
+
+// Improvement 514 todo 12: the bridge builds the engine PATH from the launchd PATH (bun's folder plus the system folders) and the
+// bin folder of the package it runs from. An agent session has to find `zigmini` in exactly that environment.
+test("engine PATH of a launchd-like bridge finds an executable zigmini, also in a package folder with spaces", async () => {
+	const root = mkdtempSync(join(tmpdir(), "zgw pkg "));
+	try {
+		const packageBin = join(root, "bin");
+		mkdirSync(packageBin);
+		writeFileSync(join(packageBin, "zigmini"), "#!/bin/sh\necho zigmini-ok\n");
+		chmodSync(join(packageBin, "zigmini"), 0o755);
+		const launchdPath = `${join(root, "bun-folder")}:/usr/bin:/bin:/usr/sbin:/sbin`;
+		const PATH = engine.engineSearchPath(join(root, "omo/current/node_modules/.bin/omo"), launchdPath, packageBin);
+		const child = Bun.spawn(["/bin/sh", "-c", "command -v zigmini && zigmini"], { env: { PATH }, stdout: "pipe", stderr: "pipe" });
+		const [code, out] = await Promise.all([child.exited, new Response(child.stdout).text()]);
+		expect(code).toBe(0);
+		expect(out).toBe(`${join(packageBin, "zigmini")}\nzigmini-ok\n`);
+	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a zigmini earlier on the PATH wins over the package's", async () => {
+	const root = mkdtempSync(join(tmpdir(), "zgw-pkg-"));
+	try {
+		for (const dir of ["own", "pkg"]) {
+			mkdirSync(join(root, dir));
+			writeFileSync(join(root, dir, "zigmini"), `#!/bin/sh\necho ${dir}\n`);
+			chmodSync(join(root, dir, "zigmini"), 0o755);
+		}
+		const PATH = engine.engineSearchPath("omo", `${join(root, "own")}:/usr/bin:/bin`, join(root, "pkg"));
+		const child = Bun.spawn(["/bin/sh", "-c", "zigmini"], { env: { PATH }, stdout: "pipe" });
+		expect(await new Response(child.stdout).text()).toBe("own\n");
+	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a confined agent keeps its own PATH without the package bin", () => {
+	expect(sandboxEnv("/root").PATH).toBe("/usr/bin:/bin");
 });
 
 for (const [body, passes] of [
