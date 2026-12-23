@@ -5,7 +5,7 @@ import { load as loadApi, world as apiWorld, type Modules } from "../fixtures/at
 // Guards for plan agent-isolation-review-20261114 todo 21: an agent recipient's Send-bound attachment grant is admitted and released
 // only under the agent's current 294 access state and authority epoch (src/attachments/service.ts current, store.ts modelAccess).
 // They drive the real Store, AttachmentService and attachment HTTP routes in process; the real engine, bridge and Hub are covered by
-// attachment-engine.contract.test.ts (T21-F, T21-A) and attachment-flow.contract.test.ts (T21-authority).
+// attachment-engine.contract.inproc.ts (T21-F, T21-A) and attachment-flow.contract.test.ts (T21-authority).
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/attachments/service.ts", anchor: "const ownerActive = this.ownerActive(scope.ownerPrincipal);", lines: 5 },

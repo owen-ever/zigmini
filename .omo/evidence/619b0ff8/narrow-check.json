@@ -1,0 +1,42 @@
+{
+  "what": "Contract tests in the order that failed: the attachment engine contract first, then compaction-deadlock, compaction-policy, compaction-recovery, provider-retry-resume-native and turn-stats-live-boundary, in one bun test process",
+  "commit": "5b89c54e3",
+  "engineUnderTest": "5.1.79-zgw.23",
+  "before": {
+    "how": "attachment-engine.contract.inproc.ts in the shared process, as the old test file did",
+    "time": "2026-12-23 19:53:06-20:00:22 KST",
+    "failed": 18,
+    "missingExports": [
+      "appendRecordWrites",
+      "redactCredentialShapes",
+      "sanitizeProviderErrorMessage"
+    ]
+  },
+  "after": {
+    "how": "attachment-engine.contract.test.ts, which runs the same file in its own process",
+    "time": "2026-12-23 19:53:05-20:03:30 KST",
+    "passed": 18,
+    "missingExports": []
+  },
+  "tests": [
+    "357 contract change: a terminal provider summary failure applies the protected fallback and does not rotate",
+    "blocked summarizer is not retried and explicit switch recovers through a durable resume slice",
+    "bug 224: a required-compaction refusal closes only its input and manual rotation answers the next message",
+    "bug 224: two real blocking failures rotate without close confirmation and detach late old-session output",
+    "bug 421: main retries once after the reset without replaying a user input",
+    "bug 421: work retries once after the reset without replaying a user input",
+    "bug 555: main still retries once when its state read fails at the retry time",
+    "bug 555: work still retries once when its state read fails at the retry time",
+    "bug 556: a main Stop sent during an outage cancels a failure the gateway first sees after the reconnect",
+    "bug 556: a main Stop sent while the engine is disconnected cancels the reconnect retry",
+    "bug 556: a main Stop sent while the reconnect reads the unseen failure cancels its retry",
+    "production registry geometry dispatches correctly at above",
+    "production registry geometry dispatches correctly at below",
+    "production registry geometry dispatches correctly at overflow",
+    "real Claude adapter normal invalidates the resident only after accepted compaction",
+    "real Claude adapter refusal invalidates the resident only after accepted compaction",
+    "the TPS subscription probe caps the actual SDK boundary before any provider call",
+    "the final native loader keeps the probe stream and reaches its in-memory auth and offline SDK boundary"
+  ],
+  "otherFailure": "In both runs 'F16 real RPC host falls back to the page reader ...' of the attachment engine contract failed: swiftc of test/fixtures/attachments/documents/native-harness.ts was killed (exit 137) at its 90 s limit. The two runs compiled at the same time and the load average was about 30. That the load caused it is an assumption."
+}

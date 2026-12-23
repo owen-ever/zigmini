@@ -1,0 +1,99 @@
+{
+  "target": "bug 715 one engine per test process (test/fixtures/one-engine.ts)",
+  "seed": 1978927274,
+  "count": 16,
+  "candidates": 8,
+  "excluded": {},
+  "ms": 3566,
+  "results": [
+    {
+      "id": "test/fixtures/one-engine.ts#boolean-flip#0#reported = true;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\t\treported = true;",
+      "after": "\t\treported = false;",
+      "killedBy": "the test that registered another engine fails, and the tests after it do not: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 291
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#equality-flip#0#if (registered === null) return;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\t\tif (registered === null) return;",
+      "after": "\t\tif (registered !== null) return;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: null is not an object (evaluating 'registered[name]')",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#negation-removal#0#if (!omo) return null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 9,
+      "operator": "negation-removal",
+      "before": "\tif (!omo) return null;",
+      "after": "\tif (omo) return null;",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#statement-deletion#0#if (!omo) return null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "\tif (!omo) return null;",
+      "after": "",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: The \"path\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#return-change#0#if (!omo) return null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 9,
+      "operator": "return-change",
+      "before": "\tif (!omo) return null;",
+      "after": "\tif (!omo) return \"context_changed\";",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#equality-flip#0#if (Object.keys(own).every((name) => own[name] === registered[name])) return;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\t\tif (Object.keys(own).every((name) => own[name] === registered[name])) return;",
+      "after": "\t\tif (Object.keys(own).every((name) => own[name] !== registered[name])) return;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#boolean-flip#0#let reported = false;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 22,
+      "operator": "boolean-flip",
+      "before": "\tlet reported = false;",
+      "after": "\tlet reported = true;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 273
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#statement-deletion#0#return existsSync(file) ? realpathSync(file) : null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\treturn existsSync(file) ? realpathSync(file) : null;",
+      "after": "",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 254
+    }
+  ],
+  "survivors": []
+}
