@@ -3791,6 +3791,7 @@
 | 682 | [Claude Sonnet 5.6 모델 추가: 엔진 패치 판 23, Sonnet 5.5 프롬프트 연결](#682-claude-sonnet-56-모델-추가-엔진-패치-판-23-sonnet-55-프롬프트-연결) | 수정 완료·배포 대기 | 다음 beta | 작업 25530134 |
 | 686 | [노션 연동 제거(일정·반복 알림, 토큰 설정, 일정 CLI)](#686-노션-연동-제거일정반복-알림-토큰-설정-일정-cli) | 수정 완료·배포 대기 | 다음 배포 | 작업 b2fc395c |
 | 687 | [하위 작업이 Opus 5.6·Sonnet 5.6을 쓰게 엔진의 종류별 모델 표 고치기](#687-하위-작업이-opus-56sonnet-56을-쓰게-엔진의-종류별-모델-표-고치기) | 수정 완료·배포 대기 | 다음 beta | 작업 9f98efb3 |
+| 700 | [윈도우에 직접 설치하는 지그미니](#700-윈도우에-직접-설치하는-지그미니) | 설계 조사 중 | 3.0.0-beta 다음(번호 미정) | 설계 조사 진행 중, 구현 미배정 |
 
 ### 447. 게이트웨이 업데이트 뒤 끝나지 않은 작업을 게이트웨이가 스스로 점검해 main에 넘기기
 
@@ -5182,6 +5183,66 @@
 - **실제 확인(확인됨, 2026-12-22 20:56~20:57 KST):** 표가 바뀐 종류와 에이전트 10개 중 8개를 구독 로그인으로 하나씩 띄웠습니다. 8개 모두 5.6이 답했습니다(`visual-engineering`과 `artistry`는 첫 순서인 Fable을 뺀 경우). `plan-consultant`와 `plan-reviewer`는 실제 요청으로 확인하지 않았고, 표의 순서만 `omo doctor --models`와 지킴 시험으로 확인했습니다. 이 요청은 두 번째 패치에서 결과를 바꾸지 않는 중복 검사 하나를 빼기 직전의 엔진으로 돌았습니다. 모델을 고르는 표는 같습니다.
 - **담당 / 예정 버전 / 상태:** 작업 9f98efb3 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** `host/omo-check/patches/README.md`의 "sub tasks run on Claude Opus 5.6 and Sonnet 5.6" 절, 지킴 시험 `test/unit/engine-5179-category-models.guards.ts`와 `engine-5179-table-model-missing.guards.ts`, `engine-5179-child-engine.guards.ts`, 같은 이름의 뮤테이션 감시(`test/mutation/`), 계약 시험 `test/contract/category-models.contract.test.ts`, 증거 `.omo/evidence/category-models-9f98efb3/`.
+
+### 700. 윈도우에 직접 설치하는 지그미니
+
+- **요청(운영자 원문, 2026-12-23 KST):**
+  - "3.0.0-beta 이후부터 업데이트헤서 이제 윈도우도 사용할 수 있게 확장 하려고한다."
+  - "직접 설치로 해야한다. 지그미니는 일반 사용자가 타깃이다."
+  - "개발자나 it 종사자가 아닌 그냥 컴퓨터나 폰이 익숙한 사람이 쓸수 있게 만드는게 지그미니의 취지이다. 그래서 타깃도 그들이다."
+  - "윈도우용 테스트 환경 같은건 내가 (…) 열어줄 수 있움"
+  - "3.0.0-beta 배포와 별개로 사전 준비 가능한 윈도우 작업 있우면 진행해봐라."
+- **정한 것(운영자):**
+  - 설치 방식: 윈도우에 직접 설치합니다. WSL2(윈도우 안의 리눅스)를 요구하지 않습니다.
+  - 대상: 개발자나 IT 종사자가 아니라, 컴퓨터나 폰을 평소에 쓰는 사람입니다.
+  - 시점: 3.0.0-beta 다음입니다. 버전 번호는 정하지 않았습니다.
+  - 시험: 운영자의 실제 윈도우 10 컴퓨터를 씁니다. 세부 버전, CPU, 접속 방법은 아직 모릅니다.
+- **지금 상태(확인됨):** 윈도우를 지원하지 않습니다. README와 설치 안내서도 그렇게 적습니다(`README.md:68`, `docs/setup.md:33`).
+- **막히는 곳(확인됨, dev `195ffdb6f`의 코드):** 아래 코드는 맥의 기능이나 유닉스 명령을 씁니다. 윈도우용 코드는 없습니다.
+
+  | 막히는 곳 | 지금 코드 | 파일:줄 |
+  | --- | --- | --- |
+  | 설치 검사 | 실행 파일은 `/bin/sh` 스크립트입니다. 실행 파일과 설치 마법사는 Apple Silicon 맥이 아니면 멈춥니다. 패키지 표기와 그 검사도 `darwin`과 `arm64`만 받습니다. | `bin/zigmini:1,3-6`, `src/cli/setup.ts:127-130`, `package.json:50-55`, `scripts/package-shape.ts:247-248` |
+  | 서비스 등록과 자동 시작 | launchd만 씁니다(`launchctl`, `~/Library/LaunchAgents`의 plist). | `src/cli/launchd.ts:114,329,659` |
+  | 무중단 업데이트 | 새 버전으로 바꿀 때도 launchd를 씁니다. | `src/update/handoff-system.ts:138,186-193`, `src/update/cli.ts:219-229` |
+  | 파일 처리 | `darwin`과 `linux`만 지원합니다. 그 밖에서는 모듈을 읽을 때 `unsupported_filesystem_platform` 예외가 납니다. 게이트웨이는 시작할 때 이 모듈을 읽습니다. | `src/agent/file-core.ts:23-36`, `src/main.ts:113-115`, `src/agent/api.ts:10` |
+  | 등록 에이전트의 명령 격리 | `sandbox-exec`만 씁니다. 실행한 프로세스의 신원 확인도 `darwin` `arm64`에서만 됩니다. | `host/omo-bridge/agent-execution.ts:31,404` |
+  | 문서 읽기 | 맥용으로 빌드한 Swift 도우미를 씁니다. | `src/main.ts:257-267`, `assets/document-reader/manifest.json:4`, `scripts/package-shape.ts:34` |
+  | 호스트 파일 고르기 | 맥의 `libSystem`을 씁니다. | `src/attachments/host-selector.ts:210`, `src/main.ts:269-273` |
+  | 휴지통 | `/usr/bin/trash`를 쓰고, 없으면 `osascript`를 씁니다. | `src/housekeeping/trash.ts:11-12,39-41` |
+  | 음성 | 음성 서버가 Apple Silicon용 MLX를 씁니다. | `host/stt-server/server.py:19-20`, `host/tts-server/server.py:27` |
+  | 프로세스 조회 | `ps`, `lsof`, `pgrep`을 씁니다. | `src/runtime/process-tree.ts:13`, `src/gc.ts:132,137`, `src/cli/launchd.ts:680,682`, `host/omo-bridge/rpc-host-gc.ts:148,156` |
+  | 시스템 상태 조회 | `sysctl`과 `vm_stat`을 씁니다. | `src/runtime/resource-sample.ts:94-95,110-113,138-141` |
+  | 폰 등록 주소와 브라우저 열기 | `/sbin/route`와 `open`을 씁니다. | `src/enroll.ts:65`, `src/cli/setup.ts:508` |
+
+- **다시 볼 곳(코드 위치는 확인됨, 윈도우에서의 동작은 추정):** 아래 코드는 유닉스 방식을 전제로 합니다. 윈도우에서 실행해 보지 않았습니다.
+  - 유닉스 소켓: `src/runtime/paths.ts:129`, `src/engine/omo-ai.ts:44`, `src/engine/rpc-socket.ts:29`.
+  - 프로세스 그룹 신호: `src/cli/access.ts:262`, `src/schedule/script-runner.ts:240,297`, `src/security/git-guard.ts:117`.
+  - 파일 권한 비트(`0o600`, `0o700`): `src/cli/setup.ts:191-192`, `src/store.ts:634-635`, `src/security/baseline.ts:132`.
+  - `/bin/sh`: `src/schedule/script-runner.ts:153`, `src/security/git-guard.ts:960`.
+  - PATH를 `:`로 나누는 코드: `src/cli/setup.ts:138`, `src/engine/omo-ai.ts:34`.
+- **엔진 쪽 사실(확인됨, 엔진 5.1.79-zgw.22의 문서와 꾸러미. 윈도우에서 실행하지 않음):**
+  - 기본 셸은 Git Bash입니다. PowerShell 도구는 따로 켭니다(senpi `docs/windows.md:3-13`).
+  - 윈도우에서는 소켓 경로로 named pipe를 만들어 씁니다(senpi `docs/rpc.md:2554-2556`).
+  - 엔진 자체의 호스트 넘겨주기(`handoffHost`)는 윈도우에서 되지 않습니다(senpi `docs/rpc.md:1733,1871-1873`). 게이트웨이 코드(`src`, `host`)는 이 함수를 부르지 않습니다. 무중단 업데이트에 영향이 있는지는 확인하지 않았습니다.
+  - `pi-pty`에는 `win32-x64`와 `win32-arm64` 파일이 있습니다(`native/prebuilds/`). `claude-agent-sdk`는 두 CPU용 꾸러미를 선택 의존성으로 적습니다(`package.json:70-71`).
+- **공식 문서의 조건(확인됨, 2026-12-23):**
+  - Bun은 윈도우 10 1809 이상이 필요합니다. 윈도우 x64와 ARM64용 파일이 있습니다(<https://bun.com/docs/installation>).
+  - 개인용 윈도우 10의 연장 보안 업데이트(ESU)는 2027-10-12에 끝납니다. 22H2만 받을 수 있습니다(<https://www.microsoft.com/en-us/windows/extended-security-updates>).
+- **아직 정하지 않은 것:**
+  - 지원할 윈도우 버전과 CPU.
+  - 설치 방법.
+  - Bun과 Git Bash를 사용자가 직접 설치하지 않게 하는 방법. 지금 지그미니에는 Bun이 필요하고(`bin/zigmini:7-10`), 엔진은 윈도우에서 Git Bash를 기본으로 씁니다.
+  - 첫 버전에서 끄고 화면에 알릴 기능.
+  - 등록 에이전트의 명령을 격리하는 방법.
+  - 지금의 기본 권한을 이 대상에게도 그대로 둘지. 지금 에이전트는 권한 프리셋 `full-access`로 돌고, 도구를 쓸 때마다 허락을 묻지 않습니다(`README.md:75`).
+- **다음 단계:** 설계 조사가 진행 중입니다(제품 코드 변경과 dev 머지 없음). 작업 이름은 「설계 조사: 윈도우 직접 설치 — 설계, 할 일 나누기, 윈도우 컴퓨터 시험 준비물」입니다. 구현은 3.0.0-beta 배포 뒤에 합니다.
+- **완료 조건:**
+  - 운영자의 실제 윈도우 컴퓨터에서 설치, 시작, 로그인, 대화, 작업, 업데이트, 삭제를 확인합니다.
+  - (main의 제안. 운영자의 말을 완료 조건으로 옮긴 문장입니다.) 이 사람이 터미널을 열거나 다른 프로그램을 따로 찾아 설치하지 않고, 설치부터 첫 대화까지 화면 안내만으로 끝낸다.
+- **영향 범위:** 설치, 서비스, 업데이트, 파일 처리, 등록 에이전트, 첨부와 문서, 음성. 이 기록으로 바뀌는 동작은 없습니다.
+- **담당 / 예정 버전 / 상태:** 설계 조사 진행 중, 구현 미배정 / 3.0.0-beta 다음(번호 미정) / 설계 조사 중.
+- **근거:** 위 표의 파일과 줄, 엔진 문서, 공식 문서. 참고 자료는 2026-11-26의 리눅스 지원 조사 보고서입니다(`.omo/research/linux-support-20261126/report.md`, 저장소에 올리지 않은 로컬 파일). 그 보고서의 작업량 숫자는 윈도우에 쓰지 않습니다. 기록은 작업 237f2b19가 했습니다.
 
 ## 운영 메모 (제품 버그 아님)
 
