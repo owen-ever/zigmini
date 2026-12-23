@@ -1,4 +1,5 @@
 import { registerStrings, t } from "./i18n.js";
+import { splitMode } from "./sendmode.js";
 import strings from "./i18n/reference.js";
 
 registerStrings(strings);
@@ -20,6 +21,11 @@ export const NOTICES = Object.defineProperties({}, {
 	images: { enumerable: true, get: () => t("reference.images", { count: MAX_IMAGES }) },
 });
 
+/** The words of a source as the chat shows them: a user's text without the skill command of its send mode. */
+function shownText(role, text) {
+	return role === "user" ? splitMode(text).text : text;
+}
+
 /**
  * The reference a stored chat event can be the source of, or null. Only an event with a stored seq counts: a user
  * message with text or images, or a finished reply (message.final) with text. Deltas, thinking, system lines, progress
@@ -32,7 +38,7 @@ export function referenceSource(event) {
 	if (event.type === "message.user") {
 		const images = imageNames(data.images);
 		if (!text.trim() && images.length === 0) return null;
-		return { seq: event.seq, role: "user", text, images };
+		return { seq: event.seq, role: "user", text: shownText("user", text), images };
 	}
 	if (event.type === "message.final") {
 		if (!text.trim()) return null;
@@ -145,7 +151,7 @@ export function sentReferences(data) {
 	const out = [];
 	for (const r of list) {
 		if (!r || typeof r !== "object" || !Number.isInteger(r.seq) || (r.role !== "user" && r.role !== "assistant") || typeof r.text !== "string") continue;
-		out.push({ seq: r.seq, role: r.role, text: r.text, images: imageNames(r.images) });
+		out.push({ seq: r.seq, role: r.role, text: shownText(r.role, r.text), images: imageNames(r.images) });
 	}
 	return out;
 }

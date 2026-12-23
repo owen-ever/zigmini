@@ -9,7 +9,7 @@ export const TIP_GAP: number;
 export const TIP_MARGIN: number;
 export const TIP_ID: string;
 export const TIP_QUIET_ATTR: string;
-export function placeTip(anchor: Box, tip: { width: number; height: number }, view: { width: number; height: number }): { left: number; top: number; side: "above" | "below" };
+export function placeTip(anchor: Box, tip: { width: number; height: number }, view: { width: number; height: number }, beside?: boolean): { left: number; top: number; side: "above" | "below" | "left" };
 export function adoptTitle(el: Pick<TipElement, "getAttribute" | "setAttribute" | "removeAttribute" | "hasAttribute">): void;
 export function tipText(el: TipElement): string;
 export function tipQuiet(body: Pick<TipElement, "hasAttribute">): boolean;

@@ -199,9 +199,18 @@ const STRINGS = [
 
 	// Composer
 	["composer.placeholder", "Send a message", "메시지 보내기"],
-	["composer.input.tip", "Enter sends, Shift+Enter adds a line", "Enter 전송, Shift+Enter 줄바꿈"],
+	["composer.input.tip", "Enter sends, Shift+Enter adds a line, Cmd or Ctrl+Enter is Ultra send, Option or Alt+Enter is Swarm send", "Enter 전송, Shift+Enter 줄바꿈, Cmd 또는 Ctrl+Enter 울트라 전송, Option 또는 Alt+Enter 스웜 전송"],
 	["composer.send", "Send", "전송"],
 	["composer.sendIn", "Send {n}", "전송 {n}"],
+	// Ultra send and Swarm send (web/sendmode.js)
+	["sendmode.group", "Other ways to send", "다른 방식으로 전송"],
+	["sendmode.ultra", "Ultra send", "울트라 전송"],
+	["sendmode.ultra.tip", "Sets pass criteria and works until they are checked (ultrawork). Uses more tokens than a plain send.", "통과 기준을 정하고, 직접 확인될 때까지 합니다 (ultrawork). 그냥 전송보다 토큰을 더 씁니다."],
+	["sendmode.swarm", "Swarm send", "스웜 전송"],
+	["sendmode.swarm.tip", "Splits the work and runs the parts at the same time (mass-ulw). Uses more tokens than a plain send.", "일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."],
+	["sendmode.tag.ultra", "Ultra", "울트라"],
+	["sendmode.tag.swarm", "Swarm", "스웜"],
+	["sendmode.unavailable", "{mode} is not available in this conversation. Your text is still in the box.", "이 대화에서는 {mode}을 쓸 수 없습니다. 쓰신 글은 입력창에 그대로 있습니다."],
 	["composer.stop", "Stop", "중단"],
 	["composer.stop.tip", "Stop the running work", "진행 중인 작업 중단"],
 	["composer.mic", "Mic", "마이크"],

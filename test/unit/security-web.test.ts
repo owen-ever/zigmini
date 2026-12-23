@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { registerStrings, setLanguage, t } from "../../web/i18n.js";
+import { splitMode } from "../../web/sendmode.js";
 import mainStrings from "../../web/i18n/main.js";
 import * as Security from "../../web/security-inbox.js";
 import type { BaselineState } from "../../web/security-inbox.js";
@@ -100,7 +101,7 @@ test("actual composer recovery preserves newer text images references and anothe
 	const input = { value: "", focus: () => {} };
 	const context = {
 		state: { current: "main" }, els: { input }, attach: { items: [] as string[] },
-		refs: { state: { items: [] as number[] } },
+		refs: { state: { items: [] as number[] } }, splitMode, sendModes: { render: () => {} },
 	};
 	const restore = new Function(...Object.keys(context), `${await hook("restoreDraft")};return restoreDraft;`)(...Object.values(context));
 	for (const setup of [

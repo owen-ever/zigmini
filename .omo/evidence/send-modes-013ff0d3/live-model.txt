@@ -1,0 +1,17 @@
+# Work 013ff0d3: mode sends on a real isolated gateway, the pinned engine and the scripted model (2026-12-23)
+
+## Before the fix (gateway source of commit 129f7e431): bun .omo/evidence/send-modes-013ff0d3/before-after.ts <old tree>/src/main.ts
+MODE_TURN ultra {"skills":["ultrawork"],"skillChars":32201,"command":false,"text":true,"reference":false,"document":false,"handoff":false,"images":0}
+MODE_TURN withReference {"skills":[],"skillChars":0,"command":true,"text":true,"reference":true,"document":false,"handoff":false,"images":0}
+MODE_TURN withDocument {"skills":[],"skillChars":0,"command":true,"text":true,"reference":false,"document":true,"handoff":false,"images":0}
+MODE_TURN firstAfterRotation {"skills":["ultrawork"],"skillChars":32201,"command":false,"text":true,"reference":false,"document":false,"handoff":false,"images":0}
+Bug 697 reproduced: with a reference or a document the model got no skill (skills []) and the raw command as text (command true).
+Bug 698 reproduced: the first message of a new session got its skill, but not the handoff memo (handoff false).
+
+## After the fix: bun test ./test/contract/send-modes.contract.test.ts
+(pass) Ultra and Swarm send reach the model with the skill, the text and everything attached [28179.11ms]
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [28.21s]
+Checked per message: plain (no skill), Ultra, Swarm, Ultra + reference, Swarm + document, Ultra + image, Swarm + document + reference + image,
+Ultra as the first message of a new session (skill and handoff memo), then a plain message.

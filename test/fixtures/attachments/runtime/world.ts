@@ -109,6 +109,8 @@ export interface StartOptions {
 	readonly agentsOpen?: boolean;
 	readonly env?: Record<string, string>;
 	readonly omoBin?: string;
+	/** Input kinds the fake model declares, for the "ocr" route on another engine. */
+	readonly modelInput?: HarnessOptions["modelInput"];
 	readonly q03?: HarnessOptions["q03"];
 }
 export interface Selected { readonly attachmentId: string; readonly operationId: string; readonly pickerId: string; readonly entryToken: string }
@@ -173,6 +175,7 @@ export class RuntimeWorld {
 			omoBin: options.q03 ? undefined : (options.omoBin ?? (route === "ocr" ? candidateExecutable(engineRoot) : routeWrapper(files.temp, route))),
 			modelFixture: options.q03 ? undefined : join(import.meta.dir, "model.ts"),
 			q03: options.q03,
+			modelInput: options.modelInput,
 			gatewayEntry: options.gatewayEntry,
 			agentsOpen: options.agentsOpen,
 			env: { ZGW_DOCUMENT_READER_DIR: dir, HOST_SELECTOR_TEST_HOME: files.home, HOST_SELECTOR_TEST_COMPUTER: files.computer, ...env },

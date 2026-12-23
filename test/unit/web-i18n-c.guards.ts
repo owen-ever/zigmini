@@ -151,7 +151,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 export const COPY: readonly string[] = [
-	"web/commands.js", "web/wake.js", "web/lastsent.js", "web/workid.js", "web/voice.js", "web/notifications.js", "web/i18n.js",
+	"web/commands.js", "web/wake.js", "web/lastsent.js", "web/sendmode.js", "web/workid.js", "web/voice.js", "web/notifications.js", "web/i18n.js",
 	"web/i18n/commands.js", "web/i18n/wake.js", "web/i18n/lastsent.js", "web/i18n/workid.js", "web/i18n/voice.js", "web/i18n/notifications.js",
 ];
 

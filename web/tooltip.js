@@ -4,7 +4,7 @@
 // `aria-description`, so neither the page nor the browser shows a tip for it. The allowed set: 새 세션, the voice buttons,
 // 확인함, 이벤트, and (improvement af188563) the `.info-tip` icons of the settings switches (message check, output check,
 // formal verification and its per-tool rows), whose tip is the item's full description (`data-i18n-tip` in index.html,
-// `data-tip` set by app.js for the tool rows).
+// `data-tip` set by app.js for the tool rows), and the two send mode buttons (web/sendmode.js), whose tip says what each does.
 
 export const TIP_GAP = 6;
 export const TIP_MARGIN = 8;
@@ -14,7 +14,13 @@ export const TIP_QUIET_ATTR = "data-tip-quiet";
 const HOVER_DELAY_MS = 250;
 const SELECTOR = "[data-tip]";
 
-export function placeTip(anchor, tip, view) {
+/** `beside` (the mark `data-tip-beside`): left of the element where it fits, for one whose neighbours above and below must stay visible. */
+export function placeTip(anchor, tip, view, beside = false) {
+	const side = anchor.left - TIP_GAP - tip.width;
+	if (beside && side >= TIP_MARGIN) {
+		const middle = (anchor.top + anchor.bottom) / 2 - tip.height / 2;
+		return { left: side, top: Math.max(TIP_MARGIN, Math.min(middle, view.height - tip.height - TIP_MARGIN)), side: "left" };
+	}
 	const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));
 	const below = anchor.bottom + TIP_GAP;
 	const above = anchor.top - TIP_GAP - tip.height;
@@ -99,7 +105,7 @@ export function installTooltips(doc, win) {
 		tip.style.top = "0px";
 		tip.hidden = false;
 		el.setAttribute("aria-describedby", addId(el.getAttribute("aria-describedby"), TIP_ID));
-		const place = placeTip(el.getBoundingClientRect(), tip.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight });
+		const place = placeTip(el.getBoundingClientRect(), tip.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight }, el.hasAttribute("data-tip-beside"));
 		tip.style.left = `${Math.round(place.left)}px`;
 		tip.style.top = `${Math.round(place.top)}px`;
 		tip.dataset.side = place.side;
