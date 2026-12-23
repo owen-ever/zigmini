@@ -24,6 +24,9 @@ import dev.zigmini.core.HostPreparationOperation
 import dev.zigmini.core.HostSubmission
 import dev.zigmini.core.HostDocument
 import dev.zigmini.core.hostDocumentsSupported
+import dev.zigmini.core.SendMode
+import dev.zigmini.core.sendModesSupported
+import dev.zigmini.core.sessionChangesAfter
 import dev.zigmini.core.MessageReference
 import dev.zigmini.core.MAX_REFERENCES
 import dev.zigmini.core.reference
@@ -233,6 +236,14 @@ data class UiState(
     val commands: List<SlashCommand>? = null,
     val commandsLoading: Boolean = false,
     val commandsError: String? = null,
+    /**
+     * Improvement 696: the gateway's `capabilities.sendModes` answer in this connection's `state.snapshot`: it reads `mode`
+     * on `input.text`. An older gateway would drop the field and send a plain message, so without the answer Ultra send
+     * and Swarm send are not offered.
+     */
+    val sendModes: Boolean = false,
+    /** The conversations whose session change runs now on this connection (`sessionTransitions`, `session.transition`). */
+    val sessionChanges: Set<String> = emptySet(),
     /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
     val models: ModelInfo? = null,
     val switchingModel: Boolean = false,
@@ -839,6 +850,7 @@ class AppModel internal constructor(
         _ui.update {
             it.copy(
                 hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
+                sendModes = false, sessionChanges = emptySet(),
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
@@ -878,6 +890,9 @@ class AppModel internal constructor(
                 gatewaysOpen = if (failure != null && it.screen != Screen.Unreachable) false else it.gatewaysOpen,
                 connection = state,
                 hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
+                // Both belong to the connection that reported them; the next connection's snapshot carries the current ones.
+                sendModes = if (state == GatewaySocket.State.OPEN) it.sendModes else false,
+                sessionChanges = if (state == GatewaySocket.State.OPEN) it.sessionChanges else emptySet(),
                 hostDrafts = if (state == GatewaySocket.State.OPEN) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
                     d.copy(open = false, picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, request = d.request + 1)
                 },
@@ -939,7 +954,7 @@ class AppModel internal constructor(
             val supported = hostDocumentsSupported(e.data)
             _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
                 d.copy(open = false, busy = false, request = d.request + 1)
-            }) }
+            }, sendModes = sendModesSupported(e.data), sessionChanges = sessionChangesAfter(it.sessionChanges, e)) }
             if (_ui.value.hostSupported) refreshHostDocuments()
             accountsAttentionOf(e.obj["accountsAttention"])?.let(::applyAccountsAttention)
         }
@@ -1072,6 +1087,8 @@ class AppModel internal constructor(
             "session.force" -> sessionForceOf(e.data)?.let { status ->
                 _ui.update { if (e.conv == it.chat.conv) it.copy(forceStatus = status) else it }
             }
+            // Improvement 696: live only, like session.force. A running session change holds Ultra send and Swarm send.
+            "session.transition" -> _ui.update { it.copy(sessionChanges = sessionChangesAfter(it.sessionChanges, e)) }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
             // Every conversation's decisions: the inbox and its badge are global.
@@ -1490,7 +1507,10 @@ class AppModel internal constructor(
         if (s.sendingImages || s.hostDraft?.submission != null) s else s.copy(referenceConv = s.chat.conv, draftReferences = s.references.filterNot { it.seq == seq })
     }
 
-    fun sendText(text: String): Boolean {
+    fun sendText(text: String): Boolean = sendText(text, null)
+
+    /** [mode] (improvement 696) goes beside the text: main starts a new work with it. A plain send has none. */
+    private fun sendText(text: String, mode: SendMode?): Boolean {
         val state = _ui.value
         if (state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null } == true) return false
         if (state.references.any { it.documents.isNotEmpty() } && !state.hostSupported) return false
@@ -1502,7 +1522,7 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.referenceImageLimit", "max" to MAX_ATTACHMENTS.toString())) }
             return false
         }
-        val sent = sendFrame(ClientMessages.text(state.chat.conv, body, references = state.references.map { it.seq }))
+        val sent = sendFrame(ClientMessages.text(state.chat.conv, body, references = state.references.map { it.seq }, mode = mode))
         if (sent) _ui.update { s ->
             if (s.referenceConv != state.chat.conv) s
             else s.copy(draftReferences = s.draftReferences.filterNot { it in state.references })
@@ -1538,15 +1558,21 @@ class AppModel internal constructor(
     }
 
     /** Uploads the pending photos, then sends them with [text]; on any failure the draft and photos stay. */
-    fun sendWithImages(text: String, onSent: () -> Unit) {
+    fun sendWithImages(text: String, onSent: () -> Unit) = sendWithMode(text, null, onSent)
+
+    /**
+     * [sendWithImages] with a send mode (improvement 696; null is the plain send). The mode goes beside the text on each
+     * way out: with Mac documents, as text alone and after the photo upload.
+     */
+    fun sendWithMode(text: String, mode: SendMode?, onSent: () -> Unit) {
         val state = _ui.value
         if (state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null } == true) {
-            sendWithHostDocuments(text, onSent)
+            sendWithHostDocuments(text, mode, onSent)
             return
         }
         val photos = state.attachments
         if (photos.isEmpty()) {
-            if (sendText(text)) onSent()
+            if (sendText(text, mode)) onSent()
             return
         }
         if (state.sendingImages || state.preparingImages) return
@@ -1575,7 +1601,7 @@ class AppModel internal constructor(
                     return@io
                 }
                 if (_ui.value.chat.conv != state.chat.conv) return@io
-                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names, state.references.map { it.seq }))) {
+                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names, state.references.map { it.seq }, mode = mode))) {
                     _ui.update { s -> s.copy(
                         attachments = s.attachments.filterNot { it in photos },
                         draftReferences = if (s.referenceConv == state.chat.conv) s.draftReferences.filterNot { it in state.references } else s.draftReferences,
@@ -1938,7 +1964,7 @@ class AppModel internal constructor(
         draft.submission?.let { sendFrame(it.frame) }
     }
 
-    private fun sendWithHostDocuments(text: String, onSent: () -> Unit) {
+    private fun sendWithHostDocuments(text: String, mode: SendMode?, onSent: () -> Unit) {
         val state = _ui.value
         val draft = state.hostDraft ?: return
         if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN || !draft.canSend ||
@@ -1957,7 +1983,7 @@ class AppModel internal constructor(
                 if (current.draftId != draft.draftId || _ui.value.chat.conv != draft.conv ||
                     current.documents != draft.documents || !_ui.value.hostSupported) return@launch
                 val id = UUID.randomUUID().toString()
-                val frame = ClientMessages.text(draft.conv, text, images, state.references.map { it.seq }, draft.documents.map { it.id }, id)
+                val frame = ClientMessages.text(draft.conv, text, images, state.references.map { it.seq }, draft.documents.map { it.id }, id, mode)
                 hostSent[id] = {
                     _ui.update { s -> s.copy(
                         attachments = s.attachments.filterNot { it in state.attachments },

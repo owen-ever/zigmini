@@ -140,8 +140,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .memo-text { flex: 1; min-height: 0; resize: none; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; padding: 10px 12px; }
 .memo-resize { position: absolute; right: -1px; top: -1px; width: 16px; height: 16px; cursor: nesw-resize; border-top: 3px solid #6d6f78; border-right: 3px solid #6d6f78; border-top-right-radius: 8px; }
 .mic.on { background: #248046; }
-.scroll-nav { position: absolute; right: 20px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.nav-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #4e5058; background: rgba(43, 45, 49, 0.92); color: var(--text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+/* A size container over the height of the message area, so the buttons can step aside where the send modes leave them no room. */
+.scroll-nav { position: absolute; top: 0; right: 20px; bottom: 12px; width: 34px; container-type: size; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 6px; pointer-events: none; }
+.nav-btn { pointer-events: auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #4e5058; background: rgba(43, 45, 49, 0.92); color: var(--text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 .nav-btn:hover:not(:disabled) { background: #404249; }
 .nav-btn:disabled { opacity: 0.35; cursor: default; }
 .nav-btn.unread { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -421,6 +422,8 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .send-lens { position: absolute; }
 .scroll-nav { transition: transform 240ms ease-out; }
 .messages-wrap:has(.send-modes.open) .scroll-nav { transform: translateY(-108px); }
+/* 108px up and the two buttons' own 74px do not fit: they stay away until the send modes go, and never cover the header. */
+@container (max-height: 181px) { .messages-wrap:has(.send-modes.open) .nav-btn { visibility: hidden; } }
 .send-mode {
 	position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; width: 44px; height: 44px; padding: 0 13px;
 	border: 0; border-radius: 22px; background: none; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; text-align: left;

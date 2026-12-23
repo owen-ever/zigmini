@@ -263,7 +263,8 @@ Approved mockup of 2026-12-23: look "clear glass", shown while text is typed. Tw
 the draft: main starts a new work with it, and that work runs with `ultrawork` or `mass-ulw`. A skill command typed into the
 chat is not a mode: main runs it itself. web/sendmode.js holds every decision; app.js only connects it.
 Place: in the message area, so the reference, image and document rows, the composer text and the send button always stay
-free. The two scroll buttons move up 108px while the pills show. An open memo stays in front of them, and at 640px and
+free. The two scroll buttons move up 108px while the pills show; where the message area is too short for that (a phone browser with
+its keyboard up) they stay away while the pills show. An open memo stays in front of them, and at 640px and
 below, where the memo spans the width, the pills go while it is open.
 Shown: the draft holds words and does not start with "/", no slash or @ menu is open, no session change, upload or document
 preparation blocks the send button, the gateway takes modes, no registered agent owns the conversation, and its command

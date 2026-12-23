@@ -49,3 +49,11 @@ test("the lens map is one SVG image of the pill's size", () => {
 	expect(map.startsWith("data:image/svg+xml,")).toBe(true);
 	expect(decodeURIComponent(map)).toContain('width="170" height="44"');
 });
+
+test("the scroll buttons step aside exactly where their place above the two buttons does not fit the message area", () => {
+	const number = (pattern: RegExp) => Number(pattern.exec(css)?.[1]);
+	const lift = number(/\.messages-wrap:has\(\.send-modes\.open\) \.scroll-nav \{ transform: translateY\(-(\d+)px\)/);
+	const size = number(/\.nav-btn \{[^}]*height: (\d+)px/), gap = number(/\.scroll-nav \{[^}]*gap: (\d+)px/);
+	const limit = number(/@container \(max-height: (\d+)px\) \{ \.messages-wrap:has\(\.send-modes\.open\) \.nav-btn \{ visibility: hidden/);
+	expect(limit).toBe(lift + 2 * size + gap - 1);
+});

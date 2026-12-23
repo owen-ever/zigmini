@@ -47,8 +47,11 @@ private fun JsonObject.referenceSnapshots(): List<MessageReference> =
 sealed interface ChatItem {
     val key: String
 
-    /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
-    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList(), val documents: List<MessageDocument> = emptyList()) : ChatItem
+    /**
+     * [images] are uploaded file names, served at `<server>/api/media/<name>`. [mode] is the send mode stored with the
+     * message (`mode`, [sendModeOf], improvement 696); a plain send has none, and neither has a skill command the user typed.
+     */
+    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList(), val documents: List<MessageDocument> = emptyList(), val mode: SendMode? = null) : ChatItem
     /**
      * [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. [stats] are
      * the completed answer's statistics (improvement 183), shown apart from [text] and never part of it.
@@ -158,7 +161,7 @@ data class ChatState(
                 val images = (d["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }.orEmpty()
                 val documents = messageDocuments(d)
                 val text = if (d["attachmentFallback"] == JsonPrimitive(true) && documents.isNotEmpty()) "" else d.str("text").orEmpty()
-                add(ChatItem.User(key("u"), e.ts, text, d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots(), documents), e.seq)
+                add(ChatItem.User(key("u"), e.ts, text, d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots(), documents, sendModeOf(d.str("mode"))), e.seq)
             }
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this
