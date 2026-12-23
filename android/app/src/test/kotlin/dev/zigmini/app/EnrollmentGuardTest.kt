@@ -145,6 +145,28 @@ private val ENROLL_EQUIVALENT = mapOf(
 ) + nullReturns(ENROLL_TARGET, ::isEnrollTarget) + defaultMasks(ENROLL_TARGET, ::isEnrollTarget)
 
 /**
+ * The `limit` argument of `joinToString$default` calls that leave the limit out (`iconst_0; aconst_null; transform; mask;
+ * aconst_null; invokestatic`): mask bit 8 replaces whatever stands there with -1, so no mutant of it changes the text. The
+ * place is found in the bytecode, because its number moves whenever another zero is added before it.
+ */
+internal fun joinToStringLimits(target: String, methods: (String) -> Boolean): Map<Regex, String> {
+    val node = org.objectweb.asm.tree.ClassNode()
+    org.objectweb.asm.ClassReader(CodeMutator::class.java.classLoader!!.getResourceAsStream("${target.replace('.', '/')}.class")!!.readBytes()).accept(node, 0)
+    val found = mutableMapOf<Regex, String>()
+    for (method in node.methods.filter { methods(it.name) }) {
+        val real = method.instructions.toArray().filter { it.opcode >= 0 }
+        for ((i, call) in real.withIndex()) {
+            if (call !is org.objectweb.asm.tree.MethodInsnNode || call.name != "joinToString\$default" || i < 6) continue
+            val mask = (real[i - 2] as? org.objectweb.asm.tree.IntInsnNode)?.operand ?: continue
+            if (mask and 8 == 0 || real[i - 4].opcode != org.objectweb.asm.Opcodes.ACONST_NULL || real[i - 5].opcode != org.objectweb.asm.Opcodes.ICONST_0) continue
+            val n = real.take(i - 5).count { it.opcode == org.objectweb.asm.Opcodes.ICONST_0 }
+            found[Regex(Regex.escape("${method.name}@ICONST_0#$n:") + "0to(?:1|-1)")] = "joinToString default mask $mask overrides this limit argument with -1"
+        }
+    }
+    return found
+}
+
+/**
  * Default-argument masks of constructor `$default` calls (`mask; aconst_null; invokespecial <init>(.., I, DefaultConstructorMarker)`).
  * A mask bit of a parameter without a default is never read, so a mutant that flips only such bits changes nothing. The
  * defaulted parameters are the bits the synthetic constructor tests (`iload; const; iand`), so a new defaulted field

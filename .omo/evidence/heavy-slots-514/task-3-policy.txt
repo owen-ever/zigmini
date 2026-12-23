@@ -1,0 +1,63 @@
+Improvement 514 todo 3: capacity policy and capacity file (2026-12-22 KST, base 481993b38)
+
+RED (before src/heavy-capacity.ts existed), bun test test/unit/heavy-capacity.test.ts, exit 1:
+  error: Cannot find module '../../src/heavy-capacity.ts'
+  0 pass, 1 fail
+
+GREEN, same command, exit 0:
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-capacity.test.ts:
+(pass) improvement 514 capacity: the policy constants keep their values [0.07ms]
+(pass) improvement 514 capacity: the ceiling follows cores and memory between 1 and 8 [0.09ms]
+(pass) improvement 514 capacity: low disk blocks or limits before anything else is judged [0.11ms]
+(pass) improvement 514 capacity: critical pressure or under 1 GiB available leaves one slot [0.04ms]
+(pass) improvement 514 capacity: warning pressure, under 2 GiB, a busy CPU and swap growth are bad [0.06ms]
+(pass) improvement 514 capacity: a sample is good only with room in memory and both loads [0.06ms]
+(pass) improvement 514 capacity: the total grows by one after exactly four good samples with a waiter, up to the ceiling [0.16ms]
+(pass) improvement 514 capacity: without a waiter good samples never grow the total [0.07ms]
+(pass) improvement 514 capacity: one bad sample shrinks at once and restarts the count [0.05ms]
+(pass) improvement 514 capacity: a middling sample keeps the total and restarts the count [0.04ms]
+(pass) improvement 514 capacity: critical memory drops to one and low disk to one or none; both recover to at least one [0.10ms]
+(pass) improvement 514 capacity: the total never passes the ceiling of the sample [0.04ms]
+(pass) improvement 514 capacity: swap growth is measured against four samples ago [0.08ms]
+(pass) improvement 514 capacity: each step says why [0.04ms]
+(pass) improvement 514 capacity: a fresh start uses two slots or the lower ceiling [0.03ms]
+(pass) improvement 514 capacity: mutation runs take at most half of the total, and one when the total is one [0.05ms]
+(pass) improvement 514 capacity: tests may fill the total; builds, Android and OMO checks run one at a time [0.06ms]
+(pass) improvement 514 capacity: a written file reads back as published, with rounded figures and no temp file [1.70ms]
+(pass) improvement 514 capacity: a missing, stale, future, unknown or malformed file falls back to two slots [2.71ms]
+(pass) improvement 514 capacity: a blocked total and newer rules are read as published [1.00ms]
+(pass) improvement 514 capacity: a day of changing samples replays to the expected totals [0.08ms]
+
+ 21 pass
+ 0 fail
+ 59 expect() calls
+Ran 21 tests across 1 file. [59.00ms]
+
+bunx tsc --noEmit: exit 0
+
+New cases: 21, all of them mutation guards (test/unit/heavy-capacity.guards.ts). The mutation suite test/mutation/heavy-capacity.test.ts runs with the other suites of wave 1.
+
+QA, a scripted sample sequence with a waiter present:
+start 2 ceiling 4
+good         -> total 2 normal mutation 1
+good         -> total 2 normal mutation 1
+good         -> total 2 normal mutation 1
+good         -> total 3 normal mutation 1
+good         -> total 3 normal mutation 1
+cpu_busy     -> total 2 cpu_busy mutation 1
+good         -> total 2 normal mutation 1
+good         -> total 2 normal mutation 1
+good         -> total 2 normal mutation 1
+good         -> total 3 normal mutation 1
+good         -> total 3 normal mutation 1
+good         -> total 3 normal mutation 1
+good         -> total 3 normal mutation 1
+good         -> total 4 normal mutation 2
+disk 27 GiB  -> total 1 disk_low mutation 1
+disk 14 GiB  -> total 0 disk_blocked mutation 0
+sample of this Mac, 18:45 KST, two test slots held, four waiting: {"level":"good","reason":"normal"}
+fresh {"total":4,"reason":"normal","source":"published","rules":1}
+61 s old {"total":2,"reason":null,"source":"default","rules":1}
+mutant candidates 69 last constant covered HEAVY_RULES has no shared operator; the suite's number shift covers it

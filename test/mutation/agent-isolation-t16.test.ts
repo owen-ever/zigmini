@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { ENGINE_MUTATION_REGIONS, HUB_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolation-t16.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -37,7 +37,7 @@ test("agent isolation todo 16 guards kill a seeded sample of code mutants of thr
 		if (!first) throw new Error(`agent_isolation_t16_mutation_sample_empty:${suite.name}`);
 		await runControl(first, suite.spec);
 		for (const mutant of sample) {
-			if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+			if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 			const result = { ...await runMutant(mutant, suite.spec), suite: suite.name };
 			results.push(result);
 			console.log(`MUTANT ${JSON.stringify({ suite: suite.name, file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

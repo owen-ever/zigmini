@@ -1,0 +1,100 @@
+Improvement 514, todo 15: Android heavy-slot queue, expected times and capacity on work cards.
+Branch feat/heavy-slots-514-t15 (worktree ~/Developer/zigmini-gateway-wt/hs514-t15-e41deb71), fast-forwarded to be466a7d8.
+
+== Status ==
+Done: core parsing, strings (ko/en pairs), app detail lines, new tests and guards, red run, focused green run,
+one full `./android/build.sh test` (green), scan, commit.
+Not run by design: the Android mutation suite (`./android/build.sh mutation`, includes
+HeavySlotMutationTest.seededDetailTextMutantsAreKilledByTheGuards). The orchestrator runs it.
+Contract update by main (20:1x KST): English basis for one file is `(from 1 changed file)`; Korean unchanged. Done in
+ws.heavyBasisOneFile and covered in guardUnknownBareAndOldLines (en and ko).
+
+== Earlier blocker: Docker could not find the toolchain image by its short name (resolved at 20:17 per main) ==
+- build.sh:104 runs `docker image inspect zigmini-android-toolchain` and stops with
+  "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요." (exit 1).
+- Runs: 19:38 red attempt 1 stopped this way; 19:45 red attempt 2 reached Gradle (red result below);
+  20:10 green stopped this way. All through the known-good launcher, kind android, --clean-env, --limit 60.
+- Confirmed at 20:12 KST (direct commands, not heavy):
+  `docker image ls` lists `zigmini-android-toolchain:latest 945de9f85754` (created 2026-09-26);
+  `docker image inspect zigmini-android-toolchain` and `...:latest` -> `No such image` (rc 1);
+  `docker image inspect 945de9f85754` -> the same image with RepoTags [zigmini-android-toolchain:latest].
+  Storage driver: overlayfs with the containerd snapshotter. Context desktop-linux; DOCKER_HOST and DOCKER_CONTEXT unset.
+- At 19:40 the same name lookup worked in a clean environment. So the fault comes and goes.
+- 20:15:11 before the green run: the short-name inspect returned sha256:945de9f8...; no further failure in the green
+  or the full run, so the platform-inspect fallback of main's step 3 was not needed.
+- Cause: not confirmed. Estimate: the Docker Desktop containerd image store resolves the name inconsistently.
+  `docker events --filter type=image` hung past 30 s, so there is no event record.
+- Not done on purpose: no Docker restart, no re-tag, no image rebuild (shared daemon, other works' containers),
+  no edit of build.sh (not my file).
+
+== Feed fields (core android/core/src/main/kotlin/dev/zigmini/core/WorkStatus.kt) ==
+- WorkStatus.heavyCapacity: HeavyCapacity(total, used, reason) only with total and used as integers >= 0 and reason a string.
+- HeavyUse adds expectedEnd and inputChangedAt (holding only), position (>= 1), expectedStart and prioritized (waiting only).
+  A field of the other role is ignored.
+- HeavyEstimate: absent or wrong type -> null (older gateway, nothing new); JSON null -> Unknown; a valid ISO time -> At(time, basis).
+- HeavyBasis: runs >= 1, otherwise files >= 0, otherwise none. A basis goes only with a known time.
+- passedBy has no text in the contract, so it is not kept (same reading as the web todo 14b).
+
+== Lines (app android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt) ==
+- Each use shows two lines: the heading (tag work-status-heavy-heading) `헤비슬롯 사용 중: <kind>`,
+  `헤비슬롯 대기 <N>번째: <kind>` or `헤비슬롯 대기 중: <kind>`, and the row (tag work-status-heavy-use).
+- The row keeps its old parts (slots or kind · command · elapsed time) and adds `예상 끝|예상 시작 HH:MM (basis)` or `예상 없음`,
+  then `입력이 바뀜` or `운영자 지정`. For an older gateway the row is the old row, unchanged.
+- The capacity line (tag work-status-heavy-capacity) `헤비슬롯 <used>/<total> · <reason>` ends the details of a card that
+  holds or waits, and always the main card's details. An unknown reason word adds no part.
+- HH:MM is the device zone (ZoneId.systemDefault()), 24-hour clock.
+- Difference from the web (todo 14b): the web joins the heading and the row in one line. Android keeps two lines, so that
+  the old output stays unchanged as the brief asks. The words are the same.
+- The badge content descriptions and the long-click label now say 헤비슬롯 / heavy slot. The old group headings
+  ws.heavyHolding and ws.heavyWaiting are removed (the per-use heading replaces them).
+
+== Tests ==
+New: core WorkStatusTest 4, app HeavySlotTextTest 5, WorkStatusScreenTest 1 (plus one assert in an existing test),
+guards in HeavySlotGuardTest 3. Total 13 new test cases, 3 of them guards = 23 %.
+New mutation suite: HeavySlotMutationTest.seededDetailTextMutantsAreKilledByTheGuards (heavyUseLines, heavyEstimateText,
+heavyCapacityLine; 12 seeded mutants per run; EQUIVALENT list empty). Not run.
+
+Red (tests only, main sources unchanged; git status saved before the run):
+$ env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run android --clean-env --limit 60 -- ./android/build.sh app-test 'dev.zigmini.app.HeavySlot*'
+-> RUN_EXIT=1, app test compile error, for example:
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/HeavySlotGuardTest.kt:5:27 Unresolved reference 'HeavyTextContext'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/HeavySlotGuardTest.kt:9:25 Unresolved reference 'HeavyBasis'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/HeavySlotGuardTest.kt:50:9 No parameter with name 'expectedEnd' found.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/HeavySlotTextTest.kt:4:27 Unresolved reference 'heavyUseLines'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/HeavySlotMutationTest.kt:5:25 Unresolved reference 'HeavyCapacity'.
+The core tests use the same missing core types; their compile error was not observed separately (app-test does not compile core tests).
+
+Green, focused (20:15, after the singular basis change):
+$ ...heavy-slot.ts run android --clean-env --limit 60 -- ./android/build.sh app-test 'dev.zigmini.app.HeavySlot*'
+-> BUILD SUCCESSFUL in 3m 23s, RUN_EXIT=0. HeavySlotGuardTest 6 tests, HeavySlotTextTest 5 tests, 0 failures, 0 skipped.
+   (HeavySlotMutationTest is excluded from regular runs by app/build.gradle.kts:74.)
+
+Full (20:20 to 20:24):
+$ ...heavy-slot.ts run android --clean-env --limit 90 -- ./android/build.sh test
+-> BUILD SUCCESSFUL in 3m 9s, RUN_EXIT=0. core 225 tests (1 skipped), app 798 tests (10 skipped), 0 failures, 0 errors.
+   WorkStatusTest 18 tests, WorkStatusScreenTest 33 tests, 0 failures. None of the new tests is skipped.
+
+Manual QA: android/app/build/screenshots/work-status-heavy-eta-320.png (not committed; build output) shows the work bubble
+with "Using a heavy slot: test", the row "test-1 · bun test · no estimate · input changed" (wraps inside the bubble) and
+"Heavy slots 1/2 · low memory" below the model detail.
+
+== Disk and fseventsd ==
+20:15 before green: 149 GiB, 11.6 MB. 20:20 before full: 148 GiB, 11.0 MB. 20:24 after: 149 GiB, 10.9 MB.
+19:3x before red: 152 GiB free, fseventsd 13.8 MB. 19:45: 152 GiB, 12.2 MB. 19:46 before green: 152 GiB, 11.6 MB.
+20:12 after: 150 GiB, 18.4 MB.
+
+== Adversarial classes ==
+- Malformed input: wrong types, explicit nulls, zero or negative counts, role-swapped fields (core tests). Green.
+- Stale state (older gateway): old JSON fixture and old rows in both languages. Green.
+- Hung or long commands: launcher with --limit 60 and a monitor. A hung `docker events` was cut by its time limit.
+- Misleading success: two runs exited 1 before any test ran and are not counted; the green counts come from the JUnit
+  XML of each suite (tests > 0, failures 0), not from BUILD SUCCESSFUL alone.
+- Concurrency, auth, injection, resource exhaustion, data loss: not applicable (pure parsing and text, no I/O).
+
+== Cleanup ==
+Logs and drafts outside the worktree in /tmp (hs514-t15-*), removed after the commit. No process of mine is running.
+
+FINAL TREE (root, 2026-12-22 21:19 KST)
+The folder android/ is the same tree object, 96a18470f0c5, in the tested commit ba2306a11, in feat/heavy-slots-514 and in feat/heavy-slots-514-half. origin/dev 8a66f2360 and
+the works that go first (0b3afe459) leave it as it was at the base (6289cb072634). No reference to a file outside android/ was found in its build and test files. So the
+full run above stands for the final commit while git rev-parse <commit>:android gives 96a18470f0c5. Still open: ./android/build.sh mutation.

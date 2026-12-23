@@ -19,12 +19,14 @@ import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_M
 import { answered, UnansweredError } from "./work-recovery.ts";
 import { homedir } from "node:os";
 import { branchChanges } from "./merge/classify.ts";
-import { asksNoReport, isMergeNotice } from "./merge/notice.ts";
+import { asksNoReport, HEAVY_INPUT_NOTICE, isGatewayNotice } from "./merge/notice.ts";
+import { heavyOwned, readSessionHeader, type HeavyHolder, type Kind } from "./heavy-slots.ts";
 import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
 import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
+import { HeavyOrderError, orderRequest, type HeavyOrder } from "./heavy-order.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry, type ProviderRetryDisplay } from "./engine/provider-retry.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -56,9 +58,9 @@ type State = {
 	model?: unknown;
 	thinkingLevel?: unknown;
 };
-/** main's own instruct to a work (its owner input): not a watcher status request and not a merge notice. */
+/** main's own instruct to a work (its owner input): not a watcher status request and not a gateway notice. */
 function ownerInstruct(command: WorkCommand): boolean {
-	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload);
+	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isGatewayNotice(command.payload);
 }
 /** A user Stop (an interrupt cancel) was sent after the last owner instruct the session took before `command`. */
 function stoppedSince(commands: readonly WorkCommand[], command: WorkCommand): boolean {
@@ -109,7 +111,7 @@ type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boo
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -172,6 +174,8 @@ export interface WorkRouterOptions {
 	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
 	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
 	schedules?: Pick<ScheduleProposals, "list" | "propose">;
+	/** Improvement 514 todo 22: main's heavy-slot order (the tool zgw_heavy_order). */
+	heavyOrder?: Pick<HeavyOrder, "apply">;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -198,7 +202,7 @@ function errorText(error: unknown): string {
  */
 export function staleTerminalReport(kind: WorkUpdateKind, commandSeq: number | null, commands: readonly WorkCommand[]) {
 	if (commandSeq === null || (kind !== "completed" && kind !== "failed" && kind !== "cancelled")) return null;
-	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request") && !isMergeNotice(c.payload))) return null;
+	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request") && !isGatewayNotice(c.payload))) return null;
 	const latest = Math.max(...commands.map((c) => c.seq));
 	return {
 		work_not_closed: { reason: "stale_command_seq", report_command_seq: commandSeq, latest_command_seq: latest },
@@ -255,7 +259,7 @@ function envelope(command: WorkCommand): string {
 function delegatedOriginal(command: WorkCommand, message: string, protectedSession: boolean): OriginalInputV1 | null {
 	if (!protectedSession || (command.kind !== "start" && command.kind !== "instruct")) return null;
 	if (record(command.payload) && "watcher" in command.payload) return null;
-	if (isMergeNotice(command.payload)) return null;
+	if (isGatewayNotice(command.payload)) return null;
 	return originalInput({ inputId: command.id, origin: "delegated", receiptId: workCommandReceiptId(command.id), text: message });
 }
 /** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
@@ -274,6 +278,23 @@ const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
 function homePath(path: string): string {
 	const home = homedir();
 	return home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
+}
+/**
+ * The heavy input notice of one run. The display command is text another process wrote, so control and line-break
+ * characters become spaces and it is quoted: it stays one value inside one line. Only values fixed for the run go in, so a
+ * repeated notice under the same request key is the same command (the store refuses a different payload under one key).
+ */
+function heavyInputPayload(run: { readonly pid: number; readonly kind: Kind; readonly command: string | null; readonly startedAt: string }): Record<string, unknown> {
+	const { pid, kind, startedAt } = run;
+	const command = (run.command ?? "").replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ");
+	return {
+		instructions: "Gateway heavy-slot notice (informational, no report needed). " +
+			`Files in the folder of your running heavy command changed while it runs: kind ${kind}, command ${JSON.stringify(command)}, pid ${pid}, started ${startedAt}. ` +
+			"Nothing was stopped; the command keeps running. If its result will be thrown away because of the change, stop it with " +
+			`zigmini heavy cancel ${pid} (in the zigmini-gateway repository: bun run heavy cancel ${pid}).`,
+		notice: HEAVY_INPUT_NOTICE,
+		heavy_input: { pid, started_at: startedAt, kind, command },
+	};
 }
 function mergeView(entry: MergeEntry) {
 	return { work_id: entry.workId, title: entry.title, branch: entry.branch, phase: entry.phase, tested_sha: entry.testedSha,
@@ -446,7 +467,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -455,6 +476,7 @@ export class WorkRouter {
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof ScheduleProposalError) return Response.json({ error: error.code, ...(error.findings ? { findings: error.findings } : {}) }, { status: error.status });
+			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
 				...(error.code === "invalid_replacement_details" ? { detail: INVALID_REPLACEMENT_DETAILS } : {}) },
@@ -548,6 +570,15 @@ export class WorkRouter {
 		throw new RoutingError("source_role_forbidden", 403);
 	}
 
+	/**
+	 * The inputs of main's current run. A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
+	 * during compaction) is not this run's steer: it must not keep a report-only turn open or stand for the operator now.
+	 */
+	private liveMainInputs(conv: string): StoredEvent[] {
+		const completed = this.store.lastSeq(conv, "turn.completed");
+		return this.store.mainTurn(conv)?.inputs.filter((input) => input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
+	}
+
 	async request(request: WorkRequest): Promise<unknown> {
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
@@ -624,6 +655,18 @@ export class WorkRouter {
 				this.options.onDecisionsChanged?.();
 			}
 		}
+		if (request.operation === "heavy_order") {
+			// Improvement 514 todo 22: only the gateway's own main conversation, and only in a turn that holds the operator's own
+			// message. A turn started by a work report, a notice, a schedule or another agent cannot reorder heavy commands.
+			if (owner.conv !== "main") throw new RoutingError("role_forbidden", 403);
+			const order = this.options.heavyOrder;
+			if (!order) throw new RoutingError("heavy_order_unavailable", 503);
+			const parsed = orderRequest(p);
+			const operator = this.liveMainInputs(owner.conv).map((input) => input.data as MainInput)
+				.filter((input): input is Extract<MainInput, { origin: "user" }> => input.origin === "user").at(-1);
+			if (!operator) throw new RoutingError("operator_message_required", 403);
+			return order.apply(parsed, operator.input_ref.message_seq);
+		}
 		if (request.operation === "start") {
 			const cwd = required(p.cwd);
 			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);
@@ -670,11 +713,7 @@ export class WorkRouter {
 			const fresh = p.update_ids.some((id) => this.store.getWorkUpdate(id)?.reportedEventSeq === null);
 			const events = this.store.publishWorkUpdates(owner.conv, p.update_ids, required(p.text));
 			if (fresh) for (const event of events) this.options.onPublished(event);
-			// A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
-			// during compaction) is not this run's steer; it must not keep a report-only turn open.
-			const completed = this.store.lastSeq(owner.conv, "turn.completed");
-			const live = this.store.mainTurn(owner.conv)?.inputs.filter((input) =>
-				input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
+			const live = this.liveMainInputs(owner.conv);
 			return {
 				events,
 				terminate: live.some((input) => this.store.mainInputConsumed(input))
@@ -823,15 +862,39 @@ export class WorkRouter {
 	}
 
 	private sendNotices(notices: readonly MergeNotice[]): void {
-		for (const notice of notices) {
-			const target = this.store.getWork(notice.to);
-			if (!target || TERMINAL_WORK.has(target.status)) continue;
-			const command = this.store.addWorkCommand(notice.to, {
-				kind: "instruct", requestKey: `merge-notice:${notice.key}`, sourceSessionPath: target.sessionPath, payload: noticePayload(notice, homePath),
-			});
-			if (command.delivery === "pending") this.schedule(notice.to);
-			this.notify(notice.to);
+		for (const notice of notices) this.sendNotice(notice.to, `merge-notice:${notice.key}`, noticePayload(notice, homePath));
+	}
+
+	/**
+	 * Improvement 514: tells the owning open work once per run (pid and start time) that files in the folder of its running
+	 * heavy command changed. A sub-task's command belongs to its root work (heavyOwned); main's commands and commands of no
+	 * work get nothing. The request key makes a later snapshot, also after a gateway restart, add nothing. The slot watch calls
+	 * this from its timer: a notice that cannot be stored is reported and tried again at the next change of the slots.
+	 */
+	notifyHeavyInputs(holders: readonly HeavyHolder[]): void {
+		const changed = holders.filter((holder) => holder.inputChangedAt !== null);
+		if (changed.length === 0) return;
+		const snapshot = { holders: changed, waiting: [], ended: [] };
+		for (const work of this.allWorks()) {
+			for (const { pid, kind, command, startedAt } of heavyOwned(snapshot, work.sessionPath, (path) => readSessionHeader(path).id).holding) {
+				if (kind === null || startedAt === null) continue;
+				try {
+					this.sendNotice(work.id, `heavy-input:${pid}:${startedAt}`, heavyInputPayload({ pid, kind, command, startedAt }));
+				} catch (error) {
+					this.fail(error);
+				}
+			}
 		}
+	}
+
+	/** Adds one informational gateway notice to an open work and delivers it; a request key already sent adds nothing. */
+	private sendNotice(workId: string, requestKey: string, payload: Record<string, unknown>): void {
+		const target = this.store.getWork(workId);
+		if (!target || TERMINAL_WORK.has(target.status)) return;
+		const command = this.store.addWorkCommand(workId, { kind: "instruct", requestKey, sourceSessionPath: target.sessionPath, payload });
+		if (command.seq <= target.latestCommandSeq) return;
+		if (command.delivery === "pending") this.schedule(workId);
+		this.notify(workId);
 	}
 
 	private applySupersede(command: WorkCommand): void {
@@ -921,7 +984,7 @@ export class WorkRouter {
 				if (interrupt) this.recordStopReceipt(workId, binding, command, data);
 				this.notify(workId);
 				if (!interrupt && data?.disposition === "queued" && this.current(workId, binding)) {
-					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload)) {
+					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isGatewayNotice(command.payload)) {
 						this.options.onInstructionQueued?.(binding.owner);
 					}
 					void this.omo.command<State>("get_state", { sessionId: binding.sessionId })
@@ -1366,7 +1429,7 @@ export class WorkRouter {
 	private providerRetryGate(workId: string): "allowed" | "held" | "ended" {
 		const work = this.store.getWork(workId);
 		if (!work || TERMINAL_WORK.has(work.status)) return "ended";
-		const latest = this.store.listWorkCommands(workId).filter(command => !isMergeNotice(command.payload)).at(-1);
+		const latest = this.store.listWorkCommands(workId).filter(command => !isGatewayNotice(command.payload)).at(-1);
 		if (latest?.kind === "cancel") return "ended";
 		if (work.status === "waiting_input" || this.store.unresolvedWorkDecisions(workId) !== 0 ||
 			latest?.delivery !== "accepted") return "held";

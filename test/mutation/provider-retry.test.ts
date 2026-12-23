@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/provider-retry.guards.ts"),
 	copy: ["src", "host/omo-bridge/provider-retry.ts"], ...(process.platform === "darwin" ? { childProcess: "leaf" } : {}) };
@@ -61,7 +61,7 @@ test("bug 421 guards kill fresh code mutations in retry eligibility, dispatch, n
 	await runControl(firstHub, HUB_SPEC);
 	const results: MutantResult[] = [];
 	for (const [mutant, spec] of runs) {
-		if (performance.now() - started > 60_000) throw new Error("mutation_budget_exceeded");
+		if (overBudget(started, 60_000)) throw new Error("mutation_budget_exceeded");
 		const result = await runMutant(mutant, spec);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

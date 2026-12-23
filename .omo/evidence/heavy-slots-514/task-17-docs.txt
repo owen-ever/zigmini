@@ -1,0 +1,65 @@
+Improvement 514 todo 17: rules and documents. Worktree hs514-t17-e41deb71, branch feat/heavy-slots-514-t17, base 67f2a3b1e.
+
+== Tests (clean env: HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8)
+Command: bun test test/unit/agent-control.test.ts test/unit/agent-rules.test.ts test/unit/agent-tool-edit.test.ts test/unit/diagram-format.test.ts test/unit/doc-links.test.ts test/unit/doc-tests.test.ts test/unit/git-guard-memory.test.ts test/unit/git-guard.test.ts test/unit/housekeeping-worktree.test.ts test/unit/manual.test.ts test/unit/merge-turn.test.ts test/unit/private-strings.test.ts test/unit/profile-prompt.test.ts test/unit/work.test.ts
+Result: 407 pass, 1 fail, 408 tests across 14 files.
+The one failure is doc-tests.test.ts "every code file that names repository documentation is a listed test, read through one, or a listed exception".
+Unlisted names: src/heavy-turn.ts (ls-files), test/unit/heavy-slot.guards.ts (README.md), test/unit/heavy-turn.guards.ts (ls-files).
+None of these files is changed by this todo; the test reads code files only. Pre-existing on base 67f2a3b1e from earlier todos. Not fixed here (outside the allowed files); owner: the orchestrator.
+Passed among them: agent-rules.test.ts, doc-links.test.ts (4/4, incl. README zigmini commands vs --help), manual.test.ts, diagram-format.test.ts, profile-prompt, private-strings, git-guard, merge-turn, work.
+
+Duplicate id proof (temporary edit, undone, not committed):
+rule 22 id 3b9f61 -> e7b3a5 (the id of rule 21); bun test test/unit/agent-rules-ids.test.ts:
+(fail) every common rule item has a unique fixed id and the numbers run 1..n [0.41ms]
+ 9 pass
+ 1 fail
+After undo:
+10 pass
+ 0 fail
+ 3 expect() calls
+Ran 10 tests across 1 file. [26.00ms]
+bun test test/unit/agent-rules.test.ts: 15 pass, 0 fail.
+
+== Statements that wait for todos 8, 10 and 16 (check after those merges)
+Todo 8 (cancel, input-changed mark):
+- assets/agent/gateway-rules.md:66 `zigmini heavy cancel`
+- AGENTS.md:16 `bun run heavy cancel [<PID>]`, own session only
+- docs/operator.md:626 and docs/operator.ko.md:650 cancel paragraph (exit 143, HEAVY_CANCELLED, exit 4, 20 s old-copy answer)
+- docs/operator.md:628 and docs/operator.ko.md:652 input change check every 30 s, input-changed.json
+- docs/manual.md:504 and docs/manual.ko.md:500 `input changed` / `입력이 바뀜` and `zigmini heavy cancel`
+- README.md / README.ko.md: no cancel statement.
+Todo 10 (order applied by the waiting commands):
+- docs/operator.md:630 and docs/operator.ko.md:654 order paragraph (request order, same-second tie by work creation, quarter rule, 4 overtakes, 60 min, history median 2 of 5, 26 s per changed file)
+- docs/operator.md:632 and docs/operator.ko.md:656 operator adjustment through main (todo 22 also)
+- docs/operator.md:634 and docs/operator.ko.md:658 old copies ignore order (bug 505)
+- docs/manual.md:500,502 and docs/manual.ko.md:496,498 order, positions, expected start/end, operator priority
+Todo 16 (wait line):
+- docs/operator.md:606 and docs/operator.ko.md:630 the wait line `Heavy slot wait: <kind>, position <N> (in use <used>/<total>, <reason>, expected start HH:MM)` / `헤비슬롯 대기: <종류> <N>번째 (...)`. The code at 67f2a3b1e still prints `슬롯 대기: <kind> (사용 중: <pids>)` (src/heavy-slot.ts:471-472).
+Todo 14 (not in the brief list, also pending): the switch label `Heavy slot auto-sizing` / `헤비슬롯 자동 조절` is not in web/ or android/ at 67f2a3b1e (grep found none). Used in README.md:38, README.ko.md:38, docs/operator.md:624, docs/operator.ko.md:648, docs/manual.md (Heavy slots section), docs/manual.ko.md (헤비슬롯 section), AGENTS.md:16.
+
+== Half-rule statements (true only if the open todo 6 gate passes; code today: EXCLUSIVE_KINDS still holds mutation, src/heavy-slot.ts:87)
+1. assets/agent/gateway-rules.md:66 "mutation은 전체 헤비슬롯의 절반까지만 돕니다."
+   replace: "mutation은 한 번에 하나만, 다른 무거운 명령 없이 혼자 돕니다."
+2. AGENTS.md:16 "mutation은 전체 헤비슬롯의 절반까지만 돕니다."
+   replace: "mutation은 한 번에 하나만, 다른 무거운 명령 없이 혼자 돕니다."
+3. docs/operator.md:295 "At most half of the heavy slots run mutation at once, so tests and builds still run beside it."
+   replace: "Only one mutation run goes at a time, and no other heavy command runs beside it; while it waits, no new heavy command starts."
+4. docs/operator.ko.md:318 "동시에 mutation을 돌리는 헤비슬롯은 전체의 절반까지라서, 옆에서 시험과 빌드가 계속 돕니다."
+   replace: "mutation은 한 번에 하나만 돌고, 옆에서 다른 무거운 명령이 돌지 않습니다. 기다리는 동안에는 새 무거운 명령이 시작하지 않습니다."
+5. docs/operator.md:606 "`mutation` at most half of them (one at a total of 1)"
+   replace: "`mutation` runs alone, one at a time, with no other heavy command beside it"
+6. docs/operator.ko.md:630 "`mutation`은 절반까지(전체가 1이면 1개)"
+   replace: "`mutation`은 한 번에 하나만, 다른 무거운 명령 없이 혼자"
+7. docs/manual.md:506 "Mutation runs use at most half of the heavy slots, so tests and builds still run beside them."
+   replace: "A mutation run goes alone, one at a time, so other heavy commands wait while it runs."
+8. docs/manual.ko.md:502 "뮤테이션 실행은 헤비슬롯의 절반까지만 쓰므로, 옆에서 시험과 빌드가 계속 돕니다."
+   replace: "뮤테이션 실행은 한 번에 하나만 혼자 돌고, 그동안 다른 무거운 명령은 기다립니다."
+
+9. web/i18n/tour.js, tour.step.heavySlots.half (added by the root, found by review F1)
+   en "Mutation uses at most half of the heavy slots." replace: "A mutation run goes alone, one at a time."
+   ko "mutation은 헤비슬롯의 절반까지만 씁니다." replace: "mutation은 한 번에 하나만 혼자 돕니다."
+
+== Plan vs code
+- Plan todo 17 says the CPU limits read the load; code uses real CPU busy share (GROW_BUSY 0.6, SHRINK_BUSY 0.9, src/heavy-capacity.ts:22-25). Documents follow the code.
+- src/cli/heavy.ts and `zigmini --help` already route `heavy cancel` to the engine, but the engine has no cancel yet (todo 8).
+- `build` limit 60 min (src/heavy-slots.ts:22-25) was missing from the operator time-limit list; added.

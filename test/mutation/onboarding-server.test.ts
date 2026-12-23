@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_REGIONS } from "../unit/onboarding-server.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -20,7 +20,7 @@ test("onboarding page guards kill a fresh seeded sample of page server, browser 
 	const control = await runControl(sample[0]!, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started >= 1_500_000) throw new TypeError("onboarding_mutation_budget_exceeded");
+		if (overBudget(started, 1_500_000)) throw new TypeError("onboarding_mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, after: result.after.trim(), killedBy: result.killedBy })}`);

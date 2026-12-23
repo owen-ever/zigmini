@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { COPY, MUTATION_OPERATORS, MUTATION_REGIONS, SOURCE } from "../unit/turn-stats-extension.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -29,7 +29,7 @@ test("gateway turn statistics guards kill a bounded fresh sample of extension so
 	const results = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`turn_stats_extension_mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`turn_stats_extension_mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

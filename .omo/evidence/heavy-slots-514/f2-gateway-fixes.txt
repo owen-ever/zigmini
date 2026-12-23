@@ -1,0 +1,10 @@
+Fixes for the minor findings of review F2 part B (f2-gateway-review.md), root, 2026-12-22
+
+1 a notice that cannot be stored no longer escapes the timer of the slot watch: reported, the other works still get theirs, sent at the next slot change
+2 a measuring command that hangs is killed after 10 s and counts as failed (the publisher already gives a sample up after 60 s)
+3 with the switch off the cards are refreshed every 15 s while a command holds or waits, so a passed expected end goes away
+Not changed: switching off creates the slot folder (pinned, still reads off); two tests pin constants as mutation guards; "cancel" in parsed in
+src/cli/heavy.ts narrows the type. "used" becomes one count of slots with the fixes of F2 part A and F4.
+
+RED, the three new tests on the old code: 66 pass, 3 fail (the probe resolved after 3.1 s instead of being killed, "disk full" was thrown at the caller, the cards were
+not told). GREEN: 263 pass | 0 fail | SHORT_TEST exit=0 left=0, tsc exit 0

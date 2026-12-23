@@ -1,0 +1,43 @@
+todo 12 part 1: agent sessions find the zigmini command (improvement 514)
+
+Change
+- src/engine/omo-ai.ts engineSearchPath(bin, path, packageBin): packageBin is appended LAST, once (skipped when already an entry),
+  and no empty entry comes from an undefined PATH. bin "omo" with an undefined PATH still returns undefined.
+- host/omo-bridge/bridge.ts passes join(import.meta.dir, "..", "..", "bin"), the bin folder of the package the bridge runs from.
+- Confined agents are untouched: sandboxEnv (host/omo-bridge/agent-execution.ts:93) keeps PATH "/usr/bin:/bin" (pinned by a test).
+
+Stale state (update while a session lives)
+- An update copies the package into a generation snapshot <home>/generations/<version>-<hash>/ (src/runtime/generations.ts, includes bin/
+  and keeps the file mode). The bridge runs from that snapshot, so import.meta.dir/../../bin is inside it.
+- src/update/handoff.ts:199-203: the old bridge is stopped first (its engine and sessions end with it, the new bridge resumes them with
+  its own PATH), and only then pruneSnapshots runs with keep = {new snapshot, old snapshot}. So a snapshot is never removed while the
+  bridge that runs from it is alive; the path stays valid for the whole life of every engine process that received it.
+- bun add -g rewrites the installed package in place, but the folder stays; bin/zigmini is rewritten, not removed.
+- A stable path (~/.zigmini/bin) was rejected: nothing creates it, and it would point at one fixed version instead of the running one.
+
+Red (unchanged engineSearchPath, new tests): 16 pass, 3 fail
+  (fail) guard environment-preserves-both-agent-variables-and-search-path   expected '/usr/bin:/pkg/bin', actual '/usr/bin'
+  (fail) guard package-bin-comes-last-once-and-never-yields-an-empty-entry  expected '/usr/bin:/pkg bin/bin', actual '/usr/bin'
+  (fail) engine PATH of a launchd-like bridge finds an executable zigmini, also in a package folder with spaces   exit 1 instead of 0
+Green (after the change): bun test test/unit/engine-adapter.test.ts test/unit/bridge-omo-pin.test.ts -> 20 pass, 0 fail
+bunx tsc --noEmit -> exit 0
+
+New cases: 3 tests (finds executable zigmini in a path with spaces; earlier own zigmini wins; confined agent PATH) + 1 new guard
+(package-bin-comes-last-once-and-never-yields-an-empty-entry, covers duplicate, spaces, empty PATH, undefined PATH, empty entries)
++ the existing PATH guard extended. Guard ratio 1 / (3 + 1) = 0.25. The mutation region for engineSearchPath already exists
+(test/unit/engine-adapter.guards.ts MUTATION_REGIONS); the mutation suite was not run (orchestrator runs it).
+
+Manual QA (no gateway): real engineSearchPath, launchd-like PATH (bun folder + /usr/bin:/bin:/usr/sbin:/sbin), pinned omo path in a temp
+home, then /bin/sh -c 'command -v zigmini; zigmini --help' with exactly that PATH, temp HOME/ZIGMINI_HOME/ZGW_HOME.
+  BEFORE (old PATH formula, no package bin): "/bin/sh: zigmini: command not found", exit 127
+  AFTER: exit 0, command -v prints <worktree>/bin/zigmini, then "zigmini - 개인 AI 에이전트 게이트웨이 / 처음 설치했으면 먼저 `zigmini setup`을 실행하세요 ..."
+  The BEFORE PATH was computed by the old formula inline; the old code itself was not run (no stash allowed).
+
+Adversarial classes
+- stale state: probed, see above.
+- malformed input: probed in the guard (empty PATH string, undefined PATH, "::" entries kept, spaces in the folder, duplicate entry).
+- misleading success output: the spawn test asserts the exact `command -v` path AND the launcher output, not only exit 0.
+- concurrency, auth, resource exhaustion, ordering of agents: ruled out, a pure string function with no I/O; confined agents have their own env.
+
+Open: no end-to-end check through a real bridge. No existing fixture shows the engine's environment (bridge-omo-pin.test.ts only covers the
+unpinned stop), so a heavy script would need a new fake-omo fixture; not written. The `zigmini heavy` command is part 2, not started.

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const SCAN = "src/security/repo-scan.ts";
@@ -69,7 +69,7 @@ test("scan cache guards kill every fresh-seed change of the record code", async 
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 240_000) throw new Error("scan_cache_mutation_budget_exceeded");
+		if (overBudget(started, 240_000)) throw new Error("scan_cache_mutation_budget_exceeded");
 		const guard = mutant.id.split("#")[0]!;
 		if (!controlled.has(guard)) {
 			await runControl(mutant, spec(guard));

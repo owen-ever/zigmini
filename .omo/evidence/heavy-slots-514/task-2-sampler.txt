@@ -1,0 +1,43 @@
+# task 2 sampler evidence (improvement 514)
+
+## red (before change): bun test test/unit/overlap-policy.test.ts
+258 | 	{ name: "host sampler returns exact numbers from injected probes and never reads os.freemem", run: async ({ resource: r }) => {
+TypeError: r.sampleHost is not a function. (In 'r.sampleHost("/runtime-home", hostRun(calls), HOST_OS, HOST_STATFS)', 'r.sampleHost' is undefined)
+(fail) host sampler returns exact numbers from injected probes and never reads os.freemem [0.16ms]
+268 | 	{ name: "host sampler rejects vm_stat without a purgeable field", run: async ({ resource: r }) => {
+TypeError: r.sampleHost is not a function. (In 'r.sampleHost("/runtime-home", run, HOST_OS, HOST_STATFS)', 'r.sampleHost' is undefined)
+(fail) host sampler rejects vm_stat without a purgeable field [0.07ms]
+274 | 	{ name: "host sampler falls back to logical cores only when perflevel fails", run: async ({ resource: r }) => {
+TypeError: r.sampleHost is not a function. (In 'r.sampleHost("/runtime-home", hostRun([], { "/usr/sbin/sysctl -n hw.perflevel0.physicalcpu": null }), HOST_OS, HOST_STATFS)', 'r.sampleHost' is undefined)
+(fail) host sampler falls back to logical cores only when perflevel fails [0.08ms]
+(fail) host sampler returns exact numbers from injected probes and never reads os.freemem [0.16ms]
+(fail) host sampler rejects vm_stat without a purgeable field [0.07ms]
+(fail) host sampler falls back to logical cores only when perflevel fails [0.08ms]
+ 29 pass
+ 3 fail
+
+## green (after change): same command
+(pass) host sampler returns exact numbers from injected probes and never reads os.freemem [0.15ms]
+(pass) host sampler rejects vm_stat without a purgeable field [0.06ms]
+(pass) host sampler falls back to logical cores only when perflevel fails [0.10ms]
+ 32 pass
+ 0 fail
+
+## bunx tsc --noEmit
+tsc_exit=0
+
+## QA 1: real call sampleHost(os.homedir()) on this Mac
+{
+ "logicalCores": 14,
+ "perfCores": 10,
+ "load1": 13.5439453125,
+ "load5": 9.39697265625,
+ "memBytes": 25769803776,
+ "pressureLevel": 1,
+ "availableBytes": 8745762816,
+ "swapUsedBytes": 714279485.44,
+ "diskFreeBytes": 173332185088
+}
+
+## QA 2: injected failing vm_stat
+rejected: resource_command_failed:vm_stat:1

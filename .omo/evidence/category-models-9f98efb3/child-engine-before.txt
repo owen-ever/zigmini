@@ -1,0 +1,6 @@
+Launcher as in stock omo-ai 5.1.79 (SENPI_BIN = the npm shim), every other revision 23 patch applied
+SENPI_BIN -> @code-yeongyu/senpi/dist/bundle/cli.js
+FAIL 5179 child-engine: SENPI_BIN names the engine CLI that carries the gateway's patches, not the npm bundle
+  + '~/Documents/zigmini-output/tmp/category-models-9f98efb3/zgw-contract-engine/omo/5.1.79-zgw.23/node_modules/@code-yeongyu/senpi/dist/bundle/cli.js' - '~/Documents/zigmini-output/tmp/category-models-9f98efb3/zgw-contract-engine/omo/5.1.79-zgw.23/node_modules/@code-yeongyu/senpi/dist/cli.js'
+FAIL every model our engine patches register is in the model list a sub task start checks
+  A sub task on these models is refused before it starts (model_not_in_child_profile). +   'claude-opus-5-6', +   'claude-sonnet-5-6'

@@ -1865,6 +1865,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "main-goal.updated":
 			mainGoal.apply(e.data);
 			return;
+		case "heavy-slots.updated":
+			heavySlots.apply(e.data);
+			return;
 		case "scheduled-runs.updated":
 			if (settings.open) void scheduledRuns.reload();
 			return;
@@ -2340,6 +2343,7 @@ function connect() {
 		void readSecuritySetting();
 		void repoSecurity.read();
 		void mainGoal.read();
+		void heavySlots.read();
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
@@ -3525,24 +3529,42 @@ async function setSecurityEnabled(enabled) {
 // ---- Improvement 250 and bug 259: the repository security check switch and the formal verification tool rows ----
 const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });
 const mainGoal = setupSwitch({ path: "/api/settings/main-goal", button: $("toggle-main-goal"), nameKey: "settings.mainGoal.title" });
+// Improvement 514: 헤비슬롯 auto-sizing is off on an install that has no slot folder, so the switch shows off until the gateway answers.
+const heavySlots = setupSwitch({ path: "/api/settings/heavy-slots", button: $("toggle-heavy-slots"), nameKey: "settings.heavySlots.title", enabled: false });
 
-/** A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line. */
-function setupSwitch({ path, button, nameKey }) {
-	const sw = { enabled: true, busy: false };
+/**
+ * A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line and `enabled` is what it
+ * shows before the first answer. An answer is dropped when a newer state (the setting's event, another answer) arrived
+ * while it was on the wire, so a slow answer never puts an older state back.
+ */
+function setupSwitch({ path, button, nameKey, enabled = true }) {
+	const sw = { enabled, busy: false, seen: 0 };
 	const render = () => renderSwitch(button, sw.enabled);
 	sw.render = render;
-	sw.apply = (body) => { if (typeof body?.enabled === "boolean") sw.enabled = body.enabled; render(); };
+	sw.apply = (body) => {
+		if (typeof body?.enabled === "boolean") {
+			sw.enabled = body.enabled;
+			sw.seen += 1;
+		}
+		render();
+	};
 	sw.read = async () => {
-		try { const res = await fetch(path, { cache: "no-store" }); if (res.ok) sw.apply(await res.json()); } catch { /* Offline: the reconnect reads it again. */ }
+		const seen = sw.seen;
+		try {
+			const res = await fetch(path, { cache: "no-store" });
+			const body = res.ok ? await res.json() : null;
+			if (seen === sw.seen) sw.apply(body);
+		} catch { /* Offline: the reconnect reads it again. */ }
 	};
 	button.onclick = async () => {
 		if (sw.busy) return;
 		sw.busy = true;
+		const seen = sw.seen;
 		try {
 			const res = await fetch(path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: !sw.enabled }) });
 			const body = await res.json().catch(() => ({}));
 			if (!res.ok) throw new Error(body.error ?? String(res.status));
-			sw.apply(body);
+			if (seen === sw.seen) sw.apply(body);
 		} catch (err) {
 			systemLine(t("settings.switchFailed", { name: t(nameKey), error: err instanceof Error ? err.message : err }), true);
 		} finally {
@@ -5859,7 +5881,17 @@ function showManualStatus(text, error = false) {
 	manualEls.status.hidden = text === "";
 }
 
-async function loadManual(lang) {
+/**
+ * The heading of the drawn manual that [anchor] names, or null. The anchor of a heading is its text as a link to it
+ * writes it: lower case, punctuation dropped, a hyphen for each space ("Heavy slots" is "heavy-slots").
+ */
+function manualSection(anchor) {
+	if (!anchor) return null;
+	const anchorOf = (heading) => heading.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+	return [...manualEls.body.querySelectorAll("h1, h2, h3, h4, h5, h6")].find((heading) => anchorOf(heading) === anchor) ?? null;
+}
+
+async function loadManual(lang, anchor = "") {
 	const load = ++manualView.load;
 	manualView.lang = lang;
 	manualEls.lang.textContent = t(`language.name.${otherLang(lang)}`);
@@ -5882,16 +5914,37 @@ async function loadManual(lang) {
 	}
 	showManualStatus("");
 	renderMarkdown(manualEls.body, text);
-	manualEls.body.scrollTop = 0;
+	const section = manualSection(anchor);
+	if (section) section.scrollIntoView({ block: "start" });
+	else manualEls.body.scrollTop = 0;
 }
 
-function openManual() {
-	if (manualView.open) return;
+function showManual() {
 	manualView.open = true;
 	manualEls.el.hidden = false;
 	manualEls.open.setAttribute("aria-expanded", "true");
 	manualEls.title.focus();
+}
+
+function openManual() {
+	if (manualView.open) return;
+	showManual();
 	void loadManual(getLanguage());
+}
+
+/** The manual at the section [anchor] names: opened there, or moved there when it is already open. */
+function openManualAt(anchor) {
+	if (!manualView.open) showManual();
+	void loadManual(getLanguage(), anchor);
+}
+
+/**
+ * A click on a manual link outside the manual: an element that names a section in `data-manual-anchor`. The first-run
+ * tour's 헤비슬롯 step draws one (web/tour.js) and ends itself on that click, before this listener hears it.
+ */
+function openManualLink(ev) {
+	const link = ev.target instanceof Element ? ev.target.closest("[data-manual-anchor]") : null;
+	if (link) openManualAt(link.getAttribute("data-manual-anchor"));
 }
 
 function closeManual() {
@@ -5906,6 +5959,7 @@ function closeManual() {
 manualEls.open.onclick = openManual;
 manualEls.close.onclick = closeManual;
 manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
+document.addEventListener("click", openManualLink);
 manualEls.body.addEventListener("click", (ev) => {
 	const link = ev.target instanceof Element ? ev.target.closest("a") : null;
 	const lang = manualLinkLang(link?.getAttribute("href"));
@@ -8479,6 +8533,7 @@ function rerenderLanguage() {
 	renderSecurityToggle();
 	repoSecurity.render();
 	mainGoal.render();
+	heavySlots.render();
 	renderFormal();
 	renderAllowedValues();
 	renderSecurityBaseline();

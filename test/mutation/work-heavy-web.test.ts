@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { DRAW_REGIONS, MUTATION_REGIONS } from "../unit/work-heavy-web.guards.ts";
 
 // Improvement 371 (work 92b79da8): the heavy slot mark of the web work cards: parsing, the mark and its place, the detail
@@ -26,7 +26,7 @@ test("heavy slot mark guards kill a seeded sample of web work card mutants", asy
 	if (first) await runControl(first, WEB);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await runMutant(mutant, WEB);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

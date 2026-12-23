@@ -179,6 +179,20 @@ const SCHEDULE_TOOLS = [
 	},
 ] as const;
 
+// Improvement 514 todo 22: the operator decided (2026-12-22) to ask main in chat; the gateway accepts the call only in a turn
+// that holds the operator's own message.
+const HEAVY_ORDER_TOOL = {
+	name: "zgw_heavy_order", label: "Heavy-slot order", operation: "heavy_order",
+	description: "Move a work's waiting heavy commands (헤비슬롯: tests, builds, mutation runs) to the front of the queue, or clear that. " +
+		"Use it only when the operator asked for it in this chat turn, never because of a work report, a notice or your own judgment. " +
+		"front covers every heavy command of that work, sub-tasks included, until the work ends or you clear it; the latest request goes first. " +
+		"It changes only the order, never the number of slots or a running command. The answer lists the waiting queue: " +
+		"tell the operator the work's resulting position and expected start.",
+	parameters: { type: "object", additionalProperties: false, required: ["action", "work_id"], properties: {
+		action: { type: "string", enum: ["front", "clear"] }, work_id: { type: "string", minLength: 1 },
+	} },
+} as const;
+
 async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
 	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	const response = await fetch(new URL("/internal/work", gatewayBase()), {
@@ -293,8 +307,9 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	}
 
 	// Improvement 477 todo 8: only the gateway's own main conversation proposes scheduled runs; the gateway asks the owner on a card.
+	// Improvement 514 todo 22: the heavy-slot order tool is main-only the same way (no work session, no registered agent).
 	if (isMain && conv === "main") {
-		for (const { operation, ...tool } of SCHEDULE_TOOLS) {
+		for (const { operation, ...tool } of [...SCHEDULE_TOOLS, HEAVY_ORDER_TOOL]) {
 			pi.registerTool({
 				...tool,
 				async execute(toolCallId, params, signal, _update, ctx) {

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_OPERATORS, MUTATION_REGIONS } from "../unit/compaction-live.guards.ts";
 
 test("live admission guards kill bounded fresh executable mutants", async () => {
@@ -21,7 +21,7 @@ test("live admission guards kill bounded fresh executable mutants", async () => 
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
 	// When real admission code is mutated, then every mutant must fail a guard, not time out.
 	for (const mutant of sample) {
-		if (performance.now() - started > 110000) throw new Error("mutation_budget_exceeded");
+		if (overBudget(started, 110000)) throw new Error("mutation_budget_exceeded");
 		const result = await runMutant(mutant, spec);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

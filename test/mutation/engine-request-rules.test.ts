@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_OPERATORS, MUTATION_REGIONS } from "../unit/engine-request-rules.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -22,7 +22,7 @@ test("request rules guards kill a fresh bounded sample of executable patch mutat
 	const results = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

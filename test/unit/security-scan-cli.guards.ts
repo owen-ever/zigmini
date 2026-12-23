@@ -85,6 +85,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		}
 	} },
+	{ name: "range-needs-a-tip-and-exactly-one-of-base-and-remote-which-no-other-scope-takes", run: ({ scan }) => {
+		for (const end of [["--base", "dev"], ["--remote", "origin"]]) {
+			strictEqual(typeof scan.parseScanArgs(["--scope", "range", "--tip", "HEAD", ...end], "/fixture"), "object", end.join(" "));
+		}
+		for (const argv of [["--scope", "range"], ["--scope", "range", "--tip", "HEAD"], ["--scope", "range", "--base", "dev"],
+			["--scope", "range", "--tip", "HEAD", "--base", "dev", "--remote", "origin"],
+			["--tip", "HEAD"], ["--scope", "git", "--base", "dev"], ["--scope", "staged", "--remote", "origin"]]) {
+			const refused = scan.parseScanArgs(argv, "/fixture");
+			ok(typeof refused === "string" && refused.endsWith("--scope range --tip --base|--remote"), argv.join(" "));
+		}
+	} },
 	{ name: "help-wins-over-every-invalid-argument", run: async ({ scan }) => {
 		for (const flag of ["--help", "-h"]) for (const argv of INVALID_ARGS) {
 			const h = harness(scan);

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 
 // Local only (bun run test:mutation agent-skill-sdk-readiness, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a
 // run. Final-wave finding F4-B3 (work 8a5b5044): a skill whose texts import an SDK root a registered agent never gets is missing_sdk, not
@@ -56,7 +56,7 @@ test("F4-B3 guards kill a fresh seeded sample of mutants of the missing_sdk read
 	const started = performance.now();
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 1_200_000) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, 1_200_000)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = mutant.file.startsWith("web/") ? await runMutant(mutant, WEB) : await runServer(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

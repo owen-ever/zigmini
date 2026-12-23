@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, runControl, runGuardsInChild, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, runControl, runGuardsInChild, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MODEL_SELECT_REGIONS, MUTATION_REGIONS } from "../unit/agent-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -45,7 +45,7 @@ test("agent web guard tests kill a seeded sample of code mutants of web/agents.j
 	await runControl(sample[0]!, SPEC, run);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await run(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
@@ -77,7 +77,7 @@ test("the model row's guard tests kill a seeded sample of code mutants of the mo
 	await runControl(sample[0]!, SPEC, run);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 		const result = await run(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

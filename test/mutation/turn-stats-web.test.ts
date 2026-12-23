@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/turn-stats-web.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -37,7 +37,7 @@ test("turn statistics web guards kill bounded random source mutations", async ()
 	const results: MutantResult[] = [];
 	const start = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - start > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(start, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runWebMutant(mutant);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

@@ -1,0 +1,415 @@
+{
+  "task": "improvement 514 todo 13",
+  "fixture": "slot folder with switch on, capacity total 2 cpu_busy at 09:00Z, two 30-min history runs, holder claimed 10 min earlier, an older-copy holder without run.json, one waiter put first by the operator with passedBy 2, one waiter behind it",
+  "frames": [
+    {
+      "note": "09:00Z",
+      "data": {
+        "rev": 1,
+        "items": [
+          {
+            "kind": "work",
+            "id": "57719cda-dfbf-4ca9-90c4-8339bf1f7898",
+            "conv": "main",
+            "title": "fixture work",
+            "reported": 0,
+            "state": "running",
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "heavy": {
+              "holding": [
+                {
+                  "kind": "test",
+                  "slots": [
+                    "test-1",
+                    "total-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:50:00.000Z",
+                  "expectedEndAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  }
+                },
+                {
+                  "kind": "android",
+                  "slots": [
+                    "android-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": null
+                }
+              ],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:58:00.000Z",
+                  "position": 2,
+                  "expectedStartAt": "2026-12-22T09:50:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": false,
+                  "passedBy": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "session",
+            "id": "main",
+            "conv": "main",
+            "title": "main",
+            "state": "idle",
+            "updatedAt": "2026-12-22T10:43:01.072Z",
+            "heavy": {
+              "holding": [],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:59:00.000Z",
+                  "position": 1,
+                  "expectedStartAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": true,
+                  "passedBy": 2
+                }
+              ]
+            }
+          }
+        ],
+        "slots": [
+          {
+            "kind": "work",
+            "id": "57719cda-dfbf-4ca9-90c4-8339bf1f7898",
+            "conv": "main",
+            "title": "fixture work",
+            "reported": 0,
+            "state": "running",
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "heavy": {
+              "holding": [
+                {
+                  "kind": "test",
+                  "slots": [
+                    "test-1",
+                    "total-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:50:00.000Z",
+                  "expectedEndAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  }
+                },
+                {
+                  "kind": "android",
+                  "slots": [
+                    "android-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": null
+                }
+              ],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:58:00.000Z",
+                  "position": 2,
+                  "expectedStartAt": "2026-12-22T09:50:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": false,
+                  "passedBy": 0
+                }
+              ]
+            }
+          },
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "queued": 0,
+        "heavyCapacity": {
+          "total": 2,
+          "used": 2,
+          "reason": "cpu_busy"
+        }
+      }
+    },
+    {
+      "note": "09:10Z, slot folder unchanged and the capacity file rewritten with a new time and new sample numbers as the publisher does: same rev",
+      "data": {
+        "rev": 1,
+        "items": [
+          {
+            "kind": "work",
+            "id": "57719cda-dfbf-4ca9-90c4-8339bf1f7898",
+            "conv": "main",
+            "title": "fixture work",
+            "reported": 0,
+            "state": "running",
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "heavy": {
+              "holding": [
+                {
+                  "kind": "test",
+                  "slots": [
+                    "test-1",
+                    "total-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:50:00.000Z",
+                  "expectedEndAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  }
+                },
+                {
+                  "kind": "android",
+                  "slots": [
+                    "android-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": null
+                }
+              ],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:58:00.000Z",
+                  "position": 2,
+                  "expectedStartAt": "2026-12-22T09:50:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": false,
+                  "passedBy": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "session",
+            "id": "main",
+            "conv": "main",
+            "title": "main",
+            "state": "idle",
+            "updatedAt": "2026-12-22T10:43:01.072Z",
+            "heavy": {
+              "holding": [],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:59:00.000Z",
+                  "position": 1,
+                  "expectedStartAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": true,
+                  "passedBy": 2
+                }
+              ]
+            }
+          }
+        ],
+        "slots": [
+          {
+            "kind": "work",
+            "id": "57719cda-dfbf-4ca9-90c4-8339bf1f7898",
+            "conv": "main",
+            "title": "fixture work",
+            "reported": 0,
+            "state": "running",
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "heavy": {
+              "holding": [
+                {
+                  "kind": "test",
+                  "slots": [
+                    "test-1",
+                    "total-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:50:00.000Z",
+                  "expectedEndAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  }
+                },
+                {
+                  "kind": "android",
+                  "slots": [
+                    "android-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": null
+                }
+              ],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:58:00.000Z",
+                  "position": 2,
+                  "expectedStartAt": "2026-12-22T09:50:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": false,
+                  "passedBy": 0
+                }
+              ]
+            }
+          },
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "queued": 0,
+        "heavyCapacity": {
+          "total": 2,
+          "used": 2,
+          "reason": "cpu_busy"
+        }
+      }
+    },
+    {
+      "note": "09:10Z, the first waiter left the folder: new rev, times at 09:10Z",
+      "data": {
+        "rev": 2,
+        "items": [
+          {
+            "kind": "work",
+            "id": "57719cda-dfbf-4ca9-90c4-8339bf1f7898",
+            "conv": "main",
+            "title": "fixture work",
+            "reported": 0,
+            "state": "running",
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "heavy": {
+              "holding": [
+                {
+                  "kind": "test",
+                  "slots": [
+                    "test-1",
+                    "total-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:50:00.000Z",
+                  "expectedEndAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  }
+                },
+                {
+                  "kind": "android",
+                  "slots": [
+                    "android-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": null
+                }
+              ],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:58:00.000Z",
+                  "position": 1,
+                  "expectedStartAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": false,
+                  "passedBy": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "session",
+            "id": "main",
+            "conv": "main",
+            "title": "main",
+            "state": "idle",
+            "updatedAt": "2026-12-22T10:43:01.072Z"
+          }
+        ],
+        "slots": [
+          {
+            "kind": "work",
+            "id": "57719cda-dfbf-4ca9-90c4-8339bf1f7898",
+            "conv": "main",
+            "title": "fixture work",
+            "reported": 0,
+            "state": "running",
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "heavy": {
+              "holding": [
+                {
+                  "kind": "test",
+                  "slots": [
+                    "test-1",
+                    "total-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:50:00.000Z",
+                  "expectedEndAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  }
+                },
+                {
+                  "kind": "android",
+                  "slots": [
+                    "android-1"
+                  ],
+                  "command": "bun run test:all",
+                  "startedAt": null
+                }
+              ],
+              "waiting": [
+                {
+                  "kind": "test",
+                  "command": "bun run test:all",
+                  "startedAt": "2026-12-22T08:58:00.000Z",
+                  "position": 1,
+                  "expectedStartAt": "2026-12-22T09:20:00.000Z",
+                  "basis": {
+                    "runs": 2
+                  },
+                  "prioritized": false,
+                  "passedBy": 0
+                }
+              ]
+            }
+          },
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "queued": 0,
+        "heavyCapacity": {
+          "total": 2,
+          "used": 2,
+          "reason": "cpu_busy"
+        }
+      }
+    }
+  ]
+}

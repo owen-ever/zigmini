@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/compaction-deadlock.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/compaction-deadlock.guards.ts") };
@@ -27,7 +27,7 @@ test("bug 224 guards kill a fresh seeded sample of compaction deadlock mutants",
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 150_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 150_000)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

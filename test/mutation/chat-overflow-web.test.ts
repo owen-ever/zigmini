@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sampleMutants, type Mutant } from "../fixtures/mutation.ts";
+import { sampleMutants, type Mutant, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_TARGETS } from "../unit/chat-overflow-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -53,7 +53,7 @@ test("bug 54 guard tests kill a seeded sample of declaration mutants of the chat
 	const started = performance.now();
 	const lines = css.split("\n");
 	const results = sample.map((mutant) => {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded (seed ${seed})`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded (seed ${seed})`);
 		const mutated = lines.slice();
 		mutated[mutant.line - 1] = mutant.after;
 		const result = { ...mutant, killedBy: killer(mutated.join("\n")) };

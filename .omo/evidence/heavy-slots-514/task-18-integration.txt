@@ -1,0 +1,161 @@
+Improvement 514 todo 18: end-to-end check of the dynamic heavy slots on an isolated gateway
+==========================================================================================
+
+Script: .omo/evidence/heavy-slots-514/task-18-heavy.ts (slot kind: test)
+Live run (orchestrator, after todo 10 part 2 is merged), from the worktree root:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 20 -- bun .omo/evidence/heavy-slots-514/task-18-heavy.ts
+Dry run (no gateway, no slot engine):
+  bun .omo/evidence/heavy-slots-514/task-18-heavy.ts --dry-run
+
+Status: passed live on dbe4a2223 (live run 2 at the end of this file). F3 repeats it on the final tree.
+
+Build
+-----
+- Gateway: test/fixtures/inbox-server.ts (the same isolated gateway as test/fixtures/heavy-slot-web-qa.ts and the
+  task-9/22 checks: temp home, own 127.0.0.1 ports, the test engine and the fake model; no paid model, no production
+  home or gateway). prepare() seeds two works the gateway knows, A (older) and B (newer), with session files.
+- Commands: the real `bin/zigmini heavy ...` with PI_SESSION_FILE of work A or B, a temp ZIGMINI_HOME/ZGW_HOME and only
+  the bug 97 variables (so no ZGW_HEAVY_SLOT, CI or ZGW_HEAVY_SLOTS of the outer slot).
+- Each command is `sh gate.sh g/<tag> <tag>`: it runs until the step writes its gate file and marks itself running with
+  g/<tag>.run.<pid>, so commands last seconds and the steps count commands that really started. Estimates come from
+  seeded .durations.jsonl lines (appendDuration), keys from the product's slotInfo + commandKey.
+- Waits re-read real state (slot folder, capacity file, /api/work-status) with a bound; process ends use within().
+- The task-9/14b/22 scripts run their own steps when imported, so the shared parts come from the fixtures they use
+  (inbox-server, harness within, owned-temp removeOwnedTemp); the page lines come from web/workstatus.js as in task-14b.
+- A failed step is recorded and its leftovers are stopped (gates released, SIGTERM then SIGKILL, slot folder empty)
+  before the next step. One JSON line; exit 1 when any step fails.
+
+Steps (row, what passes)
+------------------------
+3   IS-7 IS-4 GAP-8   No gateway: forged capacity files in a home of its own. 10 GiB free -> total 0 disk_blocked,
+                      refusal 5 + HEAVY_DISK_BLOCKED, command not run; 20 GiB -> total 1 disk_low, a second command waits;
+                      a file 61 s old -> default 2, two run. (The publisher rewrites .capacity.json every 15 s from
+                      sampleHost(), which reads no override, so a forced limit is not possible while a gateway publishes.)
+7b  IS-17 IS-18 IS-6  No gateway: no consent in a fresh home -> the wrapped status 7; unknown kind -> 2 + usage;
+                      mutation in a project with only test/ -> runs as test with the notice; mutation inside a test slot
+                      -> 2 (bug 608 line); build inside a test slot -> 0, no new slot entry.
+0   setup             Isolated gateway, PUT /api/settings/heavy-slots on, seeded history.
+1   IS-1 IS-8 IS-14 GAP-17  Fresh .capacity.json of this gateway from a real sample; total N holders run, one more
+                      waits; feed heavyCapacity N/N; the waiter's card has position 1, an expected start and a basis;
+                      the engine wait line gives the same position, total and HH:MM; the page module line too.
+2a  IS-13 IS-14 GAP-13 GAP-18  Slots full; 60-min command (work A) asks first, 4-min (work B) after: feed positions
+                      s4=1, l60=2; engine claims s4 first.
+2b  IS-13 IS-14 GAP-13  Same with 30 min: l60b=1, s30=2; l60b claims first.
+2c  IS-13 GAP-13 GAP-18  One 60-min and five 4-min commands: positions s4c-1..4 = 1..4, l60c = 5, s4c-5 = 6; claim
+                      order s4c-1, s4c-2, s4c-3, s4c-4, l60c, s4c-5.
+4a  IS-11 GAP-11      Stop gate: running command, owner cancel -> 143 within 25 s (measured), HEAVY_CANCELLED, cancel
+                      exit 0, the command and its grandchild in its own process group gone, end record SIGTERM, slot free.
+4c  IS-11 GAP-11      Stop gate: running command, SIGTERM -> the same, measured.
+4d  IS-11 GAP-11      Stop gate: waiting command, owner cancel -> 143 within 25 s, no .wait/.order/.cancel/exclusive-wait,
+                      no end record.
+4e  IS-11 GAP-11      Stop gate: waiting command, SIGTERM -> the same, measured.
+4b  IS-11             Cancel from work B of work A's command -> exit 4, no cancel file, the command keeps its slot.
+5   IS-12 GAP-12 IS-19  Command in a temp git repository (normal commit, no hook option); a tracked file changes ->
+                      input-changed.json within 75 s (30 s check), card inputChangedAt; gateway restart: the restarted
+                      gateway publishes the same total; one more slot change; second restart: exactly one notice
+                      (work_commands with request key heavy-input:<pid>:..., read from the isolated data folder while the
+                      gateway is stopped) before and after; the command was not stopped.
+7a  IS-8 GAP-17       `zigmini doctor` with the isolated home and port shows the 헤비슬롯 line with used/total = total.
+8   IS-2 GAP-2        Engine from 481993b38 (git archive into the temp folder) beside the new one: 2 old + N new
+                      commands; a 50 ms sampler counts started commands; never more than the published total (below 2
+                      the older copy's fixed second slot is reported as the bug 505 residual, not judged).
+6   IS-10 IS-17       PUT off: capacity and work-order files gone; `heavy test -- sh -c 'exit 7'` -> 7 at once, no
+                      slot folder entry; `--limit 0.02 -- sleep 30` -> 124; PUT on again.
+9   cleanup           Every started pid gone (runs, gate pids, gateway pids), gateway home and temp folder gone, no
+                      name with our pids in the real ~/.zigmini/heavy-slots, no new top-level name in ~/.zigmini.
+
+Dry run (2026-12-22, clean bug 97 environment): ok true, exit 0, 9 of 9 steps PASS
+------------------------------------------------------------------------------------
+PASS gate script: released -> exit 0, marker gone; grandchild in a process group of its own; TERM -> 143, marker gone
+PASS every gated command has a whole text (no 80-character cut) and its own history key; the 60-min key reads 60 min
+     from 3 runs
+PASS the expected orders of step 2 are the gateway's own rank(): a [s4, l60], b [l60b, s30],
+     c [s4c-1, s4c-2, s4c-3, s4c-4, l60c, s4c-5]
+PASS wait-line parser on the todo 16 Korean and English shapes, the old line gives none; the page module line of a
+     synthetic waiting card has "position 1" and "expected start HH:MM"
+PASS forged capacity files: 10 GiB -> 0 disk_blocked, 20 GiB -> 1 disk_low, 61 s old -> default 2
+PASS the engine of 481993b38 is extracted and has the fixed total 2
+PASS the notice counter counts one stored command per request key, none for another pid
+PASS a failed step is recorded and the next one still runs
+PASS cleanup: 4 pids started, none alive, temp folder removed
+
+Assumptions that wait for todo 10 part 2 (written against the plan)
+-------------------------------------------------------------------
+- The acquire loop claims in rank order (steps 2a-2c: claim order) and writes .wait-<pid>.order.json with passedBy,
+  so the long command is passed at most four times in the engine as in the feed.
+- The engine prints the todo 16 wait line: `헤비슬롯 대기: <kind> <N>번째 (사용 중 <used>/<total>, <reason>, 예상 시작
+  HH:MM|예상 없음)` or the English pair (steps 1 and 3). Today waitLine() still prints the old `슬롯 대기:` line, so step 1
+  fails on the current base.
+- The engine computes the position and the expected start with the same schedule() as the feed.
+- Runs append history lines on their end; every scenario uses its own command keys, so real runs of a few seconds
+  never move the seeded medians of a later step.
+Other assumptions: works seeded in the store stay open, so the gateway stores the input notice (sendNotice skips
+terminal works); doctor prints its item with the Korean label 헤비슬롯.
+
+Product defect found (reported, not fixed)
+------------------------------------------
+Switch off: `zigmini heavy ... --limit <minutes>` ignores the limit.
+- Reproduced 2026-12-22: temp home with no slot folder (switch off), clean environment,
+  `bun src/cli/main.ts heavy test --limit 0.02 -- sleep 6` -> exit 0 after 6 s (expected 124 after about 1 s).
+- Cause (confirmed by code flow): src/cli/heavy.ts heavyCommand() calls runUnslotted(parsed.kind, parsed.command, env)
+  without parsed.limitMs, and runUnslotted() sets no timer.
+- Effect: step 6 ("--limit still stops it") fails until it is fixed; an agent's time limit does not hold on an install
+  with the switch off.
+
+LIVE RUN 1 (root, 2026-12-22 20:58 to 21:01 KST, frozen d0631456e, one test slot): 15 of 17 steps passed, exit 1
+ok   3. low disk without a gateway: blocked start, a lower total, a stale file falls back to 2
+ok   7b. CLI rules: no consent, unknown kind, mutation without tests, nested mutation and build
+ok   0. isolated gateway, switch on, seeded history
+ok   1. real total honored; the waiter's card, wait line and feed agree
+ok   2a. a 4-minute command starts before an earlier 60-minute one
+ok   2b. a 30-minute command does not pass an earlier 60-minute one
+FAIL 2c. five short commands pass a long one at most four times
+ok   4a. stop gate: running command, owner cancel
+ok   4c. stop gate: running command, SIGTERM
+ok   4d. stop gate: waiting command, owner cancel
+ok   4e. stop gate: waiting command, SIGTERM
+ok   4b. a cancel from another session is refused with 4 and changes nothing
+FAIL 5. changed input: card flag, one notice, also after a restart; the total survives the restart
+ok   7a. zigmini doctor shows the 헤비슬롯 line
+ok   8. an engine from before 514 beside the new one: started commands never exceed the published total
+ok   6. switch off through the API: runs at once, no slot entry, own status, --limit still stops it
+ok   9. cleanup receipt
+Stop gate of main (command_seq 12 to 14), bound 25 s:
+  4a. stop gate: running command, owner cancel: {"ms":534,"boundMs":25000,"exit":143,"cancelExit":0,"markers":[],"endSignal":"SIGTERM"}
+  4c. stop gate: running command, SIGTERM: {"ms":92,"boundMs":25000,"exit":143,"cancelExit":null,"markers":[],"endSignal":"SIGTERM"}
+  4d. stop gate: waiting command, owner cancel: {"ms":440,"boundMs":25000,"exit":143,"cancelExit":0,"markers":[],"endSignal":null}
+  4e. stop gate: waiting command, SIGTERM: {"ms":2,"boundMs":25000,"exit":143,"cancelExit":null,"markers":[],"endSignal":null}
+
+2c was a product defect: all five short commands passed the long one. A waiter counted only the holders it saw at its polls (every 500 ms), so a run that started and
+ended in between was never an overtake. heavyQueue() now also counts the end records of the folder. RED (fail) guard (unmutated) heavy queue: runs that asked later and have already ended count as overtakes, also when the passed waiter never saw them [0.76ms] | 7 pass | 1 fail | SHORT_TEST exit=1 left=0
+GREEN 133 pass | 0 fail | SHORT_TEST exit=0 left=0
+      188 pass | 0 fail | SHORT_TEST exit=0 left=0
+      111 pass | 0 fail | SHORT_TEST exit=0 left=0
+5 was an error of the script: it asked for the command text of a gate it had already released. The notice check behind it has not run yet.
+The next live run repeats all steps.
+
+LIVE RUN 2 (root, 2026-12-22 21:0x KST, frozen dbe4a2223, one test slot): 17 of 17 steps passed, exit 0
+ok   3. low disk without a gateway: blocked start, a lower total, a stale file falls back to 2
+ok   7b. CLI rules: no consent, unknown kind, mutation without tests, nested mutation and build
+ok   0. isolated gateway, switch on, seeded history
+ok   1. real total honored; the waiter's card, wait line and feed agree
+ok   2a. a 4-minute command starts before an earlier 60-minute one
+ok   2b. a 30-minute command does not pass an earlier 60-minute one
+ok   2c. five short commands pass a long one at most four times
+ok   4a. stop gate: running command, owner cancel
+ok   4c. stop gate: running command, SIGTERM
+ok   4d. stop gate: waiting command, owner cancel
+ok   4e. stop gate: waiting command, SIGTERM
+ok   4b. a cancel from another session is refused with 4 and changes nothing
+ok   5. changed input: card flag, one notice, also after a restart; the total survives the restart
+ok   7a. zigmini doctor shows the 헤비슬롯 line
+ok   8. an engine from before 514 beside the new one: started commands never exceed the published total
+ok   6. switch off through the API: runs at once, no slot entry, own status, --limit still stops it
+ok   9. cleanup receipt
+Claim order of 2c: s4c-1, s4c-2, s4c-3, s4c-4, l60c, s4c-5
+Notices of the changed input before and after the restart: {"atRestart":1,"afterRestart":1}
+Stop gate of main, bound 25 s:
+  4a. stop gate: running command, owner cancel: {"ms":530,"boundMs":25000,"exit":143,"cancelExit":0,"markers":[],"endSignal":"SIGTERM"}
+  4c. stop gate: running command, SIGTERM: {"ms":91,"boundMs":25000,"exit":143,"cancelExit":null,"markers":[],"endSignal":"SIGTERM"}
+  4d. stop gate: waiting command, owner cancel: {"ms":439,"boundMs":25000,"exit":143,"cancelExit":0,"markers":[],"endSignal":null}
+  4e. stop gate: waiting command, SIGTERM: {"ms":2,"boundMs":25000,"exit":143,"cancelExit":null,"markers":[],"endSignal":null}

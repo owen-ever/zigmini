@@ -1,0 +1,194 @@
+{
+  "note": "One short real request for 8 of the 10 changed categories and agents (not plan-consultant and plan-reviewer) on the Claude subscription, engine with all three patches. visual-engineering and artistry with Claude Fable excluded, since Fable comes first there. Only the access token was handed over, as CLAUDE_CODE_OAUTH_TOKEN.",
+  "results": [
+    {
+      "case": "unspecified-high",
+      "at": "2026-12-22T11:56:21.688Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "I stopped because the one task, replying OK, is done."
+        }
+      ],
+      "ms": 11021
+    },
+    {
+      "case": "unspecified-low",
+      "at": "2026-12-22T11:56:29.372Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-sonnet-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        }
+      ],
+      "ms": 7572
+    },
+    {
+      "case": "writing",
+      "at": "2026-12-22T11:56:38.475Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        }
+      ],
+      "ms": 8999
+    },
+    {
+      "case": "omo-native-code-reviewer",
+      "at": "2026-12-22T11:56:39.547Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        }
+      ],
+      "ms": 955
+    },
+    {
+      "case": "omo-native-gate-reviewer",
+      "at": "2026-12-22T11:56:40.464Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        }
+      ],
+      "ms": 817
+    },
+    {
+      "case": "omo-native-qa-executor",
+      "at": "2026-12-22T11:56:41.277Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-sonnet-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        }
+      ],
+      "ms": 713
+    },
+    {
+      "case": "visual-engineering",
+      "at": "2026-12-22T11:57:12.838Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "I stopped because the OK you asked for has been sent and nothing else is owed; t"
+        }
+      ],
+      "ms": 27691
+    },
+    {
+      "case": "artistry",
+      "at": "2026-12-22T11:57:33.713Z",
+      "isError": false,
+      "child": [
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "OK"
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "provider": "anthropic-subscription",
+          "model": "claude-opus-5-6",
+          "stopReason": "stop",
+          "text": "I stopped because the reply you asked for, OK, has been delivered and nothing el"
+        }
+      ],
+      "ms": 20762
+    }
+  ],
+  "filesWithToken": 0,
+  "receipt": {
+    "processesLeft": 0
+  },
+  "worldRemoved": true
+}

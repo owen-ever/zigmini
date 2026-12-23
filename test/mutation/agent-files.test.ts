@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/agent-files.guards.ts";
 
 const EQUIVALENT: Readonly<Record<string, string>> = {
@@ -29,7 +29,7 @@ test("agent file guards kill a fresh seeded sample of storage mutants", async ()
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		results.push(await runMutant(mutant, spec));
 	}
 	const survivors = results.filter((result) => result.killedBy === null);

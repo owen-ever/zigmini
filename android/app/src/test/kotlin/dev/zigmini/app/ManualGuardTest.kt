@@ -15,9 +15,11 @@ internal class ManualRule(
     val result: (Int, String) -> ManualResult,
     val body: (String) -> String,
     val other: (ManualLang) -> ManualLang,
+    /** The call that leaves the language out, as the gateway client does. */
+    val resultWithoutLanguage: (Int, String) -> ManualResult,
 )
 
-internal val shippedManual = ManualRule({ status, text -> manualResultOf(status, text, UiLanguage.KO) }, ::manualBody, ::otherManualLang)
+internal val shippedManual = ManualRule({ status, text -> manualResultOf(status, text, UiLanguage.KO) }, ::manualBody, ::otherManualLang, { status, text -> manualResultOf(status, text) })
 
 /** Mutation guard 1: only a 2xx answer with text is the manual; a 404 (an older gateway or no file) is missing; the rest fail. */
 internal fun guardManualResult(rule: ManualRule) {
@@ -26,6 +28,7 @@ internal fun guardManualResult(rule: ManualRule) {
     for (text in listOf("", "  \n ")) for (status in listOf(200, 299)) assertEquals("$status", ManualResult.Missing, rule.result(status, text))
     for (status in listOf(199, 300)) assertEquals("$status", ManualResult.Failed("매뉴얼을 불러오지 못했습니다 (HTTP $status)"), rule.result(status, ""))
     assertEquals(ManualResult.Missing, rule.result(404, "not found"))
+    assertEquals(ManualResult.Failed("Could not load the manual (HTTP 500)"), rule.resultWithoutLanguage(500, "# T"))
     for (status in listOf(199, 300, 401, 403, 405, 500, 503)) {
         assertEquals("$status", ManualResult.Failed("매뉴얼을 불러오지 못했습니다 (HTTP $status)"), rule.result(status, "# 설명서"))
     }
@@ -66,6 +69,8 @@ private val MANUAL_EQUIVALENT: Map<Regex, String> by lazy {
             "default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false",
         Regex(Regex.escape("manualBody@ICONST_0#") + "[01]:0to1") to
             "ignoreCase placeholder of contains\$default: the mask marks it defaulted, so the stub replaces any passed value with false",
+        Regex(Regex.escape("manualResultOf\$default@ICONST_4#0:4to5")) to
+            "default mask of lang: bit 1 stands for status, which has no default, so no caller can set it",
     ) +
     nullReturns(MANUAL_TARGET, ::isManualTarget) + defaultMasks(MANUAL_TARGET, ::isManualTarget) +
         zeroTestedSites(MANUAL_TARGET, ::isManualTarget) + illTypedBooleanArguments(MANUAL_TARGET, ::isManualTarget)
@@ -87,6 +92,7 @@ internal fun manualRuleOf(bytes: ByteArray): ManualRule {
         { status, text -> callStatic(m("manualResultOf"), status, text, UiLanguage.KO) as ManualResult },
         { callStatic(m("manualBody"), it) as String },
         { callStatic(m("otherManualLang"), it) as ManualLang },
+        { status, text -> callStatic(m("manualResultOf\$default"), status, text, null, 4, null) as ManualResult },
     )
 }
 

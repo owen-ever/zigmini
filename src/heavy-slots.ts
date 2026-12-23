@@ -2,11 +2,13 @@ import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:f
 import { basename, join } from "node:path";
 import { runtimeHome, type Env } from "./runtime/paths.ts";
 
-const KINDS = ["android", "test", "mutation", "omo-check"] as const;
+export const KINDS = ["android", "test", "mutation", "omo-check", "build"] as const;
 export type Kind = typeof KINDS[number];
 export const SLOT_INFO_FILE = "info.json";
 /** Work 567c0b80: the limit and deadline of the run that holds a slot, written beside info.json in the same claim. */
 export const SLOT_RUN_FILE = "run.json";
+/** Improvement 514 todo 8: `{ at }`, written once into the kind slot by its runner when the input of its folder changed. */
+export const INPUT_CHANGED_FILE = "input-changed.json";
 export const EXCLUSIVE_WAIT = "exclusive-wait";
 export const WAIT_MARKER = /^\.wait-([1-9]\d*)\.json$/;
 /** Work 567c0b80: `.end-<startedAt ms>-<pid>.json`, the end record of a run that held a slot. */
@@ -19,9 +21,10 @@ const MINUTE_MS = 60_000;
  * rounded up to 10 minutes and at least 30 minutes: test 99.8 min -> 150, android 5.6 min -> 30, omo-check 13.8 min
  * (2 runs) -> 30. mutation 26.8 min, but the mutation runner limits its own run to 60 minutes (scripts/mutation-run.ts
  * ZGW_MUTATION_TOTAL_S) plus the contract engine build, so 90. A command that needs longer passes --limit.
+ * Improvement 514: build 60. No build run has been measured yet; it is twice the 30-minute floor.
  */
 export const HEAVY_LIMIT_MS: Readonly<Record<Kind, number>> = {
-	test: 150 * MINUTE_MS, android: 30 * MINUTE_MS, mutation: 90 * MINUTE_MS, "omo-check": 30 * MINUTE_MS,
+	test: 150 * MINUTE_MS, android: 30 * MINUTE_MS, mutation: 90 * MINUTE_MS, "omo-check": 30 * MINUTE_MS, build: 60 * MINUTE_MS,
 };
 /** How long an end record stays: the gateway work watcher reads ended runs of the last day only. */
 export const END_KEEP_MS = 24 * 60 * MINUTE_MS;
@@ -126,9 +129,14 @@ export function readSessionHeader(file: string): { id: string | null; root: stri
 	}
 }
 
-export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: Date): SlotInfo {
+/** The command as every runner shows it: env words removed, the home folder as `~`, not cut (the estimate key reads it whole). */
+export function commandText(command: readonly string[], env: Env): string {
 	const text = command.slice(commandStart(command)).join(" ");
-	const display = env.HOME ? text.replaceAll(env.HOME, () => "~") : text;
+	return env.HOME ? text.replaceAll(env.HOME, () => "~") : text;
+}
+
+export function slotInfo(kind: Kind, command: readonly string[], env: Env, now: Date): SlotInfo {
+	const display = commandText(command, env);
 	const chars = [...display];
 	const root = env.PI_SESSION_FILE ? readSessionHeader(env.PI_SESSION_FILE).root : null;
 	return {
@@ -147,7 +155,7 @@ export function endRecordName(startedAt: string, pid: number): string {
 }
 
 /** An ISO time as Date#toISOString writes it, or null. */
-function isoTime(value: unknown): string | null {
+export function isoTime(value: unknown): string | null {
 	if (typeof value !== "string") return null;
 	const time = new Date(value);
 	return Number.isFinite(time.valueOf()) && time.toISOString() === value ? value : null;
@@ -211,6 +219,30 @@ function readRun(path: string): RunTimes {
 	}
 }
 
+/** The time of a valid input-changed.json (exactly `{ at }`), else null. */
+function readInputChanged(path: string): string | null {
+	try {
+		const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+		return value && typeof value === "object" && Object.keys(value).length === 1 && "at" in value ? isoTime(value.at) : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * How a copy from before improvement 514 E holds an exclusive mutation run: one pid owns total-1 and total-2 (bug 461). This
+ * engine never runs anything alone any more; the rule stays because such a copy may still run beside it, and then nothing
+ * else may start. The engine, the queue view and the reader below share it.
+ */
+export function holdsAlone(slots: readonly string[]): boolean {
+	return slots.includes("total-1") && slots.includes("total-2");
+}
+
+/** The kind of a holder without a readable kind slot: an older copy's exclusive run is a mutation run. */
+function exclusiveKind(slots: readonly string[]): Kind | null {
+	return holdsAlone(slots) ? "mutation" : null;
+}
+
 /** A strictly valid end record: the display record plus exactly the five end keys. */
 export function readEndRecord(path: string): HeavyEndRecord | null {
 	try {
@@ -251,6 +283,8 @@ export interface HeavyHolder extends Omit<HeavyWait, "kind"> {
 	readonly claimedAt: string | null;
 	/** Work 567c0b80: from run.json of the kind slot; null for a holder started by an older copy of the tool. */
 	readonly deadline: string | null;
+	/** Improvement 514 todo 8: when the runner saw the input of its folder change (input-changed.json of the kind slot), or null. */
+	readonly inputChangedAt: string | null;
 }
 
 /** Work 567c0b80: a run that held a slot and has ended, from its end record; `pid` is the heavy-slot process. */
@@ -291,7 +325,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 	} catch {
 		return EMPTY;
 	}
-	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; run: RunTimes }>();
+	const groups = new Map<number, { slots: string[]; kind: Kind | null; info: SlotInfo | null; run: RunTimes; input: string | null }>();
 	const waiting = new Map<number, HeavyWait>();
 	const ended: HeavyEnd[] = [];
 	let exclusive: number | null = null;
@@ -314,7 +348,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			if (info) waiting.set(pid, { pid, kind: info.kind, ...infoFields(info) });
 			continue;
 		}
-		const match = /^(android|test|mutation|omo-check|total)-\d+$/.exec(name);
+		const match = /^(android|test|mutation|omo-check|build|total)-\d+$/.exec(name);
 		if (!match && name !== EXCLUSIVE_WAIT) continue;
 		const pid = slotOwner(path);
 		if (pid === null || !alive(pid)) continue;
@@ -322,7 +356,7 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			exclusive = pid;
 			continue;
 		}
-		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, run: NO_RUN };
+		const group = groups.get(pid) ?? { slots: [], kind: null, info: null, run: NO_RUN, input: null };
 		group.slots.push(name);
 		const kind = match?.[1] ?? "";
 		if (isKind(kind)) {
@@ -330,15 +364,28 @@ export function readHeavySlots(dir: string, alive: (pid: number) => boolean = is
 			const info = readInfo(join(path, SLOT_INFO_FILE));
 			group.info = info?.kind === kind ? info : null;
 			group.run = readRun(join(path, SLOT_RUN_FILE));
+			group.input = readInputChanged(join(path, INPUT_CHANGED_FILE));
 		}
 		groups.set(pid, group);
 	}
 	if (exclusive !== null && !waiting.has(exclusive)) {
 		waiting.set(exclusive, { pid: exclusive, kind: "mutation", ...infoFields(null) });
 	}
-	const holders = [...groups].map(([pid, { slots, kind, info, run }]) => ({ pid, kind, slots, ...infoFields(info), ...run }));
+	const holders = [...groups].map(([pid, { slots, kind, info, run, input }]) =>
+		({ pid, kind: kind ?? exclusiveKind(slots), slots, ...infoFields(info), ...run, inputChangedAt: input }));
 	const byEnd = (a: HeavyEnd, b: HeavyEnd) => a.endedAt.localeCompare(b.endedAt) || a.pid - b.pid;
 	return { holders: holders.sort(byStart), waiting: [...waiting.values()].sort(byStart), ended: ended.sort(byEnd) };
+}
+
+/**
+ * Improvement 514: the total slots in use, as the wait line, the work cards, `zigmini doctor` and the capacity publisher
+ * show and count them. An exclusive run counts every total slot it holds (an older copy's its two); a holder seen between
+ * its claims, without a total slot yet, counts as one. No single run counts more than the `total`: an exclusive run holds
+ * total-1 and total-2 also when one slot is allowed.
+ */
+export function slotsInUse(snapshot: Pick<HeavySnapshot, "holders">, total: number): number {
+	const most = Math.max(1, total);
+	return snapshot.holders.reduce((sum, holder) => sum + Math.min(most, Math.max(1, holder.slots.filter((slot) => slot.startsWith("total-")).length)), 0);
 }
 
 /**

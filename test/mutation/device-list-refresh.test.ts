@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { DEVICE_LIST_MUTATION_REGIONS as MUTATION_REGIONS } from "../unit/enroll.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/enroll.guards.ts"), only: "enrollment-notification-" };
@@ -23,7 +23,7 @@ test("bug 100 guards kill seeded enrollment notification mutants", async () => {
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

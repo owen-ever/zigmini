@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/heavy-slots.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slots.guards.ts"), copy: ["src/heavy-slots.ts"] };
@@ -22,7 +22,10 @@ test("improvement 371 guards kill a bounded seeded sample of heavy slot boundary
 		(operator === "relational-flip" && /<= END_KEEP_MS|value > 0/.test(before)) ||
 		(operator === "equality-flip" && /holder\.(?:deadline|kind|startedAt) !== null|name === endRecordName|toISOString\(\) === value|typeof value !== "string"|length !== 3|value\.v !== 1|typeof timedOut !== "boolean"|exitCode !== null|signal !== null|ended === null|session === file|root === \(id/.test(before)) ||
 		(operator === "negation-removal" && /!isLimit\(|!Number\.isSafeInteger\(exitCode\)|!\(typeof signal/.test(before)) ||
-		(operator === "logical-flip" && /holder\.kind !== null &&|record && name ===|exitCode !== null &&|signal !== null &&|typeof value === "number" &&/.test(before)));
+		(operator === "logical-flip" && /holder\.kind !== null &&|record && name ===|exitCode !== null &&|signal !== null &&|typeof value === "number" &&/.test(before)) ||
+		// Improvement 514 todo 8/9: the input-changed marker and the old exclusive holder.
+		(operator === "equality-flip" && /length === 1 &&/.test(before)) ||
+		(operator === "logical-flip" && /includes\("total-1"\) &&|typeof value === "object" &&/.test(before)));
 	const sample = sampleMutants(candidates, seed, 8);
 	const first = sample[0];
 	if (!first) throw new Error("heavy_slots_mutation_candidates_missing");
@@ -31,7 +34,7 @@ test("improvement 371 guards kill a bounded seeded sample of heavy slot boundary
 	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 60_000) throw new Error(`heavy_slots_mutation_budget_exceeded seed=${seed}`);
+		if (overBudget(started, 60_000)) throw new Error(`heavy_slots_mutation_budget_exceeded seed=${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

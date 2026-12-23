@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as MutationModule from "../fixtures/mutation.ts";
-import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Guard, Mutant, MutantResult, MutationRegion } from "../fixtures/mutation.ts";
 
 // Bug 121 guard tests for the mutation runners: test/fixtures/mutation.ts runs each mutant's guards in a child process
-// with a SIGKILL limit, and scripts/mutation-run.ts runs each suite file in its own process with a limit and releases
-// the shared heavy lock on every exit. Each guard builds a throwaway tree, so the same guards run against the real
+// with a SIGKILL limit, and scripts/mutation-run.ts runs each suite file in its own process with a limit inside a
+// mutation heavy slot (improvement 514 E). Each guard builds a throwaway tree, so the same guards run against the real
 // modules (test/unit) and against mutated copies (test/mutation/mutation-runner.test.ts).
 
 export interface Modules {
@@ -34,14 +34,25 @@ export const TREE_REGIONS: readonly MutationRegion[] = [
 export const CONTROL_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export function mutantLimitMs" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function controlTooSlow" },
+];
+/**
+ * Improvement 514 E: the limit calibrated from the measured control and the suite budget that follows it. runControl moved
+ * here from CONTROL_REGIONS: its calibration is what TIMING_GUARDS check, with injected controls that take no wall time.
+ */
+export const TIMING_REGIONS: readonly MutationRegion[] = [
+	{ file: "test/fixtures/mutation.ts", anchor: "function limitKey" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function calibratedLimitMs" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function overBudget" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function runControl" },
 ];
-export const LOCK_REGIONS: readonly MutationRegion[] = [
-	{ file: "scripts/mutation-run.ts", anchor: "async function acquireLock" },
-	{ file: "scripts/mutation-run.ts", anchor: "function releaseLock" },
+/** Improvement 514 E: the run script's slot run (it replaced the /tmp lock of bug 446). */
+export const SLOT_REGIONS: readonly MutationRegion[] = [
+	{ file: "scripts/mutation-run.ts", anchor: "async function runInSlot" },
+	{ file: "scripts/mutation-run.ts", anchor: "async function runPlanned" },
 ];
 export const RUN_REGIONS: readonly MutationRegion[] = [
-	{ file: "scripts/mutation-run.ts", anchor: "async function runFile" },
+	{ file: "scripts/mutation-run.ts", anchor: "async function runFile(" },
+	{ file: "scripts/mutation-run.ts", anchor: "async function runFiles" },
 	{ file: "scripts/mutation-run.ts", anchor: "async function main" },
 ];
 
@@ -104,7 +115,7 @@ export const SPAWN = [{ name: "spawn-then-check", run: (m) => {
 } }];
 `;
 
-interface Tree { readonly root: string; readonly guards: string; readonly marker: string; readonly done: () => void }
+export interface Tree { readonly root: string; readonly guards: string; readonly marker: string; readonly done: () => void }
 
 function tree(): Tree {
 	const root = mkdtempSync(join(tmpdir(), "zgw-mutation-runner-guard-"));
@@ -154,7 +165,7 @@ async function reap(t: Tree): Promise<void> {
 	}
 }
 
-async function within<T>(fn: (t: Tree) => Promise<T>): Promise<T> {
+export async function within<T>(fn: (t: Tree) => Promise<T>): Promise<T> {
 	const t = tree();
 	try {
 		return await fn(t);
@@ -164,7 +175,7 @@ async function within<T>(fn: (t: Tree) => Promise<T>): Promise<T> {
 	}
 }
 
-function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent" | "tmpspin" | "tmpenv")[], marker = "none"): string {
+export function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent" | "tmpspin" | "tmpenv")[], marker = "none"): string {
 	const dir = join(root, "suites");
 	mkdirSync(dir, { recursive: true });
 	const body = {
@@ -184,15 +195,44 @@ test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spaw
 	return dir;
 }
 
+/**
+ * Improvement 514 E: the run script takes a real mutation slot, so every guard run gets the tree's own runtime home and the
+ * caller's slot variables are left out. Inside the gate's test slot (ZGW_HEAVY_SLOT=test) the script would otherwise refuse
+ * with exit 2 (bug 608), and outside a slot it would claim in the real slot folder. `env` may set them again on purpose.
+ */
+export function runnerEnv(t: Tree, env: Record<string, string>): Record<string, string | undefined> {
+	const home = join(t.root, "home");
+	const base: Record<string, string | undefined> = { ...process.env, ZIGMINI_HOME: home, ZGW_HOME: home };
+	for (const key of ["ZGW_HEAVY_SLOT", "CI", "ZGW_HEAVY_SLOTS"]) delete base[key];
+	return { ...base, ...env };
+}
+
+/** The slot folder of the tree's runtime home (see runnerEnv). */
+export const slotFolder = (t: Tree): string => join(t.root, "home", "heavy-slots");
+
+/** The end records runHeavy left in the tree's slot folder for the run script with `pid`. */
+function endRecords(t: Tree, pid: number): { kind: string; exitCode: number | null; signal: string | null }[] {
+	const dir = slotFolder(t);
+	if (!existsSync(dir)) return [];
+	return readdirSync(dir).filter((name) => new RegExp(`^\\.end-\\d+-${pid}\\.json$`).test(name))
+		.map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as { kind: string; exitCode: number | null; signal: string | null });
+}
+
+/** Slot names (total-1, mutation-1, ...) still held in the tree's slot folder. */
+function heldSlots(t: Tree): string[] {
+	const dir = slotFolder(t);
+	return existsSync(dir) ? readdirSync(dir).filter((name) => !name.startsWith(".")) : [];
+}
+
 // Work 85c771dd: these guards run every suite, so they pass --all (no argument now selects files from a git diff).
-async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = ["--all"], bunArgs: readonly string[] = []) {
+export async function runScript(m: Modules, t: Tree, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = ["--all"], bunArgs: readonly string[] = []) {
 	const started = performance.now();
-	const child = Bun.spawn([BUN, ...bunArgs, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([BUN, ...bunArgs, m.runScript, ...args], { env: runnerEnv(t, env), stdout: "pipe", stderr: "pipe" });
 	const out = new Response(child.stdout).text();
 	const err = new Response(child.stderr).text();
 	if (signalAfterMs !== undefined) setTimeout(() => child.kill("SIGTERM"), signalAfterMs);
 	const code = await child.exited;
-	return { code, out: `${await out}${await err}`, ms: performance.now() - started };
+	return { code, out: `${await out}${await err}`, ms: performance.now() - started, pid: child.pid };
 }
 
 export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
@@ -335,9 +375,10 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 
 export const CONTROL_GUARDS: readonly Guard<Modules>[] = [
 	{
+		// Improvement 514 E: a control is too slow only past a tenth of four times the base limit (1200 ms of 3000 ms).
 		name: "slow-control-fails-the-run-and-fast-control-passes",
 		run: (m) => within(async (t) => {
-			process.env.ZGW_TEST_GUARD_DELAY_MS = "700";
+			process.env.ZGW_TEST_GUARD_DELAY_MS = "1300";
 			try {
 				let error = "";
 				await m.mutation.runControl(SAME, { module: t.guards, guards: ["SLOW"], root: t.root, timeoutMs: 3_000 })
@@ -378,26 +419,159 @@ export const CONTROL_GUARDS: readonly Guard<Modules>[] = [
 	},
 ];
 
+/** Improvement 514 E: an injected control runner whose control takes `ms` (the measured wall time of constant work). */
+const controlTaking = (ms: number) => async (mutant: Mutant): Promise<MutantResult> => ({ ...mutant, killedBy: null, verdict: "survived", ms });
+
+/** Runs `fn` with ZGW_MUTATION_MUTANT_MS set to `value` (or unset), and restores the caller's value. */
+async function withFixedLimit<T>(value: string | undefined, fn: () => Promise<T> | T): Promise<T> {
+	const saved = process.env.ZGW_MUTATION_MUTANT_MS;
+	if (value === undefined) delete process.env.ZGW_MUTATION_MUTANT_MS;
+	else process.env.ZGW_MUTATION_MUTANT_MS = value;
+	try {
+		return await fn();
+	} finally {
+		if (saved === undefined) delete process.env.ZGW_MUTATION_MUTANT_MS;
+		else process.env.ZGW_MUTATION_MUTANT_MS = saved;
+	}
+}
+
+async function slowError(run: Promise<unknown>): Promise<string> {
+	let error = "";
+	await run.catch((caught: unknown) => { error = String(caught); });
+	return error;
+}
+
+/**
+ * Improvement 514 E (bug 461): the per-mutant limit is calibrated to the measured control, `max(base, min(10 x control,
+ * 4 x base))`, so a Mac loaded by other work stretches the limit with the control instead of failing the run; a control
+ * over a tenth of 4 x base still fails, ZGW_MUTATION_MUTANT_MS stays a fixed limit, and suite budgets scale the same way.
+ * Each case uses its own spec module, so one case's calibration cannot reach another's.
+ */
+export const TIMING_GUARDS: readonly Guard<Modules>[] = [
+	{
+		name: "control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control",
+		run: (m) => withFixedLimit(undefined, async () => {
+			const spec = { module: "timing-a", timeoutMs: 10_000 };
+			const control = await m.mutation.runControl(SAME, spec, controlTaking(1_001));
+			strictEqual(control.verdict, "survived");
+			strictEqual(m.mutation.mutantLimitMs(spec), 10_010);
+			strictEqual(m.mutation.mutantLimitMs({ ...spec }), 10_010, "a copy of the spec (runGuardsInChild with a spread SPEC) lost the calibration");
+			strictEqual(m.mutation.mutantLimitMs({ ...spec, only: "x" }), 10_000, "another guard set took this calibration");
+			strictEqual(m.mutation.mutantLimitMs({ module: "timing-a-other", timeoutMs: 10_000 }), 10_000);
+			const killed = await slowError(m.mutation.runControl(SAME, { module: "timing-a-killed", timeoutMs: 10_000 },
+				async (mutant) => ({ ...mutant, killedBy: "settles: settle_changed", verdict: "killed", ms: 5 })));
+			ok(killed.includes("mutation_control_killed: settles: settle_changed"), `error ${killed}`);
+		}),
+	},
+	{
+		name: "three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget",
+		run: (m) => withFixedLimit(undefined, async () => {
+			const workMs = 900;
+			const clock = { now: 0 };
+			const inflated = async (mutant: Mutant): Promise<MutantResult> => {
+				const start = clock.now;
+				clock.now += workMs * 3;
+				return { ...mutant, killedBy: null, verdict: "survived", ms: clock.now - start };
+			};
+			const spec = { module: "timing-b", timeoutMs: 10_000 };
+			await m.mutation.runControl(SAME, spec, inflated);
+			strictEqual(m.mutation.mutantLimitMs(spec), 27_000);
+			const now = performance.now();
+			strictEqual(m.mutation.overBudget(now - 2_000, 1_000), false, "a 1000 ms budget did not stretch by 2.7");
+			strictEqual(m.mutation.overBudget(now - 3_000, 1_000), true, "a 1000 ms budget stretched past 2.7");
+		}),
+	},
+	{
+		name: "control-over-a-tenth-of-four-times-the-base-still-fails-slow",
+		run: (m) => withFixedLimit(undefined, async () => {
+			const error = await slowError(m.mutation.runControl(SAME, { module: "timing-c", timeoutMs: 10_000 }, controlTaking(4_001)));
+			ok(error.includes("mutation_control_slow"), `error ${error}`);
+			const spec = { module: "timing-c-edge", timeoutMs: 10_000 };
+			await m.mutation.runControl(SAME, spec, controlTaking(4_000));
+			strictEqual(m.mutation.mutantLimitMs(spec), 40_000);
+			strictEqual(m.mutation.calibratedLimitMs(5_000, 10_000), 40_000, "the limit grew past four times the base");
+		}),
+	},
+	{
+		name: "fast-control-keeps-the-base-limit-and-budget",
+		run: (m) => withFixedLimit(undefined, async () => {
+			for (const ms of [999, 1_000]) {
+				const spec = { module: `timing-d-${ms}`, timeoutMs: 10_000 };
+				await m.mutation.runControl(SAME, spec, controlTaking(ms));
+				strictEqual(m.mutation.mutantLimitMs(spec), 10_000);
+			}
+			strictEqual(m.mutation.overBudget(performance.now() - 1_500, 1_000), true, "a fast control stretched the suite budget");
+			strictEqual(m.mutation.overBudget(performance.now() - 500, 1_000), false);
+			strictEqual(m.mutation.overBudget(-Infinity, Infinity), false, "an unbounded budget ran out");
+		}),
+	},
+	{
+		name: "fixed-env-limit-does-not-adapt",
+		run: (m) => withFixedLimit("2000", async () => {
+			const error = await slowError(m.mutation.runControl(SAME, { module: "timing-e", timeoutMs: 10_000 }, controlTaking(201)));
+			ok(error.includes("mutation_control_slow"), `error ${error}`);
+			const spec = { module: "timing-e-edge", timeoutMs: 10_000 };
+			await m.mutation.runControl(SAME, spec, controlTaking(200));
+			strictEqual(m.mutation.mutantLimitMs(spec), 2_000);
+			strictEqual(m.mutation.overBudget(performance.now() - 1_500, 1_000), true, "a fixed limit stretched the suite budget");
+			const calibrated = { module: "timing-e-calibrated", timeoutMs: 10_000 };
+			await withFixedLimit(undefined, () => m.mutation.runControl(SAME, calibrated, controlTaking(3_000)));
+			strictEqual(m.mutation.mutantLimitMs(calibrated), 2_000, "a calibration outranked ZGW_MUTATION_MUTANT_MS");
+			const tiny = await withFixedLimit("1", () => slowError(m.mutation.runControl(SAME, { module: "timing-e-one", timeoutMs: 10_000 }, controlTaking(0.3))));
+			ok(tiny.includes("mutation_control_slow"), `a 1 ms fixed limit adapted: ${tiny}`);
+			const zero = { module: "timing-e-zero", timeoutMs: 10_000 };
+			await withFixedLimit("0", () => m.mutation.runControl(SAME, zero, controlTaking(1_001)));
+			strictEqual(await withFixedLimit("0", () => m.mutation.mutantLimitMs(zero)), 10_010, "ZGW_MUTATION_MUTANT_MS=0 (unset) stopped the calibration");
+		}),
+	},
+	{
+		name: "mutant-ending-between-the-base-and-the-calibrated-limit-keeps-its-real-verdict",
+		run: (m) => withFixedLimit(undefined, () => within(async (t) => {
+			const spec = { module: t.guards, guards: ["SLOW"], root: t.root, timeoutMs: 600 };
+			await m.mutation.runControl(SAME, spec, controlTaking(240));
+			strictEqual(m.mutation.mutantLimitMs(spec), 2_400);
+			process.env.ZGW_TEST_GUARD_DELAY_MS = "1000";
+			try {
+				const result = await m.mutation.runMutant(FLIP, spec);
+				strictEqual(result.verdict, "survived", `a mutant past the 600 ms base got ${result.verdict} (${result.killedBy})`);
+				ok(result.ms! >= 1_000, `took ${result.ms} ms`);
+			} finally {
+				delete process.env.ZGW_TEST_GUARD_DELAY_MS;
+			}
+		})),
+	},
+	{
+		name: "spinning-mutant-is-still-killed-at-the-calibrated-limit",
+		run: (m) => withFixedLimit(undefined, () => within(async (t) => {
+			const spec = { module: t.guards, root: t.root, timeoutMs: 600 };
+			await m.mutation.runControl(SAME, spec, controlTaking(240));
+			const result = await m.mutation.runMutant(SPIN, spec);
+			strictEqual(result.verdict, "timeout");
+			ok(result.killedBy?.startsWith("timeout: no verdict in 2400 ms"), `killedBy ${result.killedBy}`);
+			ok(result.ms! >= 2_400 && result.ms! < 8_400, `took ${result.ms} ms for a 2400 ms limit`);
+		})),
+	},
+];
+
 export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 	{
-		name: "run-script-releases-the-lock-after-a-failing-suite",
+		name: "run-script-runs-in-a-mutation-slot-and-releases-it-after-a-failing-suite",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["pass", "fail"]) });
+			const run = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["pass", "fail"]) });
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_FAILED file=01-fail.test.ts"), run.out);
 			ok(run.out.includes("MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0"), run.out);
-			strictEqual(existsSync(lock), false, "lock left behind");
+			deepStrictEqual(endRecords(t, run.pid).map(({ kind, exitCode }) => [kind, exitCode]), [["mutation", 1]], "no mutation slot run ended");
+			deepStrictEqual(heldSlots(t), [], "slot left behind");
 		}),
 	},
 	{
 		name: "run-script-limits-a-spinning-suite-and-keeps-going",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
 			const dir = suites(t.root, ["spin", "pass", "tmpspin"], t.marker);
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
-			const run = await runScript(m, { TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
+			const run = await runScript(m, t, { TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
 			deepStrictEqual(readdirSync(temp), [], "bug 133: temp dirs left after the run");
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_TIMEOUT file=00-spin.test.ts limit=2s seed=33"), run.out);
@@ -405,7 +579,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			ok(run.ms < 20_000, `took ${Math.round(run.ms)} ms`);
 			strictEqual(await alive(join(dir, "00-spin.test.ts")), false, "spinning suite still running");
 			strictEqual(await alive(t.marker), false, "a suite's process in its own group still running");
-			strictEqual(existsSync(lock), false, "lock left behind");
+			deepStrictEqual(heldSlots(t), [], "slot left behind");
 		}),
 	},
 	{
@@ -414,8 +588,8 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
 			const dir = suites(t.root, ["tmpspin"], t.marker);
-			const child = Bun.spawn([BUN, m.runScript, "--all"], { env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp,
-				ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"), ZGW_MUTATION_DIR: dir }, stdout: "ignore", stderr: "ignore" });
+			const child = Bun.spawn([BUN, m.runScript, "--all"], { env: runnerEnv(t, { TMPDIR: temp, ZGW_MUTATION_TMP_BASE: temp, ZGW_MUTATION_DIR: dir }),
+				stdout: "ignore", stderr: "ignore" });
 			ok(await until(() => alive(t.marker)), "the suite never started its grandchild");
 			child.kill("SIGKILL");
 			await child.exited;
@@ -434,14 +608,12 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			mkdirSync(long);
 			mkdirSync(base);
 			const seen = (out: string) => /SUITE_TMPDIR=(\S+)/.exec(out)?.[1] ?? "";
-			const set = await runScript(m, { TMPDIR: long, ZGW_MUTATION_TMP_BASE: base, ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"),
-				ZGW_MUTATION_DIR: suites(t.root, ["tmpenv"]) });
+			const set = await runScript(m, t, { TMPDIR: long, ZGW_MUTATION_TMP_BASE: base, ZGW_MUTATION_DIR: suites(t.root, ["tmpenv"]) });
 			strictEqual(set.code, 0, set.out);
 			ok(seen(set.out).startsWith(join(base, "zgw-mutant-run-")), `file TMPDIR ${seen(set.out)} is not under ${base}`);
 			deepStrictEqual(readdirSync(base), [], "file temp dir left under the base");
 			deepStrictEqual(readdirSync(long), [], "file temp dir made under the caller's TMPDIR");
-			const env: Record<string, string> = { TMPDIR: long, ZGW_HEAVY_LOCK: join(t.root, "heavy2.lock"), ZGW_MUTATION_DIR: join(t.root, "suites") };
-			const defaults = await runScript(m, env);
+			const defaults = await runScript(m, t, { TMPDIR: long, ZGW_MUTATION_DIR: join(t.root, "suites") });
 			strictEqual(defaults.code, 0, defaults.out);
 			ok(seen(defaults.out).startsWith("/tmp/zgw-mutant-run-"), `default file TMPDIR ${seen(defaults.out)} is not under /tmp`);
 			// The /tmp dir would get the group wheel; it must carry the user's own group like a dir under os.tmpdir().
@@ -451,6 +623,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 	},
 	{
 		// Bug 510: without a POSIX user or group ID the script stops before it makes a file temp dir (bug 497), not after it.
+		// Improvement 514 E: the slot run gets the same bun options (--preload), so it is the run that stops.
 		name: "bug510-run-script-stops-without-posix-ids-before-a-temp-dir",
 		run: (m) => within(async (t) => {
 			const base = join(t.root, "b");
@@ -459,30 +632,32 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			for (const id of ["getuid", "getgid"]) {
 				const preload = join(t.root, `no-${id}.ts`);
 				writeFileSync(preload, `Object.defineProperty(process, ${JSON.stringify(id)}, { value: undefined });\n`);
-				const lock = join(t.root, `${id}.lock`);
-				const run = await runScript(m, { ZGW_MUTATION_TMP_BASE: base, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir }, undefined, ["--all"], ["--preload", preload]);
+				const run = await runScript(m, t, { ZGW_MUTATION_TMP_BASE: base, ZGW_MUTATION_DIR: dir }, undefined, ["--all"], ["--preload", preload]);
 				ok(run.code !== 0 && run.code !== 143, run.out);
 				ok(run.out.includes("mutation_posix_ids_unavailable"), run.out);
 				deepStrictEqual(readdirSync(base), [], `${id}: file temp dir made without POSIX ids`);
-				strictEqual(existsSync(lock), false, `${id}: lock left behind`);
+				deepStrictEqual(heldSlots(t), [], `${id}: slot left behind`);
 			}
 		}),
 	},
 	{
-		name: "run-script-fails-when-no-file-matches-and-takes-no-lock",
+		name: "run-script-takes-no-slot-for-a-list-or-when-no-file-matches",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["pass"]) }, undefined, ["no-such-suite"]);
-			strictEqual(run.code, 1, run.out);
-			ok(run.out.includes("MUTATION_RUN no test files in"), run.out);
-			strictEqual(existsSync(lock), false, "lock taken without files");
+			const dir = suites(t.root, ["pass"]);
+			const none = await runScript(m, t, { ZGW_MUTATION_DIR: dir }, undefined, ["no-such-suite"]);
+			strictEqual(none.code, 1, none.out);
+			ok(none.out.includes("MUTATION_RUN no test files in"), none.out);
+			const list = await runScript(m, t, { ZGW_MUTATION_DIR: dir }, undefined, ["pass", "--list"]);
+			strictEqual(list.code, 0, list.out);
+			ok(list.out.includes("MUTATION_SELECTED 00-pass.test.ts <- name"), list.out);
+			ok(!list.out.includes("MUTATION_RUN files="), list.out);
+			strictEqual(existsSync(slotFolder(t)), false, "a slot was taken without files to run");
 		}),
 	},
 	{
 		name: "run-script-cleans-a-finished-file-group-and-reports-an-unknown-seed",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["leave", "silent"], t.marker) });
+			const run = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["leave", "silent"], t.marker) });
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_FAILED file=01-silent.test.ts seed=unknown"), run.out);
 			strictEqual(await alive(t.marker), false, "a process left by a finished suite still running");
@@ -491,77 +666,62 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "run-script-total-limit-stops-the-rest",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["spin", "pass"]), ZGW_MUTATION_TOTAL_S: "2" });
+			const run = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["spin", "pass"]), ZGW_MUTATION_TOTAL_S: "2" });
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_TOTAL_TIMEOUT limit=2s notRun=01-pass.test.ts"), run.out);
 			ok(run.out.includes("MUTATION_RUN files=2 passed=0 failed=0 timedOut=1 notRun=1"), run.out);
-			strictEqual(existsSync(lock), false, "lock left behind");
+			deepStrictEqual(heldSlots(t), [], "slot left behind");
 		}),
 	},
 	{
-		name: "run-script-releases-the-lock-on-sigterm-and-reclaims-a-dead-owner",
+		name: "run-script-sigterm-ends-the-file-and-releases-the-slot-with-an-end-record",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			mkdirSync(lock);
-			writeFileSync(join(lock, "pid"), "999999\n");
 			const dir = suites(t.root, ["orphan"], t.marker);
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_HEAVY_LOCK_POLL_MS: "100" }, 3_000);
+			const run = await runScript(m, t, { ZGW_MUTATION_DIR: dir }, 3_000);
 			ok(run.out.includes("MUTATION_INTERRUPTED signal=SIGTERM"), run.out);
 			strictEqual(run.code, 143, run.out);
-			strictEqual(existsSync(lock), false, "lock left behind");
+			deepStrictEqual(heldSlots(t), [], "slot left behind");
+			deepStrictEqual(endRecords(t, run.pid).map(({ kind, signal }) => [kind, signal]), [["mutation", "SIGTERM"]], "no end record of the stopped run");
 			strictEqual(await alive(join(dir, "00-orphan.test.ts")), false, "spinning suite still running");
 			strictEqual(await alive(t.marker), false, "a suite's process in its own group still running");
 		}),
 	},
 	{
-		name: "run-script-waits-for-a-live-owner-announces-once-and-leaves-its-lock",
+		name: "run-script-waits-for-a-held-slot-and-a-signal-during-the-wait-ends-it",
 		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			const owner = Bun.spawn(["/bin/sleep", "30"], { stdout: "ignore", stderr: "ignore" });
+			const holder = Bun.spawn(["/bin/sleep", "30"], { stdout: "ignore", stderr: "ignore" });
 			try {
-				mkdirSync(lock);
-				writeFileSync(join(lock, "pid"), `${owner.pid}\n`);
-				const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["pass"]), ZGW_HEAVY_LOCK_POLL_MS: "100" }, 1_500);
+				// Improvement 514 E: a mutation run waits for its kind cap (1 at the total of 2), not for an empty Mac.
+				for (const name of ["total-1", "mutation-1"]) {
+					mkdirSync(join(slotFolder(t), name), { recursive: true });
+					writeFileSync(join(slotFolder(t), name, "pid"), `${holder.pid}\n`);
+				}
+				const run = await runScript(m, t, { ZGW_MUTATION_DIR: suites(t.root, ["pass"]) }, 1_500);
 				strictEqual(run.code, 143, run.out);
-				strictEqual(run.out.split("\n").filter((line) => line.startsWith("MUTATION_LOCK waiting")).length, 1, run.out);
-				ok(run.out.includes(`MUTATION_LOCK waiting ${lock} owner=${owner.pid}`), run.out);
+				// Improvement 514 todo 16: the wait line gives the run's position and the slots in use, not the holder pids, in the
+				// caller's language (no LANG here: English).
+				ok(run.out.includes("Heavy slot wait: mutation, position 1 (in use 1/2, default, no estimate)"), run.out);
 				ok(!run.out.includes("MUTATION_RUN files="), run.out);
-				strictEqual(readFileSync(join(lock, "pid"), "utf8").trim(), String(owner.pid), "a live owner's lock was taken over");
+				strictEqual(readFileSync(join(slotFolder(t), "total-1", "pid"), "utf8").trim(), String(holder.pid), "a live holder's slot was taken over");
+				// Bug 571: a stop signal before the claim ends the wait at once and leaves nothing of the waiting run.
+				deepStrictEqual(heldSlots(t), ["total-1", "mutation-1"], "the waiting run kept a slot");
 			} finally {
-				owner.kill("SIGKILL");
+				holder.kill("SIGKILL");
 			}
 		}),
 	},
 	{
-		name: "run-script-names-an-unknown-owner-reuses-pid-1-and-stops-on-a-bad-lock-path",
+		name: "run-script-refuses-inside-another-slot-and-runs-at-once-inside-a-mutation-slot",
 		run: (m) => within(async (t) => {
 			const dir = suites(t.root, ["pass"]);
-			const lock = join(t.root, "heavy.lock");
-			mkdirSync(lock);
-			const unknown = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_HEAVY_LOCK_POLL_MS: "100" }, 1_500);
-			ok(unknown.out.includes(`MUTATION_LOCK waiting ${lock} owner=unknown`), unknown.out);
-			writeFileSync(join(lock, "pid"), "1\n");
-			const launchd = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir });
-			strictEqual(launchd.code, 0, launchd.out);
-			ok(launchd.out.includes("MUTATION_LOCK reused=ancestor pid=1"), launchd.out);
-			const bad = await runScript(m, { ZGW_HEAVY_LOCK: join(t.root, "missing", "heavy.lock"), ZGW_MUTATION_DIR: dir }, 5_000);
-			ok(bad.code !== 0 && bad.code !== 143, bad.out);
-			ok(bad.out.includes("ENOENT"), bad.out);
-		}),
-	},
-	{
-		name: "run-script-keeps-an-ancestor-lock",
-		run: (m) => within(async (t) => {
-			const lock = join(t.root, "heavy.lock");
-			mkdirSync(lock);
-			writeFileSync(join(lock, "pid"), `${process.pid}\n`);
-			const dir = suites(t.root, ["pass"]);
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir });
-			strictEqual(run.code, 0, run.out);
-			ok(run.out.includes(`MUTATION_LOCK reused=ancestor pid=${process.pid}`), run.out);
-			strictEqual(readFileSync(join(lock, "pid"), "utf8").trim(), String(process.pid), "ancestor lock was taken over");
-			rmSync(lock, { recursive: true, force: true });
+			const nested = await runScript(m, t, { ZGW_MUTATION_DIR: dir, ZGW_HEAVY_SLOT: "test", LANG: "ko_KR.UTF-8" });
+			strictEqual(nested.code, 2, nested.out);
+			ok(nested.out.includes("버그 608"), nested.out);
+			ok(!nested.out.includes("MUTATION_RUN files="), nested.out);
+			const inside = await runScript(m, t, { ZGW_MUTATION_DIR: dir, ZGW_HEAVY_SLOT: "mutation" });
+			strictEqual(inside.code, 0, inside.out);
+			ok(inside.out.includes("MUTATION_RUN files=1 passed=1"), inside.out);
+			strictEqual(existsSync(slotFolder(t)), false, "a run inside a slot took another slot");
 		}),
 	},
 ];

@@ -1,0 +1,95 @@
+Improvement 514 todo 22: main-only heavy-slot order tool (zgw_heavy_order)
+Worktree ~/Developer/zigmini-gateway-wt/hs514-t22-e41deb71, branch feat/heavy-slots-514-t22, base e359e7a37.
+
+What was built
+- host/omo-bridge/task-control.ts: tool zgw_heavy_order (operation heavy_order; action front|clear, work_id), registered in the
+  same `isMain && conv === "main"` loop as the schedule tools. No work session, no registered agent, no web/app button, no CLI.
+- src/work.ts: operation heavy_order in the union and the validity list; dispatch after the schedule block with
+  `owner.conv !== "main"` -> 403 role_forbidden. Operator check: main's current turn must hold an input with origin "user",
+  narrowed by the filter the publish path already used (`seq > last turn.completed || consumed`), now one private method
+  liveMainInputs() shared by publish and heavy_order. Otherwise 403 operator_message_required, nothing stored.
+- src/heavy-order.ts: entries { work, messageSeq, at } in the store setting `heavySlots.order`, newest request first; front
+  moves the work to the front, clear removes it; entries of ended works are dropped (and removed from the setting) on every
+  read; a broken setting reads as no entries. 400 invalid_heavy_order (unknown action, missing/blank work id), 404 not_found
+  (unknown or ended work), 409 heavy_slots_off (switch off). One log line per change: work id and message seq, no text.
+  Each change publishes .work-order.json at once (HeavyCapacityPublisher.publishOrder) and answers with the waiting queue.
+- src/heavy-queue.ts (shared view, for todo 13 too): `heavyQueue(dir, snapshot, now)` turns the slot folder into ranked
+  waiters (rank()) and a schedule (schedule()) from src/heavy-schedule.ts: per waiter position, expectedStart, basis,
+  prioritized, passedBy; per holder the expected end; the total from readCapacity(). No second calculation.
+- src/main.ts (wiring only, no Notion line touched): HeavyOrder with the store, the slot folder, the slot snapshot and
+  publishOrder; the publisher's priorities() now reads heavyOrder.priorities(); WorkRouter gets heavyOrder.
+- An adjustment changes only `priority` in .work-order.json: no total, kind cap, switch, slot or running command changes.
+
+Tests (all in a clean env of bug 97 with a temp ZIGMINI_HOME/ZGW_HOME)
+Red, on the unchanged source (new test files only), `bun test test/unit/heavy-order.test.ts`:
+  error: Cannot find module '~/Developer/zigmini-gateway-wt/hs514-t22-e41deb71/src/heavy-order.ts' from '~/Developer/zigmini-gateway-wt/hs514-t22-e41deb71/test/unit/heavy-order.guards.ts'
+  0 pass / 16 fail / Ran 16 tests across 1 file.
+Green, `bun test test/unit/heavy-order.test.ts test/unit/work-retitle-guards.test.ts test/unit/scheduled-runs-guards.test.ts`:
+  66 pass / 0 fail (all 16 heavy-order cases pass: 13 guards run unmutated + 3 plain tests).
+Green, related units that load src/work.ts, task-control, the publisher and scheduled runs (22 files from a grep for those
+  imports, plus work-retitle-guards, heavy-schedule and heavy-order): 534 pass / 0 fail across 25 files.
+`bunx tsc --noEmit`: exit 0. The heavy script type-checks with the repo tsconfig: exit 0.
+Mutation anchors (enumerated, not run): heavy-order 9 regions, 71 candidate mutants (src/heavy-order.ts 43, src/heavy-queue.ts 8,
+  src/work.ts 19, task-control 1); work-retitle (anchor updated for heavy_order) 20; scheduled-runs 593: all anchors resolve.
+New cases: 16 (13 guards in test/unit/heavy-order.guards.ts + 3 test() cases); guard share 13/16 = 81 percent.
+The mutation suite test/mutation/heavy-order.test.ts was written, not run (worker rules: the orchestrator runs all new suites
+  of a wave once after the merge).
+~/.zigmini: file list (without data/, logs/, heavy-slots/) before and after the runs is identical (no new file).
+
+Acceptance lines of todo 22 and the case that covers each
+- red first on the base tree: red output above.
+- main turn with a user input -> entry stored, next publish gives the work's waiters priority: guard "an operator turn stores...".
+- a turn started only by a work update -> 403 and nothing stored: guard "a turn started only by a work report...".
+- an operator message carried over from a completed turn does not count -> 403: guard "an operator message carried over..."
+  (and it counts once main consumed it, the existing publish rule).
+- a work session and a registered agent's conversation -> role_forbidden, and the tool is not in their tool lists: guards
+  "a work session and a registered agent's conversation are refused" and "the tool is registered only for ... main".
+- two adjusted works -> the later request is first: guard "the later request goes first...".
+- a sub-task's waiter of the adjusted work gets the priority: guard "a sub-task's waiter...".
+- the work ends -> the entry is gone: guard "the entry of an ended work is gone...".
+- clear removes it: guard "clear removes the entry...".
+- gateway restart keeps it: test "a gateway restart keeps the entry" (store closed and reopened on the same folder).
+- only the order changes: test "an adjustment changes only the order" (capacity file, switch file and slot names unchanged).
+
+Adversarial classes
+- prompt injection: a work report or notice that asks main to reorder is refused by the gateway, not by the model: the call
+  needs an origin "user" input in main's current turn (guard for the report turn; the heavy script sends the exact bridge
+  request inside a held report turn). Known limit (plan): the gateway proves that the operator wrote in this turn, not that
+  the words asked for it; the tool description, main's answer and the card mark make a wrong call visible.
+- stale state: carried-over operator message (refused until consumed), ended work (dropped, 404), broken setting (no
+  entries, next request replaces it): guards.
+- malformed input: unknown action, missing or blank work id -> 400; unknown work -> 404: guard.
+- repeated interruptions: gateway restart keeps the entries (setting in the store): test; a repeated front request moves the
+  work to the front without a duplicate: guard.
+- misleading success output: the answer's queue and `prioritized` flags are read back from the .work-order.json just
+  published, not from the request; with the switch off the call fails (409) instead of claiming success.
+- concurrency: ruled out; every operation runs on the gateway's single thread and writes one setting value.
+- authorization outside main: covered by role_forbidden; the internal endpoint keeps its token and local-listener checks.
+- resource exhaustion: ruled out; at most one entry per open work, pruned on every read.
+- time/clock: ruled out for the order (no time decides it); `at` is informational, from an injected clock in tests.
+- path/privacy: ruled out; no paths or message text are stored or logged (work id and message seq only).
+
+Live check (heavy, kind test): .omo/evidence/heavy-slots-514/task-22-heavy.ts, run by this executor through the known-good launcher:
+  env -u ZIGMINI_HOME -u ZGW_HOME bun ~/Developer/zigmini-gateway-wt/heavy-known-good-a094f6da/host/heavy-slot.ts run test --clean-env --limit 15 -- bun .omo/evidence/heavy-slots-514/task-22-heavy.ts
+  It starts the contract bridge, engine and fake model and this branch's gateway (isolated home, 127.0.0.1 ports); a user
+  message makes main call zgw_heavy_order front for work B; B's fake waiter is position 1 in the answer and priority 0 in
+  .work-order.json; then inside a turn a work report started (held by the fake model) the exact request the bridge tool
+  sends is refused with 403 operator_message_required and the order stays; everything is stopped and removed.
+
+Orchestrator run (before this fix): failed in the script, not in the tool. The second zgw_work_start was refused with
+  work_http_409 request_key_conflict: the fake model sent every ZGW_TEST_TOOL call with the fixed id "call_test_tool", and the
+  gateway keys a work start on main's session path and the tool call id. Read-only tools (get, retitle, heavy_order) do not key
+  on it, which is why the work-retitle contract can repeat the fixed id. No fixture gave distinct ids across turns
+  (ZGW_TEST_WORK_START numbers its calls 0..n-1 inside one turn and cannot mix hold and report works), so
+  test/fixtures/fake-model.ts now takes an optional `id` in the ZGW_TEST_TOOL spec; without it the id stays "call_test_tool"
+  (backward compatible; the dry run checks both).
+Script changes: one id per main tool call (CALL); main's session read from the engine's interactive session list instead of
+  guessing a file in the session folder; the log check reads the one "operator order" line and its exact shape; the dry run
+  starts the fake model alone (no gateway, no engine) and checks the ids it returns; the cleanup receipt records the harness
+  pids before the harness stops and proves after the stop that none is alive (run 1 counted them only before the stop).
+
+Run 1 (ids fixed): exit 0, ok:true, 16/16 steps; its cleanup receipt still counted harness processes only before the stop
+  (ownedProcesses 12), which proves nothing, so the receipt was fixed and the script run again.
+Run 2 (receipt fixed), HEAVY_EXIT=0, result line:
+{"task":"improvement-514-todo-22-heavy","dry":false,"ok":true,"failure":null,"steps":[{"step":"isolated gateway started","ok":true,"detail":{"port":54753}},{"step":"heavy-slot switch on in the isolated home","ok":true,"detail":200},{"step":"fake-model gate hs514t22hold","ok":true,"detail":null},{"step":"fake-model gate hs514t22report","ok":true,"detail":null},{"step":"fake-model gate hs514t22publish","ok":true,"detail":null},{"step":"main started two works that hold","ok":true,"detail":{"a":"cae89200-c751-4b12-8715-d6e784bcd874","b":"ab3f0143-fbf9-404a-a86f-6ad85fb99be5"}},{"step":"before: both waiters published without a priority","ok":true,"detail":[["A",null],["B",null]]},{"step":"operator turn: B's waiter is first in the tool's answer","ok":true,"detail":[{"who":"B","position":1,"prioritized":true,"expected_start":"2026-12-22T11:11:33.453Z"},{"who":"A","position":2,"prioritized":false,"expected_start":"2026-12-22T11:11:33.453Z"}]},{"step":"operator turn: B's waiter has priority 0 in .work-order.json","ok":true,"detail":{"A":null,"B":0}},{"step":"one log line names the work and the message seq, not the text","ok":true,"detail":["heavy slots: operator order front work ab3f0143-fbf9-404a-a86f-6ad85fb99be5 (message 30)"]},{"step":"report work released","ok":true,"detail":"1c645805-0a01-40e5-8929-b195a5d9ea1e"},{"step":"main is inside the turn the work report started","ok":true,"detail":{"entered":"hs514t22publish","count":1}},{"step":"main's session found in the engine's session list","ok":true,"detail":["zgw-main.jsonl"]},{"step":"report turn: the same tool request is refused","ok":true,"detail":{"status":403,"body":{"error":"operator_message_required"}}},{"step":"report turn: the order did not change","ok":true,"detail":null},{"step":"the real slot folder holds none of this run's markers","ok":true,"detail":null}],"cleanup":{"sleepersAlive":0,"gatewayAlive":false,"harnessProcesses":18,"harnessAlive":0,"tempRemoved":true}}
+Disk before/after: 150.8 GiB free; fseventsd 18-21 MB.

@@ -1,0 +1,45 @@
+Final gate of improvement 514 (todo 19), together with works 687 (9f98efb3) and 454 (be87303b): PASSED, see THE EXIT CODE
+Tree 129f7e431, 2026-12-23 09:34:48 to 10:59:16 KST, one exclusive slot of the known-good launcher. Numbers of every command: final-gate-result.json.
+Inside it the engine of this branch gave the slots, in an isolated home with a published total of 4.
+
+test:all: exit 0 after 5063 s. 8638 tests passed, 0 failed. Unit 464 files together and 5 alone, contract 156 together and 3 alone, no failed file. TREE_CHECK clean.
+  private-strings (asked for by work 454, which could not run it alone): 21 passed.
+  agent-terminal-handles and forced-takeover passed too; no file had to run again.
+Mutation beside it: 12 pieces, two at a time, seed 220969296. All 384 selected suites ran; 388 suite runs passed, 0 failed, 0 timed out, 0 not run.
+  The run alone with this seed (final-mutation.txt) was on 67ea6f7e6 and had four survivors that were closed afterwards, so this run compares with the repaired suites. The strict comparison of the same seed alone and under load is part 2 of task-6-overlap-check.txt.
+Unit split beside it: 6 rounds passed; the seventh was stopped when test:all had ended.
+
+WHAT THE SLOT FOLDER SHOWED (1013 looks, every 5 s)
+  most commands at once 4, most mutation runs 2, over the limit 0 times
+  four commands at once for 2165 s; two mutation runs beside a test for 2165 s
+  load1 median 4.88, highest 11.34. fseventsd 5 to 12 MB.
+Cleanup: no holder, no waiter, no process left; isolated home removed. The tree of test:all was clean. The second tree held one new file, the record of the suite device-list-refresh: that suite does not follow ZGW_MUTATION_EVIDENCE_DIR and writes into the repository (older than this work). It was moved to the other records of the gate.
+
+EVERY COMMAND
+  test-all     test     exit 0  5063 s
+  mutation-1   mutation exit 0  449 s
+  mutation-2   mutation exit 0  397 s
+  unit-1       test     exit 0  816 s
+  mutation-3   mutation exit 0  286 s
+  mutation-4   mutation exit 0  236 s
+  mutation-5   mutation exit 0  281 s
+  mutation-6   mutation exit 0  573 s
+  unit-2       test     exit 0  882 s
+  mutation-7   mutation exit 0  380 s
+  mutation-8   mutation exit 0  246 s
+  mutation-9   mutation exit 0  494 s
+  mutation-10  mutation exit 0  464 s
+  unit-3       test     exit 0  737 s
+  mutation-11  mutation exit 0  389 s
+  mutation-12  mutation exit 0  199 s
+  unit-4       test     exit 0  728 s
+  unit-5       test     exit 0  727 s
+  unit-6       test     exit 0  724 s
+  unit-7       test     exit 143 (stopped on purpose when test:all had ended)  454 s
+
+THE EXIT CODE
+The script itself ended with 1, although every command had passed. It had counted 0 passed mutation suites: it kept only the first 60 result lines of a log, a piece of 32 or 33 suites writes two lines per suite, and the totals are the last line. The short dry run skips that condition, so it did not show there.
+The script now keeps the last 60 lines. Its rule, unchanged, applied to the kept logs of this run:
+  first 60 lines (as it ran): ok=false, passed 0
+  last 60 lines (repaired):   ok=true, passed 388, failed or timed out or not run 0
+The names of the suites in the logs were compared with the selection as well: 384 of 384, none missing. The gate was not run again.

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.booleanOrNull
 import dev.zigmini.core.strings.WorkStatusStrings
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -36,18 +37,72 @@ data class WorkStatusItem(
 
 data class HeavyWorkStatus(val holding: List<HeavyUse>, val waiting: List<HeavyUse>)
 
-data class HeavyUse(val kind: String, val command: String?, val startedAt: String?, val slots: List<String> = emptyList())
+/** Improvement 514: what an expected time rests on, the median of past runs or the number of changed files. */
+sealed interface HeavyBasis {
+    data class Runs(val runs: Int) : HeavyBasis
+    data class Files(val files: Int) : HeavyBasis
+}
+
+/** Improvement 514: [Unknown] is the gateway's explicit null; an absent field (older gateway) is no estimate at all. */
+sealed interface HeavyEstimate {
+    data object Unknown : HeavyEstimate
+    data class At(val at: String, val basis: HeavyBasis?) : HeavyEstimate
+}
+
+/** Improvement 514: how many heavy slots exist now, how many hold a command, and why the total is what it is. */
+data class HeavyCapacity(val total: Int, val used: Int, val reason: String)
+
+/**
+ * One heavy command. Improvement 514 adds [expectedEnd] and [inputChangedAt] for a holder and [position],
+ * [expectedStart] and [prioritized] for a waiter; an older gateway leaves them at their defaults.
+ */
+data class HeavyUse(
+    val kind: String,
+    val command: String?,
+    val startedAt: String?,
+    val slots: List<String> = emptyList(),
+    val expectedEnd: HeavyEstimate? = null,
+    val inputChangedAt: String? = null,
+    val position: Int? = null,
+    val expectedStart: HeavyEstimate? = null,
+    val prioritized: Boolean = false,
+)
+
+private fun JsonElement?.isoTime(): String? = nonBlankString()?.takeIf { runCatching { Instant.parse(it) }.isSuccess }
+
+private fun JsonElement?.intAtLeast(min: Int): Int? =
+    (this as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it >= min }
+
+private fun heavyBasisOf(element: JsonElement?): HeavyBasis? {
+    val basis = element as? JsonObject ?: return null
+    basis["runs"].intAtLeast(1)?.let { return HeavyBasis.Runs(it) }
+    return basis["files"].intAtLeast(0)?.let { HeavyBasis.Files(it) }
+}
+
+/** A null time is [HeavyEstimate.Unknown]; an absent or unreadable one is no estimate, as from an older gateway. */
+private fun JsonObject.estimate(key: String): HeavyEstimate? = when (val value = this[key]) {
+    JsonNull -> HeavyEstimate.Unknown
+    else -> value.isoTime()?.let { HeavyEstimate.At(it, heavyBasisOf(this["basis"])) }
+}
 
 private fun heavyUsesOf(element: JsonElement?, holding: Boolean): List<HeavyUse> =
     (element as? JsonArray).orEmpty().mapNotNull {
         val row = it as? JsonObject ?: return@mapNotNull null
         val kind = row["kind"].nonBlankString() ?: return@mapNotNull null
-        HeavyUse(
-            kind,
-            row["command"].nonBlankString(),
-            row["startedAt"].nonBlankString()?.takeIf { at -> runCatching { Instant.parse(at) }.isSuccess },
-            if (holding) (row["slots"] as? JsonArray).orEmpty().mapNotNull { slot -> slot.nonBlankString() } else emptyList(),
-        )
+        val use = HeavyUse(kind, row["command"].nonBlankString(), row["startedAt"].isoTime())
+        if (holding) {
+            use.copy(
+                slots = (row["slots"] as? JsonArray).orEmpty().mapNotNull { slot -> slot.nonBlankString() },
+                expectedEnd = row.estimate("expectedEndAt"),
+                inputChangedAt = row["inputChangedAt"].isoTime(),
+            )
+        } else {
+            use.copy(
+                position = row["position"].intAtLeast(1),
+                expectedStart = row.estimate("expectedStartAt"),
+                prioritized = (row["prioritized"] as? JsonPrimitive)?.takeUnless { p -> p.isString }?.booleanOrNull == true,
+            )
+        }
     }
 
 private fun heavyWorkStatusOf(element: JsonElement?): HeavyWorkStatus? {
@@ -55,6 +110,14 @@ private fun heavyWorkStatusOf(element: JsonElement?): HeavyWorkStatus? {
     val holding = heavyUsesOf(row["holding"], holding = true)
     val waiting = heavyUsesOf(row["waiting"], holding = false)
     return HeavyWorkStatus(holding, waiting).takeUnless { holding.isEmpty() && waiting.isEmpty() }
+}
+
+private fun heavyCapacityOf(element: JsonElement?): HeavyCapacity? {
+    val capacity = element as? JsonObject ?: return null
+    val total = capacity["total"].intAtLeast(0) ?: return null
+    val used = capacity["used"].intAtLeast(0) ?: return null
+    val reason = (capacity["reason"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+    return HeavyCapacity(total, used, reason)
 }
 
 /** Improvement 349: the model the engine actually applied, not the requested model. */
@@ -103,6 +166,8 @@ data class WorkStatus(
     val items: List<WorkStatusItem>,
     val slots: List<WorkStatusItem?> = List(WORK_SLOTS) { items.filter { it.kind == WorkItemKind.Work }.getOrNull(it) },
     val queued: Int = 0,
+    /** Improvement 514: present only while the gateway's heavy-slot switch is on. */
+    val heavyCapacity: HeavyCapacity? = null,
 )
 
 private val SESSION_STATES = mapOf("running" to WorkItemState.Running, "idle" to WorkItemState.Idle, "unknown" to WorkItemState.Unknown)
@@ -154,7 +219,7 @@ fun workStatusOf(element: JsonElement?): WorkStatus? {
     }
     val slots = List(WORK_SLOTS) { source.getOrNull(it) }
     val queued = (o["queued"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it >= 0 } ?: 0
-    return WorkStatus(rev, parsed, slots, queued)
+    return WorkStatus(rev, parsed, slots, queued, heavyCapacityOf(o["heavyCapacity"]))
 }
 
 /** The list a `state.snapshot` carries under `workStatus`; null for other frames and for an older gateway without one. */

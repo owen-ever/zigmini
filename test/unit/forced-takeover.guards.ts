@@ -690,6 +690,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.commands("main");
 		t.omo.takeover = { status: "ready", reason: null, waiting: [], carry: { ...emptyCarry(), cut: { ...emptyCarry().cut, monitors: [{ id: "mon_1", label: "log" }] } } };
 		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, [], "an idle main with only a monitor is not held");
+		const dialogs = (t.hub as unknown as { dialogs: { open(request: { actionId: string; conv: string; scope: string }, onResolved: () => void): unknown; cancel(actionId: string, reason: string): boolean } }).dialogs;
+		dialogs.open({ actionId: "dialog-1", conv: "main", scope: "conv:main" }, () => {});
+		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, ["dialog"], "an open dialog is named as such");
+		strictEqual(dialogs.cancel("dialog-1", "test"), true);
+		deepStrictEqual((await t.hub.forcedRotationPreview("main")).blockers, [], "a closed dialog holds nothing");
 		t.omo.durable = { status: "unknown", reason: "unfinished_goal" };
 		t.omo.takeover = { status: "ready", reason: null, waiting: ["tool_calls"], carry: { ...emptyCarry(), goal: { objective: "ship", status: "active" },
 			todos: [{ phase: "Build", content: "fix", status: "pending" }], cut: { ...emptyCarry().cut, tools: [{ id: "call-1", name: "bash", args: "{}" }],

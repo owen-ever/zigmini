@@ -79,6 +79,9 @@ const PINNED = {
 		"omo-5.1.79-sonnet-5-6.patch": "e19160d214c7774d10a966ee47f118fc422fb0dd89b86526ceb09849f785180a",
 		"omo-5.1.79-cli-login-url.patch": "3d3098b1dcef7f659a0e7c92650682322d662b93a8ab3546ddaf84b2291b4e5a",
 		"omo-5.1.79-extra-usage-release.patch": "b63298974d0a9e4cf2e984eff9ee8c0bd57e664e6a70bf17ea87a1d647643414",
+		"omo-5.1.79-category-models.patch": "711ff35a5d218d10cc3dc4ad3675f8a946fc414fd7af3f2d99b8abdf3dc5c0e2",
+		"omo-5.1.79-table-model-missing.patch": "d73b39369ba69947abcb86f1ca4cc6960bbc8c942490ac3a6b4a91ebcefa4bd3",
+		"omo-5.1.79-child-engine.patch": "ea5061abccfcd5959b44f3ab891dbd74e15a02bb95b9ed2b1d2757afd16dfe94",
 	} as Record<string, string>,
 	// Revision 8 prepends these two file entries; its patch still runs last.
 	reviewFiles: [
@@ -145,6 +148,11 @@ const PINNED = {
 		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js", "@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
 		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js", "@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
 		"@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
+		// Revision 23 (improvement 687): the category-models patch adds the memory palace and the `omo doctor --models` runtime, the
+		// table-model-missing patch the three files that carry a session's fallback policy, the child-engine patch the launcher's environment.
+		"omo-ai/plugin/extensions/omo-memory-palace.js", "omo-ai/plugin/runtime/category-coverage/index.js",
+		"@code-yeongyu/senpi/dist/core/agent-session-runtime.js", "@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
+		"@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js", "omo-ai/bin/lib/engine-environment.js",
 	],
 };
 /** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */

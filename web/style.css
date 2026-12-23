@@ -740,7 +740,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .ws-node-when { fill: var(--muted); font-size: 9.5px; }
 .ws-node-model { fill: #cfd3ff; font: 9px ui-monospace, monospace; }
 .ws-node-model-none { fill: var(--muted); font-style: italic; }
-/* Improvement 371: a card's heavy command slot mark (bun run heavy), a small tag in the card's hue: filled while its session
+/* Improvement 371: a card's heavy slot mark (bun run heavy), a small tag in the card's hue: filled while its session
    holds a slot, a dashed outline while it only waits for one (dashed as the "+N" tag and the empty slots are). The main
    session's mark hangs under the hub in the hub ring's tint and takes focus to show the detail. */
 .ws-heavy-main { --hue: #a3acff; outline: none; }
@@ -1091,7 +1091,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 
 /* Plan agent-ux todo 23: the first-run tour (web/tour.js). Four shade panels dim the page and leave a hole over the
    step's element, so only that element takes clicks; the ring frames the hole and the bubble below or above it carries
-   the sentence, the hint, n/8, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
+   the sentence, the hint, the step count, 다음 and 건너뛰기. The phone, whose sidebar is never shown, gets the sidebar as a
    drawer for the sidebar and profile steps only, with its foot (the user's name) shown only for the profile step. Above every dialog (z-index 30), below the page tooltip (10000). */
 .tour { position: fixed; inset: 0; z-index: 9500; pointer-events: none; }
 .tour[hidden] { display: none; }
@@ -1102,6 +1102,14 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-bubble { position: fixed; width: min(360px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-side); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); pointer-events: auto; outline: none; }
 .tour-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .tour-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+/* Improvement 514: a step with more than its sentence (the 헤비슬롯 step) sets its lines and its manual button under the
+   sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below.
+   The type is set on the lines, not on the block: a button takes its parent's line height (button { font: inherit }),
+   and the manual button must stay as tall as 다음 and 건너뛰기. */
+.tour-more { display: grid; justify-items: start; gap: 4px; margin-top: 8px; }
+.tour-more[hidden] { display: none; }
+.tour-more p { margin: 0; font-size: 13px; line-height: 1.5; }
+.tour-link { margin-top: 4px; }
 .tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tour-count { margin-right: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tour-next { background: var(--accent); color: #fff; }

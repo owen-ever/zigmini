@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/overlap-policy.guards.ts"), guards: ["POLICY_GUARDS", "RESOURCE_GUARDS"] };
 
@@ -23,6 +23,7 @@ test("overlap policy and resource parser guards kill seeded source mutants", asy
 		...["parseSysctlNumber", "parseAvailableBytes", "parseSwapUsedBytes", "parseProcessRss", "treeRss"].map((name) => ({
 			file: "src/runtime/resource-sample.ts", anchor: `export function ${name}`,
 		})),
+		{ file: "src/runtime/resource-sample.ts", anchor: "export async function sampleHost" },
 	];
 	const candidates = enumerateMutants(regions, [RELATIONAL_FLIP, THRESHOLD_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, Number(process.env.ZGW_MUTATION_COUNT ?? 64));
@@ -32,7 +33,7 @@ test("overlap policy and resource parser guards kill seeded source mutants", asy
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
-		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
+		if (overBudget(started, 120_000)) throw new Error(`mutation_budget_exceeded:${seed}`);
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

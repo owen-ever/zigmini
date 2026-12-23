@@ -5,6 +5,9 @@ import type { InstallList } from "../../src/update/install-list.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
 import { join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { claim } from "../../src/heavy-slot.ts";
 
 // Mutation guard tests for plan Todo 11 (src/cli/doctor.ts). They take the modules as parameters so the mutation run can
 // execute them against a mutated copy of src/. node:assert keeps a killed mutant from failing the test. launchctl, the
@@ -429,7 +432,94 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unreadable = await collectWith(modules, { deps: { staleSlots: async () => null } });
 		strictEqual(status(unreadable.report, "runtime.slots"), undefined);
 	} },
+	...heavySlotGuards(),
 ];
+
+const SLOTS_NOW = Date.parse("2026-12-22T00:00:00.000Z");
+const HEAVY_REASONS: Readonly<Record<string, string>> = {
+	normal: "정상", cpu_busy: "CPU 사용 많음", memory_low: "메모리 부족", memory_pressure: "메모리 압박", memory_critical: "메모리 매우 부족",
+	swap_growth: "스왑 증가", disk_low: "디스크 여유 적음", disk_blocked: "디스크 부족, 새 명령 멈춤", default: "기본값",
+};
+
+async function withSlots(on: boolean | null, run: (dir: string) => void | Promise<void>): Promise<void> {
+	const home = mkdtempSync(join(tmpdir(), "zgw-doctor-heavy-"));
+	const dir = join(home, "heavy-slots");
+	try {
+		if (on !== null) {
+			mkdirSync(dir);
+			writeFileSync(join(dir, ".switch"), on ? "on\n" : "off\n");
+		}
+		await run(dir);
+	} finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
+function publish(dir: string, total: number, reason: string, ageMs: number): void {
+	writeFileSync(join(dir, ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total, reason, at: new Date(SLOTS_NOW - ageMs).toISOString() }));
+}
+
+function heavySlotGuards(): readonly Guard<Modules>[] {
+	return [
+		{ name: "heavy-slots-item-with-a-fresh-capacity-file-is-ok-with-used-total-and-the-reason-word", run: async (modules) => withSlots(true, (dir) => {
+			publish(dir, 3, "cpu_busy", 0);
+			deepStrictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW), { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: "0/3 (CPU 사용 많음)" });
+			strictEqual(claim(dir, "test-1", process.pid), true);
+			strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail, "1/3 (CPU 사용 많음)");
+			publish(dir, 3, "cpu_busy", 60_000);
+			strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.status, "ok");
+		}) },
+		{ name: "every-reason-word-has-its-korean-text-and-an-unknown-word-shows-no-reason-part", run: async (modules) => withSlots(true, (dir) => {
+			for (const [reason, korean] of Object.entries(HEAVY_REASONS)) {
+				publish(dir, 2, reason, 0);
+				strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail, `0/2 (${korean})`, reason);
+			}
+			publish(dir, 4, "a_newer_word", 0);
+			strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail, "0/4");
+		}) },
+		{ name: "a-stale-missing-or-malformed-capacity-file-with-the-switch-on-warns-that-the-default-2-is-used", run: async (modules) => withSlots(true, (dir) => {
+			const warned = { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: "기본값 2 사용 (사용 중 0/2)" };
+			deepStrictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW), warned);
+			publish(dir, 5, "normal", 60_001);
+			deepStrictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW), warned);
+			writeFileSync(join(dir, ".capacity.json"), "{ not json");
+			deepStrictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW), warned);
+			strictEqual(claim(dir, "test-1", process.pid), true);
+			strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW)?.detail, "기본값 2 사용 (사용 중 1/2)");
+		}) },
+		{ name: "heavy-slots-item-is-absent-with-the-switch-off-or-no-folder-and-doctor-creates-nothing", run: async (modules) => {
+			await withSlots(null, (dir) => {
+				strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW), null);
+				strictEqual(existsSync(dir), false);
+			});
+			await withSlots(false, (dir) => {
+				publish(dir, 3, "normal", 0);
+				strictEqual(modules.doctor.heavySlotsItem(dir, SLOTS_NOW), null);
+			});
+		} },
+		{ name: "heavy-slots-item-only-reads-the-slot-folder", run: async (modules) => withSlots(true, (dir) => {
+			publish(dir, 3, "normal", 0);
+			strictEqual(claim(dir, "test-1", process.pid), true);
+			const state = () => JSON.stringify(readdirSync(dir).sort().map((name) => [name, name.startsWith(".") ? readFileSync(join(dir, name), "utf8") : readdirSync(join(dir, name)).sort()]));
+			const before = state();
+			modules.doctor.heavySlotsItem(dir, SLOTS_NOW);
+			modules.doctor.heavySlotsItem(dir, SLOTS_NOW + 120_000);
+			strictEqual(state(), before);
+		}) },
+		{ name: "collect-puts-the-heavy-slots-item-right-after-disk-and-a-warn-does-not-fail-the-report", run: async (modules) => {
+			const item = { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: "기본값 2 사용 (사용 중 0/2)" } as const;
+			const { report } = await collectWith(modules, { deps: { heavySlots: () => item } });
+			const ids = report.items.map((entry) => entry.id);
+			strictEqual(ids[ids.indexOf("disk") + 1], "heavy-slots");
+			deepStrictEqual(report.items.find((entry) => entry.id === "heavy-slots"), item);
+			strictEqual(report.ok, true);
+			for (const heavySlots of [() => null, undefined]) {
+				const plain = await collectWith(modules, { deps: { heavySlots } });
+				strictEqual(status(plain.report, "heavy-slots"), undefined);
+			}
+		} },
+	];
+}
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "export const MIN_FREE_BYTES", lines: 1 },
@@ -445,6 +535,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
+	// Improvement 514 todo 16: the reason words moved to the list the CLI wait line shares.
+	{ file: "src/heavy-words.ts", anchor: "function isReason" },
+	{ file: "src/heavy-words.ts", anchor: "export function reasonWord" },
+	{ file: "src/cli/doctor.ts", anchor: "export function heavySlotsItem(" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

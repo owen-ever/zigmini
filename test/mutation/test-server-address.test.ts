@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { type Mutant, type MutantResult, sampleMutants } from "../fixtures/mutation.ts";
+import { type Mutant, type MutantResult, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -86,7 +86,7 @@ test("bug 685 rule kills a seeded sample of test servers that lost their address
 		for (const link of ["src", "host", "node_modules"]) symlinkSync(join(ROOT, link), join(dir, link));
 		expect(await runRule(dir, null)).toBeNull();
 		for (const mutant of sample) {
-			if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+			if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
 			const result = { ...mutant, killedBy: await runRule(dir, mutant) };
 			results.push(result);
 			console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);

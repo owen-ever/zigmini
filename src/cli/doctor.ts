@@ -7,6 +7,10 @@ import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, r
 import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
+import { readCapacity } from "../heavy-capacity.ts";
+import { heavySlotsDir, isAlive, readHeavySlots, slotsInUse } from "../heavy-slots.ts";
+import { heavySlotsEnabled } from "../heavy-switch.ts";
+import { reasonWord } from "../heavy-words.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceInstalled, voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
@@ -66,6 +70,8 @@ export interface DoctorDeps extends LaunchdDeps {
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
 	readonly updateStatus?: (url: string) => Promise<UpdateStatus | null>;
 	readonly access?: () => Promise<DoctorItem>;
+	/** Improvement 514: the 헤비슬롯 cap item, or null while the switch is off. Reads only. */
+	readonly heavySlots?: () => DoctorItem | null;
 	/** npm install only: Bun's global install list of this package; null when it is not in a Bun global folder. */
 	readonly installList?: () => InstallList | null;
 	readonly repairInstallList?: (list: InstallList) => Promise<Repair>;
@@ -134,6 +140,20 @@ async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string |
 	return items;
 }
 
+/**
+ * Improvement 514 todo 16: the 헤비슬롯 (heavy slot) cap. ok with `<used>/<total> (<reason>)` from a fresh capacity file; warn when
+ * the file is missing or stale, because every command then uses the default total. No item while the switch is off. Doctor
+ * only reads here: it never creates the slot folder and never writes in it.
+ */
+export function heavySlotsItem(dir: string, now: number): DoctorItem | null {
+	if (!heavySlotsEnabled(dir)) return null;
+	const capacity = readCapacity(dir, now);
+	const used = slotsInUse(readHeavySlots(dir, isAlive, now), capacity.total);
+	if (capacity.source === "default") return { id: "heavy-slots", label: "헤비슬롯", status: "warn", detail: `기본값 ${capacity.total} 사용 (사용 중 ${used}/${capacity.total})` };
+	const word = capacity.reason === null ? null : reasonWord(capacity.reason, "ko");
+	return { id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: `${used}/${capacity.total}${word === null ? "" : ` (${word})`}` };
+}
+
 export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<DoctorReport> {
 	const items: DoctorItem[] = [];
 	for (const name of SERVICES) items.push(launchdItem(deps, ctx, name));
@@ -185,6 +205,8 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	const free = deps.diskFree(ctx.paths.home);
 	items.push({ id: "disk", label: "디스크 여유", status: free === null ? "warn" : free < MIN_FREE_BYTES ? "warn" : "ok",
 		detail: free === null ? "확인 실패" : `${(free / 1024 ** 3).toFixed(1)}GB` });
+	const heavySlots = deps.heavySlots?.() ?? null;
+	if (heavySlots !== null) items.push(heavySlots);
 
 	const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();
 	if (gc !== null) items.push({ id: "gc", label: "정리 후보 (회수)", status: "info", detail: `${gc}개` });
@@ -429,6 +451,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			}
 		},
 		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
+		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
 		...kind === "npm" ? {
 			installList: () => readInstallList(ctx.packageRoot),
 			repairInstallList: (list: InstallList) => repairInstallList(ctx.packageRoot, list, { bunPath: ctx.bunPath,

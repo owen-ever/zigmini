@@ -1,0 +1,29 @@
+A test process of todo 8 used one core for 45 minutes (pid 73114, 2026-12-22 19:34 to 20:20 KST)
+
+SEEN. bun test of ten unit files in the todo 8 worktree, parent 1, no children, stdin revoked, no heavy slot, no time limit. The log ended at
+19:34:22 after "bug 571: SIGTERM to a waiting runner ...", so the next test hung: "514 A: while the input check runs, 20 git commits in the same
+repository all succeed". sample(1): the main thread ran JavaScript in every sample. SIGTERM did not end it, SIGKILL did.
+
+CAUSE, in the test code of that moment (never committed; quoted by its author from the session record):
+  const poll = (async () => { await watcher.ready; while (committing) { await watcher.check(); checks++; } })();
+Once the watcher has written its mark it stops, and check() then settles without any I/O. The loop only awaits settled promises, so no timer, no
+other part of the test, no signal handler and no time limit of bun test ever runs again.
+
+REPRODUCED with the merged src/heavy-input.ts in a temporary folder. Difference to the test: files change, no commits are made.
+old loop: still running after 8 s (cpu 0:08.15 102.6), its own 4 s limit never fired | output: none
+new loop: ended with exit 0 | output: finished, checks over 1: true
+
+NOT THE CAUSE: a folder that is removed while the loop runs (tried first; the loop still yields, because git is started each time).
+
+WHY SIGTERM DID NOTHING. Small experiment: a loop that never yields ends on SIGTERM without a handler, and ignores it while a JavaScript
+handler is installed. runHeavy() installs such handlers. That one was still installed in pid 73114 is an inference.
+
+PRODUCT CODE. watchInput().check() is called only by its own timer. The wait loops of src/heavy-slot.ts (acquire, untilGone) and
+src/heavy-cancel.ts wait for Bun.sleep on every round; the other loops are bounded (argument parsing, the claim steps). Reading found no loop
+that never yields. The live check of todo 18 stops a waiting and a running command with SIGTERM and with a cancel.
+
+FIX, made by the author before the first commit of todo 8: the loop calls inputState(), which starts git on every round, and its check ends the
+loop when the folder is gone. test/unit/heavy-cancel.test.ts:  4 pass,  0 fail, SHORT_TEST exit=0 left=0
+
+WHY IT STAYED. The author ended the terminal session and did not check that the process was gone. Direct unit test runs now go through a small
+runner with a 2 minute limit, SIGKILL to the group and a check for leftovers. Checked: a test that never yields and ignores SIGTERM: exit 124, SHORT_TEST exit=124 left=0 time limit of 2 minutes, group killed, processes left 0

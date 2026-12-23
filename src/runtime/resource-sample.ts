@@ -1,3 +1,5 @@
+import { statfsSync } from "node:fs";
+import * as nodeOs from "node:os";
 import type { ResourceSample } from "./overlap-policy.ts";
 
 export interface ProcessRss {
@@ -68,11 +70,62 @@ export function treeRss(rootPid: number, processes: readonly ProcessRss[]): numb
 
 export type ResourceCommand = (command: readonly string[]) => Promise<string>;
 
-async function runResourceCommand(command: readonly string[]): Promise<string> {
-	const proc = Bun.spawn([...command], { stdout: "pipe", stderr: "pipe" });
+/** A measuring command answers in milliseconds; one still running after this is killed, so a hanging one never piles up. */
+const PROBE_LIMIT_MS = 10_000;
+
+export async function runResourceCommand(command: readonly string[], limitMs = PROBE_LIMIT_MS): Promise<string> {
+	const proc = Bun.spawn([...command], { stdout: "pipe", stderr: "pipe", timeout: limitMs, killSignal: "SIGKILL" });
 	const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
 	if (code !== 0) throw new Error(`resource_command_failed:${command.join(" ")}:${code}:${stderr}`);
 	return stdout;
+}
+
+export interface HostSample {
+	readonly logicalCores: number;
+	/** Cumulative CPU time of all cores: the use between two samples is what counts, not the load average. */
+	readonly cpu: { readonly idleMs: number; readonly totalMs: number };
+	readonly memBytes: number;
+	readonly pressureLevel: number;
+	readonly availableBytes: number;
+	readonly swapUsedBytes: number;
+	readonly diskFreeBytes: number;
+}
+
+const SYSCTL = "/usr/sbin/sysctl";
+const VM_STAT = "/usr/bin/vm_stat";
+
+/**
+ * Read-only macOS probes for the heavy-slot cap. Absolute binaries keep the sample independent of the launchd PATH.
+ * Memory is available bytes (free+inactive+speculative+purgeable), never os.freemem(), which counts free pages only.
+ * diskFreeBytes covers the runtime-home volume and uses bavail, which leaves out APFS purgeable space (conservative).
+ * Any failing probe rejects.
+ */
+export async function sampleHost(
+	home: string,
+	run: ResourceCommand = runResourceCommand,
+	os: { availableParallelism(): number; cpus(): readonly Pick<nodeOs.CpuInfo, "times">[] } = nodeOs,
+	statfs: (path: string) => { bavail: number; bsize: number } = statfsSync,
+): Promise<HostSample> {
+	const [memory, pressure, vm, swap] = await Promise.all([
+		run([SYSCTL, "-n", "hw.memsize"]),
+		run([SYSCTL, "-n", "kern.memorystatus_vm_pressure_level"]),
+		run([VM_STAT]),
+		run([SYSCTL, "vm.swapusage"]),
+	]);
+	const times = os.cpus().map((core) => core.times);
+	const disk = statfs(home);
+	return {
+		logicalCores: os.availableParallelism(),
+		cpu: {
+			idleMs: times.reduce((sum, core) => sum + core.idle, 0),
+			totalMs: times.reduce((sum, core) => sum + core.user + core.nice + core.sys + core.idle + core.irq, 0),
+		},
+		memBytes: parseSysctlNumber(memory),
+		pressureLevel: parseSysctlNumber(pressure),
+		availableBytes: parseAvailableBytes(vm),
+		swapUsedBytes: parseSwapUsedBytes(swap),
+		diskFreeBytes: disk.bavail * disk.bsize,
+	};
 }
 
 /** Read-only macOS probes. One ps snapshot measures both trees without mixing sample times. */

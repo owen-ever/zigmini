@@ -1,0 +1,7 @@
+task-19-gate.ts, dry runs with short commands (root, 2026-12-22): the slots of the branch engine in an isolated home with a total of 4
+
+alone-lanes0: exit 0 ok true most 2 mutation 0 over 0 failed [] left 0 home removed true
+alone-lanes2: exit 1 ok false most 2 mutation 1 over 0 failed [] left 0 home removed true
+half-lanes2: exit 0 ok true most 4 mutation 2 over 0 failed [] left 0 home removed true
+
+alone-*: 90568a2f8, mutation runs alone, so two lanes must fail (at most one mutation run at once). half-lanes2: d6814fbed, two mutation runs beside two test runs.

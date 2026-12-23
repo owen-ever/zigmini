@@ -118,8 +118,8 @@ const BASE_MESSAGES = {
 export const MESSAGES = {
 	...BASE_MESSAGES,
 	help: {
-		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n"),
-		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n"),
+		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
+		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
 	},
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 

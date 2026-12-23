@@ -97,7 +97,7 @@ function engineEnv(omoPath: string | undefined): Record<string, string | undefin
 
 function spawnOmo(): Subprocess {
 	const omoBin = engineRoot ? join(engineRoot, "node_modules", ".bin", "omo") : engine.binPath(home);
-	const omoPath = engineSearchPath(omoBin, process.env.PATH);
+	const omoPath = engineSearchPath(omoBin, process.env.PATH, join(import.meta.dir, "..", "..", "bin"));
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);

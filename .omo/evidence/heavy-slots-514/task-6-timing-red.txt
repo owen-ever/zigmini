@@ -1,0 +1,94 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-timing.test.ts:
+388 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+389 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+390 | 	const limitMs = mutantLimitMs(spec);
+391 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+392 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+393 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+                                                           ^
+error: mutation_control_slow: 1001 ms is over a tenth of the 10000 ms mutant limit
+      at runControl (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/fixtures/mutation.ts:393:54)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:422:37)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control [0.31ms]
+388 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+389 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+390 | 	const limitMs = mutantLimitMs(spec);
+391 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+392 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+393 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+                                                           ^
+error: mutation_control_slow: 2700 ms is over a tenth of the 10000 ms mutant limit
+      at runControl (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/fixtures/mutation.ts:393:54)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:441:21)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget [0.15ms]
+388 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+389 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+390 | 	const limitMs = mutantLimitMs(spec);
+391 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+392 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+393 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+                                                           ^
+error: mutation_control_slow: 4000 ms is over a tenth of the 10000 ms mutant limit
+      at runControl (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/fixtures/mutation.ts:393:54)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:454:21)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: control-over-a-tenth-of-four-times-the-base-still-fails-slow [0.20ms]
+MUTATION_CONTROL ms=999 limit=10000
+MUTATION_CONTROL ms=1000 limit=10000
+462 | 			for (const ms of [999, 1_000]) {
+463 | 				const spec = { module: `timing-d-${ms}`, timeoutMs: 10_000 };
+464 | 				await m.mutation.runControl(SAME, spec, controlTaking(ms));
+465 | 				strictEqual(m.mutation.mutantLimitMs(spec), 10_000);
+466 | 			}
+467 | 			strictEqual(m.mutation.overBudget(performance.now() - 1_500, 1_000), true, "a fast control stretched the suite budget");
+                                ^
+TypeError: m.mutation.overBudget is not a function. (In 'm.mutation.overBudget(performance.now() - 1500, 1000)', 'm.mutation.overBudget' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:467:27)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: fast-control-keeps-the-base-limit-and-budget [0.51ms]
+MUTATION_CONTROL ms=200 limit=2000
+474 | 			const error = await slowError(m.mutation.runControl(SAME, { module: "timing-e", timeoutMs: 10_000 }, controlTaking(201)));
+475 | 			ok(error.includes("mutation_control_slow"), `error ${error}`);
+476 | 			const spec = { module: "timing-e-edge", timeoutMs: 10_000 };
+477 | 			await m.mutation.runControl(SAME, spec, controlTaking(200));
+478 | 			strictEqual(m.mutation.mutantLimitMs(spec), 2_000);
+479 | 			strictEqual(m.mutation.overBudget(performance.now() - 1_500, 1_000), true, "a fixed limit stretched the suite budget");
+                                ^
+TypeError: m.mutation.overBudget is not a function. (In 'm.mutation.overBudget(performance.now() - 1500, 1000)', 'm.mutation.overBudget' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:479:27)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: fixed-env-limit-does-not-adapt [0.70ms]
+388 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+389 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+390 | 	const limitMs = mutantLimitMs(spec);
+391 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+392 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+393 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+                                                           ^
+error: mutation_control_slow: 240 ms is over a tenth of the 600 ms mutant limit
+      at runControl (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/fixtures/mutation.ts:393:54)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:489:21)
+      at async within (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:167:16)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: mutant-ending-between-the-base-and-the-calibrated-limit-keeps-its-real-verdict [50.08ms]
+388 | export async function runControl(mutant: Mutant, spec: GuardSpec,
+389 | 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+390 | 	const limitMs = mutantLimitMs(spec);
+391 | 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+392 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+393 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+                                                           ^
+error: mutation_control_slow: 240 ms is over a tenth of the 600 ms mutant limit
+      at runControl (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/fixtures/mutation.ts:393:54)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:505:21)
+      at async within (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:167:16)
+      at async withFixedLimit (~/Developer/zigmini-gateway-wt/hs514-t6-e41deb71/test/unit/mutation-runner.guards.ts:398:16)
+(fail) improvement 514 mutation timing guard: spinning-mutant-is-still-killed-at-the-calibrated-limit [34.16ms]
+
+ 0 pass
+ 7 fail
+Ran 7 tests across 1 file. [137.00ms]

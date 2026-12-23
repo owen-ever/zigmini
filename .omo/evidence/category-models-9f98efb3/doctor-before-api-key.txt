@@ -1,0 +1,105 @@
+Models a spawn resolves right now (logins read offline; credentials are not probed).
+exclude_models: none
+
+categories
+  architect: anthropic/claude-fable-5-2 -> anthropic/claude-fable-5-1
+    1. anthropic/claude-fable-5-2  built-in   runs first
+    2. anthropic/claude-fable-5-1  built-in   fallback 1
+  artistry: anthropic/claude-fable-5-2 -> anthropic/claude-fable-5-1 -> anthropic/claude-opus-5-5
+    1. anthropic/claude-fable-5-2                                                built-in   runs first
+    2. anthropic/claude-fable-5-1                                                built-in   fallback 1
+    3. anthropic/claude-opus-5-5                                                 built-in   fallback 2
+    4. kimi-k3.1-pro (kimi-coding | kimi-for-coding | moonshotai | opencode-go)  built-in   no login
+  deep-high: unavailable (no rung is usable; connect one of chatgpt-subscription, openai, opencode, github-copilot)
+    1. gpt-6.2-astra (chatgpt-subscription | openai | opencode)                 built-in   no login
+    2. gpt-6-astra (chatgpt-subscription | openai | github-copilot | opencode)  built-in   no login
+  deep-low: unavailable (no rung is usable; connect one of chatgpt-subscription, openai, github-copilot, opencode)
+    1. gpt-6.2-sol (chatgpt-subscription | openai)                              built-in   no login
+    2. gpt-6.2-sol-fast (chatgpt-subscription | openai)                         built-in   no login
+    3. gpt-6.1-sol (chatgpt-subscription | openai)                              built-in   no login
+    4. gpt-6.1-sol-fast (chatgpt-subscription | openai)                         built-in   no login
+    5. gpt-5.6-sol (chatgpt-subscription | openai | github-copilot | opencode)  built-in   no login
+    6. gpt-5.6-sol-fast (chatgpt-subscription | openai)                         built-in   no login
+  quick: anthropic/claude-haiku-5-5
+    1. gpt-6-luna-fast (chatgpt-subscription | openai)                             built-in   no login
+    2. anthropic/claude-haiku-5-5                                                  built-in   runs first
+    3. deepseek-flash (deepseek)                                                   built-in   no login
+    4. qwen3.6-flash (qwen-token-plan | alibaba-token-plan | bailian-coding-plan)  built-in   no login
+    5. minimax-m3 (opencode-go)                                                    built-in   no login
+    6. minimax-m2.7 (opencode-go)                                                  built-in   no login
+    7. grok-4.20-0309-non-reasoning (xai)                                          built-in   no login
+    8. glm-5.3-flash (zai | zai-coding-cn)                                         built-in   no login
+    9. mimo-v2.6-flash (xiaomi)                                                    built-in   no login
+  ultrabrain: unavailable (no rung is usable; connect one of chatgpt-subscription, openai, github-copilot, opencode)
+    1. gpt-6.2-astra (chatgpt-subscription | openai)  built-in   no login
+    2. gpt-6-astra (chatgpt-subscription | openai)    built-in   no login
+    3. gpt-5.6-sol (chatgpt-subscription | openai)    built-in   no login
+  unspecified-high: anthropic/claude-opus-5-5
+    1. anthropic/claude-opus-5-5                                                 built-in   runs first
+    2. glm-5.3 (zai | zai-coding-cn | opencode-go)                               built-in   no login
+    3. kimi-k3.1-pro (kimi-coding | kimi-for-coding | moonshotai | opencode-go)  built-in   no login
+  unspecified-low: anthropic/claude-sonnet-5-5 -> anthropic/claude-sonnet-5
+    1. anthropic/claude-sonnet-5-5                                                                              built-in   runs first
+    2. mimo-v2.6-pro (xiaomi | opencode-go)                                                                     built-in   no login
+    3. grok-4.7 (xai | github-copilot | opencode-go)                                                            built-in   no login
+    4. glm-5.3 (zai | zai-coding-cn | opencode-go)                                                              built-in   no login
+    5. gpt-6.2-sol (chatgpt-subscription | openai)                                                              built-in   no login
+    6. gpt-6.1-sol (chatgpt-subscription | openai)                                                              built-in   no login
+    7. gpt-5.6-sol (chatgpt-subscription | openai | github-copilot | opencode)                                  built-in   no login
+    8. anthropic/claude-sonnet-5                                                                                built-in   fallback 1
+    9. qwen3.8-max-preview (qwen-token-plan | alibaba-token-plan | qwen-token-plan-cn | alibaba-token-plan-cn)  built-in   no login
+    10. deepseek-v4-pro (deepseek | opencode-go)                                                                 built-in   no login
+    11. mimo-v2.5-pro (xiaomi | opencode-go)                                                                     built-in   no login
+  visual-engineering: anthropic/claude-fable-5-2 -> anthropic/claude-fable-5-1 -> anthropic/claude-opus-5-5
+    1. gemini-4-argon (google | google-vertex | opencode)                        built-in   no login
+    2. anthropic/claude-fable-5-2                                                built-in   runs first
+    3. anthropic/claude-fable-5-1                                                built-in   fallback 1
+    4. anthropic/claude-opus-5-5                                                 built-in   fallback 2
+    5. kimi-k3.1-pro (kimi-coding | kimi-for-coding | moonshotai | opencode-go)  built-in   no login
+  writing: anthropic/claude-opus-5-5 -> anthropic/claude-opus-4-6
+    1. gemini-4-argon (google | google-vertex | opencode)  built-in   no login
+    2. anthropic/claude-opus-5-5                           built-in   runs first
+    3. anthropic/claude-opus-4-6                           built-in   fallback 1
+
+agents
+  explore: anthropic/claude-haiku-5-5
+    1. kimi-for-coding-highspeed (kimi-coding | kimi-for-coding)  built-in   no login
+    2. gpt-6-luna-fast (chatgpt-subscription | openai)            built-in   no login
+    3. anthropic/claude-haiku-5-5                                 built-in   runs first
+    4. deepseek-flash (deepseek)                                  built-in   no login
+    5. qwen3.7-plus (opencode-go | bailian-coding-plan)           built-in   no login
+    6. minimax-m2.7 (opencode-go)                                 built-in   no login
+  librarian: anthropic/claude-haiku-5-5
+    1. kimi-for-coding-highspeed (kimi-coding | kimi-for-coding)  built-in   no login
+    2. gpt-6-luna-fast (chatgpt-subscription | openai)            built-in   no login
+    3. anthropic/claude-haiku-5-5                                 built-in   runs first
+    4. deepseek-flash (deepseek)                                  built-in   no login
+    5. qwen3.7-plus (opencode-go | bailian-coding-plan)           built-in   no login
+    6. minimax-m2.7 (opencode-go)                                 built-in   no login
+  omo-native-code-reviewer: anthropic/claude-opus-5-5
+    1. anthropic/claude-opus-5-5  category:unspecified-high  runs first
+  omo-native-gate-reviewer: anthropic/claude-opus-5-5
+    1. anthropic/claude-opus-5-5  category:unspecified-high  runs first
+  omo-native-qa-executor: anthropic/claude-sonnet-5-5 -> anthropic/claude-sonnet-5
+    1. anthropic/claude-sonnet-5-5  category:unspecified-low  runs first
+    2. anthropic/claude-sonnet-5    category:unspecified-low  fallback 1
+  plan-consultant: anthropic/claude-fable-5-2 -> anthropic/claude-fable-5-1 -> anthropic/claude-opus-5-5
+    1. anthropic/claude-fable-5-2                                  built-in   runs first
+    2. anthropic/claude-fable-5-1                                  built-in   fallback 1
+    3. anthropic/claude-opus-5-5                                   built-in   fallback 2
+    4. kimi-k3.1-pro (opencode-go | kimi-for-coding | moonshotai)  built-in   no login
+    5. kimi-k3 (opencode)                                          built-in   no login
+  plan-reviewer: anthropic/claude-opus-5-5
+    1. gpt-6.2-astra (chatgpt-subscription | openai)        built-in   no login
+    2. gpt-6-astra (chatgpt-subscription | openai)          built-in   no login
+    3. anthropic/claude-opus-5-5                            built-in   runs first
+    4. gemini-4-argon (google | google-vertex | opencode)   built-in   no login
+    5. gemini-3.1-pro (google | github-copilot | opencode)  built-in   no login
+    6. glm-5.2 (opencode-go)                                built-in   no login
+
+main session (model_profile unset, default lane daily-normal)
+  anthropic/claude-opus-5-5
+    1. anthropic/claude-opus-5-5                built-in   applied
+    2. anthropic-subscription/claude-fable-5-2  built-in   not reached
+    3. kimi-coding/kimi-k3.1-pro                built-in   not reached
+exit=0

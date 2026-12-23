@@ -17,6 +17,7 @@ import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handle
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
 import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
+import { handleHeavySlotsSetting, HEAVY_SLOTS_PATH } from "./heavy-switch.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, setServerLanguage } from "./server-text.ts";
 import { macOnly } from "./owner-guard.ts";
@@ -76,6 +77,9 @@ import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { heavySlotsDir, HeavySlotWatch } from "./heavy-slots.ts";
+import { HeavyCapacityPublisher, openWorks } from "./heavy-capacity-publisher.ts";
+import { HeavyOrder } from "./heavy-order.ts";
+import { sampleHost } from "./runtime/resource-sample.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
@@ -348,10 +352,24 @@ const watcher = new WorkWatcher(store, {
 const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();
 	watcher.schedule();
+	capacityPublisher.publishOrder();
+	work.notifyHeavyInputs(heavySlots.snapshot().holders);
+});
+// Improvement 514: this gateway publishes the shared heavy-slot total and the work order of waiting commands.
+const capacityPublisher = new HeavyCapacityPublisher({
+	dir: heavySlotsDir(process.env), sample: () => sampleHost(runtime.home), snapshot: () => heavySlots.snapshot(),
+	works: () => openWorks(store), priorities: () => heavyOrder.priorities(), now: Date.now, log: (line) => console.error(line),
+	published: () => workStatus.schedule(),
+	platform: process.platform, pid: process.pid,
+});
+// Improvement 514 todo 22: the operator's order of waiting heavy commands, set by main's zgw_heavy_order.
+const heavyOrder = new HeavyOrder({
+	store, dir: heavySlotsDir(process.env), snapshot: () => heavySlots.snapshot(), publish: () => capacityPublisher.publishOrder(),
+	now: Date.now, log: (line) => console.error(line),
 });
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
-}), () => heavySlots.snapshot());
+}), () => heavySlots.snapshot(), { dir: heavySlotsDir(process.env), now: Date.now });
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
@@ -493,6 +511,7 @@ const work = new WorkRouter(store, omo, {
 			return listed?.json();
 		},
 	}),
+	heavyOrder,
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
@@ -1091,6 +1110,15 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}));
 		if (response) return response;
 	}
+	if (url.pathname === HEAVY_SLOTS_PATH) {
+		const response = await handleHeavySlotsSetting(req, trusted, heavySlotsDir(process.env), (enabled) => {
+			publish({
+				v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "heavy-slots.updated", data: { enabled },
+			});
+			void capacityPublisher.refresh();
+		});
+		if (response) return response;
+	}
 	{
 		const response = await handleFormalVerification(req, url, trusted, formalVerification);
 		if (response) return response;
@@ -1416,6 +1444,7 @@ const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), p
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 heavySlots.start();
+capacityPublisher.start();
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
 function tickSchemaNotice(): void {
@@ -1456,6 +1485,7 @@ function finishShutdown(): void {
 	decisions.stop();
 	messageGuard.stop();
 	heavySlots.stop();
+	capacityPublisher.stop();
 	watcher.stop();
 	hub.stopProviderRetries();
 	work.stop();

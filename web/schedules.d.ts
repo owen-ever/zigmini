@@ -140,5 +140,7 @@ export interface ScheduledRunsPanel {
 	start(): Promise<void>;
 	/** The gateway said the schedules changed. */
 	reload(): Promise<void>;
+	/** Stops following the page language: a view that is no longer shown must not be redrawn for ever. */
+	unmount(): void;
 }
 export function mountScheduledRuns<E extends SchedulesElement<E>>(deps: ScheduledRunsDeps<E>): ScheduledRunsPanel;

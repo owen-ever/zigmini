@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as hs from "../../host/heavy-slot.ts";
 import * as check from "../../host/omo-check/check.ts";
+import { importClosure } from "../fixtures/mutation.ts";
 import { GUARDS, ROOT, SCRIPT_FILE } from "./heavy-slot.guards.ts";
 
 const SCRIPT = join(ROOT, SCRIPT_FILE);
@@ -51,7 +52,8 @@ test("CLI: with two test slots held, a third run waits, names the holders, and s
 		const b = start("b");
 		await b.out.waitFor("started-b");
 		const c = start("c");
-		await c.err.waitFor(`슬롯 대기: test (사용 중: ${[a.proc.pid, b.proc.pid].sort((x, y) => x - y).join(", ")})`);
+		// Improvement 514 todo 16: the wait line follows the caller's language (no LANG here: English) and shows the position.
+		await c.err.waitFor("Heavy slot wait: test, position 1 (in use 2/2, default, no estimate)");
 		expect(c.out.text()).toBe("");
 		writeFileSync(a.fifo, "go\n");
 		expect(await a.proc.exited).toBe(5);
@@ -68,19 +70,35 @@ test("CLI: with two test slots held, a third run waits, names the holders, and s
 
 test("CLI: an unknown kind or a missing command exits 2 without running anything", () => {
 	for (const args of [["run", "gpu", "--", "true"], ["run", "test", "--"]]) {
-		const r = Bun.spawnSync(["bun", SCRIPT, ...args], { env: { PATH: process.env.PATH, ZGW_HOME: "/nonexistent-zgw-home" } });
+		const r = Bun.spawnSync(["bun", SCRIPT, ...args], { env: { PATH: process.env.PATH, ZGW_HOME: "/nonexistent-zgw-home", LANG: "ko_KR.UTF-8" } });
 		expect(r.exitCode).toBe(2);
 		expect(r.stderr.toString()).toContain("사용법");
 	}
 });
 
+test("514: CLI usage is English with an English locale, and the saved language of the runtime home wins over the locale", () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-lang-"));
+	try {
+		const usage = (env: Record<string, string>) => Bun.spawnSync(["bun", SCRIPT, "run", "gpu", "--", "true"], { env: { PATH: process.env.PATH, ZGW_HOME: dir, ...env } });
+		const en = usage({ LANG: "en_US.UTF-8" });
+		expect(en.exitCode).toBe(2);
+		expect(en.stderr.toString()).toStartWith("Unknown kind: gpu\nUsage: bun run heavy <android|test|mutation|omo-check|build>");
+		writeFileSync(join(dir, "language"), "ko\n");
+		expect(usage({ LANG: "en_US.UTF-8" }).stderr.toString()).toStartWith("알 수 없는 종류: gpu\n사용법: ");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 function buildSandbox() {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-build-"));
-	for (const sub of ["android", "host", "src/runtime", "bin", "home"]) mkdirSync(join(dir, sub), { recursive: true });
+	for (const sub of ["android", "bin", "home"]) mkdirSync(join(dir, sub), { recursive: true });
 	copyFileSync(join(ROOT, "android/build.sh"), join(dir, "android/build.sh"));
-	copyFileSync(SCRIPT, join(dir, "host/heavy-slot.ts"));
-	copyFileSync(join(ROOT, "src/heavy-slots.ts"), join(dir, "src/heavy-slots.ts"));
-	copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
+	// Improvement 514: the entry imports the engine in src/; copy everything it imports instead of a hand-kept list.
+	for (const file of [SCRIPT_FILE, ...importClosure(ROOT, [SCRIPT_FILE])]) {
+		mkdirSync(join(dir, file, ".."), { recursive: true });
+		copyFileSync(join(ROOT, file), join(dir, file));
+	}
 	writeFileSync(join(dir, "bin/docker"), `#!/bin/sh
 echo "$1" >>"$FAKE_CALLS"
 [ "$1" = image ] && exit 0
@@ -137,10 +155,11 @@ test("bug 608: heavy mutation -- build.sh mutation and build.sh mutation alone r
 	try {
 		for (const argv of [["bun", s.heavy, "run", "mutation", "--", "bash", s.build, "mutation", "1"], ["bash", s.build, "mutation", "1"]]) {
 			expect({ argv, code: s.spawn(argv).exitCode }).toEqual({ argv, code: 0 });
-			expect(s.seen()).toEqual(["slot=mutation", "mutation-1", "total-1", "total-2"]);
+			// Improvement 514 E: a mutation run takes one total slot, as every other kind does.
+			expect(s.seen()).toEqual(["slot=mutation", "mutation-1", "total-1"]);
 		}
 		expect(s.spawn(["bun", s.heavy, "run", "mutation", "--", "bash", s.build, "test"]).exitCode).toBe(0);
-		expect(s.seen()).toEqual(["slot=android", "mutation-1", "total-1", "total-2"]);
+		expect(s.seen()).toEqual(["slot=android", "mutation-1", "total-1"]);
 		expect(hs.holders(join(s.dir, "home/heavy-slots"))).toEqual([]);
 	} finally {
 		rmSync(s.dir, { recursive: true, force: true });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
 	enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants,
 	type GuardSpec, type MutantResult,
+	overBudget,
 } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT } from "../unit/security-baseline.guards.ts";
 
@@ -50,7 +51,7 @@ test("baseline guards kill a fresh seeded sample including schema and permission
 	const control = await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
-		if (performance.now() - started > 240_000) throw new Error("baseline_mutation_budget_exceeded");
+		if (overBudget(started, 240_000)) throw new Error("baseline_mutation_budget_exceeded");
 		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);

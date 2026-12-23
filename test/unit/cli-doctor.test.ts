@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as doctor from "../../src/cli/doctor.ts";
@@ -24,6 +24,16 @@ function tempDir(): string {
 }
 
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
+
+test("the real doctor deps read the heavy slot folder of the runtime home and create nothing", () => {
+	const home = tempDir();
+	const deps = doctor.systemDoctorDeps(fakeSystem().deps, { ...context(), env: { ...process.env, ZIGMINI_HOME: home } }, "checkout");
+	expect(deps.heavySlots?.()).toBeNull();
+	expect(existsSync(join(home, "heavy-slots"))).toBe(false);
+	mkdirSync(join(home, "heavy-slots"));
+	writeFileSync(join(home, "heavy-slots", ".capacity.json"), JSON.stringify({ v: 1, rules: 1, total: 3, reason: "normal", at: new Date().toISOString() }));
+	expect(deps.heavySlots?.()).toEqual({ id: "heavy-slots", label: "헤비슬롯", status: "ok", detail: "0/3 (정상)" });
+});
 
 test("the store counts only approved devices and stored user turns", () => {
 	const store = new Store(tempDir());

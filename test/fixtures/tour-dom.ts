@@ -512,6 +512,7 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 	const settingsTitle = make("h2", "settings-title", "settings-title", phone ? box(16, 10, 200, 34) : box(516, 10, 700, 34), "설정");
 	settingsTitle.tabIndex = -1;
 	settings.append(settingsTitle, settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"),
+		make("section", "heavy-slots-settings", "settings-section", phone ? box(0, 200, 390, 280) : box(500, 200, 940, 280)),
 		make("section", "scheduled-runs-settings", "settings-section", phone ? box(0, 300, 390, 520) : box(500, 300, 940, 520)));
 
 	const manual = make("aside", "manual", "settings manual", full);

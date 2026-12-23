@@ -1,0 +1,31 @@
+{
+  "seed": 727251378,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-child-engine.patch#equality-flip#0#+    const engineCli = process.platform === \"win32\" ? join(binDir, \"senpi.cmd\") : join(senpiRoot, \"dist\", \"cli.js\")",
+    "host/omo-check/patches/omo-5.1.79-child-engine.patch#bundle-again#0#+    const engineCli = process.platform === \"win32\" ? join(binDir, \"senpi.cmd\") : join(senpiRoot, \"dist\", \"cli.js\")",
+    "host/omo-check/patches/omo-5.1.79-child-engine.patch#platform-flipped#0#+    const engineCli = process.platform === \"win32\" ? join(binDir, \"senpi.cmd\") : join(senpiRoot, \"dist\", \"cli.js\")",
+    "host/omo-check/patches/omo-5.1.79-child-engine.patch#check-inverted#0#+    if (existsSync(engineCli)) env.SENPI_BIN = engineCli",
+    "host/omo-check/patches/omo-5.1.79-child-engine.patch#not-set#0#+    if (existsSync(engineCli)) env.SENPI_BIN = engineCli"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-child-engine.patch#check-inverted#0#+    if (existsSync(engineCli)) env.SENPI_BIN = engineCli",
+      "file": "host/omo-check/patches/omo-5.1.79-child-engine.patch",
+      "line": 11,
+      "operator": "check-inverted",
+      "killedBy": "5179 child-engine: SENPI_BIN names the engine CLI that carries the gateway's patches, not the npm bundle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-child-engine.patch#bundle-again#0#+    const engineCli = process.platform === \"win32\" ? join(binDir, \"senpi.cmd\") : join(senpiRoot, \"dist\", \"cli.js\")",
+      "file": "host/omo-check/patches/omo-5.1.79-child-engine.patch",
+      "line": 10,
+      "operator": "bundle-again",
+      "killedBy": "5179 child-engine: SENPI_BIN names the engine CLI that carries the gateway's patches, not the npm bundle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 203
+    }
+  ],
+  "survivors": []
+}

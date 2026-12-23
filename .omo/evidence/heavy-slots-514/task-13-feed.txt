@@ -1,0 +1,68 @@
+Improvement 514 todo 13: heavy-slot fields of the work-status feed
+Worktree ~/Developer/zigmini-gateway-wt/hs514-t13-e41deb71, branch feat/heavy-slots-514-t13, base be466a7d8.
+Environment: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 (bug 97). No heavy script and no gateway run.
+
+== Red: new tests against the unchanged source (2026-12-22) ==
+Command: bun test test/unit/heavy-queue.test.ts test/unit/heavy-schedule.test.ts test/unit/work-status.test.ts
+(fail) guard (unmutated) heavy queue: a view of an unchanged slot folder keeps its times while the clock moves
+(fail) guard (unmutated) heavy queue: an expected end that passes gives one new view, which then stays
+(fail) guard (unmutated) heavy queue: a changed folder, a reused pid or another total gives a new view at the clock of that change
+(fail) guard (unmutated) heavy queue: a new reason with the same total keeps the times and shows the new reason
+(fail) guard (unmutated) heavy queue: a holder's own order.json gives its estimate by changed files first, then by its key's history
+(fail) guard (unmutated) heavy queue: a broken order.json counts as absent and the display text stands in
+(fail) guard (unmutated) heavy queue: while mutation is exclusive, a mutation waiter waits for an empty pool and holds back the test behind it
+(fail) improvement 514: the feed carries the heavy-slot total, queue positions, expected times and their basis
+(fail) improvement 514: an unknown time is an explicit null and a slot of an older copy carries none of the new fields
+(fail) improvement 514: heavyCapacity is absent with the switch off and says default without a fresh capacity file
+(fail) improvement 514: rev stays while the clock moves with no slot change, also on a refresh for another reason; a passed end changes it once
+(fail) improvement 514: one refresh reads the history file once, however many cards show heavy use
+(fail) improvement 514 order: an exclusive kind starts only on an empty pool, runs alone, and holds back the commands behind it
+(fail) improvement 514 order: a waiting exclusive run holds back new starts even when it is ranked behind them
+ 43 pass
+ 14 fail
+The guard "without exclusive kinds a mutation run is a normal kind under its cap" passed on the old code: it pins the
+behavior that must stay when EXCLUSIVE_KINDS is emptied. The full red log file was lost from its temp folder before it
+was copied (an outside deletion in the shared temp folder, not done by this work); the lines above are the summary that
+this session printed from it.
+
+== Green: final tree ==
+Command: bun test test/unit/work-status.test.ts test/unit/work-status-web.test.ts test/unit/heavy-queue.test.ts
+  test/unit/heavy-schedule.test.ts test/unit/heavy-order.test.ts test/unit/heavy-capacity-publisher.test.ts test/unit/heavy-start.test.ts
+ 122 pass
+ 0 fail
+Ran 122 tests across 7 files.
+Command: bunx tsc --noEmit -> exit 0
+
+== Feed answer (task-13-feed.json) ==
+Built by WorkStatusFeed.refresh() from a fixture slot folder in a temp home (ZIGMINI_HOME and ZGW_HOME set to a temp
+folder, removed after). Revisions 1, 1, 2: the clock moved 10 minutes and the capacity file was rewritten with a new time
+and new sample numbers (as the publisher does every 15 s) and the rev stayed; a waiter left the folder and the rev moved once.
+
+== Defect 1: times that moved with the clock ==
+heavyQueue(dir, snapshot, now, previous) keeps the previous view while its inputs (total, running commands with their
+estimates, ranked waiters with request times, estimates and overtakes, work order) are the same and no expected end has
+passed; it recomputes once at the clock of the call that sees a change or a passed end. A refresh for another reason
+(a work report) gets the same heavy fields (feed test). The capacity reason is not an input, so a new reason moves no time.
+
+== Defect 2: exclusive kinds ==
+schedule(..., now, exclusive) takes the engine's EXCLUSIVE_KINDS (src/heavy-slot.ts) through heavyQueue: an exclusive run
+starts only when nothing runs and then runs alone, and a waiting exclusive run holds back every new start. An empty set
+makes mutation a normal kind under its cap (guard).
+
+== Open ==
+- inputChangedAt (holding): added by the orchestrator after the todo 8 merge.
+- The engine does not write <kind slot>/order.json or .wait-<pid>.order.json yet; until then holders and waiters are
+  estimated from the display text, as before.
+- The feed recomputes only on a refresh; no timer fires at an expected end. A passed end shows until the next refresh.
+- Mutation suite test/mutation/heavy-queue.test.ts is written and not run here (orchestrator runs it after the merge).
+- The isolated gateway check of GET /api/work-status is todo 18.
+
+CARD REFRESH (root, after the merge of todo 13)
+The feed was refreshed only when a slot was taken, released or waited for. A new total or reason, a new operator order and a passed expected end did not reach the cards until some other event. The capacity publisher now tells the feed after every sample, after a new order, while a sample hangs and when the switch goes off; the feed still sends only a real change.
+RED, two new guards against the old publisher: (fail) improvement 514 publisher: the cards are told after every sample, failed or not, after a new order and once when the switch goes off [2.02ms] | (fail) improvement 514 publisher: the cards are told that the file went stale while a sample hangs [1.47ms] |  22 pass |  2 fail | Ran 24 tests across 1 file. [115.00ms]
+GREEN, publisher, order, feed and queue tests:  65 pass |  0 fail | Ran 65 tests across 4 files. [1485.00ms]; tsc exit 0
+
+INPUT CHANGED (root, after the merge of todo 8)
+The feed carries inputChangedAt of a held use, and src/main.ts hands the holders to WorkRouter.notifyHeavyInputs whenever the slots change, so the owning work gets one notice per run.
+RED, feed tests before the change: (fail) improvement 514: the feed carries the heavy-slot total, queue positions, expected times and their basis [15.38ms] | (fail) improvement 514: a card says since when the input of its running command changed, also with the switch off [13.91ms] |  17 pass |  2 fail | Ran 19 tests across 1 file. [370.00ms]
+GREEN: test/unit/work-status.test.ts 19 pass, 0 fail; tsc exit 0. The call in main.ts is checked on the isolated gateway (todo 18).

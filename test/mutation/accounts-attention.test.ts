@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/accounts-attention.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/accounts-attention.guards.ts"), copy: ["src", "scripts", "assets"] };
@@ -37,7 +37,7 @@ for (const region of MUTATION_REGIONS) {
 		const own: MutantResult[] = [];
 		const regionStarted = performance.now();
 		for (const mutant of sample) {
-			if (performance.now() - regionStarted > 150_000) throw new Error(`accounts_attention_mutation_budget_exceeded seed=${seed}`);
+			if (overBudget(regionStarted, 150_000)) throw new Error(`accounts_attention_mutation_budget_exceeded seed=${seed}`);
 			const result = await runMutant(mutant, SPEC);
 			own.push(result);
 			console.log(`MUTANT ${JSON.stringify(result)}`);
