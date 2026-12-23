@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 3.0.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.23`, setup page 11/0 and 2.7.0-beta to 3.0.0-beta update 10/0; work 6f947a5a). Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
+
 ## 3.0.0-beta - 2026-12-23
 
 Regular release, Android versionCode 59, engine `5.1.79-zgw.23` (was `5.1.79-zgw.22`). MAJOR by semantic versioning, decided by the operator: the Notion integration is gone (improvement 686), so something that worked before no longer works. The same release adds Ultra send and Swarm send (improvement 696), heavy slots that size themselves (improvements 514 and 596), sub tasks on Claude Opus 5.6 and Sonnet 5.6 (improvements 682 and 687) and automatic cleanup of update files (improvements 680 and 683), and fixes bugs 266, 446, 454, 461, 571, 668 to 679, 684, 685, 688, 689, 694 and 697 to 699.
