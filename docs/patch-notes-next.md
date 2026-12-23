@@ -371,6 +371,7 @@
 | 620 | [맥 웹 Claude 브라우저 로그인이 승인 안내 대신 코드 붙여 넣기 안내를 보여 줌](#620-맥-웹-claude-브라우저-로그인이-승인-안내-대신-코드-붙여-넣기-안내를-보여-줌) | 수정 완료·배포 대기 | 다음 배포 | 작업 4039acbb |
 | 752 | [뮤테이션 시험이 대상 코드를 찾는지 보는 확인이, 읽지 못한 시험을 문제없다고 넘김](#752-뮤테이션-시험이-대상-코드를-찾는지-보는-확인이-읽지-못한-시험을-문제없다고-넘김) | 미착수 | 미정 | 미배정 |
 | 753 | [뮤테이션 시험이 잡지 못한 변이 3개](#753-뮤테이션-시험이-잡지-못한-변이-3개) | 미착수 | 미정 | 미배정 |
+| 756 | [계약 시험의 엔진이 운영 게이트웨이에 요청을 보냄](#756-계약-시험의-엔진이-운영-게이트웨이에-요청을-보냄) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -3916,6 +3917,60 @@
 - **고칠 방향(제안):** 앞의 두 변이는 까닭과 함께 제외 목록에 적습니다. 셋째는 `housekeeping-auto-clean`의 시험이 `missing`도 확인하게 합니다. 변이 대상을 줄이지는 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/update-background-704/mutation-survivor-not-mine.md`, `test/mutation/voice-install.test.ts:12-17`, `test/mutation/housekeeping-auto-clean.test.ts:12`. 들여쓰기 변이를 제외한 앞선 예는 `test/mutation/release-publish.test.ts:25`입니다.
+
+### 756. 계약 시험의 엔진이 운영 게이트웨이에 요청을 보냄
+
+- **발견:** 2026-12-24 KST, 작업 bbd9b2eb(개선 517, 계약 시험 시간 단축)가 시험의 엔진이 보내는 요청을 세다가 찾았습니다. 작업 b9a61fd2가 원인을 확인해 기록했습니다.
+- **배경:** 엔진 안에서 도는 게이트웨이 확장은 게이트웨이에 HTTP로 묻고 보고합니다. 게이트웨이 주소는 환경값 `ZGW_WORK_URL`에서 읽고, 없으면 `ZGW_PORT`로 만듭니다. 둘 다 없으면 운영의 기본 포트 8700을 씁니다.
+- **증상(확인됨, 실행 기록):** 계약 시험 파일 3개(시험 17개)를 돌리는 동안 엔진이 `GET /api/profile`을 14번 보냈습니다. 쓰는 요청은 없었습니다. 이 실행은 8700 대신 임시 서버의 포트를 주고 센 것이라 운영에는 가지 않았습니다. 평소 실행에서는 같은 요청이 8700으로 갑니다(코드 흐름).
+- **쓰는 요청을 운영이 받아들이는지:**
+  1. **시험의 엔진이 보낸 것은 거절합니다(확인됨, 코드).** 하네스는 엔진에 임시 홈을 주고 운영 토큰의 경로를 지웁니다(`test/contract/harness.ts:443-445`, `test/fixtures/production-env.ts:11`). 그래서 엔진은 다른 토큰을 보내고, 운영은 401로 거절합니다(`src/work.ts:464-466`, `src/maintenance.ts:60-69`). 운영 토큰을 보내더라도 `/internal/work`는 보낸 세션이 운영 엔진에 열려 있지 않으면 403 `source_session_not_current`로 거절합니다(`src/work.ts:549-554`). 이 확인은 기록을 쓰기 전에 합니다.
+  2. **손으로 실행하는 도구 두 개가 보낸 것은 받아들입니다(확인됨, 코드).** 웹 포트 8700은 이 맥 안에서 온 요청에 토큰을 요구하지 않기 때문입니다. `bun run test:all`과 `bun run test:mutation`은 이 두 동작을 하지 않습니다.
+     - `test/e2e/smoke.ts`: `ZGW_URL`이 없으면 8700에 붙어 메인 대화에 글을 보냅니다(1행, 53행). 웹소켓도 토큰을 보지 않습니다(`src/main.ts:1089-1093`).
+     - `host/omo-check/check.ts`: `--nightly`로 돌린 엔진 시험이 실패하면 `POST /api/notify`로 폰 알림을 보냅니다(230행, 385-388행). `ZGW_TRUSTED_URL`이 없으면 임시 홈에서 돌려도 8700으로 갑니다. 이 맥의 예약(`com.zigmini.omo-check`)은 꺼져 있습니다.
+- **8700을 기본값으로 쓰는 자리(확인됨, 코드):** 확장의 파일 6개에 같은 기본값이 10번 따로 적혀 있습니다.
+
+  | 자리 | 요청 | 종류 | 운영이 받는 조건 | 시험의 엔진에서 불리는지 |
+  | --- | --- | --- | --- | --- |
+  | `src/profile-prompt.ts:15` | `GET /api/profile` | 읽기 | 없음. 늘 답함 | 불림(기록 14번). main과 작업 세션이 차례마다 부름 |
+  | `src/profile-prompt.ts:64`, `host/omo-bridge/agent-control.ts:1217` | `GET /internal/agent/<id>` | 읽기 | 운영 토큰 | 등록 에이전트 세션을 열 때. 주소를 주지 않고 여는 시험은 찾지 못함 |
+  | `agent-control.ts:684`, `task-control.ts:317` | `GET /internal/agent-history`, `/internal/agent-list` | 읽기 | 운영 토큰 | 해당 도구를 부를 때만. 주소를 주지 않는 시험에서는 찾지 못함 |
+  | `task-control.ts:203`, `git-guard.ts:83` | `POST /internal/work` | 쓰기 | 운영 토큰, 그리고 보낸 세션이 운영 엔진에 열려 있을 것 | `zgw_work_*` 같은 도구를 부르거나 가드가 커밋을 막을 때만. 주소를 주지 않는 시험에서는 찾지 못함 |
+  | `agent-control.ts:714` | `/internal/agent-tools/*` | 읽기와 쓰기 | 운영 토큰, 그리고 운영이 그 세션에 준 서명 | 시험 하나가 일부러 부름. 연결 전에 시험이 막음 |
+  | `agent-collaboration.ts:96` | `/internal/agent-collaboration` | 읽기와 쓰기 | 위와 같음 | 주소를 주지 않는 시험에서는 찾지 못함 |
+  | `attachment-read.ts:57,89` | `POST /internal/attachment-read`, `-document` | 첨부 읽기 | 위와 같음 | 위와 같음 |
+
+  - 이 밖에 브리지는 보안검사가 쓸 포트로도 같은 기본값을 넘깁니다(`host/omo-bridge/bridge.ts:105`, `src/runtime/paths.ts:16,140`). 시험의 엔진 안에서 git 커밋을 검사하면 8700에 `GET /api/settings/security-check/baseline/revision`을 보냅니다. 읽기이고 토큰이 필요 없습니다.
+  - `host/omo-check/check.ts:46`과 `scheduler.ts:64`는 `ZGW_TRUSTED_URL`이 없으면 8700을 씁니다. `/internal/maintenance`와 `/internal/omo-check`에 쓰는 요청은 운영 토큰만 맞으면 받아들입니다(`src/maintenance.ts:60-69`, `src/omo-check.ts:19-63`). 이 둘을 부르는 단위 시험은 임시 홈과 자기 서버의 주소를 줍니다.
+- **원인(확인됨, 코드):** 세 가지가 겹쳤습니다.
+  1. **제품:** 확장은 주소가 없으면 어느 홈에서 떴는지 보지 않고 8700을 씁니다. 그래서 임시 홈에서 뜬 엔진도 운영을 부릅니다.
+  2. **시험 하네스:** `startHarness`는 시험이 `workUrl`을 줬을 때만 엔진에 주소를 넘깁니다(`test/contract/harness.ts:449`). 주지 않아도 경고하지 않습니다.
+  3. **환경값 정리:** 시험이 지우는 운영 환경값 목록에 `ZGW_PORT`가 없습니다(`test/fixtures/production-env.ts:7-12`). 게이트웨이의 작업 세션은 `ZGW_PORT=8700`을 물려받습니다. 그래서 `--clean-env` 없이 돌린 시험은 기본값을 없애도 8700을 부릅니다.
+- **주소를 주지 않는 시험(확인됨, 코드 검색):** `startHarness`를 직접 부르면서 `workUrl`, `ZGW_WORK_URL`, `ZGW_PORT`를 하나도 쓰지 않는 파일은 43개입니다(`test/contract` 39개, `test/runtime` 3개, `test/native` 1개). 그중 16개는 코드에 main이나 작업 역할의 세션을 여는 줄이 있습니다. 예는 `agent-rules`, `session-reload`, `generation-handoff`, `required-question-handoff`입니다.
+  - 다시 찾는 방법: `git grep -l 'startHarness(' -- test`의 파일 가운데 위 세 이름이 없는 것을 고릅니다.
+  - 자기 게이트웨이를 띄우는 시험은 그 주소를 줍니다. `test/contract/sub-task-rules.contract.test.ts:20`처럼 빈 포트를 주는 시험도 있습니다.
+  - 하네스 없이 브리지를 띄우는 시험은 자기 포트를 주거나 가짜 엔진을 씁니다. 가짜 엔진은 확장을 읽지 않으므로 요청을 보내지 않습니다(`test/contract/bridge-continuity.contract.test.ts`, `test/fixtures/engine-adapter-qa.ts`).
+- **실제로 섞인 적이 있는지:**
+  - 쓰는 요청: 흔적을 찾지 못했습니다. `~/.zigmini/logs/gateway.log`(약 14만 줄)에 시험의 임시 폴더 이름과 거절 이유가 한 건도 없습니다. 그러나 게이트웨이는 받은 요청과 거절한 요청을 로그에 남기지 않습니다(코드). 그래서 이 결과는 없었다는 증거가 아닙니다.
+  - 읽는 요청: 직접 남은 기록은 없습니다. 운영이 켜진 이 맥에서 위 시험을 돌릴 때마다 갔을 것입니다(추정).
+  - 저장소와 이 맥에 남은 가짜 모델의 기록에는 운영의 닉네임이 없습니다(이름이 들어간 문장 416개를 확인).
+  - 시험이 운영 서비스를 바꾼 [버그 701](#701-시험이-부른-시작중지-명령이-이-맥의-운영-서비스를-지우고-시험용-서비스를-등록함)은 launchd를 거친 다른 사고입니다.
+- **영향 범위:** 지그미니를 쓰는 데는 영향이 없습니다. 운영의 기록도 바뀌지 않습니다. 문제는 시험이 이 맥의 운영 상태에 기대는 것입니다.
+  - 운영 프로필의 닉네임과 에이전트 이름이 시험 엔진의 지시문에 들어갑니다. 운영이 꺼져 있으면 닉네임 없이 기본 에이전트 이름만 들어가므로, 같은 시험의 입력이 달라집니다. 기록을 보관하는 시험에서는 운영자의 닉네임이 증거 파일에 남을 수 있습니다.
+  - 운영이 멈춰 답하지 않으면 시험의 차례마다 최대 1초 늦어집니다(`src/profile-prompt.ts:10`).
+- **운영에서 기본값에 기대는 곳(확인됨):**
+  - 기대지 않음: launchd로 뜨는 게이트웨이와 브리지는 늘 `ZGW_PORT`를 받습니다(`src/cli/launchd.ts:156`). Docker 이미지도 값을 넣습니다(`Dockerfile:15`).
+  - 기댐: 옛 checkout 방식으로 등록한 브리지(`host/launchd/install.sh:69-74`는 `PATH`와 `ZGW_HOME`만 넣음), 사용자가 터미널에서 부르는 `zigmini` 명령(`src/runtime/paths.ts:16,140`), 이 맥의 꺼진 예약 `com.zigmini.omo-check`입니다. 그래서 기본값을 모두 없애면 안 됩니다.
+- **고칠 방향(제안):** 아래 네 가지를 한 번에 고칩니다. 1과 2만 고치면 따로 띄운 엔진에서 다시 생깁니다. 3만 고치면 작업 세션에서 물려받은 8700이 남습니다.
+  1. `startHarness`가 늘 격리된 주소를 줍니다. 시험이 주소를 주지 않으면 하네스가 자기 서버를 띄워 `ZGW_WORK_URL`과 `ZGW_PORT`로 넘깁니다. 이 서버는 모든 요청을 거절하고, 쓰는 요청이 오면 시험을 실패시킵니다.
+  2. 시험이 지우는 운영 환경값에 `ZGW_PORT`와 `ZGW_WORK_URL`을 넣습니다. 지금 `inheritedEnv`로 `ZGW_PORT`를 주는 계약 시험 9개는 그 값도 지워지므로, 하네스의 선택 항목으로 옮깁니다.
+  3. 확장의 10자리를 함수 하나로 모읍니다. 주소가 없을 때는 운영 기본 홈(`~/.zigmini`, 옛 `~/.zigmini-gateway`)에서만 8700을 쓰고, 다른 홈에서는 오류로 끝냅니다. 옛 방식의 브리지는 그대로 동작합니다. `check.ts`와 `scheduler.ts`도 같은 규칙을 씁니다.
+  4. `test/e2e/smoke.ts`는 `ZGW_URL`이 없으면 실행하지 않습니다.
+  - 함께 바꿀 시험: `test/contract/agent-tool-engine.contract.inproc.ts:385-400`은 주소가 없으면 8700을 부르는 지금 동작을 확인합니다.
+  - 순서: 엔진 5.1.188 작업(0d5f1d7d)이 `harness.ts`와 확장 파일을 고치고 있고, 개선 517 작업(bbd9b2eb)도 `harness.ts`를 고치고 있습니다. 엔진 작업이 dev에 들어간 뒤에 고치면 충돌이 적습니다.
+- **확인하지 못한 것:** 시험을 돌리지 않고 코드와 기록만 읽었습니다. 전체 시험에서 이 요청이 몇 번 나가는지, 위 3개 파일 밖의 시험이 실제로 보내는지는 세지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일과 줄(dev `3786f04be` 기준). 14번을 센 기록은 `~/Documents/zigmini-output/contract-517-bbd9b2eb/runs/trace-8700.trace.json`이고, 센 방법은 같은 폴더의 `tools/run-files.ts`입니다(저장소에 올리지 않은 로컬 파일).
 
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
