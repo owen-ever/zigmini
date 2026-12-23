@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -104,16 +104,26 @@ async function commit(repo: string, files: Readonly<Record<string, string>>, sub
 
 interface Rig { readonly repo: string; readonly dir: string; readonly base: string; readonly evidence: string }
 
+let template: Promise<{ readonly repo: string; readonly base: string }> | undefined;
+
+/** The repository every guard starts from. It is made once and copied, because its git calls took most of the time of the guards. */
+async function makeTemplate(): Promise<{ readonly repo: string; readonly base: string }> {
+	const repo = mkdtempSync(join(tmpdir(), "zgw-mutation-select-template-"));
+	process.on("exit", () => rmSync(repo, { recursive: true, force: true }));
+	await git(repo, "init", "-q", "-b", "dev");
+	await git(repo, "config", "user.name", "Mutation Select");
+	await git(repo, "config", "user.email", "mutation-select@example.invalid");
+	await git(repo, "config", "commit.gpgsign", "false");
+	return { repo, base: await commit(repo, { ...SOURCES, ...EXTRA }, "base") };
+}
+
 async function within(run: (rig: Rig) => Promise<void>): Promise<void> {
 	const root = mkdtempSync(join(tmpdir(), "zgw-mutation-select-"));
 	try {
 		const repo = join(root, "repo");
-		mkdirSync(repo);
-		await git(repo, "init", "-q", "-b", "dev");
-		await git(repo, "config", "user.name", "Mutation Select");
-		await git(repo, "config", "user.email", "mutation-select@example.invalid");
-		await git(repo, "config", "commit.gpgsign", "false");
-		const base = await commit(repo, { ...SOURCES, ...EXTRA }, "base");
+		template ??= makeTemplate();
+		const { repo: from, base } = await template;
+		cpSync(from, repo, { recursive: true });
 		await run({ repo, dir: join(repo, "test/mutation"), base, evidence: join(root, "evidence") });
 	} finally {
 		rmSync(root, { recursive: true, force: true });

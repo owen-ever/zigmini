@@ -1,0 +1,16 @@
+import { afterAll, test } from "bun:test";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { ENGINE_GUARDS, load } from "./agent-isolation-t09.guards.ts";
+
+const ROOT = join(import.meta.dir, "../..");
+const modules = await load(join(ROOT, "src"), ROOT);
+afterAll(() => modules.disposeEngine());
+for (const guard of ENGINE_GUARDS) test(guard.name, () => guard.run(modules), 60_000);
+
+test("the candidate manifest's t09 hashes match the patched engine the shared contract fixture builds", () => {
+	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t09-clone-")));
+	try { buildEngineClone(temp); } finally { rmSync(temp, { recursive: true, force: true }); }
+}, 60_000);
