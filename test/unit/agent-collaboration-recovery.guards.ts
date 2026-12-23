@@ -47,6 +47,11 @@ export const RECOVERY_GUARDS: readonly { readonly name: string; readonly run: (m
 			w.store.cancelAgentRequest({ requestId: item.request.id, expectedRevision: item.request.revision, reason: "test" }, w.main);
 			w.store.rejectQueuedAgentInput(item.activation.id, "cancelled");
 			expect(w.store.agentCollaborationBusy("target")).toBe(false);
+			// The side that asked owes work until the notice of the cancellation is out of its queue too.
+			const notice = w.store.agentActivations(item.request.id).find((each) => each.direction === "reply");
+			expect(w.store.agentCollaborationBusy("main")).toBe(true);
+			w.store.rejectQueuedAgentInput(notice!.id, "cancelled");
+			expect(w.store.agentCollaborationBusy("main")).toBe(false);
 		}),
 	},
 	{

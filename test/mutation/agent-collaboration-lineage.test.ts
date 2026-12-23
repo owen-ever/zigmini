@@ -11,16 +11,16 @@ test("lineage guards kill bounded seeded changes to actual Store source", async 
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 	console.log(`MUTATION_SEED seed=${seed}`);
 	const cases = [
-		{ id: "raw-release", anchor: "AND e.type='agent.collaboration.release'", before: "e.type='agent.collaboration.release'", after: "e.type='absent.release'", guard: "lineage exact raw exposure when released" },
+		{ id: "raw-release", anchor: "AND EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.release'", before: "type='agent.collaboration.release'", after: "type='absent.release'", guard: "lineage exact raw exposure when released" },
 		{ id: "text-child", anchor: "pending.add(activation.requestId)", before: "pending.add(activation.requestId)", after: "pending.add(id)", guard: "lineage consumed child preserves scoped inputs when files=false" },
 		{ id: "file-child", anchor: "for (const artifact of result.manifest)", before: "inputs.add(artifact.id)", after: "inputs.add(id)", guard: "lineage consumed child preserves scoped inputs when files=true" },
-		{ id: "held-receipt", anchor: "CAST(e.seq AS TEXT)", before: "CAST(e.seq AS TEXT)", after: "CAST(e.seq+1 AS TEXT)", guard: "lineage held release joins its original execution when fresh=true" },
+		{ id: "held-receipt", anchor: "CAST(events.seq AS TEXT)", before: "CAST(events.seq AS TEXT)", after: "CAST(events.seq+1 AS TEXT)", guard: "lineage held release joins its original execution when fresh=true" },
 		{ id: "managed-admission", anchor: "this.deriveOutputLineage(stage.originRequestId).storageClass", before: 'this.deriveOutputLineage(stage.originRequestId).storageClass === "scoped_document"', after: "false", guard: "lineage managed output rechecks at admission" },
 		{ id: "freeze", anchor: 'execution.state === "result_preparing"', before: 'execution.state === "result_preparing"', after: "false", guard: "freeze wins against a previously started raw release", fences: true },
 		{ id: "direct-input", anchor: "for (const artifactId of request.payload.files) inputs.add", before: "inputs.add(artifactId)", after: "inputs.add(id)", guard: "lineage preserves sorted direct inputs" },
-		{ id: "exact-binding", anchor: "isDeepStrictEqual(reader.binding, activation.binding)", before: "isDeepStrictEqual(reader.binding, activation.binding)", after: "true", guard: "lineage exact raw exposure when prior-owner" },
+		{ id: "exact-binding", anchor: "isDeepStrictEqual(reader.binding, activation.binding)", before: "isDeepStrictEqual(reader.binding, activation.binding)", after: "true", guard: "lineage exact raw exposure when other-binding" },
 		{ id: "ordinary-source", anchor: 'stage.source.path.split(/[\\\\/]/)[0] === "outputs"', before: '=== "outputs"', after: '=== "source"', guard: "lineage scoped execution still admits unrelated ordinary source" },
-		{ id: "consumed-only", anchor: "a.state='consumed' AND (a.request_id=?", before: "a.state='consumed'", after: "a.state IN ('queued','consumed')", guard: "lineage excludes an unconsumed child reply" },
+		{ id: "consumed-only", anchor: 'activation.targetConv !== request.targetConv || activation.state !== "consumed"', before: 'activation.state !== "consumed"', after: '!["queued", "consumed"].includes(activation.state)', guard: "lineage excludes an unconsumed child reply" },
 	];
 	const lines = readFileSync(join(import.meta.dir, "../../src/store.ts"), "utf8").split("\n");
 	const mutants = cases.map(item => {

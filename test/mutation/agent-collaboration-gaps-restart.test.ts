@@ -11,7 +11,7 @@ const ROOT = new URL("../..", import.meta.url).pathname;
 const CONTRACT = "test/contract/agent-collaboration-gaps-restart.contract.test.ts";
 type Edit = { readonly file: string; readonly find: string; readonly replace: string };
 type Candidate = { readonly id: string; readonly edits: readonly Edit[] };
-const UNCERTAIN = "state IN ('attempted','acknowledged') AND quiesced=0";
+const UNCERTAIN = "INDEXED BY agent_activations_running WHERE state IN ('attempted','acknowledged') AND state NOT IN ('queued','rejected') AND quiesced=0";
 const boundaries: readonly { readonly test: string; readonly candidates: readonly Candidate[] }[] = [
 	{ test: "Q-10 SIGKILL before the admission commit", candidates: [
 		{ id: "admission-autocommit", edits: [
@@ -23,10 +23,10 @@ const boundaries: readonly { readonly test: string; readonly candidates: readonl
 	] },
 	{ test: "Q-10 SIGKILL after the admission commit", candidates: [
 		{ id: "recovery-skips-dispatch", edits: [{ file: "src/hub.ts", find: "\t\t\t\tvoid this.dispatchCollaboration(conv.id);\n\t\t\t} catch (error) {", replace: "\t\t\t} catch (error) {" }] },
-		{ id: "recovery-marks-queued-unknown", edits: [{ file: "src/store.ts", find: UNCERTAIN, replace: "state IN ('queued','attempted','acknowledged') AND quiesced=0" }] },
+		{ id: "recovery-marks-queued-unknown", edits: [{ file: "src/store.ts", find: UNCERTAIN, replace: "WHERE state IN ('queued','attempted','acknowledged') AND quiesced=0" }] },
 	] },
 	{ test: "Q-10 SIGKILL right after the collaboration input RPC write", candidates: [
-		{ id: "recovery-ignores-attempted", edits: [{ file: "src/store.ts", find: UNCERTAIN, replace: "state IN ('acknowledged') AND quiesced=0" }] },
+		{ id: "recovery-ignores-attempted", edits: [{ file: "src/store.ts", find: UNCERTAIN, replace: "WHERE state IN ('acknowledged') AND quiesced=0" }] },
 		{ id: "recovery-interrupts-uncertain", edits: [{ file: "src/store.ts",
 			find: "state: \"unresolved_delivery\", revision: request.revision + 1 }, request.revision);\n\t\t\t\t}\n\t\t\t\tthis.appendEvent(activation.targetConv, \"agent.collaboration.delivery_unknown\"",
 			replace: "state: \"interrupted\", revision: request.revision + 1 }, request.revision);\n\t\t\t\t}\n\t\t\t\tthis.appendEvent(activation.targetConv, \"agent.collaboration.delivery_unknown\"" }] },

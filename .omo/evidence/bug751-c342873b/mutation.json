@@ -1,0 +1,145 @@
+{
+	"what": "bug 751: the four mutation tests of registered agents that failed on dev 24a14adbd",
+	"testedTree": "5bbb911fe2b46ffd987b7922b5f09813ef0e0727",
+	"productCodeChanged": false,
+	"seeds": "random, chosen in pairs so that every mutant these files can pick ran once (lineage, recovery, gaps-restart); store runs all of its fixed rules every time and samples the rest",
+	"runs": [
+		{
+			"file": "test/mutation/agent-collaboration-lineage.test.ts",
+			"seed": 1585355812,
+			"exit": 0,
+			"mutants": 8,
+			"killed": 8,
+			"ids": [
+				"raw-release",
+				"text-child",
+				"file-child",
+				"held-receipt",
+				"managed-admission",
+				"freeze",
+				"ordinary-source",
+				"consumed-only"
+			]
+		},
+		{
+			"file": "test/mutation/agent-collaboration-lineage.test.ts",
+			"seed": 2116887975,
+			"exit": 0,
+			"mutants": 8,
+			"killed": 8,
+			"ids": [
+				"raw-release",
+				"text-child",
+				"file-child",
+				"held-receipt",
+				"managed-admission",
+				"freeze",
+				"exact-binding",
+				"direct-input"
+			]
+		},
+		{
+			"file": "test/mutation/agent-collaboration-store.test.ts",
+			"seed": 74349354,
+			"exit": 0,
+			"mutants": 42,
+			"killed": 42,
+			"ids": [
+				"src/store.ts#logical-flip#0#if (parent && this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND s",
+				"src/store.ts#logical-flip#0#if (!evidence.helperStopped || !evidence.leaseReleased) throw new CollaborationSto",
+				"src/store.ts#equality-flip#0#if (binding.agentId === target.agentId) throw new CollaborationStoreError(\"cycle_",
+				"src/store.ts#logical-flip#0#if (!stage || stage.revision !== expectedRevision || stage.state !== \"ready\") thro",
+				"src/store.ts#equality-flip#0#if (!stage || stage.revision !== expectedRevision || stage.state !== \"ready\") thr",
+				"src/store.ts#statement-deletion#0#if (!evidence.helperStopped || !evidence.leaseReleased) throw new Collaborat",
+				"src/store.ts#negation-removal#0#if (!evidence.helperStopped || !evidence.leaseReleased) throw new Collaboratio",
+				"src/store.ts#equality-flip#1#if (!stage || stage.revision !== expectedRevision || stage.state !== \"ready\") thr",
+				"src/store.ts#statement-deletion#0#if (binding.agentId === target.agentId) throw new CollaborationStoreError(\"c",
+				"src/store.ts#statement-deletion#0#if (!stage || stage.revision !== expectedRevision || stage.state !== \"ready\"",
+				"src/store.ts#logical-flip#1#if (!stage || stage.revision !== expectedRevision || stage.state !== \"ready\") thro",
+				"src/store.ts#equality-flip#0#if (activation.state === \"consumed\") return activation;",
+				"store-total-count-cap",
+				"store-depth-cap",
+				"cancel-misses-active-stage",
+				"decision-session-unchecked",
+				"activation-binding-unchecked",
+				"current-binding-unchecked",
+				"reader-uses-grant-owner",
+				"unknown-uses-child",
+				"cancel-misses-steered-read",
+				"cancelled-release",
+				"hold-uses-child",
+				"cancel-requested-release",
+				"read-question-unchecked",
+				"decision-current-unchecked",
+				"parent-reply-excluded",
+				"queued-hold-no-longer-blocks",
+				"read-loses-original-owner",
+				"decision-cancel-unchecked",
+				"decision-epoch-unchecked",
+				"cancel-misses-owner-turn-reader",
+				"unrelated-parent-accepted",
+				"decision-uses-child",
+				"cancel-ignores-fresh-settlement",
+				"cancel-misses-reply",
+				"stage-uses-child",
+				"queued-read-ignores-cancel",
+				"parent-revision-unchecked",
+				"parentless-reopens-child",
+				"reader-of-another-execution-counts",
+				"cancel-misses-released-fresh-read"
+			]
+		},
+		{
+			"file": "test/mutation/agent-collaboration-recovery.test.ts",
+			"seed": 130041606,
+			"exit": 0,
+			"mutants": 4,
+			"killed": 4,
+			"ids": [
+				"recovery-0-1",
+				"recovery-1-1",
+				"recovery-2-0",
+				"recovery-3-0"
+			]
+		},
+		{
+			"file": "test/mutation/agent-collaboration-recovery.test.ts",
+			"seed": 107184157,
+			"exit": 0,
+			"mutants": 4,
+			"killed": 4,
+			"ids": [
+				"recovery-0-0",
+				"recovery-1-0",
+				"recovery-2-1",
+				"recovery-3-1"
+			]
+		},
+		{
+			"file": "test/mutation/agent-collaboration-gaps-restart.test.ts",
+			"seed": 1997644452,
+			"exit": 0,
+			"mutants": 4,
+			"killed": 4,
+			"ids": [
+				"admission-autocommit",
+				"recovery-skips-dispatch",
+				"recovery-interrupts-uncertain",
+				"result-commit-drops-reply"
+			]
+		},
+		{
+			"file": "test/mutation/agent-collaboration-gaps-restart.test.ts",
+			"seed": 546808231,
+			"exit": 0,
+			"mutants": 4,
+			"killed": 4,
+			"ids": [
+				"admission-autocommit",
+				"recovery-marks-queued-unknown",
+				"recovery-ignores-attempted",
+				"recovery-leaves-finished-turn-open"
+			]
+		}
+	]
+}
