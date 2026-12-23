@@ -6,6 +6,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { DEFAULT_TOTAL, kindCap } from "../../src/heavy-capacity.ts";
 import { END_KEEP_MS, HEAVY_LIMIT_MS, readHeavySlots, type HeavyEnd, type Kind, type SlotInfo } from "../../src/heavy-slots.ts";
 import { CANCEL_GUARDS } from "./heavy-cancel.guards.ts";
+import { MEMORY_GUARDS } from "./heavy-slot-memory.guards.ts";
 import { ORDER_GUARDS } from "./heavy-slot-order.guards.ts";
 
 // Mutation guard tests for improvement 40 (src/heavy-slot.ts, run through its repository entry host/heavy-slot.ts). They
@@ -38,7 +39,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 		"export async function main",
 		// Improvement 514 todo 10: the waiting order, backfill, history and the run without a slot (ORDER_GUARDS).
 		"function exclusiveWaiting", "function slotUsable", "export async function runUnslotted", "function clockTime",
+		// Improvement 741: the memory rule, the measured history and check (MEMORY_GUARDS).
+		"function reachedBytes", "function memoryHold", "function sizeText", "function holdText", "function readerOf", "function addHistory", "export function useWriter",
+		"function knownRuns", "export async function checkHeavy",
 	].map((anchor) => ({ file: ENGINE_FILE, anchor })),
+	...["const USE_STEP", "const CHECK_EXIT"].map((anchor) => ({ file: ENGINE_FILE, anchor, lines: 1 })),
 	// Improvement 514 todo 16: the reason words of the wait line and doctor.
 	...["function isReason", "export function reasonWord"].map((anchor) => ({ file: "src/heavy-words.ts", anchor })),
 	// Improvement 514 todo 8: the cancel command and the input-change check, guarded by CANCEL_GUARDS.
@@ -1402,7 +1407,10 @@ const GAPS_C: readonly Guard<Modules>[] = [
 	}) },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...CANCEL_GUARDS, ...ORDER_GUARDS, ...GAPS_C];
+/** Two groups, because the mutation suite holds each to a time limit of its own: the claims and runs, then the rules on top of them. */
+export const SLOT_GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS, ...DYNAMIC, ...NESTED, ...RACES, ...GAPS_C];
+export const RULE_GUARDS: readonly Guard<Modules>[] = [...CANCEL_GUARDS, ...ORDER_GUARDS, ...MEMORY_GUARDS];
+export const GUARDS: readonly Guard<Modules>[] = [...SLOT_GUARDS, ...RULE_GUARDS];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

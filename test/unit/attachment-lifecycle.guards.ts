@@ -126,7 +126,7 @@ export const GUARDS = [
 		const b = await bound(w, "a.txt", "BODY", uuid(70));
 		rmSync(join(w.selector.host, "a.txt"));
 		const who = w.principal(), next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		const again = await next.service.send({ convId: "main", principal: who, text: "send", images: [], references: [], src: { channel: "web" }, trust: "owner", submissionId: uuid(70), attachments: [b.attachmentId] });
 		assert.equal(again.fresh, false);
 		assert.equal(again.messageSeq, b.sent.messageSeq);
@@ -225,7 +225,7 @@ export const GUARDS = [
 		mkdirSync(dir(w, job.attachmentId), { recursive: true });
 		writeFileSync(join(dir(w, job.attachmentId), "original"), "hello");
 		const next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		await next.service.whenSettled(job.attachmentId);
 		const row = next.store["db"].query("SELECT state,error_code FROM attachments WHERE id=?").get(job.attachmentId);
 		assert.deepEqual(row, { state: "error", error_code: "snapshot_incomplete" });
@@ -236,7 +236,7 @@ export const GUARDS = [
 		writeFileSync(join(dir(w, job.attachmentId), "original"), "hello", { mode: 0o600 });
 		w.store.attachments.seal(job.attachmentId, { expectedRevision: job.revision, jobGeneration: job.jobGeneration }, { bytes: 5, sha256: sha("hello") }, w.service.gate);
 		const next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		await next.service.whenSettled(job.attachmentId);
 		const row = next.store["db"].query("SELECT state,sha256,job_generation FROM attachments WHERE id=?").get(job.attachmentId);
 		assert.equal(row.state, "ready");
@@ -250,7 +250,7 @@ export const GUARDS = [
 		const sealed = a.seal(job.attachmentId, { expectedRevision: job.revision, jobGeneration: job.jobGeneration }, { bytes: 5, sha256: sha("hello") }, gate);
 		const old = a.prepare(stagingScope(), job.attachmentId, { expectedRevision: sealed.revision, operationId: uuid(5), jobGeneration: crypto.randomUUID() }, gate);
 		const next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		await next.service.whenSettled(job.attachmentId);
 		assert.throws(() => next.store.attachments.publish(job.attachmentId, { expectedRevision: old.revision, jobGeneration: old.jobGeneration },
 			{ originalSha256: sha("hello"), preparationRevision: old.preparationRevision, representationSha256: sha("x"), inspectedTextSha256: sha("x"), readMode: "text" }), refused("attachment_cas_conflict"));
@@ -259,14 +259,14 @@ export const GUARDS = [
 		const { attachmentId } = await w.select("a.txt", "BODY");
 		writeFileSync(join(dir(w, attachmentId), "original"), "EVIL");
 		const next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		assert.deepEqual(next.store["db"].query("SELECT state,error_code FROM attachments WHERE id=?").get(attachmentId), { state: "error", error_code: "attachment_original_unavailable" });
 	}),
 	scenario("Q11 a corrupt bound blob is marked unavailable and its grant stays revocable", async w => {
 		const b = await bound(w), who = w.principal();
 		writeFileSync(join(dir(w, b.attachmentId), "original"), "EVIL");
 		const next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		assert.deepEqual(next.store["db"].query("SELECT state,error_code FROM attachments WHERE id=?").get(b.attachmentId), { state: "bound", error_code: "attachment_original_unavailable" });
 		assert.equal(next.service.status(who, b.attachmentId).error, "attachment_original_unavailable");
 		assert.equal(next.service.revoke(who, b.attachmentId, { grantId: b.grantId, expectedRevision: 1 }).revision, 2);
@@ -276,7 +276,7 @@ export const GUARDS = [
 		uncertainInput(w, b.sent.messageSeq);
 		assert.equal(revoke(w, b).pendingDelivery, "uncertain");
 		const before = count(w, "main.user.dispatched"), next = restart(w);
-		next.service.recover();
+		await next.service.recover();
 		assert.equal(next.store["db"].query("SELECT count(*) n FROM events WHERE type='main.user.dispatched'").get().n, before);
 		await assert.rejects(() => next.service.cleanup(who, b.attachmentId, { reason: "owner_cleanup" }), refused("attachment_busy"));
 	}),
@@ -286,7 +286,7 @@ export const GUARDS = [
 		revoke(w, b);
 		const calls: string[] = [];
 		const next = restart(w, async (path: string) => { calls.push(path); renameSync(path, join(w.root, "after-restart")); return { ok: true, method: "trash" }; });
-		next.service.recover();
+		await next.service.recover();
 		assert.equal((await next.service.cleanup(who, b.attachmentId, { reason: "owner_cleanup" })).tombstone.trashed, true);
 		assert.equal(calls.length, 1);
 	}),

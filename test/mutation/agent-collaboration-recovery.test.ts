@@ -7,11 +7,11 @@ import { RECOVERY_GUARDS } from "../unit/agent-collaboration-recovery.guards.ts"
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const targets = [
-	{ anchor: "SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0", pattern: /state IN \('attempted','acknowledged'\) AND quiesced=0/g,
-		values: ["state IN ('acknowledged') AND quiesced=0", "state IN ('attempted','acknowledged','consumed') AND quiesced=0"], guard: "T9 " },
+	{ anchor: "WHERE state IN ('attempted','acknowledged') AND state NOT IN ('queued','rejected') AND quiesced=0", pattern: /state IN \('attempted','acknowledged'\) AND/g,
+		values: ["state IN ('acknowledged') AND", "state IN ('attempted','acknowledged','consumed') AND"], guard: "T9 " },
 	{ anchor: 'this.writeAgentRequest({ ...request, state: "unresolved_delivery", revision: request.revision + 1 }, request.revision);', pattern: /state: "unresolved_delivery"/g,
 		values: ['state: "interrupted"', 'state: "waiting_peer"'], guard: "never replayed" },
-	{ anchor: "\t\t\tAND state NOT IN ${AGENT_REQUEST_FINAL_SQL}", pattern: /state NOT IN \$\{AGENT_REQUEST_FINAL_SQL\}/g,
+	{ anchor: "SELECT 1 FROM agent_requests WHERE requester_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}", pattern: /state IN \$\{AGENT_REQUEST_OPEN_SQL\}/g,
 		values: ["state NOT IN ('completed','failed','interrupted','version_conflict')", "state IN ${AGENT_REQUEST_FINAL_SQL}"], guard: "delete is refused" },
 ] as const;
 

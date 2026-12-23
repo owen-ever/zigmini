@@ -61,7 +61,7 @@ function codemode(enabled: boolean): void {
 }
 /** The owner's managed open of the agent: (by default) every grant revoked, the owner's editor grants, a fresh session, the Hub's bind and first push. */
 async function open(tools: readonly ("read" | "write")[], revoke = true) {
-	if (revoke) for (const grant of h.store.toolPermissions.grants(AGENT).filter((row) => row.state === "active")) {
+	if (revoke) for (const grant of h.store.toolPermissions["grants"](AGENT).filter((row) => row.state === "active")) {
 		h.store.toolPermissions.revokeGrant(AGENT, grant.id, { operationId: randomUUID(), expectedRevision: grant.revision }, OWNER);
 	}
 	for (const tool of tools) h.store.toolPermissions.ownerGrant(AGENT, { operationId: randomUUID(), toolName: tool, operations: tool === "read" ? ["list", "read"] : ["write"] }, OWNER);
@@ -262,7 +262,7 @@ test("T07-F: a failed copy and an aborted launch start nothing and leave no root
 	} finally { registry.set(h.manager, real); }
 	expect([creates, prepares]).toEqual([0, 0]);
 	// Without the write grant the outputs stay in the root and go to the Trash with it.
-	const grant = h.store.toolPermissions.grants(AGENT).find((row) => row.state === "active" && row.toolKey.originalName === "write")!;
+	const grant = h.store.toolPermissions["grants"](AGENT).find((row) => row.state === "active" && row.toolKey.originalName === "write")!;
 	h.store.toolPermissions.revokeGrant(AGENT, grant.id, { operationId: randomUUID(), expectedRevision: grant.revision }, OWNER);
 	binding = (await agent().bindOpen()).binding;
 	const unpublished = nextExec("unpublished release");

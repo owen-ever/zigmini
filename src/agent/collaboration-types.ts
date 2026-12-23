@@ -244,6 +244,11 @@ export function collaborationDigest(value: unknown): string {
 export const AGENT_REQUEST_FINAL_STATES = ["completed", "failed", "cancelled", "interrupted", "version_conflict"] as const satisfies readonly AgentRequestState[];
 /** The final states as a SQL list literal for `state IN ...` / `state NOT IN ...`, including the partial unique index. */
 export const AGENT_REQUEST_FINAL_SQL = `(${AGENT_REQUEST_FINAL_STATES.map(state => `'${state}'`).join(",")})`;
+/** Every other state: the request still owes something. Named one by one, so SQLite looks each up in an index and skips the finished ones. */
+const AGENT_REQUEST_OPEN_STATES: Readonly<Record<Exclude<AgentRequestState, (typeof AGENT_REQUEST_FINAL_STATES)[number]>, true>> = {
+	queued: true, running: true, waiting_peer: true, waiting_owner: true, result_preparing: true, cancel_requested: true, unresolved_delivery: true,
+};
+export const AGENT_REQUEST_OPEN_SQL = `(${Object.keys(AGENT_REQUEST_OPEN_STATES).map(state => `'${state}'`).join(",")})`;
 /** Definite authority refusals of a collaboration input before dispatch or of its result at the final publish: the request ends (never retried, never unknown). */
 export const COLLABORATION_DEFINITE_REFUSALS: ReadonlySet<string> = new Set(["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
 	"authority_epoch_mismatch", "collaboration_security_review_required", "version_conflict", "permission_outcome_conflict"]);

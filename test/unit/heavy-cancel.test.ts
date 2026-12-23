@@ -56,9 +56,10 @@ function session(dir: string, name: string, id: string): string {
 
 interface Run { readonly proc: Bun.Subprocess<"ignore", "pipe", "pipe">; readonly out: ReturnType<typeof collect>; readonly err: ReturnType<typeof collect> }
 
+/** Improvement 741: the runs here share the slots by count, so the memory rule is off. */
 function home(): { dir: string; env: Record<string, string>; slots: string; runs: Run[]; extra: number[] } {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-heavy-cancel-cli-")));
-	return { dir, env: { PATH: process.env.PATH!, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8" }, slots: join(dir, "heavy-slots"), runs: [], extra: [] };
+	return { dir, env: { PATH: process.env.PATH!, HOME: dir, ZIGMINI_HOME: dir, ZGW_HOME: dir, LANG: "en_US.UTF-8", ZGW_HEAVY_MEMORY: "off" }, slots: join(dir, "heavy-slots"), runs: [], extra: [] };
 }
 
 function start(h: ReturnType<typeof home>, args: string[], env: Record<string, string> = {}): Run {

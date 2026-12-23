@@ -1,0 +1,168 @@
+{
+  "seed": 354201347,
+  "candidates": 14,
+  "excluded": {
+    "src/cli/heavy.ts#statement-deletion#0#if (\"cancel\" in parsed) return engine(engineArgs);": "Unreachable: heavyCommand returns through the engine for args[0] === \"cancel\" before parsing, and parseArgs([\"run\", ...args]) yields { cancel } only for args[0] === \"cancel\" (or \"run\" \"cancel\" at index 0 and 1 of its own input, which here are \"run\" and args[0]), so no input reaches this line; it narrows the type for runUnslotted."
+  },
+  "ms": 14748,
+  "results": [
+    {
+      "id": "src/cli/heavy.ts#number-shift#0#return 2;",
+      "file": "src/cli/heavy.ts",
+      "line": 24,
+      "operator": "number-shift",
+      "before": "\t\treturn 2;",
+      "after": "\t\treturn 3;",
+      "killedBy": "switch-off-refuses-bad-arguments-like-the-engine-without-running-anything: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 284
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#return 2;",
+      "file": "src/cli/heavy.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 2;",
+      "after": "",
+      "killedBy": "switch-off-refuses-bad-arguments-like-the-engine-without-running-anything: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "src/cli/heavy.ts#boolean-flip#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 27,
+      "operator": "boolean-flip",
+      "before": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "after": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: false, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "killedBy": "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-PoUMs7/zgw-cli-heavy-nkmfej/heavy-slots'",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/heavy.ts#number-shift#0#const own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "file": "src/cli/heavy.ts",
+      "line": 16,
+      "operator": "number-shift",
+      "before": "\tconst own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "after": "\tconst own = args[1] === \"cancel\" || args[0] === \"check\";",
+      "killedBy": "cancel-and-check-go-to-the-engine-entry-with-their-own-word-whether-the-switch-is-on-or-off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "after": "",
+      "killedBy": "switch-off-runs-the-command-at-once-keeps-its-status-and-leaves-only-its-history: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/heavy.ts#equality-flip#0#const own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "file": "src/cli/heavy.ts",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "\tconst own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "after": "\tconst own = args[0] !== \"cancel\" || args[0] === \"check\";",
+      "killedBy": "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/heavy.ts#equality-flip#1#const own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "file": "src/cli/heavy.ts",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "\tconst own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "after": "\tconst own = args[0] === \"cancel\" || args[0] !== \"check\";",
+      "killedBy": "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/cli/heavy.ts#logical-flip#0#if (\"cancel\" in parsed || \"check\" in parsed) return engine(engineArgs);",
+      "file": "src/cli/heavy.ts",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\tif (\"cancel\" in parsed || \"check\" in parsed) return engine(engineArgs);",
+      "after": "\tif (\"cancel\" in parsed && \"check\" in parsed) return engine(engineArgs);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 697
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#if (\"cancel\" in parsed || \"check\" in parsed) return engine(engineArgs);",
+      "file": "src/cli/heavy.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (\"cancel\" in parsed || \"check\" in parsed) return engine(engineArgs);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 740
+    },
+    {
+      "id": "src/cli/heavy.ts#number-shift#1#const own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "file": "src/cli/heavy.ts",
+      "line": 16,
+      "operator": "number-shift",
+      "before": "\tconst own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "after": "\tconst own = args[0] === \"cancel\" || args[1] === \"check\";",
+      "killedBy": "cancel-and-check-go-to-the-engine-entry-with-their-own-word-whether-the-switch-is-on-or-off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/heavy.ts#logical-flip#0#const own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "file": "src/cli/heavy.ts",
+      "line": 16,
+      "operator": "logical-flip",
+      "before": "\tconst own = args[0] === \"cancel\" || args[0] === \"check\";",
+      "after": "\tconst own = args[0] === \"cancel\" && args[0] === \"check\";",
+      "killedBy": "cancel-and-check-go-to-the-engine-entry-with-their-own-word-whether-the-switch-is-on-or-off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/cli/heavy.ts#logical-flip#0#if (own || heavySlotsEnabled(dir)) return engine(engineArgs);",
+      "file": "src/cli/heavy.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tif (own || heavySlotsEnabled(dir)) return engine(engineArgs);",
+      "after": "\tif (own && heavySlotsEnabled(dir)) return engine(engineArgs);",
+      "killedBy": "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/heavy.ts#equality-flip#0#return runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "file": "src/cli/heavy.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs === null ? {} : { limitMs: parsed.limitMs }) });",
+      "after": "\treturn runUnslotted(parsed.kind, parsed.command, { env, dir, lang, clean: parsed.clean, history: true, ...(parsed.limitMs !== null ? {} : { limitMs: parsed.limitMs }) });",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10051
+    },
+    {
+      "id": "src/cli/heavy.ts#statement-deletion#0#if (own || heavySlotsEnabled(dir)) return engine(engineArgs);",
+      "file": "src/cli/heavy.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\tif (own || heavySlotsEnabled(dir)) return engine(engineArgs);",
+      "after": "",
+      "killedBy": "switch-on-hands-run-and-the-arguments-to-the-engine-entry-and-returns-its-status: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 172
+    }
+  ],
+  "survivors": [
+    "src/cli/heavy.ts#logical-flip#0#if (\"cancel\" in parsed || \"check\" in parsed) return engine(engineArgs);",
+    "src/cli/heavy.ts#statement-deletion#0#if (\"cancel\" in parsed || \"check\" in parsed) return engine(engineArgs);"
+  ]
+}

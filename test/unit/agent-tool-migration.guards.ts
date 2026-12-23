@@ -94,7 +94,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const c = card(m, t);
 		const out = t.store.answerAgentToolDecision(c.decisionId, migrationAnswer(t, c, { knowledge_read: "allow", knowledge_write: "deny", history_search: "deny", web: "allow" }), OWNER);
 		deepStrictEqual([out.result?.outcome, out.result?.grantId, out.result?.invocationId], ["allowed", null, null]);
-		const grants = t.store.toolPermissions.grants("agent-a");
+		const grants = t.store.toolPermissions["grants"]("agent-a");
 		deepStrictEqual(grants.map((g) => [g.toolKey.originalName, g.resources]).sort(), [["read", [`path:${ROOT}`]], ["web_search", ["provider:engine/web_search"]]]);
 		strictEqual(mode(t), "legacy");
 		strictEqual(t.store.toolPermissions.currentMigration("agent-a")!.state, "confirmed");
@@ -145,7 +145,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const c = card(m, t, null);
 		t.store.answerAgentToolDecision(c.decisionId, migrationAnswer(t, c, { knowledge_read: "deny", knowledge_write: "deny", history_search: "deny" }), OWNER);
 		t.store.toolPermissions.applyMigrationAtIdle("agent-a");
-		deepStrictEqual([t.store.toolPermissions.invocation(id)!.state, t.store.toolPermissions.grants("agent-a").map((g) => g.state)], ["started", ["active"]]);
+		deepStrictEqual([t.store.toolPermissions.invocation(id)!.state, t.store.toolPermissions["grants"]("agent-a").map((g) => g.state)], ["started", ["active"]]);
 	}) },
 	{ name: "a cancelled card keeps legacy, switches nothing at idle, and a new card can be shown later", run: (m) => withWorld(m, (t) => {
 		const c = card(m, t, null);

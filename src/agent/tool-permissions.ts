@@ -11,6 +11,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { hostAllowed, originHosts } from "../gateway-hosts.ts";
 import type { Database } from "bun:sqlite";
+import { EVENT_REF } from "../event-ref.ts";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, CatalogToolState, PolicyApplication, ToolKey } from "./tool-permission-types.ts";
 import type { LegacyScopeItem } from "./definition.ts";
@@ -407,6 +408,7 @@ export class AgentToolPermissionStore {
 					created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revoked_at TEXT, reason TEXT
 				);
 				CREATE INDEX IF NOT EXISTS agent_tool_grants_agent ON agent_tool_grants(agent_id, state);
+				CREATE INDEX IF NOT EXISTS agent_tool_grants_live ON agent_tool_grants(id) WHERE state IN ('active','suspended');
 				CREATE TABLE IF NOT EXISTS agent_tool_requests (
 					id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, incarnation INTEGER NOT NULL, conv_id TEXT NOT NULL,
 					origin_input_seq INTEGER NOT NULL, origin_kind TEXT NOT NULL CHECK(origin_kind IN ('user','agent_collaboration')),
@@ -418,6 +420,8 @@ export class AgentToolPermissionStore {
 					revision INTEGER NOT NULL CHECK(revision > 0),
 					UNIQUE(agent_id, incarnation, conv_id, origin_input_seq, logical_call_id)
 				);
+				-- Bug 733: what is still open has its own index, so finished requests and executions are not read to find it.
+				CREATE INDEX IF NOT EXISTS agent_tool_requests_pending ON agent_tool_requests(id) WHERE state = 'pending';
 				CREATE TABLE IF NOT EXISTS agent_tool_invocations (
 					id TEXT PRIMARY KEY, request_id TEXT, agent_id TEXT NOT NULL, incarnation INTEGER NOT NULL,
 					logical_operation_key TEXT NOT NULL UNIQUE, tool_key_json TEXT NOT NULL, args_json TEXT NOT NULL, args_digest TEXT NOT NULL,
@@ -427,11 +431,14 @@ export class AgentToolPermissionStore {
 					state TEXT NOT NULL CHECK(state IN ('ready','reserved','started','succeeded','failed','outcome_unknown','cancelled')),
 					revision INTEGER NOT NULL CHECK(revision > 0), result_ref TEXT, started_at TEXT, settled_at TEXT
 				);
+				CREATE INDEX IF NOT EXISTS agent_tool_invocations_request ON agent_tool_invocations(request_id);
+				CREATE INDEX IF NOT EXISTS agent_tool_invocations_open ON agent_tool_invocations(id) WHERE state IN ('ready','reserved','started');
 				CREATE TABLE IF NOT EXISTS agent_tool_continuations (
 					id TEXT PRIMARY KEY, invocation_id TEXT NOT NULL UNIQUE, conv_id TEXT NOT NULL, origin_input_seq INTEGER NOT NULL,
 					durable_session_id TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('queued','received','continued','cancelled')),
 					revision INTEGER NOT NULL CHECK(revision > 0), accepted_input_seq INTEGER
 				);
+				CREATE INDEX IF NOT EXISTS agent_tool_continuations_queued ON agent_tool_continuations(invocation_id) WHERE state = 'queued';
 				CREATE TABLE IF NOT EXISTS agent_tool_action_tickets (
 					id TEXT PRIMARY KEY, origin_decision_id TEXT NOT NULL UNIQUE, agent_id TEXT NOT NULL, incarnation INTEGER NOT NULL,
 					authority_epoch INTEGER NOT NULL, args_digest TEXT NOT NULL, target_digest TEXT NOT NULL,
@@ -442,6 +449,7 @@ export class AgentToolPermissionStore {
 					durable_session_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, incarnation INTEGER NOT NULL,
 					executor_generation INTEGER NOT NULL, desired_revision INTEGER NOT NULL, applied_revision INTEGER, status TEXT NOT NULL
 				);
+				CREATE INDEX IF NOT EXISTS agent_tool_session_policy_agent ON agent_tool_session_policy(agent_id);
 				CREATE TABLE IF NOT EXISTS agent_tool_outcomes (
 					decision_id TEXT PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
 					outcome TEXT NOT NULL CHECK(outcome IN ('allowed','denied','cancelled')),
@@ -477,6 +485,7 @@ export class AgentToolPermissionStore {
 					created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 				);
 				CREATE INDEX IF NOT EXISTS agent_tool_grant_edits_grant ON agent_tool_grant_edits(grant_id, state);
+				CREATE INDEX IF NOT EXISTS agent_tool_grant_edits_open ON agent_tool_grant_edits(decision_id) WHERE state = 'pending';
 			`);
 			// Step 6 (agent isolation todo 2, BC2): a session's policy ACK names what the engine applied. ack_kind 'revision' is an
 			// unmanaged session's one-step ACK; 'installed' a managed session's install ACK (installed_revision, policy_digest,
@@ -508,7 +517,7 @@ export class AgentToolPermissionStore {
 		const now = new Date().toISOString();
 		const aside = agentToolKey("zgw_aside")!.toolKey;
 		const rows = this.db.query<{ id: string; tool_key_json: string; operations_json: string }, []>(
-			"SELECT id, tool_key_json, operations_json FROM agent_tool_grants WHERE state IN ('active','suspended')").all();
+			"SELECT id, tool_key_json, operations_json FROM agent_tool_grants INDEXED BY agent_tool_grants_live WHERE state IN ('active','suspended')").all();
 		for (const row of rows) {
 			const key = JSON.parse(row.tool_key_json) as ToolKey;
 			const toolKey = key.sourceKind === aside.sourceKind && key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;
@@ -517,8 +526,8 @@ export class AgentToolPermissionStore {
 			this.db.query("UPDATE agent_tool_grants SET tool_key_json = ?, operations_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
 				.run(canonicalJson(toolKey), JSON.stringify(operations), now, row.id);
 		}
-		const actions = this.db.query<{ id: string; decision_id: string }, []>(`SELECT r.id, r.decision_id FROM agent_tool_requests r
-			JOIN decision_purposes p ON p.decision_id = r.decision_id WHERE p.purpose = 'agent_tool_action' AND r.state = 'pending'`).all();
+		const actions = this.db.query<{ id: string; decision_id: string }, []>(`SELECT r.id, r.decision_id FROM agent_tool_requests r INDEXED BY agent_tool_requests_pending
+			CROSS JOIN decision_purposes p ON p.decision_id = r.decision_id WHERE p.purpose = 'agent_tool_action' AND r.state = 'pending'`).all();
 		for (const action of actions) {
 			this.db.query("UPDATE agent_tool_requests SET state = 'superseded', revision = revision + 1 WHERE id = ?").run(action.id);
 			this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = 'tool_action_superseded', revision = revision + 1, updated_at = ?
@@ -805,7 +814,8 @@ export class AgentToolPermissionStore {
 		return row ? grantRecord(row) : null;
 	}
 
-	grants(agentId: string): AgentToolGrantRow[] {
+	/** Every permission an agent ever had. Private, so only a test that names it in brackets reads them all (bug 733); see policyGrants. */
+	private grants(agentId: string): AgentToolGrantRow[] {
 		return this.db.query<GrantRow, [string]>("SELECT * FROM agent_tool_grants WHERE agent_id = ? ORDER BY created_at, id").all(agentId).map(grantRecord);
 	}
 
@@ -937,18 +947,20 @@ export class AgentToolPermissionStore {
 	 */
 	readyInvocations(convId: string): string[] {
 		return this.db.query<{ id: string; state: InvocationState; executor_generation: number }, [string]>(
-			`SELECT i.id, i.state, i.executor_generation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
-			LEFT JOIN agent_tool_continuations c ON c.invocation_id = i.id
-			WHERE r.conv_id = ? AND r.collaboration_request_id IS NULL
-			AND (i.state IN ('ready','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)
+			`SELECT i.id, i.state, i.executor_generation FROM (
+				SELECT id FROM agent_tool_invocations INDEXED BY agent_tool_invocations_open WHERE state IN ('ready','reserved','started')
+				UNION SELECT invocation_id FROM agent_tool_continuations INDEXED BY agent_tool_continuations_queued WHERE state = 'queued') owed
+			CROSS JOIN agent_tool_invocations i ON i.id = owed.id CROSS JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE r.conv_id = ? AND r.collaboration_request_id IS NULL AND i.state IN ('ready','reserved','succeeded','failed') ORDER BY i.rowid`).all(convId)
 			.filter((row) => row.state !== "reserved" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
 	}
 
 	/** Owner-only executions of a conversation a generation that is not live in this process started without a result (C5: unknown). */
 	staleStarted(convId: string): string[] {
 		return this.db.query<{ id: string; executor_generation: number }, [string]>(
-			`SELECT i.id, i.executor_generation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
-			WHERE r.conv_id = ? AND r.collaboration_request_id IS NULL AND i.state = 'started' ORDER BY i.rowid`).all(convId)
+			`SELECT i.id, i.executor_generation FROM agent_tool_invocations i INDEXED BY agent_tool_invocations_open
+			CROSS JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE i.state IN ('ready','reserved','started') AND i.state = 'started' AND r.conv_id = ? AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)
 			.filter((row) => !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
 	}
 
@@ -963,7 +975,7 @@ export class AgentToolPermissionStore {
 		const positive = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 		const owner = this.db.query<{ message_seq: unknown }, [string, string]>(
 			`SELECT json_extract(data, '$.input_ref.message_seq') AS message_seq FROM events WHERE conv = ? AND type = 'main.input'
-			AND json_extract(data, '$.origin') = 'user' AND json_extract(data, '$.input_id') = ? ORDER BY seq DESC LIMIT 1`).get(convId, clientInputId);
+			AND json_extract(data, '$.origin') = 'user' AND ${EVENT_REF} = ? ORDER BY seq DESC LIMIT 1`).get(convId, clientInputId);
 		if (positive(owner?.message_seq)) return owner.message_seq;
 		const reply = this.db.query<{ revision: unknown }, [string, string]>(
 			`SELECT json_extract(a.data, '$.binding.ownerInputRevision') AS revision FROM agent_activations a JOIN agent_requests r ON r.id = a.request_id
@@ -1039,7 +1051,7 @@ export class AgentToolPermissionStore {
 	/** Cancels unstarted executions of the grants; returns started ones, which keep running until their result or abort ACK. */
 	private stopExecutions(where: string, ...values: string[]): { cancelled: string[]; running: string[] } {
 		const rows = this.db.query<{ id: string; state: InvocationState }, string[]>(
-			`SELECT id, state FROM agent_tool_invocations WHERE ${where} AND state IN ('ready','reserved','started') ORDER BY id`).all(...values);
+			`SELECT id, state FROM agent_tool_invocations INDEXED BY agent_tool_invocations_open WHERE ${where} AND state IN ('ready','reserved','started') ORDER BY id`).all(...values);
 		const cancelled = rows.filter((row) => row.state !== "started").map((row) => row.id);
 		for (const id of cancelled) {
 			this.db.query("UPDATE agent_tool_invocations SET state = 'cancelled', revision = revision + 1, settled_at = ? WHERE id = ?")
@@ -1130,9 +1142,9 @@ export class AgentToolPermissionStore {
 			const before = this.epochs(agentId);
 			if (before.policy_revision !== input.expectedPolicyRevision) throw new AgentToolPermissionError("policy_conflict");
 			const now = new Date().toISOString();
-			const revokedGrants = this.db.query<{ id: string }, [string]>("SELECT id FROM agent_tool_grants WHERE agent_id = ? AND state != 'revoked' ORDER BY id")
+			const revokedGrants = this.db.query<{ id: string }, [string]>("SELECT id FROM agent_tool_grants WHERE agent_id = ? AND state IN ('active','suspended') ORDER BY id")
 				.all(agentId).map((row) => row.id);
-			this.db.query("UPDATE agent_tool_grants SET state = 'revoked', revision = revision + 1, revoked_at = ?, updated_at = ?, reason = 'revoke_all' WHERE agent_id = ? AND state != 'revoked'")
+			this.db.query("UPDATE agent_tool_grants SET state = 'revoked', revision = revision + 1, revoked_at = ?, updated_at = ?, reason = 'revoke_all' WHERE agent_id = ? AND state IN ('active','suspended')")
 				.run(now, now, agentId);
 			this.db.query("UPDATE agent_permission_epochs SET access_state = 'blocked', authority_epoch = authority_epoch + 1 WHERE agent_id = ?").run(agentId);
 			this.bumpPolicy(agentId);
@@ -1148,7 +1160,7 @@ export class AgentToolPermissionStore {
 	private closePendingRequests(where: string, value: string, reason: string): string[] {
 		const now = new Date().toISOString();
 		const pending = this.db.query<{ id: string; decision_id: string }, [string]>(
-			`SELECT id, decision_id FROM agent_tool_requests WHERE ${where} AND state = 'pending' ORDER BY id`).all(value);
+			`SELECT id, decision_id FROM agent_tool_requests INDEXED BY agent_tool_requests_pending WHERE ${where} AND state = 'pending' ORDER BY id`).all(value);
 		for (const request of pending) {
 			this.db.query("UPDATE agent_tool_requests SET state = 'cancelled', revision = revision + 1 WHERE id = ?").run(request.id);
 			this.db.query(`UPDATE decisions SET status = 'closed', reason = ?, revision = revision + 1, updated_at = ?
@@ -1223,7 +1235,7 @@ export class AgentToolPermissionStore {
 		const policyRevision = this.bumpPolicy(grant.agentId);
 		const updated = this.grant(grant.id)!;
 		const rows = this.db.query<{ id: string; state: InvocationState; operation: string | null; target_identity_json: string }, [string]>(
-			`SELECT i.id, i.state, r.operation, i.target_identity_json FROM agent_tool_invocations i LEFT JOIN agent_tool_requests r ON r.id = i.request_id
+			`SELECT i.id, i.state, r.operation, i.target_identity_json FROM agent_tool_invocations i INDEXED BY agent_tool_invocations_open LEFT JOIN agent_tool_requests r ON r.id = i.request_id
 			WHERE i.grant_id = ? AND i.state IN ('ready','reserved','started') ORDER BY i.id`).all(grant.id);
 		const cancelled: string[] = [];
 		const running: string[] = [];
@@ -1273,7 +1285,7 @@ export class AgentToolPermissionStore {
 	/** Closes the pending widening cards the condition matches (the grant changed or was revoked); returns their decision ids. */
 	private supersedeEdits(where: string, value: string): string[] {
 		const ids = this.db.query<{ decision_id: string }, [string]>(
-			`SELECT decision_id FROM agent_tool_grant_edits WHERE ${where} AND state = 'pending' ORDER BY decision_id`).all(value).map((row) => row.decision_id);
+			`SELECT decision_id FROM agent_tool_grant_edits INDEXED BY agent_tool_grant_edits_open WHERE ${where} AND state = 'pending' ORDER BY decision_id`).all(value).map((row) => row.decision_id);
 		const now = new Date().toISOString();
 		for (const id of ids) {
 			this.db.query("UPDATE agent_tool_grant_edits SET state = 'superseded', updated_at = ? WHERE decision_id = ?").run(now, id);
@@ -1397,12 +1409,12 @@ export class AgentToolPermissionStore {
 				offset = parsed.offset;
 			}
 			const rows = this.db.query<GrantRow, [string, number, number]>(
-				"SELECT * FROM agent_tool_grants WHERE agent_id = ? AND state != 'revoked' ORDER BY created_at, id LIMIT ? OFFSET ?",
+				"SELECT * FROM agent_tool_grants WHERE agent_id = ? AND state IN ('active','suspended') ORDER BY created_at, id LIMIT ? OFFSET ?",
 			).all(agentId, PAGE + 1, offset);
 			const items = rows.slice(0, PAGE).map(grantRecord).map(listedGrant);
 			const nextCursor = rows.length > PAGE
 				? Buffer.from(JSON.stringify({ agentId, policyRevision: policy.policyRevision, offset: offset + PAGE })).toString("base64url") : null;
-			const pending = this.db.query<RequestRow, [string]>("SELECT * FROM agent_tool_requests WHERE agent_id = ? AND state = 'pending' ORDER BY id")
+			const pending = this.db.query<RequestRow, [string]>("SELECT * FROM agent_tool_requests INDEXED BY agent_tool_requests_pending WHERE agent_id = ? AND state = 'pending' ORDER BY id")
 				.all(agentId).map(requestRecord);
 			const mode = this.mode(agentId);
 			return { items, pending, policy, nextCursor, mode, baseline: mode === "legacy" ? [...LEGACY_SESSION_TOOLS] : [] };

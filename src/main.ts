@@ -285,7 +285,7 @@ const attachmentService = new AttachmentService({
 	notice: (conv, code) => hub.emitNotice(conv, code),
 	documentRoute: conv => hub.documentRoute(conv),
 });
-attachmentService.recover();
+attachmentService.recover().catch((error) => console.error("attachment recovery:", error));
 // 294: agent session secrets for /internal/agent-tools/*; the Hub rotates them on every agent session open.
 const agentToolBindings = new AgentToolBindings();
 // Improvement 592: the registered-agent lock of this process (src/agent/lock.ts says how to reopen).
@@ -991,7 +991,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (query === "" || query.length > 200) return Response.json({ error: "invalid_query" }, { status: 400 });
 		const requested = Number(url.searchParams.get("limit") ?? "20");
 		const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), 50) : 20;
-		return Response.json({ hits: store.searchAgentHistory(agent, query, limit) });
+		return Response.json({ hits: await store.searchAgentHistory(agent, query, limit) });
 	}
 	if (url.pathname.startsWith("/internal/agent/")) {
 		const denied = maintenanceAuth(req, trusted, omoToken);
