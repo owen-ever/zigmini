@@ -77,8 +77,9 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	});
 	const ranked = rank(waiters, history, now, order);
 	const holders = snapshot.holders.map((holder) => holderOf(dir, holder, history));
-	// Only a copy from before 514 E runs alone: its exclusive run (total-1 with total-2), its waiter in exclusive-wait and every
-	// other mutation waiter of it, which waits for exclusive-wait. Such a waiter is known by its missing record: this engine
+	// Alone are an exclusive run of a copy from before 514 E (total-1 with total-2), the waiter in exclusive-wait (such a copy's, or
+	// one the memory rule holds back, improvement 741) and every other mutation waiter of such a copy, which waits for
+	// exclusive-wait. Such a waiter is known by its missing record: this engine
 	// writes the record before its wait marker and removes it after the marker (src/heavy-slot.ts acquire), so a waiter of
 	// this engine is without it only after a failed write (HEAVY_ORDER_UNWRITABLE). It then shows as alone in the times of
 	// this view, but no claim reads them: claims go by rank order, the counts and the exclusive-wait folder (turn, slotUsable).
@@ -86,15 +87,17 @@ export function heavyQueue(dir: string, snapshot: HeavySnapshot, now: number, pr
 	const alone = new Set([...snapshot.holders.filter(({ slots }) => holdsAlone(slots)).map(({ pid }) => pid),
 		...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === "mutation" && records.get(pid) === null)).map(({ pid }) => pid)]);
 	// `alone` is an input too: an older copy's holder that takes total-2 changes no other input.
-	const key = JSON.stringify([total, holders, ranked, [...order], [...alone].sort((a, b) => a - b)]);
+	const held = new Set(snapshot.waiting.filter(({ pid }) => records.get(pid)?.held).map(({ pid }) => pid));
+	const key = JSON.stringify([total, holders, ranked, [...order], [...alone].sort((a, b) => a - b), [...held].sort((a, b) => a - b)]);
 	if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };
 	const waits = new Map(snapshot.waiting.map((wait) => [wait.pid, wait]));
 	const planned = schedule(holders, ranked, total, (kind) => isKind(kind) ? kindCap(kind, total) : kindCap("build", total), now, alone);
 	return {
 		total, capacity, ends: planned.ends, key, holders,
 		endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),
-		waiting: planned.waiters.map(({ pid, position, expectedStart, basis }, index) => {
+		waiting: planned.waiters.map(({ pid, position, ...start }, index) => {
 			const { startedAt, passedBy, estimate: expected } = ranked[index]!;
+			const { expectedStart, basis } = held.has(pid) ? { expectedStart: null, basis: null } : start;
 			const entry = order.get(pid);
 			return {
 				wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,
