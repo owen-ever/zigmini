@@ -419,6 +419,32 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.state.readState(b.home)?.result?.rolledBack, true);
 		});
 	} },
+	{ name: "bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back", run: async (m) => {
+		const asked = Date.parse(request().requestedAt);
+		const rolledBack = async (last: { id: string; phase: StateModule.Phase } | null, late: number) => {
+			let found: unknown[] = [];
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"] }, async (b) => {
+				if (last !== null) m.state.writeState(b.home, { ...last, from: "1.0.0", to: "1.0.1", at: request().requestedAt, result: null });
+				b.now = asked + late;
+				const result = await m.helper.runHelper(request({}, b.home), b.deps);
+				deepStrictEqual([result.ok, result.rolledBack, b.installed, b.calls.slice(-2)], [false, true, "1.0.0", ["start bridge", "start gateway"]], result.message);
+				found = [readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), existsSync(join(b.home, "data", "gateway.sqlite-wal")),
+					result.message.includes(m.helper.LOST_RECORDS.ko), result.message.includes(m.helper.KEPT_RECORDS.ko), readFileSync(result.logPath, "utf8").includes(request().requestedAt)];
+			});
+			return found;
+		};
+		const restored = ["before-update", false, true, false, false];
+		const kept = ["after-update", true, false, true, true];
+		deepStrictEqual(await rolledBack({ id: "u1", phase: "queued" }, 1_000), restored, "the run the request started");
+		deepStrictEqual(await rolledBack({ id: "u1", phase: "queued" }, m.state.STALE_MS - 1), restored, "the gateway still calls this update running");
+		deepStrictEqual(await rolledBack({ id: "u0", phase: "restart" }, 1_000), restored, "the state of another request");
+		deepStrictEqual(await rolledBack(null, 1_000), restored, "no state yet");
+		deepStrictEqual(await rolledBack({ id: "u1", phase: "queued" }, m.state.STALE_MS), kept, "never started, and the gateway went on without it");
+		deepStrictEqual(await rolledBack(null, 8 * 24 * 60 * 60_000), kept, "days later");
+		for (const phase of ["pack", "install", "consent", "engine", "restart", "health", "rollback"] as const) {
+			deepStrictEqual(await rolledBack({ id: "u1", phase }, 1_000), kept, `cut off at ${phase}`);
+		}
+	} },
 	{ name: "improvement-107-limit-the-default-ready-wait-outlasts-a-new-version-that-is-ready-after-150-seconds", run: async (m) => {
 		strictEqual(m.helper.READY_WAIT_MS, 600_000);
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {

@@ -8,7 +8,10 @@ import { GUARDS, MUTATION_REGIONS } from "../unit/onboarding-server.guards.ts";
 // Plan web-onboarding-login todo 6: real mutants of the setup page server, the browser setup path, the engine install progress
 // and abort, and the doctor login hint.
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/onboarding-server.guards.ts"), copy: ["src", "web/onboarding-bootstrap"], timeoutMs: 60_000 };
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/cli/onboarding-server.ts#return-change#0#return null;":
+		"cookieValue without a zgw_setup cookie: its only caller answers setup_session_required both for null and for any text other than the session, and the session is 64 random hex digits, never the mutant's text",
+};
 
 test("onboarding page guards kill a fresh seeded sample of page server, browser setup and install progress mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

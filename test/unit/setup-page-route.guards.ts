@@ -43,6 +43,8 @@ export interface Gateway {
 	readonly standInRequests: () => number;
 	/** The old token file and schedule.json as they were before the gateway started. */
 	readonly oldFiles: Readonly<Record<string, FileState>>;
+	/** Sends the signal and resolves with the exit code; stop() is still needed for the folders. */
+	kill(signal: "SIGINT" | "SIGTERM"): Promise<number>;
 	stop(): Promise<void>;
 }
 
@@ -134,6 +136,10 @@ export async function startGateway(main: string): Promise<Gateway> {
 	writeFileSync(join(home, "access.json"), `${JSON.stringify({ choice: "domain", url: `https://${FRONT}` })}\n`);
 	return {
 		home, webPort, appPort, log: () => log, phone, oldReminder, standInRequests: () => standInRequests, oldFiles,
+		kill: async (signal) => {
+			proc.kill(signal);
+			return await within(proc.exited, `setup route gateway exit after ${signal}`, 30_000);
+		},
 		stop: async () => {
 			await stopProcess();
 			if (root.startsWith(realpathSync(tmpdir()))) rmSync(root, { recursive: true, force: true });

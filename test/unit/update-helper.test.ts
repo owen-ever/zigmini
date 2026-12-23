@@ -81,7 +81,8 @@ test("launchUpdater boots out a previous run, writes the plist and bootstraps it
 	const ctx: launchd.LaunchdContext = { packageRoot: "/pkg", bunPath: "/bin/bun", paths: runtimePaths({ ZIGMINI_HOME: "/h", ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-23" }, () => false),
 		env: {}, userHome: "/u", uid: 501 };
 	expect(await launchd.launchUpdater(deps, ctx)).toBeNull();
-	expect(calls).toEqual(["print gui/501/com.zigmini.qa-23.updater", "bootout gui/501/com.zigmini.qa-23.updater", "bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-23.updater.plist"]);
+	// First whose plist the services and the updater are registered from, then the updater's own state.
+	expect(calls).toEqual([...["bridge", "gateway", "updater", "updater"].map((name) => `print gui/501/com.zigmini.qa-23.${name}`), "bootout gui/501/com.zigmini.qa-23.updater", "bootstrap gui/501 /u/Library/LaunchAgents/com.zigmini.qa-23.updater.plist"]);
 	expect(Object.keys(written)).toEqual(["/u/Library/LaunchAgents/com.zigmini.qa-23.updater.plist"]);
 	const foreign = { ...deps, readAgent: () => ({ kind: "present" as const, args: ["/other/main.ts"] }) };
 	expect(await launchd.launchUpdater(foreign, ctx)).toContain("com.zigmini.qa-23.updater.plist");

@@ -35,10 +35,18 @@ test.if(process.platform === "darwin")("Ultra and Swarm send start one work each
 		const plainWork = await s.work("SM_PLAINWORK");
 		expect(plainWork).toMatchObject({ input: { skills: [], command: false }, readable: true });
 		expect("mode" in plainWork.payload).toBe(false);
+		expect(s.mainGoal()).toBe(false);
+	} finally { await s.world.stop(); }
+}, 400_000);
 
+// Without works: the news of a finished work wakes main, and a new session asked for during that turn is refused.
+test.if(process.platform === "darwin")("a send mode reaches main with everything attached and after a new session, and arms no skill there", async () => {
+	const s = await startSendModes();
+	try {
+		const first = await s.turn("SM_FIRST", "SM_FIRST 이 화면을 고쳐 줄 수 있어?", { mode: "ultra" });
 		// Everything attached reaches main beside the directive; the user's own words never arm the skill in main.
 		const document = await s.document("send-modes.txt", "SM document body\n");
-		expect(await s.turn("SM_ALL", "SM_ALL ultrawork 라는 낱말과 ```코드``` 가 있는 글", { mode: "ultra", attachments: [document], references: [ultra.seq], images: [await s.image()] }))
+		expect(await s.turn("SM_ALL", "SM_ALL ultrawork 라는 낱말과 ```코드``` 가 있는 글", { mode: "ultra", attachments: [document], references: [first.seq], images: [await s.image()] }))
 			.toMatchObject({ ...NONE, directive: "ultra", reference: true, document: true, images: 1 });
 		await s.rotate();
 		expect(await s.turn("SM_AFTER", "SM_AFTER 하던 일을 이어서", { mode: "swarm" })).toMatchObject({ ...NONE, directive: "swarm", handoff: true });

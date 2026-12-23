@@ -1,0 +1,92 @@
+# 명령 2: 끝난 기록이 없는 요청이 다시 돌거나 며칠 뒤에 돌 때, 고치기 전 helper.ts는 되돌리면서 옛 DB 백업을 덮어씀.
+helper.ts: 고치기 전과 같음
+bun test v1.4.2 (744846f84)
+
+test/unit/update-helper.test.ts:
+✓ update-helper guard: precheck-passes-a-plain-update-and-reports-what-changed [0.31ms]
+✓ update-helper guard: precheck-refuses-checkout-running-and-same-version-in-that-order [0.08ms]
+✓ update-helper guard: a-busy-gateway-answers-409-unless-forced [0.05ms]
+✓ update-helper guard: a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac [0.08ms]
+✓ update-helper guard: an-engine-change-that-raises-the-shared-schema-needs-confirmation [0.05ms]
+✓ update-helper guard: a-store-newer-than-the-target-engine-is-refused-first-and-force-or-confirm-cannot-bypass-it [0.14ms]
+✓ update-helper guard: a-forced-incompatible-request-answers-409-before-backup-request-file-or-helper [1.09ms]
+✓ update-helper guard: an-installer-schema-refusal-is-an-untouched-rollback-without-stop-start-or-db-restore [7.97ms]
+✓ update-helper guard: the-update-body-defaults-to-latest-and-rejects-wrong-types [0.04ms]
+✓ update-helper guard: an-accepted-request-backs-up-writes-the-request-and-starts-the-helper [1.43ms]
+✓ update-helper guard: a-refused-request-changes-nothing-and-a-failed-launch-is-recorded [1.60ms]
+✓ update-helper guard: consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version [0.65ms]
+✓ update-helper guard: a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball [3.10ms]
+✓ update-helper guard: a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine [4.07ms]
+437 | 		const kept = ["after-update", true, false, true];
+438 | 		deepStrictEqual(await rolledBack({ id: "u1", phase: "queued" }, 1_000), restored, "the run the request started");
+439 | 		deepStrictEqual(await rolledBack({ id: "u1", phase: "queued" }, m.state.STALE_MS - 1), restored, "the gateway still calls this update running");
+440 | 		deepStrictEqual(await rolledBack({ id: "u0", phase: "restart" }, 1_000), restored, "the state of another request");
+441 | 		deepStrictEqual(await rolledBack(null, 1_000), restored, "no state yet");
+442 | 		deepStrictEqual(await rolledBack({ id: "u1", phase: "queued" }, m.state.STALE_MS), kept, "never started, and the gateway went on without it");
+        ^
+AssertionError: never started, and the gateway went on without it
++ actual - expected
+
+  [
++   'before-update',
++   false,
+-   'after-update',
+    true,
+    false,
+-   true
+  ]
+
+ generatedMessage: false,
+     actual: [ "before-update", false, true, false ],
+   expected: [ "after-update", true, false, true ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/update-helper.guards.ts:442:3
+      at inLanguage (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/update-text.guards.ts:32:9)
+✗ update-helper guard: bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back [20.68ms]
+✓ update-helper guard: improvement-107-limit-the-default-ready-wait-outlasts-a-new-version-that-is-ready-after-150-seconds [3.36ms]
+✓ update-helper guard: consent-is-promoted-before-the-engine-and-restored-on-rollback [11.76ms]
+✓ update-helper guard: the-engine-step-runs-only-for-an-engine-change-and-its-failure-rolls-back [6.79ms]
+✓ update-helper guard: install-version-mismatch-and-restart-failure-roll-back [8.72ms]
+✓ update-helper guard: a-failed-pack-stops-before-any-change [1.94ms]
+✓ update-helper guard: a-pack-that-writes-no-tarball-stops-and-a-failed-restart-of-the-old-version-is-not-a-rollback [8.66ms]
+✓ update-helper guard: a-rollback-onto-an-old-engine-says-to-update-again-when-the-schema-is-too-new [7.00ms]
+✓ update-helper guard: the-rollback-waits-until-the-old-bridge-is-ready-again [6.72ms]
+✓ update-helper guard: state-runs-until-a-result-or-staleness-and-parses-strictly [0.09ms]
+✓ update-helper guard: the-watcher-publishes-each-phase-once-and-a-recent-result-once [0.16ms]
+✓ update-helper guard: the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin [0.34ms]
+✓ update-helper guard: the-engine-revision-is-read-only-for-a-target-that-has-an-engine-pin [0.05ms]
+✓ update-helper guard: resolveTarget-uses-the-local-source-or-a-verified-registry-download [0.99ms]
+✓ update-helper guard: improvement-77-a-handoff-that-failed-before-any-restart-only-reinstalls-the-old-package [3.02ms]
+✓ update-helper guard: improvement-77-an-untouched-failure-whose-reinstall-fails-is-not-a-rollback [3.05ms]
+✓ update-helper guard: bug-513-a-rolled-back-registry-install-comes-back-from-the-registry-and-the-same-update-then-installs [5.00ms]
+✓ update-helper guard: bug-513-a-tangled-list-is-repaired-before-the-install-and-the-result-says-so [4.14ms]
+✓ update-helper guard: bug-513-offline-the-list-is-only-checked-the-failure-reported-and-the-tarball-is-the-fallback [8.22ms]
+✓ update-helper guard: bug-513-the-install-list-is-read-from-the-raw-lock-and-judged [1.56ms]
+✓ update-helper guard: bug-513-the-repair-installs-the-installed-version-from-the-same-registry-and-checks-the-result [1.61ms]
+✓ update-helper guard: improvement-77-the-result-is-recorded-before-the-old-generation-drain-and-the-helper-waits-for-it [3.73ms]
+✓ update-helper guard: improvement-77-the-strategy-gets-the-request [3.53ms]
+✓ update-helper guard: improvement-77-a-busy-gateway-is-no-refusal-when-the-target-offers-the-handoff [0.08ms]
+✓ update-helper guard: improvement-77-an-update-is-refused-while-the-previous-handoff-drains [0.49ms]
+✓ update-helper guard: waiting-questions-refuse-the-update-with-409-even-forced-and-start-nothing [0.37ms]
+✓ update-helper guard: no-waiting-question-starts-the-update-and-answering-the-last-one-unblocks-it [1.50ms]
+✓ the helper keeps the running package with the real `bun pm pack` on a PATH without node or npm [20.16ms]
+✓ the updater job is one-shot (no KeepAlive) and runs this package's helper command; the services keep KeepAlive [0.38ms]
+✓ launchUpdater boots out a previous run, writes the plist and bootstraps it [0.28ms]
+✓ zigmini update asks for the new notice in the terminal, records it, retries and follows the helper to the result [0.51ms]
+✓ zigmini update exits 3 on a declined notice, 1 on busy without --force, and 1 when the gateway is down [0.11ms]
+✓ zigmini update stops on waiting questions, names them and points to the inbox without --force advice [0.06ms]
+✓ a failed update result makes zigmini update exit 1 [0.05ms]
+✓ the web update texts follow the gateway's answers [0.15ms]
+✓ the engine pin carries the shared schema the pinned engine writes [0.27ms]
+
+1 tests failed:
+✗ update-helper guard: bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back [20.68ms]
+
+ 49 pass
+ 1 fail
+ 48 expect() calls
+Ran 50 tests across 1 file. [177.00ms]
+exit=1

@@ -1,0 +1,165 @@
+{
+  "work": "2c5a8c73",
+  "covers": [
+    "bug 701",
+    "improvement 703",
+    "bug 705"
+  ],
+  "date": "2026-12-23",
+  "before_fix": {
+    "base": "565de84ea",
+    "how": "new tests run on the old sources with fake launchctl only (18 guards at that time, shims stand for the missing watch)",
+    "service_watch_guards": "16 of 18 failed; the two that passed check that nothing happens",
+    "exit_codes": {
+      "gateway SIGTERM": 0,
+      "bridge SIGTERM": 0,
+      "gateway SIGINT": 0,
+      "bridge SIGINT": 0
+    }
+  },
+  "after_fix": {
+    "exit_codes": {
+      "gateway SIGTERM": 143,
+      "bridge SIGTERM": 143,
+      "gateway SIGINT": 130,
+      "bridge SIGINT": 130
+    },
+    "all_candidate_mutants": {
+      "service-watch": "132/132",
+      "access-restart": "72/72",
+      "bridge-plist-sync": "19/19"
+    }
+  },
+  "first_mutation_run": {
+    "commit": "fbfe15b8b",
+    "failed": {
+      "access-restart": {
+        "seed": 669562634,
+        "killed": "16/20",
+        "fixed_by": "d3c3858d3"
+      },
+      "bridge-plist-sync": {
+        "seed": 2107265029,
+        "killed": "17/19",
+        "fixed_by": "d3c3858d3"
+      },
+      "onboarding-server": {
+        "seed": 527993173,
+        "killed": "23/24",
+        "fixed_by": "equivalent mutant recorded in test/mutation/onboarding-server.test.ts"
+      }
+    }
+  },
+  "watch_cost": {
+    "runs": 20,
+    "median_ms": 14,
+    "max_ms": 22,
+    "max_rss_mib": 23,
+    "launchctl": "stand-in child process"
+  },
+  "real_launchd": {
+    "package": "copy of fbfe15b8b in a temp folder",
+    "labels": "own random prefix",
+    "gate": {
+      "passed": 785,
+      "refused": 0
+    },
+    "production_processes_changed": false,
+    "left_after_cleanup": {
+      "labels": 0,
+      "plists": 0,
+      "processes": 0,
+      "ports": 0
+    },
+    "seconds": 227,
+    "failed": false,
+    "results": [
+      {
+        "step": "1 start registers both; the gateway registers the watch by itself",
+        "ok": true,
+        "detail": {
+          "code": 0,
+          "watchSeconds": 0.5,
+          "serving": 0,
+          "path": "<root>/one/Library/LaunchAgents/<prefix>.gateway.plist"
+        }
+      },
+      {
+        "step": "2 both registrations removed, both come back",
+        "ok": true,
+        "detail": {
+          "gone": true,
+          "registeredSeconds": 68.2,
+          "servingSeconds": 68.3,
+          "record": {
+            "attempts": 1,
+            "lastAt": 1798005994699,
+            "services": [
+              "bridge",
+              "gateway"
+            ],
+            "gaveUp": false,
+            "notice": "restored"
+          }
+        }
+      },
+      {
+        "step": "3 a bridge ended by SIGTERM is started again by launchd",
+        "ok": true,
+        "detail": {
+          "seconds": 0.5,
+          "attemptsOfWatch": 1
+        }
+      },
+      {
+        "step": "4 start, stop and restart from another home change nothing",
+        "ok": true,
+        "detail": {
+          "refusedStart": 1,
+          "refusedStop": 1,
+          "refusedRestart": 1,
+          "pids": [
+            90439,
+            90824,
+            true
+          ],
+          "text": "Nothing was changed: another install registered the launchd service <prefix>.bridge.\n  Registered plist: <root>/one/Library/LaunchAgents/<prefix>.bridge.plist\n  If the service be"
+        }
+      },
+      {
+        "step": "5 a registration of another home is put back",
+        "ok": true,
+        "detail": {
+          "taken": true,
+          "registeredSeconds": 57.4,
+          "servingSeconds": 57.4,
+          "record": {
+            "attempts": 2,
+            "lastAt": 1798006064857,
+            "services": [
+              "bridge"
+            ],
+            "gaveUp": false,
+            "notice": "restored"
+          }
+        }
+      },
+      {
+        "step": "6 nothing comes back for 85 seconds after stop",
+        "ok": true,
+        "detail": {
+          "stopped": 0,
+          "revived": null,
+          "text": "중지됨: <prefix>.gateway\n중지됨: <prefix>.watch\n중지됨: <prefix>.bridge\n"
+        }
+      }
+    ]
+  },
+  "final_mutation_run": {
+    "commit": "7e3b0432f",
+    "files": 16,
+    "passed": 16,
+    "survivors": 0,
+    "seconds": 229
+  }
+}
