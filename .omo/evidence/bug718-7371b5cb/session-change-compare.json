@@ -1,0 +1,523 @@
+{
+ "01dfa72ff": {
+  "idle closed | burst": {
+   "runs": 120,
+   "inOrder": 24,
+   "wrongOrder": 29,
+   "lost": 81,
+   "twice": 0,
+   "releases": 0,
+   "stale": 182,
+   "orders": {
+    "1": 6,
+    "2": 3,
+    "12": 12,
+    "21": 13,
+    "32": 1,
+    "123": 24,
+    "132": 1,
+    "213": 8,
+    "231": 3,
+    "312": 3,
+    "": 46
+   }
+  },
+  "idle closed | typed": {
+   "runs": 120,
+   "inOrder": 8,
+   "wrongOrder": 6,
+   "lost": 111,
+   "twice": 0,
+   "releases": 0,
+   "stale": 150,
+   "orders": {
+    "1": 15,
+    "2": 1,
+    "3": 19,
+    "12": 16,
+    "13": 21,
+    "21": 3,
+    "23": 32,
+    "32": 2,
+    "123": 8,
+    "213": 1,
+    "": 2
+   }
+  },
+  "answering closed | burst": {
+   "runs": 120,
+   "inOrder": 24,
+   "wrongOrder": 29,
+   "lost": 81,
+   "twice": 0,
+   "releases": 0,
+   "stale": 182,
+   "orders": {
+    "1": 6,
+    "2": 3,
+    "12": 12,
+    "21": 13,
+    "32": 1,
+    "123": 24,
+    "132": 1,
+    "213": 8,
+    "231": 3,
+    "312": 3,
+    "": 46
+   }
+  },
+  "answering closed | typed": {
+   "runs": 120,
+   "inOrder": 8,
+   "wrongOrder": 7,
+   "lost": 111,
+   "twice": 0,
+   "releases": 0,
+   "stale": 150,
+   "orders": {
+    "1": 15,
+    "2": 1,
+    "3": 19,
+    "12": 16,
+    "13": 21,
+    "21": 3,
+    "23": 31,
+    "32": 3,
+    "123": 8,
+    "213": 1,
+    "": 2
+   }
+  },
+  "idle reconnect | burst": {
+   "runs": 120,
+   "inOrder": 24,
+   "wrongOrder": 29,
+   "lost": 81,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "1": 6,
+    "2": 3,
+    "12": 12,
+    "21": 13,
+    "32": 1,
+    "123": 24,
+    "132": 1,
+    "213": 8,
+    "231": 3,
+    "312": 3,
+    "": 46
+   }
+  },
+  "idle reconnect | typed": {
+   "runs": 120,
+   "inOrder": 8,
+   "wrongOrder": 7,
+   "lost": 111,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "1": 15,
+    "2": 1,
+    "3": 19,
+    "12": 16,
+    "13": 21,
+    "21": 3,
+    "23": 31,
+    "32": 3,
+    "123": 8,
+    "213": 1,
+    "": 2
+   }
+  },
+  "answering reconnect | burst": {
+   "runs": 120,
+   "inOrder": 24,
+   "wrongOrder": 29,
+   "lost": 81,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "1": 6,
+    "2": 3,
+    "12": 12,
+    "21": 13,
+    "32": 1,
+    "123": 24,
+    "132": 1,
+    "213": 8,
+    "231": 3,
+    "312": 3,
+    "": 46
+   }
+  },
+  "answering reconnect | typed": {
+   "runs": 120,
+   "inOrder": 8,
+   "wrongOrder": 8,
+   "lost": 111,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "1": 15,
+    "2": 1,
+    "3": 19,
+    "12": 16,
+    "13": 21,
+    "21": 3,
+    "23": 30,
+    "32": 4,
+    "123": 8,
+    "213": 1,
+    "": 2
+   }
+  },
+  "opening reconnect | burst": {
+   "runs": 120,
+   "inOrder": 42,
+   "wrongOrder": 7,
+   "lost": 76,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "1": 4,
+    "2": 2,
+    "3": 5,
+    "13": 4,
+    "21": 2,
+    "23": 2,
+    "31": 2,
+    "32": 1,
+    "123": 42,
+    "132": 1,
+    "231": 1,
+    "": 54
+   }
+  },
+  "opening reconnect | typed": {
+   "runs": 120,
+   "inOrder": 8,
+   "wrongOrder": 37,
+   "lost": 87,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "1": 10,
+    "2": 3,
+    "3": 22,
+    "12": 10,
+    "13": 13,
+    "21": 7,
+    "23": 9,
+    "32": 5,
+    "123": 8,
+    "132": 7,
+    "213": 9,
+    "231": 4,
+    "312": 4,
+    "321": 1,
+    "": 8
+   }
+  },
+  "idle stop lifted | burst": {
+   "runs": 120,
+   "inOrder": 41,
+   "wrongOrder": 79,
+   "lost": 0,
+   "twice": 0,
+   "releases": 253,
+   "stale": 0,
+   "orders": {
+    "123": 41,
+    "132": 22,
+    "213": 37,
+    "231": 12,
+    "312": 4,
+    "321": 4
+   }
+  },
+  "idle stop lifted | typed": {
+   "runs": 120,
+   "inOrder": 95,
+   "wrongOrder": 25,
+   "lost": 0,
+   "twice": 0,
+   "releases": 171,
+   "stale": 0,
+   "orders": {
+    "123": 95,
+    "132": 5,
+    "213": 19,
+    "231": 1
+   }
+  },
+  "answering stop lifted | burst": {
+   "runs": 120,
+   "inOrder": 41,
+   "wrongOrder": 79,
+   "lost": 0,
+   "twice": 0,
+   "releases": 253,
+   "stale": 0,
+   "orders": {
+    "123": 41,
+    "132": 22,
+    "213": 37,
+    "231": 12,
+    "312": 4,
+    "321": 4
+   }
+  },
+  "answering stop lifted | typed": {
+   "runs": 120,
+   "inOrder": 95,
+   "wrongOrder": 25,
+   "lost": 0,
+   "twice": 0,
+   "releases": 171,
+   "stale": 0,
+   "orders": {
+    "123": 95,
+    "132": 5,
+    "213": 19,
+    "231": 1
+   }
+  }
+ },
+ "45d1a700b": {
+  "idle closed | burst": {
+   "runs": 120,
+   "inOrder": 88,
+   "wrongOrder": 32,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 88,
+    "132": 1,
+    "213": 24,
+    "231": 3,
+    "312": 3,
+    "321": 1
+   }
+  },
+  "idle closed | typed": {
+   "runs": 120,
+   "inOrder": 79,
+   "wrongOrder": 41,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 79,
+    "132": 19,
+    "213": 14,
+    "231": 1,
+    "312": 7
+   }
+  },
+  "answering closed | burst": {
+   "runs": 120,
+   "inOrder": 88,
+   "wrongOrder": 32,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 88,
+    "132": 1,
+    "213": 24,
+    "231": 3,
+    "312": 3,
+    "321": 1
+   }
+  },
+  "answering closed | typed": {
+   "runs": 120,
+   "inOrder": 79,
+   "wrongOrder": 41,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 79,
+    "132": 19,
+    "213": 14,
+    "231": 1,
+    "312": 7
+   }
+  },
+  "idle reconnect | burst": {
+   "runs": 120,
+   "inOrder": 88,
+   "wrongOrder": 32,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 88,
+    "132": 1,
+    "213": 24,
+    "231": 3,
+    "312": 3,
+    "321": 1
+   }
+  },
+  "idle reconnect | typed": {
+   "runs": 120,
+   "inOrder": 73,
+   "wrongOrder": 47,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 73,
+    "132": 22,
+    "213": 17,
+    "312": 8
+   }
+  },
+  "answering reconnect | burst": {
+   "runs": 120,
+   "inOrder": 88,
+   "wrongOrder": 32,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 88,
+    "132": 1,
+    "213": 24,
+    "231": 3,
+    "312": 3,
+    "321": 1
+   }
+  },
+  "answering reconnect | typed": {
+   "runs": 120,
+   "inOrder": 73,
+   "wrongOrder": 47,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 73,
+    "132": 22,
+    "213": 17,
+    "312": 8
+   }
+  },
+  "opening reconnect | burst": {
+   "runs": 120,
+   "inOrder": 100,
+   "wrongOrder": 20,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 100,
+    "132": 5,
+    "213": 4,
+    "231": 3,
+    "312": 7,
+    "321": 1
+   }
+  },
+  "opening reconnect | typed": {
+   "runs": 120,
+   "inOrder": 54,
+   "wrongOrder": 66,
+   "lost": 0,
+   "twice": 0,
+   "releases": 0,
+   "stale": 0,
+   "orders": {
+    "123": 54,
+    "132": 25,
+    "213": 22,
+    "231": 5,
+    "312": 12,
+    "321": 2
+   }
+  },
+  "idle stop lifted | burst": {
+   "runs": 120,
+   "inOrder": 41,
+   "wrongOrder": 79,
+   "lost": 0,
+   "twice": 0,
+   "releases": 253,
+   "stale": 0,
+   "orders": {
+    "123": 41,
+    "132": 22,
+    "213": 37,
+    "231": 12,
+    "312": 4,
+    "321": 4
+   }
+  },
+  "idle stop lifted | typed": {
+   "runs": 120,
+   "inOrder": 95,
+   "wrongOrder": 25,
+   "lost": 0,
+   "twice": 0,
+   "releases": 171,
+   "stale": 0,
+   "orders": {
+    "123": 95,
+    "132": 5,
+    "213": 19,
+    "231": 1
+   }
+  },
+  "answering stop lifted | burst": {
+   "runs": 120,
+   "inOrder": 41,
+   "wrongOrder": 79,
+   "lost": 0,
+   "twice": 0,
+   "releases": 253,
+   "stale": 0,
+   "orders": {
+    "123": 41,
+    "132": 22,
+    "213": 37,
+    "231": 12,
+    "312": 4,
+    "321": 4
+   }
+  },
+  "answering stop lifted | typed": {
+   "runs": 120,
+   "inOrder": 95,
+   "wrongOrder": 25,
+   "lost": 0,
+   "twice": 0,
+   "releases": 171,
+   "stale": 0,
+   "orders": {
+    "123": 95,
+    "132": 5,
+    "213": 19,
+    "231": 1
+   }
+  }
+ }
+}

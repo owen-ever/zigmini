@@ -1,0 +1,15 @@
+{
+ "note": "100 runs each; three prompts of one session enter the engine's admission check together; key = order they left it",
+ "stock 5.1.79": {
+  "123": 32,
+  "132": 2,
+  "213": 54,
+  "231": 12
+ },
+ "patched 5.1.79-zgw.23": {
+  "123": 43,
+  "132": 2,
+  "213": 50,
+  "231": 5
+ }
+}

@@ -1,0 +1,282 @@
+{
+ "start gap 0 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 25
+  }
+ },
+ "start gap 0 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 8
+  }
+ },
+ "start gap 20 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 25
+  }
+ },
+ "start gap 20 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 8
+  }
+ },
+ "opening gap 0 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "opening gap 0 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "opening gap 100 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "opening gap 100 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "rotation gap 0 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "rotation gap 0 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "rotation gap 50 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "rotation gap 50 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "handoff gap 0 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 25
+  }
+ },
+ "handoff gap 0 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 8
+  }
+ },
+ "handoff gap 20 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 25
+  }
+ },
+ "handoff gap 20 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "12345>12345": 8
+  }
+ },
+ "idle gap 0 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "idle gap 0 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "idle gap 50 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "idle gap 50 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "idle gap 200 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "idle gap 200 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "answering gap 0 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "answering gap 0 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "answering gap 50 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "answering gap 50 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ },
+ "answering gap 200 | engine door": {
+  "runs": 25,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 25
+  }
+ },
+ "answering gap 200 | no door": {
+  "runs": 8,
+  "wrongWire": 0,
+  "wrongTaken": 0,
+  "engineChanged": 0,
+  "incomplete": 0,
+  "orders": {
+   "123>123": 8
+  }
+ }
+}
