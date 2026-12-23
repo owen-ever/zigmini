@@ -1,9 +1,13 @@
 #!/usr/bin/env bun
 /**
- * bun scripts/test-split.ts <unit|contract> (bug 270). Runs every test file of test/<suite> in one `bun test`, except
+ * bun scripts/test-split.ts <unit|contract|parked> (bug 270). Runs every test file of test/<suite> in one `bun test`, except
  * the files listed in test/timing-sensitive.json, then runs each listed file alone, one after another. Listed files have
  * fixed time limits that fail when other work loads the Mac. Every file runs exactly once: there is no retry, so a
  * listed file that fails alone still fails the command. Exit code 0 only when the shared run and every alone run pass.
+ *
+ * Work 619b0ff8 (operator decision, 2026-12-23): a suite run leaves out the files listed in test/parked.json. They test a feature that is locked
+ * for users, and took more than 20 of the 83 minutes of a full run. `parked` (`bun run test:parked`) runs exactly those files. Every
+ * run prints how many files it left out and that command, so they never go missing silently.
  *
  * Bug 469: every run of a suite gets its own temp folder as TMPDIR (/tmp/zgw-test-*, short for the Unix socket paths below
  * it, bug 228) and removes it when the run ends: passed, failed, or stopped by SIGINT, SIGTERM or SIGHUP. Whatever a test
@@ -17,9 +21,16 @@ import { removeOwnedTemp } from "../test/fixtures/owned-temp.ts";
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
 export const LIST_FILE = "test/timing-sensitive.json";
+export const PARKED_FILE = "test/parked.json";
 export type Suite = "unit" | "contract";
 export interface TimingEntry { readonly file: string; readonly bugs: readonly number[]; readonly reason: string }
-export interface Plan { readonly shared: readonly string[]; readonly alone: readonly string[] }
+export interface ParkedEntry { readonly file: string; readonly reason: string }
+export interface Plan {
+	readonly shared: readonly string[];
+	readonly alone: readonly string[];
+	/** Files of the suite this run leaves out. */
+	readonly parked: readonly string[];
+}
 export type Runner = (files: readonly string[]) => Promise<number>;
 
 // The same names `bun test` discovers.
@@ -43,27 +54,58 @@ export function suiteFiles(root: string, suite: Suite): string[] {
 	return files;
 }
 
-export function parseTimingList(text: string): TimingEntry[] {
+/** The entries of a list file: each names one test file of a suite, once, with a reason. `name` starts the error messages. */
+function listEntries(text: string, name: string): { file: string; reason: string; fields: Record<string, unknown> }[] {
 	const value: unknown = JSON.parse(text);
-	if (!Array.isArray(value)) throw new Error("timing_list_invalid:not_array");
+	if (!Array.isArray(value)) throw new Error(`${name}_invalid:not_array`);
 	const seen = new Set<string>();
 	return value.map((item: unknown, index) => {
-		if (typeof item !== "object" || item === null) throw new Error(`timing_list_invalid:${index}`);
-		const { file, bugs, reason } = item as Record<string, unknown>;
-		if (typeof file !== "string" || !/^test\/(?:unit|contract)\/[^\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);
-		if (file.includes("..")) throw new Error(`timing_list_invalid:${index}:file`);
-		if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);
-		if (typeof reason !== "string" || reason.trim() === "") throw new Error(`timing_list_invalid:${index}:reason`);
-		if (seen.has(file)) throw new Error(`timing_list_invalid:${index}:duplicate`);
+		if (typeof item !== "object" || item === null) throw new Error(`${name}_invalid:${index}`);
+		const fields = item as Record<string, unknown>;
+		const { file, reason } = fields;
+		if (typeof file !== "string" || !/^test\/(?:unit|contract)\/[^\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`${name}_invalid:${index}:file`);
+		if (file.includes("..")) throw new Error(`${name}_invalid:${index}:file`);
+		if (typeof reason !== "string" || reason.trim() === "") throw new Error(`${name}_invalid:${index}:reason`);
+		if (seen.has(file)) throw new Error(`${name}_invalid:${index}:duplicate`);
 		seen.add(file);
+		return { file, reason, fields };
+	});
+}
+
+export function parseTimingList(text: string): TimingEntry[] {
+	return listEntries(text, "timing_list").map(({ file, reason, fields: { bugs } }, index) => {
+		if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);
 		return { file, bugs: [...bugs] as number[], reason };
 	});
 }
 
-export function plan(files: readonly string[], list: readonly TimingEntry[], suite: Suite): Plan {
-	const listed = new Set(list.filter((entry) => entry.file.startsWith(`test/${suite}/`)).map((entry) => entry.file));
-	for (const file of listed) if (!files.includes(file)) throw new Error(`timing_list_missing:${file}`);
-	return { shared: files.filter((file) => !listed.has(file)), alone: files.filter((file) => listed.has(file)) };
+export function parseParkedList(text: string): ParkedEntry[] {
+	return listEntries(text, "parked_list").map(({ file, reason }) => ({ file, reason }));
+}
+
+export function plan(files: readonly string[], timing: readonly TimingEntry[], parked: readonly ParkedEntry[], suite: Suite): Plan {
+	const alone = new Set(timing.map((entry) => entry.file));
+	for (const { file } of parked) if (alone.has(file)) throw new Error(`test_lists_overlap:${file}`);
+	const left = new Set(parked.map((entry) => entry.file));
+	const missing = (listed: ReadonlySet<string>) => [...listed].find((file) => file.startsWith(`test/${suite}/`) && !files.includes(file));
+	const noTiming = missing(alone);
+	if (noTiming !== undefined) throw new Error(`timing_list_missing:${noTiming}`);
+	const noParked = missing(left);
+	if (noParked !== undefined) throw new Error(`parked_list_missing:${noParked}`);
+	return {
+		shared: files.filter((file) => !alone.has(file) && !left.has(file)),
+		alone: files.filter((file) => alone.has(file)),
+		parked: files.filter((file) => left.has(file)),
+	};
+}
+
+/** What a run does with the lists of the checkout: a suite without its parked files, or the parked files of both suites. */
+export function workOf(root: string, mode: Suite | "parked"): Plan {
+	const timing = parseTimingList(readFileSync(join(root, LIST_FILE), "utf8"));
+	const parked = parseParkedList(readFileSync(join(root, PARKED_FILE), "utf8"));
+	const suitePlan = (suite: Suite) => plan(suiteFiles(root, suite), timing, parked, suite);
+	if (mode !== "parked") return suitePlan(mode);
+	return { shared: [...suitePlan("unit").parked, ...suitePlan("contract").parked], alone: [], parked: [] };
 }
 
 export async function runPlan(work: Plan, runner: Runner, log: (line: string) => void): Promise<number> {
@@ -78,6 +120,7 @@ export async function runPlan(work: Plan, runner: Runner, log: (line: string) =>
 		log(`TEST_SPLIT alone file=${file} exit=${code}`);
 		if (code !== 0) failed.push(file);
 	}
+	log(`TEST_SPLIT parked files=${work.parked.length} left out of this run; run them with: bun run test:parked`);
 	log(`TEST_SPLIT result shared=${work.shared.length} alone=${work.alone.length} failed=${failed.length === 0 ? "none" : failed.join(",")}`);
 	return failed.length === 0 ? 0 : 1;
 }
@@ -151,9 +194,9 @@ function bunRunner(root: string, tmp: string): Runner {
 }
 
 if (import.meta.main) {
-	const suite = process.argv[2];
-	if (!isSuite(suite) || process.argv.length !== 3) {
-		console.error("usage: bun scripts/test-split.ts <unit|contract>");
+	const mode = process.argv[2];
+	if (!(isSuite(mode) || mode === "parked") || process.argv.length !== 3) {
+		console.error("usage: bun scripts/test-split.ts <unit|contract|parked>");
 		process.exit(2);
 	}
 	let temp: RunTemp | null = null;
@@ -170,7 +213,7 @@ if (import.meta.main) {
 		});
 	}
 	const root = join(import.meta.dir, "..");
-	const work = plan(suiteFiles(root, suite), parseTimingList(readFileSync(join(root, LIST_FILE), "utf8")), suite);
+	const work = workOf(root, mode);
 	if (needsContractEngine(process.env)) {
 		const { buildContractEngine } = await import("../test/fixtures/contract-engine.ts");
 		process.env.ZGW_OMO_BIN = await buildContractEngine();

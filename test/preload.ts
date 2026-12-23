@@ -1,14 +1,18 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll } from "bun:test";
+import { afterAll, afterEach } from "bun:test";
 import { guardSpawn } from "./fixtures/isolated-home.ts";
+import { engineCheck, packageOf } from "./fixtures/one-engine.ts";
 import { PRODUCTION_INSTALL_ENV } from "./fixtures/production-env.ts";
 import { useTestCompileCache } from "./fixtures/test-compile-cache.ts";
 
 // Loaded by bunfig.toml before every `bun test` file. Bug 255: a test that would start a gateway or a bridge on the
 // installed gateway's home (~/.zigmini or the legacy home) fails before the child starts.
 Object.assign(Bun, { spawn: guardSpawn(Bun.spawn), spawnSync: guardSpawn(Bun.spawnSync) });
+// Bug 715: only the engine under test registers its modules in a suite run; a file of isolatedContract brings its own engine.
+const enginePackage = process.env.ZGW_ISOLATED_CONTRACT ? null : packageOf(process.env.ZGW_OMO_BIN);
+if (enginePackage !== null) afterEach(engineCheck(enginePackage, (specifier) => import(specifier)));
 // Bugs 306/309: no test child inherits the installed gateway's slot and file variables from a work session.
 for (const key of PRODUCTION_INSTALL_ENV) delete process.env[key];
 // Bug 450: product code under test moves to the Trash through src/housekeeping/trash.ts; its test seam ZGW_TRASH_BIN
