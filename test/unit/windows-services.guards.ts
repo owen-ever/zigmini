@@ -40,6 +40,8 @@ export const HOME = "C:\\Users\\u\\.zigmini";
 const BUN = "C:\\Users\\u\\.bun\\bin\\bun.exe";
 const PACKAGE = "C:\\Users\\u\\.bun\\install\\global\\node_modules\\zigmini";
 export const FOLDER = `${HOME}\\bin`;
+const APP_DATA = "C:\\Users\\u\\AppData\\Roaming";
+const MENU_ENTRY = `${APP_DATA}\\Microsoft\\Windows\\Start Menu\\Programs\\Zigmini.url`;
 
 interface Ran { readonly command: readonly string[]; readonly cwd: string; readonly env: Readonly<Record<string, string>> }
 
@@ -61,7 +63,7 @@ function fakeAccount(options: AccountOptions = {}) {
 		writeText: (path, text) => { files.set(path, text); },
 		exists: (path) => files.has(path),
 		mkdir: () => {},
-		removeFolder: (path) => { removed.push(path); },
+		remove: (path) => { removed.push(path); },
 	};
 	return { io, files, ran, removed };
 }
@@ -216,12 +218,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "the-removal-tries-every-step-and-reports-the-ones-that-failed",
 		run: ({ account }) => {
 			const clean = fakeAccount();
-			deepStrictEqual(account.removeAccount(clean.io, HOME, "com.zigmini"), []);
+			deepStrictEqual(account.removeAccount(clean.io, HOME, "com.zigmini", APP_DATA), []);
 			deepStrictEqual(clean.ran.map(({ env }) => env), [{ ZGW_ACCOUNT_NAME: "com.zigmini" }, { ZGW_ACCOUNT_FOLDER: FOLDER, ZGW_ACCOUNT_ADD: "0" }]);
-			deepStrictEqual(clean.removed, [FOLDER]);
+			deepStrictEqual(clean.removed, [MENU_ENTRY, FOLDER]);
 			const refused = fakeAccount({ fails: () => true });
-			strictEqual(account.removeAccount(refused.io, HOME, "com.zigmini").length, 2);
-			deepStrictEqual(refused.removed, [FOLDER]);
+			strictEqual(account.removeAccount(refused.io, HOME, "com.zigmini", APP_DATA).length, 2);
+			deepStrictEqual(refused.removed, [MENU_ENTRY, FOLDER]);
 		},
 	},
 	{
@@ -233,6 +235,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(first.account.files.has(`${FOLDER}\\zigmini.cmd`) && first.account.files.has(`${FOLDER}\\zigmini-login.json`));
 			const login = JSON.parse(first.account.files.get(`${FOLDER}\\zigmini-login.json`)!) as Account.LoginSettings;
 			strictEqual(login.args.at(-1), "start");
+			strictEqual(first.account.files.get(MENU_ENTRY), "[InternetShortcut]\r\nURL=http://127.0.0.1:8700/\r\n");
 			deepStrictEqual([login.env.ZIGMINI_HOME, "PATH" in login.env, "ZGW_X" in login.env], [HOME, false, false]);
 			ok(first.out.join("").includes("Ready:"), first.out.join(""));
 			strictEqual(await m.launchd.startCommand(first.deps, first.ctx, "win32"), 0);
@@ -322,7 +325,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: async (m) => {
 			const w = world(m, { up: true });
 			strictEqual(await m.launchd.stopCommand(w.deps, w.ctx, true, "win32"), 0);
-			deepStrictEqual(w.account.removed, [FOLDER]);
+			deepStrictEqual(w.account.removed, [MENU_ENTRY, FOLDER]);
 			deepStrictEqual(w.removedFiles.map((path) => path.split(/[\\/]/).at(-1)).sort(), ["runtime-slots.json", "supervisor-services.json", "supervisor.json", "supervisor.lock"]);
 			deepStrictEqual(w.elevated, []);
 			const stuck = world(m, { up: true, answers: (request) => request.action === "stopAll" ? { services: [{ name: "gateway", pid: 5, state: "running", oneShot: false, lastExit: null }] } : undefined });
@@ -344,7 +347,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const kept = world(m, { up: true, rule: "kept" });
 			strictEqual(await m.launchd.stopCommand(kept.deps, kept.ctx, true, "win32"), 0);
 			ok(kept.err.join("").includes("netsh advfirewall firewall delete rule name=zigmini-phone"), kept.err.join(""));
-			deepStrictEqual(kept.account.removed, [FOLDER]);
+			deepStrictEqual(kept.account.removed, [MENU_ENTRY, FOLDER]);
 		},
 	},
 	{

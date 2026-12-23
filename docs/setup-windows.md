@@ -180,7 +180,7 @@ It works when the lines `gateway` and `bridge` each show `pid` and a number, and
 
 ## Everyday use
 
-Open http://127.0.0.1:8700 in the browser on the PC. You can save it as a bookmark. This address works only on the PC itself.
+Press **Zigmini** in the Start menu, or open http://127.0.0.1:8700 in the browser on the PC. This address works only on the PC itself.
 
 The gateway starts by itself, without a window, every time you sign in to Windows. After the PC restarts, sign in once. Before that, the gateway doesn't run and the phone can't reach it.
 
@@ -259,7 +259,7 @@ You can update while an agent is writing. The answer is not cut off. If question
 
 An AI may do steps 1 and 2 when you ask it to. Decide about step 3 yourself, because it can't be undone.
 
-1. Stop everything. This also removes the start at sign-in, the `zigmini` command and its PATH entry.
+1. Stop everything. This also removes the start at sign-in, the Start menu entry, the `zigmini` command and its PATH entry.
    ```powershell
    zigmini stop --uninstall
    ```

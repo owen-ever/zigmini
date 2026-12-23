@@ -6,8 +6,9 @@ import { engineExecutable } from "../engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../engine/rpc-socket.ts";
 import { type Env, type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
 import { activeRecord, readRegistry, type SlotRecord } from "../runtime/slots.ts";
+import { envValue } from "../runtime/windows-process.ts";
 import type { RestartTarget } from "../update/strategy.ts";
-import { ACCOUNT_IO, type AccountIo, type AccountState, commandFolder, inspectAccount, installCommand, installLoginStart, LOGIN_NAME, removeAccount } from "./account.ts";
+import { ACCOUNT_IO, type AccountIo, type AccountState, commandFolder, inspectAccount, installCommand, installLoginStart, installMenuEntry, LOGIN_NAME, removeAccount } from "./account.ts";
 import { type ControlRecord, type ControlRequest, readControl, SupervisorRequestError, supervisorRequest } from "./control.ts";
 import { type ServiceRecord, type ServiceSpec, type ServiceStatus, serviceSpec } from "./core.ts";
 import { launchSupervisor, serviceBase } from "./launch.ts";
@@ -163,13 +164,24 @@ export async function accountState(deps: Deps, ctx: LaunchdContext): Promise<Acc
 	return inspectAccount((await windowsDeps(deps, ctx)).account, { home, bunPath: ctx.bunPath, packageRoot: ctx.packageRoot }, launchdPrefix, loginArgs(ctx));
 }
 
+const appData = (ctx: LaunchdContext) => envValue(ctx.env, "APPDATA") ?? win32.join(ctx.userHome, "AppData", "Roaming");
+
+function menuStep(win: WindowsDeps, deps: Deps, ctx: LaunchdContext): void {
+	try {
+		installMenuEntry(win.account, appData(ctx), ctx.paths.ports.web);
+	} catch (error) {
+		deps.err(speaker(deps, ctx)("menuEntryFailed", { detail: detailOf(error) }));
+	}
+}
+
 /** `zigmini start` up to the point where the services run; the caller then waits for the gateway's health. */
 export async function startServices(deps: Deps, ctx: LaunchdContext, config: Readonly<Record<string, string>>): Promise<number> {
 	const win = await windowsDeps(deps, ctx);
 	const text = speaker(deps, ctx);
-	// The gateway works without these two, so a PC that refuses them still gets its services.
+	// The gateway works without these three, so a PC that refuses them still gets its services.
 	await commandStep(deps, ctx);
 	await loginStep(deps, ctx);
+	menuStep(win, deps, ctx);
 	const connection = await connect(win) ?? await bringUp(deps, win);
 	if (connection === null) {
 		deps.err(text("supervisorSilent", { path: join(ctx.paths.logs, "supervisor.log") }));
@@ -220,7 +232,7 @@ export async function stopServices(deps: Deps, ctx: LaunchdContext, uninstall: b
 	}
 	for (const file of [STORE_FILE, CONTROL_FILE, LOCK_FILE]) deps.remove(join(ctx.paths.run, file));
 	deps.remove(ctx.paths.slotsFile);
-	const failed = removeAccount(win.account, ctx.paths.home, ctx.paths.launchdPrefix);
+	const failed = removeAccount(win.account, ctx.paths.home, ctx.paths.launchdPrefix, appData(ctx));
 	if (failed.length > 0) {
 		deps.err(text("accountLeft", { detail: failed.join("; ") }));
 		return 1;

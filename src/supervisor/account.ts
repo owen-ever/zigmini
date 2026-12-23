@@ -10,6 +10,7 @@ import { childEnv, powershellCommand } from "../runtime/windows-process.ts";
  *    for it cannot run without Git's folder on PATH.
  *  - that folder at the front of the user's PATH, because Bun's zigmini.exe is on it too.
  *  - a Run entry, which Windows starts when the user signs in: the counterpart of the plists in LaunchAgents.
+ *  - "Zigmini" in the Start menu, which opens the web page.
  */
 
 export interface AccountIo {
@@ -18,7 +19,8 @@ export interface AccountIo {
 	readonly writeText: (path: string, text: string) => void;
 	readonly exists: (path: string) => boolean;
 	readonly mkdir: (path: string) => void;
-	readonly removeFolder: (path: string) => void;
+	/** Removes a file or a whole folder; one that is not there is no error. */
+	readonly remove: (path: string) => void;
 }
 
 /** Where this install lives; every path is absolute. */
@@ -178,14 +180,26 @@ export function inspectAccount(io: AccountIo, install: Install, name: string, lo
 	};
 }
 
-/** Takes the Run entry, the PATH entry and the folder away. Every step is tried; the errors of those that failed come back. */
-export function removeAccount(io: AccountIo, home: string, name: string): string[] {
+function menuEntry(appData: string): string {
+	return win32.join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Zigmini.url");
+}
+
+/** "Zigmini" in the Start menu opens the web page: an Internet shortcut, so a click starts the browser and nothing of ours. */
+export function installMenuEntry(io: AccountIo, appData: string, webPort: number): void {
+	const file = menuEntry(appData);
+	io.mkdir(win32.dirname(file));
+	io.writeText(file, `[InternetShortcut]\r\nURL=http://127.0.0.1:${webPort}/\r\n`);
+}
+
+/** Takes the Run entry, the PATH entry, the Start menu entry and the folder away. Every step is tried; the errors of those that failed come back. */
+export function removeAccount(io: AccountIo, home: string, name: string, appData: string): string[] {
 	const folder = commandFolder(home);
 	const failed: string[] = [];
 	for (const step of [
 		() => setting(io, home, RUN_REMOVE_SCRIPT, { ZGW_ACCOUNT_NAME: name }),
 		() => setting(io, home, PATH_SCRIPT, { ZGW_ACCOUNT_FOLDER: folder, ZGW_ACCOUNT_ADD: "0" }),
-		() => io.removeFolder(folder),
+		() => io.remove(menuEntry(appData)),
+		() => io.remove(folder),
 	]) {
 		try {
 			step();
@@ -205,5 +219,5 @@ export const ACCOUNT_IO: AccountIo = {
 	writeText: (path, text) => writeFileSync(path, text),
 	exists: existsSync,
 	mkdir: (path) => { mkdirSync(path, { recursive: true }); },
-	removeFolder: (path) => rmSync(path, { recursive: true, force: true }),
+	remove: (path) => rmSync(path, { recursive: true, force: true }),
 };
