@@ -17,11 +17,14 @@ export interface Modules {
 	readonly work: typeof import("../../src/work.ts");
 	readonly store: typeof import("../../src/store.ts");
 	readonly client: typeof import("../../src/omo/client.ts");
+	readonly collab: typeof import("../../src/agent/collaboration-session.ts");
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/session-entries.ts", anchor: "export function entryNotFound" },
+	{ file: "src/omo/session-entries.ts", anchor: "export async function readHistory" },
 	{ file: "src/omo/session-entries.ts", anchor: "export async function readForward" },
+	{ file: "src/agent/collaboration-session.ts", anchor: "export async function collaborationBranch" },
 	{ file: "src/omo/session-entries.ts", anchor: "export async function readBackward" },
 	{ file: "src/housekeeping/reconcile/stall.ts", anchor: "export function sessionRecordReader" },
 	{ file: "src/work.ts", anchor: "const read = await this.reportEntries(", lines: 5 },
@@ -540,6 +543,66 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(t.reads, [], "a ledger answer reads no session");
 		}, { mainLedger: async () => ({ sessionPath: path }) as Awaited<ReturnType<NonNullable<WorkRouterOptions["mainLedger"]>>> });
 	} },
+	{ name: "bug714-a-history-read-names-the-last-pages-leaf-and-reads-an-entry-appended-during-the-walk-once", run: async (m) => {
+		const all = filler("h", 60);
+		const reads: Read[] = [];
+		let grown = false;
+		const omo = { command: async <T>(_type: string, params: Record<string, unknown> = {}): Promise<T> => {
+			const page = answer(m, all, params, reads) as T;
+			// The session grows while the walk is between its first and second page.
+			if (!grown) { grown = true; all.push(...filler("late", 2, 60)); }
+			return page;
+		} };
+		const read = await m.entries.readHistory<Entry>(omo, "s", null, () => true);
+		deepStrictEqual(read!.entries.map((e) => e.id), all.map((e) => e.id), "every entry once, in append order");
+		strictEqual(read!.entries.length, 62);
+		strictEqual(read!.leafId, "late-1", "the leaf of the last page, not of the first");
+		ok(reads.length > 1 && reads.every((r) => r.params.maxBytes === m.entries.PAGE_BYTES), "no unpaged read");
+		deepStrictEqual(await m.entries.readHistory<Entry>(rpc(m, () => [], reads), "s", null, () => true), { entries: [], leafId: null });
+		strictEqual(await m.entries.readHistory<Entry>(rpc(m, () => all, reads), "s", null, () => false), null, "a read that is not live reads nothing");
+	} },
+	{ name: "bug714-a-collaboration-call-check-reads-from-the-leaf-back-to-the-last-user-message-only", run: async (m) => {
+		const chained = (prefix: string, count: number, root: string | null) =>
+			filler(prefix, count).map((e, i) => ({ ...e, parentId: i === 0 ? root : `${prefix}-${i - 1}` }) as Entry);
+		const user = (id: string, parentId: string): Entry => ({ id, type: "message", parentId, message: { role: "user", content: "go" } });
+		const reads: Read[] = [];
+		const lease = (all: readonly Entry[], live = () => true) => ({ sessionId: "s", current: live,
+			rpc: (type: string, params: Record<string, unknown> = {}): Promise<unknown> => rpc(m, () => all, reads).command(type, params) });
+		// 60 MiB of history, then a short turn: the newest page holds the whole stretch.
+		const short: Entry[] = [...chained("h", 60, null), user("u1", "h-59"),
+			{ id: "a1", type: "message", parentId: "u1", message: { role: "assistant", content: [] } },
+			{ id: "t1", type: "message", parentId: "a1", message: { role: "toolResult" } }];
+		const one = await m.collab.collaborationBranch(lease(short));
+		strictEqual(one!.leafId, "t1");
+		deepStrictEqual(["t1", "a1", "u1"].map((id) => one!.entries.has(id)), [true, true, true]);
+		strictEqual(reads.length, 1, "one page from the end");
+		ok(reads[0]!.params.tail !== undefined && reads[0]!.params.maxBytes !== undefined, "never an unpaged read");
+		// A turn longer than one page: older pages are asked for until the user message, never the whole history.
+		reads.length = 0;
+		const long: Entry[] = [...chained("h", 50, null), user("u2", "h-49"), ...chained("w", 9, "u2")];
+		const many = await m.collab.collaborationBranch(lease(long));
+		strictEqual(many!.leafId, "w-8");
+		deepStrictEqual([many!.entries.has("u2"), many!.entries.has("w-0"), many!.entries.has("h-0")], [true, true, false]);
+		ok(reads.length > 1 && reads.reduce((sum, r) => sum + r.bytes, 0) < 16 * MIB, "pages from the end only");
+		deepStrictEqual(reads.slice(1).map((r) => typeof r.params.before), reads.slice(1).map(() => "string"), "each older page ends before the page read last");
+		// No user message on the branch: the walk ends at the first entry. A dead lease or a session with no leaf reads nothing useful.
+		const rootless = await m.collab.collaborationBranch(lease(chained("r", 3, null)));
+		deepStrictEqual([rootless!.leafId, rootless!.entries.size], ["r-2", 3]);
+		// An entry without an id belongs to no branch, and a turn of long assistant messages is read back to its user message.
+		const odd = await m.collab.collaborationBranch(lease([{ id: "r-0", type: "custom", parentId: null }, { type: "custom" } as unknown as Entry, { id: "r-1", type: "custom", parentId: "r-0" }]));
+		deepStrictEqual([odd!.leafId, odd!.entries.size], ["r-1", 2]);
+		const spoken: Entry[] = [...chained("h", 20, null), user("u3", "h-19"),
+			...Array.from({ length: 9 }, (_, i): Entry => ({ id: `s-${i}`, type: "message", parentId: i === 0 ? "u3" : `s-${i - 1}`, message: { role: "assistant", content: FILL } }))];
+		const told = await m.collab.collaborationBranch(lease(spoken));
+		deepStrictEqual([told!.leafId, told!.entries.has("u3"), told!.entries.has("h-0")], ["s-8", true, false]);
+		// A branch that ends at its own first entry, after the long history of another branch: the read stops there.
+		reads.length = 0;
+		const rooted = await m.collab.collaborationBranch(lease([...chained("h", 60, null), ...chained("n", 3, null)]));
+		deepStrictEqual([rooted!.leafId, rooted!.entries.has("n-0"), rooted!.entries.has("h-0")], ["n-2", true, false]);
+		ok(reads.length < 6, "no page of the other branch is asked for");
+		strictEqual(await m.collab.collaborationBranch(lease(short, () => false)), null);
+		strictEqual(await m.collab.collaborationBranch(lease([])), null);
+	} },
 ];
 
 type LedgerRow = Parameters<InstanceType<Modules["store"]["Store"]>["rebuildLedger"]>[3][number];
@@ -550,4 +613,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	work: await import(join(src, "work.ts")),
 	store: await import(join(src, "store.ts")),
 	client: await import(join(src, "omo/client.ts")),
+	collab: await import(join(src, "agent/collaboration-session.ts")),
 });

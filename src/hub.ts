@@ -4,6 +4,7 @@ import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
+import { entryNotFound, readHistory } from "./omo/session-entries.ts";
 import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type Trust } from "./protocol.ts";
 import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -3552,16 +3553,7 @@ export class Hub {
 						} else throw new CollaborationStoreError("artifact_resume_conflict");
 						this.publishStored(input);
 					} });
-			} else input = this.emit(convId, "main.input", {
-				origin: "user", input_ref: { message_seq: reference },
-				session_path: this.store.getConversation(convId)?.threadId, handoff,
-				...(!nativeCommand || rt.clientInputIdentity ? {
-					input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
-				} : {}),
-			});
-			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
-			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
-			if (!authored) {
+			} else {
 				if ((!nativeCommand || skillCommand) && rt.clientInputIdentity) {
 					// The owner's own message never depends on collaboration capability: a refused bind only leaves the tools unbound.
 					try { await this.collaboration?.bind(convId, inputId); }
@@ -3571,10 +3563,24 @@ export class Hub {
 						this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "collaboration_native_unavailable" });
 					}
 				} else this.collaboration?.retire(convId);
+				// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
+				// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
+				if (originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
+				// Bug 714: the waits above can outlast the session (an update closes the old engine's main and the number changes).
+				// Nothing is recorded or sent for a session that is no longer this conversation's: the message stays undispatched,
+				// and recovery sends it once to the session that takes over.
+				if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
+				if (admitted && this.store.mainUserDispatched(convId, reference)) return;
+				input = this.emit(convId, "main.input", {
+					origin: "user", input_ref: { message_seq: reference },
+					session_path: this.store.getConversation(convId)?.threadId, handoff,
+					...(!nativeCommand || rt.clientInputIdentity ? {
+						input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
+					} : {}),
+				});
 			}
-			// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
-			// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
-			if (!authored && originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
+			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
+			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
 			const receipt = await sent;
@@ -4805,7 +4811,8 @@ export class Hub {
 		if (ledger?.sessionPath === sessionPath && ledger.durableId === durableId && ledger.lastEntryId !== null) {
 			const since = ledger.lastEntryId;
 			try {
-				const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId, since });
+				const result = await readHistory<SessionEntry>(this.requireOmo(), sessionId, since, current);
+				if (result === null) throw new LedgerReadDiscarded();
 				logLedgerRead(conv, "since", result);
 				if (!current()) throw new LedgerReadDiscarded();
 				const entries = ledgerEntries(result.entries);
@@ -4814,15 +4821,17 @@ export class Hub {
 				this.store.appendLedger(conv, { sessionPath, durableId, lastEntryId: since }, entries, result.leafId);
 				return;
 			} catch (error) {
-				if (!(error instanceof OmoCommandError) || !error.code.startsWith("Entry not found")) throw error;
-				console.error(`omo history cursor lost (${conv}, ${since}); rebuilding from one full read`);
+				if (!entryNotFound(error)) throw error;
+				console.error(`omo history cursor lost (${conv}, ${since}); rebuilding from a full read`);
 			}
 		}
-		// A full read is the one unbounded response the ledger asks for: one at a time across conversations.
+		// Bug 714: both reads walk pages (readHistory), so a history over the engine's one-answer bound still reads, and the
+		// gateway serves other requests between pages. A full read is the long one: one at a time across conversations.
 		const rebuild = this.ledgerRebuilds.then(async () => {
 			if (!current()) throw new LedgerReadDiscarded();
 			const rebuildReplyRevision = this.options.replies?.revision();
-			const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId });
+			const result = await readHistory<SessionEntry>(this.requireOmo(), sessionId, null, current);
+			if (result === null) throw new LedgerReadDiscarded();
 			logLedgerRead(conv, "full", result);
 			if (!current()) throw new LedgerReadDiscarded();
 			const entries = ledgerEntries(result.entries);

@@ -1,0 +1,99 @@
+{
+  "what": "The agent-collaboration contract files that test/parked.json left out of the usual run at commit 6de045da2, run on their own because bug 714 changes src/agent/collaboration-session.ts",
+  "commit": "6de045da2",
+  "start": "2026-12-23 20:06:51 KST",
+  "end": "2026-12-23 20:25:28 KST",
+  "exit": 0,
+  "files": {
+    "test/contract/agent-collaboration-admission.contract.test.ts": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-api.contract.test.ts": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-baseline.contract.test.ts": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-chain.contract.test.ts": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-copy.contract.test.ts": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-f3.contract.test.ts": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-final-reply.contract.test.ts": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-fixture.contract.test.ts": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-flow.contract.test.ts": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-gaps-counterexample.contract.test.ts": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-gaps-engine.contract.test.ts": {
+      "pass": 9,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-gaps-race.contract.test.ts": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-gaps-restart.contract.test.ts": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-notice.contract.test.ts": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-read-engine.contract.test.ts": {
+      "pass": 4,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-results.contract.test.ts": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-stop.contract.test.ts": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0
+    },
+    "test/contract/agent-collaboration-tool-permission.contract.test.ts": {
+      "pass": 6,
+      "fail": 0,
+      "skip": 0
+    }
+  }
+}
