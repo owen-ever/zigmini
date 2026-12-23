@@ -5,6 +5,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Patch notes: recorded bug 711 (work d5a563a0, docs only). An instruction sent to a running sub task with the workflow tool's `send` reaches it only after it has finished its job, yet the tool answers "steer". The engine puts it in the queue it reads last, so a "stop" can arrive too late. The original engine 5.1.79 and the newest one, 5.1.164, have the same code, so an engine update alone won't fix it. Messages from you and from main aren't affected. Why: a sub task started a heavy test after it had been told to stop. The entry has the cause, a reproduction with a fake model, and the planned fix for the next release. No behavior change yet.
+- Patch notes: bug 702 happened again (work 66b5d3f4, docs only). On 2026-12-23 the gateway of this Mac, on 3.0.0-beta, stopped answering twice for minutes while 3.0.1-beta was being released, and came back by itself. Why: a CPU report of macOS shows a database read at work in the first case, which confirms the known cause; which read it is stays unknown. No behavior change.
+- Release evidence: 3.0.1-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.23`, setup page 11/0 and 3.0.0-beta to 3.0.1-beta update 10/0; work 66b5d3f4). `watch-cleanup.json` shows that the check also removes its own service watch, with nothing left 90 seconds later. Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
 
 ## 3.0.1-beta - 2026-12-23
 
