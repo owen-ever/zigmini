@@ -2254,9 +2254,10 @@
 
 - **발견:** 2026-12-22 KST, 작업 e41deb71. 운영자는 아직 모릅니다.
 - **증상(확인됨):** 19:38, 20:10, 20:12 KST에 `docker image inspect zigmini-android-toolchain`이 `No such image`로 실패했습니다. 19:40 무렵에는 됐고, 20:15 KST부터 다시 됩니다. `android/build.sh:104`가 이 확인에서 멈춥니다. 그동안 `docker image ls`, 이미지 번호, 전체 이름, `--platform linux/amd64`를 준 확인은 이미지를 찾았습니다.
-- **원인:** 확인하지 못했습니다. 이미지는 그대로였고, 아무 조치 없이 풀렸습니다.
+- **다시 발생(확인됨):** 2026-12-23 09:15 KST, 같은 작업의 Android 뮤테이션. 그때 `ubuntu:24.04`도 짧은 이름으로 찾지 못했습니다.
+- **원인(확인됨, 재현):** Docker Desktop은 컨테이너 없이 5분이 지나면 엔진을 멈춥니다(기록 `com.docker.backend.idle`, 이날 06:44 KST `VM stopped`). 멈춘 동안에는 Docker Desktop의 응답 저장소(`com.docker.backend.apicache`)가 대신 답하고, 짧은 이름의 이미지 조회에 `404`를 돌려줍니다. 엔진은 이 조회로 깨어나지 않습니다. 전체 이름(`docker.io/library/zigmini-android-toolchain:latest`) 조회는 엔진을 깨우고 이미지를 찾았습니다(1.6초). 엔진이 깨어난 뒤에는 짧은 이름도 됩니다. 어제 저절로 풀린 것도 다른 Docker 명령이 엔진을 깨웠기 때문으로 봅니다(추정).
 - **영향 범위:** 이 상태인 동안 이 맥의 모든 Android 빌드와 시험입니다. 제품에는 영향이 없습니다.
-- **고칠 방향 후보(결정 아님):** 확인에도 실제 실행과 같은 `--platform linux/amd64`를 줍니다. 실패하는 상태에서 이 확인이 된 것은 한 번만 봤습니다.
+- **고칠 방향 후보(결정 아님):** `android/build.sh`가 이미지를 전체 이름으로 확인합니다. `--platform linux/amd64`만 더하는 방법은 답이 아닙니다. 2026-12-23에는 그 확인도 실패했습니다. `src`의 다른 이미지 확인에도 같은 방법이 필요한지 함께 봅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 
 ### 691. 터치만 되는 브라우저에서 웹의 설명 아이콘을 눌러도 설명이 나오지 않음
@@ -2453,8 +2454,13 @@
   - `--scope range`는 `--tip`과, `--base`·`--remote` 가운데 하나만 받습니다. 다른 범위는 이 옵션을 거절합니다.
   - 프로그램의 결함은 "서버 응답이 잘못됨"으로 보고되지 않습니다. 서버의 어떤 응답도 이 줄에 닿지 않으므로(확인됨, 코드) 시험이 결함을 일부러 넣습니다.
   - 세션 기록의 답은 고장 카드보다 늦을 때만 회복으로 봅니다.
+- **같은 종류의 빈틈을 더 찾음(확인됨):** 2026-12-23, 개선 514(헤비슬롯을 맥에 맞게 조절)의 최종 뮤테이션 실행(작업 e41deb71, 시드 `220969296`, 384묶음). 감시 3개를 더했습니다. 제품 코드는 바꾸지 않았습니다.
+  - `src/cli/scan.ts`: `zigmini scan --sync-hashes`가 해시 파일을 바꾸다 실패하면 임시 파일을 남기지 않습니다.
+  - `src/hub.ts`: 새 세션의 미리 보기는 열린 대화상자를 "기타"가 아니라 대화상자로 알립니다.
+  - `src/work-status.ts`: 시작 시각을 모르는 헤비슬롯 실행은 예상 끝 시각을 말하지 않습니다.
+- **남은 가능성:** `security-scan-cli`(변이 316개)와 `forced-takeover`(211개)는 한 번에 32개와 16개만 뽑습니다. 아직 뽑히지 않은 줄에 빈틈이 더 있을 수 있습니다(추정).
 - **담당 / 예정 버전 / 상태:** 작업 be87303b / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/answer-lost-454-be87303b/mutation.txt`, `test/unit/security-scan-cli.guards.ts`, `test/unit/security-scan-cli-probe.guards.ts`, `test/unit/work-broken-card.guards.ts`.
+- **근거:** `.omo/evidence/answer-lost-454-be87303b/mutation.txt`, `.omo/evidence/heavy-slots-514/final-mutation.txt`, `test/unit/security-scan-cli.guards.ts`, `test/unit/security-scan-cli-probe.guards.ts`, `test/unit/work-broken-card.guards.ts`.
 
 ### 448. 무중단 업데이트 뒤 하위 작업 기록이 paused로 굳어, task_send가 "paused and can no longer be continued"로 거부함
 
