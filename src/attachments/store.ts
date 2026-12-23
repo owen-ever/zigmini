@@ -614,10 +614,13 @@ export class AttachmentStore {
 		const n = (sql: string) => this.db.query<{ n: number }, [string]>(sql).get(id)?.n ?? 0;
 		return { grants: n("SELECT count(*) n FROM attachment_grants WHERE attachment_id=? AND revoked_at IS NULL"),
 			readers: n("SELECT count(*) n FROM attachment_read_leases WHERE attachment_id=?"),
-			uncertain: n(`SELECT count(*) n FROM events e JOIN attachment_grants g ON json_extract(e.data,'$.input_ref.message_seq')=g.message_seq
-				AND e.conv=g.conv_id WHERE g.attachment_id=? AND e.type='main.input'
+			// Bug 702: CROSS JOIN keeps SQLite on the grants first, so an attachment without a grant reads no event at all. A plain JOIN
+			// let it start from every input of the conversation once events_type (bug 445) existed, which held the gateway for minutes.
+			// The unary + drops the column's affinity: without it SQLite does not use an index on a json_extract key.
+			uncertain: n(`SELECT count(*) n FROM attachment_grants g CROSS JOIN events e ON e.type='main.input'
+				AND json_extract(e.data,'$.input_ref.message_seq')=+g.message_seq AND e.conv=g.conv_id WHERE g.attachment_id=?
 				AND NOT EXISTS (SELECT 1 FROM events settled WHERE settled.conv=e.conv AND settled.type IN ('main.input.ack','main.input.handled')
-					AND json_extract(settled.data,'$.input_seq')=e.seq)`) };
+					AND json_extract(settled.data,'$.input_seq')=+e.seq)`) };
 	}
 	/** Terminal records not yet in the Trash, including a tombstone whose earlier move failed. */
 	cleanupRows() {
