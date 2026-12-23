@@ -30,7 +30,7 @@ Install zigmini (the npm package "zigmini", an AI agent gateway) on this Mac.
 
 ## Requirements
 
-- A Mac with Apple Silicon (M chip) and macOS. Intel Macs, Linux and Windows are not supported.
+- A Mac with Apple Silicon (M chip) and macOS. Intel Macs and Linux are not supported. For a Windows PC, see the [Windows setup guide](setup-windows.md).
 - [Bun](https://bun.sh) 1.4.0 or later. Bun is the only thing the installation needs. Node.js and npm are not necessary.
 - A model account for the agent (for example a Claude or ChatGPT subscription). You sign in to it on the gateway's web page during setup. You don't need a global `omo` command; `zigmini setup` installs the engine it uses inside `~/.zigmini`.
 - (Optional) An Android phone. The gateway serves the app itself.

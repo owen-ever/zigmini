@@ -1,4 +1,5 @@
 import { join, win32 } from "node:path";
+import { FIREWALL_RULE, type FirewallDeps, firewallRuleExists, removeFirewallRule, systemFirewallDeps } from "../cli/firewall.ts";
 import { type AgentSpec, type LaunchdContext, type LaunchdDeps, serviceEnvironment, slotBridgeSpec } from "../cli/launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { type Env, type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
@@ -30,6 +31,8 @@ export interface WindowsDeps {
 	/** The bridge and the gateway this home should run. */
 	readonly services: (config: Readonly<Record<string, string>>) => readonly ServiceSpec[];
 	readonly account: AccountIo;
+	/** The rule that lets a phone reach the app port. */
+	readonly firewall: FirewallDeps;
 	/** The variables a service inherits besides its own. */
 	readonly base: Env;
 }
@@ -53,6 +56,7 @@ export function systemWindowsDeps(ctx: LaunchdContext): WindowsDeps {
 		saved: () => fileStore(join(run, STORE_FILE), home).read(),
 		services: (config) => firstServices(ctx, config, base),
 		account: ACCOUNT_IO,
+		firewall: systemFirewallDeps(),
 		base,
 	};
 }
@@ -206,6 +210,10 @@ export async function stopServices(deps: Deps, ctx: LaunchdContext, uninstall: b
 		return 1;
 	}
 	deps.out(text("accountRemoved"));
+	if (await firewallRuleExists(win.firewall)) {
+		deps.out(text("firewallRemoving"));
+		if (!await removeFirewallRule(win.firewall)) deps.err(text("firewallLeft", { rule: FIREWALL_RULE }));
+	}
 	return 0;
 }
 

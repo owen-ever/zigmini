@@ -79,18 +79,21 @@ interface World {
 	saved: Core.ServiceRecord[];
 	services: Core.ServiceStatus[];
 	config: Record<string, string>;
+	/** The commands an administrator was asked for. */
+	elevated: (readonly string[])[];
 }
 
 const PID = 700;
 
 /** A PC with a supervisor (`up`) or without one; `launch` brings one up, as the real one does. */
-function world(m: Modules, options: { up?: boolean; comesUp?: boolean; config?: string; slots?: string; left?: string[]; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
+function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; comesUp?: boolean; config?: string; slots?: string; left?: string[]; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
 	const env = { HOME: "C:\\Users\\u", ZIGMINI_HOME: HOME, LANG: "en_US.UTF-8" };
 	const ctx: Launchd.LaunchdContext = { packageRoot: PACKAGE, bunPath: BUN, paths: m.paths.runtimePaths(env, () => false), env, userHome: "C:\\Users\\u", uid: 0 };
 	const account = fakeAccount();
 	let supervisor: number | null = options.up ? PID : null;
+	let rule = options.rule !== undefined;
 	let clock = 0;
-	const w: World = { ctx, account, out: [], err: [], requests: [], launched: [], removedFiles: [], saved: [], services: [], config: options.config === undefined ? {} : m.launchd.parseConfigEnv(options.config), deps: undefined! };
+	const w: World = { ctx, account, out: [], err: [], requests: [], launched: [], removedFiles: [], saved: [], services: [], elevated: [], config: options.config === undefined ? {} : m.launchd.parseConfigEnv(options.config), deps: undefined! };
 	const spec = (name: string, config: Readonly<Record<string, string>>) => m.core.serviceSpec(name,
 		name === "gateway" ? m.launchd.agentSpec(ctx, "gateway", config) : m.launchd.agentSpec(ctx, "bridge", config), BUN, config, { SystemRoot: "C:\\Windows" }, "win32");
 	const run = (name: string, state: Core.ServiceStatus["state"] = "running") => {
@@ -127,6 +130,14 @@ function world(m: Modules, options: { up?: boolean; comesUp?: boolean; config?: 
 		saved: () => w.saved,
 		services: (config) => [spec("bridge", config), spec("gateway", config)],
 		account: account.io,
+		firewall: { platform: "win32", systemRoot: "C:\\Windows", run: async (command) => {
+			// Only the elevated command carries RunAs; the check needs no administrator.
+			if (command.join(" ").includes("RunAs")) {
+				w.elevated.push(command);
+				rule = options.rule === "kept";
+			}
+			return { code: rule ? 0 : 1, stdout: "" };
+		} },
 		base: { SystemRoot: "C:\\Windows" },
 	};
 	const reached = (name: string) => () => { throw new Error(`reached:${name}`); };
@@ -310,10 +321,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await m.launchd.stopCommand(w.deps, w.ctx, true, "win32"), 0);
 			deepStrictEqual(w.account.removed, [FOLDER]);
 			deepStrictEqual(w.removedFiles.map((path) => path.split(/[\\/]/).at(-1)).sort(), ["runtime-slots.json", "supervisor-services.json", "supervisor.json", "supervisor.lock"]);
+			deepStrictEqual(w.elevated, []);
 			const stuck = world(m, { up: true, answers: (request) => request.action === "stopAll" ? { services: [{ name: "gateway", pid: 5, state: "running", oneShot: false, lastExit: null }] } : undefined });
 			strictEqual(await m.launchd.stopCommand(stuck.deps, stuck.ctx, true, "win32"), 1);
 			deepStrictEqual([stuck.account.removed, stuck.removedFiles], [[], []]);
 			ok(stuck.err.join("").includes("gateway pid 5"));
+		},
+	},
+	{
+		name: "uninstall-asks-an-administrator-only-for-a-firewall-rule-that-is-there-and-a-refusal-is-no-failure",
+		run: async (m) => {
+			const stopped = world(m, { up: true, rule: "removed" });
+			strictEqual(await m.launchd.stopCommand(stopped.deps, stopped.ctx, false, "win32"), 0);
+			deepStrictEqual(stopped.elevated, []);
+			const removed = world(m, { up: true, rule: "removed" });
+			strictEqual(await m.launchd.stopCommand(removed.deps, removed.ctx, true, "win32"), 0);
+			strictEqual(removed.elevated.length, 1);
+			ok(removed.out.join("").includes("administrator") && removed.err.length === 0, removed.err.join(""));
+			const kept = world(m, { up: true, rule: "kept" });
+			strictEqual(await m.launchd.stopCommand(kept.deps, kept.ctx, true, "win32"), 0);
+			ok(kept.err.join("").includes("netsh advfirewall firewall delete rule name=zigmini-phone"), kept.err.join(""));
+			deepStrictEqual(kept.account.removed, [FOLDER]);
 		},
 	},
 	{

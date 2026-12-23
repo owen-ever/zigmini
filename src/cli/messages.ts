@@ -139,6 +139,8 @@ const BASE_MESSAGES = {
 	serviceRunningPid: { en: "{label}: running (pid {pid})\n", ko: "{label}: 실행 중 (pid {pid})\n" },
 	serviceDown: { en: "{label}: not running (last exit code {exit})\n", ko: "{label}: 꺼져 있음 (마지막 종료 코드 {exit})\n" },
 	accountRemoved: { en: "Removed from this Windows account: the start at sign-in, the zigmini command and its PATH entry.\n", ko: "이 윈도우 계정에서 지웠습니다: 로그인할 때 자동 시작, zigmini 명령, PATH 항목.\n" },
+	firewallRemoving: { en: "Windows asks for an administrator's approval to remove the firewall rule of the phone connection.\n", ko: "폰 연결에 쓰던 방화벽 규칙을 지우려고 윈도우가 관리자 허가를 묻습니다.\n" },
+	firewallLeft: { en: "The firewall rule was not removed. To remove it later, run this in PowerShell as administrator: netsh advfirewall firewall delete rule name={rule}\n", ko: "방화벽 규칙을 지우지 않았습니다. 나중에 지우려면 관리자 권한으로 연 PowerShell에서 실행하세요: netsh advfirewall firewall delete rule name={rule}\n" },
 	accountLeft: { en: "Some of it could not be removed from this Windows account: {detail}\n", ko: "이 윈도우 계정에서 지우지 못한 것이 있습니다: {detail}\n" },
 	schemaRefused: { en: "The bridge was not started. Gateway health ({url}) reports omo=schema_too_new.\n", ko: "브리지를 시작하지 않았습니다. 게이트웨이 health({url})가 omo=schema_too_new를 보입니다.\n" },
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;

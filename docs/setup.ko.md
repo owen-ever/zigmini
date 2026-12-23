@@ -30,7 +30,7 @@ Apple Silicon 맥과 모델 계정(예: Claude, ChatGPT 구독)이 필요합니�
 
 ## 요구 사항
 
-- Apple Silicon(M칩) 맥과 macOS. Intel 맥, Linux, Windows는 지원하지 않습니다.
+- Apple Silicon(M칩) 맥과 macOS. Intel 맥과 Linux는 지원하지 않습니다. 윈도우 PC는 [윈도우 설치 안내서](setup-windows.ko.md)를 보세요.
 - [Bun](https://bun.sh) 1.4.0 이상. 설치에는 Bun만 필요합니다. Node.js와 npm은 필요하지 않습니다.
 - 에이전트가 쓸 모델 계정(예: Claude, ChatGPT 구독). 설치 중에 게이트웨이 웹 화면에서 로그인합니다. 전역 `omo` 명령은 필요 없습니다. `zigmini setup`이 쓸 엔진을 `~/.zigmini` 안에 설치합니다.
 - (선택) Android 폰. 앱은 게이트웨이가 직접 제공합니다.
