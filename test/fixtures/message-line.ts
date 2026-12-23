@@ -49,6 +49,8 @@ interface Item { readonly text: string; readonly id: string }
  * The turns of engine 5.1.79, for the order of messages in a whole conversation (measured on 2026-12-23, bug 718). An idle engine takes a
  * while to start the turn of a message (40 ms in the middle, 522 at most). What arrives meanwhile waits in its queue, and it still
  * says that it does not run; a queued message resumed in that time runs first, and the one being started goes behind all others.
+ * While it starts the turn of a context message (a work notice) it queues nothing: a message waits until that whole turn ended
+ * (agent-session.js `_waitForSettledSessionWork`, read in the source; changed in 5.1.188).
  */
 export class Turns {
 	phase: "idle" | "starting" | "running" = "idle";
@@ -57,11 +59,15 @@ export class Turns {
 	readonly order: string[] = [];
 	resumes = 0;
 	stopped = false;
+	/** How long one step of a turn takes; what is queued meanwhile is read after it. */
+	step: () => Promise<unknown> = () => Bun.sleep(20);
+	#noticeStarts = false;
 	#idle: (() => void)[] = [];
 	constructor(private readonly event: (type: string, data?: Record<string, unknown>) => Promise<void>,
 		readonly start: (text: string) => Promise<void> = () => Bun.sleep(60)) {}
 
 	async prompt(item: Item): Promise<{ disposition: string }> {
+		while (this.#noticeStarts) await this.idle();
 		if (this.phase === "idle") {
 			await this.#begin(item);
 			return { disposition: "started" };
@@ -74,7 +80,12 @@ export class Turns {
 	/** A context message that asks for a turn is answered when that turn ended. */
 	async notice(text: string): Promise<void> {
 		if (this.phase !== "idle") return void this.queue.push({ text, id: "" });
-		await this.#begin({ text, id: "" });
+		this.#noticeStarts = true;
+		try { await this.#begin({ text, id: "" }); }
+		finally {
+			this.#noticeStarts = false;
+			if ((this.phase as string) === "idle") for (const resolve of this.#idle.splice(0)) resolve();
+		}
 		await this.idle();
 	}
 
@@ -113,7 +124,7 @@ export class Turns {
 			await this.event("agent_start");
 			do {
 				this.order.push(...this.queue.splice(0).map((item) => item.text));
-				await Bun.sleep(20);
+				await this.step();
 			} while (this.queue.length > 0 && !this.stopped);
 			if (this.stopped) return;
 			this.phase = "idle";

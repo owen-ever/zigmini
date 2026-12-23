@@ -27,7 +27,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "if (input && !command) rt.unanswered.add(input);", lines: 2 },
 	{ file: "src/hub.ts", anchor: "if (resumable && [...rt.unanswered].some(", lines: 3 },
 	{ file: "src/hub.ts", anchor: "private inputAnswered(convId: string" },
-	{ file: "src/hub.ts", anchor: "private endAnswerWaits(rt: ConvRuntime)" },
+	{ file: "src/hub.ts", anchor: "private endAnswerWaits(convId: string)" },
+	{ file: "src/hub.ts", anchor: "private endWakeStart(convId: string" },
+	{ file: "src/hub.ts", anchor: "private restartLine(convId: string)" },
+	{ file: "src/hub.ts", anchor: "if (this.lines.has(convId)) return Promise.resolve();", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (!rt.running) rt.wakeStarting = input;", lines: 1 },
+	{ file: "src/hub.ts", anchor: "this.endWakeStart(convId, input);", lines: 1 },
+	{ file: "src/hub.ts", anchor: "this.endWakeStart(conv, rt.wakeStarting);", lines: 1 },
+	{ file: "src/hub.ts", anchor: "if (this.lines.has(convId) || rt.wakeStarting !== null) for", lines: 1 },
 ];
 
 /** Tools bound for a message: the first bind takes longest, so sends that run side by side reach the engine in reverse. */
@@ -42,6 +49,19 @@ function notify(t: Rig): void {
 		requestKey: "start", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go" } });
 	t.store.recordWorkUpdate(work.id, { sourceKey: "done", kind: "completed", commandSeq: command.seq, summary: "done", details: {} });
 	void t.hub.notifyWorkUpdates("main");
+}
+
+/** An idle conversation whose engine is starting the turn of a work notice until `started` settles. */
+async function noticeStarts(t: Rig): Promise<{ model: Turns; started: ReturnType<typeof Promise.withResolvers<void>> }> {
+	const started = Promise.withResolvers<void>();
+	const model = t.engine.turns = new Turns(t.event, (text) => text === "notice" ? started.promise : Promise.resolve());
+	await t.ready();
+	await t.send("warm");
+	await model.idle();
+	notify(t);
+	await turns();
+	strictEqual(model.phase, "starting");
+	return { model, started };
 }
 
 const kinds = (t: Rig, kind: string) => t.frames.filter((frame) => frame.data?.kind === kind);
@@ -354,39 +374,95 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.send("after");
 		strictEqual(t.asked.filter((type) => type === "abort").length, 4, "a message written after the Stop is not stopped");
 	}) },
-	{ name: "a-message-that-arrives-while-a-work-notice-starts-its-turn-stays-behind-it", run: (m) => withRig(m, async (t) => {
-		const started = Promise.withResolvers<void>();
-		const model = t.engine.turns = new Turns(t.event, (text) => text === "notice" ? started.promise : Promise.resolve());
-		await t.ready();
-		await t.send("warm");
-		await model.idle();
-		notify(t);
+	{ name: "messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order", run: (m) => withRig(m, async (t) => {
+		const { model, started } = await noticeStarts(t);
+		const ends = Promise.withResolvers<void>();
+		model.step = () => ends.promise;
+		const sends = [t.send("one"), t.send("two")];
 		await turns();
-		strictEqual(model.phase, "starting");
-		await t.send("one");
-		await turns();
-		deepStrictEqual([model.queue.map((item) => item.text), model.resumes], [["one"], 0], "queued, and not resumed past the notice");
+		strictEqual(t.wires.length, 1, "the engine would hold the first one until the turn ended, and the second one would overtake it");
 		started.resolve();
+		deepStrictEqual(await t.written(3), ["warm", "one", "two"]);
+		strictEqual(model.phase, "running", "written as soon as the turn runs");
+		await Promise.all(sends);
+		ends.resolve();
 		await model.idle();
-		deepStrictEqual(model.order, ["warm", "notice", "one"]);
+		deepStrictEqual(model.order, ["warm", "notice", "one", "two"]);
+		deepStrictEqual(kinds(t, "user-input-receipt-unknown"), []);
 	}) },
-	{ name: "a-message-held-behind-an-input-the-engine-then-refuses-is-resumed", run: (m) => withRig(m, async (t) => {
+	{ name: "a-work-notice-waits-until-the-message-being-sent-is-answered", run: (m) => withRig(m, async (t) => {
 		const started = Promise.withResolvers<void>();
-		const model = t.engine.turns = new Turns(t.event, (text) => text === "notice" ? started.promise : Promise.resolve());
+		const model = t.engine.turns = new Turns(t.event, (text) => text === "one" ? started.promise : Promise.resolve());
 		await t.ready();
-		await t.send("warm");
-		await model.idle();
+		void t.send("one");
+		await t.written(1);
 		notify(t);
 		await turns();
-		await t.send("one");
+		const noticed = () => t.asked.includes("send_custom_message");
+		strictEqual(noticed(), false);
+		started.resolve();
+		for (const end = performance.now() + 1500; !noticed() && performance.now() < end;) await turns(1);
+		strictEqual(noticed(), true, "nothing else would send it");
+		await model.idle();
+		deepStrictEqual(model.order, ["one", "notice"]);
+	}) },
+	{ name: "a-work-notice-the-engine-refuses-holds-no-message", run: (m) => withRig(m, async (t) => {
+		const { model, started } = await noticeStarts(t);
+		void t.send("one");
 		await turns();
-		strictEqual(model.resumes, 0);
+		strictEqual(t.wires.length, 1);
+		started.reject(new Error("no turn"));
+		await t.written(2);
+		await turns();
+		await model.idle();
+		deepStrictEqual(model.order, ["warm", "one"]);
+	}) },
+	{ name: "a-work-notice-whose-turn-is-never-seen-holds-messages-no-longer-than-its-receipt-limit", run: (m) => withRig(m, async (t) => {
+		await noticeStarts(t);
+		const started = performance.now();
+		void t.send("one");
+		deepStrictEqual(await t.written(2), ["warm", "one"]);
+		ok(performance.now() - started >= 30, "not before the limit");
+	}, { workNotificationAckMs: 60 }) },
+	{ name: "a-message-held-by-a-work-notice-goes-to-the-session-that-took-over", run: (m) => withRig(m, async (t) => {
+		await noticeStarts(t);
+		void t.send("one");
+		await turns();
+		strictEqual(t.wires.length, 1);
+		t.engine.session = "rpc-2";
+		t.engine.turns = new Turns((type, data) => t.event(type, data), () => Promise.resolve());
+		await t.hub.onEvent({ type: "session_closed", sessionId: "rpc-1" } as never);
+		await t.written(2);
+		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.session]), [["warm", "rpc-1"], ["one", "rpc-2"]]);
+	}) },
+	{ name: "a-stop-while-a-work-notice-starts-its-turn-still-sends-the-held-message-and-stops-its-turn", run: (m) => withRig(m, async (t) => {
+		const { started } = await noticeStarts(t);
+		const sent = t.send("one");
+		await turns();
+		await t.hub.interrupt("main");
+		const aborts = () => t.asked.filter((type) => type === "abort").length;
+		strictEqual(aborts(), 1, "the notice's turn");
+		started.resolve();
+		await t.written(2);
+		await sent;
+		for (const end = performance.now() + 1500; aborts() < 2 && performance.now() < end;) await turns(1);
+		strictEqual(aborts(), 2, "and the turn of the message that waited when Stop was pressed");
+	}) },
+	{ name: "a-message-held-behind-one-the-engine-then-refuses-is-resumed", run: (m) => withRig(m, async (t) => {
+		const started = Promise.withResolvers<void>();
+		const model = t.engine.turns = new Turns(t.event, (text) => text === "one" ? started.promise : Promise.resolve());
+		await t.ready();
+		void t.send("one");
+		void t.send("two");
+		await t.written(2);
+		await turns();
+		deepStrictEqual([model.queue.map((item) => item.text), model.resumes], [["two"], 0]);
 		started.reject(new Error("no turn"));
 		await turns();
 		strictEqual(model.resumes, 1, "nothing else would ever run it");
 		await model.idle();
-		deepStrictEqual(model.order, ["warm", "one"]);
-	}) },
+		deepStrictEqual(model.order, ["two"]);
+	}, { messageLine: { ...LONG, answerMs: 10, missingMs: 20 } }) },
 	{ name: "a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine", run: (m) => withRig(m, async (t) => {
 		const started = Promise.withResolvers<void>();
 		const model = t.engine.turns = new Turns(t.event, (text) => text === "one" ? started.promise : Promise.resolve());

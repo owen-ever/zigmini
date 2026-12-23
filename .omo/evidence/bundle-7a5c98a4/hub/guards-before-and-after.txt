@@ -1,46 +1,98 @@
-message-line.guards.ts: GUARDS and ORDERS (12 order situations) against four versions of src/, 2026-12-23. Fake engine, real Hub and Store.
+message-line.guards.ts: GUARDS and ORDERS (12 order situations) against four versions of src/, 2026-12-24. Fake engine, real Hub and Store.
 
 ## this branch
-PASS messages-written-together-reach-the-engine-in-the-order-they-were-stored 55ms
-PASS a-message-from-before-the-connection-goes-ahead-of-a-newer-one 97ms
-PASS the-next-message-waits-for-the-engines-answer-and-not-for-its-queued-frame 37ms
-PASS an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go 99ms
-PASS an-unanswered-message-the-engine-shows-read-into-the-transcript-lets-the-next-one-go 88ms
-PASS a-summary-that-runs-before-the-answer-is-not-counted 119ms
-PASS a-summary-the-message-itself-started-stops-the-clock-until-it-ended 184ms
-PASS a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice 90ms
-PASS an-engine-command-that-runs-long-holds-nobody-and-is-not-reported 37ms
-PASS an-engine-that-never-answers-the-command-list-holds-only-that-message 56ms
-PASS an-engine-that-never-answers-the-tool-binding-holds-only-that-message 53ms
-PASS an-engine-that-never-answers-the-document-input-holds-only-that-message 50ms
-PASS an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message 54ms
-PASS a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends 24ms
-PASS a-late-refusal-keeps-the-message-behind-it-behind-it 21ms
-PASS a-missed-end-event-is-made-up-for-by-the-engines-own-state 45ms
-PASS a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one 25ms
-PASS a-refused-message-goes-to-the-session-that-took-over 21ms
-PASS a-session-that-is-gone-holds-no-message 20ms
-PASS a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one 21ms
-PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 22ms
-PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 20ms
-PASS a-message-that-arrives-while-a-work-notice-starts-its-turn-stays-behind-it 90ms
-PASS a-message-held-behind-an-input-the-engine-then-refuses-is-resumed 97ms
-PASS a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine 65ms
-PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 42ms
-PASS the-newer-record-says-whether-a-message-is-sent 17ms
-PASS idle, 0 ms apart 216ms
-PASS idle, 50 ms apart 266ms
-PASS idle, 300 ms apart 1019ms
-PASS answering, 0 ms apart 127ms
-PASS answering, 50 ms apart 244ms
-PASS answering, 300 ms apart 1001ms
-PASS a new session, 0 ms apart 182ms
-PASS a new session, 50 ms apart 183ms
-PASS a new session, 300 ms apart 925ms
-PASS a connection that came back, 0 ms apart 183ms
-PASS a connection that came back, 50 ms apart 183ms
-PASS a connection that came back, 300 ms apart 925ms
-RESULT failed 0 of 39
+PASS messages-written-together-reach-the-engine-in-the-order-they-were-stored 33ms
+PASS a-message-from-before-the-connection-goes-ahead-of-a-newer-one 117ms
+PASS the-next-message-waits-for-the-engines-answer-and-not-for-its-queued-frame 34ms
+PASS an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go 159ms
+PASS an-unanswered-message-the-engine-shows-read-into-the-transcript-lets-the-next-one-go 94ms
+PASS a-summary-that-runs-before-the-answer-is-not-counted 160ms
+PASS a-summary-the-message-itself-started-stops-the-clock-until-it-ended 241ms
+PASS a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice 78ms
+PASS an-engine-command-that-runs-long-holds-nobody-and-is-not-reported 74ms
+PASS an-engine-that-never-answers-the-command-list-holds-only-that-message 88ms
+PASS an-engine-that-never-answers-the-tool-binding-holds-only-that-message 57ms
+PASS an-engine-that-never-answers-the-document-input-holds-only-that-message 177ms
+PASS an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message 75ms
+PASS a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends 20ms
+PASS a-late-refusal-keeps-the-message-behind-it-behind-it 17ms
+PASS a-missed-end-event-is-made-up-for-by-the-engines-own-state 37ms
+PASS a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one 57ms
+PASS a-refused-message-goes-to-the-session-that-took-over 36ms
+PASS a-session-that-is-gone-holds-no-message 38ms
+PASS a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one 17ms
+PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 20ms
+PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 19ms
+PASS messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order 110ms
+PASS a-work-notice-waits-until-the-message-being-sent-is-answered 87ms
+PASS a-work-notice-the-engine-refuses-holds-no-message 145ms
+PASS a-work-notice-whose-turn-is-never-seen-holds-messages-no-longer-than-its-receipt-limit 116ms
+PASS a-message-held-by-a-work-notice-goes-to-the-session-that-took-over 61ms
+PASS a-stop-while-a-work-notice-starts-its-turn-still-sends-the-held-message-and-stops-its-turn 65ms
+PASS a-message-held-behind-one-the-engine-then-refuses-is-resumed 70ms
+PASS a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine 107ms
+PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 63ms
+PASS the-newer-record-says-whether-a-message-is-sent 19ms
+PASS idle, 0 ms apart 225ms
+PASS idle, 50 ms apart 287ms
+PASS idle, 300 ms apart 1036ms
+PASS answering, 0 ms apart 133ms
+PASS answering, 50 ms apart 259ms
+PASS answering, 300 ms apart 1010ms
+PASS a new session, 0 ms apart 201ms
+PASS a new session, 50 ms apart 224ms
+PASS a new session, 300 ms apart 929ms
+PASS a connection that came back, 0 ms apart 213ms
+PASS a connection that came back, 50 ms apart 202ms
+PASS a connection that came back, 300 ms apart 930ms
+RESULT failed 0 of 44
+
+## e0fedf6ea: before a work notice and a message were kept apart
+PASS messages-written-together-reach-the-engine-in-the-order-they-were-stored 40ms
+PASS a-message-from-before-the-connection-goes-ahead-of-a-newer-one 30ms
+PASS the-next-message-waits-for-the-engines-answer-and-not-for-its-queued-frame 29ms
+PASS an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go 85ms
+PASS an-unanswered-message-the-engine-shows-read-into-the-transcript-lets-the-next-one-go 73ms
+PASS a-summary-that-runs-before-the-answer-is-not-counted 231ms
+PASS a-summary-the-message-itself-started-stops-the-clock-until-it-ended 188ms
+PASS a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice 81ms
+PASS an-engine-command-that-runs-long-holds-nobody-and-is-not-reported 110ms
+PASS an-engine-that-never-answers-the-command-list-holds-only-that-message 58ms
+PASS an-engine-that-never-answers-the-tool-binding-holds-only-that-message 79ms
+PASS an-engine-that-never-answers-the-document-input-holds-only-that-message 80ms
+PASS an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message 78ms
+PASS a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends 48ms
+PASS a-late-refusal-keeps-the-message-behind-it-behind-it 37ms
+PASS a-missed-end-event-is-made-up-for-by-the-engines-own-state 65ms
+PASS a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one 43ms
+PASS a-refused-message-goes-to-the-session-that-took-over 25ms
+PASS a-session-that-is-gone-holds-no-message 24ms
+PASS a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one 23ms
+PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 26ms
+PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 27ms
+FAIL messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order :: the engine would hold the first one until the turn ended, and the second one would overtake it |  | 2 !== 1 | 
+FAIL a-work-notice-waits-until-the-message-being-sent-is-answered :: Expected values to be strictly equal: |  | true !== false | 
+FAIL a-work-notice-the-engine-refuses-holds-no-message :: Expected values to be strictly equal: |  | 2 !== 1 | 
+FAIL a-work-notice-whose-turn-is-never-seen-holds-messages-no-longer-than-its-receipt-limit :: not before the limit
+FAIL a-message-held-by-a-work-notice-goes-to-the-session-that-took-over :: Expected values to be strictly equal: |  | 2 !== 1 | 
+PASS a-stop-while-a-work-notice-starts-its-turn-still-sends-the-held-message-and-stops-its-turn 70ms
+PASS a-message-held-behind-one-the-engine-then-refuses-is-resumed 69ms
+PASS a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine 64ms
+PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 44ms
+PASS the-newer-record-says-whether-a-message-is-sent 20ms
+PASS idle, 0 ms apart 214ms
+PASS idle, 50 ms apart 263ms
+PASS idle, 300 ms apart 1011ms
+PASS answering, 0 ms apart 126ms
+PASS answering, 50 ms apart 237ms
+PASS answering, 300 ms apart 1012ms
+PASS a new session, 0 ms apart 270ms
+PASS a new session, 50 ms apart 198ms
+PASS a new session, 300 ms apart 936ms
+PASS a connection that came back, 0 ms apart 198ms
+PASS a connection that came back, 50 ms apart 191ms
+PASS a connection that came back, 300 ms apart 934ms
+RESULT failed 5 of 44
 
 ## before the fix (dev 4b36e55ee)
 FAIL messages-written-together-reach-the-engine-in-the-order-they-were-stored :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   'three', | +   'two',
@@ -63,26 +115,31 @@ FAIL a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-runnin
 FAIL a-refused-message-goes-to-the-session-that-took-over :: only 1 of 2 prompts were written: one
 FAIL a-session-that-is-gone-holds-no-message :: Expected values to be strictly equal: |  | 2 !== 1 | 
 FAIL a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one :: prepared again for the next session |  | 1 !== 2 | 
-PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 22ms
-PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 20ms
-FAIL a-message-that-arrives-while-a-work-notice-starts-its-turn-stays-behind-it :: queued, and not resumed past the notice | + actual - expected |  |   [ | +   [], | +   1
-FAIL a-message-held-behind-an-input-the-engine-then-refuses-is-resumed :: Expected values to be strictly equal: |  | 1 !== 0 | 
+PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 15ms
+PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 18ms
+FAIL messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order :: the engine would hold the first one until the turn ended, and the second one would overtake it |  | 3 !== 1 | 
+FAIL a-work-notice-waits-until-the-message-being-sent-is-answered :: Expected values to be strictly equal: |  | true !== false | 
+FAIL a-work-notice-the-engine-refuses-holds-no-message :: Expected values to be strictly equal: |  | 2 !== 1 | 
+FAIL a-work-notice-whose-turn-is-never-seen-holds-messages-no-longer-than-its-receipt-limit :: not before the limit
+FAIL a-message-held-by-a-work-notice-goes-to-the-session-that-took-over :: Expected values to be strictly equal: |  | 2 !== 1 | 
+PASS a-stop-while-a-work-notice-starts-its-turn-still-sends-the-held-message-and-stops-its-turn 105ms
+FAIL a-message-held-behind-one-the-engine-then-refuses-is-resumed :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   [], | +   1
 FAIL a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   [], | +   1
-PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 38ms
+PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 49ms
 FAIL the-newer-record-says-whether-a-message-is-sent :: t.store.reopenMainUser is not a function. (In 't.store.reopenMainUser("main", one)', 't.store.reopenMainUser' is undefined)
 FAIL idle, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', | +   'two',
 FAIL idle, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', | +   'two',
-PASS idle, 300 ms apart 1017ms
+PASS idle, 300 ms apart 1009ms
 FAIL answering, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', | +   'three',
 FAIL answering, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', |     'one',
-PASS answering, 300 ms apart 984ms
+PASS answering, 300 ms apart 1004ms
 FAIL a new session, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   'two', |     'one',
-PASS a new session, 50 ms apart 206ms
-PASS a new session, 300 ms apart 928ms
+PASS a new session, 50 ms apart 218ms
+PASS a new session, 300 ms apart 930ms
 FAIL a connection that came back, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   'three', | +   'two',
 FAIL a connection that came back, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   'two', | +   'one',
 FAIL a connection that came back, 300 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   'one', |     'old one',
-RESULT failed 32 of 39
+RESULT failed 36 of 44
 
 ## a line that sends the next message on the engine's queued frame
 FAIL messages-written-together-reach-the-engine-in-the-order-they-were-stored :: the engine gave them their places in that order | + actual - expected |  |   [ |     'one', | +   'three',
@@ -93,77 +150,40 @@ FAIL an-unanswered-message-the-engine-shows-read-into-the-transcript-lets-the-ne
 FAIL a-summary-that-runs-before-the-answer-is-not-counted :: Expected values to be strictly equal: |  | 2 !== 1 | 
 FAIL a-summary-the-message-itself-started-stops-the-clock-until-it-ended :: no user-input-receipt-unknown frame; shown: compaction-started, compaction-completed
 FAIL a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice :: no user-input-receipt-unknown frame; shown: 
-PASS an-engine-command-that-runs-long-holds-nobody-and-is-not-reported 14ms
-PASS an-engine-that-never-answers-the-command-list-holds-only-that-message 45ms
-PASS an-engine-that-never-answers-the-tool-binding-holds-only-that-message 45ms
-PASS an-engine-that-never-answers-the-document-input-holds-only-that-message 42ms
-PASS an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message 43ms
-PASS a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends 16ms
+PASS an-engine-command-that-runs-long-holds-nobody-and-is-not-reported 34ms
+PASS an-engine-that-never-answers-the-command-list-holds-only-that-message 72ms
+PASS an-engine-that-never-answers-the-tool-binding-holds-only-that-message 61ms
+PASS an-engine-that-never-answers-the-document-input-holds-only-that-message 73ms
+PASS an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message 65ms
+PASS a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends 33ms
 FAIL a-late-refusal-keeps-the-message-behind-it-behind-it :: Expected values to be strictly equal: |  | 2 !== 1 | 
-PASS a-missed-end-event-is-made-up-for-by-the-engines-own-state 35ms
-PASS a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one 14ms
-PASS a-refused-message-goes-to-the-session-that-took-over 13ms
+PASS a-missed-end-event-is-made-up-for-by-the-engines-own-state 57ms
+PASS a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one 34ms
+PASS a-refused-message-goes-to-the-session-that-took-over 29ms
 FAIL a-session-that-is-gone-holds-no-message :: Expected values to be strictly equal: |  | 2 !== 1 | 
-PASS a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one 15ms
-PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 16ms
-PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 15ms
-FAIL a-message-that-arrives-while-a-work-notice-starts-its-turn-stays-behind-it :: queued, and not resumed past the notice | + actual - expected |  |   [ | +   [], | +   1
-FAIL a-message-held-behind-an-input-the-engine-then-refuses-is-resumed :: Expected values to be strictly equal: |  | 1 !== 0 | 
+PASS a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one 28ms
+PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 29ms
+PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 29ms
+FAIL messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order :: the engine would hold the first one until the turn ended, and the second one would overtake it |  | 3 !== 1 | 
+FAIL a-work-notice-waits-until-the-message-being-sent-is-answered :: Expected values to be strictly equal: |  | true !== false | 
+FAIL a-work-notice-the-engine-refuses-holds-no-message :: Expected values to be strictly equal: |  | 2 !== 1 | 
+FAIL a-work-notice-whose-turn-is-never-seen-holds-messages-no-longer-than-its-receipt-limit :: not before the limit
+FAIL a-message-held-by-a-work-notice-goes-to-the-session-that-took-over :: Expected values to be strictly equal: |  | 2 !== 1 | 
+PASS a-stop-while-a-work-notice-starts-its-turn-still-sends-the-held-message-and-stops-its-turn 77ms
+FAIL a-message-held-behind-one-the-engine-then-refuses-is-resumed :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   [], | +   1
 FAIL a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   [], | +   1
-PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 38ms
-PASS the-newer-record-says-whether-a-message-is-sent 12ms
+PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 62ms
+PASS the-newer-record-says-whether-a-message-is-sent 31ms
 FAIL idle, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', | -   'one',
 FAIL idle, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', | +   'two',
-PASS idle, 300 ms apart 1011ms
-PASS answering, 0 ms apart 123ms
+PASS idle, 300 ms apart 1015ms
+PASS answering, 0 ms apart 120ms
 FAIL answering, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ |     'warm', |     'one',
-PASS answering, 300 ms apart 991ms
+PASS answering, 300 ms apart 997ms
 FAIL a new session, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | -   'one', |     'two',
 FAIL a new session, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   'two', |     'one',
-PASS a new session, 300 ms apart 931ms
+PASS a new session, 300 ms apart 921ms
 FAIL a connection that came back, 0 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | -   'old one', |     'old two',
 FAIL a connection that came back, 50 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | -   'old one', |     'old two',
 FAIL a connection that came back, 300 ms apart :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | -   'old one', |     'old two',
-RESULT failed 21 of 39
-
-## this branch without the check that holds resume_queued_input
-PASS messages-written-together-reach-the-engine-in-the-order-they-were-stored 22ms
-PASS a-message-from-before-the-connection-goes-ahead-of-a-newer-one 13ms
-PASS the-next-message-waits-for-the-engines-answer-and-not-for-its-queued-frame 12ms
-PASS an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go 64ms
-PASS an-unanswered-message-the-engine-shows-read-into-the-transcript-lets-the-next-one-go 64ms
-PASS a-summary-that-runs-before-the-answer-is-not-counted 105ms
-PASS a-summary-the-message-itself-started-stops-the-clock-until-it-ended 165ms
-PASS a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice 74ms
-PASS an-engine-command-that-runs-long-holds-nobody-and-is-not-reported 30ms
-PASS an-engine-that-never-answers-the-command-list-holds-only-that-message 45ms
-PASS an-engine-that-never-answers-the-tool-binding-holds-only-that-message 44ms
-PASS an-engine-that-never-answers-the-document-input-holds-only-that-message 42ms
-PASS an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message 42ms
-PASS a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends 16ms
-PASS a-late-refusal-keeps-the-message-behind-it-behind-it 15ms
-PASS a-missed-end-event-is-made-up-for-by-the-engines-own-state 38ms
-PASS a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one 17ms
-PASS a-refused-message-goes-to-the-session-that-took-over 15ms
-PASS a-session-that-is-gone-holds-no-message 15ms
-PASS a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one 18ms
-PASS any-other-refusal-stays-final-and-does-not-hold-the-next-message 17ms
-PASS a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns 16ms
-FAIL a-message-that-arrives-while-a-work-notice-starts-its-turn-stays-behind-it :: queued, and not resumed past the notice | + actual - expected |  |   [ | +   [], | +   1
-FAIL a-message-held-behind-an-input-the-engine-then-refuses-is-resumed :: Expected values to be strictly equal: |  | 1 !== 0 | 
-FAIL a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine :: Expected values to be strictly deep-equal: | + actual - expected |  |   [ | +   [], | +   1
-PASS an-unanswered-input-of-a-session-that-is-gone-holds-no-resume 38ms
-PASS the-newer-record-says-whether-a-message-is-sent 14ms
-PASS idle, 0 ms apart 213ms
-PASS idle, 50 ms apart 272ms
-PASS idle, 300 ms apart 1021ms
-PASS answering, 0 ms apart 130ms
-PASS answering, 50 ms apart 243ms
-PASS answering, 300 ms apart 1003ms
-PASS a new session, 0 ms apart 190ms
-PASS a new session, 50 ms apart 190ms
-PASS a new session, 300 ms apart 921ms
-PASS a connection that came back, 0 ms apart 188ms
-PASS a connection that came back, 50 ms apart 186ms
-PASS a connection that came back, 300 ms apart 920ms
-RESULT failed 3 of 39
+RESULT failed 25 of 44

@@ -662,7 +662,12 @@ interface ConvRuntime {
 	summary: SessionSummary | null;
 	/** Bug 718: `performance.now()` when the last summary ended; the wait for an engine answer counts from there. */
 	summaryEndedAt: number;
-	/** Bug 718: the main inputs written to this session that the engine has not answered. */
+	/**
+	 * Bug 718: the work notice whose turn the engine is starting. A message that reaches engine 5.1.79 in that moment is not queued: it waits
+	 * until the whole turn ended, and a later message, queued into the running turn, is read before it.
+	 */
+	wakeStarting: StoredEvent | null;
+	/** Bug 718: the prompts written to this session that the engine has not answered. */
 	unanswered: Set<StoredEvent>;
 	/** Bug 718: a queued input was not resumed because an older one is unanswered. */
 	resumeHeld: boolean;
@@ -1989,7 +1994,7 @@ export class Hub {
 			this.uiSessionScopes.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
-				this.endAnswerWaits(rt);
+				this.endAnswerWaits(conv);
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
@@ -2312,6 +2317,8 @@ export class Hub {
 		if (rt.rotating || this.closeUncertain(convId)) return Promise.resolve();
 		// Work 6f7ef2d9: a wake now would start another main turn and hold the scheduled forced new session; the new session gets it.
 		if (this.takeovers.has(convId)) return Promise.resolve();
+		// Bug 718: an owner message is being sent. The engine must not start the turns of both at once (`wakeStarting`); the line asks again.
+		if (this.lines.has(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
 		if (rt.wake) return Promise.resolve();
 		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
@@ -2338,7 +2345,7 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const { sessionId } = await this.ensureSession(conv);
-		if (this.omoStatus !== "ready" || generation !== this.generation) return;
+		if (this.omoStatus !== "ready" || generation !== this.generation || this.lines.has(convId)) return;
 		const rt = this.rt(convId);
 		// Usage leak 6: one wake carries the oldest WORK_WAKE_UPDATES, the page zgw_work_list filter unreported returns.
 		// The rest stay out of rt.notified, so notifyWorkUpdates wakes main again after this turn.
@@ -2368,8 +2375,8 @@ export class Hub {
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
 			return "ack" as const;
-		}).finally(() => this.inputAnswered(convId, input));
-		rt.unanswered.add(input);
+		});
+		if (!rt.running) rt.wakeStarting = input;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
 			const outcome = await Promise.race([
@@ -2390,6 +2397,7 @@ export class Hub {
 			}
 		} finally {
 			clearTimeout(timer);
+			this.endWakeStart(convId, input);
 		}
 	}
 
@@ -2614,10 +2622,20 @@ export class Hub {
 	}
 
 	/** Bug 718: nothing written to a session that is gone is answered any more. */
-	private endAnswerWaits(rt: ConvRuntime): void {
+	private endAnswerWaits(convId: string): void {
+		const rt = this.rt(convId);
 		rt.lineWait?.();
 		rt.unanswered.clear();
 		rt.resumeHeld = false;
+		this.endWakeStart(convId, rt.wakeStarting);
+	}
+
+	/** Bug 718: the turn of this notice runs or will not start, so the engine queues or starts a message at once again. */
+	private endWakeStart(convId: string, notice: StoredEvent | null): void {
+		const rt = this.rt(convId);
+		if (notice === null || rt.wakeStarting !== notice) return;
+		rt.wakeStarting = null;
+		this.restartLine(convId);
 	}
 
 	/** The attached files as model image blocks, plus a line naming where they are on the Mac. */
@@ -2942,7 +2960,7 @@ export class Hub {
 	private finishRetirement(convId: string, retirement: SessionRetirement): void {
 		const rt = this.rt(convId);
 		for (const release of rt.promptAdmissions) release();
-		this.endAnswerWaits(rt);
+		this.endAnswerWaits(convId);
 		// Another rotation already gave the conversation a new session: a forced one scheduled before it has nothing left to do.
 		const scheduled = this.takeovers.get(convId);
 		if (scheduled && retirement.reason !== "manual_force") this.endTakeover(convId, scheduled, "done");
@@ -3568,8 +3586,8 @@ export class Hub {
 	}
 
 	/**
-	 * Sends the unsent messages until none is left or one cannot go now (no engine, another session, a summary); what ends that state
-	 * starts the line again. The next message goes once the engine answered this one, that is, started its turn or queued it. The engine's
+	 * Sends the unsent messages until none is left or one cannot go now (no engine, another session, a summary, a work notice that starts
+	 * its turn); what ends that state starts the line again. The next message goes once the engine answered this one, that is, started its turn or queued it. The engine's
 	 * earlier `queued` frame says only that it read the command: messages sent on that frame still changed places.
 	 */
 	private async walkLine(convId: string): Promise<void> {
@@ -3577,7 +3595,7 @@ export class Hub {
 			for (;;) {
 				const rt = this.rt(convId);
 				if (this.omoStatus !== "ready" || this.maintenanceId || rt.rotating) return;
-				if (rt.summary !== null && rt.summary.sessionId === rt.sessionId) return;
+				if (rt.wakeStarting !== null || (rt.summary !== null && rt.summary.sessionId === rt.sessionId)) return;
 				const next = this.store.pendingMainUsers(convId)[0];
 				if (!next) return;
 				const message = this.lineMessages.get(next.seq) ?? this.storedLineMessage(next);
@@ -3602,7 +3620,12 @@ export class Hub {
 		} finally {
 			this.rt(convId).lineWait = null;
 			this.lines.delete(convId);
+			if (this.omoStatus === "ready") void this.notifyWorkUpdates(convId); // A notice waits while the line runs.
 		}
+	}
+
+	private restartLine(convId: string): void {
+		if (this.omoStatus === "ready") void this.drainLine(convId).catch((error) => console.error(`message line (${convId}): ${errorMessage(error)}`));
 	}
 
 	/** A message whose send this gateway run does not know: what it needs is read back from the Store. */
@@ -3703,7 +3726,7 @@ export class Hub {
 		clearTimeout(rt.summary.timer);
 		rt.summary = null;
 		rt.summaryEndedAt = performance.now();
-		if (this.omoStatus === "ready") void this.drainLine(convId).catch((error) => console.error(`message line (${convId}): ${errorMessage(error)}`));
+		this.restartLine(convId);
 	}
 
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
@@ -3974,7 +3997,7 @@ export class Hub {
 		// Verifier F2: a turn whose input is durable but whose agent_start the Hub has not handled yet is running in the engine, and a
 		// prompt still on its way starts one; both are stopped, never skipped as idle.
 		const inFlight = [...rt.promptAdmissions];
-		if (this.lines.has(convId)) for (const waiting of this.store.pendingMainUsers(convId)) rt.stopMessages.add(waiting.seq);
+		if (this.lines.has(convId) || rt.wakeStarting !== null) for (const waiting of this.store.pendingMainUsers(convId)) rt.stopMessages.add(waiting.seq);
 		// Operator decision q1 (one Stop state): an agent's Stop stands until the owner's next message. The durable marker names the
 		// owner's last message, so the next one lifts it; peer and artifact-read inputs for the agent wait (queued) while it stands.
 		const agent = Boolean(this.store.getConversation(convId)?.agentId);
@@ -4281,6 +4304,7 @@ export class Hub {
 				}
 				rt.run++;
 				rt.running = true;
+				this.endWakeStart(conv, rt.wakeStarting);
 				this.publishActivity(conv);
 				this.startMainTurn(conv);
 				if (this.engineStartedLockedAgentTurn(conv)) void this.stopLockedAgentTurn(conv, sessionId);
@@ -4478,7 +4502,7 @@ export class Hub {
 				this.sessionToConv.delete(sessionId);
 				this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
-				this.endAnswerWaits(rt);
+				this.endAnswerWaits(conv);
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = null;
 				rt.statsTurnId = null;
@@ -5525,7 +5549,7 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, summary: null, summaryEndedAt: 0, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
+				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
