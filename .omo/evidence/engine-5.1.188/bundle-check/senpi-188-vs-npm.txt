@@ -1,0 +1,143 @@
+built senpi 2026.12.23-4 (a) against the npm package of the same version (b)
+FILES a=3698 b=3698 SAME=3629 DIFFERENT=14 ONLY_A=55 ONLY_B=55
+after replacing the build root path, the build id and the 8-character hash in file names: same 69 of 69
+--- different (same name)
+./package/dist/bundle/chunks/session-worker.js
+./package/dist/bundle/cli-routing.js
+./package/dist/bundle/cli.js
+./package/dist/bundle/engine.js
+./package/dist/bundle/extension-host.js
+./package/dist/bundle/index.js
+./package/dist/bundle/mcp.js
+./package/dist/bundle/model-config.js
+./package/dist/bundle/model-coverage.js
+./package/dist/bundle/rpc-entry.js
+./package/dist/bundle/runtime-manifest.json
+./package/dist/bundle/session-worker.js
+./package/dist/bundle/subscription-egress.js
+./package/dist/bundle/tools-core.js
+--- only in a
+./package/dist/bundle/chunks/SKILL-NWRM2UTJ.js
+./package/dist/bundle/chunks/chunk-5NTJNPFP.js
+./package/dist/bundle/chunks/chunk-77HBFRF3.js
+./package/dist/bundle/chunks/chunk-A64L3FS5.js
+./package/dist/bundle/chunks/chunk-AIULQPKO.js
+./package/dist/bundle/chunks/chunk-BBCFI2GB.js
+./package/dist/bundle/chunks/chunk-BLY6XMU5.js
+./package/dist/bundle/chunks/chunk-D57ZUMS2.js
+./package/dist/bundle/chunks/chunk-EQEAVEQP.js
+./package/dist/bundle/chunks/chunk-F2A7KLDK.js
+./package/dist/bundle/chunks/chunk-FGTXEHH4.js
+./package/dist/bundle/chunks/chunk-GDV5G3OX.js
+./package/dist/bundle/chunks/chunk-GMNK7GGR.js
+./package/dist/bundle/chunks/chunk-GQGKJESI.js
+./package/dist/bundle/chunks/chunk-H2RZ3R4A.js
+./package/dist/bundle/chunks/chunk-H6XLPDRM.js
+./package/dist/bundle/chunks/chunk-H7HZCPTM.js
+./package/dist/bundle/chunks/chunk-HO7I4HZR.js
+./package/dist/bundle/chunks/chunk-JB443D56.js
+./package/dist/bundle/chunks/chunk-JFQQ5XYJ.js
+./package/dist/bundle/chunks/chunk-KHLJVRFH.js
+./package/dist/bundle/chunks/chunk-LM4K53MK.js
+./package/dist/bundle/chunks/chunk-LWRMAAEK.js
+./package/dist/bundle/chunks/chunk-N7QKJT5X.js
+./package/dist/bundle/chunks/chunk-NNTGU2UE.js
+./package/dist/bundle/chunks/chunk-NNVRMVKO.js
+./package/dist/bundle/chunks/chunk-PO67M445.js
+./package/dist/bundle/chunks/chunk-QOQZ4SSY.js
+./package/dist/bundle/chunks/chunk-RC6E4ML7.js
+./package/dist/bundle/chunks/chunk-SHSEN3GF.js
+./package/dist/bundle/chunks/chunk-TGW2TYUU.js
+./package/dist/bundle/chunks/chunk-VNDC6OEV.js
+./package/dist/bundle/chunks/chunk-XAIGIM7Z.js
+./package/dist/bundle/chunks/chunk-ZGB62DT3.js
+./package/dist/bundle/chunks/chunk-ZGHTZKX6.js
+./package/dist/bundle/chunks/chunk-ZLEBELN7.js
+./package/dist/bundle/chunks/cli-IQZFKKVX.js
+./package/dist/bundle/chunks/cli-main-6IW3BPF4.js
+./package/dist/bundle/chunks/engine-DLAHHDJZ.js
+./package/dist/bundle/chunks/hand-entry-MCVDPWCE.js
+./package/dist/bundle/chunks/headless-host-DE4MT24R.js
+./package/dist/bundle/chunks/host-command-DXVRS4ST.js
+./package/dist/bundle/chunks/host-session-command-NAPPM7TS.js
+./package/dist/bundle/chunks/interactive-mode-Z53MIQYH.js
+./package/dist/bundle/chunks/javascript-ZBZ6RWIQ.js
+./package/dist/bundle/chunks/main-EGSLCIHY.js
+./package/dist/bundle/chunks/multi-session-host-R5OVC5WW.js
+./package/dist/bundle/chunks/package-manager-cli-FVOR5FPP.js
+./package/dist/bundle/chunks/role-QXGXKTC4.js
+./package/dist/bundle/chunks/rotation-stream-EXXYLUTB.js
+./package/dist/bundle/chunks/rpc-mode-4HIR2I2D.js
+./package/dist/bundle/chunks/schedule-command-RP7JENLH.js
+./package/dist/bundle/chunks/session-control-endpoint-Q3HY2LAF.js
+./package/dist/bundle/chunks/session-picker-FVLX6Z6R.js
+./package/dist/bundle/chunks/web-tree-sitter-LWM3CMNO.js
+--- only in b
+./package/dist/bundle/chunks/SKILL-C4EQYX45.js
+./package/dist/bundle/chunks/chunk-2NFZRN3D.js
+./package/dist/bundle/chunks/chunk-2WKVDQES.js
+./package/dist/bundle/chunks/chunk-3ABUWT66.js
+./package/dist/bundle/chunks/chunk-3TQIDH75.js
+./package/dist/bundle/chunks/chunk-47P4ZHPA.js
+./package/dist/bundle/chunks/chunk-4D2EC334.js
+./package/dist/bundle/chunks/chunk-BYQI2BQ2.js
+./package/dist/bundle/chunks/chunk-C77MJFXR.js
+./package/dist/bundle/chunks/chunk-CH2G6ZD4.js
+./package/dist/bundle/chunks/chunk-DJMPT5BV.js
+./package/dist/bundle/chunks/chunk-DUKE3RXV.js
+./package/dist/bundle/chunks/chunk-IE4NT724.js
+./package/dist/bundle/chunks/chunk-J4GIXHOB.js
+./package/dist/bundle/chunks/chunk-J6IJZN6G.js
+./package/dist/bundle/chunks/chunk-KY3GYSVJ.js
+./package/dist/bundle/chunks/chunk-NDNN4UO6.js
+./package/dist/bundle/chunks/chunk-O66OVWSU.js
+./package/dist/bundle/chunks/chunk-P3RIC6YU.js
+./package/dist/bundle/chunks/chunk-QBGJHECV.js
+./package/dist/bundle/chunks/chunk-QGOO2C2K.js
+./package/dist/bundle/chunks/chunk-QM46JPPZ.js
+./package/dist/bundle/chunks/chunk-R5VAKSRC.js
+./package/dist/bundle/chunks/chunk-RAUDJPPE.js
+./package/dist/bundle/chunks/chunk-RNEW3HZ7.js
+./package/dist/bundle/chunks/chunk-SIM52X5E.js
+./package/dist/bundle/chunks/chunk-TAUOUEUV.js
+./package/dist/bundle/chunks/chunk-UEZVDDKD.js
+./package/dist/bundle/chunks/chunk-V6W45PGU.js
+./package/dist/bundle/chunks/chunk-VZSX676G.js
+./package/dist/bundle/chunks/chunk-WBC5A6LO.js
+./package/dist/bundle/chunks/chunk-XD4LGQFR.js
+./package/dist/bundle/chunks/chunk-XQRLONZA.js
+./package/dist/bundle/chunks/chunk-Y7NJPIRO.js
+./package/dist/bundle/chunks/chunk-YHLA4ENU.js
+./package/dist/bundle/chunks/chunk-ZAVJUK4X.js
+./package/dist/bundle/chunks/cli-54LQH2X6.js
+./package/dist/bundle/chunks/cli-main-7UKKTK4Q.js
+./package/dist/bundle/chunks/engine-EI72L2G4.js
+./package/dist/bundle/chunks/hand-entry-IFJVXVU7.js
+./package/dist/bundle/chunks/headless-host-JELN7RNS.js
+./package/dist/bundle/chunks/host-command-JRTUIKGR.js
+./package/dist/bundle/chunks/host-session-command-AQCSDTT3.js
+./package/dist/bundle/chunks/interactive-mode-XXY2J2NR.js
+./package/dist/bundle/chunks/javascript-RNQNKKTA.js
+./package/dist/bundle/chunks/main-UYIN2GAW.js
+./package/dist/bundle/chunks/multi-session-host-R2POVJ5P.js
+./package/dist/bundle/chunks/package-manager-cli-GX7T4R3P.js
+./package/dist/bundle/chunks/role-DEDG3KUE.js
+./package/dist/bundle/chunks/rotation-stream-ZAU6CI3T.js
+./package/dist/bundle/chunks/rpc-mode-WFNGMSUE.js
+./package/dist/bundle/chunks/schedule-command-BYPIG36P.js
+./package/dist/bundle/chunks/session-control-endpoint-OPIMZZY3.js
+./package/dist/bundle/chunks/session-picker-PVSQJEU3.js
+./package/dist/bundle/chunks/web-tree-sitter-O2AD3QQW.js
+--- the three lines of session-worker.js that differ after the hash names are replaced
+20689c20689
+< var javascript_default,init_javascript=__esm({"senpi-bundle-file-asset:<임시 폴더>/build/senpi-188/packages/agent/assets/tree-sitter/javascript.wasm"(){javascript_default="./javascript-E2GIHRIZ.wasm"}})
+---
+> var javascript_default,init_javascript=__esm({"senpi-bundle-file-asset:<CI의 묶는 폴더>/packages/agent/assets/tree-sitter/javascript.wasm"(){javascript_default="./javascript-E2GIHRIZ.wasm"}})
+20695c20695
+< var web_tree_sitter_default,init_web_tree_sitter=__esm({"senpi-bundle-file-asset:<임시 폴더>/build/senpi-188/packages/agent/assets/tree-sitter/web-tree-sitter.wasm"(){web_tree_sitter_default="./web-tree-sitter-OZPCDHIC.wasm"}})
+---
+> var web_tree_sitter_default,init_web_tree_sitter=__esm({"senpi-bundle-file-asset:<CI의 묶는 폴더>/packages/agent/assets/tree-sitter/web-tree-sitter.wasm"(){web_tree_sitter_default="./web-tree-sitter-OZPCDHIC.wasm"}})
+75981c75981
+< var SKILL_default,init_SKILL=__esm({"senpi-bundle-file-asset:<임시 폴더>/build/senpi-188/packages/coding-agent/dist/core/extensions/builtin/imagegen/skill/SKILL.md"(){SKILL_default="./SKILL-XXXXXXXX.md"}})
+---
+> var SKILL_default,init_SKILL=__esm({"senpi-bundle-file-asset:<CI의 묶는 폴더>/packages/coding-agent/dist/core/extensions/builtin/imagegen/skill/SKILL.md"(){SKILL_default="./SKILL-XXXXXXXX.md"}})
