@@ -1,0 +1,54 @@
+{
+ "compaction": [
+  {
+   "sentToEngine": "12",
+   "takenByEngine": "2",
+   "stillPendingInStore": 0,
+   "shown": [
+    "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+    "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a",
+    "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a"
+   ],
+   "activity": "unknown"
+  },
+  {
+   "sentToEngine": "12",
+   "takenByEngine": "2",
+   "stillPendingInStore": 0,
+   "shown": [
+    "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+    "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a",
+    "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a"
+   ],
+   "activity": "unknown"
+  },
+  {
+   "sentToEngine": "12",
+   "takenByEngine": "2",
+   "stillPendingInStore": 0,
+   "shown": [
+    "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+    "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a",
+    "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a"
+   ],
+   "activity": "unknown"
+  }
+ ],
+ "stop": [
+  {
+   "writtenWhenStopWasPressed": 0,
+   "sentToEngineAfterStop": "123",
+   "abortCommands": 4
+  },
+  {
+   "writtenWhenStopWasPressed": 0,
+   "sentToEngineAfterStop": "123",
+   "abortCommands": 4
+  },
+  {
+   "writtenWhenStopWasPressed": 0,
+   "sentToEngineAfterStop": "123",
+   "abortCommands": 4
+  }
+ ]
+}
