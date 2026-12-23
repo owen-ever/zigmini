@@ -11,8 +11,8 @@ Unit split beside it: 6 rounds passed; the seventh was stopped when test:all had
 WHAT THE SLOT FOLDER SHOWED (1013 looks, every 5 s)
   most commands at once 4, most mutation runs 2, over the limit 0 times
   four commands at once for 2165 s; two mutation runs beside a test for 2165 s
-  load1 median 4.88, highest 11.34. fseventsd 6 to 12 MB.
-Cleanup: no holder, no waiter, no process left; isolated home removed; both worktrees clean.
+  load1 median 4.88, highest 11.34. fseventsd 5 to 12 MB.
+Cleanup: no holder, no waiter, no process left; isolated home removed. The tree of test:all was clean. The second tree held one new file, the record of the suite device-list-refresh: that suite does not follow ZGW_MUTATION_EVIDENCE_DIR and writes into the repository (older than this work). It was moved to the other records of the gate.
 
 EVERY COMMAND
   test-all     test     exit 0  5063 s
