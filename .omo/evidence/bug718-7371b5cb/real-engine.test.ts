@@ -11,7 +11,7 @@ const path = () => { const opens = server.rpcCommands.filter((f) => f.type === "
 const users = (words: string[]) => { let text = ""; try { text = readFileSync(path(), "utf8"); } catch { return []; }
 	return text.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).filter((r) => r.type === "message" && r.message?.role === "user").map((r) => words.findIndex((w) => JSON.stringify(r.message.content).includes(w)) + 1).filter((n) => n > 0); };
 async function round(name: string, gaps: number[], around?: (send: () => Promise<void>, words: string[]) => Promise<void>) {
-	const id = ++serial, words = gaps.map((_, i) => `order-${id}-${"abcdefg"[i]}`), mark = server.rpcWire.length;
+	const id = ++serial, words = gaps.map((_, i) => `order-${id}-${"abcdefg"[i]}`), mark = server.rpcWire.length, seen = web.events.length;
 	const send = async (from = 0, to = words.length) => { for (let i = from; i < to; i++) { if (gaps[i]) await sleep(gaps[i]!); web.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: words[i] } })); } };
 	if (around) await around(send as any, words); else await send();
 	for (let i = 0; i < 300 && users(words).length < words.length; i++) await sleep(100);
@@ -22,7 +22,7 @@ async function round(name: string, gaps: number[], around?: (send: () => Promise
 	const signs = frames.filter((f) => f.direction === "native-to-gateway" && f.frame.type === "queued").flatMap((f) => { const p = prompts.find((x) => x.id === f.frame.for_request); return p ? [{ n: p.n, ms: f.at - p.at }] : []; });
 	const row = { wire: prompts.map((p) => p.n).join(""), signs: signs.map((s) => s.n + ":" + s.ms + "ms").join(" "), accepted: answers.map((a) => a.n + ":" + a.how + ":" + a.ms + "ms").join(" "), file: users(words).join(""), spreadMs: prompts.length ? prompts.at(-1)!.at - prompts[0]!.at : null };
 	(out[name] ??= []).push(row); console.log(name, JSON.stringify(row));
-	await web.wait((e) => e.type === "turn.completed", Math.max(0, web.events.length - 3), 15_000).catch(() => {}); await sleep(400);
+	await web.wait((e) => e.type === "turn.completed", seen, 15_000).catch(() => {}); await sleep(400);
 }
 const each = (name: string, gaps: number[], around?: any) => test(name, async () => { for (let i = 0; i < ROUNDS; i++) await round(name, gaps, around); }, 600_000);
 each("open and idle, together", [0, 0, 0]);
