@@ -50,7 +50,9 @@ test("a forced new session waits for a child that is still starting, then reconn
 		const reattached = /"reattached":(\[[^\]]*\])/.exec(memo)?.[1] ?? "[]";
 		evidence.reattached = JSON.parse(reattached);
 		const child = (evidence.reattached as { id: string; outcome: string }[])[0];
-		expect(child?.outcome).toBe("revived");
+		// The engine waits 1 s for the reconnect. When it takes longer the memo says "delivering", and the new session gets the end result later.
+		if (child?.outcome === "delivering") expect(finalText(await answered(from, "FT_SEND_OUTCOME"))).toContain(`Revived ${child.id}`);
+		else expect(child?.outcome).toBe("revived");
 		await control("release", "child-c1");
 		const notice = await answered(from, "FT_COMPLETION_SEEN", 120_000);
 		expect(finalText(notice)).toContain(child!.id);
