@@ -176,3 +176,51 @@ MUTATION_RESULT seed=1068751728 killed=106/106 ms=30391
 MUTATION_SEED seed=1561663790 sample=38 candidates=38 excluded=0
 MUTATION_RESULT seed=1561663790 killed=38/38 ms=9889
 MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=41
+
+## Version 2 (a button starts a work): every candidate, ZGW_MUTATION_COUNT=999, no exclusion in the new suites
+sendmode-web, slash-ime
+MUTATION_SEED seed=103407914 sample=105 candidates=105 excluded=0
+MUTATION_RESULT seed=103407914 killed=105/105 ms=50139
+MUTATION_SEED seed=1947761757 sample=40 candidates=40 excluded=0
+MUTATION_RESULT seed=1947761757 killed=40/40 ms=3719
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=54
+send-mode-message, skill-context, work-mode (the first full runs left 17, then 2 survivors; each was closed by a guard or by removing the redundant code)
+MUTATION_SEED seed=1009885687 sample=32 candidates=32 excluded=0
+MUTATION_RESULT seed=1009885687 killed=32/32 ms=7603
+MUTATION_SEED seed=709348533 sample=35 candidates=35 excluded=0
+MUTATION_RESULT seed=709348533 killed=35/35 ms=8235
+MUTATION_SEED seed=1979222574 sample=100 candidates=100 excluded=0
+MUTATION_RESULT seed=1979222574 killed=100/100 ms=24946
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=42
+The 13 other suites that watch only web files (seeded samples)
+MUTATION_SEED seed=1835837051 sample=15 candidates=15 excluded=0
+MUTATION_RESULT seed=1835837051 killed=15/15
+MUTATION_SEED bundle=agent-model-web seed=1363232269 sample=12 candidates=18 excluded=0
+MUTATION_RESULT bundle=agent-model-web seed=1363232269 killed=12/12 ms=1060
+MUTATION_SEED bundle=command21-header seed=1249602936 sample=14 candidates=38 excluded=0
+MUTATION_RESULT bundle=command21-header seed=1249602936 killed=14/14 ms=31210
+MUTATION_SEED bundle=agent-tool-blocked-web seed=1750760804 sample=6 candidates=6 excluded=0
+MUTATION_RESULT bundle=agent-tool-blocked-web seed=1750760804 killed=6/6 ms=626
+MUTATION_SEED seed=988841787 sample=12 candidates=26 excluded=0
+MUTATION_RESULT seed=988841787 killed=12/12 ms=1168
+MUTATION_SEED seed=1246178852 sample=10 candidates=24 excluded=0
+MUTATION_RESULT seed=1246178852 killed=10/10 ms=16
+MUTATION_SEED seed=1117050841 sample=12 candidates=21 excluded=0
+MUTATION_RESULT seed=1117050841 killed=12/12 ms=1173
+MUTATION_SEED seed=183333520 sample=2 candidates=2 excluded=0
+MUTATION_RESULT seed=183333520 killed=2/2
+MUTATION_SEED bundle=owner-guard seed=1037106003 sample=24 candidates=32 excluded=0
+MUTATION_RESULT bundle=owner-guard seed=1037106003 killed=24/24 ms=3323
+MUTATION_SEED bundle=owner-guard-web seed=1120355301 sample=12 candidates=12 excluded=0
+MUTATION_RESULT bundle=owner-guard-web seed=1120355301 killed=12/12 ms=32133
+MUTATION_SEED seed=1888319915 sample=16 candidates=39 excluded=0
+MUTATION_RESULT seed=1888319915 killed=16/16 ms=1917
+MUTATION_SEED seed=915241487 sample=24 candidates=41 excluded=0
+MUTATION_RESULT seed=915241487 killed=24/24 ms=2624
+MUTATION_SEED seed=1733042371 sample=24 candidates=36 excluded=1
+MUTATION_RESULT seed=1733042371 killed=24/24 ms=2533
+MUTATION_SEED seed=2136221873 sample=12 candidates=57 excluded=0
+MUTATION_RESULT seed=2136221873 killed=12/12 ms=1186
+MUTATION_SEED seed=397003933 sample=16 candidates=24 excluded=0
+MUTATION_RESULT seed=397003933 killed=16/16 ms=940
+MUTATION_RUN files=13 passed=13 failed=0 timedOut=0 notRun=0 seconds=83

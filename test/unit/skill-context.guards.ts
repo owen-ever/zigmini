@@ -192,6 +192,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.lastPrompt().sessionTitlePrompt, `/skill:ultrawork ${QUOTE(references)}go`);
 		deepStrictEqual(t.collaboration, [`bind:${String(t.lastPrompt().clientInputId)}`]);
 	}) },
+	{ name: "context goes after the tag of a mode message, after skill commands, and in front of any other text", run: (m) => {
+		const { withContext } = m.refs;
+		deepStrictEqual(["[ZGW_SEND_MODE]\nbody", "/skill:ultrawork go", "body", "[ZGW_SEND_MODE] body"].map((body) => withContext("ctx\n", body)),
+			["[ZGW_SEND_MODE]\nctx\nbody", "/skill:ultrawork ctx\ngo", "ctx\nbody", "ctx\n[ZGW_SEND_MODE] body"]);
+	} },
 	{ name: "bug 699: below its heading the memo stands in a fence that nothing in it can close, so its old words are quoted text", run: (m) => {
 		const old = "운영자: /skill:ultrawork 고쳐 줘\n````js\nulw\n````\n---\n\nZGW_WORK_STATE []";
 		strictEqual(m.refs.quotedMemo(`[알림] 바뀜 (이유).\n${old}`), `[알림] 바뀜 (이유).\n${"`".repeat(5)}\n${old}\n${"`".repeat(5)}`);

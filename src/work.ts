@@ -585,13 +585,11 @@ export class WorkRouter {
 		const sent = this.liveMainInputs(conv).flatMap((input) => {
 			const data = input.data as MainInput;
 			const message = data.origin === "user" ? this.store.getEvent(data.input_ref.message_seq) : null;
-			const mode = message && record(message.data) ? workMode(message.data.mode) : null;
+			const mode = workMode((message?.data as RecordValue | undefined)?.mode);
 			return message && mode ? [{ mode, at: message.ts }] : [];
 		});
-		if (sent.length === 0) return null;
-		const starts = this.store.listWorks(conv).flatMap((work) => this.store.listWorkCommands(work.id).filter((command) => command.kind === "start"));
-		if (starts.some((command) => command.requestKey === requestKey)) return null;
-		return sent.find(({ mode, at }) => !starts.some((command) => record(command.payload) && command.payload.mode === mode && command.createdAt > at))?.mode ?? null;
+		return sent.find(({ mode, at }) => !this.store.listWorks(conv).some((work) => this.store.listWorkCommands(work.id).some((command) => command.kind === "start" &&
+			(command.requestKey === requestKey || ((command.payload as RecordValue).mode === mode && command.createdAt > at)))))?.mode ?? null;
 	}
 
 	async request(request: WorkRequest): Promise<unknown> {

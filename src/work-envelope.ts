@@ -54,13 +54,12 @@ export function parseWorkEnvelope(text: unknown): Record<string, unknown> | null
 		if (text.startsWith(raw)) line = text.slice(raw.length);
 		else if (text.startsWith(`The user explicitly invoked the "${name}" skill.`)) {
 			const request = text.slice(text.lastIndexOf(USER_REQUEST) + USER_REQUEST.length);
-			if (text.includes(USER_REQUEST) && request.startsWith(WORK_COMMAND_PREFIX)) line = request.slice(WORK_COMMAND_PREFIX.length);
+			if (request.startsWith(WORK_COMMAND_PREFIX)) line = request.slice(WORK_COMMAND_PREFIX.length);
 		}
 		if (line !== null) skill = name;
 	}
-	if (line === null) return null;
 	let parsed: unknown;
-	try { parsed = JSON.parse(line.split("\n", 1)[0] as string); } catch { return null; }
+	try { parsed = JSON.parse((line ?? "").split("\n", 1)[0] as string); } catch { return null; }
 	if (!record(parsed) || parsed.version !== 1) return null;
 	if (skill === null) return parsed;
 	const mode = startMode(parsed.kind, parsed.payload);

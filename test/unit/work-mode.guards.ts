@@ -16,6 +16,7 @@ export interface Modules {
 	readonly client: typeof import("../../src/omo/client.ts");
 	readonly bridge: typeof import("../../host/omo-bridge/task-control.ts");
 	readonly guard: typeof import("../../host/omo-bridge/git-guard.ts");
+	readonly envelope: typeof import("../../src/work-envelope.ts");
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -50,6 +51,12 @@ const expanded = (skill: string, request: string, body = "body", after = "") =>
 	`<skill-instruction name="${skill}" location="/skills/${skill}/SKILL.md">\nReferences are relative to /skills/${skill}.\n\n${body}\n</skill-instruction>\n\n` +
 	`<user-request>\n${request}\n</user-request>${after}`;
 const user = (id: string, text: string): Entry => ({ id, type: "message", message: { role: "user", content: [{ type: "text", text }] } });
+/** The same text where it is no command: an assistant's message, and an entry that is no message. */
+const notUser = (text: string): Entry[] => [
+	{ id: "assistant", type: "message", message: { role: "assistant", content: [{ type: "text", text }] } },
+	{ id: "custom", type: "custom", message: { role: "user", content: [{ type: "text", text }] } },
+];
+const withImage = (text: string): Entry => ({ id: "image", type: "message", message: { role: "user", content: [{ type: "image", data: "x" }, { type: "text", text }] } });
 const json = (envelope: string) => JSON.parse(envelope.slice(PREFIX.length)) as Record<string, unknown>;
 /** The texts a user or a skill body could write around a real envelope of a mode start; none of them is that envelope. */
 const forged = (mode: Mode, envelope: string) => [
@@ -229,6 +236,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const plain = await t.sent({ instructions: 'say "ultrawork" now' });
 		ok(plain.prompt.message.includes('say \\"ultrawork\\" now'), "a work without a mode keeps today's bytes");
 	}) },
+	{ name: "a text that is no envelope reads as null, whatever it is", run: (m) => {
+		const { parseWorkEnvelope: parse } = m.envelope;
+		const line = JSON.stringify({ version: 1, kind: "start", payload: { mode: "ultra" } });
+		for (const value of [undefined, null, 5, {}, "", "hello", `${PREFIX}{bad`, `${PREFIX}5`, `${PREFIX}null`, `${PREFIX}[1]`, `${PREFIX}{"version":2}`, `${PREFIX}{}`,
+			expanded("ultrawork", `${"x".repeat(PREFIX.length)}${line}`)]) strictEqual(parse(value), null, String(value));
+		deepStrictEqual(parse(expanded("ultrawork", `${PREFIX}${line}`)), JSON.parse(line));
+	} },
 	{ name: "a start without a mode keeps today's bytes and payload", run: (m) => withRouter(m, async (t) => {
 		const { work, command, prompt } = await t.sent();
 		deepStrictEqual(command.payload, { instructions: TEXT });
@@ -313,11 +327,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const [again, second] = await t.post({ operation: "start", requestKey: JSON.stringify([MAIN, "http2"]), sourceSessionPath: MAIN,
 			payload: { title: "t", goal: "g", cwd: "/work", instructions: TEXT } });
 		deepStrictEqual([again, second.error, second.mode], [409, "work_mode_required", "swarm"]);
-		await t.start({ mode: "swarm" });
+		const swarm = await t.start({ mode: "swarm" });
+		await t.start();
+		// Later commands of that work change nothing.
+		t.store.addWorkCommand(swarm.work.id, { requestKey: "later", kind: "instruct", sourceSessionPath: MAIN, payload: { instructions: "다음" } });
 		await t.start();
 		// A work with the mode started before the message does not count for it.
 		t.endTurn();
 		t.operator("ultra");
+		await rejects(t.start(), refused("work_mode_required"));
+		// A plain message in front of the button message hides nothing.
+		t.endTurn();
+		t.operator();
+		t.operator("swarm");
 		await rejects(t.start(), refused("work_mode_required"));
 	}) },
 	{ name: "mode none starts a different work for a plain message while a button message waits, before and after the mode work exists", run: (m) => withRouter(m, async (t) => {
@@ -392,8 +414,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { work, command, prompt } = await t.sent({ mode: "swarm" });
 		const envelope = prompt.message.slice("/skill:mass-ulw ".length);
 		const context = (entries: Entry[]) => ({ sessionManager: { getSessionFile: () => work.sessionPath, getEntries: () => entries } });
-		const report = async (texts: string[], call: string) => {
-			const entries = texts.map((text, index) => user(`u${index}`, text));
+		const report = async (texts: (string | Entry)[], call: string) => {
+			const entries = texts.map((text, index) => typeof text === "string" ? user(`u${index}`, text) : text);
 			const tool = tools(m, { zgw_role: "work", zgw_work: work.id }, "worker", entries).get("zgw_work_report");
 			ok(tool, "a work session has the report tool");
 			t.entries.set(work.sessionPath, entries);
@@ -403,13 +425,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const [index, text] of forged("swarm", envelope).entries()) {
 				await rejects(report([text], `forged-${index}`), /report_command_not_received/, text.slice(0, 80));
 			}
+			// Only a user message is a command, and an image beside its text changes nothing.
+			for (const entry of notUser(prompt.message)) await rejects(report([entry], entry.id), /report_command_not_received/);
+			ok((await report([withImage(prompt.message)], "image")).details.update);
 			for (const [index, text] of [prompt.message, expanded("mass-ulw", envelope), expanded("mass-ulw", `${envelope}\nappended`, "body", "\n\nafter")].entries()) {
 				const result = await report([text], `real-${index}`);
 				ok(result.details.update, JSON.stringify(result.details));
 			}
 		});
 		const updates = t.store.listWorkUpdates(work.id).filter((update) => update.kind === "progress");
-		strictEqual(updates.length, 3);
+		strictEqual(updates.length, 4);
 		ok(updates.every((update) => update.commandSeq === command.seq));
 	}) },
 	{ name: "the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text", run: (m) => {
@@ -419,6 +444,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const latest = (...texts: string[]) => m.guard.latestCommand(texts.map((text, index) => user(`u${index}`, text)), "w1");
 		deepStrictEqual(latest(`/skill:ultrawork ${start}`), { command_id: "c1", command_seq: 1 });
 		deepStrictEqual(latest(expanded("ultrawork", start)), { command_id: "c1", command_seq: 1 });
+		for (const entry of notUser(start)) strictEqual(m.guard.latestCommand([entry], "w1"), null, entry.id);
 		deepStrictEqual(latest(expanded("ultrawork", `${start}\nappended`, "body", "\n\nafter")), { command_id: "c1", command_seq: 1 });
 		deepStrictEqual(latest(expanded("ultrawork", start), envelope(2, "instruct", { instructions: "다음" })), { command_id: "c2", command_seq: 2 });
 		deepStrictEqual(latest(envelope(1, "start", { instructions: TEXT })), { command_id: "c1", command_seq: 1 }, "a plain start as today");
@@ -454,4 +480,5 @@ export const load = async (src: string, root: string): Promise<Modules> => ({
 	client: await import(join(src, "omo/client.ts")),
 	bridge: await import(join(root, "host/omo-bridge/task-control.ts")),
 	guard: await import(join(root, "host/omo-bridge/git-guard.ts")),
+	envelope: await import(join(src, "work-envelope.ts")),
 });

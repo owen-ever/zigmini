@@ -74,3 +74,23 @@ Last user message of every model request, in order (side requests of the engine 
 {"session":"main or side","mark":"SM_DOC","skills":["mass-ulw"],"ultraDirective":0,"modeDirective":null,"toolResults":0}
 {"session":"main or side","mark":"SM_DOC","skills":[],"ultraDirective":1,"modeDirective":null,"toolResults":0}
 {"session":"main or side","mark":"SM_AFTER","skills":["mass-ulw"],"ultraDirective":0,"modeDirective":null,"toolResults":0}
+
+## Version 2, the web page (Aside, aside repl, own background tab) on an isolated gateway: keys and buttons
+Order: Enter, Meta+Enter, Control+Enter, Alt+Enter, click Ultra, click Swarm, then a typed /skill:ultrawork with Enter. The scripted model plays main and calls
+zgw_work_start with the mode the directive names.
+LIVE_MODEL {"session":"main","mark":"LIVE_PLAIN","mode":null,"directive":null,"skills":[],"ultraDirective":0,"typed":false}
+LIVE_MODEL {"session":"main","mark":"LIVE_CMD","mode":null,"directive":"ultra","skills":[],"ultraDirective":0,"typed":false}
+LIVE_MODEL {"session":"work","work":"be06254a","mark":"LIVE_CMD","mode":"ultra","directive":null,"skills":["ultrawork"],"ultraDirective":1,"typed":true}
+LIVE_MODEL {"session":"main","mark":"LIVE_CTRL","mode":null,"directive":"ultra","skills":[],"ultraDirective":0,"typed":false}
+LIVE_MODEL {"session":"work","work":"1f48bfba","mark":"LIVE_CTRL","mode":"ultra","directive":null,"skills":["ultrawork"],"ultraDirective":1,"typed":true}
+LIVE_MODEL {"session":"main","mark":"LIVE_ALT","mode":null,"directive":"swarm","skills":[],"ultraDirective":0,"typed":false}
+LIVE_MODEL {"session":"work","work":"1f5e087a","mark":"LIVE_ALT","mode":"swarm","directive":null,"skills":["mass-ulw"],"ultraDirective":0,"typed":true}
+LIVE_MODEL {"session":"main","mark":"LIVE_BTNULTRA","mode":null,"directive":"ultra","skills":[],"ultraDirective":0,"typed":false}
+LIVE_MODEL {"session":"work","work":"5f8b5570","mark":"LIVE_BTNULTRA","mode":"ultra","directive":null,"skills":["ultrawork"],"ultraDirective":1,"typed":true}
+LIVE_MODEL {"session":"main","mark":"LIVE_BTNSWARM","mode":null,"directive":"swarm","skills":[],"ultraDirective":0,"typed":false}
+LIVE_MODEL {"session":"work","work":"3e0f7e09","mark":"LIVE_BTNSWARM","mode":"swarm","directive":null,"skills":["mass-ulw"],"ultraDirective":0,"typed":true}
+LIVE_MODEL {"session":"main","mark":"LIVE_TYPED","mode":null,"directive":null,"skills":["ultrawork"],"ultraDirective":1,"typed":true}
+LIVE_GOAL false
+One work per mode send, five in all; each work's first message has its own skill; main never has one, and no goal (LIVE_GOAL false). Tags right after
+sending and after a reload: none, Ultra, Ultra, Swarm, Ultra, Swarm, none; the typed command is shown as typed.
+Picture: ~/Documents/zigmini-output/send-modes-20261223/web/live2-after-reload.png

@@ -329,6 +329,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(rig.lastPrompt().message, `${DOCS(DOC_ROWS)}read it plainly`);
 		}, { documents: docs.service });
 	} },
+	{ name: "a mode message that quotes a message with a document goes through the document plan with its mode", run: async (m) => {
+		let t: Rig | undefined;
+		const docs = documentsStub(() => t!);
+		await withHub(m, async (rig) => {
+			t = rig;
+			const quoted = rig.store.appendEvent("main", "message.user", { text: "the plan", trust: "owner", attachments: [DOC] });
+			for (const mode of ["swarm", undefined]) {
+				await rig.hub.sendText("main", "go on from it", SRC, "owner", [], [quoted.seq], false, crypto.randomUUID(), "owner-1", mode);
+				const plan = docs.plans.at(-1);
+				deepStrictEqual([plan?.text, plan?.mode, plan?.attachments], ["go on from it", mode, []]);
+			}
+			strictEqual(docs.plans.length, 2);
+		}, { documents: docs.service });
+	} },
+	{ name: "the document list names the pages of a document that has them", run: (m) => {
+		const { id, name, format, bytes, readMode } = DOC;
+		strictEqual(m.refs.documentPrompt("read", [{ id, name, format, bytes, readMode, pageCount: 3 }] as never), `${DOCS([{ ...DOC_ROWS[0], pageCount: 3 }])}read`);
+		strictEqual(m.refs.documentPrompt("read", [DOC] as never), `${DOCS(DOC_ROWS)}read`);
+	} },
 	{ name: "a document admission stores the mode, its prompt carries the directive, a retry keeps it and a plain admission has none", run: async (m) => {
 		const w = world({ Store: m.store.Store, AttachmentService: m.service.AttachmentService, AttachmentApi: m.api.AttachmentApi,
 			ManagedBindings: m.binding.ManagedBindings, Hub: m.hub.Hub, DialogGate: m.approvals.DialogGate });
