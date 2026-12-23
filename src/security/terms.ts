@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
+import { isWindows } from "../runtime/platform.ts";
 import { compileRules, scanLine, validateAllow } from "./secret-rules.ts";
 import ruleConfig from "./secret-scan.rules.json";
 import allowConfig from "./secret-scan.allow.json";
@@ -27,20 +28,48 @@ export const PATTERNS: readonly { readonly id: string; readonly regex: RegExp }[
 /** A home folder path where a path starts (line start, space, quote, bracket, = , : | < > or file://), not a "home" folder
  * inside another path such as ${dir}/home/x; group 1 is the user name. */
 export const HOME_PATH = /(?<=^|[\s"'`(\[{<>=,:|]|file:\/\/)\/(?:Users|home)\/([A-Za-z0-9_][A-Za-z0-9._-]*)/g;
+/** A character of one Windows path part: none of the separators, quotes, brackets and characters a Windows name cannot hold. */
+const WINDOWS_PATH_PART = String.raw`[^\\/\s"'\`<>|:*?;,=()[\]{}]`;
+/**
+ * Improvement 700: a Windows home folder where a path starts, as C:\Users\<name>, C:/Users/<name>, JSON's C:\\Users\\<name>
+ * and Git Bash's /c/Users/<name>, in any letter case; group 1 is the user name. A check on a Mac does not use it, so a Mac
+ * finds what it found before.
+ */
+const WINDOWS_HOME_PATH = new RegExp(String.raw`(?<=^|[\s"'\`(\[{<>=,:;|]|file:///?)(?:[A-Za-z]:(?:\\{1,2}|/)|/[A-Za-z]/)Users(?:\\{1,2}|/)(${WINDOWS_PATH_PART}+)`, "gi");
 /** A loopback address names no person or machine, so a list value that is one is ignored (ws://127.0.0.1:18990 is the default bridge). */
 const LOOPBACK = /^(?:(?:wss?|https?):\/\/)?(?:127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost|\[::1\]|::1)(?::\d+)?\/?$/;
 /** User names that are not a person: the shared macOS folder, the Docker image user, the Emscripten virtual user of the
  * vendored ONNX runtime and placeholder names of tests. */
 export const NON_PERSONAL_HOMES: ReadonlySet<string> = new Set(["Shared", "bun", "web_user", "x", "me", "example", "someone", "somebody", "qa"]);
 
+/**
+ * Home folder matches of a text whose user name is not in NON_PERSONAL_HOMES, in text order. On Windows the Windows forms count
+ * too; the /Users/<name> inside a C:/Users/<name> is the same path, so it is not counted again.
+ */
+export function homePathMatches(text: string, platform: string = process.platform): RegExpExecArray[] {
+	const personal = (match: RegExpExecArray) => !NON_PERSONAL_HOMES.has(match[1]!);
+	const posix = [...text.matchAll(HOME_PATH)].filter(personal);
+	if (!isWindows(platform)) return posix;
+	const windows = [...text.matchAll(WINDOWS_HOME_PATH)];
+	const inside = (match: RegExpExecArray) => windows.some((outer) => outer.index <= match.index && match.index + match[0].length <= outer.index + outer[0].length);
+	return [...posix.filter((match) => !inside(match)), ...windows.filter(personal)].sort((a, b) => a.index - b.index);
+}
+
 /** Home folder paths of a text whose user name is not in NON_PERSONAL_HOMES. */
-export function homePaths(text: string): string[] {
-	return [...text.matchAll(HOME_PATH)].filter((match) => !NON_PERSONAL_HOMES.has(match[1]!)).map((match) => match[0]);
+export function homePaths(text: string, platform: string = process.platform): string[] {
+	return homePathMatches(text, platform).map((match) => match[0]);
 }
 
 /** A path for a committed file: the home folder written as ~. */
-export function tildeHome(text: string, home = homedir()): string {
-	return home.length > 1 ? text.split(home).join("~") : text;
+export function tildeHome(text: string, home = homedir(), platform: string = process.platform): string {
+	if (home.length <= 1) return text;
+	const drive = isWindows(platform) ? /^([A-Za-z]):[\\/]+(.+?)[\\/]*$/.exec(home) : null;
+	if (drive === null) return text.split(home).join("~");
+	// Improvement 700: text names a Windows home with either separator, doubled in JSON, as /c/... in Git Bash and in any letter
+	// case. A longer name that starts with the home's name is another folder.
+	const separator = String.raw`(?:\\{1,2}|/)`;
+	const rest = drive[2]!.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(separator);
+	return text.replace(new RegExp(`(?:${drive[1]}:${separator}|/${drive[1]}/)${rest}(?!${WINDOWS_PATH_PART})`, "gi"), "~");
 }
 
 export function normalizeTerm(value: string): string {
@@ -101,14 +130,14 @@ export function candidates(text: string): Set<string> {
  * is kept, because that is a personal mail address. */
 export const PUBLIC_ACCOUNT = new RegExp(String.raw`(?<![A-Za-z0-9._%+-])(?:215776236\+${"owen-ever"}@users\.noreply\.github\.com(?![A-Za-z0-9.-])|owen-ever(?![A-Za-z0-9_@-]|\.[A-Za-z0-9-]))`, "gi");
 
-export function findPrivate(text: string, set: PrivateSet, binary = false, file?: string): PrivateHit[] {
+export function findPrivate(text: string, set: PrivateSet, binary = false, file?: string, platform: string = process.platform): PrivateHit[] {
 	const hits: PrivateHit[] = [];
 	const masked = text.replace(PUBLIC_ACCOUNT, " ");
 	for (const candidate of candidates(masked)) if (set.hashes.has(candidateHash(candidate))) hits.push({ rule: "private-term", value: candidate });
 	const lower = masked.toLowerCase();
 	for (const term of set.terms) if (lower.includes(term) && !LOOPBACK.test(term)) hits.push({ rule: "private-list", value: term });
 	if (!binary) for (const { id, regex } of PATTERNS) for (const match of text.matchAll(regex)) hits.push({ rule: id, value: match[0] });
-	for (const path of homePaths(text)) hits.push({ rule: "user-home-path", value: path });
+	for (const path of homePaths(text, platform)) hits.push({ rule: "user-home-path", value: path });
 	for (const line of text.split("\n")) for (const { rule, value } of scanLine(line, EXPOSURE_RULES, EXPOSURE_ALLOW, file)) hits.push({ rule, value });
 	return hits;
 }

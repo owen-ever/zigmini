@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SUPPORTED_PLATFORMS } from "../src/runtime/platform.ts";
 
 /** Package shape rules for the public `zigmini` npm package (plan npm-distribution, Todo 4). Nothing here publishes. */
 
@@ -244,8 +245,11 @@ export function findManifestViolations(pkg: Record<string, unknown>): string[] {
 	const bin = pkg.bin as Record<string, string> | undefined;
 	if (bin?.zigmini !== "bin/zigmini") problems.push("bin.zigmini must be bin/zigmini");
 	if (pkg.license !== "Apache-2.0") problems.push("license must be Apache-2.0");
-	if (JSON.stringify(pkg.os) !== '["darwin"]') problems.push("os must be [darwin]");
-	if (JSON.stringify(pkg.cpu) !== '["arm64"]') problems.push("cpu must be [arm64]");
+	// npm checks `os` and `cpu` one by one, so a Windows ARM PC or an Intel Mac can still install; setup refuses those.
+	for (const [field, values] of [["os", SUPPORTED_PLATFORMS.map((entry) => entry.platform)], ["cpu", SUPPORTED_PLATFORMS.map((entry) => entry.arch)]] as const) {
+		const expected = [...new Set(values)];
+		if (JSON.stringify(pkg[field]) !== JSON.stringify(expected)) problems.push(`${field} must be [${expected.join(", ")}]`);
+	}
 	if ((pkg.engines as Record<string, string> | undefined)?.bun !== ">=1.4.0") problems.push("engines.bun must be >=1.4.0");
 	if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push("files allow list is required");
 	const scripts = (pkg.scripts ?? {}) as Record<string, string>;

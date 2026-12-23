@@ -1,0 +1,2 @@
+# Improvement 700: git keeps every file byte for byte, also on Windows with core.autocrlf, so hash checks see the same bytes.
+* -text

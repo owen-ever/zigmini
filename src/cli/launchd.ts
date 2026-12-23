@@ -7,6 +7,8 @@ import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
 import { message, resolveLanguage } from "./messages.ts";
+import { unsupportedFeature } from "../runtime/platform.ts";
+import { say } from "../server-text.ts";
 
 /**
  * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
@@ -69,6 +71,19 @@ export interface LaunchdDeps {
 }
 
 export class ConfigEnvError extends Error {}
+
+/** Improvement 700: Windows has no launchd. Every entry point answers with this sentence before it touches the system. */
+function servicesRefusal(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, platform: string): string | null {
+	return unsupportedFeature("services", platform)?.[resolveLanguage(ctx.paths.home, ctx.env, deps.readText)] ?? null;
+}
+
+/** A command's answer on Windows: the sentence and exit 2, like a command the CLI does not know. */
+function refuseOnWindows(deps: LaunchdDeps, ctx: LaunchdContext, platform: string): number | null {
+	const refusal = servicesRefusal(deps, ctx, platform);
+	if (refusal === null) return null;
+	deps.err(`${refusal}\n`);
+	return 2;
+}
 
 export function agentLabel(prefix: string, name: ServiceName): string {
 	return `${prefix}.${name}`;
@@ -403,7 +418,9 @@ export function schemaRefused(deps: LaunchdDeps, ctx: LaunchdContext): number {
 	return 1;
 }
 
-export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
+	const windows = refuseOnWindows(deps, ctx, platform);
+	if (windows !== null) return windows;
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
 	const refused = foreignAgents(deps, ctx, RUN_SERVICES);
@@ -474,7 +491,9 @@ async function waitGone(deps: LaunchdDeps, targets: readonly StopTarget[], ms: n
 	return left;
 }
 
-export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean): Promise<number> {
+export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean, platform: string = process.platform): Promise<number> {
+	const windows = refuseOnWindows(deps, ctx, platform);
+	if (windows !== null) return windows;
 	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "bridge"];
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
@@ -511,7 +530,9 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 	return 0;
 }
 
-export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined): Promise<number> {
+export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined, platform: string = process.platform): Promise<number> {
+	const windows = refuseOnWindows(deps, ctx, platform);
+	if (windows !== null) return windows;
 	if (target !== undefined && target !== "gateway" && target !== "bridge") {
 		deps.err(`알 수 없는 대상: ${target} (gateway 또는 bridge)\n`);
 		return 2;
@@ -564,15 +585,17 @@ async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "upda
 	return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 }
 
-export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
-	return await launchOneShot(deps, ctx, "updater", updaterSpec);
+export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<string | null> {
+	return servicesRefusal(deps, ctx, platform) ?? await launchOneShot(deps, ctx, "updater", updaterSpec);
 }
 
 /**
  * Web onboarding todo 12: the gateway asks for its own restart after the web turned the app port on in config.env. Only a
  * gateway that this package's launchd agent runs may do so; a test or checkout gateway never touches another install's agents.
  */
-export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<string | null> {
+	const windows = servicesRefusal(deps, ctx, platform);
+	if (windows !== null) return windows;
 	const gateway = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, "gateway"));
 	const error = ownership(deps.readAgent(gateway), ctx, "gateway") !== "ours"
 		? message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "restartNoAgent", { path: gateway })
@@ -605,7 +628,9 @@ function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonl
  * then the gateway alone is booted out and in. The bridge agent is not reloaded, so its OMO work keeps running; its plist gets
  * the same app-port keys (syncBridgePlist) so a later `zigmini start` does not reload it either.
  */
-export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
+	const windows = refuseOnWindows(deps, ctx, platform);
+	if (windows !== null) return windows;
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
 	const refused = foreignAgents(deps, ctx, ["gateway"]);
@@ -624,7 +649,9 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext):
 	return 0;
 }
 
-export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
+	const windows = refuseOnWindows(deps, ctx, platform);
+	if (windows !== null) return windows;
 	let healthy = true;
 	for (const name of ["gateway", "bridge"] as const) {
 		const label = serviceLabels(deps, ctx, name)[0]!;
@@ -654,12 +681,17 @@ function run(command: readonly string[]): CommandOutput {
 	return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
-export function systemDeps(): LaunchdDeps {
+/**
+ * Improvement 700: on Windows no launchctl, plutil, ps or pgrep exists. The gateway still hands these deps to code it does
+ * not guard itself (the voice agents), so launchctl fails with the services sentence, no plist is found and no process is seen.
+ */
+export function systemDeps(platform: string = process.platform, exec: typeof run = run): LaunchdDeps {
+	const windows = unsupportedFeature("services", platform);
 	return {
-		launchctl: (args) => run(["launchctl", ...args]),
+		launchctl: (args) => windows === null ? exec(["launchctl", ...args]) : { code: 1, stdout: "", stderr: say(windows) },
 		readAgent: (plist) => {
-			if (!existsSync(plist)) return { kind: "missing" };
-			const out = run(["plutil", "-extract", "ProgramArguments", "json", "-o", "-", plist]);
+			if (windows !== null || !existsSync(plist)) return { kind: "missing" };
+			const out = exec(["plutil", "-extract", "ProgramArguments", "json", "-o", "-", plist]);
 			if (out.code !== 0) return { kind: "present", args: null };
 			const args: unknown = JSON.parse(out.stdout);
 			return { kind: "present", args: Array.isArray(args) && args.every((arg) => typeof arg === "string") ? args : null };
@@ -677,9 +709,10 @@ export function systemDeps(): LaunchdDeps {
 				return null;
 			}
 		},
-		children: (pid) => run(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
+		children: (pid) => windows !== null ? [] : exec(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
 		command: (pid) => {
-			const out = run(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
+			if (windows !== null) return null;
+			const out = exec(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
 			return out.code === 0 && out.stdout.trim() !== "" ? out.stdout.trim() : null;
 		},
 		signal: (pid, signal) => {

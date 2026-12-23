@@ -89,6 +89,7 @@ import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
+import { insideFolder, unsupportedFeature } from "./runtime/platform.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -208,7 +209,7 @@ async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
 	return errors;
 }
 const packageRoot = join(import.meta.dir, "..");
-const voiceInstaller = npmInstall
+const voiceInstaller = npmInstall && unsupportedFeature("voice") === null
 	? new VoiceInstaller({ packageRoot, layout: voiceFiles, lock: readUvLock(packageRoot) }, systemInstallDeps(join(runtimePaths().logs, "voice-install.log"), {
 		progress: (progress) => publish(voiceInstallProgress(progress)),
 		voiceOn: () => readVoiceSetting(config.voiceSettingFile),
@@ -992,7 +993,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		try {
 			const root = realpathSync(join(runtimeHome(), "agents"));
 			const file = realpathSync(join(root, id, "agent.md"));
-			if (!file.startsWith(`${root}/${id}/`)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
+			if (!insideFolder(join(root, id), file)) return Response.json({ error: "agent_path_outside_root" }, { status: 400 });
 			const agent = parseAgentDefinition(readFileSync(file, "utf8"));
 			const defaultsPath = join(root, "defaults.md");
 			if (existsSync(defaultsPath) && realpathSync(defaultsPath) !== defaultsPath) return Response.json({ error: "agent_defaults_symlink" }, { status: 400 });

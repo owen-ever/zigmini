@@ -15,9 +15,11 @@
  * A peer socket that no process holds is not a client (main saw such unresolved peers on the 5.1.10 daemons). When lsof or omo/current cannot be read, nothing is stopped.
  * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
  */
-import { readlinkSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { readEngineLink } from "../../src/runtime/engine-link.ts";
+import { unsupportedFeature } from "../../src/runtime/platform.ts";
+import { say } from "../../src/server-text.ts";
 import { daemonPattern } from "../../src/engine/index.ts";
 import { readRegistry } from "../../src/runtime/slots.ts";
 
@@ -127,13 +129,9 @@ export function liveEngines(slotsFile: string): ReadonlySet<string> | null {
 	}
 }
 
-export function currentVersion(omoRoot: string): string | null {
-	let target: string;
-	try {
-		target = readlinkSync(join(omoRoot, "current"));
-	} catch {
-		return null;
-	}
+export function currentVersion(omoRoot: string, platform: string = process.platform): string | null {
+	const target = readEngineLink(join(omoRoot, "current"), platform);
+	if (target === null) return null;
 	const version = relative(omoRoot, resolve(omoRoot, target));
 	if (version === "" || version.startsWith("..") || version.includes(sep)) return null;
 	return version;
@@ -243,7 +241,13 @@ export async function stopUnits(decisions: readonly Decision[], omoRoot: string,
 	}
 }
 
-async function main(args: readonly string[]): Promise<number> {
+export async function main(args: readonly string[], platform: string = process.platform): Promise<number> {
+	// Improvement 700: the daemons are found with ps and lsof, which Windows does not have. Callers read the exit code as "unknown", so nothing is stopped.
+	const unsupported = unsupportedFeature("doctor", platform);
+	if (unsupported !== null) {
+		console.error(say(unsupported));
+		return 1;
+	}
 	const mode = args[0];
 	if (mode !== "list" && mode !== "stop") {
 		console.error("사용법: rpc-host-gc.ts list [--json] | stop [--wait-ms N]");

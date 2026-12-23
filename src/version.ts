@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { CORE_NAME, ENGINE_PACKAGE, PLUGIN, OMO_REGISTRY_URL, readEnginePin, formatEnginePin, type EnginePin } from "./engine/index.ts";
+import { isWindows } from "./runtime/platform.ts";
 import { say, type Text } from "./server-text.ts";
 export { OMO_REGISTRY_URL } from "./engine/index.ts";
 
@@ -39,14 +40,15 @@ export interface OmoRuntime {
 }
 
 /** Reads the running omo from get_protocol_info: launch_profile lists the real path of the omo-ai plugin it loaded. */
-export function omoRuntime(info: unknown): OmoRuntime {
+export function omoRuntime(info: unknown, platform: string = process.platform): OmoRuntime {
 	const data = (info ?? {}) as { engineVersion?: unknown; serverVersion?: unknown; launch_profile?: { core?: { extensions?: unknown } } };
 	const engine = typeof data.engineVersion === "string" ? data.engineVersion : typeof data.serverVersion === "string" ? data.serverVersion : null;
 	const extensions = data.launch_profile?.core?.extensions;
 	let install: string | null = null;
 	if (Array.isArray(extensions)) {
 		for (const path of extensions) {
-			const match = typeof path === "string" ? PLUGIN.exec(path) : null;
+			// Improvement 700: a Windows plugin path has backslashes; PLUGIN and the install name below read forward slashes.
+			const match = typeof path === "string" ? PLUGIN.exec(isWindows(platform) ? path.replaceAll("\\", "/") : path) : null;
 			if (match?.[1]) {
 				install = match[1].split("/").pop() || null;
 				break;

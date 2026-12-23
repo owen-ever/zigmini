@@ -19,10 +19,10 @@ export interface EngineAdapter {
 	readonly id: string;
 	pinnedVersion(pinUrl?: URL): string;
 	installDir(home: string, version: string): string;
-	binPath(home: string, override?: string): string;
+	binPath(home: string, override?: string, platform?: string): string;
 	launchArgs(options: EngineLaunchArgs): string[];
-	launchCommand(options: EngineLaunch): string[];
+	launchCommand(options: EngineLaunch, platform?: string): string[];
 	env(agentDir: string): Record<string, string>;
 	supportedThreadSchema(home: string, engineRoot?: string): number;
-	smoke(home: string): Promise<void>;
+	smoke(home: string, platform?: string): Promise<void>;
 }

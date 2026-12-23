@@ -1,4 +1,4 @@
-import { readFileSync, readlinkSync, statfsSync } from "node:fs";
+import { readFileSync, statfsSync } from "node:fs";
 import { createConnection } from "node:net";
 import { relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
@@ -21,6 +21,7 @@ import type { SlotRegistry } from "../runtime/slots.ts";
 import { type InstallList, judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, type Repair, repairInstallList } from "../update/install-list.ts";
 import { readState, updateRunning } from "../update/state.ts";
 import { textIn } from "../server-text.ts";
+import { readEngineLink } from "../runtime/engine-link.ts";
 import { unknownRuleIds } from "./rules.ts";
 import { accessItem, pingAccess, readAccess } from "./access.ts";
 import { message } from "./messages.ts";
@@ -412,11 +413,8 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		gcCandidates: async () => (await housekeeping())?.gc ?? null,
 		reconcileCandidates: async () => (await housekeeping())?.reconcile ?? null,
 		pinnedEngine: () => {
-			try {
-				return engineFolder(ctx.paths.omo, readlinkSync(ctx.paths.omoCurrent));
-			} catch {
-				return null;
-			}
+			const target = readEngineLink(ctx.paths.omoCurrent);
+			return target === null ? null : engineFolder(ctx.paths.omo, target);
 		},
 		globalEngine: () => globalEngineVersion(bunInstallDir(ctx.env)),
 		latestEngine: async () => {

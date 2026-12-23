@@ -1,4 +1,4 @@
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PREV_FILE, promotePending, restorePrev } from "../consent/consent.ts";
 import { type Phase, PREV_ENGINE_FILE, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
@@ -6,6 +6,7 @@ import { say, setServerLanguage, textIn, type Text } from "../server-text.ts";
 import { readUiLanguage } from "../ui-language.ts";
 import type { RestartTarget, UntouchedFailure, UpdateStrategy } from "./strategy.ts";
 import { judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, registrySpec, repairInstallList } from "./install-list.ts";
+import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
 
 /**
  * `zigmini _update-helper` (plan Todo 23), the one-shot launchd job the gateway starts. It runs outside the gateway
@@ -101,24 +102,8 @@ export function installedVersion(packageRoot: string): string | null {
 	}
 }
 
-export function engineLink(omoCurrent: string): string | null {
-	try {
-		return readlinkSync(omoCurrent);
-	} catch {
-		return null;
-	}
-}
-
-/** Points omo/current at `target` with a temp link and a rename, so the link is never missing. */
-export function setEngineLink(omoCurrent: string, target: string): void {
-	const temp = join(omoCurrent, "..", `.current-${crypto.randomUUID()}`);
-	try {
-		symlinkSync(target, temp);
-		renameSync(temp, omoCurrent);
-	} finally {
-		rmSync(temp, { force: true });
-	}
-}
+// The engine link lives in src/runtime/engine-link.ts (a junction on Windows); the update-helper guards read it by this name.
+export { readEngineLink as engineLink } from "../runtime/engine-link.ts";
 
 /** The DB file as it was at the backup; the WAL and SHM of the newer run go, or SQLite would replay them. */
 export function restoreDatabase(backup: string, dataDir: string): void {
@@ -193,7 +178,7 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 				log(`$ bun pm pack -> ${out.code}`);
 				if (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(say(SAVE_FAILED, { detail: tail(out.stderr || out.stdout) }));
 			});
-		writeFileSync(join(dir, PREV_ENGINE_FILE), `${engineLink(deps.omoCurrent) ?? ""}\n`);
+		writeFileSync(join(dir, PREV_ENGINE_FILE), `${readEngineLink(deps.omoCurrent) ?? ""}\n`);
 	} catch (error) {
 		return finish({ ok: false, rolledBack: false, omo: null, message: say(NOT_STARTED, { error: (error as Error).message }) });
 	}
@@ -283,7 +268,7 @@ function rollbackAttempt(ctx: RollbackSteps, problems: string[]) {
 
 function restoreEngineLink(deps: HelperDeps): void {
 	const prev = readFileSync(join(updateDir(deps.home), PREV_ENGINE_FILE), "utf8").trim();
-	if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
+	if (prev !== "" && readEngineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
 }
 
 /** Improvement 77: nothing running was restarted, so only the package, the engine link and the consent go back. */

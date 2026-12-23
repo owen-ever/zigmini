@@ -1,9 +1,10 @@
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { consentState, loadNotice, type PermissionNotice, readConsent } from "../consent/consent.ts";
 import { installEngine } from "../engine/install.ts";
+import { readEngineLink, setEngineLink } from "../runtime/engine-link.ts";
 import { type Env, LEGACY_HOME, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
@@ -241,12 +242,9 @@ export function voicePlan(uv: string, from: string, deps: MigrateDeps): VoicePla
 
 /** The engine folder `<from>/omo/current` points to, when its version is the pinned one. */
 export function reusableEngine(from: string, pinned: string): string | null {
-	let target: string;
-	try {
-		target = basename(readlinkSync(join(from, "omo", "current")));
-	} catch {
-		return null;
-	}
+	const link = readEngineLink(join(from, "omo", "current"));
+	if (link === null) return null;
+	const target = basename(link);
 	if (target.replace(/-zgw(?:\.[1-9]\d*)?$/, "") !== pinned) return null;
 	return existsSync(join(from, "omo", target)) ? target : null;
 }
@@ -294,11 +292,7 @@ export function integrity(file: string): string {
 function linkCurrent(omoDir: string, target: string): void {
 	const current = join(omoDir, "current");
 	if (existsSync(current) && !lstatSync(current).isSymbolicLink()) throw new Error("engine_current_not_symlink");
-	const link = join(omoDir, `.current-${crypto.randomUUID()}`);
-	try {
-		symlinkSync(target, link);
-		renameSync(link, current);
-	} finally { rmSync(link, { force: true }); }
+	setEngineLink(current, target);
 }
 
 function printPlan(options: MigrateOptions, deps: MigrateDeps, updates: Readonly<Record<string, string>>, engineTarget: string | null): void {

@@ -1,4 +1,6 @@
+import { win32 } from "node:path";
 import type { RuntimeSlot } from "../runtime/paths.ts";
+import { isWindows } from "../runtime/platform.ts";
 import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { say, type Text } from "../server-text.ts";
 import { HANDOFF_FAILED, HANDOFF_PROMOTED } from "./strategy.ts";
@@ -84,8 +86,11 @@ function aPort(record: SlotRecord): number {
 	return record.slot === "a" ? record.port : record.port - 1;
 }
 
-function snapshotName(dir: string | null): string | null {
-	return dir === null ? null : dir.split("/").filter(Boolean).at(-1) ?? null;
+export function snapshotName(dir: string | null, platform: string = process.platform): string | null {
+	if (dir === null) return null;
+	// Improvement 700: a Windows path may use either separator.
+	if (isWindows(platform)) return win32.basename(dir) || null;
+	return dir.split("/").filter(Boolean).at(-1) ?? null;
 }
 
 async function until(deps: HandoffDeps, ms: number, ok: () => Promise<boolean>): Promise<boolean> {

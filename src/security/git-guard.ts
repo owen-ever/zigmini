@@ -1,8 +1,10 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { basename, isAbsolute, join, resolve, win32 } from "node:path";
+import { isWindows, platformPath } from "../runtime/platform.ts";
+import { taskkillCommand } from "../runtime/windows-process.ts";
 import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
 
 /**
@@ -106,14 +108,17 @@ export interface ScanRun { readonly cwd: string; readonly env: NodeJS.ProcessEnv
  * Run a scan child. A progress line (SCAN_PROGRESS on stderr) restarts the stall timer; no new line for stallMs, or a run
  * longer than totalMs, kills the child and reports "unable" (operator decision 4: a stall limit plus a total limit).
  */
-export function runGuardScan(command: readonly string[], run: ScanRun): Promise<GuardOutcome> {
+export function runGuardScan(command: readonly string[], run: ScanRun, platform: string = process.platform): Promise<GuardOutcome> {
 	const stallMs = run.stallMs ?? STALL_MS, totalMs = run.totalMs ?? TOTAL_MS;
 	return new Promise((done) => {
 		let stdout = "", pending = "", settled = false, limit: string | null = null;
-		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+		// A detached child on Windows gets its own console window; there taskkill ends the tree instead of a process group.
+		const group = isWindows(platform) ? { windowsHide: true } : { detached: true };
+		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], ...group });
 		const kill = (reason: string) => {
 			if (limit !== null) return;
 			limit = reason;
+			if (isWindows(platform)) { killTree(child); return; }
 			try { process.kill(-child.pid!, "SIGKILL"); } catch { child.kill("SIGKILL"); }
 		};
 		let stall = setTimeout(() => kill("stalled"), stallMs);
@@ -142,6 +147,17 @@ export function runGuardScan(command: readonly string[], run: ScanRun): Promise<
 			catch { finish({ kind: "unable", reason: "scan_report_invalid" }); }
 		});
 	});
+}
+
+/**
+ * Improvement 700: Windows has no process groups, so taskkill /T ends the scan and the git it started. When taskkill cannot
+ * run or fails, the scan itself is ended, so the limit still ends the check (its children may then stay).
+ */
+function killTree(child: ChildProcess): void {
+	const [file, ...args] = taskkillCommand(child.pid!);
+	const killer = spawn(file!, args, { stdio: "ignore", windowsHide: true });
+	killer.once("error", () => child.kill("SIGKILL"));
+	killer.once("exit", (code) => { if (code !== 0) child.kill("SIGKILL"); });
 }
 
 /** Content key of a check: the same files with the same blobs in the same repository are one check (decision 10). */
@@ -294,6 +310,7 @@ const TEXT = {
 		allowHead: "\"Allow and proceed\" keeps these values in the allow list. Until you delete them there, they pass in any file, repository and session:",
 		notAllowable: "A home folder path or an account name cannot be allowed. Fix the files, or proceed this time.",
 		tooMany: "These values are too long or too many for the allow list. Fix the files, or proceed this time.",
+		hookUnsupported: "Git security check: the repository's own {hook} hook is not a sh script, and running other hooks is not supported on Windows yet. Git stopped here.",
 	},
 	ko: {
 		commit: "Git 보안검사: 커밋 거부", push: "Git 보안검사: push 거부", unable: "Git 보안검사: 검사 못 함",
@@ -305,6 +322,7 @@ const TEXT = {
 		allowHead: "'허용하고 진행'을 고르면 아래 값을 허용 목록에 넣습니다. 허용 목록에서 지울 때까지 어느 파일·저장소·세션에서도 통과합니다:",
 		notAllowable: "홈 폴더 경로나 계정 이름은 허용할 수 없습니다. 파일을 고치거나 이번만 진행하세요.",
 		tooMany: "값이 너무 길거나 많아서 허용 목록에 넣을 수 없습니다. 파일을 고치거나 이번만 진행하세요.",
+		hookUnsupported: "Git 보안검사: 저장소 자체 {hook} 훅이 sh 스크립트가 아닙니다. 윈도우에서는 다른 종류의 훅 실행을 아직 지원하지 않아 git을 여기서 멈췄습니다.",
 	},
 } as const;
 
@@ -442,8 +460,13 @@ export function takeGuardAllow(title: string): { readonly title: string; readonl
 	return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) }, guard: true } : rest;
 }
 
-/** Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items. */
-function shellWords(text: string): { words: string[][]; nested: string[] } {
+/**
+ * Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items.
+ * Improvement 700: on Windows a backslash in double quotes escapes only what sh lets it escape, so "C:\Program Files\..."
+ * keeps its folder separators.
+ */
+function shellWords(text: string, platform: string = process.platform): { words: string[][]; nested: string[] } {
+	const quotedEscape = isWindows(platform) ? /[$`"\\\n]/ : /[\s\S]/;
 	const commands: string[][] = [[]];
 	const nested: string[] = [];
 	let word = "", inWord = false;
@@ -455,7 +478,7 @@ function shellWords(text: string): { words: string[][]; nested: string[] } {
 		if (ch === "\"") {
 			i++;
 			for (; i < text.length && text[i] !== "\""; i++) {
-				if (text[i] === "\\" && i + 1 < text.length) { word += text[++i]; continue; }
+				if (text[i] === "\\" && i + 1 < text.length && quotedEscape.test(text[i + 1]!)) { word += text[++i]; continue; }
 				if (text[i] === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; i = end; continue; }
 				word += text[i];
 			}
@@ -494,14 +517,22 @@ const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "
 
 interface GitCall { readonly args: string[]; readonly cwd: string | null; readonly configs: string[]; readonly envReset: boolean; readonly sub: string; readonly subArgs: string[] }
 
-/** The program and its arguments after assignments and wrappers like env, command and sudo. */
-function program(words: readonly string[]): { args: string[]; envReset: boolean } {
+/**
+ * The program a command word runs. Improvement 700: Windows finds a program in any letter case and with its extension, so
+ * GIT.exe and C:\...\git.exe are git there.
+ */
+function programName(word: string, platform: string): string {
+	return isWindows(platform) ? win32.basename(word).toLowerCase().replace(/\.(?:exe|cmd|bat|com)$/, "") : basename(word);
+}
+
+/** The program and its arguments after assignments and wrappers like env, command and sudo. On Windows the program is its name. */
+function program(words: readonly string[], platform: string): { args: string[]; envReset: boolean } {
 	let i = 0, envReset = false;
 	for (;;) {
 		while (i < words.length && ASSIGNMENT.test(words[i]!)) i++;
 		const word = words[i];
 		if (word === undefined) return { args: [], envReset };
-		if (basename(word) === "env") {
+		if (programName(word, platform) === "env") {
 			i++;
 			while (i < words.length && (words[i]!.startsWith("-") || ASSIGNMENT.test(words[i]!))) {
 				if (/^(?:-i|--ignore-environment|-)$/.test(words[i]!) || /^-[a-zA-Z]*i/.test(words[i]!)) envReset = true;
@@ -510,12 +541,22 @@ function program(words: readonly string[]): { args: string[]; envReset: boolean 
 			}
 			continue;
 		}
-		if (WRAPPERS.has(basename(word))) { i++; while (i < words.length && words[i]!.startsWith("-")) i++; continue; }
-		return { args: words.slice(i), envReset };
+		if (WRAPPERS.has(programName(word, platform))) { i++; while (i < words.length && words[i]!.startsWith("-")) i++; continue; }
+		const args = words.slice(i);
+		if (isWindows(platform)) args[0] = programName(word, platform);
+		return { args, envReset };
 	}
 }
 
-function gitCall(args: readonly string[], cwd: string | null, envReset: boolean): GitCall | null {
+/**
+ * The folder `cd` or `git -C` moves to. Improvement 700: on Windows a path from the drive's root (Git Bash's /c/repo, \repo)
+ * is not resolved: the folder stays unknown, so the hook checks that commit.
+ */
+function step(dir: string, target: string, platform: string): string | null {
+	return isWindows(platform) && /^[\\/]/.test(target) ? null : platformPath(platform).resolve(dir, target);
+}
+
+function gitCall(args: readonly string[], cwd: string | null, envReset: boolean, platform: string = process.platform): GitCall | null {
 	if (args.length === 0 || basename(args[0]!) !== "git") return null;
 	const configs: string[] = [];
 	let dir = cwd, i = 1;
@@ -524,7 +565,7 @@ function gitCall(args: readonly string[], cwd: string | null, envReset: boolean)
 		const [name, attached] = flag.startsWith("--") && flag.includes("=") ? [flag.slice(0, flag.indexOf("=")), flag.slice(flag.indexOf("=") + 1)] : [flag, undefined];
 		if (!GIT_GLOBAL_WITH_VALUE.has(name)) continue;
 		const value = attached ?? args[++i] ?? "";
-		if (name === "-C") dir = dir === null || value.includes("$") ? null : resolve(dir, value);
+		if (name === "-C") dir = dir === null || value.includes("$") ? null : step(dir, value, platform);
 		if (name === "-c" || name === "--config-env") configs.push(value);
 		if (name === "--git-dir" || name === "--work-tree") dir = null;
 	}
@@ -532,28 +573,28 @@ function gitCall(args: readonly string[], cwd: string | null, envReset: boolean)
 }
 
 /** Every git invocation of a command line, with the working directory each one starts in when it is known. */
-export function gitCalls(command: string, cwd: string | null, depth = 0): GitCall[] {
-	const { words, nested } = shellWords(command);
+export function gitCalls(command: string, cwd: string | null, depth = 0, platform: string = process.platform): GitCall[] {
+	const { words, nested } = shellWords(command, platform);
 	const calls: GitCall[] = [];
 	let dir = cwd;
 	for (const segment of words) {
-		const { args, envReset } = program(segment);
+		const { args, envReset } = program(segment, platform);
 		if (args.length === 0) continue;
 		const name = basename(args[0]!);
 		if (name === "cd" || name === "pushd") {
 			const target = args[1];
-			dir = dir === null || target === undefined || target.includes("$") || target.startsWith("~") || target === "-" ? null : resolve(dir, target);
+			dir = dir === null || target === undefined || target.includes("$") || target.startsWith("~") || target === "-" ? null : step(dir, target, platform);
 			continue;
 		}
 		if (["bash", "sh", "zsh", "dash"].includes(name) && depth < 3) {
 			const flag = args.findIndex((arg) => /^-[a-z]*c$/.test(arg));
-			if (flag > 0 && args[flag + 1] !== undefined) calls.push(...gitCalls(args[flag + 1]!, dir, depth + 1));
+			if (flag > 0 && args[flag + 1] !== undefined) calls.push(...gitCalls(args[flag + 1]!, dir, depth + 1, platform));
 			continue;
 		}
-		const call = gitCall(args, dir, envReset);
+		const call = gitCall(args, dir, envReset, platform);
 		if (call) calls.push(call);
 	}
-	if (depth < 3) for (const inner of nested) calls.push(...gitCalls(inner, null, depth + 1));
+	if (depth < 3) for (const inner of nested) calls.push(...gitCalls(inner, null, depth + 1, platform));
 	return calls;
 }
 
@@ -594,9 +635,10 @@ const NULL_REDIRECT = /(?:\d*|&)>>?\s*(?:\/dev\/null(?![^\s;&|)])|&\d+|&-)/g;
  * config read, with no assignment, write redirection or command substitution. The words it holds cannot reach the
  * environment or the config of a git that runs after it.
  */
-function readsOnly(command: string): boolean {
-	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "));
-	return nested.length === 0 && words.every((segment) => {
+function readsOnly(command: string, platform: string = process.platform): boolean {
+	const { words, nested } = shellWords(command.replace(NULL_REDIRECT, " "), platform);
+	return nested.length === 0 && words.every((written) => {
+		const segment = isWindows(platform) ? [programName(written[0]!, platform), ...written.slice(1)] : written;
 		if (segment.includes(">") || segment.some((word) => READER_ACTIONS.test(word))) return false;
 		if (READERS.has(basename(segment[0]!))) return true;
 		const call = gitCall(segment, null, false);
@@ -604,8 +646,35 @@ function readsOnly(command: string): boolean {
 	});
 }
 
-/** The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. */
-function guardForms(guardDirs: readonly string[], home: string): string[] {
+/** Lower case for A-Z only: the text keeps its length, so an index into it is an index into the original. */
+const asciiLower = (text: string) => text.replace(/[A-Z]+/g, (run) => run.toLowerCase());
+/** Text as a Windows path comparison sees it (any letter case), or as it is on a Mac. */
+const pathText = (text: string, platform: string) => isWindows(platform) ? asciiLower(text) : text;
+
+/** The home a command names as ~ and $HOME: HOME on a Mac; on Windows the profile folder (os.homedir reads USERPROFILE there). */
+function commandHome(platform: string): string {
+	return isWindows(platform) ? homedir() : process.env.HOME ?? "";
+}
+
+/**
+ * The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. Improvement 700: on Windows also with
+ * either separator, doubled in JSON or code, as Git Bash's /c/..., from %USERPROFILE% or $env:USERPROFILE, in lower case
+ * (compare them with pathText).
+ */
+function guardForms(guardDirs: readonly string[], home: string, platform: string): string[] {
+	if (isWindows(platform)) {
+		const base = home.replaceAll("\\", "/");
+		return guardDirs.flatMap((dir) => {
+			const slashed = dir.replaceAll("\\", "/");
+			const drive = /^([A-Za-z]):\//.exec(slashed);
+			const rooted = [slashed, ...drive ? [`/${drive[1]}${slashed.slice(2)}`] : []];
+			if (base && asciiLower(slashed).startsWith(asciiLower(`${base}/`))) {
+				const rest = slashed.slice(base.length);
+				rooted.push(...["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE"].map((prefix) => `${prefix}${rest}`));
+			}
+			return rooted.flatMap((form) => [form, form.replaceAll("/", "\\"), form.replaceAll("/", "\\\\")]).map(asciiLower);
+		});
+	}
 	return guardDirs.flatMap((dir) => {
 		const forms = [dir];
 		if (home && dir.startsWith(`${home}/`)) forms.push(`~${dir.slice(home.length)}`, `$HOME${dir.slice(home.length)}`, `\${HOME}${dir.slice(home.length)}`);
@@ -613,15 +682,27 @@ function guardForms(guardDirs: readonly string[], home: string): string[] {
 	});
 }
 const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|tee|truncate|touch|install|unlink|dd|rsync)\b|>|\bsed\s+(?:-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i/;
+/** Improvement 700: Windows runs a program in any letter case and has the writers of cmd and PowerShell as well. */
+const WINDOWS_WRITERS = new RegExp(String.raw`${WRITERS.source}|(?:^|[\s;&|(])(?:del|erase|rd|move|copy|ren|rename|xcopy|robocopy|attrib|icacls|takeown|mklink|remove-item|move-item|copy-item|rename-item|set-content|add-content|clear-content|out-file|new-item|ri|rni)\b`, "i");
+/**
+ * Improvement 700: shells whose command line the guard does not read (cmd, PowerShell), and WSL, whose git gets neither the
+ * guard's environment nor its hooks. WSL's bash is the one in the Windows folder. A command that runs git there is refused
+ * instead of let through unchecked.
+ */
+const WINDOWS_SHELLS = /(?:^|[\s;&|(`"'\\/])(?:cmd|powershell|pwsh|wsl|(?:system32|sysnative)[\\/]+bash)(?:\.exe)?(?=$|[\s;&|)`"'])/i;
+const GIT_WORD = /(?:^|[\s;&|(`"'\\/])git(?:\.exe)?(?=$|[\s;&|)`"'])/i;
 
 /** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
-export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
-	if (GIT_ENV.test(command) && !readsOnly(command)) return "git_config_environment";
-	if (MEMORY_ENV.test(command) && !readsOnly(command)) return "memory_root_environment";
+export function bypassReason(command: string, guardDirs: readonly string[], home?: string, platform: string = process.platform): string | null {
+	if (GIT_ENV.test(command) && !readsOnly(command, platform)) return "git_config_environment";
+	if (MEMORY_ENV.test(command) && !readsOnly(command, platform)) return "memory_root_environment";
+	if (isWindows(platform) && WINDOWS_SHELLS.test(command) && GIT_WORD.test(command)) return "windows_shell_unchecked";
+	const forms = guardForms(guardDirs, home ?? commandHome(platform), platform);
+	const writers = isWindows(platform) ? WINDOWS_WRITERS : WRITERS;
 	for (const segment of command.replace(NULL_REDIRECT, " ").split(/[;\n]|&&|\|\|/)) {
-		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
+		if (forms.some((form) => pathText(segment, platform).includes(form)) && writers.test(segment)) return "guard_files_changed";
 	}
-	for (const call of gitCalls(command, null)) {
+	for (const call of gitCalls(command, null, 0, platform)) {
 		if (call.configs.some((value) => HOOKS_KEY.test(value))) return "hooks_path_override";
 		if (call.envReset && (call.sub === "commit" || call.sub === "push")) return "git_environment_reset";
 		if (call.sub === "commit" && commitNoVerify(call.subArgs)) return "no_verify";
@@ -734,18 +815,20 @@ const READ_CALL = /\b(?:readFileSync|readFile|existsSync|statSync|lstatSync|read
  * push. Anywhere else (code, an interpolation, any other string) it is refused, so what the check
  * cannot classify stays refused.
  */
-export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? "", language: CellLanguage = "js"): string | null {
+export function evalBypassReason(code: string, guardDirs: readonly string[], home?: string, language: CellLanguage = "js",
+	platform: string = process.platform): string | null {
+	const base = home ?? commandHome(platform);
 	const pieces = cellPieces(code, language);
 	for (const piece of pieces.filter((p) => !p.comment)) {
-		const reason = bypassReason(piece.text, guardDirs, home);
+		const reason = bypassReason(piece.text, guardDirs, base, platform);
 		if (reason !== null) return reason;
-		if (gitCalls(piece.text, null).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
+		if (gitCalls(piece.text, null, 0, platform).some((call) => call.configs.some((value) => /^$|[\u0000$]/.test(value.split("=")[0]!)))) return "hooks_path_override";
 	}
 	const uncommented = pieces.filter((p) => p.comment).reduce((text, p) => text.slice(0, p.start) + " ".repeat(p.end - p.start) + text.slice(p.end), code);
 	const harmless = (index: number): boolean => {
 		const piece = pieces.find((p) => p.start <= index && index < p.end && !p.holes.some(([from, to]) => from <= index && index < to));
 		if (piece === undefined) return false;
-		return piece.comment || readsOnly(piece.text) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
+		return piece.comment || readsOnly(piece.text, platform) || READ_CALL.test(code.slice(0, piece.start)) && /^\s*[,)]/.test(code.slice(piece.end));
 	};
 	const words: readonly (readonly [RegExp, string])[] = [[GIT_ENV_WORDS, "git_config_environment"], [MEMORY_ENV_WORDS, "memory_root_environment"],
 		[NO_VERIFY_WORDS, "no_verify"], [HOOKS_WORDS, "hooks_path_override"]];
@@ -755,16 +838,26 @@ export function evalBypassReason(code: string, guardDirs: readonly string[], hom
 			return reason;
 		}
 	}
-	for (const form of guardForms(guardDirs, home)) {
-		for (let index = code.indexOf(form); index >= 0; index = code.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
+	const text = pathText(code, platform);
+	for (const form of guardForms(guardDirs, base, platform)) {
+		for (let index = text.indexOf(form); index >= 0; index = text.indexOf(form, index + 1)) if (!harmless(index)) return "guard_files_changed";
 	}
 	return null;
 }
 
+/** `path` is `dir` or inside it. Improvement 700: Windows compares paths in any letter case, with its own separator. */
+function within(path: string, dir: string, platform: string): boolean {
+	if (!isWindows(platform)) return path === dir || path.startsWith(`${dir}/`);
+	const [inner, outer] = [win32.normalize(path), win32.normalize(dir)].map(asciiLower) as [string, string];
+	return inner === outer || inner.startsWith(outer.endsWith("\\") ? outer : `${outer}\\`);
+}
+
 /** A path a write or edit tool targets is inside a guard folder. */
-export function inGuardDirs(path: string, guardDirs: readonly string[], cwd: string, home = process.env.HOME ?? ""): boolean {
-	const full = resolve(cwd, path.startsWith("~/") ? join(home, path.slice(2)) : path);
-	return guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));
+export function inGuardDirs(path: string, guardDirs: readonly string[], cwd: string, home?: string, platform: string = process.platform): boolean {
+	const paths = platformPath(platform);
+	const tilde = isWindows(platform) ? /^~[\\/]/.test(path) : path.startsWith("~/");
+	const full = paths.resolve(cwd, tilde ? paths.join(home ?? commandHome(platform), path.slice(2)) : path);
+	return guardDirs.some((dir) => within(full, dir, platform));
 }
 
 const COMMIT_SAFE = new Set(["-q", "--quiet", "-v", "--verbose", "-s", "--signoff", "--amend", "--no-edit", "--edit", "-e", "--allow-empty",
@@ -777,8 +870,8 @@ export type CommitPlan = { readonly kind: "scan"; readonly repo: string; readonl
  * Commits the extension scans itself: a plain `git commit` (with -a or message options) in a known directory. Anything
  * else (paths, --only, --include, --interactive, --patch, unknown options, an unknown directory) is left to the hook.
  */
-export function commitPlans(command: string, cwd: string): CommitPlan[] {
-	return gitCalls(command, cwd).filter((call) => call.sub === "commit").map((call): CommitPlan => {
+export function commitPlans(command: string, cwd: string, platform: string = process.platform): CommitPlan[] {
+	return gitCalls(command, cwd, 0, platform).filter((call) => call.sub === "commit").map((call): CommitPlan => {
 		if (call.cwd === null) return { kind: "hook" };
 		let all = false;
 		for (let i = 0; i < call.subArgs.length; i++) {
@@ -871,11 +964,18 @@ export const GUARD_ENV_PORT = "ZGW_GIT_GUARD_PORT";
  * which reads HOME. The engine resolves a relative OMO_MEMORY_HOME against each session's folder, so such a value has no
  * single root and gets none (null: no exemption). No HOME gives none too.
  */
-export function engineMemoryRoot(env: Readonly<Record<string, string | undefined>>): string | null {
-	const override = env.OMO_MEMORY_HOME;
-	if (override !== undefined && override.trim() !== "") return isAbsolute(override) ? resolve(override) : null;
-	const home = env.HOME;
-	return home !== undefined && isAbsolute(home) ? join(home, ".omo", "memory") : null;
+export function engineMemoryRoot(env: Readonly<Record<string, string | undefined>>, platform: string = process.platform): string | null {
+	const paths = platformPath(platform);
+	const override = variable(env, "OMO_MEMORY_HOME", platform);
+	if (override !== undefined && override.trim() !== "") return paths.isAbsolute(override) ? paths.resolve(override) : null;
+	// Improvement 700: os.homedir() of an engine on Windows reads USERPROFILE, not HOME.
+	const home = variable(env, isWindows(platform) ? "USERPROFILE" : "HOME", platform);
+	return home !== undefined && paths.isAbsolute(home) ? paths.join(home, ".omo", "memory") : null;
+}
+
+/** An environment value. Improvement 700: Windows ignores the case of variable names, and a copied environment keeps the case it had. */
+function variable(env: Readonly<Record<string, string | undefined>>, name: string, platform: string): string | undefined {
+	return isWindows(platform) ? Object.entries(env).find(([key]) => key.toUpperCase() === name)?.[1] : env[name];
 }
 
 /**
@@ -883,11 +983,11 @@ export function engineMemoryRoot(env: Readonly<Record<string, string | undefined
  * both with symbolic links resolved, are inside the memory root (or are it). So a symbolic link, a ".." path, a copied
  * name or a worktree of another repository placed in the root gets no exemption. Any failure is false: checked as before.
  */
-export function inMemoryStore(repo: string, root: string | null | undefined, env: NodeJS.ProcessEnv): boolean {
-	if (!root || !isAbsolute(root)) return false;
+export function inMemoryStore(repo: string, root: string | null | undefined, env: NodeJS.ProcessEnv, platform: string = process.platform): boolean {
+	if (!root || !platformPath(platform).isAbsolute(root)) return false;
 	try {
 		const base = realpathSync(root);
-		const inside = (path: string) => path === base || path.startsWith(`${base}/`);
+		const inside = (path: string) => within(path, base, platform);
 		const top = realpathSync(git(repo, ["rev-parse", "--show-toplevel"], env));
 		const common = realpathSync(resolve(top, git(top, ["rev-parse", "--git-common-dir"], env)));
 		return inside(top) && inside(common);
@@ -952,9 +1052,10 @@ export function guardScanEnv(guard: Readonly<Record<string, string | undefined>>
 export const GUARD_HOOKS = ["pre-commit", "pre-push"] as const;
 
 /** Write the hook scripts the guard env points at; each runs the package's hook entry with the running Bun. */
-export function writeGuardHooks(hooks: string, bun: string, entry: string): void {
+export function writeGuardHooks(hooks: string, bun: string, entry: string, platform: string = process.platform): void {
 	mkdirSync(hooks, { recursive: true, mode: 0o700 });
-	const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+	// Improvement 700: Git for Windows runs these with its own sh, which reads a C:/... path as it is.
+	const quote = (value: string) => `'${(isWindows(platform) ? value.replaceAll("\\", "/") : value).replaceAll("'", "'\\''")}'`;
 	for (const name of GUARD_HOOKS) {
 		const file = join(hooks, name);
 		writeFileSync(file, `#!/bin/sh\n# zigmini git security guard (generated by the bridge)\nexec ${quote(bun)} ${quote(entry)} ${name} "$@"\n`, { mode: 0o755 });
@@ -963,10 +1064,15 @@ export function writeGuardHooks(hooks: string, bun: string, entry: string): void
 }
 
 /** The repository's own hook folder: core.hooksPath without the guard entry, relative to the work tree, else <common dir>/hooks. */
-export function originalHooksDir(top: string, env: NodeJS.ProcessEnv): string {
+export function originalHooksDir(top: string, env: NodeJS.ProcessEnv, platform: string = process.platform): string {
 	let configured = "";
 	try { configured = git(top, ["config", "--get", "core.hooksPath"], env); }
 	catch { configured = ""; }
+	if (configured && isWindows(platform)) {
+		// Improvement 700: git sets HOME for its hooks on Windows (else the profile folder), and sh's /c/... is drive C.
+		const home = variable(env, "HOME", platform) ?? variable(env, "USERPROFILE", platform) ?? "~";
+		return win32.resolve(top, configured.replace(/^~(?=[\\/])/, home).replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:`));
+	}
 	if (configured) return isAbsolute(configured) ? configured : resolve(top, configured.replace(/^~(?=\/)/, env.HOME ?? "~"));
 	return resolve(top, git(top, ["rev-parse", "--git-common-dir"], env), "hooks");
 }
@@ -990,15 +1096,25 @@ function runOriginalHook(file: string, args: readonly string[], input: string, e
 }
 
 /**
+ * Improvement 700: the program that runs a repository hook on Windows, which has no execute bit: sh or bash by the hook's first
+ * line (Git for Windows puts its own on the PATH of a hook), or null for any other kind.
+ */
+function hookShell(file: string): string | null {
+	const first = readFileSync(file, "utf8").split("\n", 1)[0] ?? "";
+	return /^#!\s*\/(?:usr\/)?bin\/(?:env\s+)?(sh|bash)\s*$/.exec(first.trimEnd())?.[1] ?? null;
+}
+
+/**
  * A guard hook run: scan unless the same content passed or the user approved it once, refuse on a finding or a failed
  * check (writing the denial for the extension's card), then run the repository's own hook with the guard env removed.
  * The engine's memory store (the root the bridge put in the engine's environment) is not scanned (improvement 398).
  */
-export async function runHook(name: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string, deps: HookDeps): Promise<{ code: number; message: string }> {
+export async function runHook(name: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string, deps: HookDeps,
+	platform: string = process.platform): Promise<{ code: number; message: string }> {
 	const stateDir = env[GUARD_ENV_STATE];
 	const plain = withoutGuardEnv(env) as NodeJS.ProcessEnv;
 	const top = git(cwd, ["rev-parse", "--show-toplevel"], plain);
-	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain)) {
+	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain, platform)) {
 		const sessionFile = hookSessionFile(env);
 		const mode: GuardMode = name === "pre-push" ? "push" : "commit";
 		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
@@ -1024,7 +1140,12 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		}
 		if (sessionFile !== null) state.recordPassed({ sessionFile, repo: top, mode, at: (deps.now ?? Date.now)() });
 	}
-	const original = join(originalHooksDir(top, plain), name);
+	const original = join(originalHooksDir(top, plain, platform), name);
+	if (isWindows(platform) && existsSync(original) && statSync(original).isFile()) {
+		const shell = hookShell(original);
+		if (shell === null) return { code: 1, message: `${TEXT[deps.lang].hookUnsupported.replace("{hook}", name)}\n` };
+		return { code: await (deps.runOriginal ?? runOriginalHook)(shell, [original, ...args], input, plain, top), message: "" };
+	}
 	if (!existsSync(original) || (statSync(original).mode & 0o111) === 0) return { code: 0, message: "" };
 	return { code: await (deps.runOriginal ?? runOriginalHook)(original, args, input, plain, top), message: "" };
 }

@@ -8,7 +8,11 @@ import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
+import { engineExecutable } from "../../src/engine/omo-ai.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
+import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
+import { gitBashEnv } from "../../src/engine/git-bash.ts";
+import { childEnv } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
@@ -42,7 +46,7 @@ if (slotMode) {
 	}
 	if (!process.env.ZGW_OMO_BIN) engineRoot = join(paths.omo, process.env.ZGW_RUNTIME_ENGINE || basename(realpathSync(paths.omoCurrent)));
 }
-const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
+const agentDir = bridgeAgentDir(process.env);
 // Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it).
 const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
 	origin: { slot: slotMode ? paths.slot : null, engine: engineRoot ? basename(engineRoot) : null },
@@ -68,6 +72,8 @@ if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("h
 const token = readFileSync(tokenFile, "utf8").trim();
 // Bug 451: the engine and everything it starts write Bun's compile cache here (src/runtime/compile-cache.ts).
 const compileCache = compileCacheDir(home);
+// Improvement 700: on Windows the engine gets the Git Bash this bridge found (src/engine/git-bash.ts); a Mac gets nothing here.
+const gitBash = gitBashEnv(process.env, existsSync, logBridgeError);
 
 // The gateway runs its own pinned omo (installed by ./check-omo.sh --accept into <home>/omo/<version>, with
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
@@ -91,12 +97,16 @@ function logBridgeError(message: string): void {
  * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
 function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
-	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
-	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web) };
+	// childEnv: on Windows the inherited Path must not reach the engine beside this PATH. The one place for Windows-only engine
+	// variables is `windows` (empty on a Mac); the later Windows drain adds SENPI_RPC_HOST_DAEMON_DIR and
+	// SENPI_RPC_HOST_INSTANCE_ID there, per spawn (src/engine/ready.ts askEngine).
+	const windows = { ...gitBash };
+	const env = childEnv(process.env, { PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...windows, ...engine.env(agentDir), ...THINKING_SCOPE_ENV });
+	return childEnv(env, guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web));
 }
 
 function spawnOmo(): Subprocess {
-	const omoBin = engineRoot ? join(engineRoot, "node_modules", ".bin", "omo") : engine.binPath(home);
+	const omoBin = engineRoot ? engineExecutable(engineRoot) : engine.binPath(home);
 	const omoPath = engineSearchPath(omoBin, process.env.PATH, join(import.meta.dir, "..", "..", "bin"));
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
@@ -110,7 +120,7 @@ function spawnOmo(): Subprocess {
 			join(import.meta.dir, "provider-retry.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
-		cwd: process.env.HOME ?? home,
+		cwd: engineCwd(process.env, home),
 		env: engineEnv(omoPath),
 		stdout: "inherit",
 		stderr: "inherit",
@@ -128,13 +138,11 @@ function spawnOmo(): Subprocess {
 	return child;
 }
 
+// A Mac waits for the socket file; Windows has none and waits for a connection that succeeds (src/engine/ready.ts).
+const socketProbe = engineProbe(socketPath, () => connectEngineSocket({ socketPath, binary: nativeBinary, agentDir }));
+
 async function waitForSocket(child: Subprocess): Promise<void> {
-	for (let i = 0; i < 600; i++) {
-		if (existsSync(socketPath)) return;
-		if (child.exitCode !== null) throw new Error(`omo rpc host exited with ${child.exitCode}`);
-		await Bun.sleep(100);
-	}
-	throw new Error("omo rpc socket did not appear within 60s");
+	await waitForEngine(child, socketProbe);
 }
 
 async function pruneCompileCacheLogged(): Promise<void> {
@@ -480,10 +488,15 @@ const server = Bun.serve<Link>({
 			const body: unknown = await req.json().catch(() => null);
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
+				// src/engine/ready.ts askEngine: the signal (Mac) or taskkill (Windows terminate); a refused Windows drain leaves the bridge as it was.
+				// Marked before the engine is asked, so its exit never looks like a crash, not even when the signal finds it gone.
+				const marked = draining;
 				draining = true;
-				// SIGUSR1 is the native handoff drain: the host parks each session at its own safe point and exits when empty.
-				// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
-				if (omo.exitCode === null) process.kill(omo.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
+				const refusal = askEngine(action, omo, socketPath);
+				if (refusal !== null) {
+					draining = marked;
+					return Response.json({ error: "generation_drain_unsupported", message: refusal }, { status: 501 });
+				}
 			} else if (action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
 			return Response.json(generationStatus());
 		}

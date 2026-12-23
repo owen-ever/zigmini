@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { dexStrings } from "./dex-strings.ts";
 import { imageText } from "./image-text.ts";
-import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES } from "./terms.ts";
+import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, candidates, PATTERNS, homePathMatches } from "./terms.ts";
 import type { PrivateHit as TermHit, PrivateSet } from "./terms.ts";
 import { readBaseline, type BaselineAllow, type BaselineSource } from "./baseline.ts";
 import { canonicalSecurityValue } from "../security-allow.ts";
@@ -26,7 +26,7 @@ import ruleConfig from "./secret-scan.rules.json";
 import allowConfig from "./secret-scan.allow.json";
 import { cleanKey, loadCleanRecord, saveCleanRecord, scanFingerprint, type ScanCacheStats } from "./scan-cache.ts";
 export {
-	HASH_SALT, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES, homePaths, tildeHome, normalizeTerm, hashTerm,
+	HASH_SALT, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES, homePathMatches, homePaths, tildeHome, normalizeTerm, hashTerm,
 	candidates, PUBLIC_ACCOUNT, findPrivate, machineTerms,
 } from "./terms.ts";
 export type { PrivateSet } from "./terms.ts";
@@ -174,7 +174,7 @@ function locatedPrivate(text: string, set: PrivateSet, binary: boolean, file?: s
 	for (const { id, regex } of PATTERNS) for (const match of text.matchAll(regex)) {
 		remember(id, match[0], { start: match.index, end: match.index + match[0].length, token: match[0] });
 	}
-	for (const match of text.matchAll(HOME_PATH)) if (!NON_PERSONAL_HOMES.has(match[1] ?? "")) {
+	for (const match of homePathMatches(text)) {
 		remember("user-home-path", match[0], { start: match.index, end: match.index + match[0].length, token: match[0] });
 	}
 	let lineOffset = 0;

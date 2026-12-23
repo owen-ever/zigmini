@@ -20,6 +20,8 @@ const TEXT = {
 		"start.body": "zigmini registers the gateway with launchd and starts it. Then you sign in to a model account on the gateway page.",
 		"start.go": "Start", "start.wait": "Starting. This page moves on when the gateway is ready.",
 		"start.failed": "The gateway did not start. Check the terminal and `zigmini status`.",
+		"finish.body": "The engine is installed. One last step writes the settings. zigmini does not start by itself on Windows yet.", "finish.go": "Finish",
+		"end.installed": "zigmini is installed", "end.installedBody": "It is not running yet. The terminal shows what to do next.",
 		"end.declined": "You did not agree", "end.declinedBody": "Nothing was installed. Close this page.",
 		"end.license": "License not accepted", "end.licenseBody": "Setup stopped. Run `zigmini setup` again to continue.",
 		"end.stopped": "Setup stopped", "end.stoppedBody": "Run `zigmini setup` again in the terminal to continue.",
@@ -41,6 +43,8 @@ const TEXT = {
 		"start.body": "launchd에 게이트웨이를 등록하고 시작합니다. 그다음 게이트웨이 화면에서 모델 계정에 로그인합니다.",
 		"start.go": "시작", "start.wait": "시작하는 중입니다. 게이트웨이가 준비되면 다음 화면으로 넘어갑니다.",
 		"start.failed": "게이트웨이가 시작되지 않았습니다. 터미널과 `zigmini status`를 확인하세요.",
+		"finish.body": "엔진 설치가 끝났습니다. 마지막으로 설정을 저장합니다. 윈도우에서는 zigmini가 아직 스스로 켜지지 않습니다.", "finish.go": "마치기",
+		"end.installed": "zigmini를 설치했습니다", "end.installedBody": "아직 켜지지 않았습니다. 다음에 할 일은 터미널에 나옵니다.",
 		"end.declined": "동의하지 않았습니다", "end.declinedBody": "아무것도 설치하지 않았습니다. 이 화면을 닫으세요.",
 		"end.license": "라이선스에 동의하지 않았습니다", "end.licenseBody": "설치를 멈췄습니다. 이어서 하려면 `zigmini setup`을 다시 실행하세요.",
 		"end.stopped": "설치를 멈췄습니다", "end.stoppedBody": "이어서 하려면 터미널에서 `zigmini setup`을 다시 실행하세요.",
@@ -85,6 +89,8 @@ function render(next) {
 	document.documentElement.lang = lang;
 	for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
 	if (state.step === "stopped") return end("end.stopped", "end.stoppedBody");
+	// Improvement 700: on Windows nothing starts the gateway yet, so the last step promises no gateway page.
+	if (state.gatewayPage === false) for (const [key, text] of [["start.body", "finish.body"], ["start.go", "finish.go"]]) document.querySelector(`[data-t="${key}"]`).textContent = t(text);
 	stepList();
 	for (const name of ["language", "consent", "license", "install", "start"]) $(`step-${name}`).hidden = name !== (state.step === "starting" ? "start" : state.step);
 	if (state.consent) $("notice").textContent = state.consent.text;
@@ -143,6 +149,7 @@ $("start-go").addEventListener("click", async () => {
 	try {
 		const res = await api("/api/setup/start", {});
 		if (res.data?.ok === true) {
+			if (res.data.url === null) return end("end.installed", "end.installedBody");
 			window.location.href = res.data.url;
 			return;
 		}

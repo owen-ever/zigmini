@@ -1,15 +1,19 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
 import { isatty } from "node:tty";
 import { dirname, join, resolve } from "node:path";
 import { engine } from "../engine/index.ts";
 import { engineBuildId } from "../engine/build-id.ts";
+import { findGitBash } from "../engine/git-bash.ts";
+import { engineExecutable } from "../engine/omo-ai.ts";
 import { ENGINE_LICENSE_PATH, engineLicenseAccepted, type EnginePhase, installEngine, manifestOf, readEngineLicense } from "../engine/install.ts";
 import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
 import { ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice, startRefusal } from "../consent/consent.ts";
 import { type DoneStep, type Onboarding, type OnboardingSpec, pidAlive, startOnboarding } from "./onboarding-server.ts";
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
+import { readEngineLink } from "../runtime/engine-link.ts";
+import { isWindows, platformPath, platformSupported, unsupportedFeature } from "../runtime/platform.ts";
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
@@ -48,7 +52,13 @@ export interface SetupOptions {
 	readonly noOpen?: boolean;
 }
 
-export interface Platform { readonly platform: string; readonly arch: string; readonly bunVersion: string }
+export interface Platform {
+	readonly platform: string;
+	readonly arch: string;
+	readonly bunVersion: string;
+	/** Windows only: the Git Bash that runs the agent's commands (src/engine/git-bash.ts), or null when none is installed. */
+	readonly gitBash?: string | null;
+}
 
 export interface SetupDeps {
 	readonly lang?: Language;
@@ -63,7 +73,7 @@ export interface SetupDeps {
 	/** Whether <home>/omo/current is the pinned engine build, so an interactive setup can skip its page. */
 	readonly engineReady: (home: string) => boolean;
 	readonly onboarding: (spec: OnboardingSpec) => Onboarding | { readonly busy: number };
-	/** macOS `open`; false when it failed. */
+	/** Runs `openCommand`; false when it failed. */
 	readonly openUrl: (url: string) => Promise<boolean>;
 	/** Runs the handler on SIGINT/SIGTERM until the returned function removes it. */
 	readonly onInterrupt: (handler: () => void) => () => void;
@@ -125,22 +135,32 @@ export function bunAtLeast(version: string, min: readonly [number, number] = MIN
 }
 
 export function platformProblem(platform: Platform, lang: Language = "en"): string | null {
-	if (platform.platform !== "darwin" || platform.arch !== "arm64") {
-		return message(lang, "platform", { ...platform });
+	if (!platformSupported(platform.platform, platform.arch)) {
+		return message(lang, isWindows(platform.platform) ? "platformWindows" : "platform", { platform: platform.platform, arch: platform.arch });
 	}
 	if (!bunAtLeast(platform.bunVersion)) return message(lang, "bunVersion", { min: MIN_BUN.join("."), version: platform.bunVersion });
+	if (isWindows(platform.platform) && platform.gitBash === null) return message(lang, "gitBashMissing");
 	return null;
 }
 
 /** launchd does not see the shell PATH: Bun's folder first, then the shell's folders minus package and personal OMO folders (host/launchd/install.sh). */
-export function servicePath(bunDir: string, shellPath: string, userHome: string, isDir: (path: string) => boolean): string {
+export function servicePath(bunDir: string, shellPath: string, userHome: string, isDir: (path: string) => boolean, platform: string = process.platform): string {
+	const path = platformPath(platform);
+	// Windows folder names ignore case and take either slash, so `C:\Tools` and `c:/tools` are one folder there.
+	const key = (dir: string) => isWindows(platform) ? path.normalize(dir).toLowerCase() : dir;
+	const omo = key(path.join(userHome, ".omo"));
 	const folders: string[] = [bunDir];
-	for (const dir of shellPath.split(":")) {
-		if (dir === "" || dir.includes("/node_modules/") || dir === join(userHome, ".omo") || dir.startsWith(`${join(userHome, ".omo")}/`)) continue;
-		if (folders.includes(dir) || !isDir(dir)) continue;
+	for (const dir of shellPath.split(path.delimiter)) {
+		if (dir === "" || key(dir).includes(`${path.sep}node_modules${path.sep}`) || key(dir) === omo || key(dir).startsWith(`${omo}${path.sep}`)) continue;
+		if (folders.some((folder) => key(folder) === key(dir)) || !isDir(dir)) continue;
 		folders.push(dir);
 	}
-	return folders.join(":");
+	return folders.join(path.delimiter);
+}
+
+/** The command that opens `url` in the default browser: macOS `open`, the Windows URL handler (no `start`, which needs a shell). */
+export function openCommand(url: string, platform: string = process.platform): string[] {
+	return isWindows(platform) ? ["rundll32", "url.dll,FileProtocolHandler", url] : ["open", url];
 }
 
 /** Sets the given keys, keeps every other line (comments included) as it was; an unchanged key keeps its line. */
@@ -331,7 +351,8 @@ async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<num
 	};
 	if (!consentNeeded && !licenseNeeded && deps.engineReady(paths.home)) {
 		const code = await finish(lang);
-		if (code === 0) await showPage(options, deps, webUrl, paths.ports.web, message(lang, "setupPage", { url: webUrl }));
+		// Improvement 700: no service runs on Windows yet, so no page answers at the gateway address.
+		if (code === 0 && unsupportedFeature("services", deps.platform.platform) === null) await showPage(options, deps, webUrl, paths.ports.web, message(lang, "setupPage", { url: webUrl }));
 		return code;
 	}
 	const page = deps.onboarding({
@@ -344,7 +365,7 @@ async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<num
 		install: async (request) => await deps.installEngine({ home: paths.home, agentDir: engineAgentDir(options, deps), acceptLicense: options.acceptLicense || request.acceptLicense,
 			engineOnly: false, onPhase: request.onPhase, signal: request.signal }),
 		finish,
-		webUrl,
+		webUrl: unsupportedFeature("services", deps.platform.platform) === null ? webUrl : null,
 		randomToken: deps.randomToken,
 		lock: { dir: deps.tempDir, pid: process.pid, alive: pidAlive },
 	});
@@ -400,7 +421,7 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 
 	const updates: Record<string, string> = { ZGW_OMO_PERMISSION_PRESET: PERMISSION_PRESET };
 	if (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;
-	if (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? "", deps.env.HOME || homedir(), deps.isDir);
+	if (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? "", deps.env.HOME || homedir(), deps.isDir, deps.platform.platform);
 	if (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));
 	const merged = mergeConfigEnv(text, updates);
 	if (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });
@@ -409,6 +430,13 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);
 	deps.out(message(lang, "voice", { state: message(lang, readFileSync(paths.voiceSettingFile, "utf8").trim() === "off" ? "off" : "on") }));
 
+	// Improvement 700: Windows has no launchd. Everything setup can do there is done, and nothing claims a running gateway.
+	const services = unsupportedFeature("services", deps.platform.platform);
+	if (services !== null) {
+		deps.out(`${services[lang]}\n`);
+		phoneStep(access, deps);
+		return 0;
+	}
 	const started = await deps.start();
 	if (started !== 0) {
 		deps.err(message(lang, "startFailed", { path: paths.logs }));
@@ -425,6 +453,11 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
  */
 function phoneStep(access: AccessRecord | null, deps: SetupDeps): void {
 	const lang = deps.lang ?? "en";
+	const phone = unsupportedFeature("phone", deps.platform.platform);
+	if (phone !== null) {
+		deps.out(`${phone[lang]}\n`);
+		return;
+	}
 	if (access === null) deps.out(`${message(lang, "setupAccessGuidance")}\n`);
 	deps.out(message(lang, "webQrGuide", { port: deps.paths.ports.web }));
 }
@@ -484,10 +517,10 @@ export function stdinPrompt(): (question: string) => Promise<string | null> {
 }
 
 /** The pinned engine build is what <home>/omo/current points at and its launcher exists. */
-export function pinnedEngineReady(home: string, version = engine.pinnedVersion()): boolean {
+export function pinnedEngineReady(home: string, version = engine.pinnedVersion(), platform: string = process.platform): boolean {
 	const current = join(home, "omo", "current");
 	try {
-		return readlinkSync(current) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(join(current, "node_modules", ".bin", "omo"));
+		return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(engineExecutable(current, platform));
 	} catch {
 		return false;
 	}
@@ -496,7 +529,7 @@ export function pinnedEngineReady(home: string, version = engine.pinnedVersion()
 export function systemSetupDeps(zigminiVersion: string, env: Env = process.env): SetupDeps {
 	const ctx = systemContext(env);
 	return {
-		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version },
+		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version, ...(isWindows() ? { gitBash: findGitBash(env, existsSync) ?? null } : {}) },
 		env,
 		paths: ctx.paths,
 		bunPath: ctx.bunPath,
@@ -505,7 +538,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		onboarding: startOnboarding,
 		openUrl: async (url) => {
 			try {
-				return await Bun.spawn(["open", url], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited === 0;
+				return await Bun.spawn(openCommand(url), { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited === 0;
 			} catch {
 				return false;
 			}

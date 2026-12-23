@@ -8,6 +8,8 @@ import { SCHEDULE_LIMIT, ScheduledRunStoreError, type ScheduledRun, type Schedul
 import type { ScheduledRunEvent, ScheduledRunLoop } from "./runs.ts";
 import { MAX_RUNNING_SCRIPTS } from "./runs.ts";
 import type { ContentInput, ContentResult } from "./script-runner.ts";
+import { unsupportedFeature } from "../runtime/platform.ts";
+import { say } from "../server-text.ts";
 
 /**
  * Improvement 477 todo 7: the settings API for scheduled runs. Every route needs a request on the Mac's web port
@@ -30,13 +32,13 @@ const RECENT_OCCURRENCES = 5;
 const NEXT_WINDOW_MS = 8 * 24 * 60 * 60_000;
 
 export type ScheduleInputError = "invalid_body" | "name_required" | "name_too_long" | "content_required" | "content_too_long" | "invalid_content_kind"
-	| "invalid_rule" | "once_in_past" | "secret_in_script" | "cwd_not_directory" | "invalid_limit";
+	| "invalid_rule" | "once_in_past" | "secret_in_script" | "cwd_not_directory" | "invalid_limit" | "script_unsupported";
 
 export type ScheduleFields = Omit<ScheduledRunInput, "createdBy">;
 
 export type ScheduleCheck =
 	| { readonly ok: true; readonly value: ScheduleFields }
-	| { readonly ok: false; readonly code: ScheduleInputError; readonly findings?: readonly SecretFindingCount[] };
+	| { readonly ok: false; readonly code: ScheduleInputError; readonly findings?: readonly SecretFindingCount[]; readonly message?: string };
 
 const checker = defaultChecker();
 
@@ -60,7 +62,8 @@ function contentError(kind: unknown, content: unknown): ScheduleInputError | nul
  * Parses an untrusted schedule (web form or main's tool, todo 8). An empty `cwd` means `config.omoCwd`. The content is
  * scanned for secrets before anything is saved; a finding answers kinds and counts, never the value.
  */
-export function validateScheduleInput(input: unknown, now: number, timeZone: string, config: { readonly omoCwd: string }): ScheduleCheck {
+export function validateScheduleInput(input: unknown, now: number, timeZone: string, config: { readonly omoCwd: string },
+	platform: string = process.platform): ScheduleCheck {
 	if (typeof input !== "object" || input === null || Array.isArray(input)) return { ok: false, code: "invalid_body" };
 	const rawName = field(input, "name");
 	const name = typeof rawName === "string" ? rawName.trim() : "";
@@ -72,6 +75,9 @@ export function validateScheduleInput(input: unknown, now: number, timeZone: str
 	const content = field(input, "content");
 	const bad = contentError(contentKind, content);
 	if (bad !== null || (contentKind !== "text" && contentKind !== "script") || typeof content !== "string") return { ok: false, code: bad ?? "invalid_content_kind" };
+	// Improvement 700: the script runner needs /bin/sh and process groups; a written instruction still works on Windows.
+	const noScripts = contentKind === "script" ? unsupportedFeature("scheduleScript", platform) : null;
+	if (noScripts !== null) return { ok: false, code: "script_unsupported", message: say(noScripts) };
 	const rawCwd = field(input, "cwd");
 	const cwd = rawCwd === undefined || rawCwd === null || rawCwd === "" ? config.omoCwd : rawCwd;
 	if (typeof cwd !== "string" || !isAbsolute(cwd) || statSync(cwd, { throwIfNoEntry: false })?.isDirectory() !== true) return { ok: false, code: "cwd_not_directory" };
@@ -98,6 +104,8 @@ export interface ScheduledRunsApiDeps {
 	/** config.omoCwd: an empty cwd means this folder. */
 	readonly defaultCwd: string;
 	readonly clock: () => number;
+	/** Improvement 700: the platform whose features decide what a schedule may hold; this computer's when absent. */
+	readonly platform?: string;
 }
 
 const fail = (error: string, status: number, extra: Record<string, unknown> = {}) => Response.json({ error, ...extra }, { status });
@@ -180,11 +188,11 @@ export class ScheduledRunsApi {
 	}
 
 	private check(input: unknown, now: number): ScheduleCheck {
-		return validateScheduleInput(input, now, this.deps.timeZone, { omoCwd: this.deps.defaultCwd });
+		return validateScheduleInput(input, now, this.deps.timeZone, { omoCwd: this.deps.defaultCwd }, this.deps.platform);
 	}
 
 	private refused(check: Extract<ScheduleCheck, { ok: false }>): Response {
-		return fail(check.code, 400, check.findings ? { findings: check.findings } : {});
+		return fail(check.code, 400, { ...(check.findings ? { findings: check.findings } : {}), ...(check.message ? { message: check.message } : {}) });
 	}
 
 	private async create(req: Request): Promise<Response> {

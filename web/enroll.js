@@ -21,6 +21,7 @@ export let NO_DEVICES_LINE = t("enroll.devices.empty");
 export let NO_CONTACT_LINE = t("enroll.contact.none");
 export const ERROR_LINES = Object.freeze({
 	access_url_unknown: "enroll.error.access_url_unknown",
+	unsupported_platform: "enroll.error.unsupported_platform",
 	qr_unavailable: "enroll.error.qr_unavailable",
 	network: "enroll.error.network",
 });

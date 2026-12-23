@@ -25,7 +25,7 @@ const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.ht
 	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md", "src/security/repo-scan.ts"];
 const GOOD_PKG: Record<string, unknown> = {
 	name: "zigmini", bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/"], license: "Apache-2.0",
-	os: ["darwin"], cpu: ["arm64"], engines: { bun: ">=1.4.0" }, scripts: { test: "bun test" },
+	os: ["darwin", "win32"], cpu: ["arm64", "x64"], engines: { bun: ">=1.4.0" }, scripts: { test: "bun test" },
 };
 
 export const SHAPE_GUARDS: readonly Guard<Shape>[] = [
@@ -72,8 +72,9 @@ export const SHAPE_GUARDS: readonly Guard<Shape>[] = [
 				[{ bin: {} }, "bin.zigmini must be bin/zigmini"],
 				[{ bin: undefined }, "bin.zigmini must be bin/zigmini"],
 				[{ license: "MIT" }, "license must be Apache-2.0"],
-				[{ os: ["darwin", "linux"] }, "os must be [darwin]"],
-				[{ cpu: ["x64"] }, "cpu must be [arm64]"],
+				[{ os: ["darwin", "linux"] }, "os must be [darwin, win32]"],
+				[{ os: ["darwin"] }, "os must be [darwin, win32]"],
+				[{ cpu: ["x64"] }, "cpu must be [arm64, x64]"],
 				[{ engines: { bun: ">=1.0.0" } }, "engines.bun must be >=1.4.0"],
 				[{ engines: undefined }, "engines.bun must be >=1.4.0"],
 				[{ files: [] }, "files allow list is required"],

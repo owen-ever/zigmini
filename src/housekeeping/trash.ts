@@ -1,5 +1,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { isAbsolute, sep } from "node:path";
+import { unsupportedFeature } from "../runtime/platform.ts";
+import { say } from "../server-text.ts";
 
 /**
  * Housekeeping removes files and folders by moving them to the macOS Trash (installation rule "삭제는 휴지통").
@@ -41,7 +43,10 @@ function command(path: string, tools: TrashTools): string[] | null {
 	return null;
 }
 
-export async function moveToTrash(path: string, collector = "", tools: TrashTools = systemTrashTools()): Promise<TrashResult> {
+export async function moveToTrash(path: string, collector = "", tools: TrashTools = systemTrashTools(), platform: string = process.platform): Promise<TrashResult> {
+	// Improvement 700: no Recycle Bin mover yet. Before the db-backup fallback below, which would delete for good.
+	const unsupported = unsupportedFeature("trash", platform);
+	if (unsupported !== null) return { ok: false, method: "trash", error: say(unsupported) };
 	if (!isAbsolute(path) || path.split(sep).includes("..")) return { ok: false, method: "trash", error: "path_rejected" };
 	const argv = command(path, tools);
 	if (argv === null) {

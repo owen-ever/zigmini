@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { SYSTEM_PATH } from "../cli/launchd.ts";
 import { type Envelope, PROTOCOL_VERSION } from "../protocol.ts";
 import { say, type Text } from "../server-text.ts";
+import { unsupportedFeature } from "../runtime/platform.ts";
 
 /**
  * Voice on demand for an npm install (plan Todo 26). The package carries only the two Python server sources; uv, the
@@ -278,7 +279,10 @@ async function registerAgents(deps: InstallDeps): Promise<void> {
  * install restarts at the step that failed, and a finished step whose files are gone runs again (bug 679). installed.json
  * is written only after the last step.
  */
-export async function installVoice(ctx: InstallContext, deps: InstallDeps): Promise<void> {
+export async function installVoice(ctx: InstallContext, deps: InstallDeps, platform: string = process.platform): Promise<void> {
+	// Improvement 700: the voice servers are MLX (Apple silicon) and run as launchd agents; refused before any download.
+	const unsupported = unsupportedFeature("voice", platform);
+	if (unsupported !== null) throw new VoiceInstallError("unsupported_platform", say(unsupported));
 	const { layout } = ctx;
 	const total = INSTALL_STEPS.length;
 	const done = readDoneSteps(layout.state);

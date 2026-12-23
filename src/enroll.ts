@@ -4,6 +4,8 @@ import { networkInterfaces, type NetworkInterfaceInfo } from "node:os";
 import { join } from "node:path";
 import { APP_DEVICE_NAME, hashSecret, identifyRequestDevice, isAppUserAgent, newDeviceCredentials } from "./devices.ts";
 import type { DeviceRecord, Store } from "./store.ts";
+import { unsupportedFeature } from "./runtime/platform.ts";
+import { say } from "./server-text.ts";
 
 /**
  * QR device enrollment (improvement 89, plan Todo 14). The web port (127.0.0.1) makes one-time tokens; the app port
@@ -60,13 +62,20 @@ export interface Network {
 	readonly interfaces: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
 }
 
-/** macOS: the interface of the default route, from `route -n get default`; null when there is no default route. */
-function defaultRouteInterface(): string | null {
-	const out = Bun.spawnSync(["/sbin/route", "-n", "get", "default"], { stdout: "pipe", stderr: "pipe" });
-	return /^\s*interface: (\S+)$/m.exec(out.stdout.toString())?.[1] ?? null;
+/**
+ * macOS: the interface of the default route, from `route -n get default`; null when there is no default route. Windows has no
+ * /sbin/route (improvement 700): the route is unknown there, and creating a token answers with the phone sentence.
+ */
+export function defaultRouteInterface(platform: string = process.platform, route: () => string = defaultRoute): string | null {
+	if (unsupportedFeature("phone", platform) !== null) return null;
+	return /^\s*interface: (\S+)$/m.exec(route())?.[1] ?? null;
 }
 
-export const SYSTEM_NETWORK: Network = { defaultInterface: defaultRouteInterface, interfaces: networkInterfaces };
+function defaultRoute(): string {
+	return Bun.spawnSync(["/sbin/route", "-n", "get", "default"], { stdout: "pipe", stderr: "pipe" }).stdout.toString();
+}
+
+export const SYSTEM_NETWORK: Network = { defaultInterface: () => defaultRouteInterface(), interfaces: networkInterfaces };
 
 /**
  * The address the QR tells the app to use: `url` in `<home>/access.json` (written by setup), else the private IPv4
@@ -103,7 +112,9 @@ export interface TokenDeps {
 }
 
 /** `POST /api/enroll/tokens`, web port only. The response is the only place the token appears. */
-export async function createEnrollToken(req: Request, deps: TokenDeps): Promise<Response> {
+export async function createEnrollToken(req: Request, deps: TokenDeps, platform: string = process.platform): Promise<Response> {
+	const noPhone = unsupportedFeature("phone", platform);
+	if (noPhone !== null) return Response.json({ error: "unsupported_platform", message: say(noPhone) }, { status: 501 });
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const url = deps.accessUrl();
 	if (!url) return Response.json({ error: "access_url_unknown" }, { status: 503 });

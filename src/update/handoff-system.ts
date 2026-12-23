@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { basename, join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
 	plistPath, plistXml, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
@@ -14,6 +14,7 @@ import { sampleResources } from "../runtime/resource-sample.ts";
 import { agentDir } from "../model-accounts.ts";
 import { attemptRefusal, readGuardState, readStoreSchema, storeIncompatibility } from "../engine/schema-guard.ts";
 import { supportedSchema } from "../engine/thread-schema.ts";
+import { engineFolderName } from "../runtime/engine-link.ts";
 
 const OVERLAP_REASONS: Readonly<Record<string, Text>> = {
 	critical_pressure: { en: "The memory pressure level is critical", ko: "메모리 압박 단계가 위험입니다" },
@@ -153,7 +154,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		version,
 		legacyPort: paths.ports.bridge,
 		snapshot: () => createSnapshot(ctx.packageRoot, paths.generations, version),
-		engineFolder: () => existsSync(paths.omoCurrent) ? basename(realpathSync(paths.omoCurrent)) : null,
+		engineFolder: () => engineFolderName(paths.omoCurrent),
 		// Same agent folder rule as the bridge's own guard (process env overlaid with config.env) and its pinned engine folder.
 		preflight: (record) => {
 			let supported: number | null = null;

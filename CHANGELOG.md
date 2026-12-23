@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Windows, stage 1 of a direct install (improvement 700, work 435c5826): the gateway, the bridge and the engine can start on Windows 10 22H2 and Windows 11 (x64) and answer in the web chat. This is a trial build, not a supported install yet: nothing has run on a real Windows PC so far, and there is no automatic start and no update. Why: the operator wants people who are not developers to use Zigmini on Windows without WSL2.
+  - What changed: code that assumed macOS now asks which platform it runs on. File paths, the engine socket (a named pipe on Windows), the `omo/current` link (a junction), the engine folder's program names and the search for Git Bash follow Windows rules. The engine install and its patches work the same way.
+  - Checks that would have failed without a word came first. The gateway now finds the owner of an inbox question by a Windows session path; before, it dropped every engine event there. The security check finds a Windows home folder in every way it is written, and it refuses Git started through `cmd`, PowerShell or WSL, which it cannot read.
+  - New: a small supervisor (`src/supervisor/`) does on Windows what launchd does on a Mac. It keeps the services running, restarts one without touching the others, and leaves them running when it ends itself. The bridge runs from its own copy of the package from the first start, so a later update never writes over files in use.
+  - Not in the first Windows version: voice, file attachments from the computer and script schedules. Commands and pages for these, and for the parts still to come (`start`, `stop`, `status`, `update`, `doctor`, phone connection), say that Windows doesn't support them.
+  - Windows has its own permission notice. It says that agents can use every file of the Windows account, including the desktop, documents and pictures.
+  - No change on a Mac: the permission notice is the same to the letter, so nobody has to agree again, and updates from older versions work as before. One small gain: a checkout in a folder with a space or a non-English name now finds its web pages.
+
 ## 3.0.0-beta - 2026-12-23
 
 Regular release, Android versionCode 59, engine `5.1.79-zgw.23` (was `5.1.79-zgw.22`). MAJOR by semantic versioning, decided by the operator: the Notion integration is gone (improvement 686), so something that worked before no longer works. The same release adds Ultra send and Swarm send (improvement 696), heavy slots that size themselves (improvements 514 and 596), sub tasks on Claude Opus 5.6 and Sonnet 5.6 (improvements 682 and 687) and automatic cleanup of update files (improvements 680 and 683), and fixes bugs 266, 446, 454, 461, 571, 668 to 679, 684, 685, 688, 689, 694 and 697 to 699.

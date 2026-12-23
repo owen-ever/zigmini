@@ -1,13 +1,15 @@
 import { join, sep } from "node:path";
 import { say, type Text } from "../../server-text.ts";
+import { engineLinkName } from "../../runtime/engine-link.ts";
 import { type GcCandidate, gcCollector, type GcDeps, type GcRoots, linkTarget } from "./shared.ts";
 
 /** Folder in omo/ that is not the target of omo/current, not the previous engine, and no process runs from it. */
 
 const REASON_OMO: Text = { en: "Not the current ({current}) or previous version, and no process is running from it", ko: "현재({current})·직전 버전이 아니고 실행 중인 프로세스 없음" };
 
-export async function omoCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCandidate[]> {
-	const current = linkTarget(roots.omo, join(roots.omo, "current"), deps);
+export async function omoCandidates(roots: GcRoots, deps: GcDeps, platform: string = process.platform): Promise<GcCandidate[]> {
+	// On Windows omo/current is a junction whose raw value is an absolute path; it must name the folder or the running engine looks unused.
+	const current = linkTarget(roots.omo, join(roots.omo, "current"), { readlink: (link) => { const raw = deps.readlink(link); return raw === null ? null : engineLinkName(raw, platform); } });
 	if (current === null) return [];
 	const entries = deps.list(roots.omo);
 	if (entries === null) return [];

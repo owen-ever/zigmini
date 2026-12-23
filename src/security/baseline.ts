@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import {
 	chmodSync, closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync,
-	mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync,
+	mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, type Stats,
 } from "node:fs";
+import { win32 } from "node:path";
+import { isWindows } from "../runtime/platform.ts";
 import { securityBaselinePaths, type Env, type RuntimePaths } from "../runtime/paths.ts";
 import { machineTerms } from "./terms.ts";
 
@@ -122,20 +124,29 @@ export function resolveBaselineSource(options: BaselineSourceOptions): BaselineS
 	return { kind: "missing" };
 }
 
+/**
+ * Owner-only on a Mac: mode 0600 and the running user's uid. Improvement 700: Windows reports a made-up mode and has no
+ * process.getuid, so every file failed here; there the caller's regular-file and link checks are the whole contract, and the
+ * user folder's own permissions keep the file private.
+ */
+function privateFile(entry: Stats, platform: string): boolean {
+	return isWindows(platform) || (entry.mode & 0o7777) === 0o600 && entry.uid === process.getuid?.();
+}
+
 /** Only baseline JSON has this security contract; legacy-list and hash-only are separate consumers. */
-export function readBaseline(source: BaselineFileSource): BaselineResult {
+export function readBaseline(source: BaselineFileSource, platform: string = process.platform): BaselineResult {
 	if (source.path.trim().length === 0) return { ok: false, error: "invalid" };
 	try {
 		const entry = lstatSync(source.path);
 		if (entry.isSymbolicLink()) return { ok: false, error: "insecure" };
 		if (!entry.isFile()) return { ok: false, error: "unreadable" };
-		if ((entry.mode & 0o7777) !== 0o600 || entry.uid !== process.getuid?.()) return { ok: false, error: "insecure" };
+		if (!privateFile(entry, platform)) return { ok: false, error: "insecure" };
 		const fd = openSync(source.path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
 		try {
 			// Check the opened inode as well: replacement between lstat and open cannot bypass permissions or ownership.
 			const opened = fstatSync(fd);
 			if (!opened.isFile()) return { ok: false, error: "unreadable" };
-			if ((opened.mode & 0o7777) !== 0o600 || opened.uid !== process.getuid?.()) return { ok: false, error: "insecure" };
+			if (!privateFile(opened, platform)) return { ok: false, error: "insecure" };
 			return parseBaseline(readFileSync(fd, "utf8"));
 		} finally { closeSync(fd); }
 	} catch (error) {
@@ -147,9 +158,10 @@ export function readBaseline(source: BaselineFileSource): BaselineResult {
 }
 
 /** Synchronous export: private temporary inode, flush, close, then same-directory atomic rename. */
-export function writeBaselineAtomic(path: string, file: BaselineFile): BaselineWriteResult {
-	// Runtime paths are macOS/POSIX paths; keeping the final slash also handles a file directly under /.
-	const directory = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : ".";
+export function writeBaselineAtomic(path: string, file: BaselineFile, platform: string = process.platform): BaselineWriteResult {
+	// Runtime paths are macOS/POSIX paths; keeping the final slash also handles a file directly under /. A Windows path may use
+	// either separator (improvement 700), and Windows also reads the "/" the temporary name adds below.
+	const directory = isWindows(platform) ? win32.dirname(path) : path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : ".";
 	try {
 		mkdirSync(directory, { recursive: true, mode: 0o700 });
 		chmodSync(directory, 0o700);

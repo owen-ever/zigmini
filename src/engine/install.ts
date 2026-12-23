@@ -1,6 +1,7 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import type { Socket } from "node:net";
+import { fileURLToPath } from "node:url";
 import { connectEngineSocket } from "./rpc-socket.ts";
 import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
@@ -8,8 +9,14 @@ import { applyPatch, patchPath } from "./apply-patch.ts";
 import { engineBuildId, engineRevision } from "./build-id.ts";
 import { readStoreSchema, storeIncompatibility } from "./schema-guard.ts";
 import { supportedSchema } from "./thread-schema.ts";
+import { engineExecutable } from "./omo-ai.ts";
+import { setEngineLink } from "../runtime/engine-link.ts";
+import { moveFolder } from "../runtime/move-folder.ts";
+import { isWindows, platformPath } from "../runtime/platform.ts";
+import { childEnv, taskkillCommand } from "../runtime/windows-process.ts";
 
-const PATCHES = new URL("../../host/omo-check/patches/", import.meta.url).pathname;
+// A URL's pathname is no file path on Windows ("/C:/...", %20 for a space).
+const PATCHES = fileURLToPath(new URL("../../host/omo-check/patches/", import.meta.url));
 const LICENSE = "Sustainable Use License 1.0";
 // https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/LICENSE.md
 export const OMO_LICENSE_SHA256 = "b61ac928f152d13517328263e6bee9175b928f9ab696a2d2ca2b6cfd961ddc32";
@@ -21,12 +28,16 @@ export function readEngineLicense(file = new URL("./omo-ai-LICENSE.md", import.m
 	return text;
 }
 
-function inside(root: string, target: string): boolean {
-	const path = relative(root, target);
-	return path !== ".." && !path.startsWith("../") && !isAbsolute(path);
+function inside(root: string, target: string, platform: string = process.platform): boolean {
+	const path = platformPath(platform);
+	const rel = path.relative(root, target);
+	return rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
-/** Absolute package-manager links must not retain the stock or temporary install directory. */
+/**
+ * Absolute package-manager links must not retain the stock or temporary install directory. On Windows Bun writes .exe and
+ * .bunx shims into .bin instead of links, so this finds nothing there; the engine starts from omo.js (engineExecutable).
+ */
 export function relocateSymlinks(candidate: string, stock: string): void {
 	const source = realpathSync(stock);
 	const destination = realpathSync(candidate);
@@ -46,10 +57,10 @@ export function relocateSymlinks(candidate: string, stock: string): void {
 	visit(destination);
 }
 
-export function candidateExecutable(candidate: string): string {
+export function candidateExecutable(candidate: string, platform: string = process.platform): string {
 	const root = realpathSync(candidate);
-	const executable = realpathSync(join(root, "node_modules/.bin/omo"));
-	if (!inside(root, executable)) throw new Error("engine_candidate_executable_escape");
+	const executable = realpathSync(engineExecutable(root, platform));
+	if (!inside(root, executable, platform)) throw new Error("engine_candidate_executable_escape");
 	return executable;
 }
 
@@ -82,10 +93,11 @@ export function manifestOf(version: string, patchDir = PATCHES): PatchManifest |
 	return value;
 }
 
-function contained(root: string, path: string): string {
+function contained(root: string, path: string, platform: string = process.platform): string {
+	const rules = platformPath(platform);
 	const file = join(root, patchPath(path));
-	const inside = relative(realpathSync(root), realpathSync(file));
-	if (inside.startsWith("..") || inside.startsWith("/")) throw new Error(`engine_path_escape:${path}`);
+	const rel = rules.relative(realpathSync(root), realpathSync(file));
+	if (rel.startsWith("..") || rules.isAbsolute(rel)) throw new Error(`engine_path_escape:${path}`);
 	return file;
 }
 
@@ -97,8 +109,19 @@ export function verifyHashes(root: string, manifest: PatchManifest, side: "origi
 	}
 }
 
+/**
+ * Windows: Bun writes only .exe and .bunx shims into .bin, so the omo-ai launcher (engine-environment.js, which sets SENPI_BIN
+ * only when .bin\senpi.cmd exists) leaves SENPI_BIN unset, and a child task finds .bin\senpi.exe: the unpatched dist/bundle,
+ * with no error. With senpi.cmd there the child resolver runs `bun dist/cli.js`, the patched engine. It reads only where the
+ * file is; the body is for a person who runs it by hand. `.bin` is not in the manifest, so the hash checks do not see it.
+ */
+export function writeEngineShim(candidate: string, platform: string = process.platform): void {
+	if (!isWindows(platform)) return;
+	writeFileSync(join(candidate, "node_modules", ".bin", "senpi.cmd"), '@bun "%~dp0..\\@code-yeongyu\\senpi\\dist\\cli.js" %*\r\n');
+}
+
 /** Publish a candidate only after all patches and both hash sets pass. The pristine tree is never changed. */
-export function buildPatched(version: string, omoDir: string, patchDir = PATCHES): string {
+export function buildPatched(version: string, omoDir: string, patchDir = PATCHES, platform: string = process.platform): string {
 	const manifest = manifestOf(version, patchDir);
 	if (!manifest) throw new Error(`engine_manifest_missing:${version}`);
 	const target = engineBuildId(version, manifest.revision);
@@ -109,6 +132,8 @@ export function buildPatched(version: string, omoDir: string, patchDir = PATCHES
 		relocateSymlinks(dest, stock);
 		candidateExecutable(dest);
 		writeModifiedNotice(dest, manifest);
+		// A build made before the shim existed is reused, so it gets one too.
+		writeEngineShim(dest, platform);
 		return target;
 	}
 	verifyHashes(stock, manifest, "originalSha256");
@@ -127,7 +152,8 @@ export function buildPatched(version: string, omoDir: string, patchDir = PATCHES
 		verifyHashes(partial, manifest, "patchedSha256");
 		candidateExecutable(partial);
 		writeModifiedNotice(partial, manifest);
-		renameSync(partial, dest);
+		writeEngineShim(partial, platform);
+		moveFolder(partial, dest);
 	} finally {
 		rmSync(partial, { recursive: true, force: true });
 	}
@@ -162,7 +188,7 @@ export async function installStock(version: string, omoDir: string, registry = p
 			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial, signal);
 			if (!existsSync(join(partial, entry))) throw new Error("engine_entry_missing");
 			relocateSymlinks(partial, partial);
-			renameSync(partial, stock);
+			moveFolder(partial, stock);
 		} finally {
 			rmSync(partial, { recursive: true, force: true });
 		}
@@ -173,7 +199,7 @@ export async function installStock(version: string, omoDir: string, registry = p
 	return { omo: version, senpi: match[2]! };
 }
 
-export const ENGINE_LICENSE_PATH = new URL("./omo-ai-LICENSE.md", import.meta.url).pathname;
+export const ENGINE_LICENSE_PATH = fileURLToPath(new URL("./omo-ai-LICENSE.md", import.meta.url));
 
 /** Web onboarding todo 6: whether <home>/omo/LICENSE-ACCEPTED.json accepts the shipped license text, so setup can skip its license step. */
 export function engineLicenseAccepted(home: string): boolean {
@@ -283,6 +309,19 @@ export function pinCapabilities(pin: { readonly capabilities?: unknown }): reado
 	return pin.capabilities;
 }
 
+/** The smoke engine's environment: its own scratch home and agent folder, without the RPC host variables of a caller. Windows takes the home from USERPROFILE. */
+export function smokeEnv(scratch: string, base: Readonly<Record<string, string | undefined>> = process.env, platform: string = process.platform): Record<string, string | undefined> {
+	const env = childEnv(base, { HOME: scratch, ...(isWindows(platform) ? { USERPROFILE: scratch } : {}), OMO_CODING_AGENT_DIR: join(scratch, "agent"),
+		SENPI_CODING_AGENT_DIR: join(scratch, "agent"), OMO_MEMORY_HOME: join(scratch, "memory"), DO_NOT_TRACK: "1" }, platform);
+	for (const key of Object.keys(env)) if (/^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/.test(key)) delete env[key];
+	return env;
+}
+
+/** How the smoke engine is ended: null is SIGTERM. On Windows the launcher starts the engine as a second process, which a signal to the launcher does not reach. */
+export function smokeStopCommand(pid: number, platform: string = process.platform): string[] | null {
+	return isWindows(platform) ? taskkillCommand(pid) : null;
+}
+
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
 export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[]; readonly signal?: AbortSignal } = {}): Promise<void> {
 	options.signal?.throwIfAborted();
@@ -292,8 +331,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 	const timeout = options.timeoutMs ?? 30_000;
 	const extension = join(scratch, "smoke.ts");
 	writeFileSync(extension, 'export default function(pi) { pi.registerTool({ name: "zigmini_install_probe", label: "probe", description: "Installer probe", parameters: {type:"object",properties:{}}, execute: async () => ({content:[{type:"text",text:"ok"}],details:{}}) }); pi.rpc.handle("zigmini.install.probe", () => pi.getAllTools().map(tool => tool.name)); }\n');
-	const env: Record<string, string | undefined> = { ...process.env, HOME: scratch, OMO_CODING_AGENT_DIR: join(scratch, "agent"), SENPI_CODING_AGENT_DIR: join(scratch, "agent"), OMO_MEMORY_HOME: join(scratch, "memory"), DO_NOT_TRACK: "1" };
-	for (const key of Object.keys(env)) if (/^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/.test(key)) delete env[key];
+	const env = smokeEnv(scratch);
 	const proc = Bun.spawn([process.execPath, join(candidate, "node_modules/omo-ai/bin/omo.js"), "--mode", "rpc", "--listen", `unix://${socket}`, "--session-dir", join(scratch, "sessions"), "-e", extension], {
 		cwd: scratch, env,
 		stdin: "ignore", stdout: "pipe", stderr: "pipe",
@@ -303,6 +341,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 		let text = "";
 		for await (const chunk of stream) {
 			text += new TextDecoder().decode(chunk);
+			// The engine prints the --listen value as given (host-socket-bind.js formatSocketAddress), also on Windows, where it listens on a named pipe made from it.
 			if (text.includes(`senpi rpc listening on unix://${socket}`)) ready.resolve();
 			text = text.slice(-4096);
 		}
@@ -310,7 +349,12 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 	const drained = Promise.all([drain(proc.stdout), drain(proc.stderr)]);
 	void proc.exited.then((code) => ready.reject(new Error(`engine_smoke_exit:${code}`)));
 	// A stopped setup (todo 6, SIGINT) ends the smoke engine at once; the finally below removes the scratch folder.
-	const stop = () => { if (proc.exitCode === null) proc.kill("SIGTERM"); };
+	const end = () => {
+		const kill = smokeStopCommand(proc.pid);
+		if (kill === null) proc.kill("SIGTERM");
+		else Bun.spawnSync(kill, { stdout: "ignore", stderr: "ignore" });
+	};
+	const stop = () => { if (proc.exitCode === null) end(); };
 	signal?.addEventListener("abort", stop, { once: true });
 	let server: ReturnType<typeof Bun.serve> | undefined;
 	let client: OmoClient | undefined;
@@ -325,7 +369,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 				// The engine's own authenticated connection (socket_auth, key root = the smoke agent folder). Frames the client
 				// sends while authentication runs are queued in order; a failed authentication fails the smoke, never falls back.
 				open(ws: ServerWebSocket<{ upstream?: Socket; queue: string[]; closed: boolean }>) {
-					void connectEngineSocket({ socketPath: socket, binary: join(candidate, "node_modules/.bin/omo"), agentDir: join(scratch, "agent") }).then((upstream) => {
+					void connectEngineSocket({ socketPath: socket, binary: engineExecutable(candidate), agentDir: join(scratch, "agent") }).then((upstream) => {
 						if (ws.data.closed) {
 							upstream.destroy();
 							return;
@@ -382,7 +426,7 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 		client?.stop();
 		for (const upstream of sockets) upstream.destroy();
 		await server?.stop(true);
-		if (proc.exitCode === null) proc.kill("SIGTERM");
+		if (proc.exitCode === null) end();
 		await bounded(proc.exited, 10_000).catch(async () => { proc.kill("SIGKILL"); await proc.exited; });
 		await drained;
 		rmSync(scratch, { recursive: true, force: true });
@@ -452,11 +496,7 @@ export async function installEngine(options: {
 	candidateExecutable(candidate);
 	const current = join(omoDir, "current");
 	if (existsSync(current) && !lstatSync(current).isSymbolicLink()) throw new Error("engine_current_not_symlink");
-	const link = join(omoDir, `.current-${crypto.randomUUID()}`);
-	try {
-		symlinkSync(target, link);
-		renameSync(link, current);
-	} finally { rmSync(link, { force: true }); }
+	setEngineLink(current, target);
 	options.onPhase?.("ready");
 	return target;
 }
