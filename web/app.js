@@ -38,7 +38,7 @@ import { placeRow, unseenEvents } from "./chatorder.js";
 import { createTurnStats } from "./turn-stats.js";
 import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
-import { bendsBackdrop, enterMode, mountSendModes, offersMode, riseFrom, splitMode, takesMode, withMode } from "./sendmode.js";
+import { bendsBackdrop, enterMode, knownMode, mountSendModes, offersMode, riseFrom, takesMode, withMode } from "./sendmode.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
 	renderReferenceTray, ROLE_LABELS, rowSource, sentReferenceBlock, sentReferences,
@@ -161,6 +161,8 @@ const state = {
 	sessionTransitions: new Set(),
 	// The newest live session.force frame of each conversation whose forced change is scheduled or waiting (work 6f7ef2d9).
 	sessionForces: new Map(),
+	// Whether this gateway takes `mode` on input.text (snapshot capabilities.sendModes); an older one would drop it silently.
+	sendModes: false,
 	ws: null,
 };
 // The agents the gateway lists (GET /api/agents, agent.updated); the sidebar group, header, profile and bubble speaker read it.
@@ -1397,14 +1399,14 @@ function renderEvent(e, fromHistory = false) {
 		case "message.user": {
 			if (decisionCommand(e)) break;
 			const tag = e.data.trust === "owner-voice" ? "chat.tag.voice" : undefined;
-			const sent = splitMode(visibleOwnerText(e.data));
+			const mode = knownMode(e.data.mode);
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
-			if (sent.mode) body.querySelector(".msg-head").append(sendModes.tag(sent.mode));
+			if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
 			const quoted = sentReferences(e.data);
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			if (Array.isArray(e.data.attachments)) body.appendChild(sentDocumentBlock(e.data.attachments));
-			textBlock(body, sent.text);
+			textBlock(body, visibleOwnerText(e.data));
 			const documents = (Array.isArray(e.data.attachments) ? e.data.attachments : []).filter(validDocument);
 			if (documents.length) documentSources.set(`${e.conv}:${e.seq}`, documents);
 			const source = referenceSource(e) ?? (documents.length ? {
@@ -1414,7 +1416,7 @@ function renderEvent(e, fromHistory = false) {
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
 			markRead(body, e.seq);
-			if (sent.mode && !fromHistory) riseFrom(body.parentElement, els.input.getBoundingClientRect().top);
+			if (mode && !fromHistory) riseFrom(body.parentElement, els.input.getBoundingClientRect().top);
 			break;
 		}
 		case "message.precomment": {
@@ -1575,7 +1577,7 @@ lastSent.el.addEventListener("keydown", (ev) => {
 
 const recall = { rec: createRecall(), sent: [] };
 function rememberSent(e) {
-	const { text } = splitMode(String(e.data.text ?? ""));
+	const text = String(e.data.text ?? "");
 	if (!text.trim()) return;
 	const seq = typeof e.seq === "number" ? e.seq : Number.POSITIVE_INFINITY;
 	let at = recall.sent.length;
@@ -1756,6 +1758,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	if (e.conv === state.current && ["agent.applied", "session.rotated", "turn.completed"].includes(e.type)) void loadModels();
 	switch (e.type) {
 		case "state.snapshot":
+			state.sendModes = e.data.capabilities?.sendModes === 1;
 			documents.snapshot(e.data);
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
@@ -2339,7 +2342,7 @@ function connect() {
 		void allowedValues.connect();
 		void securityBaseline.connect();
 		renderInboxOnline();
-		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1 } } });
+		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1, sendModes: 1 } } });
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readUiLanguage();
@@ -2415,12 +2418,12 @@ els.messages.addEventListener("click", (ev) => {
 	if (button) addReferenceFromRow(button.closest(".msg"));
 });
 
-/** Sends the draft; `mode` (web/sendmode.js) sends it with that mode's skill. */
+/** Sends the draft; with a `mode` (web/sendmode.js) main starts a new work with it. */
 function sendText(mode = null) {
 	if (state.sessionTransitions.has(state.current)) return;
 	if (attach.interceptSend?.(mode)) return;
 	cancelAutoSend();
-	const text = withMode(mode, els.input.value.trim());
+	const text = els.input.value.trim();
 	const plan = planSend(text, refs.state, parseOptionCommand, attach.items.length);
 	if (plan.kind === "none") return;
 	if (plan.kind === "blocked") {
@@ -2429,7 +2432,7 @@ function sendText(mode = null) {
 		return;
 	}
 	if (plan.kind === "upload") {
-		void sendWithImages(text);
+		void sendWithImages(text, mode);
 		return;
 	}
 	if (plan.kind === "command") {
@@ -2441,7 +2444,7 @@ function sendText(mode = null) {
 		return;
 	}
 	// Not taken by the socket (offline): the draft and the tags stay for a retry.
-	if (!send({ type: "input.text", conv: state.current, data: plan.data })) return;
+	if (!send({ type: "input.text", conv: state.current, data: withMode(mode, plan.data) })) return;
 	attach.onSent?.(state.current);
 	clearReferences(refs.state);
 	renderReferences();
@@ -2451,21 +2454,26 @@ function sendText(mode = null) {
 	scrollToBottom(true);
 }
 
+/** Whether the open conversation can start a work in a mode: the gateway said it takes modes, and no registered agent owns it. */
+function startsWorks() {
+	return state.sendModes && !currentConversation()?.agentId;
+}
+
 /**
- * Ultra send and Swarm send: the draft goes out with the mode's skill, never silently without it. A command list that is
- * still on its way is waited for; a mode the conversation does not list is said, and the draft stays. An empty draft and a
- * typed command take no mode and go the plain way.
+ * Ultra send and Swarm send: the draft goes out with its mode, never silently without it. A command list that is still on
+ * its way is waited for; a mode the conversation does not offer is said, and the draft stays. An empty draft and a typed
+ * command take no mode and go the plain way.
  */
 async function sendWithMode(mode) {
 	const conv = state.current, draft = els.input.value;
 	if (!takesMode(draft)) return sendText();
 	slash.failed = false;
-	while (!slash.omo && !slash.failed) {
+	while (startsWorks() && !slash.omo && !slash.failed) {
 		loadSlashCommands();
 		await slash.loading;
 		if (state.current !== conv || els.input.value !== draft) return;
 	}
-	if (offersMode(slash.omo, mode)) return sendText(mode);
+	if (startsWorks() && offersMode(slash.omo, mode)) return sendText(mode);
 	systemLine(t("sendmode.unavailable", { mode: t(`sendmode.${mode}`) }), true);
 	scrollToBottom();
 }
@@ -2551,7 +2559,7 @@ async function sendDocumentComposition(mode = null) {
 	const plan = planSend(els.input.value, refs.state, () => null, attach.items.length);
 	if (plan.kind === "blocked") { refs.state.notice = plan.notice; renderReferences(); return; }
 	draft.submission = {
-		id: crypto.randomUUID(), state: "uploading", text: withMode(mode, els.input.value),
+		id: crypto.randomUUID(), state: "uploading", mode, text: els.input.value,
 		references: referenceSeqs(refs.state), attachments: ids, images: [...attach.items], uploaded: [],
 	};
 	const referenceState = refs.state;
@@ -2578,7 +2586,7 @@ async function transmitDocumentSubmission(draft) {
 	if (!s || (s.state !== "uploading" && s.state !== "uncertain")) return;
 	if (!documents.ready(draft)) return;
 	s.state = "awaiting";
-	const data = inputData(s.text, { images: s.uploaded, references: s.references });
+	const data = withMode(s.mode, inputData(s.text, { images: s.uploaded, references: s.references }));
 	if (s.attachments.length) data.attachments = [...s.attachments];
 	data.submissionId = s.id;
 	if (!send({ type: "input.text", conv: draft.conv, data })) s.state = "uncertain";
@@ -2713,7 +2721,7 @@ async function uploadImage(file) {
 	return body.name;
 }
 
-async function sendWithImages(text) {
+async function sendWithImages(text, mode = null) {
 	if (attach.busy || state.sessionTransitions.has(state.current)) return;
 	// The conversation and the tags as they are now go out with the images; the tags are locked until the upload ends.
 	const conv = state.current;
@@ -2729,7 +2737,7 @@ async function sendWithImages(text) {
 		const names = [];
 		for (const item of items) names.push(await uploadImage(item.file));
 		if (state.sessionTransitions.has(conv)) return;
-		if (!send({ type: "input.text", conv, data: inputData(text, { images: names, references }) })) return;
+		if (!send({ type: "input.text", conv, data: withMode(mode, inputData(text, { images: names, references })) })) return;
 		for (const item of items) URL.revokeObjectURL(item.url);
 		if (state.current === conv) attach.items = [];
 		clearReferences(referenceState);
@@ -2869,7 +2877,7 @@ const sendModes = mountSendModes($("send-modes"), {
 	conv: () => state.current,
 	draft: () => els.input.value,
 	commands: () => slash.omo,
-	blocked: () => !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
+	blocked: () => !startsWorks() || !slash.el.hidden || documents.visible || attach.busy || $("send").disabled,
 	load: () => loadSlashCommands(),
 	// A command list that could not be read is asked for again with the next draft.
 	emptied: () => { slash.failed = false; },
@@ -3775,10 +3783,10 @@ function showFormalSettings(section, shown) {
 showFormalSettings($("formal-verification"), FORMAL_SETTINGS_SHOWN);
 renderFormal();
 
-/** A held text comes back into an empty composer of its conversation, without the command of its send mode, so the user can fix it and choose how to send it again. */
+/** A held text comes back into an empty composer of its conversation, so the user can fix it and send again. */
 function restoreDraft(conv, text) {
 	if (typeof text !== "string" || state.current !== conv || els.input.value !== "" || attach.items.length || refs.state.items.length || attach.documentCount) return;
-	els.input.value = splitMode(text).text;
+	els.input.value = text;
 	sendModes.render();
 	els.input.focus();
 }

@@ -1,6 +1,5 @@
 import dict from "./i18n/lastsent.js";
 import { registerStrings, t } from "./i18n.js";
-import { splitMode } from "./sendmode.js";
 
 registerStrings(dict);
 
@@ -22,7 +21,7 @@ export function nextLastSent(prev, event) {
 	if (prev && prev.seq > seq) return prev;
 	const images = Array.isArray(event.data?.images) ? event.data.images.length : 0;
 	const references = Array.isArray(event.data?.references) ? event.data.references.length : 0;
-	return { seq, text: splitMode(String(event.data?.text ?? "")).text, images, references };
+	return { seq, text: String(event.data?.text ?? ""), images, references };
 }
 
 export function lastSentLabel(rec) {

@@ -16,7 +16,6 @@ const DECISIONS: readonly MutationOperator[] = [
 	{ name: "skill-refusal-drop", pattern: /input !== null && \(!nativeCommand \|\| skillCommand\)/g, replace: () => "input !== null && !nativeCommand" },
 	{ name: "identity-check-drop", pattern: /nativeCommand && rt\.clientInputIdentity && startsWithSkillCommand/g, replace: () => "nativeCommand && startsWithSkillCommand" },
 	{ name: "handoff-context-plain", pattern: /withContext\(`\$\{context\}\\n\\n\[이번 메시지\]\\n`, text\)/g, replace: () => "`${context}\\n\\n[이번 메시지]\\n${text}`" },
-	{ name: "skill-context-host-bound", pattern: /hello\.capabilities\?\.skillContext === 1 \?/g, replace: () => "hello.capabilities?.skillContext === 1 && available ?" },
 ];
 
 test("work 013ff0d3 guards kill a fresh seeded sample of skill context mutants", async () => {

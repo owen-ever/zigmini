@@ -33,3 +33,44 @@ quote the transcript. While the @ menu was open the buttons were hidden.
 After a reload the bubbles read: LIVE_PLAIN (no tag), LIVE_CMD Ultra, LIVE_CTRL Ultra, LIVE_ALT Swarm, LIVE_BTNULTRA Ultra, LIVE_BTNSWARM
 Swarm, LIVE_REF Ultra with its quote, LIVE_DOC Swarm with report.txt; "/skill:" appears nowhere in the message list.
 Pictures: ~/Documents/zigmini-output/send-modes-20261223/web/live-open.png, live-doc.png, live-after-reload.png
+
+## Version 2 (after the operator's correction, 2026-12-23 11:26 KST): a button starts a new work
+Everything above is version 1, where a button sent "/skill:<name> text" to main; its rows still prove bugs 697 and 698 for typed commands.
+Command: bun test ./test/contract/send-modes.contract.test.ts (isolated gateway, pinned engine, scripted model). 2 pass, 0 fail.
+Red before the last fixes (same test, 11:45 to 11:51 KST): the first message after a session change, "/skill:mass-ulw ...", reached the model with the
+ultrawork directive too, because the handoff memo quoted an older "/skill:ultrawork" message (bug 699).
+Shown: one work per button message; the work's first request holds the skill's body and its stored message is readable as a command; main's request
+holds the directive "[전송 방식 <mode>: ...]" and neither a skill body nor the ultrawork directive, also with the word in the text, a reference, a
+document, an image and a handoff; main's session has no goal; a start without the mode is refused with work_mode_required and then accepted with it;
+a swarm work never gets the ultrawork directive although its instructions quote the words; a typed skill command runs in main as before.
+Last user message of every model request, in order (side requests of the engine quote the transcript and are listed too):
+# test 1
+{"session":"main or side","mark":"SM_ULTRA","skills":[],"ultraDirective":0,"modeDirective":"ultra","toolResults":0}
+{"session":"main or side","mark":"SM_ULTRA","skills":[],"ultraDirective":0,"modeDirective":"ultra","toolResults":1}
+{"session":"work","mark":"SM_ULTRA","skills":["ultrawork"],"ultraDirective":1,"modeDirective":null,"workMode":"ultra","toolResults":0}
+{"session":"main or side","mark":"SM_SWARM","skills":[],"ultraDirective":0,"modeDirective":"swarm","toolResults":1}
+{"session":"main or side","mark":"SM_SWARM","skills":[],"ultraDirective":0,"modeDirective":"swarm","toolResults":2}
+{"session":"main or side","mark":"SM_SWARM","skills":[],"ultraDirective":0,"modeDirective":"swarm","toolResults":3}
+{"session":"main or side","mark":"SM_SWARM","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":3}
+{"session":"work","mark":"SM_SWARM","skills":["mass-ulw"],"ultraDirective":0,"modeDirective":null,"workMode":"swarm","toolResults":0}
+{"session":"main or side","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":3}
+{"session":"main or side","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":4}
+{"session":"main or side","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":4}
+{"session":"work","mark":"SM_SWARM","skills":[],"ultraDirective":0,"modeDirective":"swarm","workMode":null,"toolResults":0}
+{"session":"work","mark":"SM_ULTRA","skills":[],"ultraDirective":1,"modeDirective":"ultra","workMode":null,"toolResults":0}
+{"session":"main or side","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":0}
+{"session":"work","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"workMode":null,"toolResults":0}
+{"session":"work","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"workMode":null,"toolResults":0}
+{"session":"main or side","mark":"SM_ALL","skills":[],"ultraDirective":0,"modeDirective":"ultra","toolResults":4}
+{"session":"main or side","mark":"SM_ALL","skills":[],"ultraDirective":0,"modeDirective":"ultra","toolResults":5}
+{"session":"main or side","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":5}
+{"session":"main or side","mark":"SM_PLAINWORK","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":0}
+{"session":"main or side","mark":"SM_AFTER","skills":[],"ultraDirective":0,"modeDirective":"swarm","toolResults":0}
+{"session":"main or side","mark":"SM_AFTER","skills":[],"ultraDirective":0,"modeDirective":"swarm","toolResults":1}
+# test 2
+{"session":"main or side","mark":"SM_PLAIN","skills":[],"ultraDirective":0,"modeDirective":null,"toolResults":0}
+{"session":"main or side","mark":"SM_TYPED","skills":["ultrawork"],"ultraDirective":1,"modeDirective":null,"toolResults":0}
+{"session":"main or side","mark":"SM_REF","skills":["mass-ulw"],"ultraDirective":0,"modeDirective":null,"toolResults":0}
+{"session":"main or side","mark":"SM_DOC","skills":["mass-ulw"],"ultraDirective":0,"modeDirective":null,"toolResults":0}
+{"session":"main or side","mark":"SM_DOC","skills":[],"ultraDirective":1,"modeDirective":null,"toolResults":0}
+{"session":"main or side","mark":"SM_AFTER","skills":["mass-ulw"],"ultraDirective":0,"modeDirective":null,"toolResults":0}

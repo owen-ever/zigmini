@@ -1,7 +1,7 @@
 export type SendMode = "ultra" | "swarm";
 export type ModeCommand = { readonly name: string; readonly source: string };
-export function withMode(mode: SendMode | null, text: string): string;
-export function splitMode(text: string): { mode: SendMode | null; text: string };
+export function withMode<T extends object>(mode: SendMode | null, data: T): T & { mode?: SendMode };
+export function knownMode(value: unknown): SendMode | null;
 export function takesMode(draft: string): boolean;
 export function offersMode(commands: readonly ModeCommand[] | null, mode: SendMode): boolean;
 export function enterMode(ev: { readonly metaKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean }): SendMode | null;

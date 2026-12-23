@@ -15,7 +15,9 @@ import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { COMPACT_COMMAND, compactInstructions } from "./compact.ts";
-import { MessageReferenceError, referencedInput, resolveMessageReferences, startsWithSkillCommand, withContext } from "./message-references.ts";
+import {
+	MessageReferenceError, quotedMemo, referencedInput, resolveMessageReferences, SendModeError, sendMode, sendModePrompt, startsWithSkillCommand, withContext, type SendMode,
+} from "./message-references.ts";
 import type { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError, type AttachmentMetadata } from "./attachments/types.ts";
 import { readProfile } from "./profile.ts";
@@ -1968,8 +1970,8 @@ export class Hub {
 				if (pendingUsers.length > 0) {
 					await this.ensureSession(current);
 					for (const user of pendingUsers) {
-						const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean };
-						const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments);
+						const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean; mode?: SendMode };
+						const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments, data.mode);
 						await this.prompt(conv.id, input.text, { images: input.images, messageSeq: user.seq, admitted: true, documents: data.attachments,
 							originalText: data.documentFallback ? "" : data.text });
 					}
@@ -2014,14 +2016,15 @@ export class Hub {
 		}
 	}
 
-	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
-	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null): Promise<void> {
+	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. `rawMode` is `input.text` `mode`. */
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null, rawMode?: unknown): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		const mode = this.sendModeOf(convId, text, rawMode);
 		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
 		const context = { ...(submissionId ? { key: JSON.stringify(["message", convId, submissionId]), submissionId } : {}),
-			snapshot: structuredClone({ text, src, trust, images, referenceIds }) };
+			snapshot: structuredClone({ text, src, trust, images, referenceIds, ...(mode ? { mode } : {}) }) };
 		if (this.options.guard?.existing(context)) return;
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
@@ -2029,7 +2032,7 @@ export class Hub {
 		const source = structuredClone(src);
 		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
 		if (references.some((reference) => reference.attachments?.length)) {
-			return this.sendDocuments({ convId, text, src: source, trust, images, referenceIds, attachments: [], submissionId, principal });
+			return this.sendDocuments({ convId, text, src: source, trust, images, referenceIds, attachments: [], submissionId, principal, mode });
 		}
 		if (this.options.versionReport && images.length === 0 && references.length === 0 && isVersionCommand(body)) {
 			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
@@ -2042,7 +2045,7 @@ export class Hub {
 		const compact = images.length === 0 && references.length === 0 ? compactInstructions(body) : null;
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
-		const prompt = referencedInput(body, attached, references);
+		const prompt = referencedInput(body, attached, references, [], mode);
 		if (prompt.images.length > MAX_ATTACHMENTS) throw new MessageReferenceError("too_many_reference_images");
 		if (references.some((reference) => reference.images?.some((name) => !dir || !mediaFile(dir, name)))) {
 			throw new MessageReferenceError("message_reference_images_unavailable");
@@ -2056,7 +2059,7 @@ export class Hub {
 			if (compact !== null && this.rt(convId).rotating) return this.refuseCompact(convId, COMPACT_REFUSED.session, receipt !== undefined);
 			const input = this.store.acceptMainUser(convId, {
 				text: body, src: source, trust, ...(attached.length ? { images: attached } : {}),
-				...(references.length ? { references } : {}),
+				...(references.length ? { references } : {}), ...(mode ? { mode } : {}),
 			}, receipt, compact !== null);
 			this.publishStored(input);
 			this.decisions?.refresh();
@@ -2089,9 +2092,10 @@ export class Hub {
 	 * Documents enter through one Store transaction after the exact manifest is inspected. This path has no command
 	 * shortcuts, and a held send keeps its fixed plan: release fails if the prepared content changed meanwhile.
 	 */
-	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void }): Promise<void> {
+	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void; mode?: unknown }): Promise<void> {
 		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		const mode = this.sendModeOf(convId, text, input.mode);
 		this.refuseLockedAgent(convId);
 		this.requireVisibleAgent(convId);
 		const documents = this.options.documents;
@@ -2099,14 +2103,14 @@ export class Hub {
 		if (principal === null) throw new AttachmentStoreError("attachment_owner_inactive", 403);
 		if (submissionId === undefined) throw new AttachmentStoreError("invalid_attachment_input", 400);
 		const context = { key: JSON.stringify(["message", convId, submissionId]), submissionId,
-			snapshot: structuredClone({ text, src, trust, images, referenceIds, attachments }) };
+			snapshot: structuredClone({ text, src, trust, images, referenceIds, attachments, ...(mode ? { mode } : {}) }) };
 		// An approved hold is already an accepted submission: the plan below returns its receipt or refuses a changed payload.
 		const held = this.options.guard?.existing(context);
 		if (held && held.status !== "sent") return;
 		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)) : [];
-		const plan = await documents.plan({ convId, principal, text, images: attached, references, src: structuredClone(src), trust, submissionId, attachments });
+		const plan = await documents.plan({ convId, principal, text, images: attached, references, src: structuredClone(src), trust, submissionId, attachments, ...(mode ? { mode } : {}) });
 		const imageSnapshot = this.attachments(attached);
 		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
 			this.requireVisibleAgent(convId);
@@ -2126,7 +2130,7 @@ export class Hub {
 				this.scheduleCloseRecovery(convId);
 				return;
 			}
-			const prompt = referencedInput(plan.body, attached, references, accepted.attachments);
+			const prompt = referencedInput(plan.body, attached, references, accepted.attachments, mode);
 			await this.prompt(convId, prompt.text, { images: prompt.images, messageSeq: accepted.messageSeq, admitted: true,
 				attachmentSnapshot: imageSnapshot, protectedPayload: receipt !== undefined, documents: accepted.attachments, originalText: plan.body });
 		};
@@ -3492,7 +3496,7 @@ export class Hub {
 			const handoff = (nativeCommand && !skillCommand) || authored ? null : this.store.getSessionMeta(convId).handoff;
 			const attached = attachmentSnapshot ?? this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
-			const context = handoff ? `${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}` : null;
+			const context = handoff ? quotedMemo(`${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}`) : null;
 			// Bug 357: only the accepted body is an original; peer, artifact and recovery prompts are not.
 			const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;
 			const inputId = collaboration?.activation.inputId ?? (original !== null ? this.acceptedInputId(convId, reference) : null) ?? crypto.randomUUID();
@@ -4692,10 +4696,10 @@ export class Hub {
 		}
 		const promptReached = (userInput !== undefined && this.workInputAcknowledged(userInput))
 			|| currentEntries.some((e) => e.type === "message" && e.role === "user");
-		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[] } | undefined;
-		// Bug 357: re-sending the accepted text is a replay of that original; the continue notice is not one.
+		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[]; mode?: SendMode } | undefined;
+		// Bug 357: re-sending the accepted text is a replay of that original; the continue notice is not one. A mode message keeps its directive.
 		const replayed = promptReached || !lastUser?.text ? null : lastUser.text;
-		const message = replayed ?? CONTINUE_PROMPT;
+		const message = replayed === null ? CONTINUE_PROMPT : sendModePrompt(replayed, lastUser?.mode);
 		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: say(HUB_TEXT.autoContinue, { attempt: tries + 1, limit: AUTO_CONTINUE_LIMIT, recovered: recoveredNote(recovered) }) });
 		await this.prompt(conv.id, message, { images: promptReached ? [] : lastUser?.images ?? [], messageSeq: turn.source.input_ref.message_seq,
 			...(replayed !== null ? { originalText: replayed } : {}) });
@@ -4703,6 +4707,13 @@ export class Hub {
 
 	private hasUnfinishedTurn(conv: string): boolean {
 		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
+	}
+
+	/** Work 013ff0d3: a mode starts a work through main, so a registered agent's conversation refuses it. */
+	private sendModeOf(convId: string, text: string, value: unknown): SendMode | undefined {
+		const mode = sendMode(value, text.trim());
+		if (mode && this.store.getConversation(convId)?.agentId) throw new SendModeError("send_mode_unavailable");
+		return mode;
 	}
 
 	private refuseLockedAgent(convId: string): void {

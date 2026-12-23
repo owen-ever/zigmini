@@ -101,12 +101,12 @@ function mounted(m: Modules, over: Partial<Page> = {}) {
 }
 
 /** The composer's real send functions of app.js over a fake page; `frames` are the frames the socket took. */
-function composer(m: Modules, over: { draft?: string; commands?: readonly Command[] | null; images?: string[]; refs?: number[]; online?: boolean; documents?: string[] } = {}) {
+function composer(m: Modules, over: { draft?: string; commands?: readonly Command[] | null; images?: string[]; refs?: number[]; online?: boolean; documents?: string[]; agent?: string; supported?: boolean } = {}) {
 	const frames: { type: string; conv: string; data: Record<string, unknown> }[] = [];
 	const lines: string[] = [], shown = { errors: 0, scrolls: 0, cleared: 0 };
 	const loads: ((commands: readonly Command[] | null) => void)[] = [];
 	const input = { value: over.draft ?? "", style: { height: "" }, readOnly: false };
-	const state = { current: "main", sessionTransitions: new Set<string>() };
+	const state = { current: "main", sessionTransitions: new Set<string>(), sendModes: over.supported ?? true };
 	const refs = { state: m.reference.createReferences() };
 	for (const seq of over.refs ?? []) m.reference.addReference(refs.state, "main", { seq, role: "assistant", text: "source", images: [] });
 	const slash = { omo: over.commands === undefined ? BOTH : over.commands, loading: null as Promise<void> | null, failed: false };
@@ -117,7 +117,7 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 	const attach: Record<string, unknown> = { items, busy: false };
 	const context: Record<string, unknown> = {
 		state, refs, attach, slash, els: { input }, autoSend, AUTO_SEND_SECONDS: 3, sendButton: { textContent: "", classList: { add() {}, remove() {} } },
-		withMode: m.sendmode.withMode, takesMode: m.sendmode.takesMode, offersMode: m.sendmode.offersMode,
+		withMode: m.sendmode.withMode, currentConversation: () => ({ id: state.current, agentId: over.agent }), takesMode: m.sendmode.takesMode, offersMode: m.sendmode.offersMode,
 		planSend: m.reference.planSend, inputData: m.reference.inputData, referenceSeqs: m.reference.referenceSeqs, clearReferences: m.reference.clearReferences,
 		parseOptionCommand: () => null, applyOptionCommand: () => {}, t: m.t, URL: { revokeObjectURL() {} },
 		renderReferences() {}, renderTray() {}, scrollToBottom: () => { shown.scrolls += 1; }, sendModes: { render() {} }, crypto,
@@ -133,7 +133,7 @@ function composer(m: Modules, over: { draft?: string; commands?: readonly Comman
 	};
 	const app = appFunctions<{
 		sendText: (mode?: Mode | null) => void; sendWithMode: (mode: Mode) => Promise<void>; sendDocumentComposition: (mode?: Mode | null) => Promise<void>; scheduleAutoSend: () => void;
-	}>(m.app, ["sendText", "sendWithMode", "sendWithImages", "sendDocumentComposition", "transmitDocumentSubmission", "scheduleAutoSend", "cancelAutoSend", "renderSendButton"], context);
+	}>(m.app, ["startsWorks", "sendText", "sendWithMode", "sendWithImages", "sendDocumentComposition", "transmitDocumentSubmission", "scheduleAutoSend", "cancelAutoSend", "renderSendButton"], context);
 	const wiring = /^attach\.interceptSend = .*?^};$/ms.exec(m.app)?.[0];
 	if (!wiring) throw new Error("app_intercept_missing");
 	new Function("attach", "documents", "referencedDocuments", "sendDocumentComposition", wiring)(attach, context.documents, context.referencedDocuments, app.sendDocumentComposition);
@@ -146,13 +146,13 @@ const settled = async (): Promise<void> => { for (let i = 0; i < 20; i++) await 
 const ENTER = { keyCode: 13 } as const;
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "S01 a mode sends the skill command a user could type, and the chat shows the words without it", run(m) {
-		const { withMode, splitMode } = m.sendmode;
-		deepStrictEqual([withMode("ultra", "고쳐 줘"), withMode("swarm", "a\nb"), withMode(null, "plain")], ["/skill:ultrawork 고쳐 줘", "/skill:mass-ulw a\nb", "plain"]);
-		deepStrictEqual(splitMode("/skill:ultrawork 고쳐 줘\n\n둘째 줄"), { mode: "ultra", text: "고쳐 줘\n\n둘째 줄" });
-		deepStrictEqual(splitMode("/skill:mass-ulw\n나눠서"), { mode: "swarm", text: "나눠서" });
-		// A bare command, another skill, a longer name and a command inside the text are shown as they were written.
-		for (const text of ["/skill:ultrawork", "/skill:ultrawork  ", "/skill:mass-ulw-x go", "/skill:debugging go", "see /skill:ultrawork go", "그냥 글", ""]) deepStrictEqual(splitMode(text), { mode: null, text });
+	{ name: "S01 a mode travels beside the unchanged text, and only the two known modes count", run(m) {
+		const { withMode, knownMode } = m.sendmode;
+		const data = { text: "/skill:ultrawork 은 그대로", references: [3] };
+		deepStrictEqual([withMode("ultra", data), withMode("swarm", { text: "a" })], [{ ...data, mode: "ultra" }, { text: "a", mode: "swarm" }]);
+		// A plain send has no such key at all.
+		deepStrictEqual(Object.keys(withMode(null, data)), ["text", "references"]);
+		deepStrictEqual(["ultra", "swarm", "none", "skill:ultrawork", "toString", "", undefined, 1].map(knownMode), ["ultra", "swarm", null, null, null, null, null, null]);
 	} },
 	{ name: "S02 the buttons stand while the draft holds words, and go when it is sent or cleared; a command never gets them", run(m) {
 		const p = mounted(m);
@@ -272,10 +272,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(after(() => r.keydown("ArrowUp")), "render");
 		strictEqual(r.input.value, "earlier message");
 	} },
-	{ name: "S11 a mode send is one input.text frame with the skill command; the draft leaves only when the socket took it", async run(m) {
+	{ name: "S11 a mode send is one input.text frame with the text and the mode; the draft leaves only when the socket took it", async run(m) {
 		const c = composer(m, { draft: "  로그인 고쳐 줘 \n" });
 		await c.sendWithMode("ultra");
-		deepStrictEqual(c.frames, [{ type: "input.text", conv: "main", data: { text: "/skill:ultrawork 로그인 고쳐 줘" } }]);
+		deepStrictEqual(c.frames, [{ type: "input.text", conv: "main", data: { text: "로그인 고쳐 줘", mode: "ultra" } }]);
 		strictEqual(c.input.value, "");
 		const offline = composer(m, { draft: "글", online: false });
 		await offline.sendWithMode("swarm");
@@ -292,6 +292,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([c.shown.errors, c.shown.scrolls], [1, 1]);
 		await c.sendWithMode("ultra");
 		strictEqual(c.frames.length, 1);
+		// A registered agent's conversation starts no work, and an older gateway would drop the mode: nothing is sent, no list is asked for.
+		for (const over of [{ agent: "a1" }, { supported: false }]) {
+			const none = composer(m, { draft: "글", commands: null, ...over });
+			await none.sendWithMode("ultra");
+			deepStrictEqual([none.frames, none.loads.length, none.lines.length, none.input.value], [[], 0, 1, "글"]);
+		}
 		const command = composer(m, { draft: "/goal 끝내기", commands: [] });
 		await command.sendWithMode("ultra");
 		deepStrictEqual([command.frames.map((frame) => frame.data), command.lines], [[{ text: "/goal 끝내기" }], []]);
@@ -306,7 +312,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([c.frames.length, c.loads.length], [0, 1]);
 		c.loads[0]!(BOTH);
 		await sending;
-		deepStrictEqual(c.frames.map((frame) => frame.data.text), ["/skill:ultrawork 글"]);
+		deepStrictEqual(c.frames.map((frame) => frame.data), [{ text: "글", mode: "ultra" }]);
 		for (const change of [(x: typeof c) => { x.input.value = "다른 글"; }, (x: typeof c) => { x.state.current = "agent"; }]) {
 			const x = composer(m, { draft: "글", commands: null });
 			const waiting = x.sendWithMode("ultra");
@@ -330,20 +336,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const images = composer(m, { draft: "그림대로", images: ["a.png", "b.png"], refs: [7] });
 		await images.sendWithMode("swarm");
 		await settled();
-		deepStrictEqual(images.frames.map((frame) => frame.data), [{ text: "/skill:mass-ulw 그림대로", images: ["stored-a.png", "stored-b.png"], references: [7] }]);
+		deepStrictEqual(images.frames.map((frame) => frame.data), [{ text: "그림대로", images: ["stored-a.png", "stored-b.png"], references: [7], mode: "swarm" }]);
 		strictEqual(images.input.value, "");
 		const refs = composer(m, { draft: "이걸 이어서", refs: [3, 4] });
 		await refs.sendWithMode("ultra");
-		deepStrictEqual(refs.frames.map((frame) => frame.data), [{ text: "/skill:ultrawork 이걸 이어서", references: [3, 4] }]);
+		deepStrictEqual(refs.frames.map((frame) => frame.data), [{ text: "이걸 이어서", references: [3, 4], mode: "ultra" }]);
 		const documents = composer(m, { draft: "읽고 정리", documents: ["d1"], images: ["a.png"] });
 		await documents.sendWithMode("ultra");
 		await settled();
 		const { submissionId, ...data } = documents.frames[0]!.data;
-		deepStrictEqual([documents.frames.length, typeof submissionId, data], [1, "string", { text: "/skill:ultrawork 읽고 정리", images: ["stored-a.png"], attachments: ["d1"] }]);
+		deepStrictEqual([documents.frames.length, typeof submissionId, data], [1, "string", { text: "읽고 정리", images: ["stored-a.png"], attachments: ["d1"], mode: "ultra" }]);
 		const plain = composer(m, { draft: "읽기만", documents: ["d1"] });
 		plain.sendText();
 		await settled();
 		strictEqual(plain.frames[0]!.data.text, "읽기만");
+		strictEqual("mode" in plain.frames[0]!.data, false);
 	} },
 	{ name: "S15 the voice countdown sends plainly, and a mode chosen meanwhile ends it", async run(m) {
 		const c = composer(m, { draft: "음성 명령" });
@@ -354,23 +361,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const chosen = composer(m, { draft: "음성 명령" });
 		chosen.scheduleAutoSend();
 		await chosen.sendWithMode("ultra");
-		deepStrictEqual([chosen.frames.map((frame) => frame.data.text), chosen.autoSend.timer, chosen.shown.cleared], [["/skill:ultrawork 음성 명령"], null, 1]);
+		deepStrictEqual([chosen.frames.map((frame) => frame.data), chosen.autoSend.timer, chosen.shown.cleared], [[{ text: "음성 명령", mode: "ultra" }], null, 1]);
 	} },
-	{ name: "S16 the user's own words lose the command wherever the page shows them again; a reply's text is never cut", run(m) {
-		const text = "/skill:mass-ulw 세 가지를 나눠서";
-		deepStrictEqual(m.reference.referenceSource({ type: "message.user", seq: 4, data: { text } }), { seq: 4, role: "user", text: "세 가지를 나눠서", images: [] });
-		deepStrictEqual(m.reference.referenceSource({ type: "message.final", seq: 5, data: { text } })?.text, text);
-		deepStrictEqual(m.reference.sentReferences({ references: [{ seq: 4, role: "user", text }, { seq: 5, role: "assistant", text }] }).map((ref) => ref.text), ["세 가지를 나눠서", text]);
-		strictEqual(m.lastsent.lastSentLabel(m.lastsent.nextLastSent(null, { type: "message.user", seq: 4, data: { text } })), "세 가지를 나눠서");
-		const recall = { rec: m.recall.createRecall(), sent: [] as { seq: number; text: string }[] };
-		const input = { value: "", focus() {} };
-		const { rememberSent, restoreDraft } = appFunctions<{ rememberSent: (e: unknown) => void; restoreDraft: (conv: string, text: string) => void }>(m.app, ["rememberSent", "restoreDraft"], {
-			recall, resetRecall: m.recall.resetRecall, splitMode: m.sendmode.splitMode, sendModes: { render() {} },
-			state: { current: "main" }, els: { input }, attach: { items: [] }, refs: { state: { items: [] } },
-		});
-		rememberSent({ seq: 4, data: { text } });
-		restoreDraft("main", text);
-		deepStrictEqual([recall.sent, input.value], [[{ seq: 4, text: "세 가지를 나눠서" }], "세 가지를 나눠서"]);
+	{ name: "S16 a typed skill command is no mode: it goes out and comes back exactly as typed", run(m) {
+		const text = "/skill:ultrawork 직접 입력";
+		const typed = composer(m, { draft: text });
+		typed.sendText();
+		deepStrictEqual(typed.frames.map((frame) => frame.data), [{ text }]);
+		strictEqual(m.reference.referenceSource({ type: "message.user", seq: 4, data: { text } })?.text, text);
+		strictEqual(m.lastsent.lastSentLabel(m.lastsent.nextLastSent(null, { type: "message.user", seq: 4, data: { text } })), text);
 	} },
 	{ name: "S17 the bubble shows the words and one tag with the button's icon, live and from history", run(m) {
 		const from = m.app.indexOf('case "message.user": {');
@@ -389,7 +388,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				sentReferences: () => [], sentReferenceBlock: () => new Node("div"), roleLabels: () => ({}), imageStrip: () => new Node("div"), sentDocumentBlock: () => new Node("div"),
 				textBlock: (_: unknown, text: string) => { blocks.push(text); }, visibleOwnerText: (d: { text?: string }) => d.text ?? "", validDocument: () => true, documentSources: new Map(),
 				referenceSource: () => null, markReferenceable() {}, setLastSent() {}, nextLastSent: () => null, lastSent: { rec: null }, rememberSent() {}, markRead() {},
-				splitMode: m.sendmode.splitMode, sendModes: p.api, riseFrom: (...args: unknown[]) => { risen.push(args); }, els: { input: { getBoundingClientRect: () => ({ top: 640 }) } },
+				knownMode: m.sendmode.knownMode, sendModes: p.api, riseFrom: (...args: unknown[]) => { risen.push(args); }, els: { input: { getBoundingClientRect: () => ({ top: 640 }) } },
 			};
 			const doc = { createElement: (tag: string) => new Node(tag) };
 			const g = globalThis as { document?: unknown }, had = Object.hasOwn(g, "document"), before = g.document;
@@ -399,23 +398,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			return { blocks, risen: risen.length, tags: head.children.map((el) => [el.className, el.children[0]!.className, el.children[0]!.children.length, el.children[1]!.dataset.i18n, el.children[1]!.textContent]) };
 		};
 		const tag = ["msg-tag tag-ultra", "bolt", 1, "sendmode.tag.ultra", m.t("sendmode.tag.ultra")];
-		deepStrictEqual(draw({ text: "/skill:ultrawork 고쳐 줘" }, false), { blocks: ["고쳐 줘"], risen: 1, tags: [tag] });
-		deepStrictEqual(draw({ text: "/skill:ultrawork 고쳐 줘" }, true), { blocks: ["고쳐 줘"], risen: 0, tags: [tag] });
-		deepStrictEqual(draw({ text: "그냥 글" }, false), { blocks: ["그냥 글"], risen: 0, tags: [] });
+		deepStrictEqual(draw({ text: "고쳐 줘", mode: "ultra" }, false), { blocks: ["고쳐 줘"], risen: 1, tags: [tag] });
+		deepStrictEqual(draw({ text: "고쳐 줘", mode: "ultra" }, true), { blocks: ["고쳐 줘"], risen: 0, tags: [tag] });
+		for (const data of [{ text: "그냥 글" }, { text: "/skill:ultrawork 직접 입력" }, { text: "새 방식", mode: "later" }]) deepStrictEqual(draw(data, false), { blocks: [data.text], risen: 0, tags: [] });
 	} },
-	{ name: "S18 a menu, an upload or a closed send button blocks the modes, and an emptied draft lets a failed command list be read again", run(m) {
+	{ name: "S18 a menu, an upload, a closed send button or a conversation that starts no work blocks the modes, and an emptied draft lets a failed command list be read again", run(m) {
 		const block = /^const sendModes = (mountSendModes\([\s\S]*?^\}\));$/m.exec(m.app)?.[1];
 		if (!block) throw new Error("app_mount_missing");
 		const slash = { el: { hidden: true }, omo: BOTH, failed: true }, documents = { visible: false }, attach = { busy: false }, send = { disabled: false };
-		const input = { value: "글" }, state = { current: "agent" }, calls: string[] = [];
+		const input = { value: "글" }, state = { current: "agent", works: true }, calls: string[] = [];
 		const context: Record<string, unknown> = {
-			slash, documents, attach, state, els: { input }, bends: false, navigator: { platform: "MacIntel" }, $: (id: string) => id === "send" ? send : { id },
+			slash, documents, attach, state, startsWorks: () => state.works, els: { input }, bends: false, navigator: { platform: "MacIntel" }, $: (id: string) => id === "send" ? send : { id },
 			loadSlashCommands: () => { calls.push("load"); }, sendWithMode: (mode: string) => { calls.push(mode); }, mountSendModes: (_: unknown, page: SendMode.SendModePage) => page,
 		};
 		const page = new Function(...Object.keys(context), `return ${block};`)(...Object.values(context)) as SendMode.SendModePage;
 		deepStrictEqual([page.conv(), page.draft(), page.commands(), page.blocked(), page.lens, page.mac], ["agent", "글", BOTH, false, null, true]);
-		for (const [part, key, value] of [[slash.el, "hidden", false], [documents, "visible", true], [attach, "busy", true], [send, "disabled", true]] as const) {
-			const holder = part as Record<string, boolean>, before = holder[key]!;
+		for (const [part, key, value] of [[slash.el, "hidden", false], [documents, "visible", true], [attach, "busy", true], [send, "disabled", true], [state, "works", false]] as const) {
+			const holder = part as unknown as Record<string, boolean>, before = holder[key]!;
 			holder[key] = value;
 			strictEqual(page.blocked(), true, key);
 			holder[key] = before;
@@ -429,22 +428,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/sendmode.js", anchor: "export function withMode(" },
-	{ file: "web/sendmode.js", anchor: "export function splitMode(" },
+	{ file: "web/sendmode.js", anchor: "export function knownMode(" },
 	{ file: "web/sendmode.js", anchor: "export function takesMode(" },
 	{ file: "web/sendmode.js", anchor: "export function offersMode(" },
 	{ file: "web/sendmode.js", anchor: "export function enterMode(" },
 	{ file: "web/sendmode.js", anchor: "export function mountSendModes(" },
+	{ file: "web/app.js", anchor: "function startsWorks(" },
 	{ file: "web/app.js", anchor: "async function sendWithMode(" },
-	{ file: "web/app.js", anchor: "blocked: () => !slash.el.hidden || documents.visible", lines: 4 },
+	{ file: "web/app.js", anchor: "blocked: () => !startsWorks() || !slash.el.hidden", lines: 4 },
 	{ file: "web/app.js", anchor: "if (attach.interceptSend?.(mode)) return;", lines: 3 },
-	{ file: "web/app.js", anchor: "id: crypto.randomUUID(), state: \"uploading\", text: withMode(", lines: 1 },
+	{ file: "web/app.js", anchor: "const data = withMode(s.mode, inputData(", lines: 1 },
 	{ file: "web/app.js", anchor: "if (ev.key === \"Escape\") { cancelAutoSend(\"Esc\"); sendModes.dismiss(); }", lines: 7 },
-	{ file: "web/app.js", anchor: "const sent = splitMode(visibleOwnerText(e.data));", lines: 1 },
-	{ file: "web/app.js", anchor: "if (sent.mode) body.querySelector(\".msg-head\").append(sendModes.tag(sent.mode));", lines: 1 },
-	{ file: "web/app.js", anchor: "if (sent.mode && !fromHistory) riseFrom(", lines: 1 },
-	{ file: "web/app.js", anchor: "function rememberSent(", lines: 3 },
-	{ file: "web/reference.js", anchor: "/** The words of a source as the chat shows them", lines: 4 },
-	{ file: "web/lastsent.js", anchor: "return { seq, text: splitMode(", lines: 1 },
+	{ file: "web/app.js", anchor: "const mode = knownMode(e.data.mode);", lines: 1 },
+	{ file: "web/app.js", anchor: "if (mode) body.querySelector(\".msg-head\").append(sendModes.tag(mode));", lines: 1 },
+	{ file: "web/app.js", anchor: "if (mode && !fromHistory) riseFrom(", lines: 1 },
+	{ file: "web/app.js", anchor: "if (!send({ type: \"input.text\", conv, data: withMode(mode, inputData(", lines: 1 },
+	{ file: "web/app.js", anchor: "data: withMode(mode, plan.data)", lines: 1 },
 ];
 
 export const EXTRA_OPERATORS: readonly MutationOperator[] = [
@@ -453,6 +452,5 @@ export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	// A whole-line call or assignment is removed.
 	{ name: "statement-drop", pattern: /^\s*(?:[\w.]+ = .*|(?:await )?[\w.]+\(.*\)|if \([^{}]*\) [\w.]+\(.*\));$/g, replace: () => "" },
 	// The mode is lost on its way into the text.
-	{ name: "mode-drop", pattern: /withMode\(mode, /g, replace: () => "withMode(null, " },
-	{ name: "split-drop", pattern: /splitMode\((.*?)\)\.text/g, replace: (match) => match.slice("splitMode(".length, -").text".length) },
+	{ name: "mode-drop", pattern: /withMode\((?:s\.)?mode, /g, replace: () => "withMode(null, " },
 ];

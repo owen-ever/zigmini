@@ -205,9 +205,9 @@ const STRINGS = [
 	// Ultra send and Swarm send (web/sendmode.js)
 	["sendmode.group", "Other ways to send", "다른 방식으로 전송"],
 	["sendmode.ultra", "Ultra send", "울트라 전송"],
-	["sendmode.ultra.tip", "Sets pass criteria and works until they are checked (ultrawork). Uses more tokens than a plain send.", "통과 기준을 정하고, 직접 확인될 때까지 합니다 (ultrawork). 그냥 전송보다 토큰을 더 씁니다."],
+	["sendmode.ultra.tip", "Starts a new work that sets pass criteria and works until they are checked (ultrawork). Uses more tokens than a plain send.", "새 작업을 띄웁니다. 그 작업은 통과 기준을 정하고, 직접 확인될 때까지 합니다 (ultrawork). 그냥 전송보다 토큰을 더 씁니다."],
 	["sendmode.swarm", "Swarm send", "스웜 전송"],
-	["sendmode.swarm.tip", "Splits the work and runs the parts at the same time (mass-ulw). Uses more tokens than a plain send.", "일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."],
+	["sendmode.swarm.tip", "Starts a new work that splits the job and runs the parts at the same time (mass-ulw). Uses more tokens than a plain send.", "새 작업을 띄웁니다. 그 작업은 일을 나눠서 동시에 돌립니다 (mass-ulw). 그냥 전송보다 토큰을 더 씁니다."],
 	["sendmode.tag.ultra", "Ultra", "울트라"],
 	["sendmode.tag.swarm", "Swarm", "스웜"],
 	["sendmode.unavailable", "{mode} is not available in this conversation. Your text is still in the box.", "이 대화에서는 {mode}을 쓸 수 없습니다. 쓰신 글은 입력창에 그대로 있습니다."],

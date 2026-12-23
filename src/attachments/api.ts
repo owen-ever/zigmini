@@ -31,14 +31,14 @@ function contentDisposition(name: string): string {
 }
 
 /**
- * Snapshot fields for a client that declared the feature; absent means the client shows the unsupported state. skillContext
- * (work 013ff0d3) says this gateway keeps a leading skill command first when it adds quotes or documents; it needs no host files.
+ * Snapshot fields for a client that declared the feature; absent means the client shows the unsupported state. sendModes
+ * (work 013ff0d3) says this gateway reads `input.text` `mode` (Ultra send, Swarm send); it needs no host files.
  */
-export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown; readonly skillContext?: unknown } },
-	available: boolean): { capabilities?: { hostFileAttachments?: 1; skillContext?: 1 } } {
+export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown; readonly sendModes?: unknown } },
+	available: boolean): { capabilities?: { hostFileAttachments?: 1; sendModes?: 1 } } {
 	const capabilities = {
 		...(hello.capabilities?.hostFileAttachments === 1 && available ? { hostFileAttachments: 1 as const } : {}),
-		...(hello.capabilities?.skillContext === 1 ? { skillContext: 1 as const } : {}),
+		...(hello.capabilities?.sendModes === 1 ? { sendModes: 1 as const } : {}),
 	};
 	return Object.keys(capabilities).length ? { capabilities } : {};
 }

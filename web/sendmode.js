@@ -1,25 +1,21 @@
 import { t } from "./i18n.js";
 
-// Ultra send and Swarm send (work 013ff0d3): two more ways to send a draft, each with one skill of the engine. They send
-// the skill command a user could type into the same input.text frame, so the gateway stores and forwards it like any
-// message. The chat reads the mode back from the stored text (splitMode): a reload, another client and older messages show
-// the same tag, and nobody reads "/skill:" in a bubble.
+// Ultra send and Swarm send (work 013ff0d3): two more ways to send a draft. The mode travels beside the unchanged text
+// (input.text `mode`). The gateway stores it on the message and tells main to start a new work with it, and that work runs
+// with the mode's skill of the engine. A skill command typed into the chat is something else: main runs it itself, and it
+// has no mode here. The chat reads the tag from the stored field only.
 
 const SKILLS = { ultra: "skill:ultrawork", swarm: "skill:mass-ulw" };
 const SHORTCUTS = { ultra: ["⌘↵", "Ctrl ↵"], swarm: ["⌥↵", "Alt ↵"] };
 
-/** What a send with `mode` puts on the wire; without a mode the text as it is. */
-export function withMode(mode, text) {
-	return mode ? `/${SKILLS[mode]} ${text}` : text;
+/** The data of an input.text frame with its mode; a plain send (null) has no such key. */
+export function withMode(mode, data) {
+	return mode ? { ...data, mode } : data;
 }
 
-const SENT = /^\/skill:(ultrawork|mass-ulw)\s+(\S[\s\S]*)$/;
-
-/** A user text as the chat shows it: the mode it was sent with (null: a plain send) and the user's own words. */
-export function splitMode(text) {
-	const sent = SENT.exec(text);
-	if (!sent) return { mode: null, text };
-	return { mode: sent[1] === "ultrawork" ? "ultra" : "swarm", text: sent[2] };
+/** The mode of a stored user message, or null: a plain message, or a mode this page does not know. */
+export function knownMode(value) {
+	return Object.hasOwn(SKILLS, value) ? value : null;
 }
 
 /** Whether a draft can take a mode: it holds words and is not a command itself. */
@@ -28,7 +24,7 @@ export function takesMode(draft) {
 	return text !== "" && !text.startsWith("/");
 }
 
-/** Whether the conversation can run the mode: its commands (GET /api/commands, null while unknown) list the skill. */
+/** Whether a work can run in the mode: the conversation's commands (GET /api/commands, null while unknown) list the skill. */
 export function offersMode(commands, mode) {
 	return commands?.some((command) => command.source === "skill" && command.name === SKILLS[mode]) ?? false;
 }
@@ -62,7 +58,8 @@ function naturalWidth(button) {
 
 /**
  * Connects the two buttons of index.html to the composer. The page answers what they depend on: `conv`, `draft`,
- * `commands` (the slash menu's list), `blocked` (a menu, a session change or an upload owns the composer); `load` asks for
+ * `commands` (the slash menu's list), `blocked` (a menu, a session change or an upload owns the composer, or the conversation
+ * starts no work); `load` asks for
  * the list, `emptied` hears that the draft is empty, `send` sends the draft with a mode.
  */
 export function mountSendModes(group, page) {
