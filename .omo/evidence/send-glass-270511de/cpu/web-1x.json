@@ -1,0 +1,127 @@
+{
+  "label": "web-1x",
+  "chrome": "Chrome/159.0.8154.113",
+  "mode": "gpu",
+  "pixelDensity": 1,
+  "mockup": false,
+  "extraCss": null,
+  "load": "{ 4.90 6.33 7.63 }",
+  "gpuCompositing": "enabled",
+  "rasterization": "enabled",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Version 27.0 (Build 26A428))",
+  "page": {
+    "visibility": "visible",
+    "size": [
+      1440,
+      900,
+      1
+    ],
+    "open": true,
+    "refract": true
+  },
+  "secondsPerMeasure": 10,
+  "rounds": [
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 20.3,
+        "gpu": 13.2,
+        "renderer": 2.7,
+        "other": 4.4,
+        "millionInstructionsPerSecond": 355.6
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.2,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0.2,
+        "millionInstructionsPerSecond": 3.7
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.1,
+        "gpu": 0,
+        "renderer": 0.1,
+        "other": 0,
+        "millionInstructionsPerSecond": 4.8
+      }
+    },
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 12.3,
+        "gpu": 10.2,
+        "renderer": 2.1,
+        "other": 0,
+        "millionInstructionsPerSecond": 206.5
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.3,
+        "gpu": 0,
+        "renderer": 0.1,
+        "other": 0.2,
+        "millionInstructionsPerSecond": 6.7
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.2,
+        "gpu": 0.1,
+        "renderer": 0.1,
+        "other": 0,
+        "millionInstructionsPerSecond": 1.3
+      }
+    },
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 18.3,
+        "gpu": 15,
+        "renderer": 3.2,
+        "other": 0.1,
+        "millionInstructionsPerSecond": 205.6
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0,
+        "millionInstructionsPerSecond": 0.4
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.6,
+        "gpu": 0.1,
+        "renderer": 0,
+        "other": 0.5,
+        "millionInstructionsPerSecond": 7.8
+      }
+    }
+  ]
+}

@@ -762,6 +762,8 @@ fun ChatScreen(
     }
     // The message list keeps its scroll position while the work status screen stands in for it.
     val messages = rememberSaveableStateHolder()
+    // Android 13 and newer: the glass of the send mode pills shows the messages behind it (ui/SendModeGlass.kt).
+    val backdrop = rememberSendModeBackdrop()
     state.newSessionRequest?.let { NewSessionDialog(it, actions.confirmNewSession, actions.closeNewSession) }
     Column(Modifier.fillMaxSize()) {
         ChatHeader(state, actions, inboxButton, onVersion)
@@ -778,7 +780,9 @@ fun ChatScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { chatHeight = it.height }) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
+                Box(Modifier.fillMaxSize().sendModeBackdrop(backdrop, Zig.bg)) {
+                    MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported, navLiftDp = sendModeStackDp(shownModes.size))
+                }
             }
             if (state.memoOpen) {
                 BackHandler { actions.setMemoOpen(false) }
@@ -787,7 +791,7 @@ fun ChatScreen(
             if (menuOpen) {
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
-            SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd))
+            SendModePills(shownModes, sendMode, Modifier.align(Alignment.BottomEnd), backdrop)
         }
         state.versionNotice?.let {
             VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

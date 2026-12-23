@@ -1,0 +1,55 @@
+{
+  "columns": [
+    "시안",
+    "웹",
+    "앱, 안드로이드 13",
+    "앱, 안드로이드 12"
+  ],
+  "rows": [
+    {
+      "name": "밝은 화면, 0초",
+      "pictures": [
+        "mockup-light-0.png",
+        "web-light-0.png",
+        "../app/app33-light-0.png",
+        "../app/app31-light-0.png"
+      ]
+    },
+    {
+      "name": "밝은 화면, 1.5초",
+      "pictures": [
+        "mockup-light-1500.png",
+        "web-light-1500.png",
+        "../app/app33-light-1500.png",
+        "../app/app31-light-1500.png"
+      ]
+    },
+    {
+      "name": "어두운 화면, 1.5초",
+      "pictures": [
+        "mockup-dark-1500.png",
+        "web-dark-1500.png",
+        "../app/app33-dark-1500.png",
+        "../app/app31-dark-1500.png"
+      ]
+    },
+    {
+      "name": "지금 제품의 배경, 0초",
+      "pictures": [
+        "mockup-app-0.png",
+        "web-app-0.png",
+        "../app/app33-app-0.png",
+        "../app/app31-app-0.png"
+      ]
+    },
+    {
+      "name": "지금 제품의 배경, 1.5초",
+      "pictures": [
+        "mockup-app-1500.png",
+        "web-app-1500.png",
+        "../app/app33-app-1500.png",
+        "../app/app31-app-1500.png"
+      ]
+    }
+  ]
+}

@@ -3,15 +3,28 @@ package dev.zigmini.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -42,13 +55,23 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.SEND_MODE_CLOSE_MS
 import dev.zigmini.app.ui.SEND_MODE_OPEN_MS
+import dev.zigmini.app.ui.SendModeBackdrop
+import dev.zigmini.app.ui.WaveClock
+import dev.zigmini.app.ui.Zig
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.rememberSendModeBackdrop
+import dev.zigmini.app.ui.rememberWaveClock
+import dev.zigmini.app.ui.sendModeBackdrop
 import dev.zigmini.app.ui.sendModeStackDp
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
@@ -439,6 +462,8 @@ class SendModeScreenTest {
                 }
             } else {
                 state = state.copy(commands = emptyList())
+                // With the test's clock held, a change reaches the composition only with a frame, and the pills ask for few; the app's own looper hands it on at once.
+                Snapshot.sendApplyNotifications()
                 rule.mainClock.advanceTimeByFrame()
             }
         }
@@ -482,6 +507,81 @@ class SendModeScreenTest {
         assertTrue("already at their full width: $shown", shown.all { it.right - it.left > 60.dp })
         rule.mainClock.advanceTimeBy(1000)
         assertEquals(shown, listOf("ultra", "swarm").map { rule.onNodeWithTag("send-mode-$it").getBoundsInRoot() })
+    }
+
+    /**
+     * The message area has no background of its own, so its recording must bring the page colour: a pill draws that
+     * recording, bent, over the messages, and a recording that is clear between the letters would let the untouched
+     * messages show through the bent copy. Here an empty message area stands on red and its recording is drawn again on
+     * green: both places must show the page colour, and neither the red nor the green.
+     */
+    @Test
+    fun theRecordedMessageAreaCarriesThePageColourWhereNoMessageStands() {
+        var backdrop: SendModeBackdrop? = null
+        rule.setContent {
+            val made = rememberSendModeBackdrop()
+            backdrop = made
+            Column {
+                Box(Modifier.size(40.dp).background(Color.Red).testTag("area")) { Box(Modifier.fillMaxSize().sendModeBackdrop(made, Zig.bg)) }
+                Box(Modifier.size(40.dp).background(Color.Green).drawBehind { made?.let { drawLayer(it.layer) } }.testTag("copy"))
+            }
+        }
+        fun colourAt(tag: String): Int {
+            rule.waitForIdle()
+            val root = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(bitmap))
+            val box = rule.onNodeWithTag(tag).getBoundsInRoot()
+            return with(rule.density) { bitmap.getPixel(((box.left + box.right) / 2).roundToPx(), ((box.top + box.bottom) / 2).roundToPx()) }
+        }
+        // Android 13 and newer have a backdrop; without a pill nothing is recorded and the area stays as it is.
+        val lens = backdrop!!
+        assertEquals("without a pill the area is not painted", Color.Red.toArgb(), colourAt("area"))
+        rule.runOnUiThread { lens.users = 1 }
+        assertEquals("the recording is drawn in place on the page colour", Zig.bg.toArgb(), colourAt("area"))
+        assertEquals("the recording itself is opaque", Zig.bg.toArgb(), colourAt("copy"))
+    }
+
+    /** The clock of a pill as the pill itself makes it, on a screen whose lifecycle the test moves. */
+    @Test
+    fun theClockOfAPillStopsInTheBackgroundWithAnimationsOffAndWithoutAPill() {
+        val screen = object : LifecycleOwner {
+            val registry = LifecycleRegistry.createUnsafe(this)
+            override val lifecycle: Lifecycle get() = registry
+        }
+        screen.registry.currentState = Lifecycle.State.RESUMED
+        var present by mutableStateOf(true)
+        var clock: WaveClock? = null
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) { clock = rememberWaveClock(present) }
+        }
+        fun time() = clock!!.nanos
+        /** How far the clock moves in one second of the screen's time, after the frames that let a change arrive. */
+        fun moved(): Long {
+            rule.mainClock.advanceTimeBy(100)
+            val from = time()
+            rule.mainClock.advanceTimeBy(1000)
+            return time() - from
+        }
+        fun assertRuns(state: String) = moved().let { assertTrue("$state: the clock runs in real time, $it ns in a second", it in 850_000_000L..1_050_000_000L) }
+        fun assertStands(state: String) = assertEquals("$state: the clock stands", 0L, moved())
+
+        assertRuns("on a started screen")
+        screen.registry.currentState = Lifecycle.State.CREATED
+        assertStands("in the background")
+        screen.registry.currentState = Lifecycle.State.STARTED
+        assertRuns("started again")
+        motionScale.scaleFactor = 0f
+        assertStands("with the system's animations off")
+        // Like the work status hub: animations switched back on start the clock again with the next pill.
+        motionScale.scaleFactor = 1f
+        present = false
+        Snapshot.sendApplyNotifications()
+        assertStands("without a pill")
+        present = true
+        Snapshot.sendApplyNotifications()
+        assertRuns("with the next pill")
     }
 
     @Test

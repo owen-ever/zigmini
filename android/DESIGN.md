@@ -35,26 +35,32 @@ color in a screen; add a token here first.
 
 ### Send mode colors (`ZigSend` object, Theme.kt)
 
-Ultra send and Swarm send (improvement 696) carry the glass look of the approved send button mockup. These tokens are for
-`ui/SendModes.kt` only; no other screen uses them.
+Ultra send and Swarm send (improvement 696) carry the moving glass of the approved send button mockup (work 270511de:
+big waves, the deeper violet, a little see-through, a bent rim). These tokens are for `ui/SendModes.kt` only; no other
+screen uses them. The colours of the water are in the layer table of `ui/SendModeWaves.kt` (`WAVE_LAYERS`), the one
+file that owns the waves.
 
 | Token | Hex | Usage |
 |---|---|---|
 | `ZigSend.rainbow` | `#FF3D6E` `#FF9A3D` `#FFE14D` `#4DFFA1` `#3DC8FF` `#8A6BFF` `#FF5CE1`, closed with the first | The turning ring of Ultra send |
-| `ZigSend.rainbowSoft` | `#FF8FB0` `#FFC48A` `#FFF08F` `#8FFFC7` `#8FE0FF` `#B8A4FF` `#FFA0EC`, closed with the first | The glow just inside that ring, at 30% |
-| `ZigSend.ultraFill` | `#2F3040` at 92% | The glass of Ultra send |
-| `ZigSend.ultraText`, `ZigSend.light` | `#FFFFFF` | Label and icon of Ultra send; its sheen (12% to 3%), top highlight (50% to 0) and inner line (30%) |
-| `ZigSend.swarmTop`, `ZigSend.swarmBottom` | `#36060B` at 86%, `#0C0204` at 94% | The glass of Swarm send, top to bottom |
-| `ZigSend.swarmGlow` | `#E2162A`, up to 68% | The red glow from below |
+| `ZigSend.rainbowSoft` | `#FFB3DC` `#FFF5AD` `#FFFFB3` `#B3FFF9` `#B3FFFF` `#E6CDFF` `#FFC8FF`, closed with the first | The soft ring of Ultra send: a band of 4dp along the rim, blurred by 4dp, at 55%, 40 degrees ahead of the ring |
+| `ZigSend.ultraMat` | `#6832F0` at 32%, `#4C1CCE` at 38% | The clear glass of Ultra send, top to bottom |
+| `ZigSend.ultraCore` | `#38149A` at 90%, `#280C74` at 92% | The dense middle of Ultra send behind its icon and name |
+| `ZigSend.ultraText`, `ZigSend.light` | `#FFFFFF` | Label and icon of Ultra send; its highlight spot (12%), top highlight (50% to 0) and inner line (30%) |
+| `ZigSend.swarmMat` | `#BE162A` at 34%, `#7A0816` at 42% | The clear glass of Swarm send, top to bottom |
+| `ZigSend.swarmCore` | `#32050C` at 84%, `#1A0206` at 89% | The dense middle of Swarm send behind its icon and name |
+| `ZigSend.swarmGlow` | `#E2162A`, up to 68% | The red glow from below, over the water |
 | `ZigSend.swarmText` | `#FFE6E3` | Label and icon of Swarm send |
 | `ZigSend.swarmLine`, `ZigSend.swarmSheen` | `#FF6E68` at 34%, `#FFB0A8` | Inner line; top highlight (62% to 0) and highlight spot |
 | `ZigSend.ultraTagLine`, `ultraTagIcon`, `ultraTagName` | `#8F7FD6`, `#FFC2EA`, `#FF9DB5` `#FFE08A` `#8DFFC4` `#8FDCFF` `#C9B8FF` | The Ultra tag: outline, icon, gradient of the name |
 | `ZigSend.swarmTagLine`, `swarmTagFill`, `swarmTagText` | `#6D1620`, `#1A0507`, `#FF9D97` | The Swarm tag: outline, fill, icon and name |
-| `ZigSend.shadow` | `#000000` at 12%, 6% and 4% | Three soft outlines under a pill |
+| `ZigSend.shadow` | `#000000` | The mockup's two soft shadows under a pill: 14dp down with a blur of 17dp at 34% (Swarm 50%), and 2dp down with a blur of 3dp at 22% (Swarm 30%) |
+| `WAVE_LAYERS` (`ui/SendModeWaves.kt`) | Ultra: `#683AE8` 62% to `#5026C4` 18%, `#14044A` 74% to `#100240` 52%, `#882ED6` 48% to `#6822C0` 12%, pressed `#8054F0` 20% to `#6E46E6` 4%. Swarm: `#BA0E20` 58% to `#8C0816` 34%, `#280208` 84% to `#180004` 64%, `#CE2628` 28% to `#B0101E` 10%, pressed `#D63C38` 10% to `#CE1426` 3% | The four layers of water, each from its surface down |
 
-The fills are dense on purpose. Compose has no backdrop blur of its own and no library is added for one, so the message
-behind a pill shows through its fill. With the sheen and the highlight spot (12%) over the fill, the label keeps at least
-4.5:1 over a white and over a black message (`SendModeLookTest`).
+The glass is clear at the rim and dense behind the words. The messages behind a pill show through the clear part, and
+the water moves over the dense part, so `SendModeLookTest` computes the label's worst contrast from the drawing's own
+rules (glass, dense middle, every layer of water at every moment of the clock, glow, soft ring in each of its colours, highlight spot) over white, black,
+`bg`, `deep` and `accent`. It must stay at 4.5:1 or more.
 
 ## 3. Typography (system font; `FontFamily.Monospace` for code, details and command names)
 
@@ -151,10 +157,40 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   "Swarm send", right-aligned over the bottom end of the chat area, their right edge on the send button's (18dp from the
   screen edge: the composer's 12dp margin and 6dp inner padding). Each is a 44dp-high pill with a full radius inside a
   48dp touch row, 10dp apart as seen and 8dp above the composer block: an 18dp icon (the mockup's bolt for Ultra, a
-  centre with six points for Swarm), 10dp, the name at 14sp SemiBold on one line. Glass without blur: a dense
-  translucent fill, a soft highlight spot near the top left, a light top edge and a thin inner line. Ultra send has a
-  2dp rainbow ring with a softer 3dp glow inside it; Swarm send is dark red with a red glow from below. A phone has no
-  shortcuts, so the pills show none.
+  centre with six points for Swarm), 10dp, the name at 14sp SemiBold on one line. A phone has no shortcuts, so the
+  pills show none.
+  The inside of a pill is the approved moving glass (work 270511de), from the bottom up; 1 px of the mockup is 1 dp:
+  1. Android 13 and newer only (`ui/SendModeGlass.kt`, chosen by `sendGlassOf(sdk)`): the messages behind the pill,
+     blurred by 1.5dp, with 1.7 times the colour, and bent at the rim like the web's lens (`lensMap` of
+     `web/sendmode.js`: a 6dp edge, displacement 46dp). The message area is recorded into a graphics layer while a pill
+     is present, on the page colour `Zig.bg` (the area has no background of its own, and a clear recording would show
+     the untouched messages through the bent copy), and drawn again inside the pill, in a layer of its own with a
+     `RuntimeShader` render effect. That layer is as large as the pill, without a margin, and cut to it. No library is
+     added. Older versions leave this part out and show the messages through the glass as they are.
+  2. The clear glass over the whole pill (`ultraMat`, `swarmMat`).
+  3. The dense middle behind the icon and the name (`ultraCore`, `swarmCore`): 7dp in from the sides and 6dp from the
+     top and the bottom, with 8dp corners and an edge blurred by 4dp like the mockup's `blur(4px)` (`coreAlphaAt`: half
+     at the edge and a smooth fall to each side, no step to see). The mockup's middle has round ends (16dp); with them
+     the corners of the name's box at the largest text size lie outside it, and under the soft ring of Ultra send the
+     name drops to 3.2:1 over a white message (4.1:1 with 12dp corners). 8dp corners keep 4.5:1. The middle is a small
+     picture painted once, pixel by pixel, from that one rule and drawn straight onto the glass, without a layer: its
+     two ends as they are and its one middle column stretched, so a pill that widens paints nothing again.
+  4. The water (`ui/SendModeWaves.kt`) as one group at 80%, full inside 66% of the pill's half size and down to 40%
+     at the rim. Each wave is one picture: its whole surface with its colours, one period wider than the pill at its
+     widest, painted once into a layer of its own and then only moved. No picture is one period that repeats, because
+     the joint shows as a faint line. The 80% and the soft edge belong to the group's one layer; no single wave has a
+     clip or a mask.
+  5. The light: Ultra send has a 2dp rainbow ring and a soft ring (`ringSoftAlpha`: a band of 4dp along the rim,
+     blurred by 4dp, at 55%, in the brighter rainbow, 40 degrees ahead). Both start at the top like the mockup's conic
+     gradient; a sweep gradient starts at the right, so it is turned back by 90 degrees. The soft ring is its turning
+     colours cut down to a picture of its band, inside the ring's own offscreen layer; the ring is one stroke along the
+     outline. Swarm send has a red glow from below. Both have a soft highlight spot near the top left, a light top edge
+     and a thin line along the edge, which the ring of Ultra send covers.
+  Under a pill lie the mockup's two shadows (`pillShadeAlpha`), as one picture that is drawn outside the pill only, as a
+  CSS shadow is. The three soft pictures (dense middle, band of the soft ring, shadow) are painted once for each pill
+  from `softEdge`, one pixel for each dp (one for every 2dp of the shadow), and work on every Android version the app supports.
+  `ui/SendModeWaves.kt` is the only owner of the water: its layer table, its clock, the switch that stops it and its
+  drawing. Another way to produce the waves replaces that file only.
   They show while core `offeredModes` offers a mode and the send button itself would send: the draft holds words and
   does not start with "/", neither the slash menu nor the Mac file sheet is open, the memo is closed, no session change
   and no upload runs, attached documents are ready, and the conversation's commands list the skill, each mode on its
@@ -309,7 +345,26 @@ its right edge and fades in over its first 90 ms. 90 ms into the rise it widens 
 and its name fades in from 230 ms. The rise and the widening take 420 ms each on the mockup's settle curve, which runs a
 little past the end and comes to rest. One progress drives all of a pill, so one that turns back never jumps; the way
 back takes 180 ms. The ring of Ultra send turns once in 7 s. The two scroll buttons move above the pills in 240 ms. All
-of it follows the animator duration scale: at 0 the pills only appear, the ring stands still and the scroll buttons jump.
+of it follows the animator duration scale: at 0 the pills only appear, the water and the ring stand still and the
+scroll buttons jump.
+Approved exception (work 270511de, the approved moving glass): the water inside a pill moves while the pill is on
+screen. Three layers slide sideways by exactly one period of their surface (118, 86 and 142dp in 5.17, 3.83 and 6.67 s;
+the middle one against the others) and ride up and down (2.6, 2.2 and 1.9dp in 5.17, 4.17 and 6.17 s). A fourth, brighter
+layer (104dp, 4.33 s) fades in while the pill is pressed (60 ms in, 260 ms out), and the press lifts the water by 6dp and
+stretches it by 22% (90 ms, back in 640 ms on the settle curve). One clock per pill moves the water and the ring
+(`rememberWaveClock`). It updates `WAVE_RATE` = 24 times a second, as the approved mockup does, and sleeps between two
+updates, so it asks for one frame for each update and a lower rate costs less. The due times stay on a grid of whole
+steps (`waveGridNs`): the next update is due one step after the last due time, not one step after the last frame, so 24
+a second also comes out on a 60 Hz screen (an update after three frames, then after two) and on 90 Hz. The water moves
+on by the real time between two updates, by 0.1 s at most after a pause, and a frame that came a step or more too late
+starts the grid again at that frame. The clock stops, and asks for no frame at all, when the pill is gone, when the app
+is in the background (lifecycle below STARTED) or when the animator duration scale is 0; the started screen and the due
+rule are those of the work status hub (`screenStarted`, `frameDue` in `ui/ParticleHub.kt`). A debug build reads another
+rate when a pill appears: `adb shell settings put global zigmini_wave_rate 30` (1 to 120; `settings delete global
+zigmini_wave_rate` goes back). A tick of the clock paints no wave again: it moves the layer of each picture and puts
+the group together again, and on Ultra send it redraws the ring's layer. The lens layer and the glass are not redrawn.
+The pictures are painted once for the pill's widest width (its full width and the 2.8% that the settle curve runs past
+it) and are not painted again while a pill widens.
 
 An accepted LIVE `message.user` socket envelope with conv `main` increments `UiState.userMessageSignal`.
 On a new signal a light #E3E8FF V-shaped chevron (2dp stroke, small glow) descends from the user's bottom edge to the

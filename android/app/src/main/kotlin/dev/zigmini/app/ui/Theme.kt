@@ -37,26 +37,33 @@ object Zig {
 }
 
 /**
- * Ultra send and Swarm send (improvement 696): the colours of the approved mockup's glass look. Only ui/SendModes.kt uses
- * them, and its fills stay dense enough for 4.5:1 text over any message behind a pill (SendModeLookTest).
+ * Ultra send and Swarm send (improvement 696; moving glass, work 270511de): the colours of the approved mockup's glass.
+ * Only ui/SendModes.kt uses them. The glass is clear at the rim and dense behind the words, so the label keeps 4.5:1
+ * over any message behind a pill at every moment of the waves (SendModeLookTest). The colours of the water itself are in
+ * the layer table of ui/SendModeWaves.kt.
  */
 object ZigSend {
     /** The mockup's `--rainbow` for the ring of Ultra send; the last stop repeats the first, so the sweep closes. */
     val rainbow = listOf(
         Color(0xFFFF3D6E), Color(0xFFFF9A3D), Color(0xFFFFE14D), Color(0xFF4DFFA1), Color(0xFF3DC8FF), Color(0xFF8A6BFF), Color(0xFFFF5CE1), Color(0xFFFF3D6E),
     )
-    /** The softer rainbow of the glow just inside that ring. */
+    /** The rainbow of the glow just inside that ring, with the mockup's brightness of 1.25 worked in (the web's `--rainbow-bright`). */
     val rainbowSoft = listOf(
-        Color(0xFFFF8FB0), Color(0xFFFFC48A), Color(0xFFFFF08F), Color(0xFF8FFFC7), Color(0xFF8FE0FF), Color(0xFFB8A4FF), Color(0xFFFFA0EC), Color(0xFFFF8FB0),
+        Color(0xFFFFB3DC), Color(0xFFFFF5AD), Color(0xFFFFFFB3), Color(0xFFB3FFF9), Color(0xFFB3FFFF), Color(0xFFE6CDFF), Color(0xFFFFC8FF), Color(0xFFFFB3DC),
     )
-    val ultraFill = Color(0xFF2F3040)
+    /** The clear glass of Ultra send, top to bottom: the deeper violet, light enough for the messages to show at the rim. */
+    val ultraMat = listOf(Color(0xFF6832F0).copy(alpha = 0.32f), Color(0xFF4C1CCE).copy(alpha = 0.38f))
+    /** The dense middle of Ultra send behind its icon and name, top to bottom. */
+    val ultraCore = listOf(Color(0xFF38149A).copy(alpha = 0.9f), Color(0xFF280C74).copy(alpha = 0.92f))
     val ultraText = Color(0xFFFFFFFF)
     val ultraTagLine = Color(0xFF8F7FD6)
     val ultraTagIcon = Color(0xFFFFC2EA)
     /** The gradient of the name in the Ultra tag. */
     val ultraTagName = listOf(Color(0xFFFF9DB5), Color(0xFFFFE08A), Color(0xFF8DFFC4), Color(0xFF8FDCFF), Color(0xFFC9B8FF))
-    val swarmTop = Color(0xFF36060B)
-    val swarmBottom = Color(0xFF0C0204)
+    /** The clear glass of Swarm send, top to bottom: dark red. */
+    val swarmMat = listOf(Color(0xFFBE162A).copy(alpha = 0.34f), Color(0xFF7A0816).copy(alpha = 0.42f))
+    /** The dense middle of Swarm send behind its icon and name, top to bottom. */
+    val swarmCore = listOf(Color(0xFF32050C).copy(alpha = 0.84f), Color(0xFF1A0206).copy(alpha = 0.89f))
     val swarmGlow = Color(0xFFE2162A)
     val swarmText = Color(0xFFFFE6E3)
     val swarmLine = Color(0xFFFF6E68)
@@ -64,7 +71,7 @@ object ZigSend {
     val swarmTagLine = Color(0xFF6D1620)
     val swarmTagFill = Color(0xFF1A0507)
     val swarmTagText = Color(0xFFFF9D97)
-    /** The light the glass of Ultra send catches: its sheen, its top highlight and its thin inner line. */
+    /** The light the glass of Ultra send catches: its highlight spot, its top highlight and its thin inner line. */
     val light = Color(0xFFFFFFFF)
     /** The soft shadow that lifts a pill off the messages behind it. */
     val shadow = Color(0xFF000000)

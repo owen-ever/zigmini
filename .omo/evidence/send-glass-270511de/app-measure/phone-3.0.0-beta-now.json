@@ -1,0 +1,84 @@
+{
+  "label": "3.0.0-beta-now",
+  "secondsPerRow": 20,
+  "before": {
+    "versionName": "3.0.0-beta",
+    "versionCode": 59,
+    "android": "17",
+    "refresh": [
+      "renderFrameRate 120.00002",
+      "fps=120.00001",
+      "fps=60.0"
+    ],
+    "animatorScale": "1",
+    "batteryLevel": 91,
+    "batteryCelsius": 26.4,
+    "charging": false,
+    "thermalStatus": "0"
+  },
+  "after": {
+    "versionName": "3.0.0-beta",
+    "versionCode": 59,
+    "android": "17",
+    "refresh": [
+      "renderFrameRate 120.00002",
+      "fps=120.00001",
+      "fps=60.0"
+    ],
+    "animatorScale": "1",
+    "batteryLevel": 91,
+    "batteryCelsius": 26.6,
+    "charging": false,
+    "thermalStatus": "0"
+  },
+  "rows": [
+    {
+      "state": "buttons hidden",
+      "round": 1,
+      "cpuPercentOfOneCore": 27.4,
+      "renderThreadPercent": 15.8,
+      "framesPerSecond": 121.5,
+      "p50ms": 5,
+      "p90ms": 5,
+      "p99ms": 7,
+      "gpuP50ms": 2,
+      "jankyFrames": 0
+    },
+    {
+      "state": "buttons shown",
+      "round": 1,
+      "cpuPercentOfOneCore": 35.2,
+      "renderThreadPercent": 22.7,
+      "framesPerSecond": 121.1,
+      "p50ms": 5,
+      "p90ms": 5,
+      "p99ms": 7,
+      "gpuP50ms": 2,
+      "jankyFrames": 0
+    },
+    {
+      "state": "buttons hidden",
+      "round": 2,
+      "cpuPercentOfOneCore": 26.9,
+      "renderThreadPercent": 15.8,
+      "framesPerSecond": 121.2,
+      "p50ms": 5,
+      "p90ms": 5,
+      "p99ms": 6,
+      "gpuP50ms": 2,
+      "jankyFrames": 0
+    },
+    {
+      "state": "buttons shown",
+      "round": 2,
+      "cpuPercentOfOneCore": 34.9,
+      "renderThreadPercent": 22.4,
+      "framesPerSecond": 120.9,
+      "p50ms": 5,
+      "p90ms": 5,
+      "p99ms": 7,
+      "gpuP50ms": 2,
+      "jankyFrames": 0
+    }
+  ]
+}
