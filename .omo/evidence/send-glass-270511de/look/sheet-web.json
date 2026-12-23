@@ -1,0 +1,37 @@
+{
+  "columns": [
+    "시안, 0초",
+    "웹, 0초",
+    "시안, 1.5초",
+    "웹, 1.5초"
+  ],
+  "rows": [
+    {
+      "name": "밝은 화면",
+      "pictures": [
+        "mockup-light-0.png",
+        "web-light-0.png",
+        "mockup-light-1500.png",
+        "web-light-1500.png"
+      ]
+    },
+    {
+      "name": "어두운 화면",
+      "pictures": [
+        "mockup-dark-0.png",
+        "web-dark-0.png",
+        "mockup-dark-1500.png",
+        "web-dark-1500.png"
+      ]
+    },
+    {
+      "name": "지금 제품의 배경",
+      "pictures": [
+        "mockup-app-0.png",
+        "web-app-0.png",
+        "mockup-app-1500.png",
+        "web-app-1500.png"
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/slash-ime.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/slash-ime.guards.ts"),
-	copy: ["web/app.js", "web/slash.js", "web/attachments.js", "web/recall.js", "web/sendmode.js", "web/voice.js", "web/i18n.js", "web/i18n"],
+	copy: ["web/app.js", "web/slash.js", "web/attachments.js", "web/recall.js", "web/sendmode.js", "web/sendwaves.js", "web/voice.js", "web/i18n.js", "web/i18n"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */

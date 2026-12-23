@@ -1,0 +1,117 @@
+{
+  "label": "before-1x",
+  "chrome": "Chrome/159.0.8154.113",
+  "mode": "gpu",
+  "pixelDensity": 1,
+  "mockup": false,
+  "load": "{ 5.27 7.27 6.99 }",
+  "gpuCompositing": "enabled",
+  "rasterization": "enabled",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Version 27.0 (Build 26A428))",
+  "page": {
+    "visibility": "visible",
+    "size": [
+      1440,
+      900,
+      1
+    ],
+    "open": true,
+    "refract": true
+  },
+  "secondsPerMeasure": 10,
+  "rounds": [
+    {
+      "state": "shown",
+      "running": 2,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 40.5,
+        "gpu": 25.1,
+        "renderer": 12.3,
+        "other": 3.1
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.6,
+        "gpu": 0,
+        "renderer": 0.6,
+        "other": 0
+      }
+    },
+    {
+      "state": "shown",
+      "running": 2,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 37.4,
+        "gpu": 23.7,
+        "renderer": 13.7,
+        "other": 0
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.5,
+        "gpu": 0.1,
+        "renderer": 0.1,
+        "other": 0.3
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.1,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0.1
+      }
+    },
+    {
+      "state": "shown",
+      "running": 2,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 35.4,
+        "gpu": 23.1,
+        "renderer": 12.2,
+        "other": 0.1
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.2,
+        "gpu": 0.1,
+        "renderer": 0,
+        "other": 0.1
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.2,
+        "gpu": 0,
+        "renderer": 0.1,
+        "other": 0.1
+      }
+    }
+  ]
+}

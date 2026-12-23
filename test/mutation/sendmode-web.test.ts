@@ -6,10 +6,11 @@ import { EXTRA_OPERATORS, MUTATION_REGIONS } from "../unit/sendmode-web.guards.t
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Work 013ff0d3: Ultra send and Swarm send (web/sendmode.js) and the lines of web/app.js, web/reference.js and web/lastsent.js that connect them.
+// Work 270511de: the wave layers and the stop switch of web/sendwaves.js; the guards read web/style.css beside it, so the copy holds it too.
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/sendmode-web.guards.ts"),
-	copy: ["web/app.js", "web/slash.js", "web/reference.js", "web/lastsent.js", "web/attachments.js", "web/recall.js", "web/sendmode.js", "web/voice.js", "web/i18n.js", "web/i18n"],
+	copy: ["web/app.js", "web/slash.js", "web/reference.js", "web/lastsent.js", "web/attachments.js", "web/recall.js", "web/sendmode.js", "web/sendwaves.js", "web/style.css", "web/voice.js", "web/i18n.js", "web/i18n"],
 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
@@ -40,7 +41,7 @@ test("the send mode guards kill a seeded sample of code mutants of the web files
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-sendmode-web-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "Ultra send and Swarm send (web/sendmode.js, web/app.js, web/reference.js, web/lastsent.js)", seed, count,
+	writeFileSync(file, `${JSON.stringify({ target: "Ultra send and Swarm send (web/sendmode.js, web/sendwaves.js, web/app.js, web/reference.js, web/lastsent.js)", seed, count,
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

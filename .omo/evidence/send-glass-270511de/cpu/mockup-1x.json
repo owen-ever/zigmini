@@ -1,0 +1,117 @@
+{
+  "label": "mockup-1x",
+  "chrome": "Chrome/159.0.8154.113",
+  "mode": "gpu",
+  "pixelDensity": 1,
+  "mockup": true,
+  "load": "{ 6.97 7.11 6.95 }",
+  "gpuCompositing": "enabled",
+  "rasterization": "enabled",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Version 27.0 (Build 26A428))",
+  "page": {
+    "visibility": "visible",
+    "size": [
+      1440,
+      900,
+      1
+    ],
+    "open": true,
+    "refract": true
+  },
+  "secondsPerMeasure": 10,
+  "rounds": [
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 21,
+        "gpu": 15.2,
+        "renderer": 2.9,
+        "other": 2.9
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.1,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0.1
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0
+      }
+    },
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 18.9,
+        "gpu": 16.2,
+        "renderer": 2.7,
+        "other": 0
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.3,
+        "gpu": 0.1,
+        "renderer": 0.1,
+        "other": 0.1
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0
+      }
+    },
+    {
+      "state": "shown",
+      "running": 18,
+      "framesPerSecond": 61,
+      "cpuPercentOfOneCore": {
+        "total": 17.2,
+        "gpu": 14.9,
+        "renderer": 2.3,
+        "other": 0
+      }
+    },
+    {
+      "state": "shown, every animation paused",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0,
+        "gpu": 0,
+        "renderer": 0,
+        "other": 0
+      }
+    },
+    {
+      "state": "hidden",
+      "running": 0,
+      "cpuPercentOfOneCore": {
+        "total": 0.3,
+        "gpu": 0,
+        "renderer": 0.1,
+        "other": 0.2
+      }
+    }
+  ]
+}
