@@ -19,9 +19,9 @@ The sections of improvements 681, 682 and 687 below are the examples.
 
 ## OMO 5.1.79 revision 24: an update takes running work with it (bugs 704 and 448, work 704112bc)
 
-Revision 24 (`5.1.79-zgw.24`) adds three patches after `omo-5.1.79-child-engine.patch`; the manifest lists 52 patches and 205 files. Every
+Revision 24 (`5.1.79-zgw.24`) adds three patches after `omo-5.1.79-child-engine.patch`, and bug 711 (below) a fourth; the manifest lists 53 patches and 206 files. Every
 `originalSha256` is the stock 5.1.79 file and every `patchedSha256` the file after all patches. The isolation candidate fixture lists the
-three patches last, too, and `test/unit/engine-compaction-original-package.guards.ts` pins revision 24 and their bytes. The first
+four patches last, too, and `test/unit/engine-compaction-original-package.guards.ts` pins revision 24 and their bytes. The first
 update that starts on revision 24 is the first one that works this way: the old engine is the one that gives its sessions up.
 
 ### `omo-5.1.79-update-background.patch` (bug 704)
