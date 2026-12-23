@@ -311,7 +311,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(h.events.map((event) => event.type), ["session_parked"]);
 		deepStrictEqual(h.released, ["a"]);
 		strictEqual(h.r.ownerOf("rpc-1"), undefined);
-		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-1");
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-1@b");
 		h.b().event({ type: "session_parked", sessionId: "rpc-1" });
 		deepStrictEqual(h.released, ["a"]);
 		h.a().event({ type: "agent_start", sessionId: "rpc-9" });
@@ -628,8 +628,51 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		h.r.removeSlot("b");
 		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "rpc-1@b", reason: "generation_ended", synthetic: true }]);
 		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@b")], ["a", undefined]);
-		await h.r.command("get_state", { sessionId: "rpc-1@b" });
-		deepStrictEqual(h.a().commands.at(-1), ["get_state", { sessionId: "rpc-1@b" }]);
+		const sent = h.a().commands.length;
+		await rejects(h.r.command("get_state", { sessionId: "rpc-1@b" }), (error) => (error as { code?: unknown }).code === "unknown_session");
+		strictEqual(h.a().commands.length, sent);
+	} },
+	{ name: "bug714-a-late-command-for-an-ended-session-never-reaches-the-other-generations-session", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "b");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		await h.r.promote("a");
+		// The old engine closes its rpc-1, then the new engine gives rpc-1 to another session.
+		h.b().event({ type: "session_closed", sessionId: "rpc-1" });
+		strictEqual(h.r.ownerOf("rpc-1"), undefined);
+		const work = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" });
+		strictEqual(work.sessionId, "rpc-1@a");
+		const reached = h.a().commands.length;
+		// A late prompt, abort and extension request for the old id go to the old engine, which refuses them itself.
+		for (const type of ["prompt", "abort", "extension_request"]) {
+			await h.r.command(type, { sessionId: "rpc-1" });
+			deepStrictEqual(h.b().commands.at(-1), [type, { sessionId: "rpc-1" }]);
+		}
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1", id: "late" });
+		deepStrictEqual([h.a().commands.length, h.a().sent.length, h.b().sent.length], [reached, 0, 1]);
+		// Once the old generation ended, its id names nothing: the command is refused and the frame dropped, not sent on.
+		h.r.removeSlot("b");
+		for (const type of ["prompt", "abort", "extension_request"]) {
+			await rejects(h.r.command(type, { sessionId: "rpc-1" }), (error) => (error as { code?: unknown }).code === "unknown_session");
+		}
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1", id: "late" });
+		deepStrictEqual([h.a().commands.length, h.a().sent.length], [reached, 0]);
+		ok(h.logs.some((line) => line.includes("dropped a extension_ui_response frame")));
+		// An id no generation reported is refused too; the new session answers by its alias, and a command without a session goes on.
+		await rejects(h.r.command("prompt", { sessionId: "rpc-99" }), (error) => (error as { code?: unknown }).code === "unknown_session");
+		await h.r.command("prompt", { sessionId: "rpc-1@a", message: "w" });
+		deepStrictEqual(h.a().commands.at(-1), ["prompt", { sessionId: "rpc-1", message: "w" }]);
+		await h.r.command("get_protocol_info");
+		deepStrictEqual(h.a().commands.at(-1), ["get_protocol_info", {}]);
+		// The same slot added again is another generation: its rpc-1 is a third session, not the old main.
+		h.r.addSlot({ slot: "b", url: "ws://127.0.0.1:18991" });
+		h.b().sessions = [{ sessionId: "rpc-1", sessionPath: "/s/third.jsonl" }];
+		h.b().status("ready");
+		await flush();
+		strictEqual(h.r.ownerOf("rpc-1@b2"), "b");
+		await rejects(h.r.command("prompt", { sessionId: "rpc-1" }), (error) => (error as { code?: unknown }).code === "unknown_session");
 	} },
 ];
 
@@ -644,9 +687,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "export async function bridgeLiveness(" },
 	{ file: "src/omo/generations.ts", anchor: "\tremoveSlot(slot: RuntimeSlot): void {" },
 	{ file: "src/omo/generations.ts", anchor: "\tasync promote(slot: RuntimeSlot): Promise<void> {" },
-	{ file: "src/omo/generations.ts", anchor: "\tprivate route(sessionId: unknown): RuntimeSlot {" },
-	{ file: "src/omo/generations.ts", anchor: "\tprivate known(slot: RuntimeSlot, hostId: string): string {" },
-	{ file: "src/omo/generations.ts", anchor: "\tprivate hostRecord(record" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate target(record: Record<string, unknown>)" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate known(gen: Generation, hostId: string): string {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },
 	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },

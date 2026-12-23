@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
 import { DecisionService } from "../../src/decisions.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
+import type { CollaborationLifecycle } from "../../src/agent/collaboration-session.ts";
 import { Hub } from "../../src/hub.ts";
 import { type OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import { PAGE_BYTES } from "../../src/omo/session-entries.ts";
@@ -102,6 +103,9 @@ class LedgerOmo {
 	gate: Promise<void> | null = null;
 	durableId = "native-1";
 	promptDisposition = "started";
+	private opened = 0;
+	/** The engine reports that it keeps the gateway's input id on the user entry (the collaboration bind runs only then). */
+	identity = false;
 	/** The most bytes one answer carries (the engine's bound is 48 MiB). */
 	budget = Number.POSITIVE_INFINITY;
 	/** Runs once an answer is built, before it returns (for example to append an entry while pages are read). */
@@ -122,7 +126,9 @@ class LedgerOmo {
 	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		this.calls.push({ type, params });
 		if (type === "open_session") {
-			return { sessionId: "rpc-1", state: { isStreaming: false, autoCompactionEnabled: true, pendingQuestions: [], sessionId: this.durableId } };
+			// As an engine host: each open of a session gets the next number.
+			return { sessionId: `rpc-${++this.opened}`, state: { isStreaming: false, autoCompactionEnabled: true, pendingQuestions: [], sessionId: this.durableId,
+				...(this.identity ? { clientInputIdentity: true } : {}) } };
 		}
 		if (type === "get_entries") {
 			for (const resolve of this.reads.splice(0)) resolve();
@@ -277,6 +283,28 @@ test("bug 714: a since read whose new entries are over the bound reads in pages 
 	expect(reads.every((call) => typeof call.params.since === "string" && call.params.maxBytes === PAGE_BYTES)).toBe(true);
 	expect(store.ledgerEntry(PATH, "e1")).toMatchObject({ ord: 1 });
 	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "e3", lastOrd: 53, leafId: "e3" });
+});
+
+test("bug 714: a message whose session ends while its send waits is not sent to the old number; recovery sends it once", async () => {
+	const omo = new LedgerOmo();
+	omo.identity = true;
+	const { hub } = await hubWith(omo);
+	const waiting = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	let binds = 0;
+	hub.attachCollaboration({ bind: async () => { if (++binds === 1) { waiting.resolve(); await release.promise; } }, retire: () => {} } as unknown as CollaborationLifecycle);
+	const prompts = () => omo.calls.filter((call) => call.type === "prompt").map((call) => call.params.sessionId);
+	const sending = hub.sendText("main", "hello", { channel: "web", adapter: "test" }, "owner");
+	await waiting.promise;
+	// An update closes the old engine's main while the send waits on the collaboration bind: rpc-1 is not main's number any more.
+	await hub.onEvent({ type: "session_closed", sessionId: "rpc-1", reason: "host_shutdown" });
+	release.resolve();
+	await sending;
+	expect(prompts()).toEqual([]);
+	await hub.recover();
+	expect(prompts()).toEqual(["rpc-2"]);
+	await hub.recover();
+	expect(prompts()).toEqual(["rpc-2"]);
 });
 
 test("a read that returns after the connection changed is discarded, not stored", async () => {

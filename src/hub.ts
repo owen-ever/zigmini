@@ -3553,16 +3553,7 @@ export class Hub {
 						} else throw new CollaborationStoreError("artifact_resume_conflict");
 						this.publishStored(input);
 					} });
-			} else input = this.emit(convId, "main.input", {
-				origin: "user", input_ref: { message_seq: reference },
-				session_path: this.store.getConversation(convId)?.threadId, handoff,
-				...(!nativeCommand || rt.clientInputIdentity ? {
-					input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
-				} : {}),
-			});
-			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
-			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
-			if (!authored) {
+			} else {
 				if ((!nativeCommand || skillCommand) && rt.clientInputIdentity) {
 					// The owner's own message never depends on collaboration capability: a refused bind only leaves the tools unbound.
 					try { await this.collaboration?.bind(convId, inputId); }
@@ -3572,10 +3563,24 @@ export class Hub {
 						this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "collaboration_native_unavailable" });
 					}
 				} else this.collaboration?.retire(convId);
+				// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
+				// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
+				if (originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
+				// Bug 714: the waits above can outlast the session (an update closes the old engine's main and the number changes).
+				// Nothing is recorded or sent for a session that is no longer this conversation's: the message stays undispatched,
+				// and recovery sends it once to the session that takes over.
+				if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
+				if (admitted && this.store.mainUserDispatched(convId, reference)) return;
+				input = this.emit(convId, "main.input", {
+					origin: "user", input_ref: { message_seq: reference },
+					session_path: this.store.getConversation(convId)?.threadId, handoff,
+					...(!nativeCommand || rt.clientInputIdentity ? {
+						input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
+					} : {}),
+				});
 			}
-			// The owner's own input lifts the Stop, a native command included (todo 17 F6/F7: the owner's command releases it the same way); its
-			// human original-input receipt is what makes it the owner's. Peer, artifact-read and recovery prompts carry none.
-			if (!authored && originalReceipt !== null && conv.agentId) await this.liftOwnerStop(convId, sessionId, reference);
+			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
+			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
 			const receipt = await sent;

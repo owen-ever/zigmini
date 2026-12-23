@@ -1,6 +1,6 @@
 import type { RuntimeSlot } from "../runtime/paths.ts";
 import { activeRecord, type SlotRegistry, slotUrl } from "../runtime/slots.ts";
-import type { OmoClientHandlers, OmoEvent, OmoStatus } from "./client.ts";
+import { OmoCommandError, type OmoClientHandlers, type OmoEvent, type OmoStatus } from "./client.ts";
 
 /**
  * Improvement 77 (.omo/plans/gateway-zero-downtime-upgrade.md 0.3): the gateway's view of one or two runtime
@@ -14,7 +14,9 @@ import type { OmoClientHandlers, OmoEvent, OmoStatus } from "./client.ts";
  * Bug 714: a session id is the engine host's own number (`rpc-22`), unique only inside that host. Two generations can report
  * the same id for two different sessions (an update on 2026-12-23 sent main's commands to a work session that way). The first
  * generation seen with an id keeps it; another generation's session with that id is known to the rest of the gateway by an
- * alias (`rpc-22@a`), and this router translates the alias on every command, answer and event of that session.
+ * alias (`rpc-22@a`), and this router translates the alias on every command, answer and event of that session. An id stays
+ * with its generation after the session ends, so a late command for an ended session never reaches another generation's
+ * session with the same number: it goes to its own generation, or is refused (`unknown_session`) once that generation ended.
  */
 
 export interface OmoRpc {
@@ -142,15 +144,21 @@ class Generation {
 	/** Bug 345: it refused a command since it last reported released, so a caller waits for that report. */
 	refused = false;
 	client!: OmoRpc;
-	constructor(readonly endpoint: GenerationEndpoint) {}
+	/** Bug 714: the suffix of this generation's aliases: its slot, numbered when the slot was added again. */
+	constructor(readonly endpoint: GenerationEndpoint, readonly name: string) {}
 }
 
 export class GenerationRouter implements OmoRpc {
 	private readonly generations = new Map<RuntimeSlot, Generation>();
 	private readonly owner = new Map<string, RuntimeSlot>();
 	private readonly paths = new Map<string, string>();
-	/** Bug 714: alias -> the id its generation's host knows the session by. */
-	private readonly aliases = new Map<string, string>();
+	/** Bug 714: the generation whose sessions go by each host id as it is. Kept after the session ends. */
+	private readonly claims = new Map<string, Generation>();
+	/** Bug 714: alias -> its generation and the id that host knows the session by. Kept after the session ends. */
+	private readonly aliases = new Map<string, { gen: Generation; hostId: string }>();
+	private readonly added = new Map<RuntimeSlot, number>();
+	/** More than one generation has been here, so an id no generation reported may be another generation's. */
+	private several = false;
 	private active: RuntimeSlot;
 	private reported: OmoStatus = "disconnected";
 	private readyDetail: string | undefined;
@@ -230,11 +238,15 @@ export class GenerationRouter implements OmoRpc {
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		if (type === "list_sessions") return this.listAll(params) as Promise<T>;
 		if (type === "open_session") return this.open(params) as Promise<T>;
-		return this.forward(this.route(params.sessionId), (client) => client.command<T>(type, this.hostRecord(params)));
+		const to = this.target(params);
+		if (to === null) return Promise.reject(new OmoCommandError(type, "unknown_session"));
+		return this.forward(to.slot, (client) => client.command<T>(type, to.record));
 	}
 
 	send(record: Record<string, unknown>): void {
-		this.generation(this.route(record.sessionId)).client.send(this.hostRecord(record));
+		const to = this.target(record);
+		if (to === null) return this.deps.log(`runtime: dropped a ${String(record.type)} frame for a session no generation holds`);
+		this.generation(to.slot).client.send(to.record);
 	}
 
 	async resumeUi(): Promise<unknown> {
@@ -267,12 +279,25 @@ export class GenerationRouter implements OmoRpc {
 		return [...this.owner.values()].includes(slot);
 	}
 
-	private route(sessionId: unknown): RuntimeSlot {
-		return typeof sessionId === "string" ? this.owner.get(sessionId) ?? this.active : this.active;
+	/**
+	 * Bug 714: the generation a record's session id names, with the record as that host reads it. Null when the id names no
+	 * session this router can reach: its generation has ended, or no generation reported the id while more than one has been
+	 * here. Such an id must not go to the active generation, whose host may use the same number for another session.
+	 */
+	private target(record: Record<string, unknown>): { slot: RuntimeSlot; record: Record<string, unknown> } | null {
+		const sessionId = record.sessionId;
+		if (typeof sessionId !== "string") return { slot: this.active, record };
+		const alias = this.aliases.get(sessionId);
+		const gen = alias?.gen ?? this.claims.get(sessionId);
+		if (gen === undefined) return this.several ? null : { slot: this.active, record };
+		if (this.generations.get(gen.endpoint.slot) !== gen) return null;
+		return { slot: gen.endpoint.slot, record: alias ? { ...record, sessionId: alias.hostId } : record };
 	}
 
 	private add(endpoint: GenerationEndpoint): Generation {
-		const gen = new Generation(endpoint);
+		const count = (this.added.get(endpoint.slot) ?? 0) + 1;
+		this.added.set(endpoint.slot, count);
+		const gen = new Generation(endpoint, count === 1 ? endpoint.slot : `${endpoint.slot}${count}`);
 		gen.client = this.deps.connect(endpoint, {
 			onEvent: (event) => this.onEvent(gen, event),
 			onStatus: (status, detail) => this.onStatus(gen, status, detail),
@@ -280,6 +305,7 @@ export class GenerationRouter implements OmoRpc {
 			...(this.handlers.onRecoveryReceipt ? { onRecoveryReceipt: this.handlers.onRecoveryReceipt } : {}),
 		});
 		this.generations.set(endpoint.slot, gen);
+		if (this.generations.size > 1) this.several = true;
 		return gen;
 	}
 
@@ -291,23 +317,16 @@ export class GenerationRouter implements OmoRpc {
 	private forget(sessionId: string): void {
 		this.owner.delete(sessionId);
 		this.paths.delete(sessionId);
-		this.aliases.delete(sessionId);
 	}
 
-	/** Bug 714: the gateway's id for the session this generation's host calls `hostId`; an alias when another generation holds that id. */
-	private known(slot: RuntimeSlot, hostId: string): string {
-		const alias = `${hostId}@${slot}`;
-		if (this.aliases.has(alias)) return alias;
-		const holder = this.owner.get(hostId);
-		if (holder === undefined || holder === slot) return hostId;
-		this.aliases.set(alias, hostId);
+	/** Bug 714: the gateway's id for the session this generation's host calls `hostId`; an alias when another generation's sessions go by that id. */
+	private known(gen: Generation, hostId: string): string {
+		const holder = this.claims.get(hostId);
+		if (holder === undefined) this.claims.set(hostId, gen);
+		if (holder === undefined || holder === gen) return hostId;
+		const alias = `${hostId}@${gen.name}`;
+		this.aliases.set(alias, { gen, hostId });
 		return alias;
-	}
-
-	/** Bug 714: the record as its generation's host reads it, with an alias turned back into the host's id. */
-	private hostRecord(record: Record<string, unknown>): Record<string, unknown> {
-		const hostId = typeof record.sessionId === "string" ? this.aliases.get(record.sessionId) : undefined;
-		return hostId === undefined ? record : { ...record, sessionId: hostId };
 	}
 
 	private pathOwner(sessionPath: string): RuntimeSlot | undefined {
@@ -320,7 +339,7 @@ export class GenerationRouter implements OmoRpc {
 		const slot = (path !== undefined ? this.pathOwner(path) : undefined) ?? this.active;
 		const opened = await this.forward(slot, () => this.openWaiting(slot, params));
 		if (typeof opened?.sessionId !== "string") return opened;
-		const sessionId = this.known(slot, opened.sessionId);
+		const sessionId = this.known(this.generation(slot), opened.sessionId);
 		this.remember(slot, sessionId, path);
 		return sessionId === opened.sessionId ? opened : { ...opened, sessionId };
 	}
@@ -348,7 +367,7 @@ export class GenerationRouter implements OmoRpc {
 			const listed = await gen.client.command<{ sessions?: Listed[] }>("list_sessions", params);
 			return (Array.isArray(listed?.sessions) ? listed.sessions : []).map((session) => {
 				if (typeof session.sessionId !== "string") return session;
-				const sessionId = this.known(gen.endpoint.slot, session.sessionId);
+				const sessionId = this.known(gen, session.sessionId);
 				this.remember(gen.endpoint.slot, sessionId, session.sessionPath);
 				return sessionId === session.sessionId ? session : { ...session, sessionId };
 			});
@@ -363,7 +382,7 @@ export class GenerationRouter implements OmoRpc {
 		const ids = new Set<string>();
 		for (const session of Array.isArray(listed?.sessions) ? listed.sessions : []) {
 			if (typeof session.sessionId !== "string") continue;
-			const sessionId = this.known(slot, session.sessionId);
+			const sessionId = this.known(gen, session.sessionId);
 			ids.add(sessionId);
 			this.remember(slot, sessionId, session.sessionPath);
 		}
@@ -394,7 +413,7 @@ export class GenerationRouter implements OmoRpc {
 
 	private onEvent(gen: Generation, event: OmoEvent): void {
 		const slot = gen.endpoint.slot;
-		const sessionId = typeof event.sessionId === "string" ? this.known(slot, event.sessionId) : undefined;
+		const sessionId = typeof event.sessionId === "string" ? this.known(gen, event.sessionId) : undefined;
 		const ends = event.type === "session_closed" || event.type === "session_parked";
 		if (sessionId !== undefined && ends) this.forget(sessionId);
 		else if (sessionId !== undefined && !this.owner.has(sessionId)) this.owner.set(sessionId, slot);
