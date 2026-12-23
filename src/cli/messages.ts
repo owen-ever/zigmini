@@ -185,14 +185,14 @@ const WINDOWS_HELP: Readonly<Record<Language, readonly (readonly [string, string
 	en: [
 		["engine, configuration and launchd services", "engine, configuration and the start at sign-in"],
 		["Register and start the gateway and bridge with launchd", "Start the gateway and bridge, now and at every sign-in"],
-		["also removes this package's launchd plists", "also removes the start at sign-in, the command and its PATH entry"],
+		["also removes this package's launchd plists", "also removes the start at sign-in, the Start menu entry, the command and its PATH entry"],
 		["Show launchd, health", "Show the services, health"],
 		["restarts only unhealthy launchd agents", "restarts only unhealthy services"],
 	],
 	ko: [
 		["설정, launchd 등록과 시작", "설정, 시작, 로그인할 때 자동 시작"],
 		["게이트웨이와 브리지를 launchd에 등록하고 시작합니다", "게이트웨이와 브리지를 켭니다. 로그인할 때 자동으로 켜지게 합니다"],
-		["이 패키지의 launchd plist를 모두 지웁니다", "자동 시작, zigmini 명령, PATH 항목을 지웁니다"],
+		["이 패키지의 launchd plist를 모두 지웁니다", "자동 시작, 시작 메뉴 항목, zigmini 명령, PATH 항목을 지웁니다"],
 		["launchd 상태, health", "서비스 상태, health"],
 		["이상 있는 launchd 에이전트만 다시 띄움", "이상 있는 서비스만 다시 켬"],
 	],

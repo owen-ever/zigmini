@@ -142,7 +142,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => withDir(async (dir) => {
 			deepStrictEqual(await informational(m, dir, "--version"), { code: 0, out: `${m.cli.packageVersion(m.root)}\n` });
 			deepStrictEqual(await informational(m, dir, "--help"), { code: 0, out: m.messages.message("ko", "helpWindows") });
-			strictEqual(m.cli.HELP, m.messages.message("ko", "help"));
+			strictEqual(m.cli.HELP, m.messages.message("ko", process.platform === "win32" ? "helpWindows" : "help"));
 			for (const lang of ["en", "ko"] as const) {
 				const [mac, windows] = [m.messages.message(lang, "help").split("\n"), m.messages.message(lang, "helpWindows").split("\n")];
 				ok(!/launchd|plist|migrate|heavy|Docker|맥/.test(windows.join("\n")), windows.join("\n"));
