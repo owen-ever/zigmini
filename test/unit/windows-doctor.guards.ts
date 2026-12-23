@@ -116,6 +116,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const down = await collect(m, stopped);
 			deepStrictEqual(status(down, "supervisor", "service.gateway", "service.bridge"), ["ok", "ok", "bad"]);
 			ok(find(down, "service.bridge")!.detail.includes("3"));
+		},
+	},
+	{
+		name: "a-supervisor-that-refuses-is-bad-with-its-reason-and-says-nothing-of-the-services",
+		run: async (m) => {
 			const refusing = await installed(m, { answers: () => { throw new m.control.SupervisorRequestError(409, "protocol_version"); } });
 			const refused = await collect(m, refusing);
 			deepStrictEqual([find(refused, "supervisor")!.status, find(refused, "service.gateway")], ["bad", undefined]);
