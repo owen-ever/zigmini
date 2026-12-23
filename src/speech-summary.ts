@@ -1,4 +1,4 @@
-import type { OmoEvent } from "./omo/client.ts";
+import { OmoCommandError, type OmoEvent } from "./omo/client.ts";
 import type { OmoRpc } from "./omo/generations.ts";
 
 const INSTRUCTION =
@@ -84,9 +84,22 @@ export class SpeechSummarizer {
 		const provider = this.lastProvider ?? Object.keys(this.options.models)[0];
 		const modelId = provider ? this.options.models[provider] : undefined;
 		if (!provider || !modelId) throw new Error(`no_summary_model:${provider ?? "none"}`);
-		const worker = await this.worker(provider, modelId);
-		const done = new Promise<string>((resolve) => this.waiters.set(worker.sessionId, { text: "", resolve }));
-		await this.omo.command("prompt", { sessionId: worker.sessionId, message: INSTRUCTION + text });
+		let worker = await this.worker(provider, modelId);
+		const wait = (sessionId: string) => new Promise<string>((resolve) => this.waiters.set(sessionId, { text: "", resolve }));
+		const ask = (sessionId: string) => this.omo.command("prompt", { sessionId, message: INSTRUCTION + text });
+		let done = wait(worker.sessionId);
+		try {
+			await ask(worker.sessionId);
+		} catch (error) {
+			// Bug 714: an update can end the worker's session while its number is kept here. The refusal means the prompt never ran,
+			// so the session is forgotten, a fresh one is opened and the summary is asked for once more.
+			if (!(error instanceof OmoCommandError)) throw error;
+			this.waiters.delete(worker.sessionId);
+			await this.retire(provider, worker);
+			worker = await this.worker(provider, modelId);
+			done = wait(worker.sessionId);
+			await ask(worker.sessionId);
+		}
 		worker.uses += 1;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const timeout = new Promise<string>((_, reject) => {

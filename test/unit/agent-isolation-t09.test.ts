@@ -1,16 +1,5 @@
-import { afterAll, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
-import { ENGINE_GUARDS, load } from "./agent-isolation-t09.guards.ts";
+import { isolatedContract } from "../fixtures/isolated-contract.ts";
 
-const ROOT = join(import.meta.dir, "../..");
-const modules = await load(join(ROOT, "src"), ROOT);
-afterAll(() => modules.disposeEngine());
-for (const guard of ENGINE_GUARDS) test(guard.name, () => guard.run(modules), 60_000);
-
-test("the candidate manifest's t09 hashes match the patched engine the shared contract fixture builds", () => {
-	const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t09-clone-")));
-	try { buildEngineClone(temp); } finally { rmSync(temp, { recursive: true, force: true }); }
-}, 60_000);
+// The guards load a clone of the isolation base engine into the test process, so they run in their own process (bug 715).
+isolatedContract(join(import.meta.dir, "agent-isolation-t09.inproc.ts"), 600_000);
