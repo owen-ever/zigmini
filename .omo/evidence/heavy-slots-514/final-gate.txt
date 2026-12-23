@@ -1,11 +1,12 @@
 Final gate of improvement 514 (todo 19), together with works 687 (9f98efb3) and 454 (be87303b): PASSED, see THE EXIT CODE
-Tree 129f7e431, 2026-12-23 09:34:48 to 10:59:16 KST, one exclusive slot of the known-good launcher.
+Tree 129f7e431, 2026-12-23 09:34:48 to 10:59:16 KST, one exclusive slot of the known-good launcher. Numbers of every command: final-gate-result.json.
 Inside it the engine of this branch gave the slots, in an isolated home with a published total of 4.
 
 test:all: exit 0 after 5063 s. 8638 tests passed, 0 failed. Unit 464 files together and 5 alone, contract 156 together and 3 alone, no failed file. TREE_CHECK clean.
   private-strings (asked for by work 454, which could not run it alone): 21 passed.
   agent-terminal-handles and forced-takeover passed too; no file had to run again.
 Mutation beside it: 12 pieces, two at a time, seed 220969296. All 384 selected suites ran; 388 suite runs passed, 0 failed, 0 timed out, 0 not run.
+  The run alone with this seed (final-mutation.txt) was on 67ea6f7e6 and had four survivors that were closed afterwards, so this run compares with the repaired suites. The strict comparison of the same seed alone and under load is part 2 of task-6-overlap-check.txt.
 Unit split beside it: 6 rounds passed; the seventh was stopped when test:all had ended.
 
 WHAT THE SLOT FOLDER SHOWED (1013 looks, every 5 s)

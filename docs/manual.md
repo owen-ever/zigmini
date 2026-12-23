@@ -498,7 +498,7 @@ Waiting commands go in request order. A much shorter command (a quarter of the t
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 
-When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only its own commands.
+When the files of a running command change (a new commit or an edited file), its card shows `input changed`. The command keeps running. An agent stops a command whose result it will throw away with `zigmini heavy cancel`. It can stop only the commands of its own work. In a terminal, you can stop any command by its number (PID).
 
 Mutation runs only in projects whose `test/mutation/` folder holds test code. A project with only `test/`, or an empty `test/mutation/`, runs a `mutation` request as `test`. Mutation runs use at most half of the heavy slots, so tests and builds still run beside them.
 
