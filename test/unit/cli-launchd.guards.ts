@@ -63,11 +63,14 @@ export interface FakeOptions {
 	readonly unkillable?: boolean;
 	/** Every kickstart fails (work 63902443). */
 	readonly kickstartFails?: boolean;
+	/** Labels launchd registered from another plist than this user's own one (another HOME ran the same label). */
+	readonly registeredFrom?: Record<string, string>;
 }
 
 export function fakeSystem(options: FakeOptions = {}) {
 	const files = new Map(Object.entries(options.files ?? {}));
 	const loaded = new Map(Object.entries(options.loaded ?? {}));
+	const registered = new Map(Object.entries(options.registeredFrom ?? {}));
 	const alive = new Set<number>([...loaded.values()].filter((pid): pid is number => pid !== null));
 	const calls: string[] = [];
 	const writes: string[] = [];
@@ -93,9 +96,11 @@ export function fakeSystem(options: FakeOptions = {}) {
 			if (args[0] === "print") {
 				if (!loaded.has(label)) return { code: 113, stdout: "", stderr: "Could not find service" };
 				const pid = loaded.get(label);
+				// The real output: the job's own entries follow one tab, the entries of an inner block two.
+				const head = `gui/501/${label} = {\n\tendpoints = {\n\t\tpath = /inner/block.plist\n\t\tstate = active\n\t}\n\tpath = ${registered.get(label) ?? `${LAUNCH_AGENTS}/${label}.plist`}\n`;
 				return { code: 0, stdout: pid === null
-					? `gui/501/${label} = {\n\tstate = not running\n\tlast exit code = 78: EX_CONFIG\n}\n`
-					: `gui/501/${label} = {\n\tstate = running\n\tpid = ${pid}\n\tlast exit code = 0\n}\n`, stderr: "" };
+					? `${head}\tstate = not running\n\tlast exit code = 78: EX_CONFIG\n}\n`
+					: `${head}\tstate = running\n\tpid = ${pid}\n\tlast exit code = 0\n}\n`, stderr: "" };
 			}
 			if (args[0] === "bootstrap") {
 				if (failures > 0) {
@@ -103,7 +108,10 @@ export function fakeSystem(options: FakeOptions = {}) {
 					return { code: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error" };
 				}
 				if (!files.has(args[2]!)) return { code: 5, stdout: "", stderr: "no plist" };
-				spawn(label.replace(/\.plist$/, ""));
+				const job = label.replace(/\.plist$/, "");
+				if (loaded.has(job)) return { code: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error" };
+				spawn(job);
+				registered.set(job, args[2]!);
 				return { code: 0, stdout: "", stderr: "" };
 			}
 			if (args[0] === "bootout") {
@@ -154,13 +162,16 @@ export function fakeSystem(options: FakeOptions = {}) {
 		err: (text) => { stderr += text; },
 	};
 	return {
-		deps, files, loaded, alive, calls, writes, removed, sleeps, signals,
+		deps, files, loaded, registered, alive, calls, writes, removed, sleeps, signals,
 		get healthCalls() { return healthCalls; },
 		get now() { return now; },
 		get stdout() { return stdout; },
 		get stderr() { return stderr; },
 	};
 }
+
+/** The prints a command starts with: whose plist each of its jobs is registered from, before it changes any of them. */
+export const checked = (...names: LaunchdModule.ServiceName[]) => names.map((name) => `print gui/501/com.zigmini.qa-9.${name}`);
 
 export const EXPECTED_GATEWAY_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -354,6 +365,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const fake = fakeSystem({ health: (call) => call < 3 ? null : call < 5 ? { status: 200, omo: "connecting", voice: "off" } : READY });
 		strictEqual(await launchd.startCommand(fake.deps, context()), 0);
 		deepStrictEqual(fake.calls, [
+			...checked("bridge", "gateway"),
 			"print gui/501/com.zigmini.qa-9.bridge", `bootstrap gui/501 ${BRIDGE_PLIST}`,
 			"print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`,
 		]);
@@ -373,6 +385,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			`<string>${PKG}/host/omo-bridge/bridge.ts</string></array></plist>`);
 		strictEqual(await launchd.startCommand(fake.deps, ctx), 0);
 		deepStrictEqual(fake.calls, [
+			...checked("bridge", "gateway"),
 			"print gui/501/com.zigmini.qa-9.bridge", "bootout gui/501/com.zigmini.qa-9.bridge", `bootstrap gui/501 ${BRIDGE_PLIST}`,
 			"print gui/501/com.zigmini.qa-9.gateway", "kickstart gui/501/com.zigmini.qa-9.gateway",
 		]);
@@ -387,7 +400,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const fake = fakeSystem({ files: Object.fromEntries(first.files), loaded: Object.fromEntries(first.loaded), kickstartFails: true });
 		strictEqual(await launchd.startCommand(fake.deps, ctx), 1);
 		deepStrictEqual([fake.calls, fake.healthCalls, fake.stderr],
-			[["print gui/501/com.zigmini.qa-9.bridge", "kickstart gui/501/com.zigmini.qa-9.bridge"], 0, "com.zigmini.qa-9.bridge 시작 실패: Kickstart failed\n"]);
+			[[...checked("bridge", "gateway"), "print gui/501/com.zigmini.qa-9.bridge", "kickstart gui/501/com.zigmini.qa-9.bridge"], 0, "com.zigmini.qa-9.bridge 시작 실패: Kickstart failed\n"]);
 	} },
 	{ name: "bootstrap-is-retried-up-to-ten-times", run: async ({ launchd }) => {
 		const flaky = fakeSystem({ bootstrapFailures: 9 });
@@ -465,7 +478,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		fake.calls.length = 0;
 		strictEqual(await launchd.stopCommand(fake.deps, ctx, false), 0);
 		deepStrictEqual(fake.calls, [
+			...checked("gateway", "watch", "bridge"),
 			"print gui/501/com.zigmini.qa-9.gateway", "bootout gui/501/com.zigmini.qa-9.gateway",
+			"print gui/501/com.zigmini.qa-9.watch",
 			"print gui/501/com.zigmini.qa-9.bridge", "bootout gui/501/com.zigmini.qa-9.bridge",
 		]);
 		deepStrictEqual([fake.removed, pids.filter((pid) => pid !== null && fake.alive.has(pid))], [[], []]);
@@ -477,7 +492,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(again.calls.filter((call) => call.startsWith("bootout")), []);
 		const none = fakeSystem();
 		strictEqual(await launchd.stopCommand(none.deps, ctx, false), 0);
-		deepStrictEqual(none.calls, ["print gui/501/com.zigmini.qa-9.gateway", "print gui/501/com.zigmini.qa-9.bridge"]);
+		deepStrictEqual(none.calls, [...checked("gateway", "watch", "bridge"), ...checked("gateway", "watch", "bridge")]);
 	} },
 	{ name: "stop-kills-after-exactly-15-seconds-and-reports-a-process-alive-2-seconds-after-sigkill", run: async ({ launchd }) => {
 		const ignoresTerm = fakeSystem({ stubbornPids: true });
@@ -506,7 +521,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const ctx = context();
 		const orphan = fakeSystem({ loaded: { "com.zigmini.qa-9.gateway": 7 } });
 		strictEqual(await launchd.stopCommand(orphan.deps, ctx, false), 0);
-		deepStrictEqual(orphan.calls, ["print gui/501/com.zigmini.qa-9.gateway", "bootout gui/501/com.zigmini.qa-9.gateway", "print gui/501/com.zigmini.qa-9.bridge"]);
+		deepStrictEqual(orphan.calls, [...checked("gateway", "watch", "bridge"),
+			"print gui/501/com.zigmini.qa-9.gateway", "bootout gui/501/com.zigmini.qa-9.gateway", "print gui/501/com.zigmini.qa-9.watch", "print gui/501/com.zigmini.qa-9.bridge"]);
 		deepStrictEqual([orphan.stdout, orphan.alive.has(7), orphan.removed], ["중지됨: com.zigmini.qa-9.gateway\n", false, []]);
 		const slow = fakeSystem({ loaded: { "com.zigmini.qa-9.tts": 9 }, stubbornPids: true });
 		const exits = { ...slow.deps, alive: (pid: number) => slow.now < 1500 && slow.alive.has(pid) };
@@ -612,14 +628,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await launchd.startCommand(fake.deps, ctx);
 		fake.calls.length = 0;
 		strictEqual(await launchd.restartCommand(fake.deps, ctx, "bridge"), 0);
-		deepStrictEqual(fake.calls, ["print gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.bridge"]);
+		deepStrictEqual(fake.calls, [...checked("bridge"), "print gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.bridge"]);
 		fake.calls.length = 0;
 		strictEqual(await launchd.restartCommand(fake.deps, ctx, undefined), 0);
 		deepStrictEqual(fake.calls.filter((call) => call.startsWith("kickstart")), ["kickstart -k gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.gateway"]);
 		fake.loaded.delete("com.zigmini.qa-9.gateway");
 		fake.calls.length = 0;
 		strictEqual(await launchd.restartCommand(fake.deps, ctx, "gateway"), 0);
-		deepStrictEqual(fake.calls, ["print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`]);
+		deepStrictEqual(fake.calls, [...checked("gateway"), "print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`]);
 		strictEqual(await launchd.restartCommand(fake.deps, ctx, "bogus"), 2);
 		const empty = fakeSystem();
 		strictEqual(await launchd.restartCommand(empty.deps, ctx, "gateway"), 1);

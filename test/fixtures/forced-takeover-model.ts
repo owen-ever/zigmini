@@ -7,6 +7,7 @@
 // - "FT_TODO": one todo list with an unfinished item ("FT todo item"), then "FT_TODO_SET";
 // - "FT_ASK": one non-blocking question (ask_user_question or request_user_input, whichever the session offers), then "FT_ASKED";
 // - a takeover message of the gateway ("zgw.session_takeover" content): "FT_TAKEOVER_SEEN";
+// - the engine's late result of a task_send that took over 1 s: "FT_SEND_OUTCOME <its text>" (behind the answer to a takeover or completion that came with it);
 // - a task completion notice: "FT_COMPLETION_SEEN <task ids>";
 // - anything else: "FT_OK".
 // A child's first request waits on gate child-<tag> when one is held; it answers "FT_CHILD_DONE <tag>", later turns "FT_CHILD_AGAIN <tag>".
@@ -88,8 +89,11 @@ Bun.serve({
 		while (i >= 0 && messages[i]!.role !== "user") i--;
 		for (; i >= 0 && messages[i]!.role === "user"; i--) fresh.unshift(text(messages[i]));
 		const latest = fresh.join("\n");
-		if (latest.includes("\"reattached\"")) return answer("FT_TAKEOVER_SEEN");
-		if (latest.includes("task completion")) return answer(`FT_COMPLETION_SEEN ${[...new Set(latest.match(/st_[0-9a-z]+/g) ?? [])].join(",")}`);
+		const sent = /task_send outcome: ([^\n]{1,200})/.exec(latest);
+		const outcome = sent ? ` FT_SEND_OUTCOME ${sent[1]}` : "";
+		if (latest.includes("\"reattached\"")) return answer(`FT_TAKEOVER_SEEN${outcome}`);
+		if (latest.includes("task completion")) return answer(`FT_COMPLETION_SEEN ${[...new Set(latest.match(/st_[0-9a-z]+/g) ?? [])].join(",")}${outcome}`);
+		if (outcome) return answer(outcome.trim());
 		const input = latest;
 		const marker = input.lastIndexOf("[이번 메시지]");
 		const current = marker < 0 ? input : input.slice(marker);

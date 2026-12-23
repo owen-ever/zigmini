@@ -37,6 +37,15 @@ export function isTextOf(value: string, text: Text): boolean {
 	return value === text.en || value === text.ko;
 }
 
+/** The service watch's notices (src/cli/service-watch.ts), sent by the gateway after it brought a service back or gave up. */
+export const SERVICE_NAMES: Readonly<Record<"gateway" | "bridge", Text>> = { gateway: { en: "Gateway", ko: "게이트웨이" }, bridge: { en: "Bridge", ko: "브리지" } };
+export const SERVICE_WATCH_NOTICE: Readonly<Record<"restored" | "gave_up", { readonly title: Text; readonly note: Text }>> = {
+	restored: { title: { en: "A stopped service is running again", ko: "꺼진 서비스를 다시 켰습니다" },
+		note: { en: "{services}: macOS had lost the registration or another install had taken it, so it was registered again. Work in progress may have been cut off.", ko: "{services}의 실행 등록이 사라졌거나 다른 설치로 바뀌어 다시 등록했습니다. 진행 중이던 작업은 끊겼을 수 있습니다." } },
+	gave_up: { title: { en: "Automatic service recovery stopped", ko: "서비스 자동 복구를 멈췄습니다" },
+		note: { en: "{services}: the registration was lost again after {attempts} repairs. Check `zigmini status` in a terminal, then run `zigmini start`.", ko: "{services}를 {attempts}번 되살렸지만 실행 등록이 또 사라졌습니다. 터미널에서 `zigmini status`로 확인한 뒤 `zigmini start`를 실행하세요." } },
+};
+
 /** Improvement 477: the scheduled-run loop's work title, goal and preface, and its phone notices (src/schedule/runs.ts). */
 export const SCHEDULED_RUN_TITLE: Text = { en: "Scheduled: {name}", ko: "예약: {name}" };
 export const SCHEDULED_RUN_GOAL: Text = { en: "Scheduled run of {name} ({local})", ko: "{name} 예약 실행 ({local})" };

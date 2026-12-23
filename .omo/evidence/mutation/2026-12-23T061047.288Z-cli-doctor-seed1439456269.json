@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 11 zigmini doctor (src/cli/doctor.ts)",
+  "seed": 1439456269,
+  "slice": null,
+  "count": 20,
+  "candidates": 168,
+  "excluded": {},
+  "ms": 3613,
+  "results": [
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#const stale = deps.staleSlots === undefined ? null : await deps.staleSlots();",
+      "file": "src/cli/doctor.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tconst stale = deps.staleSlots === undefined ? null : await deps.staleSlots();",
+      "after": "\tconst stale = deps.staleSlots !== undefined ? null : await deps.staleSlots();",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: deps.staleSlots is not a function. (In 'deps.staleSlots()', 'deps.staleSlots' is undefined)",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#return typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "file": "src/cli/doctor.ts",
+      "line": 330,
+      "operator": "equality-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "after": "\treturn typeof value !== \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#1#items.push({ id: \"schema\", label: \"thread gateway 스키마\", status: schema.state === \"too_new\" ? \"warn\" : schema.state === \"ok\" ? \"ok\" : \"info\",",
+      "file": "src/cli/doctor.ts",
+      "line": 202,
+      "operator": "equality-flip",
+      "before": "\titems.push({ id: \"schema\", label: \"thread gateway 스키마\", status: schema.state === \"too_new\" ? \"warn\" : schema.state === \"ok\" ? \"ok\" : \"info\",",
+      "after": "\titems.push({ id: \"schema\", label: \"thread gateway 스키마\", status: schema.state === \"too_new\" ? \"warn\" : schema.state !== \"ok\" ? \"ok\" : \"info\",",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/cli/doctor.ts#negation-removal#0#const bridge = bad.has(\"launchd.bridge\") || bad.has(\"bridge.port\") || (bad.has(\"gateway.omo\") && !bad.has(\"gateway.health\") && report.omo.status !== SCHEMA_TOO_NEW);",
+      "file": "src/cli/doctor.ts",
+      "line": 241,
+      "operator": "negation-removal",
+      "before": "\tconst bridge = bad.has(\"launchd.bridge\") || bad.has(\"bridge.port\") || (bad.has(\"gateway.omo\") && !bad.has(\"gateway.health\") && report.omo.status !== SCHEMA_TOO_NEW);",
+      "after": "\tconst bridge = bad.has(\"launchd.bridge\") || bad.has(\"bridge.port\") || (bad.has(\"gateway.omo\") && bad.has(\"gateway.health\") && report.omo.status !== SCHEMA_TOO_NEW);",
+      "killedBy": "fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/doctor.ts#negation-removal#0#return { ok: !items.some((item) => item.status === \"bad\"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },",
+      "file": "src/cli/doctor.ts",
+      "line": 233,
+      "operator": "negation-removal",
+      "before": "\treturn { ok: !items.some((item) => item.status === \"bad\"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },",
+      "after": "\treturn { ok: items.some((item) => item.status === \"bad\"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#1#return report.ok ? 0 : 1;",
+      "file": "src/cli/doctor.ts",
+      "line": 316,
+      "operator": "number-shift",
+      "before": "\treturn report.ok ? 0 : 1;",
+      "after": "\treturn report.ok ? 0 : 2;",
+      "killedBy": "fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/cli/doctor.ts#return-change#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/cli/doctor.ts",
+      "line": 334,
+      "operator": "return-change",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body === null) return \"context_changed\";",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "file": "src/cli/doctor.ts",
+      "line": 330,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "after": "",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (voice !== \"on\") return [];",
+      "file": "src/cli/doctor.ts",
+      "line": 133,
+      "operator": "equality-flip",
+      "before": "\tif (voice !== \"on\") return [];",
+      "after": "\tif (voice === \"on\") return [];",
+      "killedBy": "an-omo-state-other-than-ready-or-a-non-200-health-is-bad: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#const globalWarning = pinned === null ? null : globalEngineWarning(global, pinned);",
+      "file": "src/cli/doctor.ts",
+      "line": 195,
+      "operator": "equality-flip",
+      "before": "\tconst globalWarning = pinned === null ? null : globalEngineWarning(global, pinned);",
+      "after": "\tconst globalWarning = pinned !== null ? null : globalEngineWarning(global, pinned);",
+      "killedBy": "omo-versions-warn-when-nothing-is-pinned-or-the-global-omo-is-newer: null is not an object (evaluating 'b.split')",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#return false;#copy2",
+      "file": "src/cli/doctor.ts",
+      "line": 265,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1: undefined is not an object (evaluating 'result.code')",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (gc !== null) items.push({ id: \"gc\", label: \"정리 후보 (회수)\", status: \"info\", detail: `${gc}개` });",
+      "file": "src/cli/doctor.ts",
+      "line": 212,
+      "operator": "equality-flip",
+      "before": "\tif (gc !== null) items.push({ id: \"gc\", label: \"정리 후보 (회수)\", status: \"info\", detail: `${gc}개` });",
+      "after": "\tif (gc === null) items.push({ id: \"gc\", label: \"정리 후보 (회수)\", status: \"info\", detail: `${gc}개` });",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (judged.state === \"clean\") return { id, label, status: \"ok\", detail: `zigmini ${list.installed ?? \"?\"} (${list.spec})` };",
+      "file": "src/cli/doctor.ts",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\tif (judged.state === \"clean\") return { id, label, status: \"ok\", detail: `zigmini ${list.installed ?? \"?\"} (${list.spec})` };",
+      "after": "\tif (judged.state !== \"clean\") return { id, label, status: \"ok\", detail: `zigmini ${list.installed ?? \"?\"} (${list.spec})` };",
+      "killedBy": "bug-513-the-install-list-item-shows-clean-file-tangled-and-unreadable-lists: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#0#if (unknownIds.length > 0) items.push({ id: \"rules.mapping\", label: \"규칙 매핑\", status: \"warn\",",
+      "file": "src/cli/doctor.ts",
+      "line": 225,
+      "operator": "number-shift",
+      "before": "\tif (unknownIds.length > 0) items.push({ id: \"rules.mapping\", label: \"규칙 매핑\", status: \"warn\",",
+      "after": "\tif (unknownIds.length > 1) items.push({ id: \"rules.mapping\", label: \"규칙 매핑\", status: \"warn\",",
+      "killedBy": "a-single-unknown-rule-id-already-warns-and-none-adds-no-item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/cli/doctor.ts#relational-flip#0#return typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "file": "src/cli/doctor.ts",
+      "line": 330,
+      "operator": "relational-flip",
+      "before": "\treturn typeof value === \"number\" && Number.isInteger(value) && value >= 0 ? value : null;",
+      "after": "\treturn typeof value === \"number\" && Number.isInteger(value) && value > 0 ? value : null;",
+      "killedBy": "doctor-counts-must-be-whole-non-negative-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#lines.push(\"\", report.ok ? \"모두 정상입니다.\" : `이상: ${report.items.filter((item) => item.status === \"bad\").map((item) => item.label).join(\", \")}`);",
+      "file": "src/cli/doctor.ts",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\tlines.push(\"\", report.ok ? \"모두 정상입니다.\" : `이상: ${report.items.filter((item) => item.status === \"bad\").map((item) => item.label).join(\", \")}`);",
+      "after": "\tlines.push(\"\", report.ok ? \"모두 정상입니다.\" : `이상: ${report.items.filter((item) => item.status !== \"bad\").map((item) => item.label).join(\", \")}`);",
+      "killedBy": "text-output-marks-each-status-and-lists-the-bad-components: false == true",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (!heavySlotsEnabled(dir)) return null;",
+      "file": "src/cli/doctor.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\tif (!heavySlotsEnabled(dir)) return null;",
+      "after": "",
+      "killedBy": "heavy-slots-item-is-absent-with-the-switch-off-or-no-folder-and-doctor-creates-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/cli/doctor.ts#logical-flip#0#const gateway = bad.has(\"launchd.gateway\") || bad.has(\"gateway.health\");",
+      "file": "src/cli/doctor.ts",
+      "line": 240,
+      "operator": "logical-flip",
+      "before": "\tconst gateway = bad.has(\"launchd.gateway\") || bad.has(\"gateway.health\");",
+      "after": "\tconst gateway = bad.has(\"launchd.gateway\") && bad.has(\"gateway.health\");",
+      "killedBy": "fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/doctor.ts#number-shift#2#detail: free === null ? \"확인 실패\" : `${(free / 1024 ** 3).toFixed(1)}GB` });",
+      "file": "src/cli/doctor.ts",
+      "line": 207,
+      "operator": "number-shift",
+      "before": "\t\tdetail: free === null ? \"확인 실패\" : `${(free / 1024 ** 3).toFixed(1)}GB` });",
+      "after": "\t\tdetail: free === null ? \"확인 실패\" : `${(free / 1024 ** 3).toFixed(2)}GB` });",
+      "killedBy": "free-disk-below-5-gib-or-unreadable-warns-and-the-home-is-the-measured-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (voice === \"off\") return [\"stt\", \"tts\"].map((id) => ({ id: `voice.${id}`, label: id.toUpperCase(), status: \"off\" as const, detail: \"\" }));",
+      "file": "src/cli/doctor.ts",
+      "line": 132,
+      "operator": "statement-deletion",
+      "before": "\tif (voice === \"off\") return [\"stt\", \"tts\"].map((id) => ({ id: `voice.${id}`, label: id.toUpperCase(), status: \"off\" as const, detail: \"\" }));",
+      "after": "",
+      "killedBy": "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 119
+    }
+  ],
+  "survivors": []
+}

@@ -720,7 +720,7 @@ function generationStatus(): Record<string, unknown> {
 
 console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (slot ${paths.slot}, agent dir ${agentDir})`);
 
-function shutdown(): void {
+function shutdown(code: number): void {
 	shuttingDown = true;
 	for (const link of links) {
 		link.upstream?.end();
@@ -729,7 +729,8 @@ function shutdown(): void {
 	server.stop(true);
 	omo.kill();
 	if (existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() === String(process.pid)) rmSync(pidFile);
-	process.exit(0);
+	process.exit(code);
 }
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+// Not 0, for the same reason as the gateway (src/main.ts): launchd starts a bridge again that some program killed.
+process.on("SIGINT", () => shutdown(130));
+process.on("SIGTERM", () => shutdown(143));

@@ -325,7 +325,7 @@ These rules are enforced by working rules and a local hook, not by GitHub settin
 
 Do not wait even if a session is working. The gateway connects again to the same engine session when it starts again. A maintenance lock, a check of a stopped window and a before/after comparison are not necessary.
 
-If the update fails, the previous version comes back. When nothing running was restarted yet (the install, the consent, the engine install or the check of the new generation failed), the update only reinstalls the previous package; the running gateway and bridge stay as they are. A later failure also stops the services, restores the pre-update DB backup and starts them again. The previous package comes back from the registry when it was installed from there, else from the package saved before the update. Before it installs and after a rollback, the update checks Bun's global install list (`package.json` and `bun.lock` of the global folder) and repairs a tangled list by installing the same version again from the same registry. `zigmini doctor` shows the check as its install list line (`install.list` in `--json`), and `zigmini doctor --fix` runs the same repair. Offline, or for a development build installed from a `.tgz` file, the list is only checked: connect the Mac and run `zigmini doctor --fix`, or install the `.tgz` file again with `bun add -g <file>`. Version 2.1.0-beta and older do not have this repair: if the same update fails again with "The installed version is X (expected Y)", run `bun add -g zigmini@<current version>` first.
+If the update fails, the previous version comes back. When nothing running was restarted yet (the install, the consent, the engine install or the check of the new generation failed), the update only reinstalls the previous package; the running gateway and bridge stay as they are. A later failure also stops the services, restores the pre-update DB backup and starts them again. An update that was cut off (for example by a power loss) runs again at the next login of the Mac. If such a second run fails, or a run that starts 20 minutes or more after its request, the DB stays as it is, because the old backup would remove newer conversations. An update that has its result, updated or rolled back, never runs again on its own. The previous package comes back from the registry when it was installed from there, else from the package saved before the update. Before it installs and after a rollback, the update checks Bun's global install list (`package.json` and `bun.lock` of the global folder) and repairs a tangled list by installing the same version again from the same registry. `zigmini doctor` shows the check as its install list line (`install.list` in `--json`), and `zigmini doctor --fix` runs the same repair. Offline, or for a development build installed from a `.tgz` file, the list is only checked: connect the Mac and run `zigmini doctor --fix`, or install the `.tgz` file again with `bun add -g <file>`. Version 2.1.0-beta and older do not have this repair: if the same update fails again with "The installed version is X (expected Y)", run `bun add -g zigmini@<current version>` first.
 
 #### Version numbers for production deployments
 
@@ -420,7 +420,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 
 ### Automatic start at login (launchd)
 
-`zigmini start` (and `zigmini setup`) registers LaunchAgents of this macOS user. The gateway and the bridge start at login, and launchd starts them again if they end with an error.
+`zigmini start` (and `zigmini setup`) registers LaunchAgents of this macOS user. The gateway and the bridge start at login, and launchd starts them again if they crash or another program kills them. To stop them, use `zigmini stop`; `kill` alone doesn't.
 
 | Label | What it does | Log |
 | --- | --- | --- |
@@ -428,6 +428,15 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 | `com.zigmini.bridge` | The bridge and the engine (runtime slot a) | `~/.zigmini/logs/bridge.log` |
 | `com.zigmini.bridge-b` | The other runtime slot b during a zero-downtime switch | `~/.zigmini/logs/bridge-b.log` |
 | `com.zigmini.updater` | The update helper. It runs only once per update | `~/.zigmini/logs/updater.log` |
+| `com.zigmini.watch` | The service watch. Once a minute it checks for a moment that macOS still has the gateway and the bridge registered | `~/.zigmini/logs/watch.log` |
+
+launchd can't restart a service it no longer has registered, so the service watch does that part:
+
+- When a registration is gone, or another install has taken its name, the watch registers the service again within about 70 seconds. You get one notification once the bridge is ready.
+- It does nothing after `zigmini stop`, after `zigmini stop --uninstall`, or while an update is running.
+- After three repairs it stops trying and tells you once. The count clears when the services have stayed registered for an hour.
+- The gateway registers the watch when it starts, so an update is enough to get it. macOS may then tell you that a background item was added. That item is the watch.
+- `zigmini start`, `stop`, `restart` and an update change nothing while another install holds the registration. The message shows which file it was registered from.
 
 - Unregister: `zigmini stop --uninstall`.
 - Check: `zigmini status`, or `launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'`.
