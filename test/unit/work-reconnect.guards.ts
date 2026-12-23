@@ -12,7 +12,8 @@ export interface Modules {
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/work.ts", anchor: 'if (["completed", "failed", "cancelled"].includes(work.status) &&', lines: 3 },
+	{ file: "src/work.ts", anchor: "const settled = (work: WorkItem) =>", lines: 1 },
+	{ file: "src/work.ts", anchor: "if (!settled(work)) await this.recover(work.id, generation);", lines: 1 },
 	{ file: "src/work.ts", anchor: '// The live report call already showed', lines: 6 },
 ];
 
@@ -135,7 +136,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.router.reconcile(work.id);
 		// Then: history is read lazily, without changing its terminal result.
 		deepStrictEqual(t.opened(), [work.sessionPath]);
-		strictEqual(t.store.listWorkUpdates(work.id).some((u) => u.kind === "progress"), true);
+		strictEqual(t.store["listWorkUpdates"](work.id).some((u) => u.kind === "progress"), true);
 		strictEqual(t.store.getWork(work.id)?.status, "completed");
 	}) },
 	{ name: "finished worker report binds its fixed session on first use", run: (m) => withRig(m, async (t) => {
@@ -151,7 +152,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			requestKey: entry.data.report_id, payload: { work_id: work.id, entry_id: entry.id, report: entry.data } });
 		// Then: owner() opens only the fixed path and records the report.
 		deepStrictEqual(t.opened(), [work.sessionPath]);
-		strictEqual(t.store.listWorkUpdates(work.id).filter((u) => u.kind === "progress").length, 1);
+		strictEqual(t.store["listWorkUpdates"](work.id).filter((u) => u.kind === "progress").length, 1);
 	}) },
 	{ name: "finished work dispatch binds on first new command", run: (m) => withRig(m, async (t) => {
 		// Given: a finished work was skipped, then received a new durable command.
@@ -183,7 +184,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Then: the invalid completion is never applied; its receipt and the unknown command stay intact.
 		deepStrictEqual(t.errors, []);
 		strictEqual(t.store.workEntryCursor(work.id), "after");
-		deepStrictEqual(t.store.listWorkUpdates(work.id).filter((u) => u.kind !== "observation").map((u) => u.kind), ["progress"]);
+		deepStrictEqual(t.store["listWorkUpdates"](work.id).filter((u) => u.kind !== "observation").map((u) => u.kind), ["progress"]);
 		strictEqual(t.store.getWorkCommand(command.id)?.delivery, "unknown");
 		strictEqual(t.store.getWorkCommand(next.id)?.delivery, "accepted");
 		strictEqual(t.store.getWork(work.id)?.status, "running");
@@ -234,7 +235,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Then: it does not skip an intentionally deferred completion.
 		strictEqual(t.store.workEntryCursor(work.id), "bare");
 		strictEqual(t.store.getWork(work.id)?.status, "waiting_input");
-		strictEqual(t.store.listWorkUpdates(work.id).filter((u) => u.kind !== "observation").length, 0);
+		strictEqual(t.store["listWorkUpdates"](work.id).filter((u) => u.kind !== "observation").length, 0);
 	}) },
 ];
 

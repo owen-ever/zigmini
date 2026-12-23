@@ -1,0 +1,45 @@
+LAB_BEFORE 16:48:12 disk_free_gib=119 fseventsd_mb=9
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/handoff-paused-child.contract.test.ts:
+HANDOFF448 {"mode":{},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+154 | 					send: /Revived|paused and can no longer be continued/.exec(answer)?.[0] ?? answer });
+155 | 			}
+156 | 			console.log(`HANDOFF448 ${JSON.stringify({ mode, rows })}`);
+157 | 			return rows;
+158 | 		};
+159 | 		expect(await outcome()).toEqual(names.map(() => RECOVERED));
+                                ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+-     "delivered": true,
+-     "paused": false,
+-     "send": "Revived",
+-     "status": "completed",
++     "delivered": false,
++     "paused": true,
++     "send": "paused and can no longer be continued",
++     "status": "running",
+    },
+  ]
+
+- Expected  - 4
++ Received  + 4
+
+      at run (~/Developer/zigmini-gateway-wt/update-background-704112bc/test/contract/handoff-paused-child.contract.test.ts:159:27)
+(fail) seq1p a resumed child that compacts first is not left paused [101656.37ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [101.67s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:49:54 disk_free_gib=119 fseventsd_mb=7 stub_calls=1
+LAB_END exit=1

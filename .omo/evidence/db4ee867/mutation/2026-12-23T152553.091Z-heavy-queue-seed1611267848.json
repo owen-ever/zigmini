@@ -1,0 +1,262 @@
+{
+  "seed": 1611267848,
+  "candidates": 23,
+  "excluded": {},
+  "ms": 5611,
+  "results": [
+    {
+      "id": "src/heavy-queue.ts#equality-flip#1#...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "file": "src/heavy-queue.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "after": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind !== \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#const slot = kind === null ? undefined : slots.find((name) => name.startsWith(`${kind}-`));",
+      "file": "src/heavy-queue.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tconst slot = kind === null ? undefined : slots.find((name) => name.startsWith(`${kind}-`));",
+      "after": "\tconst slot = kind !== null ? undefined : slots.find((name) => name.startsWith(`${kind}-`));",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/heavy-queue.ts#statement-deletion#0#if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "file": "src/heavy-queue.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\tif (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "after": "",
+      "killedBy": "guards B: a holder without a readable kind slot has no estimate and the queue view still reads: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#0#if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "file": "src/heavy-queue.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\tif (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "after": "\tif (kind === null && slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "killedBy": "guards B: a holder without a readable kind slot has no estimate and the queue view still reads: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#1#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end === null && end <= now)) return { ...previous, capacity };",
+      "killedBy": "an expected end that passes gives one new view, which then stays: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/heavy-queue.ts#relational-flip#0#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "relational-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end < now)) return { ...previous, capacity };",
+      "killedBy": "an expected end that passes gives one new view, which then stays: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/heavy-queue.ts#statement-deletion#0#return { pid, kind, claimedAt: claimed, estimate: commandEstimate(history, { kind, key, files }) };",
+      "file": "src/heavy-queue.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\treturn { pid, kind, claimedAt: claimed, estimate: commandEstimate(history, { kind, key, files }) };",
+      "after": "",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: Cannot destructure property 'pid' from null or undefined value",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#0#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "logical-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key || ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: undefined is not an object (evaluating 'previous.ends')",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#1#if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "file": "src/heavy-queue.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "after": "\tif (kind === null || slot !== undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/heavy-queue.ts#statement-deletion#0#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "file": "src/heavy-queue.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "after": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid !== waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#if (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "file": "src/heavy-queue.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (kind === null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "after": "\tif (kind !== null || slot === undefined) return { pid, kind, claimedAt: claimed, estimate: null };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#2#...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "file": "src/heavy-queue.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "after": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) !== null)).map(({ pid }) => pid)]);",
+      "killedBy": "514 E review: a waiting mutation run without its own record is an older copy's and goes alone; with the record it is this engine's: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#0#...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "file": "src/heavy-queue.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "after": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter && (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "killedBy": "514 E review: a waiting mutation run without its own record is an older copy's and goes alone; with the record it is this engine's: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#endBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),",
+      "file": "src/heavy-queue.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\t\tendBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) === null ? null : expected?.basis ?? null])),",
+      "after": "\t\tendBases: new Map(holders.map(({ pid, estimate: expected }) => [pid, (planned.ends.get(pid) ?? null) !== null ? null : expected?.basis ?? null])),",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#const claimed = claimedAt === null ? null : Date.parse(claimedAt);",
+      "file": "src/heavy-queue.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\tconst claimed = claimedAt === null ? null : Date.parse(claimedAt);",
+      "after": "\tconst claimed = claimedAt !== null ? null : Date.parse(claimedAt);",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "file": "src/heavy-queue.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "after": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt !== startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: undefined is not an object (evaluating 'entry.priority')",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#1#wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "file": "src/heavy-queue.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "after": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority === null, passedBy, estimate: expected,",
+      "killedBy": "guards B: only the operator's entry of the same request with a priority marks a waiter as put first: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#1#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "logical-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null || end <= now)) return { ...previous, capacity };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#1#...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "file": "src/heavy-queue.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" && records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "after": "\t\t...snapshot.waiting.filter(({ pid, kind }) => pid === waiter || (kind === \"mutation\" || records.get(pid) === null)).map(({ pid }) => pid)]);",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: expect(received).toEqual(expected)",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/heavy-queue.ts#statement-deletion#0#return { ...waiter, passedBy: Math.max(waiter.passedBy, overtakes(waiter.startedAt, new Set(), runs).count) };",
+      "file": "src/heavy-queue.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ...waiter, passedBy: Math.max(waiter.passedBy, overtakes(waiter.startedAt, new Set(), runs).count) };",
+      "after": "",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: undefined is not an object (evaluating 'waiter.pid')",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/heavy-queue.ts#equality-flip#0#if (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "file": "src/heavy-queue.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\tif (previous?.key === key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "after": "\tif (previous?.key !== key && ![...previous.ends.values()].some((end) => end !== null && end <= now)) return { ...previous, capacity };",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: undefined is not an object (evaluating 'previous.ends')",
+      "verdict": "killed",
+      "ms": 132
+    },
+    {
+      "id": "src/heavy-queue.ts#logical-flip#0#wait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "file": "src/heavy-queue.ts",
+      "line": 103,
+      "operator": "logical-flip",
+      "before": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt && entry.priority !== null, passedBy, estimate: expected,",
+      "after": "\t\t\t\twait: waits.get(pid)!, position, expectedStart, basis, prioritized: entry?.startedAt === startedAt || entry.priority !== null, passedBy, estimate: expected,",
+      "killedBy": "a view of an unchanged slot folder keeps its times while the clock moves: undefined is not an object (evaluating 'entry.priority')",
+      "verdict": "killed",
+      "ms": 93
+    }
+  ],
+  "survivors": []
+}

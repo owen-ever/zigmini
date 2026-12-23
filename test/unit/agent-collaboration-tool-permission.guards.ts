@@ -110,9 +110,9 @@ export async function build(m: Modules, ownerMessage = true) {
 		return sent;
 	};
 	const continuations = () => store.agentActivations(parent.request.id).filter(a => a.direction === "owner_answer");
-	const intents = () => store.eventsAfter("target", 0).filter(e => e.type === "agent.collaboration.input" && typeof e.data === "object" && e.data !== null &&
+	const intents = () => store.eventsAfter("target", 0, -1).filter(e => e.type === "agent.collaboration.input" && typeof e.data === "object" && e.data !== null &&
 		"origin" in e.data && e.data.origin === "agent_tool_permission");
-	const blocked = () => store.eventsAfter("target", 0).filter(e => e.type === "agent.collaboration.blocked");
+	const blocked = () => store.eventsAfter("target", 0, -1).filter(e => e.type === "agent.collaboration.blocked");
 	return { m, root, store, db, gate, agentId, main, target, binding, parent, child, independent, hub, service, card, settle, answer, continuations, intents, blocked,
 		async close() {
 			service.stop();
@@ -334,7 +334,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		w.hub.attachOmo(engine as never);
 		await w.hub.onOmoStatus("ready");
 		await w.hub.sendText("target", "OWNER_LATER", { channel: "web", adapter: "test" }, "owner");
-		const ownerInput = w.store.eventsAfter("target", 0).filter(e => e.type === "main.input" && (e.data as { origin?: unknown }).origin === "user").at(-1);
+		const ownerInput = w.store.eventsAfter("target", 0, -1).filter(e => e.type === "main.input" && (e.data as { origin?: unknown }).origin === "user").at(-1);
 		const { input_id: ownerInputId, input_ref: { message_seq: ownerMessageSeq } } = ownerInput!.data as { input_id: string; input_ref: { message_seq: number } };
 		strictEqual(ownerMessageSeq, w.store.lastSeq("target", "message.user"));
 		// When: an owner call (no activation, no request) is signed with that recorded owner input.

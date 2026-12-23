@@ -1,7 +1,14 @@
 import { writeSync } from "node:fs";
 
-/** The named process-stop boundaries of the Q-10 restart contract (test/contract/agent-collaboration-gaps-restart.contract.test.ts). */
+/**
+ * The named process-stop boundaries of the Q-10 restart contract (test/contract/agent-collaboration-gaps-restart.contract.test.ts)
+ * and of the update's way back to the old tables (bug 704, test/unit/keep-records.test.ts).
+ */
 export type TestCrashPoint =
+	| "records.carrying"
+	| "records.carried"
+	| "records.side-files-removed"
+	| "records.replaced"
 	| "collaboration.admission.before-commit"
 	| "collaboration.admission.after-commit"
 	| "collaboration.input.rpc-written"

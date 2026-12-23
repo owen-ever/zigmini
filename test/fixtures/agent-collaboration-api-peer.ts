@@ -129,7 +129,7 @@ export const FILE_GUARDS: readonly Guard<Parameters<typeof apiWorld>[0]>[] = [
 			// Then: the existing release is not silently replaced with a new one.
 			expect(retry.status).toBe(409);
 			expect(await retry.json()).toEqual({ error: "read_already_started" });
-			expect(w.store.eventsAfter(w.conv, 0).filter(e => e.type === "agent.collaboration.release").length).toBe(1);
+			expect(w.store.eventsAfter(w.conv, 0, -1).filter(e => e.type === "agent.collaboration.release").length).toBe(1);
 		} finally { await w.close(); }
 	} },
 ];

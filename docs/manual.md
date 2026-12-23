@@ -61,6 +61,18 @@ The ▲ button beside the message list jumps to your previous message. The ▼ b
 
 Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn't send.
 
+#### Seeing whether a message arrived
+
+A message you send shows **Sending** until the gateway has stored it, which usually takes no time. If the connection breaks in between, the message stays and goes out when the connection is back: once each, in the order you wrote them. It also stays on that device when you reload the page or close the app.
+
+| Label | Meaning | What to do |
+| --- | --- | --- |
+| Sending | The gateway hasn't stored it yet. | Wait. |
+| Not delivered | The gateway didn't take it. | Use **Send again** or **Remove**. It never goes out by itself. |
+| Delivery unknown | The gateway you're connected to now is an older version and can't confirm it. | Check whether the message is in the chat, then decide. |
+
+Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
+
 #### Ultra send and Swarm send
 
 Once you type text, two more buttons show above the send button:
@@ -508,6 +520,8 @@ Turn on Heavy slot auto-sizing in the settings to let the gateway decide how man
 With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. It adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
 
 Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
+
+The gateway measures and remembers how much memory and CPU each command uses. A command starts beside others only when it fits into the free memory. Nobody knows yet how much a new command will use, so two new commands never start within 3 minutes of each other while the first one still runs. Agents look a command up with `zigmini heavy check -- <command>`: it's `light`, `heavy` or has `no record`. Only light commands run outside a heavy slot, and sub-tasks get the same instruction. With Heavy slot auto-sizing off, commands are still measured, but none of them waits.
 
 Want a work's heavy commands to go first? Tell main in the chat. There's no button or command for it. Main changes the order only when you ask, and the card then shows `operator priority`.
 

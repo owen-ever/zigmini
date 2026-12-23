@@ -119,6 +119,8 @@ class AccountsModelTest {
         assertEquals(6, model.accounts.listing?.providers?.size)
         assertEquals(false, model.accounts.ready)
         assertEquals(AccountsNoticeKind.SIGN_IN, notice(model))
+        // Bug 717: a text goes out once the connection's snapshot is there, as every gateway sends one.
+        model.receive(event("state.snapshot", "{}", conv = "*"))
         assertTrue("sending is never blocked", model.sendText("hello"))
         assertEquals(1, frames.size)
 

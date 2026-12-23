@@ -29,7 +29,7 @@ async function send(m: Modules, fresh: boolean) {
 		const submissionId = crypto.randomUUID();
 		await hub.sendDocuments({ convId: "main", text: "hello", src: { channel: "web" }, trust: "owner", images: [], referenceIds: undefined, attachments: ["a"], submissionId,
 			principal: "web:p", reply: (frame: unknown) => replies.push(frame as Frame) });
-		const stored = w.store.eventsAfter("main", 0).filter((event: Frame) => event.type === "message.user") as Frame[];
+		const stored = w.store.eventsAfter("main", 0, -1).filter((event: Frame) => event.type === "message.user") as Frame[];
 		return { submissionId, seq: existing.seq, messages: published.filter(event => event.type === "message.user"), replies, stored, prompts };
 	} finally {
 		w.store.close();

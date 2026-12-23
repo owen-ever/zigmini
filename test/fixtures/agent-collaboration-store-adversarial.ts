@@ -45,7 +45,7 @@ export const ADVERSARIAL_GUARDS: readonly Guard<Modules>[] = [
 				// Then legacy selectors exclude the artifact and its exact durable record is untouched.
 				deepStrictEqual(reopened.artifactSecurityHold(p.hold.id), p.hold);
 				strictEqual(guard.detail(p.hold.id), null);
-				deepStrictEqual(reopened.securityHolds(), []);
+				deepStrictEqual(reopened.openSecurityHolds(), []);
 			} finally { guard.stop(); }
 		} finally { w.close(); }
 	} },

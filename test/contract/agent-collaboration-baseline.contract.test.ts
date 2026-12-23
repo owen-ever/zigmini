@@ -67,7 +67,7 @@ test("F3-D2 a managed agent with no grant replies through zgw_agent_result witho
 			expect(rig.store.getDecision(card!.decision_id)).toMatchObject({ permission: false, status: "pending" });
 			expect(states(rows, "B", "Q2D2_ASIDE")).toContain("permission_pending");
 			expect(rig.errors).toEqual([]);
-			expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+			expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 			expect(rig.toolDeliveries).toEqual([]);
 			console.log(`GAPS_EVIDENCE F3-D2-baseline ${JSON.stringify({ request: request()!.id, state: request()!.state, asideDecision: card!.decision_id })}`);
 		} finally { await rig.stop(); }

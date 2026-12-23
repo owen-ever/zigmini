@@ -1,0 +1,578 @@
+{
+ "01dfa72ff": {
+  "fixed": {
+   "opening | answers at once": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 0
+   },
+   "opening | bind slow, same for all (500)": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 0
+   },
+   "opening | bind 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 0
+   },
+   "opening | bind 10/900/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "132",
+    "blocked": 0
+   },
+   "opening | bind 900/10/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "231",
+    "blocked": 0
+   },
+   "opening | handshake get_state 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 0
+   },
+   "opening | gap 100, bind 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "opening | gap 100, handshake 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "opening | gap 100, handshake 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 2
+   },
+   "opening | second is a skill command": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 0
+   },
+   "opening | first is a skill command": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 0
+   },
+   "idle | answers at once": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind slow, same for all (500)": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind 10/900/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind 900/10/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | handshake get_state 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 2
+   },
+   "idle | gap 100, bind 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | gap 100, handshake 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | gap 100, handshake 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 2
+   },
+   "idle | second is a skill command": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 1
+   },
+   "idle | first is a skill command": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 1
+   },
+   "answering | answers at once": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind slow, same for all (500)": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind 10/900/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind 900/10/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | handshake get_state 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 2
+   },
+   "answering | gap 100, bind 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | gap 100, handshake 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | gap 100, handshake 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "321",
+    "blocked": 2
+   },
+   "answering | second is a skill command": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 1
+   },
+   "answering | first is a skill command": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 1
+   }
+  },
+  "random": {
+   "opening | burst": {
+    "runs": 150,
+    "wrongSent": 120,
+    "wrongInput": 0,
+    "inputDiffersFromSent": 120,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 30,
+     "132": 30,
+     "213": 23,
+     "231": 22,
+     "312": 29,
+     "321": 16
+    }
+   },
+   "opening | typed": {
+    "runs": 150,
+    "wrongSent": 35,
+    "wrongInput": 0,
+    "inputDiffersFromSent": 35,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 115,
+     "132": 4,
+     "213": 28,
+     "231": 1,
+     "312": 1,
+     "321": 1
+    }
+   },
+   "idle | burst": {
+    "runs": 150,
+    "wrongSent": 81,
+    "wrongInput": 0,
+    "inputDiffersFromSent": 81,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 69,
+     "132": 5,
+     "213": 58,
+     "231": 7,
+     "312": 7,
+     "321": 4
+    }
+   },
+   "idle | typed": {
+    "runs": 150,
+    "wrongSent": 7,
+    "wrongInput": 0,
+    "inputDiffersFromSent": 7,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 143,
+     "132": 1,
+     "213": 6
+    }
+   },
+   "answering | burst": {
+    "runs": 150,
+    "wrongSent": 81,
+    "wrongInput": 0,
+    "inputDiffersFromSent": 81,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 69,
+     "132": 5,
+     "213": 58,
+     "231": 7,
+     "312": 7,
+     "321": 4
+    }
+   },
+   "answering | typed": {
+    "runs": 150,
+    "wrongSent": 7,
+    "wrongInput": 0,
+    "inputDiffersFromSent": 7,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 143,
+     "132": 1,
+     "213": 6
+    }
+   }
+  }
+ },
+ "45d1a700b": {
+  "fixed": {
+   "opening | answers at once": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 0
+   },
+   "opening | bind slow, same for all (500)": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 0
+   },
+   "opening | bind 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 0
+   },
+   "opening | bind 10/900/500": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 0
+   },
+   "opening | bind 900/10/500": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 0
+   },
+   "opening | handshake get_state 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 0
+   },
+   "opening | gap 100, bind 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "opening | gap 100, handshake 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "opening | gap 100, handshake 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 2
+   },
+   "opening | second is a skill command": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 0
+   },
+   "opening | first is a skill command": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 0
+   },
+   "idle | answers at once": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind slow, same for all (500)": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind 10/900/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | bind 900/10/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | handshake get_state 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 2
+   },
+   "idle | gap 100, bind 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | gap 100, handshake 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "idle | gap 100, handshake 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 2
+   },
+   "idle | second is a skill command": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 1
+   },
+   "idle | first is a skill command": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 1
+   },
+   "answering | answers at once": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind slow, same for all (500)": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind 900/500/10": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind 10/900/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | bind 900/10/500": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | handshake get_state 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 2
+   },
+   "answering | gap 100, bind 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | gap 100, handshake 500 each": {
+    "accepted": "123",
+    "input": "123",
+    "sent": "123",
+    "blocked": 2
+   },
+   "answering | gap 100, handshake 900/500/10": {
+    "accepted": "123",
+    "input": "321",
+    "sent": "321",
+    "blocked": 2
+   },
+   "answering | second is a skill command": {
+    "accepted": "123",
+    "input": "132",
+    "sent": "132",
+    "blocked": 1
+   },
+   "answering | first is a skill command": {
+    "accepted": "123",
+    "input": "231",
+    "sent": "231",
+    "blocked": 1
+   }
+  },
+  "random": {
+   "opening | burst": {
+    "runs": 150,
+    "wrongSent": 120,
+    "wrongInput": 120,
+    "inputDiffersFromSent": 0,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 30,
+     "132": 30,
+     "213": 23,
+     "231": 22,
+     "312": 29,
+     "321": 16
+    }
+   },
+   "opening | typed": {
+    "runs": 150,
+    "wrongSent": 35,
+    "wrongInput": 35,
+    "inputDiffersFromSent": 0,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 115,
+     "132": 4,
+     "213": 28,
+     "231": 1,
+     "312": 1,
+     "321": 1
+    }
+   },
+   "idle | burst": {
+    "runs": 150,
+    "wrongSent": 81,
+    "wrongInput": 81,
+    "inputDiffersFromSent": 0,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 69,
+     "132": 5,
+     "213": 58,
+     "231": 7,
+     "312": 7,
+     "321": 4
+    }
+   },
+   "idle | typed": {
+    "runs": 150,
+    "wrongSent": 7,
+    "wrongInput": 7,
+    "inputDiffersFromSent": 0,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 143,
+     "132": 1,
+     "213": 6
+    }
+   },
+   "answering | burst": {
+    "runs": 150,
+    "wrongSent": 81,
+    "wrongInput": 81,
+    "inputDiffersFromSent": 0,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 69,
+     "132": 5,
+     "213": 58,
+     "231": 7,
+     "312": 7,
+     "321": 4
+    }
+   },
+   "answering | typed": {
+    "runs": 150,
+    "wrongSent": 7,
+    "wrongInput": 7,
+    "inputDiffersFromSent": 0,
+    "lostOrTwice": 0,
+    "sentOrders": {
+     "123": 143,
+     "132": 1,
+     "213": 6
+    }
+   }
+  }
+ }
+}

@@ -23,6 +23,8 @@ export interface StrategyContext {
 	/** Restarts one launchd agent; resolves to an error text, or null on success. */
 	readonly restart: (target: RestartTarget) => Promise<string | null>;
 	readonly log: (line: string) => void;
+	/** Says that the update still goes on: without news for 20 minutes it counts as dead (state.ts updateRunning). */
+	readonly alive: () => void;
 	readonly request?: UpdateRequest;
 }
 
@@ -32,10 +34,20 @@ export interface UntouchedFailure {
 	readonly message: string;
 }
 
+/**
+ * Bug 704: a failure after the new gateway served conversations, so the way back must keep its records. With `engineKept` the old
+ * engine still runs with its work, and only the gateway and the package go back to the old version.
+ */
+export interface ServedFailure {
+	readonly served: true;
+	readonly engineKept: boolean;
+	readonly message: string;
+}
+
 export interface UpdateStrategy {
 	readonly name: string;
 	/** Resolves to an error text, or null once the new version was asked to start. */
-	run(ctx: StrategyContext): Promise<string | UntouchedFailure | null>;
+	run(ctx: StrategyContext): Promise<string | UntouchedFailure | ServedFailure | null>;
 	/** Work that continues after the update result is recorded (the old generation's drain); the helper waits for it. */
 	settle?(): Promise<void>;
 }
@@ -55,6 +67,8 @@ export const restartAll: UpdateStrategy = {
 export const HANDOFF_STRATEGY = "generationHandoff";
 export const HANDOFF_COMMAND = "_update-handoff";
 export const HANDOFF_PROMOTED = "ZGW_HANDOFF PROMOTED";
+/** Bug 704: main's check is still going on. */
+export const HANDOFF_WAITING = "ZGW_HANDOFF WAITING";
 export const HANDOFF_FAILED = "ZGW_HANDOFF FAILED ";
 
 export function packageStrategies(packageRoot: string): readonly string[] {
@@ -83,11 +97,13 @@ export function externalHandoff(spawn: (requestId: string) => HandoffProcess): U
 			for await (const line of proc.lines) {
 				ctx.log(`handoff: ${line}`);
 				if (line === HANDOFF_PROMOTED) return null;
+				if (line === HANDOFF_WAITING) ctx.alive();
 				if (line.startsWith(HANDOFF_FAILED)) {
 					try {
-						const failure = JSON.parse(line.slice(HANDOFF_FAILED.length)) as { untouched?: unknown; message?: unknown };
+						const failure = JSON.parse(line.slice(HANDOFF_FAILED.length)) as { untouched?: unknown; served?: unknown; engineKept?: unknown; message?: unknown };
 						const message = typeof failure.message === "string" ? failure.message : say(HANDOFF_FAILED_TEXT);
-						return failure.untouched === true ? { untouched: true, message } : message;
+						if (failure.untouched === true) return { untouched: true, message };
+						return failure.served === true ? { served: true, engineKept: failure.engineKept === true, message } : message;
 					} catch {
 						return say(HANDOFF_UNREADABLE);
 					}

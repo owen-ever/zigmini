@@ -1,0 +1,61 @@
+RUN 1
+error: expect(received).toBe(expected)
+Expected: 2
+Received: 5
+(fail) 711 process child > workflow send: the running child reads the message at its next step [4889.55ms]
+error: expect(received).toBe(expected)
+Expected: 2
+Received: 5
+(fail) 711 process child > agent handle send: the running child reads the message at its next step [346.76ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [185.53ms]
+error: expect(received).toBe(expected)
+Expected: "queued"
+Received: "steer"
+(fail) 711 process child > workflow send does not answer "steer" for a message the child has not read [198.99ms]
+error: expect(received).toBe(expected)
+Expected: 2
+Received: 5
+(fail) 711 in-process child > workflow send: the running child reads the message at its next step [255.25ms]
+error: expect(received).toBe(expected)
+Expected: 2
+Received: 5
+(fail) 711 in-process child > agent handle send: the running child reads the message at its next step [235.27ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [111.18ms]
+error: expect(received).toBe(expected)
+Expected: "queued"
+Received: "steer"
+(fail) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [145.03ms]
+error: expect(received).toContain(expected)
+Expected to contain: "Revived"
+Received: "[{\"type\":\"text\",\"text\":\"Delivered the message to dag node child (revive).\"}]"
+(fail) 711 child that is not in a step > workflow send: a finished child is revived with the message [289.46ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [312.79ms]
+error: child_model_request_timeout:ORDER-compact-workflow-send.
+(fail) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [60275.15ms]
+error: expect(received).toContain(expected)
+Expected to contain: "Its model has not read it yet"
+Received: "[{\"type\":\"text\",\"text\":\"Delivered to st_01a2a25d as steer.\"}]"
+(fail) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [509.48ms]
+error: expect(received).toBe(expected)
+Expected: 2
+Received: 5
+(fail) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [5542.99ms]
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Delivered the message to dag node child (steer).\"}]","delivery":"steer","recordedQueue":"followUp","reachedAtRequest":5,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a256\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"running\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":"followUp","reachedAtRequest":5,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Delivered to st_01a2a257 as steer.\"}]","delivery":null,"recordedQueue":"steer","reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Delivered the message to dag node child (steer).\"}]","delivery":"steer","recordedQueue":"followUp","reachedAtRequest":5,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Delivered the message to dag node child (steer).\"}]","delivery":"steer","recordedQueue":null,"reachedAtRequest":5,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"agent handle send","answered":"[{\"type\":\"text\",\"text\":\"{\\\"ref\\\":{\\\"kind\\\":\\\"agent\\\",\\\"id\\\":\\\"st_01a2a256\\\",\\\"run_epoch\\\":0},\\\"phase\\\":\\\"pending\\\",\\\"host_status\\\":\\\"running\\\",\\\"revision\\\":0}\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":5,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Delivered to st_01a2a257 as steer.\"}]","delivery":null,"recordedQueue":null,"reachedAtRequest":2,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"running","mode":"in-process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Delivered the message to dag node child (steer).\"}]","delivery":"steer","recordedQueue":null,"reachedAtRequest":5,"finalAnswerAtRequest":4}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"workflow send","answered":"[{\"type\":\"text\",\"text\":\"Delivered the message to dag node child (revive).\"}]","delivery":"revive"}
+D711_EVIDENCE {"case":"finished","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a25b (run epoch 1).\"}]","delivery":null}
+D711_EVIDENCE {"case":"compacting","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Delivered to st_01a2a25d as steer.\"}]","delivery":null,"reachedAtRequestAfterCompaction":1}
+D711_EVIDENCE {"case":"parent closed","mode":"process","sender":"task_send","answered":"[{\"type\":\"text\",\"text\":\"Revived st_01a2a25e (run epoch 1).\"}]","delivery":null,"status":"running","reachedAtRequest":5}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+D711_CLEANUP {"processesLeft":0,"action":"remove"}
+ 3 pass
+ 10 fail
+ALL_RUNS_EXIT 1
+error: script "heavy" exited with code 1
+HEAVY_EXIT 1

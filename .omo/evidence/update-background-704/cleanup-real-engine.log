@@ -1,0 +1,78 @@
+== 448-r7-gc-dev
+LAB_BEFORE 22:51:28 disk_free_gib=76 fseventsd_mb=11
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+test/contract/handoff-paused-child.contract.test.ts:
+227 | 
+228 | 		const units = JSON.parse(await gc("list", "--json")) as { verdict: string; pids: number[] }[];
+229 | 		expect(units).toMatchObject([{ version: "old", ppid: 1, clients: [] }]);
+230 | 		const [{ verdict, pids }] = units as [{ verdict: string; pids: number[] }];
+231 | 		await gc("stop");
+232 | 		expect(pids.map(alive)).toEqual(pids.map(() => true));
+                                ^
+error: expect(received).toEqual(expected)
+  [
+-   true,
+-   true,
++   false,
++   false,
+  ]
+- Expected  - 2
++ Received  + 2
+(fail) the cleanup after an update spares a task host whose child works [46224.95ms]
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [46.25s]
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 22:54:38 disk_free_gib=76 fseventsd_mb=12 stub_calls=25
+LAB_END exit=1
+== 448-r7-gc-fixed
+LAB_BEFORE 22:54:38 disk_free_gib=76 fseventsd_mb=12
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+test/contract/handoff-paused-child.contract.test.ts:
+229 | 		expect(units).toMatchObject([{ version: "old", ppid: 1, clients: [] }]);
+230 | 		const [{ verdict, pids }] = units as [{ verdict: string; pids: number[] }];
+231 | 		await gc("stop");
+232 | 		expect(pids.map(alive)).toEqual(pids.map(() => true));
+233 | 		// Not merely kept because it gave no answer.
+234 | 		expect(verdict).toBe("working");
+                        ^
+error: expect(received).toBe(expected)
+Expected: "working"
+Received: "work-unknown"
+(fail) the cleanup after an update spares a task host whose child works [49254.64ms]
+ 0 pass
+ 5 filtered out
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [49.34s]
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 22:57:52 disk_free_gib=75 fseventsd_mb=9 stub_calls=25
+LAB_END exit=1
+== 448-r8-gc-fixed
+LAB_BEFORE 23:18:19 disk_free_gib=69 fseventsd_mb=13
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+test/contract/handoff-paused-child.contract.test.ts:
+HANDOFF448 the host lived 8038 ms after the child's last answer
+(pass) the cleanup after an update spares a task host whose child works [62754.41ms]
+ 1 pass
+ 5 filtered out
+ 0 fail
+ 10 expect() calls
+Ran 1 test across 1 file. [62.78s]
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 23:20:40 disk_free_gib=67 fseventsd_mb=11 stub_calls=25
+LAB_END exit=0

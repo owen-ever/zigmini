@@ -26,7 +26,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(files[0]?.provenance.producedBy, { requestId: accepted.requestId, activationId: binding.activationId, producerConv: "A" });
 		} finally { w.close(); }
 	} },
-	...(["started", "prior-owner", "released", "revoked-after-release"] as const).map(mode => ({
+	...(["started", "prior-owner", "other-binding", "released", "revoked-after-release"] as const).map(mode => ({
 		name: `lineage exact raw exposure when ${mode}`,
 		run({ storage }: Modules) {
 			// Given a scoped grant from an unrelated completed producer.
@@ -39,6 +39,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				if (mode === "started") {
 					const reader = beginRead(w, p.binding, old.artifact);
 					w.store.settleAgentArtifactReader(reader.readId, { helperStopped: true, leaseReleased: true });
+				}
+				if (mode === "other-binding") {
+					// The lookup finds a read by its execution; one recorded under another binding of that execution still does not count.
+					const grant = w.store.agentArtifactGrant(old.artifact.id, "A", old.result.requestId); ok(grant);
+					w.store.appendEvent("A", "agent.collaboration.reader", { readId: mode, grant, binding: { ...p.binding, gatewayGeneration: "generation:0" } });
+					w.store.appendEvent("A", "agent.collaboration.release", { readOperationId: mode });
 				}
 				if (mode === "released" || mode === "revoked-after-release") release(w, p.binding, old.artifact);
 				if (mode === "revoked-after-release") {

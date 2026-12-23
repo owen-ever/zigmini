@@ -39,7 +39,7 @@ test("Q-19 a child that ends interrupted without a result wakes its idle waiting
 		expect(seen.map(row => [row.requestId, row.ordinal])).toEqual([[childRequest.id, 0]]);
 		expect(seen[0]?.reply).toEqual({ requestId: childRequest.id, rootId: childRequest.rootId, direction: "reply", trust: "delegated",
 			state: "interrupted", reason: "result_missing", resultId: null, manifest: [] });
-		const states = rig.store.eventsAfter(convX.id, 0).flatMap(e => e.type === "agent.collaboration.status" && typeof e.data === "object" && e.data !== null &&
+		const states = rig.store.eventsAfter(convX.id, 0, -1).flatMap(e => e.type === "agent.collaboration.status" && typeof e.data === "object" && e.data !== null &&
 			"requestId" in e.data && e.data.requestId === parent()!.id && "state" in e.data ? [e.data.state] : []);
 		expect(states.slice(states.indexOf("waiting_peer"))).toEqual(["waiting_peer", "running", "interrupted"]);
 		// And: nothing re-ran B, and X heard of A's own outcome once.

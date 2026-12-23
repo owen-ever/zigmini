@@ -1,0 +1,8 @@
+{"app":"before","scenario":"cut before the gateway got it","storedInGateway":[],"shown":[],"composer":""}
+{"app":"before","scenario":"stored, then the answer was cut","storedInGateway":["text"],"shown":[{"text":"text"}],"composer":""}
+{"app":"before","scenario":"three texts, all cut","storedInGateway":[],"shown":[],"composer":""}
+{"app":"before","scenario":"silent path, 15 s","storedInGateway":[],"shown":[],"composer":""}
+{"app":"after","scenario":"cut before the gateway got it","storedInGateway":["text"],"shown":[{"text":"text"}],"composer":""}
+{"app":"after","scenario":"stored, then the answer was cut","storedInGateway":["text"],"shown":[{"text":"text"}],"composer":""}
+{"app":"after","scenario":"three texts, all cut","storedInGateway":["one","two","three"],"shown":[{"text":"one"},{"text":"two"},{"text":"three"}],"composer":""}
+{"app":"after","scenario":"silent path, 15 s","storedInGateway":["text"],"shown":[{"text":"text"}],"composer":""}

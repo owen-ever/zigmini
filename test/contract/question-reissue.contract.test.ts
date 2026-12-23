@@ -97,9 +97,9 @@ test("authenticated RPC reissue reconciles through HTTP without answers or nativ
 		if (!old) throw new Error("old_decision_missing");
 		await send({ type: "question_resolved", sessionId: frame.sessionId, id: frame.id,
 			outcome: "cancelled", answers: {}, comment: "", unanswered: ["install"] });
-		const oldHistory = store.eventsAfter("main", 0);
+		const oldHistory = store.eventsAfter("main", 0, -1);
 		await send({ ...frame, id: "reissued", sessionId: "retired-rpc" });
-		expect(store.allDecisions()).toHaveLength(1);
+		expect(store["allDecisions"]()).toHaveLength(1);
 		expect(store.getDecision(old.id)?.status).toBe("needs_review");
 
 		await send({ ...frame, id: "reissued" });
@@ -115,8 +115,8 @@ test("authenticated RPC reissue reconciles through HTTP without answers or nativ
 			status: "closed", reason: "replaced", supersededBy: replacement.id, answer: null, submissionId: null, allowedActions: [],
 		});
 		expect(store.getDecision(replacement.id)).toMatchObject({ status: "pending", required: true, answer: null });
-		expect(store.eventsAfter("main", 0).slice(0, oldHistory.length)).toEqual(oldHistory);
-		const audit = store.eventsAfter("main", 0).filter((event) => event.type === "decision.replacement");
+		expect(store.eventsAfter("main", 0, -1).slice(0, oldHistory.length)).toEqual(oldHistory);
+		const audit = store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.replacement");
 		expect(audit).toHaveLength(1);
 		expect(frames.filter((frame) => frame.type === "extension_ui_response" || frame.type === "prompt")).toEqual([]);
 		console.log(`QUESTION_REISSUE_HTTP ${JSON.stringify({ oldId: old.id, replacementId: replacement.id,

@@ -1,0 +1,69 @@
+seed=537450788121 mutants=68 excluded=1 chosen=67
+excluded takesMode@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+sessionChangesAfter@ARETURN#2:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+offeredModes@IFEQ#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sessionChangesAfter@ARETURN#3:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sessionChangesAfter@ARETURN#6:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+offeredModes@IFNE#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModesSupported@IFEQ#2:negate killed: AssertionError: null
+takesMode@ICONST_1#1:1to0 killed: AssertionError: a
+offeredModes@IFEQ#5:negate killed: AssertionError: expected:<[Ultra]> but was:<[Swarm]>
+sendModeOf@ARETURN#0:returnNull killed: AssertionError: expected:<Ultra> but was:<null>
+sessionChangesAfter@ARETURN#4:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+offeredModes@IFEQ#3:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+offeredModes@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.SendMode>
+sendModeStackDp@BIPUSH#0:54to55 killed: AssertionError: expected:<54> but was:<55>
+sessionChangesAfter@IFEQ#2:negate killed: AssertionError: expected:<[a1, a2]> but was:<[]>
+sessionChangesAfter@ARETURN#1:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+takesMode@IFEQ#0:negate killed: AssertionError: a
+offeredModes@IFEQ#2:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModesSupported@ICONST_0#2:0to1 killed: AssertionError: wrong answer 0
+sessionChangesAfter@IFEQ#6:negate killed: AssertionError: expected:<[main]> but was:<[]>
+takesMode@ICONST_0#1:0to-1 killed: StringIndexOutOfBoundsException: String index out of range: -1
+takesMode@ICONST_1#1:1to2 killed: AssertionError: a
+takesMode@ICONST_0#1:0to1 killed: StringIndexOutOfBoundsException: String index out of range: 1
+sendModesSupported@IFEQ#3:negate killed: AssertionError: null
+sendModesSupported@IFNE#0:negate killed: AssertionError: null
+offeredModes@IFNE#1:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sessionChangesAfter@IFEQ#3:negate killed: AssertionError: expected:<[a1, a2]> but was:<[]>
+offeredModes@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.SendMode>
+sessionChangesAfter@IFEQ#1:negate killed: AssertionError: expected:<[a1, a2]> but was:<[]>
+offeredModes@IFEQ#4:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sessionChangesAfter@IFEQ#4:negate killed: AssertionError: expected:<[a1, a2]> but was:<[7]>
+sendModesSupported@ICONST_1#0:1to0 killed: AssertionError: null
+takesMode@IF_ICMPEQ#0:negate killed: AssertionError: a
+takesMode@IFLE#0:negate killed: AssertionError: a
+sendModesSupported@IFNULL#0:negate killed: AssertionError: null
+sendModeOf@IFEQ#0:negate killed: AssertionError: expected:<Ultra> but was:<null>
+takesMode@BIPUSH#0:47to48 killed: AssertionError: 0
+sendModesSupported@IFEQ#1:negate killed: AssertionError: null
+sessionChangesAfter@IFNONNULL#0:negate killed: AssertionError: expected:<[a1, a2]> but was:<[]>
+sendModesSupported@ICONST_0#2:0to-1 killed: AssertionError: wrong answer 0
+takesMode@BIPUSH#0:47to46 killed: AssertionError: .x
+sessionChangesAfter@IFEQ#7:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sessionChangesAfter@IFNE#0:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sendModesSupported@IFEQ#0:negate killed: AssertionError: null
+sendModeOf@IFEQ#1:negate killed: AssertionError: expected:<Ultra> but was:<Swarm>
+takesMode@ICONST_0#0:0to-1 killed: StringIndexOutOfBoundsException: String index out of range: 0
+sessionChangesAfter@IFEQ#0:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sessionChangesAfter@IFNULL#0:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sendModesSupported@ICONST_0#1:0to1 killed: AssertionError: wrong answer []
+sendModeStackDp@IMUL#0:toIDIV killed: AssertionError: expected:<54> but was:<0>
+takesMode@ICONST_0#2:0to1 killed: AssertionError: 
+sessionChangesAfter@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModesSupported@ICONST_0#0:0to1 killed: AssertionError: null
+sessionChangesAfter@ARETURN#5:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.Set<kotlin.String>
+sendModesSupported@IFNONNULL#0:negate killed: AssertionError: null
+offeredModes@IFNONNULL#0:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+sendModesSupported@ICONST_0#1:0to-1 killed: AssertionError: wrong answer []
+sendModesSupported@ICONST_1#0:1to2 killed: AssertionError: null
+takesMode@ICONST_0#0:0to1 killed: StringIndexOutOfBoundsException: String index out of range: 0
+sendModesSupported@IFNONNULL#1:negate killed: AssertionError: null
+sendModesSupported@ICONST_0#0:0to-1 killed: AssertionError: null
+sessionChangesAfter@IFEQ#5:negate killed: AssertionError: expected:<[main]> but was:<[]>
+sendModeStackDp@BIPUSH#0:54to53 killed: AssertionError: expected:<54> but was:<53>
+sessionChangesAfter@IFNONNULL#1:negate killed: AssertionError: expected:<[main]> but was:<[]>
+takesMode@IFLE#0:boundary killed: StringIndexOutOfBoundsException: String index out of range: 0
+takesMode@ICONST_1#0:1to0 killed: AssertionError: a
+offeredModes@IFEQ#1:negate killed: AssertionError: expected:<[Ultra, Swarm]> but was:<[]>
+takesMode@ICONST_0#2:0to-1 killed: AssertionError: 

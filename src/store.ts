@@ -13,10 +13,11 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
-import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
+import { E_REF, EVENT_REF } from "./event-ref.ts";
 import { testCrashPoint } from "./test-crash.ts";
-import { isGatewayNotice } from "./merge/notice.ts";
+import { asksNoReport, isGatewayNotice } from "./merge/notice.ts";
 import { brokenCardRef, brokenCardSource, WORK_BROKEN_ANSWER_INSTRUCTIONS, WORK_BROKEN_SOURCE } from "./work-broken-card.ts";
 import type { ProposalState, ScheduleProposal, StoredProposal } from "./schedule/proposals.ts";
 import { validateRule } from "./schedule/run-time.ts";
@@ -298,9 +299,12 @@ export class WorkStoreError extends Error {
 const workColumns = `id, owner_conv AS ownerConv, title, goal, cwd, session_path AS sessionPath,
 	status, status_reason AS statusReason, latest_command_seq AS latestCommandSeq, omo_cursor AS omoCursor,
 	created_at AS createdAt, updated_at AS updatedAt, thinking_level AS thinkingLevel`;
+const unfinishedWork = "status NOT IN ('completed','failed','cancelled')";
 const workModelColumns = "provider, model_id AS modelId, thinking_level AS thinkingLevel, reason, at";
 const commandColumns = `id, work_id AS workId, seq, request_key AS requestKey, kind, payload, delivery,
 	disposition, source_session_path AS sourceSessionPath, created_at AS createdAt, accepted_at AS acceptedAt, error`;
+type StoredWorkCommand = Omit<WorkCommand, "payload"> & { payload: string };
+type StoredWorkUpdate = Omit<WorkUpdate, "details"> & { details: string };
 const updateColumns = `id, work_id AS workId, source_key AS sourceKey, kind, command_seq AS commandSeq,
 	summary, details, received_at AS receivedAt, notified_session_path AS notifiedSessionPath, reported_event_seq AS reportedEventSeq`;
 
@@ -527,6 +531,10 @@ const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id A
 	submission_mode AS submissionMode, answer, command_id AS commandId, answer_route AS answerRoute,
 	superseded_by AS supersededBy, reason, created_at AS createdAt, updated_at AS updatedAt`;
 const unresolvedDecisions = "status IN ('pending','submitted','needs_review')";
+/** A collaboration file read (events row `r`) that has not reported that it stopped. */
+const unsettledRead = `r.type='agent.collaboration.reader' AND NOT EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.reader.settled' AND ${EVENT_REF}=json_extract(r.data,'$.readId'))`;
+/** Messages an agent history search reads before it lets the gateway answer other requests. */
+const HISTORY_SEARCH_PAGE = 200;
 /**
  * A question whose wait ended in the work's session by timeout, with no user answer submitted. It stays answerable
  * (resume) while the work runs, but the work has gone on without it, so it does not hold back the work's completion.
@@ -642,6 +650,9 @@ export class Store {
 		// only the last few commits. This also matches the macOS default.
 		this.db.exec("PRAGMA synchronous = NORMAL;");
 		this.db.exec("PRAGMA busy_timeout = 5000;");
+		// An index built with an older list of keys no longer matches the lookups, so it is built again below.
+		const ref = this.db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE type='index' AND name='events_ref'").get();
+		if (ref && !ref.sql.includes(EVENT_REF)) this.db.exec("DROP INDEX events_ref");
 		this.db.exec(`
 			CREATE TABLE IF NOT EXISTS conversations (
 				id TEXT PRIMARY KEY,
@@ -660,6 +671,10 @@ export class Store {
 			-- Bug 445: lookups by event type (decision operations, native permission evidence, collaboration reads) read only
 			-- that type's rows. Without it each one read the whole table on the gateway's one thread.
 			CREATE INDEX IF NOT EXISTS events_type ON events(type, seq);
+			-- Bug 702: the events of some types in one conversation, and the events that belong to one key (src/event-ref.ts), are
+			-- found without reading the rest of the conversation.
+			CREATE INDEX IF NOT EXISTS events_conv_type ON events(conv, type, seq);
+			CREATE INDEX IF NOT EXISTS events_ref ON events(type, ${EVENT_REF}, seq) WHERE ${EVENT_REF} IS NOT NULL;
 			-- Bug 702: the inputs of one message, the receipts of one input and the copy record of one artifact are found by key,
 			-- so these lookups read the same few rows however long the conversation gets.
 			CREATE INDEX IF NOT EXISTS main_input_message ON events(json_extract(data, '$.input_ref.message_seq')) WHERE type='main.input';
@@ -741,7 +756,13 @@ export class Store {
 				PRIMARY KEY (session_path, entry_id),
 				UNIQUE (session_path, ord)
 			);
+			CREATE INDEX IF NOT EXISTS omo_entries_input ON omo_entries(session_path, client_input_id, ord) WHERE client_input_id IS NOT NULL;
+			CREATE INDEX IF NOT EXISTS omo_entries_notification ON omo_entries(session_path, notification_id, ord) WHERE notification_id IS NOT NULL;
+			CREATE INDEX IF NOT EXISTS omo_entries_user ON omo_entries(session_path, ord) WHERE role = 'user';
+			CREATE INDEX IF NOT EXISTS omo_entries_custom ON omo_entries(session_path, custom_type, ord) WHERE type = 'custom' AND applied_at IS NULL;
+			CREATE INDEX IF NOT EXISTS omo_entries_applied ON omo_entries(session_path) WHERE applied_at IS NOT NULL;
 		`);
+		this.trackOpenMainUsers();
 		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all();
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
@@ -809,6 +830,21 @@ export class Store {
 						reason TEXT CHECK(reason IS NULL OR reason IN ('start','fallback','fallback_revert','changed')), at TEXT NOT NULL
 					);
 					CREATE INDEX IF NOT EXISTS work_models_by_work ON work_models(work_id, seq);
+					-- Bug 702: finished works, settled commands and old reports only grow, so what is still open and what is newest have indexes
+					-- of their own.
+					CREATE INDEX IF NOT EXISTS work_items_open ON work_items(owner_conv, created_at, id) WHERE status NOT IN ('completed','failed','cancelled');
+					CREATE INDEX IF NOT EXISTS work_items_finished ON work_items(owner_conv, updated_at) WHERE status IN ('completed','failed','cancelled');
+					CREATE INDEX IF NOT EXISTS work_items_created ON work_items(owner_conv, created_at, id);
+					CREATE INDEX IF NOT EXISTS work_items_cwd ON work_items(owner_conv, cwd);
+					CREATE INDEX IF NOT EXISTS work_commands_unsettled ON work_commands(work_id, seq) WHERE delivery IN ('pending','sending','unknown');
+					CREATE INDEX IF NOT EXISTS work_commands_start ON work_commands(created_at) WHERE kind = 'start';
+					CREATE INDEX IF NOT EXISTS work_updates_waiting ON work_updates(work_id) WHERE reported_event_seq IS NULL AND kind != 'observation';
+					CREATE INDEX IF NOT EXISTS work_updates_published ON work_updates(work_id, reported_event_seq) WHERE reported_event_seq IS NOT NULL AND kind != 'observation';
+					CREATE INDEX IF NOT EXISTS work_updates_order ON work_updates(work_id);
+					CREATE INDEX IF NOT EXISTS work_updates_reports ON work_updates(work_id) WHERE kind != 'observation';
+					CREATE INDEX IF NOT EXISTS work_updates_answers ON work_updates(work_id, command_seq) WHERE kind != 'observation';
+					CREATE INDEX IF NOT EXISTS work_updates_signals ON work_updates(work_id) WHERE kind = 'observation' AND json_extract(details, '$.source') IN ('compaction-watcher','error-watcher');
+					CREATE INDEX IF NOT EXISTS work_updates_ended ON work_updates(work_id, command_seq) WHERE kind IN ('completed','failed','cancelled');
 				`);
 				const workItemColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(work_items)").all();
 				if (!workItemColumns.some((c) => c.name === "entry_cursor")) this.db.exec("ALTER TABLE work_items ADD COLUMN entry_cursor TEXT");
@@ -837,6 +873,12 @@ export class Store {
 					CREATE UNIQUE INDEX IF NOT EXISTS decisions_null_source ON decisions(scope, source_request_id) WHERE source_session_path IS NULL;
 					CREATE INDEX IF NOT EXISTS decisions_inbox ON decisions(created_at DESC, id DESC) WHERE ${unresolvedDecisions};
 					CREATE INDEX IF NOT EXISTS decisions_work ON decisions(work_id, required, status);
+					CREATE INDEX IF NOT EXISTS decisions_work_status ON decisions(work_id, status, updated_at);
+					CREATE INDEX IF NOT EXISTS decisions_updated ON decisions(updated_at);
+					CREATE INDEX IF NOT EXISTS decisions_scope ON decisions(scope, created_at, id);
+					CREATE INDEX IF NOT EXISTS decisions_questions ON decisions(scope, created_at, id) WHERE permission = 0;
+					CREATE INDEX IF NOT EXISTS decisions_action ON decisions(legacy_action_id);
+					CREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope || '::' || source_request_id);
 					CREATE UNIQUE INDEX IF NOT EXISTS decision_operation_submission ON events(json_extract(data, '$.request.submissionId'))
 						WHERE type = 'decision.operation';
 					CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)
@@ -870,6 +912,7 @@ export class Store {
 			CREATE TABLE IF NOT EXISTS security_holds (
 				id TEXT PRIMARY KEY, source_key TEXT UNIQUE, intent_submission TEXT UNIQUE, data TEXT NOT NULL
 			);
+			CREATE INDEX IF NOT EXISTS security_holds_open ON security_holds(id) WHERE json_extract(data,'$.state.status') IN ('pending','processing','unconfirmed');
 		`);
 		// Improvement 477: scheduled runs and one row per occurrence. The primary key (schedule_id, due_at) makes each occurrence
 		// run at most once across restarts and two gateway slots. No foreign key: a deleted schedule's unfinished occurrences stay.
@@ -894,6 +937,12 @@ export class Store {
 				state TEXT NOT NULL CHECK(state IN ('open','applied','rejected','conflict')), reason TEXT, schedule_id TEXT, answered_by TEXT,
 				created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS main_user_submissions (
+				conv TEXT NOT NULL, submission_id TEXT NOT NULL, message_seq INTEGER NOT NULL, PRIMARY KEY(conv, submission_id)
+			) WITHOUT ROWID;
+			CREATE INDEX IF NOT EXISTS scheduled_occurrences_running ON scheduled_run_occurrences(recorded_at, schedule_id) WHERE state = 'running';
+			CREATE INDEX IF NOT EXISTS scheduled_occurrences_work ON scheduled_run_occurrences(work_id) WHERE work_id IS NOT NULL;
+			CREATE INDEX IF NOT EXISTS scheduled_proposals_open ON scheduled_run_proposals(created_at, decision_id) WHERE state IN ('open','conflict');
 		`);
 		this.attachments = new AttachmentStore(this.db, (conv, data, receipt) => this.acceptMainUser(conv, data, receipt));
 		try {
@@ -931,6 +980,10 @@ export class Store {
 					);
 					CREATE INDEX IF NOT EXISTS agent_requests_target ON agent_requests(target_conv,state,created_at);
 					CREATE INDEX IF NOT EXISTS agent_requests_tree ON agent_requests(root_id,parent_id);
+					CREATE INDEX IF NOT EXISTS agent_requests_sent ON agent_requests(requester_conv,state);
+					CREATE INDEX IF NOT EXISTS agent_requests_requester_page ON agent_requests(requester_conv,created_at,id);
+					CREATE INDEX IF NOT EXISTS agent_requests_target_page ON agent_requests(target_conv,created_at,id);
+					CREATE INDEX IF NOT EXISTS agent_requests_fingerprint ON agent_requests(fingerprint,created_at);
 					CREATE UNIQUE INDEX IF NOT EXISTS agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ${AGENT_REQUEST_FINAL_SQL};
 					CREATE TABLE IF NOT EXISTS agent_activations (
 						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
@@ -950,6 +1003,8 @@ export class Store {
 						quiesced INTEGER GENERATED ALWAYS AS (json_extract(data,'$.quiesced')) STORED NOT NULL,
 						UNIQUE(request_id,direction,ordinal), CHECK(id = json_extract(data,'$.id'))
 					);
+					CREATE INDEX IF NOT EXISTS agent_activations_queued ON agent_activations(target_conv) WHERE state='queued';
+					CREATE INDEX IF NOT EXISTS agent_activations_running ON agent_activations(target_conv) WHERE quiesced=0 AND state NOT IN ('queued','rejected');
 					CREATE TABLE IF NOT EXISTS agent_results (
 						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
 						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED NOT NULL UNIQUE REFERENCES agent_requests(id),
@@ -1016,6 +1071,25 @@ export class Store {
 						read_operation_id TEXT, origin_input_seq INTEGER REFERENCES events(seq)
 					);
 					CREATE UNIQUE INDEX IF NOT EXISTS agent_collaboration_operation ON events(json_extract(data,'$.key')) WHERE type='agent.collaboration.operation';
+					CREATE INDEX IF NOT EXISTS agent_question_links_request ON agent_question_links(request_id);
+					CREATE INDEX IF NOT EXISTS agent_question_links_activation ON agent_question_links(activation_id);
+					CREATE INDEX IF NOT EXISTS agent_artifacts_kept ON agent_artifacts(id) WHERE state<>'trashed';
+					CREATE INDEX IF NOT EXISTS agent_artifacts_sealed ON agent_artifacts(sealed_name);
+					CREATE INDEX IF NOT EXISTS agent_stages_bound ON agent_artifact_stages(json_extract(data,'$.sourceBinding.convId')) WHERE state IN ('awaiting_transfer_authority','ready','staging','staged');
+					CREATE INDEX IF NOT EXISTS agent_stages_input ON agent_artifact_stages(source_input_id);
+					CREATE INDEX IF NOT EXISTS agent_stages_request ON agent_artifact_stages(origin_request_id);
+					CREATE INDEX IF NOT EXISTS agent_stages_grant ON agent_artifact_stages(json_extract(data,'$.source.grantId'));
+					CREATE INDEX IF NOT EXISTS agent_stages_source ON agent_artifact_stages(json_extract(data,'$.source.artifactId'));
+					CREATE INDEX IF NOT EXISTS agent_reader_request ON events(json_extract(data,'$.grant.requestId')) WHERE type='agent.collaboration.reader';
+					CREATE INDEX IF NOT EXISTS agent_reader_activation ON events(json_extract(data,'$.binding.activationId')) WHERE type='agent.collaboration.reader';
+					CREATE INDEX IF NOT EXISTS decisions_collaboration ON decisions(command_id) WHERE status='submitted';
+					CREATE INDEX IF NOT EXISTS artifact_holds_open ON security_holds(json_extract(data,'$.readScope.granteeConv'))
+						WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.continuation.releaseReceiptId') IS NULL AND json_extract(data,'$.state')<>'invalidated';
+					CREATE INDEX IF NOT EXISTS artifact_holds_moving ON security_holds(json_extract(data,'$.resourceRef.artifactId')) WHERE json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown');
+					CREATE INDEX IF NOT EXISTS artifact_holds_read ON security_holds(json_extract(data,'$.readOperationId'));
+					CREATE INDEX IF NOT EXISTS artifact_holds_grant ON security_holds(json_extract(data,'$.readScope.artifactGrantId'));
+					CREATE INDEX IF NOT EXISTS artifact_holds_activation ON security_holds(json_extract(data,'$.readScope.activationId'));
+					CREATE INDEX IF NOT EXISTS artifact_holds_continuation ON security_holds(json_extract(data,'$.continuation.id'));
 				`);
 				// An index built with an older final-state list is rebuilt; the current list only frees more rows, so it cannot fail.
 				const child = this.db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE type='index' AND name='agent_requests_child'").get();
@@ -1059,7 +1133,7 @@ export class Store {
 		let current = this.getAgentRequest(requestId);
 		while (current && current.state === "cancel_requested") {
 			const id = current.id;
-			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
+			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations INDEXED BY agent_activations_running WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
 				.some(row => this.agentExecutionRequest(JSON.parse(row.data) as AgentActivation)?.id === id);
 			if (running || this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(id)) return;
 			this.replyWithoutResult(this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision), current.cancelReason ?? "cancelled");
@@ -1069,7 +1143,7 @@ export class Store {
 
 	/** Executions to interrupt cooperatively for requests left in cancel_requested: conversation and activation of each. */
 	cancelRequestedExecutions(): readonly { readonly conv: string; readonly activationId: string }[] {
-		return this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged','consumed') AND quiesced=0").all()
+		return this.db.query<{ data: string }, []>("SELECT data FROM agent_activations INDEXED BY agent_activations_running WHERE state<>'unknown' AND state NOT IN ('queued','rejected') AND quiesced=0").all()
 			.map(row => JSON.parse(row.data) as AgentActivation)
 			.filter(activation => this.agentExecutionRequest(activation)?.state === "cancel_requested")
 			.map(activation => ({ conv: activation.targetConv, activationId: activation.id }));
@@ -1077,9 +1151,10 @@ export class Store {
 
 	/** Delete waits while the conversation owes or holds collaboration work: open requests, undelivered inputs or uncertain runs. */
 	agentCollaborationBusy(convId: string): boolean {
-		return this.db.query(`SELECT 1 FROM agent_requests WHERE (requester_conv=?1 OR target_conv=?1)
-			AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}
-			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND quiesced=0 AND state IN ('queued','attempted','acknowledged','consumed','unknown') LIMIT 1`).get(convId) !== null;
+		return this.db.query(`SELECT 1 FROM agent_requests WHERE requester_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}
+			UNION ALL SELECT 1 FROM agent_requests WHERE target_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}
+			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND state='queued' AND quiesced=0
+			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND quiesced=0 AND state NOT IN ('queued','rejected') LIMIT 1`).get(convId) !== null;
 	}
 
 	/**
@@ -1090,7 +1165,7 @@ export class Store {
 	markUncertainAgentDeliveries(): number {
 		return this.db.transaction(() => {
 			let marked = 0;
-			for (const row of this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0").all()) {
+			for (const row of this.db.query<{ data: string }, []>("SELECT data FROM agent_activations INDEXED BY agent_activations_running WHERE state IN ('attempted','acknowledged') AND state NOT IN ('queued','rejected') AND quiesced=0").all()) {
 				const activation: AgentActivation = JSON.parse(row.data);
 				this.writeAgentActivation({ ...activation, state: "unknown", revision: activation.revision + 1 }, activation.revision);
 				const request = this.agentExecutionRequest(activation) ?? this.getAgentRequest(activation.requestId);
@@ -1131,7 +1206,8 @@ export class Store {
 					// F3: a deny or cancel already queued for the parked request ends it now, whichever came first (the owner's input or the answer).
 					else if (request) this.endRefusedParkedContinuation(request);
 				}
-				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.granteeConv')=?").all(binding.convId)) {
+				for (const row of this.db.query<{ data: string }, [string]>(`SELECT data FROM security_holds INDEXED BY artifact_holds_open WHERE json_extract(data,'$.source')='collaboration_artifact'
+				AND json_extract(data,'$.continuation.releaseReceiptId') IS NULL AND json_extract(data,'$.state')<>'invalidated' AND json_extract(data,'$.readScope.granteeConv')=?`).all(binding.convId)) {
 					const hold: ArtifactSecurityHold = JSON.parse(row.data);
 					const intendedRead = binding.readContinuationId === hold.continuation.id && hold.continuation.state === "queued" &&
 						binding.ownerInputRevision === hold.continuation.originOwnerInputRevision;
@@ -1423,7 +1499,7 @@ export class Store {
 
 	/** Conversations owed a queued reply; dispatch itself keeps the owner's turns first. */
 	queuedAgentReplyConvs(): string[] {
-		return this.db.query<{ conv: string }, []>("SELECT DISTINCT target_conv conv FROM agent_activations WHERE state='queued' AND direction='reply'").all().map(row => row.conv);
+		return this.db.query<{ conv: string }, []>("SELECT DISTINCT target_conv conv FROM agent_activations INDEXED BY agent_activations_queued WHERE state='queued' AND direction='reply'").all().map(row => row.conv);
 	}
 
 	private writeAgentActivation(activation: AgentActivation, expectedRevision: number): AgentActivation {
@@ -1750,7 +1826,7 @@ export class Store {
 				if (!grant) throw new CollaborationStoreError("artifact_forbidden", 403);
 				this.assertArtifactGrant(grant, binding, gate);
 			}
-			if (this.db.query("SELECT id FROM agent_activations WHERE target_conv=? AND id<>? AND state IN ('attempted','acknowledged','consumed','unknown') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
+			if (this.db.query("SELECT id FROM agent_activations INDEXED BY agent_activations_running WHERE target_conv=? AND id<>? AND state NOT IN ('queued','rejected') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
 			const next = this.writeAgentActivation({ ...activation, binding, state: "attempted", revision: activation.revision + 1 }, activation.revision);
 			if (activation.direction === "request" || (activation.direction === "owner_answer" && request.state === "waiting_owner")) {
 				this.resumeAgentRequest(request);
@@ -1807,7 +1883,7 @@ export class Store {
 
 	private agentRequestBlocked(requestId: string, exceptDecisionId = ""): boolean {
 		return this.db.query(`WITH RECURSIVE ancestry AS (SELECT id,parent_id FROM agent_requests WHERE id=? UNION ALL SELECT p.id,p.parent_id FROM agent_requests p JOIN ancestry c ON p.id=c.parent_id)
-			SELECT d.id FROM agent_question_links l JOIN decisions d ON d.id=l.decision_id JOIN ancestry a ON a.id=l.request_id
+			SELECT d.id FROM ancestry a CROSS JOIN agent_question_links l ON l.request_id=a.id CROSS JOIN decisions d ON d.id=l.decision_id
 			WHERE d.id<>? AND (d.status IN ('pending','needs_review') OR (d.status='submitted' AND COALESCE(d.command_id,'') NOT LIKE 'collaboration:%') OR EXISTS (
 				SELECT 1 FROM security_holds h WHERE h.id=d.id AND json_extract(h.data,'$.source')='collaboration_artifact'
 				AND json_extract(h.data,'$.state') IN ('pending','allowed') AND json_extract(h.data,'$.continuation.state')<>'released')) LIMIT 1`).get(requestId, exceptDecisionId) !== null;
@@ -1856,7 +1932,7 @@ export class Store {
 
 	/** The explicit result the executing activation submitted, committed only after that activation settles. */
 	agentResultIntent(activationId: string): AgentResultInput | null {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.result_intent' AND json_extract(data,'$.activationId')=? ORDER BY seq DESC LIMIT 1").get(activationId);
+		const row = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.result_intent' AND ${EVENT_REF}=? ORDER BY seq DESC LIMIT 1`).get(activationId);
 		return row ? (JSON.parse(row.data) as { input: AgentResultInput }).input : null;
 	}
 
@@ -2023,19 +2099,10 @@ export class Store {
 			for (const row of rows.reverse()) {
 				const child: AgentRequest = JSON.parse(row.data);
 				if (agentRequestTerminal(child.state)) continue;
-				const active = this.db.query<{ data: string }, [string, string]>(`SELECT a.data FROM agent_activations a JOIN agent_requests r ON r.id=a.request_id
-					WHERE a.state NOT IN ('queued','rejected') AND a.quiesced=0 AND (a.request_id=? OR r.parent_id=?)`).all(child.id, child.id)
-					.some(row => { const activation: AgentActivation = JSON.parse(row.data); return this.agentExecutionRequest(activation)?.id === child.id; }) ||
-					this.db.query<{ data: string }, []>(`SELECT r.data FROM events r WHERE r.type='agent.collaboration.reader'
-						AND NOT EXISTS (SELECT 1 FROM events s WHERE s.type='agent.collaboration.reader.settled' AND json_extract(s.data,'$.readId')=json_extract(r.data,'$.readId'))`).all()
-						.some(row => {
-							const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(row.data);
-							const activation = reader.binding.activationId === null ? null : this.getAgentActivation(reader.binding.activationId);
-							return (activation === null ? reader.grant.requestId : this.agentExecutionRequest(activation)?.id) === child.id;
-						}) ||
+				const active = this.agentExecutionActive(child) ||
 					this.db.query(`SELECT h.id FROM security_holds h JOIN agent_question_links l ON l.decision_id=h.id WHERE l.request_id=?
 						AND json_extract(h.data,'$.source')='collaboration_artifact' AND json_extract(h.data,'$.continuation.dispatchReceiptId') IS NOT NULL
-						AND NOT EXISTS (SELECT 1 FROM events e WHERE e.type='agent.collaboration.read.settled' AND json_extract(e.data,'$.holdId')=h.id)`).get(child.id) !== null ||
+						AND NOT EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.read.settled' AND ${EVENT_REF}=+h.id)`).get(child.id) !== null ||
 					this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE origin_request_id=? AND state IN ('staging','unknown')").get(child.id) !== null;
 				const unsettledChild = this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(child.id);
 				const next = this.writeAgentRequest({ ...child, state: active || unsettledChild ? "cancel_requested" : "cancelled", revision: child.revision + 1, cancelReason: input.reason }, child.revision);
@@ -2054,6 +2121,21 @@ export class Store {
 		}).immediate();
 	}
 
+	/** The inputs of the executions a request may have: its own, and the replies of its children, which continue it. */
+	private agentRequestActivations(request: AgentRequest): AgentActivation[] {
+		return this.db.query<{ data: string }, [string, string]>(`SELECT data FROM agent_activations WHERE request_id IN
+			(SELECT ?1 UNION ALL SELECT id FROM agent_requests WHERE root_id=?2 AND parent_id=?1)`).all(request.id, request.rootId)
+			.map(row => JSON.parse(row.data) as AgentActivation).filter(activation => this.agentExecutionRequest(activation)?.id === request.id);
+	}
+
+	/** Whether an execution of this request still runs, or a file read it began has not stopped. */
+	private agentExecutionActive(request: AgentRequest): boolean {
+		return this.agentRequestActivations(request).some(activation => (activation.state !== "queued" && activation.state !== "rejected" && !activation.quiesced) ||
+			this.db.query(`SELECT 1 FROM events r WHERE ${unsettledRead} AND json_extract(r.data,'$.binding.activationId')=? LIMIT 1`).get(activation.id) !== null) ||
+			this.db.query(`SELECT 1 FROM events r WHERE ${unsettledRead} AND json_extract(r.data,'$.grant.requestId')=?
+				AND json_extract(r.data,'$.binding.activationId') IS NULL LIMIT 1`).get(request.id) !== null;
+	}
+
 	listAgentRequests(conv: string, cursor?: string): { readonly requests: readonly AgentRequest[]; readonly nextCursor: string | null } {
 		let after: { createdAt: string; id: string } | null = null;
 		if (cursor !== undefined) {
@@ -2066,7 +2148,11 @@ export class Store {
 			if (!object(value) || typeof value.createdAt !== "string" || typeof value.id !== "string") throw new CollaborationStoreError("invalid_request_cursor", 400);
 			after = { createdAt: value.createdAt, id: value.id };
 		}
-		const rows = this.db.query<{ data: string; id: string; created_at: string }, [string, string, string, string, string, string]>("SELECT data,id,created_at FROM agent_requests WHERE (requester_conv=? OR target_conv=?) AND (?='' OR created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 51").all(conv, conv, after?.createdAt ?? "", after?.createdAt ?? "", after?.createdAt ?? "", after?.id ?? "");
+		// One page of what it asked and one of what it was asked, so a long list is not read to show its newest 50.
+		const rows = this.db.query<{ data: string; id: string; created_at: string }, [string, string, string]>(`SELECT data,id,created_at FROM (
+			SELECT * FROM (SELECT data,id,created_at FROM agent_requests WHERE requester_conv=?1 AND (created_at,id)<(?2,?3) ORDER BY created_at DESC,id DESC LIMIT 51)
+			UNION SELECT * FROM (SELECT data,id,created_at FROM agent_requests WHERE target_conv=?1 AND (created_at,id)<(?2,?3) ORDER BY created_at DESC,id DESC LIMIT 51)
+			) ORDER BY created_at DESC,id DESC LIMIT 51`).all(conv, after?.createdAt ?? "~", after?.id ?? "");
 		const page = rows.slice(0, 50);
 		const last = page.at(-1);
 		return { requests: page.map(row => JSON.parse(row.data)), nextCursor: rows.length > 50 && last ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString("base64url") : null };
@@ -2080,25 +2166,14 @@ export class Store {
 			const request = this.getAgentRequest(id);
 			if (!request) throw new CollaborationStoreError("request_not_found", 404);
 			for (const artifactId of request.payload.files) inputs.add(artifactId);
-			const activations = this.db.query<{ data: string }, [string, string, string]>(`SELECT a.data FROM agent_activations a
-				JOIN agent_requests r ON r.id=a.request_id WHERE a.target_conv=? AND a.state='consumed' AND (a.request_id=? OR r.parent_id=?)`)
-				.all(request.targetConv, id, id).map(row => {
-					const activation: AgentActivation = JSON.parse(row.data);
-					return activation;
-				});
-			// Both raw and held release use the original reader operation. A fresh held binding does not change its owner.
-			const readers = this.db.query<{ data: string }, [string]>(`SELECT r.data FROM events r JOIN events e
-				ON json_extract(e.data,'$.readOperationId')=json_extract(r.data,'$.readId')
-				LEFT JOIN security_holds h ON h.id=json_extract(e.data,'$.holdId')
-				WHERE r.type='agent.collaboration.reader' AND r.conv=? AND e.type='agent.collaboration.release'
-				AND (json_extract(e.data,'$.holdId') IS NULL OR json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(e.seq AS TEXT))`)
-				.all(request.targetConv).map(row => {
+			for (const activation of this.agentRequestActivations(request)) {
+				if (activation.targetConv !== request.targetConv || activation.state !== "consumed") continue;
+				// Both raw and held release use the original reader operation. A fresh held binding does not change its owner.
+				for (const row of this.db.query<{ data: string }, [string]>(`SELECT r.data FROM events r WHERE r.type='agent.collaboration.reader'
+					AND json_extract(r.data,'$.binding.activationId')=? AND EXISTS (SELECT 1 FROM events WHERE type='agent.collaboration.release'
+						AND ${EVENT_REF}=json_extract(r.data,'$.readId') AND (json_extract(data,'$.holdId') IS NULL OR EXISTS (SELECT 1 FROM security_holds h
+							WHERE h.id=json_extract(events.data,'$.holdId') AND json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(events.seq AS TEXT))))`).all(activation.id)) {
 					const reader: { readonly grant: ArtifactGrant; readonly binding: CollaborationBinding } = JSON.parse(row.data);
-					return reader;
-				});
-			for (const activation of activations) {
-				if (this.agentExecutionRequest(activation)?.id !== id) continue;
-				for (const reader of readers) {
 					if (isDeepStrictEqual(reader.binding, activation.binding)) inputs.add(reader.grant.artifactId);
 				}
 				switch (activation.direction) {
@@ -2204,21 +2279,21 @@ export class Store {
 	settleAgentArtifactReader(readId: string, evidence: { readonly helperStopped: boolean; readonly leaseReleased: boolean }): void {
 		this.db.transaction(() => {
 			if (!evidence.helperStopped || !evidence.leaseReleased) throw new CollaborationStoreError("reader_not_settled");
-			const row = this.db.query<{ conv: string }, [string]>("SELECT conv FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readId);
+			const row = this.db.query<{ conv: string }, [string]>(`SELECT conv FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(readId);
 			if (!row) throw new CollaborationStoreError("read_not_found", 404);
-			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.reader.settled' AND json_extract(data,'$.readId')=?").get(readId)) return;
+			if (this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.reader.settled' AND ${EVENT_REF}=?`).get(readId)) return;
 			this.appendEvent(row.conv, "agent.collaboration.reader.settled", { readId, ...evidence });
 		}).immediate();
 	}
 
 	claimAgentArtifactReadRelease(readId: string, binding: CollaborationBinding, gate: CollaborationGate): { readonly readId: string; readonly grantRevision: number; readonly artifactId: string; readonly sha256: string; readonly releaseSeq: number } {
 		return this.db.transaction(() => {
-			const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readId);
+			const row = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(readId);
 			if (!row) throw new CollaborationStoreError("read_not_found", 404);
 			const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(row.data);
 			if (!isDeepStrictEqual(reader.binding, binding)) throw new CollaborationStoreError("binding_conflict");
 			if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.readOperationId')=?").get(readId)) throw new CollaborationStoreError("artifact_review_required", 403);
-			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?").get(readId)) throw new CollaborationStoreError("read_already_released");
+			if (this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.release' AND ${EVENT_REF}=?`).get(readId)) throw new CollaborationStoreError("read_already_released");
 			const artifact = this.assertArtifactGrant(reader.grant, binding, gate);
 			this.assertAgentReadExecution(binding);
 			const event = this.appendEvent(binding.convId, "agent.collaboration.release", { kind: "collaboration_artifact", readOperationId: readId, artifactId: artifact.id,
@@ -2227,10 +2302,10 @@ export class Store {
 		}).immediate();
 	}
 
-	private agentReaders(grantId: string): { readId: string; state: "stop_requested" | "release_preceded_revoke" | "unknown" }[] {
-		return this.db.query<{ readId: string }, [string]>(`SELECT json_extract(r.data,'$.readId') readId FROM events r WHERE r.type='agent.collaboration.reader' AND json_extract(r.data,'$.grant.grantId')=?
-			AND NOT EXISTS (SELECT 1 FROM events s WHERE s.type='agent.collaboration.reader.settled' AND json_extract(s.data,'$.readId')=json_extract(r.data,'$.readId'))`).all(grantId).map(row => {
-			const release = this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.release' AND json_extract(data,'$.readOperationId')=?").get(row.readId);
+	private agentReaders(grant: ArtifactGrant): { readId: string; state: "stop_requested" | "release_preceded_revoke" | "unknown" }[] {
+		return this.db.query<{ readId: string }, [string, string]>(`SELECT json_extract(r.data,'$.readId') readId FROM events r WHERE ${unsettledRead}
+			AND json_extract(r.data,'$.grant.requestId')=? AND json_extract(r.data,'$.grant.grantId')=?`).all(grant.requestId, grant.grantId).map(row => {
+			const release = this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.release' AND ${EVENT_REF}=?`).get(row.readId);
 			return { readId: row.readId, state: release ? "release_preceded_revoke" : "stop_requested" };
 		});
 	}
@@ -2264,7 +2339,7 @@ export class Store {
 					continuation: { ...hold.continuation, state: "invalidated" } });
 			}
 			return this.saveAgentOperation(input.granteeConv, { key, payload: input, receipt: { operationId: input.operationId, requestId: request.id, artifactId: artifact.id, grantId: grant.grantId,
-				previousRevision: grant.revision, revision: next.revision, state: "revoked" as const, changed: !grant.revoked, requestState: request.state, activeReaders: this.agentReaders(grant.grantId), affectedTransfers } });
+				previousRevision: grant.revision, revision: next.revision, state: "revoked" as const, changed: !grant.revoked, requestState: request.state, activeReaders: this.agentReaders(grant), affectedTransfers } });
 		}).immediate();
 	}
 
@@ -2280,7 +2355,7 @@ export class Store {
 
 	/** The exact binding that began this read; owner review and resume are checked against it, never a later binding. */
 	artifactReaderBinding(readOperationId: string): CollaborationBinding {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readOperationId);
+		const row = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(readOperationId);
 		if (!row) throw new CollaborationStoreError("read_not_found", 404);
 		const reader: { binding: CollaborationBinding } = JSON.parse(row.data);
 		return reader.binding;
@@ -2301,7 +2376,7 @@ export class Store {
 
 	createArtifactSecurityHold(input: { readonly readOperationId: string; readonly representation: ArtifactSecurityHold["representation"]; readonly originInputSeq: number; readonly ownerPrincipalRef: string; readonly readArguments: ArtifactSecurityHold["readArguments"]; readonly summary?: ArtifactReviewSummary }, binding: CollaborationBinding, gate: CollaborationGate): ArtifactSecurityHold {
 		return this.db.transaction(() => {
-			const readerRow = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(input.readOperationId);
+			const readerRow = this.db.query<{ data: string }, [string]>(`SELECT data FROM events WHERE type='agent.collaboration.reader' AND ${EVENT_REF}=?`).get(input.readOperationId);
 			if (!readerRow) throw new CollaborationStoreError("read_not_found", 404);
 			const reader: { grant: ArtifactGrant; binding: CollaborationBinding } = JSON.parse(readerRow.data);
 			if (!isDeepStrictEqual(reader.binding, binding)) throw new CollaborationStoreError("binding_conflict");
@@ -2383,7 +2458,7 @@ export class Store {
 				if (!evidence.settlementId || evidence.ownedInFlight !== 0 || !evidence.reconciled || binding.readContinuationId !== hold.continuation.id ||
 					!isDeepStrictEqual(actual, hold.continuation.targetBinding)) throw new CollaborationStoreError("artifact_read_not_settled");
 				// Settlement reconciles this exact dispatched input even after owner steer; it grants no release.
-				if (!this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?").get(holdId)) {
+				if (!this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND ${EVENT_REF}=?`).get(holdId)) {
 					this.appendEvent(binding.convId, "agent.collaboration.read.settled", { holdId, ...evidence, binding: actual });
 				}
 				return hold;
@@ -2432,10 +2507,11 @@ export class Store {
 
 	nextArtifactReadInput(conv: string): { readonly hold: ArtifactSecurityHold; readonly seq: number } | null {
 		const row = this.db.query<{ data: string; seq: number }, [string]>(`
-			SELECT h.data,e.seq FROM events e JOIN security_holds h ON h.id=json_extract(e.data,'$.holdId')
-			WHERE e.conv=? AND e.type='agent.collaboration.input' AND json_extract(e.data,'$.origin')='collaboration_artifact_read'
-			AND json_extract(h.data,'$.state')='allowed' AND json_extract(h.data,'$.continuation.state')='queued'
-			ORDER BY e.seq LIMIT 1`).get(conv);
+			SELECT h.data,e.seq FROM security_holds h INDEXED BY artifact_holds_moving
+				CROSS JOIN events e ON e.type='agent.collaboration.input' AND ${E_REF}=json_extract(h.data,'$.continuation.id')
+			WHERE json_extract(h.data,'$.continuation.state') IN ('queued','dispatched','unknown') AND json_extract(h.data,'$.continuation.state')='queued'
+				AND json_extract(h.data,'$.state')='allowed' AND e.conv=? AND json_extract(e.data,'$.origin')='collaboration_artifact_read'
+				AND json_extract(e.data,'$.holdId')=h.id ORDER BY e.seq LIMIT 1`).get(conv);
 		return row ? { hold: JSON.parse(row.data), seq: row.seq } : null;
 	}
 
@@ -2482,7 +2558,7 @@ export class Store {
 			const hold = this.artifactSecurityHold(input.holdId);
 			if (!hold || hold.revision !== input.expectedRevision || hold.state !== "allowed" || hold.continuation.releaseReceiptId !== null ||
 				!isDeepStrictEqual(input.representation, hold.representation) || !["unrequested", "dispatched"].includes(hold.continuation.state)) throw new CollaborationStoreError("artifact_review_stale");
-			if (this.db.query("SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND json_extract(data,'$.holdId')=?").get(hold.id)) throw new CollaborationStoreError("artifact_read_not_settled");
+			if (this.db.query(`SELECT seq FROM events WHERE type='agent.collaboration.read.settled' AND ${EVENT_REF}=?`).get(hold.id)) throw new CollaborationStoreError("artifact_read_not_settled");
 			this.assertArtifactHold(hold, binding, gate);
 			this.assertAgentReadExecution(binding, hold);
 			if (hold.continuation.targetBinding === null && hold.continuation.settledReceipt !== null) throw new CollaborationStoreError("artifact_resume_required");
@@ -2550,7 +2626,7 @@ export class Store {
 		for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifact.id)) {
 			const grant: ArtifactGrant = JSON.parse(row.data);
 			if (!grant.revoked) return "grant_live";
-			if (this.agentReaders(grant.grantId).length > 0) return "reader_active";
+			if (this.agentReaders(grant).length > 0) return "reader_active";
 		}
 		if (this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE (artifact_id=? OR json_extract(data,'$.source.artifactId')=?) AND state IN ('awaiting_transfer_authority','ready','staging','unknown')").get(artifact.id, artifact.id)) return "transfer_active";
 		if (this.db.query("SELECT id FROM security_holds WHERE json_extract(data,'$.resourceRef.artifactId')=? AND json_extract(data,'$.continuation.state') IN ('queued','dispatched','unknown')").get(artifact.id)) return "hold_active";
@@ -2563,7 +2639,7 @@ export class Store {
 	 * trashAgentArtifact repeats the same check at the operator's selection.
 	 */
 	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string; readonly keep: string | null }[] {
-		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a LEFT JOIN agent_requests r ON r.id=a.request_id
+		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a INDEXED BY agent_artifacts_kept LEFT JOIN agent_requests r ON r.id=a.request_id
 			WHERE a.state<>'trashed' AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0)
 			AND ((a.request_id IS NOT NULL AND (r.id IS NULL OR r.state IN ${AGENT_REQUEST_FINAL_SQL}))
 				OR (a.request_id IS NULL AND NOT EXISTS (SELECT 1 FROM agent_artifact_stages s WHERE s.artifact_id=a.id AND s.state='staged'))) ORDER BY a.id`).all()
@@ -2573,7 +2649,7 @@ export class Store {
 
 	/** Todo 24: the artifact row that names a sealed file, a live one before a tombstone, or null for a file no row names. */
 	agentArtifactBySealedName(sealedName: string): AgentArtifact | null {
-		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE json_extract(data,'$.sealedName')=? ORDER BY state='trashed' LIMIT 1").get(sealedName);
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifacts WHERE sealed_name=? ORDER BY state='trashed' LIMIT 1").get(sealedName);
 		return row ? JSON.parse(row.data) : null;
 	}
 
@@ -2630,7 +2706,7 @@ export class Store {
 	/** Q1: the request waits on its own 294 card, unanswered or answered with its continuation not yet admitted. */
 	private agentRequestHeldOnPermission(requestId: string): boolean {
 		return this.getAgentRequest(requestId)?.state === "waiting_owner" && this.db.query(`SELECT 1 FROM agent_question_links l
-			JOIN agent_tool_requests t ON t.decision_id=l.decision_id AND t.collaboration_request_id=l.request_id JOIN decisions d ON d.id=l.decision_id
+			CROSS JOIN agent_tool_requests t ON t.decision_id=l.decision_id AND t.collaboration_request_id=l.request_id CROSS JOIN decisions d ON d.id=l.decision_id
 			WHERE l.request_id=?1 AND (d.status='pending' OR EXISTS (SELECT 1 FROM agent_activations a WHERE a.request_id=?1
 				AND json_extract(a.data,'$.direction')='owner_answer' AND a.state='queued')) LIMIT 1`).get(requestId) !== null;
 	}
@@ -2778,11 +2854,12 @@ export class Store {
 	 */
 	nextStageInput(conv: string): { readonly stage: AgentArtifactStage; readonly seq: number } | null {
 		const current = this.agentBinding(conv);
-		for (const row of this.db.query<{ seq: number; data: string }, [string]>(`SELECT e.seq, s.data FROM events e
-			JOIN agent_artifact_stages s ON s.transfer_id=json_extract(e.data,'$.transferId')
-			WHERE e.conv=? AND e.type='agent.collaboration.input' AND json_extract(e.data,'$.origin')='collaboration_stage'
-			AND json_extract(s.data,'$.originRequestId') IS NULL AND NOT EXISTS (SELECT 1 FROM events r WHERE r.conv=e.conv AND r.type='agent.collaboration.stage.rejected'
-				AND json_extract(r.data,'$.continuationId')=json_extract(s.data,'$.continuationId')) ORDER BY e.seq`).all(conv)) {
+		if (!current) return null;
+		for (const row of this.db.query<{ seq: number; data: string }, [string, string]>(`SELECT e.seq, s.data FROM agent_artifact_stages s
+			CROSS JOIN events e ON e.type='agent.collaboration.input' AND ${E_REF}=+s.continuation_id
+			WHERE s.source_input_id=?1 AND s.origin_request_id IS NULL AND e.conv=?2 AND json_extract(e.data,'$.origin')='collaboration_stage'
+			AND NOT EXISTS (SELECT 1 FROM events WHERE conv=?2 AND type='agent.collaboration.stage.rejected' AND ${EVENT_REF}=+s.continuation_id)
+			ORDER BY e.seq`).all(current.inputId, conv)) {
 			const stage: AgentArtifactStage = JSON.parse(row.data);
 			if (isDeepStrictEqual(current, stage.sourceBinding)) return { stage, seq: row.seq };
 		}
@@ -2910,8 +2987,10 @@ export class Store {
 		}).immediate();
 	}
 
-	securityHolds(): SecurityHoldRecord[] {
-		return this.db.query<{ data: string }, []>("SELECT data FROM security_holds WHERE json_extract(data, '$.state.source') IN ('message','answer') ORDER BY rowid").all().map((row) => JSON.parse(row.data));
+	/** The held messages and answers whose sending is not settled; every other one is read by its id or key. */
+	openSecurityHolds(): SecurityHoldRecord[] {
+		return this.db.query<{ data: string }, []>(`SELECT data FROM security_holds INDEXED BY security_holds_open WHERE json_extract(data,'$.state.status') IN ('pending','processing','unconfirmed')
+			AND json_extract(data, '$.state.source') IN ('message','answer') ORDER BY rowid`).all().map((row) => JSON.parse(row.data));
 	}
 
 	securityHold(id: string): SecurityHoldRecord | null {
@@ -3050,11 +3129,7 @@ export class Store {
 			if (decision?.submissionId !== ref.submissionId) return null;
 			return decision?.status === "delivered" ? "sent" : decision?.reason === "receipt_unknown" ? "unconfirmed" : null;
 		}
-		const after = this.eventsAfter(ref.conv, ref.messageSeq);
-		const inputs = after.filter((event) => event.type === "main.input" && object(event.data) && object(event.data.input_ref) &&
-			event.data.input_ref.message_seq === ref.messageSeq);
-		return inputs.some((input) => after.some((event) => event.type === "main.input.ack" && object(event.data) &&
-			event.data.input_seq === input.seq)) ? "sent" : null;
+		return this.messageInputs(ref.conv, ref.messageSeq).some((input) => this.eventsFor(ref.conv, "main.input.ack", input.seq).length > 0) ? "sent" : null;
 	}
 
 	onSecurityReceipt(listener: () => void): () => void {
@@ -3112,7 +3187,7 @@ export class Store {
 
 	/** Timestamp of the conversation's latest event, or null when it has none. */
 	lastActivity(conv: string): string | null {
-		return this.db.query<{ ts: string | null }, [string]>("SELECT MAX(ts) AS ts FROM events WHERE conv = ?").get(conv)?.ts ?? null;
+		return this.db.query<{ ts: string }, [string]>("SELECT ts FROM events WHERE conv = ? ORDER BY seq DESC LIMIT 1").get(conv)?.ts ?? null;
 	}
 
 	/** 마지막으로 끝까지 반영한 omo 세션 항목 id (get_entries 의 since 커서). */
@@ -3265,7 +3340,7 @@ export class Store {
 		const pending = (this.getEvent(completed)?.data as { pending_input_seqs?: number[] } | undefined)?.pending_input_seqs ?? [];
 		const carried = pending.map((seq) => this.getEvent(seq)).filter((event): event is StoredEvent =>
 			event !== null && event.conv === conv && event.type === "main.input");
-		const events = this.eventsAfter(conv, completed);
+		const events = this.eventsOf(conv, ["main.input", "main.input.handled", "turn.started", "message.final"], completed);
 		const handled = new Set(events.filter((event) => event.type === "main.input.handled")
 			.map((event) => (event.data as { input_seq: number }).input_seq));
 		const inputs = [...carried, ...events.filter((event) => event.type === "main.input")]
@@ -3303,8 +3378,7 @@ export class Store {
 	}
 
 	mainInputConsumed(input: StoredEvent): boolean {
-		return this.eventsAfter(input.conv, input.seq).some((event) =>
-			event.type === "main.input.consumed" && (event.data as { input_seq?: number }).input_seq === input.seq);
+		return this.eventsFor(input.conv, "main.input.consumed", input.seq).length > 0;
 	}
 
 	/** Exact native message/history proves consumption; a queue ACK alone does not. */
@@ -3391,9 +3465,7 @@ export class Store {
 	ackMainInput(input: StoredEvent): void {
 		this.db.transaction(() => {
 			const data = input.data as MainInput;
-			const acknowledged = this.eventsAfter(input.conv, input.seq).some((event) =>
-				event.type === "main.input.ack" && (event.data as { input_seq?: number }).input_seq === input.seq);
-			if (!acknowledged) this.appendEvent(input.conv, "main.input.ack", { input_seq: input.seq, session_path: data.session_path });
+			if (this.eventsFor(input.conv, "main.input.ack", input.seq).length === 0) this.appendEvent(input.conv, "main.input.ack", { input_seq: input.seq, session_path: data.session_path });
 			if (data.origin === "work_update") {
 				for (const id of data.input_ref.update_ids) this.markWorkUpdateNotified(id, data.session_path);
 			}
@@ -3406,13 +3478,42 @@ export class Store {
 		this.notifySecurityReceipts();
 	}
 
-	eventsAfter(conv: string, seq: number, limit = -1): StoredEvent[] {
+	/** At most `limit` events after `seq`. A lookup names what it needs with eventsOf, eventsFor or latestEvent instead (bug 702). */
+	eventsAfter(conv: string, seq: number, limit: number): StoredEvent[] {
 		const rows = this.db
 			.query<{ seq: number; conv: string; type: string; data: string; ts: string }, [string, number, number]>(
 				"SELECT seq, conv, type, data, ts FROM events WHERE conv = ? AND seq > ? ORDER BY seq LIMIT ?",
 			)
 			.all(conv, seq, limit);
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
+	}
+
+	/** The events of these types after `after`, oldest first. The caller picks a start near the events it needs. */
+	eventsOf(conv: string, types: readonly string[], after: number): StoredEvent[] {
+		return this.db.query<Omit<StoredEvent, "data"> & { data: string }, (string | number)[]>(
+			`SELECT seq, conv, type, data, ts FROM events WHERE conv = ? AND type IN (${types.map(() => "?").join(", ")}) AND seq > ? ORDER BY seq`,
+		).all(conv, ...types, after).map((row) => ({ ...row, data: JSON.parse(row.data) }));
+	}
+
+	/** The newest event of this type after `after`. */
+	latestEvent(conv: string, type: string, after = 0): StoredEvent | null {
+		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string, string, number]>(
+			"SELECT seq, conv, type, data, ts FROM events WHERE conv = ? AND type = ? AND seq > ? ORDER BY seq DESC LIMIT 1").get(conv, type, after);
+		return row ? { ...row, data: JSON.parse(row.data) } : null;
+	}
+
+	/** The events of this type that belong to `key` (EVENT_REF names each type's key), oldest first. */
+	eventsFor(conv: string, type: string, key: string | number): StoredEvent[] {
+		return this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string, string | number, string]>(
+			`SELECT seq, conv, type, data, ts FROM events WHERE type = ? AND ${EVENT_REF} = ? AND +conv = ? ORDER BY seq`,
+		).all(type, key, conv).map((row) => ({ ...row, data: JSON.parse(row.data) }));
+	}
+
+	/** The inputs that carried this message to the engine, oldest first. */
+	messageInputs(conv: string, messageSeq: number): StoredEvent[] {
+		return this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number, string]>(
+			"SELECT seq, conv, type, data, ts FROM events WHERE type='main.input' AND json_extract(data, '$.input_ref.message_seq') = ? AND +conv = ? ORDER BY seq",
+		).all(messageSeq, conv).map((row) => ({ ...row, data: JSON.parse(row.data) }));
 	}
 
 	/** The `limit` newest events older than `seq`, oldest first. */
@@ -3474,15 +3575,12 @@ export class Store {
 	/** Bind to one persisted native answer; replay never creates another statistics row. */
 	appendTurnStats(conv: string, durableSessionId: string, measured: NativeTurnStats): StoredEvent | null {
 		return this.db.transaction(() => {
-			const existing = this.db.query<{ seq: number }, [string, string]>(
-				"SELECT seq FROM events WHERE conv = ? AND type = 'message.stats' AND json_extract(data, '$.turnId') = ? LIMIT 1",
-			).get(conv, measured.turnId);
-			if (existing) return null;
+			if (this.eventsFor(conv, "message.stats", measured.turnId).length > 0) return null;
 			const answer = this.db.query<{ seq: number; itemId: string }, [string, string, string, number, number]>(
 				`SELECT seq, json_extract(data, '$.itemId') AS itemId FROM events
-				WHERE conv = ? AND type = 'message.final'
+				WHERE +conv = ? AND type = 'message.final'
 				AND json_extract(data, '$.engineTurn.sessionId') = ?
-				AND json_extract(data, '$.engineTurn.id') = ?
+				AND ${EVENT_REF} = ?
 				AND json_extract(data, '$.engineTurn.messageTimestamp') = ?
 				AND json_extract(data, '$.engineTurn.messageIndex') = ?
 				AND json_type(data, '$.itemId') = 'text'
@@ -3498,15 +3596,23 @@ export class Store {
 	/**
 	 * Acceptance, unsent intent and the optional receipt link commit together before session admission. A `handled`
 	 * message (improvement 230: `/compact`) is closed in the same transaction, so recovery never sends it as a prompt.
+	 * The client's number of the message (bug 717) commits with it too, so what a client sends again is stored once.
 	 */
-	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void, handled = false): StoredEvent {
+	acceptMainUser(conv: string, data: unknown, receipt?: (ref: SecurityReceipt) => void, handled = false, submissionId?: string): StoredEvent {
 		return this.db.transaction(() => {
 			const message = this.appendEvent(conv, "message.user", data);
+			if (submissionId !== undefined) this.db.query("INSERT INTO main_user_submissions(conv, submission_id, message_seq) VALUES (?, ?, ?)").run(conv, submissionId, message.seq);
 			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
 			if (handled) this.appendEvent(conv, "main.user.dispatched", { message_seq: message.seq, reason: "compact" });
 			receipt?.({ kind: "message", conv, messageSeq: message.seq });
 			return message;
 		}).immediate();
+	}
+
+	/** Bug 717: the message this conversation already stored under the client's number, or null. */
+	submittedMessage(conv: string, submissionId: string): number | null {
+		return this.db.query<{ message_seq: number }, [string, string]>("SELECT message_seq FROM main_user_submissions WHERE conv = ? AND submission_id = ?")
+			.get(conv, submissionId)?.message_seq ?? null;
 	}
 
 	/** Bug 72: compactions of this conversation that completed after `afterSeq`. */
@@ -3516,36 +3622,55 @@ export class Store {
 		).get(conv, afterSeq)?.n ?? 0;
 	}
 
-	/** Bug 72: completed turns that carried this unconsumed input forward (their `pending_input_seqs`). */
-	carriedTurns(conv: string, inputSeq: number): number {
-		return this.db.query<{ n: number }, [string, number, number]>(
-			`SELECT COUNT(*) AS n FROM events AS e, json_each(e.data, '$.pending_input_seqs') AS carried
-			WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ?`,
-		).get(conv, inputSeq, inputSeq)?.n ?? 0;
+	/** Bug 72: completed turns that carried this unconsumed input forward (their `pending_input_seqs`), counted up to `turns`. */
+	carriedTurns(conv: string, inputSeq: number, turns: number): number {
+		return this.db.query<{ n: number }, [string, number, number, number]>(
+			`SELECT COUNT(*) AS n FROM (SELECT 1 FROM events AS e, json_each(e.data, '$.pending_input_seqs') AS carried
+			WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ? LIMIT ?)`,
+		).get(conv, inputSeq, inputSeq, turns)?.n ?? 0;
 	}
 
+	/** Bug 720: a refused message is pending again (`reopenMainUser`), whatever was recorded before. */
 	mainUserDispatched(conv: string, messageSeq: number): boolean {
-		return this.db.query<{ seq: number }, [string, number]>(
-			"SELECT seq FROM events WHERE conv = ? AND type = 'main.user.dispatched' AND json_extract(data, '$.message_seq') = ? LIMIT 1",
-		).get(conv, messageSeq) !== null;
+		// The open row and not the dispatch record alone: a reopened message has both.
+		const open = this.db.query("SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?").get(conv, messageSeq);
+		return open === null && this.eventsFor(conv, "main.user.dispatched", messageSeq).length > 0;
 	}
 
-	/** Bug 99: each intent list is read once; a per-message json_extract subquery stalled the event loop 6-10 s at 50k events. */
+	/** Bug 720: the engine refused this message while it summarized the conversation and ran nothing of it: it is unsent again, in its old place. */
+	reopenMainUser(conv: string, messageSeq: number): void {
+		this.appendEvent(conv, "main.user.pending", { message_seq: messageSeq, reason: "compaction_in_progress" });
+	}
+
+	/**
+	 * Bug 702: the accepted messages without a dispatch are kept in a table of their own, so finding them does not read every message the
+	 * conversation ever had. Triggers fill and empty it: during an update the gateway of the old version still writes to the same file.
+	 */
+	private trackOpenMainUsers(): void {
+		const known = () => this.db.query("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='main_user_closed'").get() !== null;
+		if (known()) return;
+		this.db.transaction(() => {
+			if (known()) return;
+			this.db.exec(`
+				CREATE TABLE main_user_open (conv TEXT NOT NULL, message_seq INTEGER NOT NULL, PRIMARY KEY (conv, message_seq)) WITHOUT ROWID;
+				INSERT INTO main_user_open SELECT conv, seq FROM (
+					SELECT conv, json_extract(data, '$.message_seq') AS seq FROM events WHERE type = 'main.user.pending'
+					EXCEPT SELECT conv, json_extract(data, '$.message_seq') FROM events WHERE type = 'main.user.dispatched') WHERE seq IS NOT NULL;
+				CREATE TRIGGER main_user_opened AFTER INSERT ON events WHEN NEW.type = 'main.user.pending' BEGIN
+					INSERT OR IGNORE INTO main_user_open VALUES (NEW.conv, json_extract(NEW.data, '$.message_seq'));
+				END;
+				CREATE TRIGGER main_user_closed AFTER INSERT ON events WHEN NEW.type = 'main.user.dispatched' BEGIN
+					DELETE FROM main_user_open WHERE conv = NEW.conv AND message_seq = json_extract(NEW.data, '$.message_seq');
+				END;
+			`);
+		}).immediate();
+	}
+
+	/** The accepted messages that were not dispatched yet, oldest first. */
 	pendingMainUsers(conv: string): StoredEvent[] {
-		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`
-			WITH pending AS MATERIALIZED (
-				SELECT json_extract(data, '$.message_seq') AS seq FROM events
-				WHERE conv = ?1 AND type = 'main.user.pending'
-			), dispatched AS MATERIALIZED (
-				SELECT json_extract(data, '$.message_seq') AS seq FROM events
-				WHERE conv = ?1 AND type = 'main.user.dispatched'
-			)
-			SELECT message.* FROM events AS message
-			WHERE message.conv = ?1 AND message.type = 'message.user'
-				AND message.seq IN (SELECT seq FROM pending)
-				AND message.seq NOT IN (SELECT seq FROM dispatched WHERE seq IS NOT NULL)
-			ORDER BY message.seq
-		`).all(conv);
+		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`SELECT message.* FROM main_user_open AS open
+			CROSS JOIN events AS message ON message.seq = open.message_seq
+			WHERE open.conv = ?1 AND message.conv = ?1 AND message.type = 'message.user' ORDER BY open.message_seq`).all(conv);
 		return rows.map((row) => ({ ...row, data: JSON.parse(row.data) }));
 	}
 
@@ -3562,15 +3687,24 @@ export class Store {
 	 * Text of the user and assistant messages in the one conversation that belongs to `agentId`.
 	 * The agent join is the only scope: no caller-supplied conversation id exists. `%`, `_` and `\` in the query match literally.
 	 */
-	searchAgentHistory(agentId: string, query: string, limit: number): { seq: number; type: string; ts: string; text: string }[] {
-		if (query === "" || limit < 1) return [];
-		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-		return this.db.query<{ seq: number; type: string; ts: string; text: string }, [string, string, number]>(`
-			SELECT e.seq, e.type, e.ts, json_extract(e.data, '$.text') AS text
-			FROM events AS e JOIN conversations AS c ON c.id = e.conv
-			WHERE c.agent_id = ? AND e.type IN ('message.user', 'message.final')
-				AND json_extract(e.data, '$.text') LIKE ? ESCAPE '\\'
-			ORDER BY e.seq DESC LIMIT ?`).all(agentId, pattern, Math.min(limit, 50));
+	async searchAgentHistory(agentId: string, query: string, limit: number): Promise<{ seq: number; type: string; ts: string; text: string }[]> {
+		const conv = this.db.query<{ id: string }, [string]>("SELECT id FROM conversations WHERE agent_id = ?").get(agentId)?.id;
+		if (conv === undefined || query === "" || limit < 1) return [];
+		const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`, wanted = Math.min(limit, 50);
+		const found: { seq: number; type: string; ts: string; text: string }[] = [];
+		// Bug 733: a search has to read the messages one by one, so it reads a page, lets the gateway answer others, and goes on below it.
+		for (let before = Number.MAX_SAFE_INTEGER; ;) {
+			const page = this.db.query<{ seq: number; type: string; ts: string; text: string | null }, [string, string, number, number]>(`
+				SELECT seq, type, ts, CASE WHEN json_extract(data, '$.text') LIKE ?1 ESCAPE '\\' THEN json_extract(data, '$.text') END AS text FROM events WHERE seq IN (
+					SELECT seq FROM (SELECT seq FROM events WHERE conv = ?2 AND type = 'message.user' AND seq < ?3 ORDER BY seq DESC LIMIT ?4)
+					UNION ALL SELECT seq FROM (SELECT seq FROM events WHERE conv = ?2 AND type = 'message.final' AND seq < ?3 ORDER BY seq DESC LIMIT ?4)
+					ORDER BY seq DESC LIMIT ?4)
+				ORDER BY seq DESC`).all(pattern, conv, before, HISTORY_SEARCH_PAGE);
+			for (const { text, ...event } of page) if (text !== null) found.push({ ...event, text });
+			if (found.length >= wanted || page.length < HISTORY_SEARCH_PAGE) return found.slice(0, wanted);
+			before = page.at(-1)!.seq;
+			await new Promise<void>((resolve) => setImmediate(resolve));
+		}
 	}
 
 	getSetting(key: string): string | null {
@@ -3731,6 +3865,42 @@ export class Store {
 		this.db.query("UPDATE work_items SET entry_cursor = ? WHERE id = ?").run(entryId, workId);
 	}
 
+	/** The unfinished works of a conversation, oldest first. */
+	openWorks(ownerConv: string): WorkItem[] {
+		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);
+	}
+
+	/** The `limit` works of a conversation that finished last, newest first. */
+	finishedWorks(ownerConv: string, limit: number): WorkItem[] {
+		return this.db.query<WorkItem, [string, number]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? AND status IN ('completed','failed','cancelled')
+			ORDER BY updated_at DESC LIMIT ?`).all(ownerConv, limit);
+	}
+
+	/** The works of a conversation whose state can still change: the unfinished ones, and finished ones with a command that is not settled. */
+	unsettledWorks(ownerConv: string): WorkItem[] {
+		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ?1 AND ${unfinishedWork}
+			UNION SELECT ${workColumns} FROM work_items WHERE +owner_conv = ?1 AND id IN (SELECT work_id FROM work_commands WHERE delivery IN ('pending','sending','unknown'))
+			ORDER BY createdAt, id`).all(ownerConv);
+	}
+
+	/** One page of works, newest first, after work `after` (null: the newest), and how many there are. Null when `after` is not one of them. */
+	workPage(ownerConv: string, after: string | null, limit: number): { works: WorkItem[]; total: number; more: boolean } | null {
+		const last = after === null ? null : this.getWork(after);
+		if (after !== null && last?.ownerConv !== ownerConv) return null;
+		const rows = this.db.query<WorkItem, [string, string, string, number]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? AND (created_at, id) < (?, ?)
+			ORDER BY created_at DESC, id DESC LIMIT ?`).all(ownerConv, last?.createdAt ?? "~", last?.id ?? "", limit + 1);
+		const total = this.db.query<{ n: number }, [string]>("SELECT COUNT(*) AS n FROM work_items WHERE owner_conv = ?").get(ownerConv)!.n;
+		return { works: rows.slice(0, limit), total, more: rows.length > limit };
+	}
+
+	/** The folders the works of a conversation ran in, each once. */
+	workCwds(ownerConv: string): string[] {
+		return this.db.query<{ cwd: string }, [string]>(`WITH RECURSIVE folder(cwd) AS (
+			SELECT MIN(cwd) FROM work_items WHERE owner_conv = ?1
+			UNION ALL SELECT (SELECT MIN(cwd) FROM work_items WHERE owner_conv = ?1 AND cwd > folder.cwd) FROM folder WHERE folder.cwd IS NOT NULL)
+			SELECT cwd FROM folder WHERE cwd IS NOT NULL`).all(ownerConv).map((row) => row.cwd);
+	}
+
 	listWorks(ownerConv: string): WorkItem[] {
 		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? ORDER BY created_at, id`).all(ownerConv);
 	}
@@ -3753,22 +3923,10 @@ export class Store {
 		return this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq DESC LIMIT 1`).get(workId);
 	}
 
-	/**
-	 * The first and the latest model row of every work that has a record, by work id: one query for the work status board.
-	 * The first row is the model the work was assigned with; both are the same row while the session never changed model.
-	 */
-	workModelSpans(): Map<string, { readonly assigned: WorkModel; readonly current: WorkModel }> {
-		const rows = this.db.query<WorkModel & { workId: string }, []>(`SELECT work_id AS workId, ${workModelColumns} FROM work_models m
-			WHERE seq = (SELECT MIN(seq) FROM work_models WHERE work_id = m.work_id) OR seq = (SELECT MAX(seq) FROM work_models WHERE work_id = m.work_id)
-			ORDER BY seq`).all();
-		const spans = new Map<string, { assigned: WorkModel; current: WorkModel }>();
-		for (const { workId, provider, modelId, thinkingLevel, reason, at } of rows) {
-			const model = { provider, modelId, thinkingLevel, reason, at };
-			const span = spans.get(workId);
-			if (span) span.current = model;
-			else spans.set(workId, { assigned: model, current: model });
-		}
-		return spans;
+	/** The model a work was assigned with and the one it runs on now; the same row while the session never changed model. Null without a record. */
+	workModelSpan(workId: string): { readonly assigned: WorkModel; readonly current: WorkModel } | null {
+		const current = this.currentWorkModel(workId);
+		return current && { assigned: this.db.query<WorkModel, [string]>(`SELECT ${workModelColumns} FROM work_models WHERE work_id = ? ORDER BY seq LIMIT 1`).get(workId)!, current };
 	}
 
 	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */
@@ -3801,7 +3959,7 @@ export class Store {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work || terminalWork(work.status)) return null;
-			const command = this.listWorkCommands(workId).at(-1);
+			const command = this.latestWorkCommand(workId);
 			if (command?.seq !== commandSeq || command.kind !== "cancel" || command.delivery !== "accepted") return null;
 			const observation = this.recordWorkUpdate(workId, {
 				sourceKey: `cancel-stopped:${command.id}`,
@@ -3827,10 +3985,9 @@ export class Store {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work || terminalWork(work.status) || work.status === "waiting_input") return null;
-			const commands = this.listWorkCommands(workId);
-			const latest = commands.at(-1);
+			const latest = this.latestWorkCommand(workId);
 			if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;
-			const settled = commands.filter((c) => c.delivery === "pending" || c.delivery === "sending" || c.delivery === "unknown").map((c) => c.id);
+			const settled = this.unsettledWorkCommands(workId).map((c) => c.id);
 			for (const id of settled) this.setWorkCommandDelivery(id, "rejected", { error: reason });
 			const observation = this.recordWorkUpdate(workId, {
 				sourceKey: `reconcile:${reason}:${latest.id}`,
@@ -3860,7 +4017,7 @@ export class Store {
 
 	/** Bug 649: when a question or permission of one work last ended (ms): its answer reached the work, or its card was deleted or closed. */
 	workDecisionEndedAt(workId: string): number | null {
-		const at = this.db.query<{ at: string | null }, [string]>("SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ? AND status IN ('delivered','closed')").get(workId)?.at;
+		const at = this.db.query<{ at: string | null }, [string]>("SELECT MAX(at) AS at FROM (SELECT MAX(updated_at) AS at FROM decisions WHERE work_id = ?1 AND status = 'delivered' UNION ALL SELECT MAX(updated_at) FROM decisions WHERE work_id = ?1 AND status = 'closed')").get(workId)?.at;
 		return at ? Date.parse(at) : null;
 	}
 
@@ -3895,8 +4052,74 @@ export class Store {
 		return row ? toWorkCommand(row) : null;
 	}
 
-	listWorkCommands(workId: string): WorkCommand[] {
+	/** Every command of a work. Private, so only a test that names it in brackets reads them all (bug 702); see currentWorkCommands. */
+	private listWorkCommands(workId: string): WorkCommand[] {
 		return this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq`).all(workId).map(toWorkCommand);
+	}
+
+	/** The work's commands that wait for a send or a receipt, oldest first. */
+	unsettledWorkCommands(workId: string): WorkCommand[] {
+		return this.db.query<StoredWorkCommand, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? AND delivery IN ('pending','sending','unknown') ORDER BY seq`).all(workId).map(toWorkCommand);
+	}
+
+	latestWorkCommand(workId: string): WorkCommand | null {
+		const row = this.db.query<StoredWorkCommand, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq DESC LIMIT 1`).get(workId);
+		return row ? toWorkCommand(row) : null;
+	}
+
+	/** The command of this work with this request key. */
+	workCommandOf(workId: string, requestKey: string): WorkCommand | undefined {
+		const command = this.workCommandByKey(requestKey);
+		return command?.workId === workId ? command : undefined;
+	}
+
+	/** The command of this work with this id. */
+	workCommandById(workId: string, id: unknown): WorkCommand | undefined {
+		const command = typeof id === "string" ? this.getWorkCommand(id) : null;
+		return command?.workId === workId ? command : undefined;
+	}
+
+	workCommandAt(workId: string, seq: number): WorkCommand | null {
+		const row = this.db.query<StoredWorkCommand, [string, number]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? AND seq = ?`).get(workId, seq);
+		return row ? toWorkCommand(row) : null;
+	}
+
+	/** The commands after `seq`, oldest first. The caller starts near the latest one. */
+	workCommandsAfter(workId: string, seq: number): WorkCommand[] {
+		return this.db.query<StoredWorkCommand, [string, number]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? AND seq > ? ORDER BY seq`).all(workId, seq).map(toWorkCommand);
+	}
+
+	/**
+	 * The commands that decide the state of a work, oldest first: the ones not settled yet, and all from the last command that asks for a
+	 * report on (not a merge notice, a no-report instruction or the watcher's own status request).
+	 */
+	currentWorkCommands(workId: string): WorkCommand[] {
+		const from = this.lastWorkCommand(workId, ({ payload }) => !workNotice(payload) && !asksNoReport(payload))?.seq ?? 0;
+		return [...this.unsettledWorkCommands(workId).filter((command) => command.seq < from), ...this.workCommandsAfter(workId, from - 1)];
+	}
+
+	/** The newest command before `seq` (of all without it) that `matches`. Read newest first, a page at a time, so a match among the last ones reads few. */
+	lastWorkCommand(workId: string, matches: (command: WorkCommand) => boolean, seq = Number.MAX_SAFE_INTEGER): WorkCommand | null {
+		for (let before = seq; ;) {
+			const page = this.db.query<StoredWorkCommand, [string, number]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? AND seq < ? ORDER BY seq DESC LIMIT 20`).all(workId, before).map(toWorkCommand);
+			const found = page.find(matches);
+			if (found || page.length < 20) return found ?? null;
+			before = page.at(-1)!.seq;
+		}
+	}
+
+	/** The newest `limit` commands, oldest first, and how many the work has. */
+	workCommandPage(workId: string, limit: number): { commands: WorkCommand[]; total: number } {
+		const rows = this.db.query<StoredWorkCommand, [string, number]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq DESC LIMIT ?`).all(workId, limit);
+		return { commands: rows.reverse().map(toWorkCommand), total: this.latestWorkCommand(workId)?.seq ?? 0 };
+	}
+
+	/** Whether a work of this conversation started under `requestKey`, or with `mode` strictly after `at`. */
+	workStartedWith(ownerConv: string, requestKey: string, mode: string, at: string): boolean {
+		return this.db.query(`SELECT 1 FROM work_commands AS c CROSS JOIN work_items AS w ON w.id = c.work_id
+			WHERE c.request_key = ?2 AND c.kind = 'start' AND w.owner_conv = ?1
+			UNION ALL SELECT 1 FROM work_commands AS c CROSS JOIN work_items AS w ON w.id = c.work_id
+			WHERE c.kind = 'start' AND c.created_at > ?4 AND json_extract(c.payload, '$.mode') = ?3 AND w.owner_conv = ?1 LIMIT 1`).get(ownerConv, requestKey, mode, at) !== null;
 	}
 
 	/** Persist the version claim and normal work/command in one transaction, before any dispatch. */
@@ -3982,7 +4205,13 @@ export class Store {
 
 	/** Settled occurrences left by deleted schedules; returns how many were removed. */
 	purgeOrphanOccurrences(): number {
-		return this.db.transaction(() => this.deleteSettledOccurrences(this.occurrenceWorkRows("schedule_id NOT IN (SELECT id FROM scheduled_runs)"))).immediate();
+		return this.db.transaction(() => {
+			const orphans = this.db.query<{ id: string }, []>(`WITH RECURSIVE schedule(id) AS (
+				SELECT MIN(schedule_id) FROM scheduled_run_occurrences
+				UNION ALL SELECT (SELECT MIN(schedule_id) FROM scheduled_run_occurrences WHERE schedule_id > schedule.id) FROM schedule WHERE schedule.id IS NOT NULL)
+				SELECT id FROM schedule WHERE id IS NOT NULL AND id NOT IN (SELECT id FROM scheduled_runs)`).all();
+			return orphans.reduce((removed, { id }) => removed + this.deleteSettledOccurrences(this.occurrenceWorkRows("schedule_id = ?", id)), 0);
+		}).immediate();
 	}
 
 	private deleteSettledOccurrences(rows: readonly OccurrenceWorkRow[]): number {
@@ -3997,6 +4226,13 @@ export class Store {
 	private occurrenceWorkRows(where: string, ...params: string[]): OccurrenceWorkRow[] {
 		return this.db.query<OccurrenceWorkRow, string[]>(`SELECT ${occurrenceColumns}, w.status AS workStatus FROM scheduled_run_occurrences
 			LEFT JOIN work_items w ON w.id = work_id WHERE ${where} ORDER BY due_at`).all(...params);
+	}
+
+	/** The occurrences that are not over: a running script, or a started work that is unfinished. */
+	private openOccurrences(): OccurrenceWorkRow[] {
+		return this.db.query<OccurrenceWorkRow, []>(`SELECT ${occurrenceColumns}, NULL AS workStatus FROM scheduled_run_occurrences WHERE state = 'running'
+			UNION ALL SELECT ${occurrenceColumns}, w.status AS workStatus FROM work_items w INDEXED BY work_items_open
+			CROSS JOIN scheduled_run_occurrences ON work_id = w.id WHERE w.${unfinishedWork} AND state = 'started' ORDER BY dueAt`).all();
 	}
 
 	private scheduledOccurrence(key: OccurrenceKey): ScheduledOccurrence | null {
@@ -4034,7 +4270,7 @@ export class Store {
 			if (!run) throw new ScheduledRunStoreError("schedule_not_found", claim.scheduleId);
 			const existing = this.scheduledOccurrence(claim);
 			if (existing) return { kind: "exists", occurrence: existing };
-			const blocking = this.occurrenceWorkRows("schedule_id = ? AND state IN ('running','started')", claim.scheduleId).find(occurrenceOpen);
+			const blocking = this.openOccurrences().find((row) => row.scheduleId === claim.scheduleId);
 			// The existence check above runs in this immediate transaction, so an insert that writes nothing is a Store bug:
 			// fail rather than report a claim or a skip with no row behind it.
 			const written = (occurrence: ScheduledOccurrence): ScheduledOccurrence => {
@@ -4122,7 +4358,7 @@ export class Store {
 
 	/** Started occurrences whose work is unfinished and has not been sent the time-limit cancel. */
 	openStartedOccurrences(): ScheduledOccurrence[] {
-		return this.occurrenceWorkRows("state = 'started' AND work_cancel_sent_at IS NULL").filter(occurrenceOpen)
+		return this.openOccurrences().filter((row) => row.state === "started" && row.workCancelSentAt === null)
 			.map(({ workStatus: _, ...row }) => toOccurrence(row));
 	}
 
@@ -4206,8 +4442,46 @@ export class Store {
 		return row ? toWorkUpdate(row) : null;
 	}
 
-	listWorkUpdates(workId: string): WorkUpdate[] {
+	/** Every update of a work, for tests only like listWorkCommands; see workReportsSince and workUpdatePage. */
+	private listWorkUpdates(workId: string): WorkUpdate[] {
 		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? ORDER BY rowid`).all(workId).map(toWorkUpdate);
+	}
+
+	workUpdateBySource(workId: string, sourceKey: string): WorkUpdate | null {
+		const row = this.db.query<StoredWorkUpdate, [string, string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND source_key = ?`).get(workId, sourceKey);
+		return row ? toWorkUpdate(row) : null;
+	}
+
+	/** The work's own reports (no observation, no watcher alert) on command `seq` or a later one, oldest first. */
+	workReportsSince(workId: string, seq: number): WorkUpdate[] {
+		return this.db.query<StoredWorkUpdate, [string, number]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation' AND command_seq >= ?
+			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid`).all(workId, seq).map(toWorkUpdate);
+	}
+
+	/** The work's own newest report. */
+	latestWorkReport(workId: string): WorkUpdate | null {
+		const row = this.db.query<StoredWorkUpdate, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation'
+			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid DESC LIMIT 1`).get(workId);
+		return row ? toWorkUpdate(row) : null;
+	}
+
+	/** What the watcher stored about the work's compactions and model errors, oldest first. */
+	workSignals(workId: string): WorkUpdate[] {
+		return this.db.query<StoredWorkUpdate, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind = 'observation'
+			AND json_extract(details, '$.source') IN ('compaction-watcher','error-watcher') ORDER BY rowid`).all(workId).map(toWorkUpdate);
+	}
+
+	/** One page of updates, oldest first: the `limit` before update `before` (null: the newest), and how many there are. Null when `before` is not one of them. */
+	workUpdatePage(workId: string, before: string | null, limit: number, observations: boolean): { updates: WorkUpdate[]; total: number; more: boolean } | null {
+		const first = before === null ? null : this.db.query<{ rowid: number; kind: WorkUpdateKind }, [string, string]>("SELECT rowid, kind FROM work_updates WHERE id = ? AND work_id = ?").get(before, workId);
+		if (before !== null && (first === null || (!observations && first.kind === "observation"))) return null;
+		const [page, count] = observations
+			? [`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND rowid < ? ORDER BY rowid DESC LIMIT ?`, "SELECT COUNT(*) AS n FROM work_updates WHERE work_id = ?"]
+			: [`SELECT ${updateColumns} FROM work_updates INDEXED BY work_updates_reports WHERE work_id = ? AND kind != 'observation' AND rowid < ? ORDER BY rowid DESC LIMIT ?`,
+				"SELECT COUNT(*) AS n FROM work_updates INDEXED BY work_updates_reports WHERE work_id = ? AND kind != 'observation'"];
+		const rows = this.db.query<StoredWorkUpdate, [string, number, number]>(page).all(workId, first?.rowid ?? Number.MAX_SAFE_INTEGER, limit + 1);
+		const total = this.db.query<{ n: number }, [string]>(count).get(workId)!.n;
+		return { updates: rows.slice(0, limit).reverse().map(toWorkUpdate), total, more: rows.length > limit };
 	}
 
 	/**
@@ -4216,7 +4490,8 @@ export class Store {
 	 * does not keep the conversation busy. Reports, failures and questions stay here until main publishes them.
 	 */
 	unreportedWorkUpdates(ownerConv: string, now = Date.now()): WorkUpdate[] {
-		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND kind != 'observation' AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate)
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates INDEXED BY work_updates_waiting
+			WHERE reported_event_seq IS NULL AND kind != 'observation' AND (SELECT owner_conv FROM work_items WHERE id = work_id) = ? ORDER BY rowid`).all(ownerConv).map(toWorkUpdate)
 			.filter((update) => !this.isOmoCheckWork(update.workId) || (omoCheckDaytime(now) && omoCheckActionable(update)));
 	}
 
@@ -4234,10 +4509,9 @@ export class Store {
 				if (cursor !== undefined) this.db.query("UPDATE work_items SET omo_cursor = ? WHERE id = ?").run(cursor, workId);
 				return existing;
 			}
-			const commands = this.listWorkCommands(workId);
-			const command = commands.find((c) => c.seq === report.commandSeq);
+			const command = report.commandSeq === null ? null : this.workCommandAt(workId, report.commandSeq);
 			// A gateway notice (status request, merge notice) does not make this report stale. Any later main or user command still does.
-			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || workNotice(c.payload));
+			const current = command !== null && this.workCommandsAfter(workId, command.seq).every((c) => workNotice(c.payload));
 			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
 				throw new WorkStoreError("invalid_report_command", [workId]);
 			}
@@ -4298,7 +4572,7 @@ export class Store {
 				}
 			}
 			if (accepted && report.kind === "completed" && current) {
-				const unresolved = this.listWorkCommands(workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
+				const unresolved = this.unsettledWorkCommands(workId);
 				if (unresolved.length > 0) return new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
 			}
 			const update: WorkUpdate = { ...report, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
@@ -4330,12 +4604,9 @@ export class Store {
 		this.appendEvent(old.ownerConv, "decision.replacement_rejected", { scope: old.scope, reportId: report.sourceKey, oldId: old.id, code: error.code });
 	}
 
-	/** Per work, the event seq of the latest report main published to the user; status observations are not reports. */
-	publishedReportSeqs(): Map<string, number> {
-		const rows = this.db.query<{ workId: string; seq: number }, []>(
-			"SELECT work_id AS workId, MAX(reported_event_seq) AS seq FROM work_updates WHERE reported_event_seq IS NOT NULL AND kind != 'observation' GROUP BY work_id",
-		).all();
-		return new Map(rows.map((row) => [row.workId, row.seq]));
+	/** The event seq of the latest report of this work that main published to the user, 0 without one; status observations are not reports. */
+	publishedReportSeq(workId: string): number {
+		return this.db.query<{ seq: number | null }, [string]>("SELECT MAX(reported_event_seq) AS seq FROM work_updates WHERE work_id = ? AND reported_event_seq IS NOT NULL AND kind != 'observation'").get(workId)?.seq ?? 0;
 	}
 
 	markWorkUpdateNotified(id: string, sessionPath: string): boolean {
@@ -4537,7 +4808,7 @@ export class Store {
 	/** The proposals main can still act on: open ones whose card is still waiting, and conflicts. */
 	listedScheduledRunProposals(): StoredProposal[] {
 		return this.db.query<ProposalRow, []>(`SELECT ${proposalColumns("p")} FROM scheduled_run_proposals p JOIN decisions d ON d.id = p.decision_id
-			WHERE (p.state = 'open' AND d.status = 'pending') OR p.state = 'conflict' ORDER BY p.created_at, p.decision_id`).all().map(toStoredProposal);
+			WHERE p.state IN ('open','conflict') AND (p.state = 'conflict' OR d.status = 'pending') ORDER BY p.created_at, p.decision_id`).all().map(toStoredProposal);
 	}
 
 	/**
@@ -4627,8 +4898,44 @@ export class Store {
 		return row ? toDecision(row) : null;
 	}
 
-	/** Internal reconciliation snapshot, not a second public history/list API. */
-	allDecisions(scope?: string): Decision[] {
+	/** The decisions that still wait for an answer or its receipt, oldest first. */
+	openDecisions(scope?: string): Decision[] {
+		return this.db.query<DecisionRow, [string | null]>(`SELECT ${decisionColumns} FROM decisions WHERE ${unresolvedDecisions} AND (?1 IS NULL OR scope = ?1) ORDER BY created_at, id`)
+			.all(scope ?? null).map(toDecision);
+	}
+
+	/** The open decisions and the ones changed at `at` or later, oldest first. */
+	openAndChangedDecisions(at: string): Decision[] {
+		return this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE ${unresolvedDecisions}
+			UNION SELECT ${decisionColumns} FROM decisions WHERE updated_at >= ? ORDER BY createdAt, id`).all(at).map(toDecision);
+	}
+
+	/** When a decision last changed. */
+	decisionsChangedAt(): string | null {
+		return this.db.query<{ at: string | null }, []>("SELECT MAX(updated_at) AS at FROM decisions").get()?.at ?? null;
+	}
+
+	/** The decisions a chat card's action id names. */
+	decisionsForAction(actionId: string): Decision[] {
+		return this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE legacy_action_id = ?1
+			UNION SELECT ${decisionColumns} FROM decisions WHERE scope || '::' || source_request_id = ?1`).all(actionId).map(toDecision);
+	}
+
+	/** The open decisions of a scope and its newest `limit` that are no permission. */
+	questionDecisions(scope: string, limit: number): Decision[] {
+		return this.db.query<DecisionRow, [string, number]>(`SELECT ${decisionColumns} FROM decisions INDEXED BY decisions_inbox WHERE ${unresolvedDecisions} AND scope = ?1
+			UNION SELECT * FROM (SELECT ${decisionColumns} FROM decisions INDEXED BY decisions_questions WHERE scope = ?1 AND permission = 0 ORDER BY created_at DESC, id DESC LIMIT ?2)
+			ORDER BY createdAt, id`).all(scope, limit).map(toDecision);
+	}
+
+	/** The newest `limit` settled decisions of a scope, created at `since` or later, that a replacement report may name, oldest first. */
+	replacementCandidates(scope: string, since: string, limit: number): Decision[] {
+		return this.db.query<DecisionRow, [string, string, number]>(`SELECT ${decisionColumns} FROM decisions WHERE scope = ? AND created_at >= ? AND NOT ${unresolvedDecisions}
+			AND superseded_by IS NULL AND source_request_id NOT LIKE 'legacy:%' ORDER BY created_at DESC, id DESC LIMIT ?`).all(scope, since, limit).reverse().map(toDecision);
+	}
+
+	/** Every decision, for tests only like listWorkCommands; see openDecisions. */
+	private allDecisions(scope?: string): Decision[] {
 		return this.db.query<DecisionRow, [string | null, string | null]>(
 			`SELECT ${decisionColumns} FROM decisions WHERE (? IS NULL OR scope = ?) ORDER BY created_at, id`,
 		).all(scope ?? null, scope ?? null).map(toDecision);
@@ -4689,8 +4996,8 @@ export class Store {
 			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
 			if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;
 			// Bug 508: only a main or user instruction changes the card's context; a gateway notice does not.
-			const newer = this.listWorkCommands(work.id).some((command) =>
-				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! && !workNotice(command.payload) &&
+			const newer = this.workCommandsAfter(work.id, decision.sourceCommandSeq).some((command) =>
+				command.kind === "instruct" && !workNotice(command.payload) &&
 				(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));
 			return newer ? "context_changed" : null;
 		}
@@ -4700,8 +5007,8 @@ export class Store {
 		// command carrying the question), and main judges it there; a chat line alone never discards the chosen answer.
 		if (gitGuardCard(decision) || (decision.method === "question" && !decision.permission)) return null;
 		const sourceEventSeq = object(decision.payload) ? decision.payload.sourceEventSeq : undefined;
-		if (typeof sourceEventSeq === "number" && this.eventsAfter(decision.ownerConv, sourceEventSeq).some((event) =>
-			event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {
+		if (typeof sourceEventSeq === "number" && this.db.query(`SELECT 1 FROM events WHERE conv = ? AND type = 'message.user' AND seq > ?
+			AND json_type(data, '$.decision_operation') IS NULL ORDER BY seq LIMIT 1`).get(decision.ownerConv, sourceEventSeq) !== null) {
 			return "context_changed";
 		}
 		return null;
@@ -4914,7 +5221,7 @@ export class Store {
 				!object(replacement.payload) || typeof replacement.payload.toolCallId !== "string" || !replacement.payload.toolCallId ||
 				!Array.isArray(replacement.payload.questions) || replacement.payload.questions.length === 0) return;
 			const payload = replacement.payload;
-			const siblings = this.allDecisions(replacement.scope).filter((decision) =>
+			const siblings = this.openDecisions(replacement.scope).filter((decision) =>
 				decision.sourceSessionPath === replacement.sourceSessionPath &&
 				object(decision.payload) && decision.payload.toolCallId === payload.toolCallId);
 			// Never pick an arbitrary winner among concurrent native waits.
@@ -4927,8 +5234,7 @@ export class Store {
 					old.answer !== null || old.submissionId !== null || this.latestDecisionOperation(old.id) ||
 					this.decisionContextReason(old) || !isDeepStrictEqual(old.payload, payload) ||
 					old.legacyActionId !== `${old.scope}::${old.sourceRequestId}`) continue;
-				const resolutions = this.eventsAfter(old.ownerConv, 0).filter((event) =>
-					event.type === "action.resolved" && object(event.data) && event.data.actionId === old.legacyActionId);
+				const resolutions = this.eventsFor(old.ownerConv, "action.resolved", old.legacyActionId);
 				if (!resolutions.length || !resolutions.every((event) => {
 					const data = event.data;
 					return object(data) && data.by === "cancelled" && object(data.answer) &&
@@ -4984,7 +5290,7 @@ export class Store {
 				throw new DecisionStoreError("decision_conflict", old);
 			}
 			const previous = this.db.query<{ data: string }, [string, string]>(
-				"SELECT data FROM events WHERE type = 'decision.replacement' AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.reportId') = ?",
+				`SELECT data FROM events WHERE type = 'decision.replacement' AND json_extract(data, '$.scope') = ? AND ${EVENT_REF} = ?`,
 			).get(report.scope, report.reportId);
 			if (previous) {
 				const saved = JSON.parse(previous.data) as { details: unknown; replacementId: string; oldId: string };
@@ -4998,7 +5304,7 @@ export class Store {
 			// closes it. A native question or a permission never takes this path.
 			if (details.answer_consumed !== undefined) {
 				const replay = this.db.query<{ data: string }, [string, string]>(
-					"SELECT data FROM events WHERE type = 'decision.answer_consumed' AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.reportId') = ?",
+					`SELECT data FROM events WHERE type = 'decision.answer_consumed' AND json_extract(data, '$.scope') = ? AND ${EVENT_REF} = ?`,
 				).get(report.scope, report.reportId);
 				if (replay) {
 					const saved = JSON.parse(replay.data) as { oldId: string; details: unknown };
@@ -5122,8 +5428,8 @@ export class Store {
 	reconcileMainDecisionHistory(conv: string, sessionPath: string, userMessages: readonly string[]): void {
 		this.db.transaction(() => {
 			if (this.getConversation(conv)?.threadId !== sessionPath) return;
-			for (const decision of this.allDecisions()) {
-				if (decision.ownerConv !== conv || decision.status === "closed" || decision.status === "delivered") continue;
+			for (const decision of this.openDecisions()) {
+				if (decision.ownerConv !== conv) continue;
 				const operation = this.latestDecisionOperation(decision.id);
 				const seq = operation?.data.mainInputSeq;
 				if (!operation || seq === null || seq === undefined) continue;
@@ -5131,9 +5437,7 @@ export class Store {
 				if (!input || !object(input.data) || typeof input.data.text !== "string") continue;
 				const expected = input.data.text;
 				if (!userMessages.some((message) => message.split("\n").includes(expected))) continue;
-				const existing = this.eventsAfter(conv, operation.seq).some((event) =>
-					event.type === "decision.command.receipt" && object(event.data) &&
-					event.data.submissionId === operation.data.request.submissionId);
+				const existing = this.eventsFor(conv, "decision.command.receipt", operation.data.request.submissionId).some((event) => event.seq > operation.seq);
 				if (!existing) this.appendEvent(conv, "decision.command.receipt", {
 					submissionId: operation.data.request.submissionId, sourceSessionPath: sessionPath,
 				});
@@ -5146,24 +5450,20 @@ export class Store {
 		if (operation.data.mainInputSeq === null) {
 			return operation.data.commandId !== null && this.getWorkCommand(operation.data.commandId)?.delivery === "accepted";
 		}
-		const after = this.eventsAfter(operation.conv, operation.data.mainInputSeq);
-		if (after.some((event) => event.type === "decision.command.receipt" && object(event.data) &&
-			event.data.submissionId === operation.data.request.submissionId)) return true;
-		const inputs = after.filter((event) => {
-			const data = event.data as Partial<MainInput>;
-			return event.type === "main.input" && data.origin === "user" &&
-				data.input_ref?.message_seq === operation.data.mainInputSeq;
+		const { mainInputSeq, request } = operation.data;
+		if (this.eventsFor(operation.conv, "decision.command.receipt", request.submissionId).some((event) => event.seq > mainInputSeq)) return true;
+		return this.messageInputs(operation.conv, mainInputSeq).some((input) => {
+			const { origin, session_path: sessionPath } = input.data as MainInput;
+			return origin === "user" && this.eventsFor(operation.conv, "main.input.ack", input.seq)
+				.some((event) => (event.data as { session_path?: string }).session_path === sessionPath);
 		});
-		return inputs.some((input) => after.some((event) => event.type === "main.input.ack" &&
-			object(event.data) && event.data.input_seq === input.seq &&
-			event.data.session_path === (input.data as MainInput).session_path));
 	}
 
 	/** Used on GET, ready, ACK and settled; no polling or automatic uncertain resend. */
 	reconcileDecisionReceipts(): void {
 		this.db.transaction(() => {
 			this.reconcileNativePermissionReceipts();
-			const decisions = this.allDecisions();
+			const decisions = this.openDecisions();
 			// Native permission receipts of every work were reconciled just above; only the command receipts remain per work.
 			for (const workId of new Set(decisions.flatMap((decision) => decision.workId ? [decision.workId] : []))) {
 				this.reconcileWorkCommandReceipts(workId);
@@ -5192,7 +5492,7 @@ export class Store {
 		if (kind === "replied" && !this.hasNativePermissionAsked(owner.scope, owner.sessionPath, nativePermission)) return;
 		const type = `decision.native.${kind}`;
 		const existing = this.db.query<{ data: string }, [string, string, string, string]>(
-			"SELECT data FROM events WHERE type = ? AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.sourceSessionPath') = ? AND json_extract(data, '$.nativePermission.correlationId') = ? LIMIT 1",
+			`SELECT data FROM events WHERE type = ? AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.sourceSessionPath') = ? AND ${EVENT_REF} = ? LIMIT 1`,
 		).get(type, owner.scope, owner.sessionPath, value.correlationId);
 		const data = {
 			scope: owner.scope, sourceSessionPath: owner.sessionPath, nativePermission,
@@ -5214,7 +5514,7 @@ export class Store {
 			`SELECT seq FROM events WHERE type = 'decision.native.asked'
 			 AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.sourceSessionPath') = ?
 			 AND json_extract(data, '$.nativePermission.requestID') = ? AND json_extract(data, '$.nativePermission.sessionID') = ?
-			 AND json_extract(data, '$.nativePermission.correlationId') = ? LIMIT 1`,
+			 AND ${EVENT_REF} = ? LIMIT 1`,
 		).get(scope, path, key.requestID, key.sessionID, key.correlationId) !== null;
 	}
 
@@ -5222,7 +5522,7 @@ export class Store {
 	private reconcileNativePermissionReceipts(workId?: string): void {
 		// Bug 113: read only the answered native permissions (of this work), not every decision, on each reconcile.
 		const answered = this.db.query<DecisionRow, [string | null, string | null]>(`SELECT ${decisionColumns} FROM decisions
-			WHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')
+			WHERE ${unresolvedDecisions} AND (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')
 			AND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL
 			ORDER BY created_at, id`).all(workId ?? null, workId ?? null).map(toDecision);
 		for (const decision of answered) {
@@ -5236,9 +5536,9 @@ export class Store {
 			const choice = decision.answer.value;
 			const expected = replies[choice];
 			if (!expected) continue;
-			const evidence = this.eventsAfter(decision.ownerConv, operation.seq).find((event) => {
+			const evidence = this.eventsFor(decision.ownerConv, "decision.native.replied", String(key.correlationId)).find((event) => {
 				const data = event.data;
-				return event.type === "decision.native.replied" && object(data) &&
+				return event.seq > operation.seq && object(data) &&
 					data.scope === decision.scope && data.sourceSessionPath === decision.sourceSessionPath &&
 					isDeepStrictEqual(data.nativePermission, key) &&
 					data.source === "user" && data.choice === choice && data.reply === expected;
@@ -5541,7 +5841,7 @@ export class Store {
 
 	/** Titles of the decisions that wait for the user (the inbox badge: pending and needs_review), oldest first. */
 	waitingDecisionTitles(): string[] {
-		return this.db.query<{ payload: string }, []>("SELECT payload FROM decisions WHERE status IN ('pending','needs_review') ORDER BY created_at, rowid").all()
+		return this.db.query<{ payload: string }, []>(`SELECT payload FROM decisions WHERE ${unresolvedDecisions} AND status <> 'submitted' ORDER BY created_at, rowid`).all()
 			.map((row) => {
 				const payload: unknown = JSON.parse(row.payload);
 				const title = object(payload) ? payload.title : null;

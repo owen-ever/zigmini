@@ -82,6 +82,8 @@ class AccountsFlowTest {
         ViewModelProvider(activity, viewModelFactory { initializer { model } })[AppModel::class.java]
         controller.create(Bundle()).start().resume().visible()
         model.onSocketState(GatewaySocket.State.OPEN)
+        // Bug 717: a text goes out once the connection's snapshot is there, as every gateway sends one.
+        model.receive(parseEnvelope("""{"type":"state.snapshot","conv":"*","data":{"omo":"ready"}}""")!!)
         settle()
     }
 

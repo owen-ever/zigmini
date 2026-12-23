@@ -1,0 +1,21 @@
+START at=23:18:20 node=v25.5.0 npm=11.11.1 bun=1.5.0
+WARN assert-bun-toolchain exit=1
+added 434 packages in 5s
+STEP install_seconds=5
+STAGED native_files=8
+STEP build_seconds=23
+DRIFT_AFTER_BUILD files=0
+STEP pack_seconds=48
+DRIFT_AFTER_PACK files=1
+ M packages/coding-agent/package.json
+OUT 24096622 code-yeongyu-senpi-2026.12.23-4.tgz
+OUT 725258 code-yeongyu-senpi-agent-core-2026.12.23-4.tgz
+OUT 993228 code-yeongyu-senpi-ai-2026.12.23-4.tgz
+OUT 950460 code-yeongyu-senpi-codemode-2026.12.23-4.tgz
+OUT 462616 code-yeongyu-senpi-pty-2026.12.23-4.tgz
+OUT 2572 code-yeongyu-senpi-realm-registry-2026.12.23-4.tgz
+OUT 14406 code-yeongyu-senpi-telemetry-2026.12.23-4.tgz
+OUT 358204 code-yeongyu-senpi-tui-2026.12.23-4.tgz
+OUT 1985 manifest.json
+SENPI_BUILD_DONE total_seconds=76 at=23:19:37
+heavy wait lines: 113

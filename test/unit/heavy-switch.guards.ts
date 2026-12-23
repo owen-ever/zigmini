@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -13,7 +13,7 @@ export interface Modules { readonly sw: typeof import("../../src/heavy-switch.ts
 const FILE = "src/heavy-switch.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export const HEAVY_SLOTS_PATH", lines: 1 },
-	...["export function heavySwitchFile", "export function heavySlotsEnabled", "export async function handleHeavySlotsSetting"]
+	...["export function heavySwitchFile", "export function heavySlotsEnabled", "export function createSwitchedOff", "export async function handleHeavySlotsSetting"]
 		.map((anchor) => ({ file: FILE, anchor })),
 ];
 
@@ -120,6 +120,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		rmSync(join(slotsDir, ".switch"));
 		expect(m.sw.heavySlotsEnabled(slotsDir)).toBe(true);
 		expect(readdirSync(slotsDir)).toEqual([]);
+	})() },
+	{ name: "improvement 741: a folder made for the history is switched off from the start, and an existing one stays as it is", run: (m) => withHome((slotsDir) => {
+		m.sw.createSwitchedOff(slotsDir);
+		expect([m.sw.heavySlotsEnabled(slotsDir), readdirSync(slotsDir), readdirSync(join(slotsDir, ".."))]).toEqual([false, [".switch"], ["heavy-slots"]]);
+		writeFileSync(m.sw.heavySwitchFile(slotsDir), "on\n");
+		m.sw.createSwitchedOff(slotsDir);
+		expect([m.sw.heavySlotsEnabled(slotsDir), readdirSync(join(slotsDir, ".."))]).toEqual([true, ["heavy-slots"]]);
+	})() },
+	{ name: "a switched-off folder that cannot take its place is an error and leaves nothing behind", run: (m) => withHome((slotsDir) => {
+		// A link to nowhere: no folder is there, and a folder cannot be renamed onto it.
+		symlinkSync(join(slotsDir, "..", "nowhere"), slotsDir);
+		expect(() => m.sw.createSwitchedOff(slotsDir)).toThrow();
+		expect(readdirSync(join(slotsDir, ".."))).toEqual(["heavy-slots"]);
 	})() },
 	{ name: "other methods are not handled, trusted or not", run: (m) => withHome(async (slotsDir, published) => {
 		for (const method of ["POST", "DELETE", "PATCH"]) {

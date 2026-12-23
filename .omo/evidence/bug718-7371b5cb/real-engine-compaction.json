@@ -1,0 +1,165 @@
+{
+ "pre-prompt compaction": {
+  "during": [
+   {
+    "message": "MSG_1",
+    "id": "ab63cddc-a14d-427a-b935-433b4905e807",
+    "answer": "no answer yet"
+   },
+   {
+    "message": "MSG_2",
+    "id": "cfe5d918-31fb-41bc-a51a-8494b1c7c3d5",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   },
+   {
+    "message": "MSG_3",
+    "id": "22ea6f68-0b56-491d-b411-07cd6b1e0d82",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   }
+  ],
+  "after": [
+   {
+    "message": "MSG_1",
+    "id": "ab63cddc-a14d-427a-b935-433b4905e807",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "id": "cfe5d918-31fb-41bc-a51a-8494b1c7c3d5",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   },
+   {
+    "message": "MSG_3",
+    "id": "22ea6f68-0b56-491d-b411-07cd6b1e0d82",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   }
+  ],
+  "file": [
+   "MSG_1"
+  ],
+  "stillPending": 0,
+  "shown": [
+   "notice: Summarizing the conversation. Please wait until it finishes.",
+   "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+   "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+   "notice: Finished summarizing the conversation. Continuing in the same session.",
+   "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a",
+   "notice: Could not confirm that the message was processed. The record is kept, and the message will not be sent again a"
+  ],
+  "lineWouldDo": {
+   "sentAgain": 2,
+   "answers": [
+    "started",
+    "started"
+   ],
+   "file": [
+    "MSG_1",
+    "MSG_2",
+    "MSG_3"
+   ]
+  }
+ },
+ "manual compaction": {
+  "during": [
+   {
+    "message": "MSG_1",
+    "id": "c33c872d-b5c6-452a-9d4f-1388ff3409a5",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   },
+   {
+    "message": "MSG_2",
+    "id": "88f0d408-d728-4a5e-bb0d-201ccccb308f",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   },
+   {
+    "message": "MSG_3",
+    "id": "4f0a07e9-920e-4e24-86d2-2bfa7bdb88f8",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   }
+  ],
+  "after": [
+   {
+    "message": "MSG_1",
+    "id": "c33c872d-b5c6-452a-9d4f-1388ff3409a5",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   },
+   {
+    "message": "MSG_2",
+    "id": "88f0d408-d728-4a5e-bb0d-201ccccb308f",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   },
+   {
+    "message": "MSG_3",
+    "id": "4f0a07e9-920e-4e24-86d2-2bfa7bdb88f8",
+    "answer": "prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."
+   }
+  ],
+  "file": [],
+  "stillPending": 0,
+  "shown": [
+   "notice: Summarizing the conversation. Please wait until it finishes.",
+   "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+   "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+   "error: prompt: Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+   "notice: Finished summarizing the conversation. Continuing in the same session."
+  ],
+  "lineWouldDo": {
+   "sentAgain": 3,
+   "answers": [
+    "started",
+    "started",
+    "started"
+   ],
+   "file": [
+    "MSG_1",
+    "MSG_2",
+    "MSG_3"
+   ]
+  }
+ },
+ "stop with two queued": {
+  "queued": [
+   {
+    "message": "MSG_1",
+    "id": "8466d580-b8d1-439a-8e7e-b078ff95e64d",
+    "answer": "started"
+   },
+   {
+    "message": "MSG_2",
+    "id": "bbc74cd5-3c88-459a-a601-6c37b2415164",
+    "answer": "queued"
+   },
+   {
+    "message": "MSG_3",
+    "id": "8a91ddb8-5d2a-4ffb-8df5-65da3ec5e0b3",
+    "answer": "queued"
+   }
+  ],
+  "commandsAfterStop": [
+   "abort",
+   "get_state",
+   "get_entries",
+   "resume_queued_input",
+   "resume_queued_input"
+  ],
+  "file": [
+   "MSG_1",
+   "MSG_2",
+   "MSG_3"
+  ],
+  "shown": [
+   "notice: Stopped the task.",
+   "notice: The message is still in the engine queue. It will not be sent again automatically.",
+   "notice: The message is still in the engine queue. It will not be sent again automatically."
+  ],
+  "modelSaw": [
+   [
+    "MSG_1"
+   ],
+   [
+    "MSG_1"
+   ],
+   []
+  ]
+ }
+}

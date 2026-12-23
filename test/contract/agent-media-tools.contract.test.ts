@@ -106,7 +106,7 @@ test("T12 media input, outbound bytes, outputs and HTML display of a registered 
 			{ agentId: AGENT, durableSessionId: opened.state.sessionId })).toMatchObject({ state: "applied" });
 		await push();
 		const revoke = async (name: string) => {
-			const row = store.toolPermissions.grants(AGENT).find((entry) => entry.state === "active" && entry.toolKey.originalName === name)!;
+			const row = store.toolPermissions["grants"](AGENT).find((entry) => entry.state === "active" && entry.toolKey.originalName === name)!;
 			store.toolPermissions.revokeGrant(AGENT, row.id, { operationId: crypto.randomUUID(), expectedRevision: row.revision }, OWNER);
 			await push();
 		};

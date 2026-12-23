@@ -140,7 +140,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(work?.status, "cancelled");
 		strictEqual(work?.statusReason, "cancel_stopped");
 		ok(t.changed.count > before, "the board is refreshed");
-		const observation = t.store.listWorkUpdates(id).find((update) => update.sourceKey === `cancel-stopped:${command.id}`);
+		const observation = t.store["listWorkUpdates"](id).find((update) => update.sourceKey === `cancel-stopped:${command.id}`);
 		strictEqual(observation?.kind, "observation");
 		strictEqual(observation?.commandSeq, command.seq);
 		deepStrictEqual(t.store.unreportedWorkUpdates("main"), [], "closing does not wake main");

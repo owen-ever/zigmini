@@ -331,7 +331,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<Engine>[] = [
 				deepStrictEqual(texts(snapshot), [first.textBlocks, queued.textBlocks]);
 				deepStrictEqual(snapshot.records.map((record) => record.origin), ["human", "delegated"]);
 				strictEqual(Buffer.byteLength(snapshot.records[0]!.textBlocks[2]!, "utf8"), 9900);
-			} finally { h.close(); }
+			} finally { await h.close(); }
 		},
 	},
 	{
@@ -354,7 +354,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<Engine>[] = [
 				deepStrictEqual(userReceipts(branch).filter((value) => value !== undefined), [receipt("in-c", ["rpc original"])]);
 				ok(!branch.some((entry) => entry.originalInput !== undefined && (entry.originalInput as { inputId: string }).inputId !== "in-c"));
 				ok(!JSON.stringify(branch).includes("mismatched"));
-			} finally { h.close(); }
+			} finally { await h.close(); }
 		},
 	},
 	{
@@ -374,7 +374,7 @@ export const BEHAVIOR_GUARDS: readonly Guard<Engine>[] = [
 				const users = messageEntries(h.session.sessionManager.getBranch()).filter((entry) => entry.role === "user");
 				deepStrictEqual(users.map((entry) => entry.originalInput), [receipt("in-f", ["first"]), undefined]);
 				ok(JSON.stringify(h.session.sessionManager.getBranch()).includes("edited text"));
-			} finally { h.close(); }
+			} finally { await h.close(); }
 		},
 	},
 ];

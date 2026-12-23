@@ -1,0 +1,171 @@
+LAB_BEFORE 00:16:33 disk_free_gib=59 fseventsd_mb=8
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+test/contract/zz-healed-generations.contract.test.ts: (run #1)
+HANDOFF448 stuck {"mode":{"healed":"detached"},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+HEALED448 detached stuck {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"2ec9cf84","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 detached generation 3 drained {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","unattended@4"],"host":"2ec9cf84","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 detached opened on generation 3 {"registry":[4,"resuming"],"holds":["session_hold@1","unattended@2","run_fence@3","unattended@4","run_fence@5"],"host":"2ec9cf84","child":{"status":"running","paused":true,"state":"resuming"}}
+HANDOFF448 healed {"mode":{"healed":"detached"},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+HEALED448 detached after generation 3 {"registry":[4,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","unattended@4","run_fence@5"],"host":"655a7847","child":{"status":"completed","paused":false,"state":"resumed"}}
+OPENS448 detached []
+HOSTLOG448 detached senpi rpc host ready on unix:///private/tmp/omo-rpc-ef363c93/p-314ac8497eb7a5da.sock (coldStart=transient, idleExitMs=900000) || senpi rpc host supervisor: owner_gone shutdown || senpi rpc host ready on unix:///private/tmp/omo-rpc-ef363c93/p-314ac8497eb7a5da.sock (coldStart=transient, idleExitMs=900000)
+LEDGER448 detached 15:16:54.664 custom pi-rules.scan
+LEDGER448 detached 15:16:54.883 assistant toolUse
+LEDGER448 detached 15:16:54.918 assistant toolUse
+LEDGER448 detached 15:16:54.932 assistant toolUse
+LEDGER448 detached 15:16:54.948 assistant toolUse
+LEDGER448 detached 15:17:02.521 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a379-e437-7adc-8183-d3191040bd58","runRef":{"kind":"task","id":"st_01a2a379"},"highWater":2},"pauseSeq":1,"at":"2026-12-23T15:17:02.521Z"}
+LEDGER448 detached 15:17:02.575 hold {"op":"release","keys":["inherited_hold"],"observedSeq":1,"cause":"run_resume","at":"2026-12-23T15:17:02.575Z"}
+LEDGER448 detached 15:17:32.654 compaction
+LEDGER448 detached 15:17:32.685 custom pi-rules.scan
+LEDGER448 detached 15:17:32.716 assistant stop
+LEDGER448 detached 15:18:26.318 custom pi-rules.scan
+LEDGER448 detached 15:18:33.386 custom pi-rules.scan
+LEDGER448 detached 15:18:33.560 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a379-e437-7adc-8183-d3191040bd58","runRef":{"kind":"task","id":"st_01a2a379"},"highWater":4},"pauseSeq":2,"at":"2026-12-23T15:18:33.560Z"}
+LEDGER448 detached 15:18:33.570 hold {"op":"release","keys":["inherited_hold"],"observedSeq":2,"cause":"run_resume","at":"2026-12-23T15:18:33.570Z"}
+LEDGER448 detached 15:18:33.958 assistant stop
+LEDGER448 detached 15:18:34.499 assistant stop
+(pass) healed detached [120127.19ms]
+HANDOFF448 stuck {"mode":{"healed":"attached"},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+HEALED448 attached stuck {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"ea86fccc","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 attached generation 3 drained {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"ea86fccc","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 attached opened on generation 3 {"registry":[3,"resuming"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"ea86fccc","child":{"status":"running","paused":true,"state":"resuming"}}
+HANDOFF448 healed {"mode":{"healed":"attached"},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+HEALED448 attached after generation 3 {"registry":[3,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"ea86fccc","child":{"status":"completed","paused":false,"state":"resumed"}}
+OPENS448 attached []
+HOSTLOG448 attached senpi rpc host ready on unix:///private/tmp/omo-rpc-594ac6f8/p-d18900043210e5da.sock (coldStart=transient, idleExitMs=900000)
+LEDGER448 attached 15:18:59.324 custom pi-rules.scan
+LEDGER448 attached 15:18:59.807 assistant toolUse
+LEDGER448 attached 15:18:59.902 assistant toolUse
+LEDGER448 attached 15:18:59.966 assistant toolUse
+LEDGER448 attached 15:18:59.992 assistant toolUse
+LEDGER448 attached 15:19:06.524 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a37b-bdc5-79fd-a00e-47355b3bdcae","runRef":{"kind":"task","id":"st_01a2a37b"},"highWater":2},"pauseSeq":1,"at":"2026-12-23T15:19:06.524Z"}
+LEDGER448 attached 15:19:06.552 hold {"op":"release","keys":["inherited_hold"],"observedSeq":1,"cause":"run_resume","at":"2026-12-23T15:19:06.552Z"}
+LEDGER448 attached 15:19:36.618 compaction
+LEDGER448 attached 15:19:36.626 custom pi-rules.scan
+LEDGER448 attached 15:19:36.701 assistant stop
+LEDGER448 attached 15:20:27.524 custom pi-rules.scan
+LEDGER448 attached 15:20:31.258 custom pi-rules.scan
+LEDGER448 attached 15:20:31.320 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a37b-bdc5-79fd-a00e-47355b3bdcae","runRef":{"kind":"task","id":"st_01a2a37b"},"highWater":3},"pauseSeq":2,"at":"2026-12-23T15:20:31.320Z"}
+LEDGER448 attached 15:20:31.322 hold {"op":"release","keys":["inherited_hold"],"observedSeq":2,"cause":"run_resume","at":"2026-12-23T15:20:31.322Z"}
+LEDGER448 attached 15:20:31.425 assistant stop
+LEDGER448 attached 15:20:32.021 assistant stop
+(pass) healed attached [118084.82ms]
+HANDOFF448 stuck {"mode":{"healed":"all 24"},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+HEALED448 all 24 stuck {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"d227d596","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 all 24 generation 3 drained {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"d227d596","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 all 24 opened on generation 3 {"registry":[3,"resuming"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"d227d596","child":{"status":"running","paused":true,"state":"resuming"}}
+HANDOFF448 healed {"mode":{"healed":"all 24"},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+HEALED448 all 24 after generation 3 {"registry":[3,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"da7b73f8","child":{"status":"completed","paused":false,"state":"resumed"}}
+OPENS448 all 24 []
+HOSTLOG448 all 24 senpi rpc host ready on unix:///private/tmp/omo-rpc-716d46d7/p-db2d119d90ad09d6.sock (coldStart=transient, idleExitMs=900000) || senpi rpc host supervisor: owner_gone shutdown || senpi rpc host ready on unix:///private/tmp/omo-rpc-716d46d7/p-db2d119d90ad09d6.sock (coldStart=transient, idleExitMs=900000)
+LEDGER448 all 24 15:20:52.186 custom pi-rules.scan
+LEDGER448 all 24 15:20:52.393 assistant toolUse
+LEDGER448 all 24 15:20:52.426 assistant toolUse
+LEDGER448 all 24 15:20:52.441 assistant toolUse
+LEDGER448 all 24 15:20:52.455 assistant toolUse
+LEDGER448 all 24 15:20:56.279 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a37d-8902-7943-b854-d874c71b092a","runRef":{"kind":"task","id":"st_01a2a37d"},"highWater":2},"pauseSeq":1,"at":"2026-12-23T15:20:56.279Z"}
+LEDGER448 all 24 15:20:56.310 hold {"op":"release","keys":["inherited_hold"],"observedSeq":1,"cause":"run_resume","at":"2026-12-23T15:20:56.310Z"}
+LEDGER448 all 24 15:21:26.376 compaction
+LEDGER448 all 24 15:21:26.379 custom pi-rules.scan
+LEDGER448 all 24 15:21:26.395 assistant stop
+LEDGER448 all 24 15:22:21.603 custom pi-rules.scan
+LEDGER448 all 24 15:22:29.916 hold {"op":"add","kind":"unattended","key":"unattended","pauseSeq":2,"at":"2026-12-23T15:22:29.916Z"}
+LEDGER448 all 24 15:22:30.081 custom pi-rules.scan
+LEDGER448 all 24 15:22:30.083 custom pi-rules.scan
+LEDGER448 all 24 15:22:30.258 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a37d-8902-7943-b854-d874c71b092a","runRef":{"kind":"task","id":"st_01a2a37d"},"highWater":3},"pauseSeq":3,"at":"2026-12-23T15:22:30.258Z"}
+LEDGER448 all 24 15:22:30.266 hold {"op":"release","keys":["inherited_hold"],"observedSeq":3,"cause":"run_resume","at":"2026-12-23T15:22:30.266Z"}
+LEDGER448 all 24 15:22:30.266 hold {"op":"release","keys":["unattended"],"observedSeq":3,"cause":"run_resume","at":"2026-12-23T15:22:30.266Z"}
+LEDGER448 all 24 15:22:30.577 assistant stop
+LEDGER448 all 24 15:22:31.061 assistant stop
+(pass) healed all 24 [117679.17ms]
+test/contract/zz-healed-generations.contract.test.ts: (run #2)
+HANDOFF448 stuck {"mode":{"healed":"detached"},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+HEALED448 detached stuck {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"4af8e80e","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 detached generation 3 drained {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","unattended@4"],"host":"4af8e80e","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 detached opened on generation 3 {"registry":[4,"resuming"],"holds":["session_hold@1","unattended@2","run_fence@3","unattended@4","run_fence@5"],"host":"4af8e80e","child":{"status":"running","paused":true,"state":"resuming"}}
+HANDOFF448 healed {"mode":{"healed":"detached"},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+HEALED448 detached after generation 3 {"registry":[4,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","unattended@4","run_fence@5"],"host":"d2bb3f79","child":{"status":"completed","paused":false,"state":"resumed"}}
+OPENS448 detached []
+HOSTLOG448 detached senpi rpc host ready on unix:///private/tmp/omo-rpc-ff51819d/p-e0cb938dacc8a6cf.sock (coldStart=transient, idleExitMs=900000) || senpi rpc host supervisor: owner_gone shutdown || senpi rpc host ready on unix:///private/tmp/omo-rpc-ff51819d/p-e0cb938dacc8a6cf.sock (coldStart=transient, idleExitMs=900000)
+LEDGER448 detached 15:22:52.047 custom pi-rules.scan
+LEDGER448 detached 15:22:52.464 assistant toolUse
+LEDGER448 detached 15:22:52.543 assistant toolUse
+LEDGER448 detached 15:22:52.559 assistant toolUse
+LEDGER448 detached 15:22:52.572 assistant toolUse
+LEDGER448 detached 15:22:56.990 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a37f-5679-7138-9e9a-12d89b8c20af","runRef":{"kind":"task","id":"st_01a2a37f"},"highWater":2},"pauseSeq":1,"at":"2026-12-23T15:22:56.990Z"}
+LEDGER448 detached 15:22:57.022 hold {"op":"release","keys":["inherited_hold"],"observedSeq":1,"cause":"run_resume","at":"2026-12-23T15:22:57.022Z"}
+LEDGER448 detached 15:23:27.081 compaction
+LEDGER448 detached 15:23:27.083 custom pi-rules.scan
+LEDGER448 detached 15:23:27.100 assistant stop
+LEDGER448 detached 15:24:17.244 custom pi-rules.scan
+LEDGER448 detached 15:24:23.422 custom pi-rules.scan
+LEDGER448 detached 15:24:23.533 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a37f-5679-7138-9e9a-12d89b8c20af","runRef":{"kind":"task","id":"st_01a2a37f"},"highWater":4},"pauseSeq":2,"at":"2026-12-23T15:24:23.533Z"}
+LEDGER448 detached 15:24:23.543 hold {"op":"release","keys":["inherited_hold"],"observedSeq":2,"cause":"run_resume","at":"2026-12-23T15:24:23.543Z"}
+LEDGER448 detached 15:24:23.702 assistant stop
+LEDGER448 detached 15:24:24.028 assistant stop
+(pass) healed detached [112356.45ms]
+HANDOFF448 stuck {"mode":{"healed":"attached"},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+HEALED448 attached stuck {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"f4a53c25","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 attached generation 3 drained {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"f4a53c25","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 attached opened on generation 3 {"registry":[3,"resuming"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"f4a53c25","child":{"status":"running","paused":true,"state":"resuming"}}
+HANDOFF448 healed {"mode":{"healed":"attached"},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+HEALED448 attached after generation 3 {"registry":[3,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"0a23fdcd","child":{"status":"completed","paused":false,"state":"resumed"}}
+OPENS448 attached []
+HOSTLOG448 attached senpi rpc host ready on unix:///private/tmp/omo-rpc-52deacf7/p-bd03ae90105932da.sock (coldStart=transient, idleExitMs=900000) || senpi rpc host supervisor: owner_gone shutdown || senpi rpc host ready on unix:///private/tmp/omo-rpc-52deacf7/p-bd03ae90105932da.sock (coldStart=transient, idleExitMs=900000)
+LEDGER448 attached 15:24:42.551 custom pi-rules.scan
+LEDGER448 attached 15:24:42.813 assistant toolUse
+LEDGER448 attached 15:24:42.884 assistant toolUse
+LEDGER448 attached 15:24:42.903 assistant toolUse
+LEDGER448 attached 15:24:42.920 assistant toolUse
+LEDGER448 attached 15:24:48.875 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a381-0caa-7173-99f2-898ead3adf77","runRef":{"kind":"task","id":"st_01a2a381"},"highWater":2},"pauseSeq":1,"at":"2026-12-23T15:24:48.875Z"}
+LEDGER448 attached 15:24:48.927 hold {"op":"release","keys":["inherited_hold"],"observedSeq":1,"cause":"run_resume","at":"2026-12-23T15:24:48.927Z"}
+LEDGER448 attached 15:25:18.983 compaction
+LEDGER448 attached 15:25:18.986 custom pi-rules.scan
+LEDGER448 attached 15:25:19.004 assistant stop
+LEDGER448 attached 15:26:11.440 custom pi-rules.scan
+LEDGER448 attached 15:26:19.012 hold {"op":"add","kind":"unattended","key":"unattended","pauseSeq":2,"at":"2026-12-23T15:26:19.012Z"}
+LEDGER448 attached 15:26:19.127 custom pi-rules.scan
+LEDGER448 attached 15:26:19.130 custom pi-rules.scan
+LEDGER448 attached 15:26:19.334 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a381-0caa-7173-99f2-898ead3adf77","runRef":{"kind":"task","id":"st_01a2a381"},"highWater":3},"pauseSeq":3,"at":"2026-12-23T15:26:19.334Z"}
+LEDGER448 attached 15:26:19.342 hold {"op":"release","keys":["inherited_hold"],"observedSeq":3,"cause":"run_resume","at":"2026-12-23T15:26:19.341Z"}
+LEDGER448 attached 15:26:19.342 hold {"op":"release","keys":["unattended"],"observedSeq":3,"cause":"run_resume","at":"2026-12-23T15:26:19.342Z"}
+LEDGER448 attached 15:26:19.700 assistant stop
+LEDGER448 attached 15:26:20.181 assistant stop
+(pass) healed attached [115929.82ms]
+HANDOFF448 stuck {"mode":{"healed":"all 24"},"rows":[{"status":"running","paused":true,"delivered":false,"send":"paused and can no longer be continued"}]}
+HEALED448 all 24 stuck {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"ff2901b1","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 all 24 generation 3 drained {"registry":[2,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3"],"host":"ff2901b1","child":{"status":"running","paused":true,"state":"lost"}}
+HEALED448 all 24 opened on generation 3 {"registry":[3,"resuming"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"ff2901b1","child":{"status":"running","paused":true,"state":"resuming"}}
+HANDOFF448 healed {"mode":{"healed":"all 24"},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+HEALED448 all 24 after generation 3 {"registry":[3,"resumed"],"holds":["session_hold@1","unattended@2","run_fence@3","run_fence@4"],"host":"91081ec6","child":{"status":"completed","paused":false,"state":"resumed"}}
+OPENS448 all 24 []
+HOSTLOG448 all 24 senpi rpc host ready on unix:///private/tmp/omo-rpc-aba958ec/p-4579fad76c6760cf.sock (coldStart=transient, idleExitMs=900000)
+LEDGER448 all 24 15:26:37.384 custom pi-rules.scan
+LEDGER448 all 24 15:26:37.602 assistant toolUse
+LEDGER448 all 24 15:26:37.636 assistant toolUse
+LEDGER448 all 24 15:26:37.651 assistant toolUse
+LEDGER448 all 24 15:26:37.666 assistant toolUse
+LEDGER448 all 24 15:26:41.580 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a382-d1d5-7e4c-95b3-027f881fc75f","runRef":{"kind":"task","id":"st_01a2a382"},"highWater":2},"pauseSeq":1,"at":"2026-12-23T15:26:41.580Z"}
+LEDGER448 all 24 15:26:41.614 hold {"op":"release","keys":["inherited_hold"],"observedSeq":1,"cause":"run_resume","at":"2026-12-23T15:26:41.614Z"}
+LEDGER448 all 24 15:27:11.682 compaction
+LEDGER448 all 24 15:27:11.685 custom pi-rules.scan
+LEDGER448 all 24 15:27:11.702 assistant stop
+LEDGER448 all 24 15:28:03.616 custom pi-rules.scan
+LEDGER448 all 24 15:28:11.476 custom pi-rules.scan
+LEDGER448 all 24 15:28:11.590 hold {"op":"add","kind":"inherited_hold","key":"inherited_hold","data":{"parentSessionId":"01a2a382-d1d5-7e4c-95b3-027f881fc75f","runRef":{"kind":"task","id":"st_01a2a382"},"highWater":3},"pauseSeq":2,"at":"2026-12-23T15:28:11.590Z"}
+LEDGER448 all 24 15:28:11.601 hold {"op":"release","keys":["inherited_hold"],"observedSeq":2,"cause":"run_resume","at":"2026-12-23T15:28:11.601Z"}
+LEDGER448 all 24 15:28:11.820 assistant stop
+LEDGER448 all 24 15:28:12.181 assistant stop
+(pass) healed all 24 [113187.59ms]
+ 6 pass
+ 0 fail
+ 30 expect() calls
+Ran 6 tests across 1 file. [697.41s]
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 00:28:18 disk_free_gib=58 fseventsd_mb=10 stub_calls=25
+LAB_END exit=0

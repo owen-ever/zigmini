@@ -4,7 +4,8 @@ import { PREV_FILE, promotePending, restorePrev } from "../consent/consent.ts";
 import { type Phase, PREV_ENGINE_FILE, readState, STALE_MS, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
 import { say, setServerLanguage, textIn, type Text } from "../server-text.ts";
 import { readUiLanguage } from "../ui-language.ts";
-import type { RestartTarget, UntouchedFailure, UpdateStrategy } from "./strategy.ts";
+import { HANDOFF_STRATEGY, type RestartTarget, type ServedFailure, type UntouchedFailure, type UpdateStrategy } from "./strategy.ts";
+import { keepRecords, replaceDatabase } from "./keep-records.ts";
 import { judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, registrySpec, repairInstallList } from "./install-list.ts";
 
 /**
@@ -15,9 +16,10 @@ import { judgeInstallList, PROBLEM_TEXT, problemValues, readInstallList, registr
  * `setup --engine-only` when the engine pin changed → strategy restart → wait for omo ready on the new version.
  * A failure before anything running was restarted (install, consent, engine, or an untouched strategy failure) only
  * reinstalls the previous package and restores the engine link and the consent. A later failure also stops, restores
- * the DB backup (not an old one, bug 706), starts and waits for the old version's web. The previous package comes back
- * from the registry when it was installed from there (`zigmini@<from>`), else from the prev tarball; the install list is
- * checked again after it.
+ * the DB backup (not an old one, bug 706), starts and waits for the old version's web. Once the new gateway served conversations
+ * (bug 704) no DB backup comes back: every record stays (keep-records.ts), and with `engineKept` the old engine goes on with its
+ * running work, too. The previous package comes back from the registry when it was installed from there (`zigmini@<from>`), else
+ * from the prev tarball; the install list is checked again after it.
  */
 
 /** The same 600 s as `zigmini start` (bug 104): reconnect recovery can keep a correct new version from being ready for minutes. */
@@ -25,6 +27,8 @@ export const READY_WAIT_MS = 600_000;
 export const STOP_WAIT_MS = 15_000;
 export const LOST_RECORDS: Text = { en: "Records made after the pre-update backup (conversations and so on) may be lost.", ko: "업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다." };
 export const KEPT_RECORDS: Text = { en: "The DB backup of this update was old, so it was not restored. Your conversations stay as they are.", ko: "이 업데이트의 DB 백업이 오래돼 되돌리지 않았습니다. 대화 기록은 그대로입니다." };
+export const RECORDS_STAY: Text = { en: "Your conversations stay as they are.", ko: "대화 기록은 그대로입니다." };
+export const ENGINE_KEPT: Text = { en: "Running work goes on with the old engine.", ko: "도는 작업은 옛 엔진에서 그대로 이어집니다." };
 export const UPDATE_AGAIN: Text = { en: "The old engine could not read the shared folder schema, so the bridge stopped. Update again (a new engine is required).", ko: "옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요)." };
 
 const INSTALL_NEW: Text = { en: "Installing the new version", ko: "새 버전 설치" };
@@ -52,6 +56,7 @@ const ROLLBACK_PARTLY_FAILED: Text = { en: "Rollback also partly failed: {proble
 const OLD_WEB_DOWN: Text = { en: "The web of the previous version {from} does not respond", ko: "이전 버전 {from}의 웹이 응답하지 않습니다" };
 const STEP_STOP: Text = { en: "Stop", ko: "정지" };
 const STEP_RESTORE_DB: Text = { en: "Restore the DB", ko: "DB 복원" };
+const STEP_KEEP_RECORDS: Text = { en: "Keep the records", ko: "기록 유지" };
 const STEP_RESTORE_LINK: Text = { en: "Restore the engine link", ko: "엔진 링크 복원" };
 const STEP_RESTORE_CONSENT: Text = { en: "Restore the consent", ko: "동의 복원" };
 const STEP_START: Text = { en: "Start", ko: "시작" };
@@ -122,11 +127,11 @@ export function setEngineLink(omoCurrent: string, target: string): void {
 	}
 }
 
-/** The DB file as it was at the backup; the WAL and SHM of the newer run go, or SQLite would replay them. */
+/** The DB file as it was at the backup. */
 export function restoreDatabase(backup: string, dataDir: string): void {
 	const db = join(dataDir, "gateway.sqlite");
-	for (const suffix of ["-wal", "-shm"]) rmSync(`${db}${suffix}`, { force: true });
-	copyFileSync(backup, db);
+	copyFileSync(backup, `${db}.restored`);
+	replaceDatabase(`${db}.restored`, db);
 }
 
 export async function waitFor(deps: HelperDeps, ok: (probe: Probe | null) => boolean, ms: number): Promise<Probe | null> {
@@ -149,9 +154,10 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 	const oldBackup = (last?.id === request.id && last.phase !== "queued") || deps.now() - Date.parse(request.requestedAt) >= STALE_MS;
 	const logPath = join(dir, `update-${request.id}.log`);
 	const log = (line: string) => appendFileSync(logPath, `${new Date(deps.now()).toISOString()} ${line}\n`);
+	const record = (name: Phase) => writeState(deps.home, { id: request.id, from: request.from, to: request.to, phase: name, at: new Date(deps.now()).toISOString(), result: null });
 	const phase = (name: Phase) => {
 		log(`단계: ${name}`);
-		writeState(deps.home, { id: request.id, from: request.from, to: request.to, phase: name, at: new Date(deps.now()).toISOString(), result: null });
+		record(name);
 	};
 	const env = { BUN_INSTALL: deps.bunInstall };
 	const bun = async (args: readonly string[], what: Text) => {
@@ -243,14 +249,21 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		return await untouchedRollback(request, deps, { failure: { untouched: true, message }, ...steps });
 	}
 	let failure: string;
+	let served = false;
 	try {
 		phase("restart");
-		const restarted = await deps.strategy.run({ restart: deps.restart, log, request });
+		const restarted = await deps.strategy.run({ restart: deps.restart, log, alive: () => record("restart"), request });
+		if (typeof restarted === "object" && restarted !== null && "served" in restarted) {
+			log(`실패(새 게이트웨이가 돈 뒤${restarted.engineKept ? ", 옛 엔진은 그대로" : ""}): ${restarted.message}`);
+			return await rollback(request, deps, { failure: restarted, oldBackup, ...steps });
+		}
 		if (typeof restarted === "object" && restarted !== null) {
 			log(`실패(실행 중인 것은 그대로): ${restarted.message}`);
 			return await untouchedRollback(request, deps, { failure: restarted, ...steps });
 		}
 		if (restarted !== null) throw new StepError(restarted);
+		// The handoff succeeds only after the new gateway answered and took the sessions.
+		served = deps.strategy.name === HANDOFF_STRATEGY;
 		phase("health");
 		const probe = await waitFor(deps, (p) => p?.omo === "ready" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);
 		if (probe?.omo !== "ready" || probe.version !== request.to) {
@@ -265,7 +278,7 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 		failure = error instanceof Error ? error.message : String(error);
 		log(`실패: ${failure}`);
 	}
-	return await rollback(request, deps, { failure, oldBackup, ...steps });
+	return await rollback(request, deps, { failure: { served, engineKept: false, message: failure }, oldBackup, ...steps });
 }
 
 interface RollbackSteps {
@@ -308,23 +321,29 @@ async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: 
 	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo: probe?.omo ?? null, message });
 }
 
-async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & { readonly failure: string; readonly oldBackup: boolean }): Promise<UpdateResult> {
+async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & {
+	readonly failure: Omit<ServedFailure, "served"> & { readonly served: boolean }; readonly oldBackup: boolean;
+}): Promise<UpdateResult> {
+	const { served, engineKept } = ctx.failure;
 	ctx.phase("rollback");
 	const problems: string[] = [];
 	const attempt = rollbackAttempt(ctx, problems);
 	await attempt(STEP_STOP, async () => {
 		await deps.stop("gateway");
-		await deps.stop("bridge");
+		if (!engineKept) await deps.stop("bridge");
 		await waitFor(deps, (probe) => probe === null, STOP_WAIT_MS);
 	});
-	if (ctx.oldBackup) ctx.log(`DB는 되돌리지 않음: 이 요청의 백업(${request.requestedAt})이 오래됨`);
+	// Bug 704: main's check alone can take many minutes, so the conversations of that time must stay. A backup that cannot take them
+	// is not put back: the old version then starts on the live DB, and the result says what failed.
+	if (served) await attempt(STEP_KEEP_RECORDS, () => ctx.log(`DB: ${keepRecords(request.backup, join(deps.dataDir, "gateway.sqlite"))}`));
+	else if (ctx.oldBackup) ctx.log(`DB는 되돌리지 않음: 이 요청의 백업(${request.requestedAt})이 오래됨`);
 	else await attempt(STEP_RESTORE_DB, () => restoreDatabase(request.backup, deps.dataDir));
 	await attempt(INSTALL_PREV, ctx.reinstall);
 	await ctx.checkInstallList("되돌린 뒤");
 	await attempt(STEP_RESTORE_LINK, () => restoreEngineLink(deps));
 	await attempt(STEP_RESTORE_CONSENT, () => restorePrev(deps.home));
 	await attempt(STEP_START, async () => {
-		for (const target of ["bridge", "gateway"] as const) {
+		for (const target of engineKept ? ["gateway"] as const : ["bridge", "gateway"] as const) {
 			const error = await deps.start(target);
 			if (error !== null) throw new Error(`${target}: ${error}`);
 		}
@@ -334,8 +353,8 @@ async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackS
 	const back = probe?.status === 200 && probe.version === request.from;
 	if (!back) problems.push(say(OLD_WEB_DOWN, { from: request.from }));
 	const omo = probe?.omo ?? null;
-	const message = [say(UPDATE_FAILED, { failure: ctx.failure }),
-		problems.length === 0 ? say(ROLLED_BACK, { from: request.from, lost: say(ctx.oldBackup ? KEPT_RECORDS : LOST_RECORDS) }) : say(ROLLBACK_PARTLY_FAILED, { problems: problems.join("; ") }),
+	const message = [say(UPDATE_FAILED, { failure: ctx.failure.message }), ...(engineKept ? [say(ENGINE_KEPT)] : []),
+		problems.length === 0 ? say(ROLLED_BACK, { from: request.from, lost: say(served ? RECORDS_STAY : ctx.oldBackup ? KEPT_RECORDS : LOST_RECORDS) }) : say(ROLLBACK_PARTLY_FAILED, { problems: problems.join("; ") }),
 		...(omo === "schema_too_new" ? [say(UPDATE_AGAIN)] : [])].join(" ");
 	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo, message });
 }

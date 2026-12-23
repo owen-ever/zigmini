@@ -1,0 +1,68 @@
+== without one-binding (must get stuck)
+LAB_BEFORE 03:17:30 disk_free_gib=55 fseventsd_mb=13
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+STARTS746 side-attended [1,1,2]
+error: the pause pass after the reopen did not complete within 45000ms
+(fail) side-effect a reopen (attended) after one pause pass, while the child runs normally [63333.47ms]
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+STARTS746 side-attended [1,1,2]
+error: the pause pass after the reopen did not complete within 45000ms
+(fail) side-effect a reopen (attended) after one pause pass, while the child runs normally [61102.44ms]
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+STARTS746 side-attended [1,1,2]
+error: the pause pass after the reopen did not complete within 45000ms
+(fail) side-effect a reopen (attended) after one pause pass, while the child runs normally [68978.70ms]
+ESCAPE704 stuck {"phase":"resuming","seq":3,"participant":["lost"],"child":"running","paused":true,"pauses":1}
+STARTS746 side-attended [1,1,2]
+error: the pause pass after the reopen did not complete within 45000ms
+(fail) side-effect a reopen (attended) after one pause pass, while the child runs normally [69789.36ms]
+ 0 pass
+ 4 fail
+LAB_AFTER 03:21:53 disk_free_gib=54 fseventsd_mb=12 stub_calls=25
+LAB_END exit=1
+== with one-binding
+LAB_BEFORE 03:23:50 disk_free_gib=54 fseventsd_mb=13
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [21781.88ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [23772.24ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [20159.12ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18261.77ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18290.72ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18291.88ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [20279.90ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [20579.82ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [24495.73ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [30283.70ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [21971.30ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [19875.39ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [19149.19ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18829.25ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [20855.38ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [21003.02ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [27910.06ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [23254.24ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [25003.94ms]
+STARTS746 side-attended [1,1,1]
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18361.65ms]
+ 20 pass
+ 0 fail
+LAB_AFTER 03:31:03 disk_free_gib=54 fseventsd_mb=11 stub_calls=25
+LAB_END exit=0

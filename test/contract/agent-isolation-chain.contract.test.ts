@@ -72,7 +72,7 @@ async function turn(actor: string, text: string, steps: number, attachments: rea
 	else await rig.owner(conv, text);
 	await rig.waitUntil(`${actor} ${phase} prompt sent`, () => rig.prompts.length > fromPrompts, WAIT_MS).catch((error: unknown) => {
 		console.log("T30H_STALL", clean(JSON.stringify({ phase, activity: rig.hub().activity(conv), mainTurn: rig.store.mainTurn(conv),
-			events: rig.store.eventsAfter(conv, 0).map((e) => [e.type, JSON.stringify(e.data).slice(0, 300)]).slice(-15),
+			events: rig.store.eventsAfter(conv, 0, -1).map((e) => [e.type, JSON.stringify(e.data).slice(0, 300)]).slice(-15),
 			frames: rig.h.events.slice(fromEvents).map((e) => e.type).slice(-30) })));
 		throw error;
 	});
@@ -127,7 +127,7 @@ test("QA-T30-H: registered agent runs skill script + SDK -> native child -> atta
 		const conv = rig.store.listConversations(false).find((row) => row.agentId === id)?.id;
 		expect(conv).toBeTruthy();
 		agents[actor] = { id, conv: conv! };
-		return { status: response.status, grantsAtStart: rig.store.toolPermissions.grants(id).length };
+		return { status: response.status, grantsAtStart: rig.store.toolPermissions["grants"](id).length };
 	};
 	const b = await register("B", [], []);
 	const a = await register("A", [SKILL, "ulw-research", "dag-library"], [agents.B!.id]);
@@ -262,18 +262,18 @@ test("QA-T30-H: registered agent runs skill script + SDK -> native child -> atta
 	// grants (persisted controls) stay. The next open applies the saved SHA and the agent is current again.
 	const get = async (path: string) => await (await api.handle(new Request(`http://127.0.0.1/api/agents/${agents.A!.id}${path}`), true)).json() as
 		{ definitionSha?: string; recordedSha?: string | null; session?: string; skills?: { appliedSha?: string | null } | null; stale?: boolean };
-	const grantsBefore = rig.store.toolPermissions.grants(agents.A!.id).length;
+	const grantsBefore = rig.store.toolPermissions["grants"](agents.A!.id).length;
 	const before = await get("/runtime");
 	const saved = await api.handle(new Request(`http://127.0.0.1/api/agents/${agents.A!.id}`, { method: "PUT",
 		body: JSON.stringify({ source: source("A", [SKILL, "ulw-research", "dag-library"], [agents.B!.id]).replace("ACTOR_MARK=A", "ACTOR_MARK=A\nT30H revision 2") }) }), true);
 	const open = await get("/runtime"), openDetail = await get("");
-	const grantsAfterSave = rig.store.toolPermissions.grants(agents.A!.id).length;
+	const grantsAfterSave = rig.store.toolPermissions["grants"](agents.A!.id).length;
 	await rig.native("close_session", { sessionId: await rig.sessionId(agents.A!.conv) });
 	await rig.script({ "A:Q7T30H_APPLY": [{ text: "A APPLIED" }] });
 	await turn("A", "Q7T30H_APPLY", 1);
 	const reopened = await get("/runtime"), reopenedDetail = await get("");
 	record("7 definition applied by confirmed SHA", { saveStatus: saved.status, before, open, openStale: openDetail.stale ?? null, reopened,
-		reopenedStale: reopenedDetail.stale ?? null, grants: [grantsBefore, grantsAfterSave, rig.store.toolPermissions.grants(agents.A!.id).length] });
+		reopenedStale: reopenedDetail.stale ?? null, grants: [grantsBefore, grantsAfterSave, rig.store.toolPermissions["grants"](agents.A!.id).length] });
 	expect(before.session).toBe("open");
 	expect([before.recordedSha, before.skills?.appliedSha]).toEqual([before.definitionSha, before.definitionSha]);
 	expect(saved.status).toBe(200);
@@ -283,6 +283,6 @@ test("QA-T30-H: registered agent runs skill script + SDK -> native child -> atta
 	expect([reopened.recordedSha, reopened.skills?.appliedSha]).toEqual([open.definitionSha, open.definitionSha]);
 	expect(reopenedDetail.stale).toBe(false);
 	expect(grantsAfterSave).toBe(grantsBefore);
-	expect(rig.store.toolPermissions.grants(agents.A!.id).length).toBe(grantsBefore);
+	expect(rig.store.toolPermissions["grants"](agents.A!.id).length).toBe(grantsBefore);
 	expect(rig.errors).toEqual([]);
 });

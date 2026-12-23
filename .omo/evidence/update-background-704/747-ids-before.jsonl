@@ -1,0 +1,8 @@
+{"t":"21:59.516","pid":27787,"w":"create","id":"bash_1","kept":true,"cmd":"echo $$ > /private/tmp/z704/tmp/zgw-cont","had":[]}
+{"t":"22:00.447","pid":27787,"w":"create","id":"bash_2","kept":false,"cmd":"echo $$ > /private/tmp/z704/tmp/zgw-cont","had":["bash_1"]}
+{"t":"22:00.450","pid":27787,"w":"bind","monitorId":"mon_8SWMJ9YEH52PK1BP","sessionId":"bash_2"}
+{"t":"22:03.763","pid":28131,"w":"restore","monitors":[["mon_8SWMJ9YEH52PK1BP","restartable-command"]],"background":[["bash_1",true]]}
+{"t":"22:03.801","pid":28131,"w":"create","id":"bash_1","kept":false,"cmd":"echo $$ > /private/tmp/z704/tmp/zgw-cont","had":[]}
+{"t":"22:03.802","pid":28131,"w":"bind","monitorId":"mon_8SWMJ9YEH52PK1BP","sessionId":"bash_1"}
+{"t":"22:05.549","pid":28131,"w":"stop","id":"bash_1","cmd":"/bin/bash","had":["bash_1"]}
+{"t":"22:05.587","pid":28131,"w":"attach","id":"bash_1","found":true,"had":["bash_1"]}

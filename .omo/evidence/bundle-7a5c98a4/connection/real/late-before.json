@@ -1,0 +1,28 @@
+[
+ {
+  "check": "first request of a test gateway",
+  "delayMs": 5000,
+  "result": "ok",
+  "msAfterCommand": 5004
+ },
+ {
+  "check": "first request of a test gateway",
+  "delayMs": 14000,
+  "result": "ECONNRESET",
+  "msAfterCommand": 11975
+ },
+ {
+  "check": "a silent connection after its answer",
+  "delayMs": 0,
+  "status": "HTTP/1.1 200 OK",
+  "answerMs": 2,
+  "closedAfterAnswerMs": 11991
+ },
+ {
+  "check": "a silent connection after its answer",
+  "delayMs": 14000,
+  "status": "",
+  "answerMs": null,
+  "closedAfterAnswerMs": 12008
+ }
+]

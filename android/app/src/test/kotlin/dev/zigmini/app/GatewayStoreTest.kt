@@ -3,6 +3,8 @@ package dev.zigmini.app
 import android.app.Application
 import android.content.Context
 import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.Outbox
+import dev.zigmini.core.OutboxEntry
 import dev.zigmini.core.provisionalGatewayId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,5 +81,18 @@ class GatewayStoreTest {
         assertTrue(store.settings("new").getBoolean("tts", false))
         assertNull(store.secrets("old").load())
         assertFalse(store.settings("old").contains("tts"))
+    }
+
+    @Test
+    fun theUnconfirmedTextsStayWithTheirGatewayThroughItsRealIdAndLeaveWithIt() {
+        val store = GatewayStore(app, testKey)
+        val entry = OutboxEntry("s1", "main", "글", emptyList(), emptyList(), null, 1)
+        assertTrue(store.saveOutbox("old", Outbox(listOf(entry))))
+        assertTrue(store.outbox("other").entries.isEmpty())
+        store.rename("old", "new")
+        assertTrue(store.outbox("old").entries.isEmpty())
+        assertEquals(listOf("s1"), store.outbox("new").entries.map { it.id })
+        store.forget("new")
+        assertTrue(store.outbox("new").entries.isEmpty())
     }
 }

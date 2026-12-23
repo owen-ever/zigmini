@@ -53,7 +53,7 @@ afterAll(async () => {
 }, 120_000);
 
 test("T26 owner pre-grant: the owner's thread_close and thread_archive grants run only on a thread the agent created", async () => {
-	const grants = w.store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active").map((grant) => [grant.toolKey.originalName, grant.originDecisionId.split(":")[0]]);
+	const grants = w.store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active").map((grant) => [grant.toolKey.originalName, grant.originDecisionId.split(":")[0]]);
 	const own = String(result(await w.exec(agent, "thread_create", { name: "t26-own" })).thread ?? "");
 	const foreignArchive = await w.exec(agent, "thread_archive", { thread: mainId, all_scope: true });
 	const foreignClose = await w.exec(agent, "thread_close", { thread: mainId, all_scope: true });

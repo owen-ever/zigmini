@@ -1,0 +1,41 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js
+@@ -80,6 +80,8 @@
+         keepParkedRecord: true,
+     });
+ }
++// zigmini bug 746: the binding that an open is still making for a session (by its registry entry).
++const bindingsInProgress = new WeakMap();
+ export async function open(host, command, owner, options) {
+     const validated = validatedOpenProfile(host, command, options);
+     if ("type" in validated)
+@@ -144,8 +146,12 @@
+         if (options?.accept)
+             await options.accept(openedSession);
+         ownOpen(host, openedSession, owner, options?.accept !== undefined);
++        // zigmini bug 746: after an update this host reopens a parked session by itself while the gateway opens it, too. Each of the two
++        // made a binding, so session_start ran twice, and the second start took the permission from a Resume that was still running.
++        if (bindingsInProgress.has(entry))
++            await bindingsInProgress.get(entry);
+         if (!host.bindings.has(openedSession.sessionId)) {
+-            host.bindings.set(openedSession.sessionId, await host.createBinding(openedSession.sessionId, entry, host.writer, () => void (entry.speculative
++            const making = host.createBinding(openedSession.sessionId, entry, host.writer, () => void (entry.speculative
+                 ? closePark(host, openedSession)
+                 : close(host, { type: "close_session", sessionId: openedSession.sessionId })), {
+                 ...host.connectionOptions,
+@@ -165,7 +171,14 @@
+                     relocationConnection: () => relocationConnection(host, openedSession.sessionId),
+                     deliverTo: (connection, deliver) => host.writer.withConnection(connection, deliver),
+                 },
+-            }));
++            });
++            bindingsInProgress.set(entry, making);
++            try {
++                host.bindings.set(openedSession.sessionId, await making);
++            }
++            finally {
++                bindingsInProgress.delete(entry);
++            }
+             timer.mark("binding");
+             if (entry.worker)
+                 entry.worker.bindingReady = true;

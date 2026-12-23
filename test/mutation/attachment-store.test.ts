@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { trash } from "../fixtures/attachments/store/world.ts";
 
+const REFUSED_SEND = "a send the engine refused during a summary is still cancelled with its document (bug 720)";
 const rules = [
 	{ anchor: 'if (old.request_digest !== requestDigest) fail("submission_conflict")', token: "old.request_digest !== requestDigest",
 		changes: ["false", 'old.request_digest === ""'], guard: "same submission changed body or ordered payload conflicts" },
@@ -29,6 +30,11 @@ const rules = [
 		changes: ["false", 'requestDigest === ""'], guard: "forged digest and malformed manifest refuse whole send" },
 	{ anchor: "if (!original || original.bytes !== r.bytes", token: "original.sha256 !== r.sha256",
 		changes: ["false", 'original.sha256 === ""'], guard: "ready manifest revisions digests and actual bytes are exact" },
+	{ anchor: "const opened = this.db.query", token: "MAX(seq)", changes: ["MIN(seq)", "NULL"], guard: REFUSED_SEND },
+	{ anchor: "const attempted = this.db.query", token: "seq>?", changes: ["seq<?", "0<=?"], guard: REFUSED_SEND },
+	{ anchor: "const dispatched = this.db.query", token: "=== null", changes: ["!== null", "!== undefined"], guard: REFUSED_SEND },
+	{ anchor: "if (!attempted && !dispatched) this.db.query", token: "!attempted && !dispatched",
+		changes: ["!attempted && dispatched", "attempted && !dispatched"], guard: REFUSED_SEND },
 ] as const;
 
 test("fresh seeded SQLite guard mutations fail on real changed production code", async () => {
@@ -73,8 +79,8 @@ test("fresh seeded SQLite guard mutations fail on real changed production code",
 			results.push({ ...mutant, ...result });
 			assert.deepEqual(result.killedBy, [rule.guard], `survived:${mutant.id}`);
 		}
-		assert(watchers.size >= 6, "at least 20 percent of 30 behavior cases must observe actual mutants");
+		assert(watchers.size >= 7, "at least 20 percent of 33 behavior cases must observe actual mutants");
 		console.log("ATTACHMENT_STORE_MUTATION", JSON.stringify({ seed, control: "passed", mutations: results, killed: results.length,
-			survivors: 0, timeouts: 0, excluded: [], watchers: [...watchers], unitCases: 30 }));
+			survivors: 0, timeouts: 0, excluded: [], watchers: [...watchers], unitCases: 33 }));
 	} finally { trash(temp); }
 }, 120_000);

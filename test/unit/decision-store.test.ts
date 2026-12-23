@@ -124,7 +124,7 @@ test("native question replacement survives reopen and requires an exact current 
 	});
 	expect(reopened.getDecision(replacement.id)).toEqual(replacement);
 	expect(reopened.getEvent(evidence.seq)).toEqual(evidence);
-	expect(reopened.eventsAfter("main", evidence.seq)).toMatchObject([{
+	expect(reopened.eventsAfter("main", evidence.seq, -1)).toMatchObject([{
 		type: "decision.replacement", data: {
 			oldId: old.id, replacementId: replacement.id, sourceSessionPath: old.sourceSessionPath,
 			details: { reason: "native_question_reissued", toolCallId: "same-tool", resolutionEventSeqs: [evidence.seq] },
@@ -133,7 +133,7 @@ test("native question replacement survives reopen and requires an exact current 
 	close(reopened);
 	const again = open(dir);
 	again.reconcileReissuedQuestion(replacement.id, { sourceSessionPath: "/sessions/main.jsonl", sourceRequestId: "new" });
-	expect(again.eventsAfter("main", evidence.seq)).toHaveLength(1);
+	expect(again.eventsAfter("main", evidence.seq, -1)).toHaveLength(1);
 	expect(again.decisionCounters()).toMatchObject({ required: 1, unresolved: 1, pending: 1 });
 });
 
@@ -446,7 +446,7 @@ function requiredBlocked(store: Store, work: WorkItem, report: WorkReport, ids: 
 		expect(error.ids).toEqual([...ids].sort());
 	}
 	expect(store.getWork(work.id)).toMatchObject({ status: "waiting_input", statusReason: "required_decisions_pending", omoCursor: null });
-	expect(store.listWorkUpdates(work.id)).toEqual([]);
+	expect(store["listWorkUpdates"](work.id)).toEqual([]);
 }
 
 test("a required question that expired unanswered does not block completion and closes with the work, keeping its record (bug 22)", () => {
@@ -520,7 +520,7 @@ test("a question report with no unresolved decision of its own work is refused a
 	expect(refused).toMatchObject({ code: "question_without_decision", ids: [work.id] });
 	expect(store.getWork(work.id)).toMatchObject({ status: "submitted", statusReason: null });
 	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
-	expect(store.listWorkUpdates(work.id)).toEqual([]);
+	expect(store["listWorkUpdates"](work.id)).toEqual([]);
 
 	const asked = workDecision(store, work);
 	store.recordWorkUpdate(work.id, { ...question, sourceKey: "question-2" });
@@ -555,7 +555,7 @@ test("correlated ordinary answer report reconciles lost ACK before the required 
 	expect(store.getWorkCommand(command.id)).toMatchObject({ delivery: "accepted", disposition: "work_report" });
 	expect(store.getWork(work.id)).toMatchObject({ status: "completed", omoCursor: "answer-complete" });
 	expect(store.recordWorkUpdate(work.id, report).sourceKey).toBe(report.sourceKey);
-	expect(store.listWorkUpdates(work.id)).toHaveLength(1);
+	expect(store["listWorkUpdates"](work.id)).toHaveLength(1);
 	expect(store.getDecision(decision.id)?.revision).toBe(decision.revision + 1);
 });
 
@@ -662,7 +662,7 @@ for (const fault of [
 		expect(store.getWork(work.id)).toEqual(beforeWork);
 		expect(store.getDecision(decision.id)).toEqual(decision);
 		expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
-		expect(store.listWorkUpdates(work.id)).toEqual([]);
+		expect(store["listWorkUpdates"](work.id)).toEqual([]);
 	});
 }
 
@@ -704,7 +704,7 @@ test("atomic ordinary claim creates exactly one command and dedupes after reopen
 		status: "submitted", answerRoute: "follow_up_command",
 		submissionRevision: decision.revision, commandId: first.operation?.data.commandId,
 	});
-	expect(store.listWorkCommands(work.id)).toHaveLength(2);
+	expect(store["listWorkCommands"](work.id)).toHaveLength(2);
 	expect(store.getWorkCommand(first.decision.commandId!)?.payload).toMatchObject({
 		decision_id: decision.id, decision_operation: "answer",
 		decision_revision: decision.revision, submission_id: answer.submissionId,
@@ -713,7 +713,7 @@ test("atomic ordinary claim creates exactly one command and dedupes after reopen
 	close(store);
 	const reopened = open(dir);
 	expect(reopened.claimDecision(decision.id, answer)).toMatchObject({ fresh: false, decision: first.decision });
-	expect(reopened.listWorkCommands(work.id)).toHaveLength(2);
+	expect(reopened["listWorkCommands"](work.id)).toHaveLength(2);
 	expect(() => reopened.claimDecision(decision.id, { ...answer, response: { value: "B" } })).toThrow("submission_conflict");
 });
 
@@ -735,10 +735,10 @@ for (const fault of [
 		expect(() => store.claimDecision(decision.id, answer)).toThrow("claim interrupted");
 		expect(store.getDecision(decision.id)).toEqual(decision);
 		expect(store.decisionOperation(answer.submissionId)).toBeNull();
-		expect(store.listWorkCommands(work.id)).toHaveLength(1);
+		expect(store["listWorkCommands"](work.id)).toHaveLength(1);
 		db.exec("DROP TRIGGER claim_fault");
 		expect(store.claimDecision(decision.id, answer).fresh).toBe(true);
-		expect(store.listWorkCommands(work.id)).toHaveLength(2);
+		expect(store["listWorkCommands"](work.id)).toHaveLength(2);
 	});
 }
 
@@ -782,7 +782,7 @@ test("two Store connections cannot create two answer commands", () => {
 		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
 		mode: "resume", response: { value: "B" },
 	})).toThrow("decision_conflict");
-	expect(second.listWorkCommands(work.id)).toHaveLength(2);
+	expect(second["listWorkCommands"](work.id)).toHaveLength(2);
 });
 
 test("an uncertain live answer can recheck without changing its answer or route", () => {
@@ -806,7 +806,7 @@ test("an uncertain live answer can recheck without changing its answer or route"
 	expect(payload).not.toHaveProperty("answer");
 	expect(payload).not.toHaveProperty("answers");
 	expect(store.claimDecision(decision.id, input).fresh).toBe(false);
-	expect(store.listWorkCommands(work.id)).toHaveLength(2);
+	expect(store["listWorkCommands"](work.id)).toHaveLength(2);
 });
 
 test("sibling answer commands do not stale one another but general instructions do", () => {
@@ -896,9 +896,9 @@ test("replacement fault rolls back new question, old closure, receipt and work r
 		},
 	})).toThrow("replacement interrupted");
 	expect(store.getDecision(old.id)).toEqual(control.decision);
-	expect(store.allDecisions()).toHaveLength(1);
+	expect(store["allDecisions"]()).toHaveLength(1);
 	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
-	expect(store.listWorkUpdates(work.id)).toEqual([]);
+	expect(store["listWorkUpdates"](work.id)).toEqual([]);
 });
 
 test("main history requires the exact accepted envelope in the current owning session", () => {
@@ -931,7 +931,7 @@ test("known terminal work rejects a new late-answer command", () => {
 			? { ...common, mode, response: { value: "A" } }
 			: { ...common, mode })).toThrow("decision_conflict");
 	}
-	expect(store.listWorkCommands(work.id)).toHaveLength(1);
+	expect(store["listWorkCommands"](work.id)).toHaveLength(1);
 	expect(store.getWork(work.id)?.status).toBe("completed");
 });
 

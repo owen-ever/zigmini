@@ -42,7 +42,8 @@ test("CLI: with two test slots held, a third run waits, names the holders, and s
 			Bun.spawnSync(["mkfifo", fifo]);
 			fifos.push(fifo);
 			const proc = Bun.spawn(["bun", SCRIPT, "run", "test", "--", "sh", "-c", `echo started-${id}; read x < "$FIFO"; exit 5`], {
-				env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir, FIFO: fifo }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+				// Improvement 741: this test is about the slot counts; the memory rule would keep the second first run back.
+				env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir, FIFO: fifo, ZGW_HEAVY_MEMORY: "off" }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 			});
 			runs.push(proc);
 			return { proc, fifo, out: lines(proc.stdout), err: lines(proc.stderr) };

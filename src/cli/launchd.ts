@@ -6,6 +6,7 @@ import { parseRegistry, type SlotRecord, type SlotRegistry } from "../runtime/sl
 import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
+import { keeperDir } from "../keeper/protocol.ts";
 import { message, resolveLanguage } from "./messages.ts";
 
 /**
@@ -56,6 +57,8 @@ export interface LaunchdDeps {
 	readonly health: (url: string) => Promise<HealthSummary | null>;
 	readonly alive: (pid: number) => boolean;
 	readonly children: (pid: number) => readonly number[];
+	/** The running processes whose command line contains `part`. */
+	readonly running: (part: string) => readonly number[];
 	/** The command line of a running process, or null when it is gone. */
 	readonly command: (pid: number) => string | null;
 	/** Sends a signal; a process that is already gone is not an error. */
@@ -547,6 +550,8 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 			deps.out(`삭제됨: ${path}\n`);
 		}
 	}
+	// Bug 704: a command keeper is no descendant of the bridge, so that a shell command survives an update. It ends with its commands here.
+	for (const pid of deps.running(`${keeperDir(ctx.paths.run)}/`)) pids.push({ label: "command-keeper", pid, command: deps.command(pid) });
 	signalOwn(deps, ctx, pids.filter(({ pid }) => deps.alive(pid)), "SIGTERM");
 	const survivors = await waitGone(deps, pids, STOP_WAIT_MS);
 	signalOwn(deps, ctx, survivors, "SIGKILL");
@@ -752,6 +757,7 @@ export function systemDeps(): LaunchdDeps {
 			}
 		},
 		children: (pid) => run(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
+		running: (part) => run(["ps", "-axww", "-o", "pid=,command="]).stdout.split("\n").filter((line) => line.includes(part)).map((line) => Number.parseInt(line, 10)),
 		command: (pid) => {
 			const out = run(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
 			return out.code === 0 && out.stdout.trim() !== "" ? out.stdout.trim() : null;

@@ -1,0 +1,32 @@
+exit code 1
+bun test v1.4.2 (744846f84)
+
+test/unit/http-answers-gateway.test.ts:
+156 | 	for (const [name, value] of Object.entries(options.headers ?? {})) args.push("-H", `${name}: ${value}`);
+157 | 	if (options.body !== undefined) args.push("-H", "content-type: application/json", "--data-binary", "@-");
+158 | 	args.push(`http://127.0.0.1:${port}${path}`);
+159 | 	const proc = Bun.spawn(args, { stdin: options.body === undefined ? "ignore" : new TextEncoder().encode(options.body), stdout: "pipe", stderr: "pipe" });
+160 | 	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+161 | 	if (code !== 0) throw new Error(`curl ${method} ${path} failed (${code}): ${err}`);
+                                 ^
+error: curl GET /api/manual?lang=en failed (52): curl: (52) Empty reply from server
+
+      at call (<tmp>/base/test/unit/setup-page-route.guards.ts:161:28)
+      at async <anonymous> (<tmp>/base/test/unit/http-answers-gateway.test.ts:19:22)
+(fail) a slow GET gets its answer on the web port [3998.66ms]
+156 | 	for (const [name, value] of Object.entries(options.headers ?? {})) args.push("-H", `${name}: ${value}`);
+157 | 	if (options.body !== undefined) args.push("-H", "content-type: application/json", "--data-binary", "@-");
+158 | 	args.push(`http://127.0.0.1:${port}${path}`);
+159 | 	const proc = Bun.spawn(args, { stdin: options.body === undefined ? "ignore" : new TextEncoder().encode(options.body), stdout: "pipe", stderr: "pipe" });
+160 | 	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+161 | 	if (code !== 0) throw new Error(`curl ${method} ${path} failed (${code}): ${err}`);
+                                 ^
+error: curl GET /api/manual?lang=en failed (52): curl: (52) Empty reply from server
+
+      at call (<tmp>/base/test/unit/setup-page-route.guards.ts:161:28)
+      at async <anonymous> (<tmp>/base/test/unit/http-answers-gateway.test.ts:19:22)
+(fail) a slow GET gets its answer on the app port [4011.88ms]
+
+ 0 pass
+ 2 fail
+Ran 2 tests across 1 file. [8.28s]

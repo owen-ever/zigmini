@@ -147,7 +147,7 @@ export function inspectHolds(dataDir: string, seed: HoldSeed): Record<string, un
 		const facts: Record<string, unknown> = {};
 		for (const [name, seeded] of Object.entries(seed.holds)) {
 			const current = store.artifactSecurityHold(seeded.id);
-			const events = store.eventsAfter(seeded.conv, 0);
+			const events = store.eventsAfter(seeded.conv, 0, -1);
 			const data = (event: { data: unknown }) => (event.data ?? {}) as Record<string, unknown>;
 			facts[name] = current === null ? null : {
 				state: current.state, revision: current.revision, answered: current.answerSubmissionId !== null, choice: current.reviewReceipt?.choice ?? null,
@@ -157,7 +157,7 @@ export function inspectHolds(dataDir: string, seed: HoldSeed): Record<string, un
 				decisionStatus: store.getDecision(seeded.id)?.status ?? null,
 			};
 		}
-		facts.releases = ["main", seed.convA, seed.convB].flatMap((conv) => store.eventsAfter(conv, 0).filter((e) => e.type === "agent.collaboration.release")).length;
+		facts.releases = ["main", seed.convA, seed.convB].flatMap((conv) => store.eventsAfter(conv, 0, -1).filter((e) => e.type === "agent.collaboration.release")).length;
 		return facts;
 	} finally {
 		store.close();

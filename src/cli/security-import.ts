@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { localRequest } from "../local-request.ts";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
 import { parseList } from "../security/repo-scan.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT, tildeHome } from "../security/terms.ts";
@@ -71,11 +72,11 @@ export async function runImport(options: ImportOptions, deps: ImportDeps): Promi
 	const request = async (method: "GET" | "POST", body?: unknown) => {
 		let response: Awaited<ReturnType<FetchLike>>;
 		try {
-			response = await deps.fetch(`http://127.0.0.1:${runtimePaths(deps.env).ports.web}/api/settings/security-check/baseline`, {
+			response = await localRequest(`http://127.0.0.1:${runtimePaths(deps.env).ports.web}/api/settings/security-check/baseline`, {
 				method, redirect: "error", ...(body === undefined ? {} : {
 					headers: { "content-type": "application/json" }, body: JSON.stringify(body),
 				}),
-			});
+			}, deps.fetch);
 		} catch { throw new ImportError("gateway_down"); }
 		let data: unknown;
 		try { data = await response.json(); }

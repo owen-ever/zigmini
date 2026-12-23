@@ -1,0 +1,33 @@
+{
+  "target": "bug 716 the local request function (src/local-request.ts)",
+  "seed": 316605642,
+  "count": 10,
+  "candidates": 2,
+  "excluded": {},
+  "ms": 786,
+  "results": [
+    {
+      "id": "src/local-request.ts#boolean-flip#0#return send(url, { ...init, keepalive: false });",
+      "file": "src/local-request.ts",
+      "line": 13,
+      "operator": "boolean-flip",
+      "before": "\treturn send(url, { ...init, keepalive: false });",
+      "after": "\treturn send(url, { ...init, keepalive: true });",
+      "killedBy": "a-post-does-not-use-the-connection-an-earlier-request-left-open: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/local-request.ts#statement-deletion#0#return send(url, { ...init, keepalive: false });",
+      "file": "src/local-request.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\treturn send(url, { ...init, keepalive: false });",
+      "after": "",
+      "killedBy": "a-post-does-not-use-the-connection-an-earlier-request-left-open: undefined is not an object (evaluating 'response.status')",
+      "verdict": "killed",
+      "ms": 103
+    }
+  ],
+  "survivors": []
+}

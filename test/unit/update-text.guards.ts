@@ -254,14 +254,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 	} },
 	{ name: "the-restart-strategy-failure-and-the-handoff-failures-follow-the-language", run: async (m) => {
-		const failing = { restart: async (target: string) => target === "gateway" ? "kickstart broke" : null, log: () => {} };
+		const failing = { restart: async (target: string) => target === "gateway" ? "kickstart broke" : null, log: () => {}, alive: () => {} };
 		const restarted: string[] = [];
-		strictEqual(await m.strategy.restartAll.run({ restart: async (target) => { restarted.push(target); return null; }, log: () => {} }), null);
+		strictEqual(await m.strategy.restartAll.run({ restart: async (target) => { restarted.push(target); return null; }, log: () => {}, alive: () => {} }), null);
 		deepStrictEqual(restarted, ["bridge", "gateway"]);
 		strictEqual(await m.strategy.restartAll.run(failing), "Restarting gateway failed: kickstart broke");
 		const proc = (lines: string[], code: number) => ({ lines: (async function* () { yield* lines; })(), exited: Promise.resolve(code) });
 		const run = (request: boolean, lines: string[], code = 0) => m.strategy.externalHandoff(() => proc(lines, code))
-			.run({ restart: async () => null, log: () => {}, ...(request ? { request: { id: "u1" } as never } : {}) });
+			.run({ restart: async () => null, log: () => {}, alive: () => {}, ...(request ? { request: { id: "u1" } as never } : {}) });
 		strictEqual(await run(false, []), "There is no update request");
 		strictEqual(await run(true, ["no marker"], 7), "The generation handoff command ended without a result (exit code 7)");
 		strictEqual(await run(true, [`${m.strategy.HANDOFF_FAILED}{`]), "Generation handoff failed (could not read the result)");

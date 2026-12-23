@@ -35,6 +35,7 @@ import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
+import { createOutbox } from "./outbox.js";
 import { createTurnStats } from "./turn-stats.js";
 import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
@@ -598,7 +599,14 @@ function devLog(dir, obj) {
 	if (pinned) log.scrollTop = log.scrollHeight;
 }
 
+/** Bug 717: a chat text goes through the outbox, which keeps it until the gateway confirms it; a document submission has its own id. */
 function send(obj) {
+	if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
+	if (obj.type === "input.text" && !obj.data.submissionId) return outbox.add(obj.conv, obj.data);
+	return transmit(obj);
+}
+
+function transmit(obj) {
 	if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
 	devLog("out", obj);
 	state.ws.send(JSON.stringify(obj));
@@ -644,6 +652,75 @@ new ResizeObserver(() => {
 	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
 	updateScrollNav();
 }).observe(els.messages);
+
+// Bug 717: the texts the gateway has not confirmed yet (web/outbox.js), drawn after every stored message of their conversation.
+const OUTBOX_TAGS = { sending: "outbox.sending", failed: "outbox.failed", unknown: "outbox.unknown" };
+const outboxView = { box: make("div", "outbox"), rows: new Map() };
+const outbox = createOutbox({
+	transmit,
+	drop: () => state.ws.close(),
+	undrawn: (conv, seq) => conv === state.current && !hist.seen.has(seq),
+	changed: () => renderOutbox(),
+	storage: localStorage,
+	id: () => crypto.randomUUID(),
+	now: () => Date.now(),
+	setTimer: (fn, ms) => setTimeout(fn, ms),
+	clearTimer: (timer) => clearTimeout(timer),
+});
+
+function outboxAction(key, run) {
+	const button = make("button", "text-btn", t(key));
+	button.type = "button";
+	button.dataset.i18n = key;
+	// The button goes away with its row, so the focus returns to the text field.
+	button.onclick = () => { run(); els.input.focus(); };
+	return button;
+}
+
+function outboxRow({ id, data, at, state: delivery }) {
+	let body;
+	// Built outside the message list: a row that fails half drawn there would call the list's observer, and this, without end.
+	sink = make("div");
+	try {
+		body = messageRow({ who: nickname, bot: false, ts: at, tag: OUTBOX_TAGS[delivery] });
+	} finally {
+		sink = null;
+	}
+	const mode = knownMode(data.mode);
+	if (mode) body.querySelector(".msg-head").append(sendModes.tag(mode));
+	if (data.references) body.append(make("div", "msg-refs", lastSentLabel({ text: "", images: 0, references: data.references.length })));
+	if (data.images) body.append(imageStrip(data.images));
+	textBlock(body, data.text);
+	if (delivery !== "sending") {
+		const actions = make("div", "outbox-actions");
+		actions.append(outboxAction("outbox.retry", () => outbox.retry(id)), outboxAction("outbox.remove", () => outbox.remove(id)));
+		body.append(actions);
+	}
+	body.parentElement.className += delivery === "sending" ? " sending" : " undelivered";
+	return body.parentElement;
+}
+
+/** Draws only what changed, so a waiting row keeps its focus and a screen reader hears a row once per state. */
+function renderOutbox() {
+	const { box, rows } = outboxView;
+	const entries = outbox.entries(state.current);
+	for (const [id, row] of rows) {
+		if (entries.some((entry) => entry.id === id && entry.state === row.state)) continue;
+		row.el.remove();
+		rows.delete(id);
+	}
+	entries.forEach((entry, at) => {
+		if (!rows.has(entry.id)) rows.set(entry.id, { state: entry.state, el: outboxRow(entry) });
+		const { el } = rows.get(entry.id);
+		if (box.children[at] !== el) box.insertBefore(el, box.children[at] ?? null);
+	});
+	if (els.messages.lastElementChild !== box) els.messages.append(box);
+	if (entries.length > 0 && scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+}
+// A new row, a cleared list and a conversation switch all change the list: the box follows as its last child, with the open
+// conversation's texts.
+new MutationObserver(renderOutbox).observe(els.messages, { childList: true });
+els.messages.append(outboxView.box);
 nav.prev.onclick = () => {
 	const top = els.messages.scrollTop;
 	const target = myRows()
@@ -1687,7 +1764,8 @@ function applyHistoryPage(page) {
 	} else {
 		if (page.reset) clearMessages(state.current);
 		hist.hasMore = page.hasMore;
-		applyHistory(page.events);
+		// Bug 717: a waiting text goes out before this page is asked for, so its live frame may already be on screen.
+		applyHistory(unseenEvents(page.events, hist.seen));
 		fillViewport();
 	}
 	if (page.mode !== "before" && collab.cards.size > 0) void loadCollaborationListing(state.current);
@@ -1757,6 +1835,8 @@ function onServerEvent(e, generation, statusGeneration) {
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
 	if (e.conv === state.current && ["agent.applied", "session.rotated", "turn.completed"].includes(e.type)) void loadModels();
 	switch (e.type) {
+		case "input.receipt":
+			return;
 		case "state.snapshot":
 			state.sendModes = e.data.capabilities?.sendModes === 1;
 			documents.snapshot(e.data);
@@ -2342,7 +2422,7 @@ function connect() {
 		void allowedValues.connect();
 		void securityBaseline.connect();
 		renderInboxOnline();
-		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1, sendModes: 1 } } });
+		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1, sendModes: 1, textReceipts: 1 } } });
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readUiLanguage();
@@ -2360,6 +2440,8 @@ function connect() {
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
 		const e = JSON.parse(m.data);
+		// First, so that a stored message replaces its waiting row, and a resend is ahead of the request for the missed history.
+		outbox.receive(e);
 		onServerEvent(e, generation, statusGeneration);
 	};
 	ws.onclose = () => {
@@ -2367,6 +2449,7 @@ function connect() {
 		endGeneration(activity, generation);
 		if (endStatusGeneration(workStatus, statusGeneration)) renderWorkStatusAll();
 		connState = "waiting";
+		outbox.disconnect();
 		documents.disconnect();
 		renderConn();
 		$("head-avatar").classList.remove("live");

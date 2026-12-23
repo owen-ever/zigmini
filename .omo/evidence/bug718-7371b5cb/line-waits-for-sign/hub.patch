@@ -1,0 +1,86 @@
+--- a/src/hub.ts
++++ b/src/hub.ts
+@@ -382,6 +382,7 @@
+ const AGENT_AUTHORITY_CAPABILITY = "agent_tool_authority_binding";
+ /** ensureSession/prompt refusals that mean "the session is not ready now", not a dispatch failure. */
+ /** Operator decision q1 (todo 18): an agent's owner Stop marker, its lift, and the reason a waiting requester is told. */
++const LINE_LIMIT_MS = Number(process.env.EXPERIMENT_LINE_LIMIT_MS ?? 5_000);
+ const OWNER_STOP = "agent.owner_stop";
+ const OWNER_STOP_LIFTED = "agent.owner_stop.lifted";
+ const OWNER_STOPPED_REASON = "target_owner_stopped";
+@@ -1970,7 +1971,8 @@
+ 				const pendingUsers = this.store.pendingMainUsers(conv.id);
+ 				if (pendingUsers.length > 0) {
+ 					await this.ensureSession(current);
+-					for (const user of pendingUsers) {
++					await this.drainLine(conv.id);
++					for (const user of [] as typeof pendingUsers) {
+ 						const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean; mode?: SendMode };
+ 						const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments, data.mode);
+ 						await this.prompt(conv.id, input.text, { images: input.images, messageSeq: user.seq, admitted: true, documents: data.attachments,
+@@ -2077,8 +2079,7 @@
+ 					message: say(HUB_TEXT.closeChecking) });
+ 				return;
+ 			}
+-			await this.prompt(convId, prompt.text, { images: prompt.images, messageSeq: input.seq, admitted: true,
+-				attachmentSnapshot, protectedPayload: receipt !== undefined, originalText: body });
++			await this.drainLine(convId);
+ 		};
+ 		// The approved closure owns the inspected references, body and image bytes. Never re-resolve reference ids.
+ 		const found = checked ? null : this.options.guard?.check([prompt.text]);
+@@ -3450,11 +3451,35 @@
+ 	}
+ 
+ 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
++	private readonly lines = new Map<string, Promise<void>>();
++	private drainLine(convId: string): Promise<void> {
++		const next = (this.lines.get(convId) ?? Promise.resolve()).then(async () => {
++			for (;;) {
++				const user = this.store.pendingMainUsers(convId)[0];
++				if (!user || this.omoStatus !== "ready") return;
++				const data = user.data as { text: string };
++				// The engine's `queued` frame says it took the message; the turn's own answer can come much later (a compaction before it).
++				const received = Promise.withResolvers<void>();
++				const done = this.prompt(convId, data.text, { messageSeq: user.seq, admitted: true, originalText: data.text, onReceived: () => received.resolve() });
++				void done.catch(() => {});
++				await Promise.race([received.promise, done, this.dispatched(convId, user.seq).then(() => Bun.sleep(LINE_LIMIT_MS))]);
++				if (this.store.pendingMainUsers(convId)[0]?.seq === user.seq) return; // not sent: the next recovery takes it
++			}
++		});
++		this.lines.set(convId, next.catch(() => {}));
++		return next;
++	}
++
++	/** Resolves when the message was written to the engine; the wait for the engine's sign starts there, not while the session opens. */
++	private readonly written = new Map<string, () => void>();
++	private dispatched(convId: string, seq: number): Promise<void> { return new Promise((resolve) => { this.written.set(`${convId}:${seq}`, resolve); }); }
++
+ 	private async prompt(convId: string, body: string, options: { readonly images?: string[]; readonly messageSeq?: number;
+ 		readonly admitted?: boolean; readonly attachmentSnapshot?: ReturnType<Hub["attachments"]>; readonly protectedPayload?: boolean;
+ 		readonly documents?: readonly AttachmentMetadata[];
+ 		/** Bug 357: the accepted body of the stored user message `messageSeq`, before references, documents or handoff. */
+ 		readonly originalText?: string;
++		readonly onReceived?: () => void;
+ 	} & ({ readonly collaboration?: NonNullable<ReturnType<Store["nextAgentInput"]>>; readonly stageContinuationId?: string; readonly artifactRead?: never; readonly stage?: never } |
+ 		{ readonly artifactRead: import("./security-allow.ts").ArtifactSecurityHold; readonly collaboration?: never; readonly stage?: never } |
+ 		{ readonly stage: import("./agent/collaboration-types.ts").AgentArtifactStage; readonly collaboration?: never; readonly artifactRead?: never }) = {}): Promise<void> {
+@@ -3556,7 +3581,7 @@
+ 			} else {
+ 				if ((!nativeCommand || skillCommand) && rt.clientInputIdentity) {
+ 					// The owner's own message never depends on collaboration capability: a refused bind only leaves the tools unbound.
+-					try { await this.collaboration?.bind(convId, inputId); }
++					try { await Promise.race([this.collaboration?.bind(convId, inputId), Bun.sleep(LINE_LIMIT_MS).then(() => { throw new CollaborationStoreError("collaboration_session_unavailable", 503); })]); }
+ 					catch (error) {
+ 						if (!(error instanceof CollaborationStoreError) && !(error instanceof OmoCommandError)) throw error;
+ 						this.collaboration?.retire(convId);
+@@ -3581,7 +3606,9 @@
+ 			}
+ 			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
+ 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
+-			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
++			const sent = (this.requireOmo().command as (type: string, params: Record<string, unknown>, onReceived?: () => void) => Promise<{ disposition?: string }>)
++				.call(this.requireOmo(), "prompt", params, options.onReceived);
++			this.written.get(`${convId}:${reference}`)?.(); this.written.delete(`${convId}:${reference}`);
+ 			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
+ 			const receipt = await sent;
+ 			// Verifier F2: the owner pressed Stop while this prompt was on its way; the turn it started is stopped now that it exists.

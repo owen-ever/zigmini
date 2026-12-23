@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GUARDS, load } from "./cli-heavy.guards.ts";
+import { GUARDS, load, onlyHistoryOf } from "./cli-heavy.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const MAIN = join(ROOT, "src/cli/main.ts");
@@ -95,9 +95,10 @@ for (const mode of ["off", "on"] as const) {
 	});
 }
 
-test("switch off creates no slot folder; switch on leaves an end record in the temp home only", async () => {
+test("switch off leaves only the history of the run, in a folder that stays off; switch on leaves an end record in the temp home only", async () => {
 	const off = await run("off", ["build", "--", "true"]);
-	expect(existsSync(off.slots)).toBe(false);
+	// Improvement 741: without the history `heavy check` would never know a command on an install without the slots.
+	onlyHistoryOf(off.slots);
 	const on = await run("on", ["build", "--", "true"]);
 	expect(on.code).toBe(0);
 	expect(readdirSync(on.slots).filter((name) => name.startsWith(".end-"))).toHaveLength(1);

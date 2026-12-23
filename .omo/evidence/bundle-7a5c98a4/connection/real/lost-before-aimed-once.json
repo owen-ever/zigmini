@@ -1,0 +1,10 @@
+{
+ "tree": "given tree",
+ "connectionLifeMs": 12005,
+ "sent": 300,
+ "results": {
+  "recorded true": 300
+ },
+ "shownToTheOwner": 300,
+ "neverShown": 0
+}

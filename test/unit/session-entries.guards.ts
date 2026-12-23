@@ -408,7 +408,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.workEntries.push(entry);
 		t.during.since = () => t.router.stop();
 		await rejects(t.router.request(request), (error: unknown) => (error as { code?: string }).code === "source_session_not_current");
-		deepStrictEqual(t.store.listWorkUpdates(t.work.id).filter((u) => u.kind === "progress"), [], "nothing is recorded");
+		deepStrictEqual(t.store["listWorkUpdates"](t.work.id).filter((u) => u.kind === "progress"), [], "nothing is recorded");
 	}) },
 	{ name: "router-evidence-recovery-reads-a-history-over-the-bound-in-pages", run: (m) => withRig(m, async (t) => {
 		t.workEntries.push(...filler("h", 55, 1));
@@ -418,7 +418,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.errors, [], "no refusal");
 		deepStrictEqual(unpaged(t.reads), []);
 		strictEqual(t.store.workEntryCursor(t.work.id), entry.id, "every entry applied");
-		deepStrictEqual(t.store.listWorkUpdates(t.work.id).filter((u) => u.kind === "progress").map((u) => u.summary), ["recovered"]);
+		deepStrictEqual(t.store["listWorkUpdates"](t.work.id).filter((u) => u.kind === "progress").map((u) => u.summary), ["recovered"]);
 		t.workEntries.push({ id: "next", type: "message", timestamp: at(10_002), message: { role: "assistant", content: "next" } });
 		t.store.setWorkEntryCursor(t.work.id, "lost");
 		t.reads.length = 0;
@@ -453,7 +453,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ id: "report-old", type: "custom", customType: "zgw.work_report", timestamp: iso(4), data: { work_id: t.work.id, kind: "progress", command_seq: seq } });
 		t.store.setWorkEntryCursor(t.work.id, "report-old");
 		await t.ready();
-		deepStrictEqual([t.store.getWork(t.work.id)?.status, t.prompts(), t.store.listWorkCommands(t.work.id).length], ["unknown", 0, 2],
+		deepStrictEqual([t.store.getWork(t.work.id)?.status, t.prompts(), t.store["listWorkCommands"](t.work.id).length], ["unknown", 0, 2],
 			"an unread record closes nothing and sends no command");
 		deepStrictEqual(unpaged(t.reads), []);
 	}) },

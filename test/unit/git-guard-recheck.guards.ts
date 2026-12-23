@@ -19,6 +19,7 @@ export interface Modules {
 	readonly Store: typeof StoreModule.Store;
 	readonly DecisionService: typeof Decisions.DecisionService;
 	readonly GIT_GUARD_EXPIRED: typeof Decisions.GIT_GUARD_EXPIRED;
+	readonly PERMISSION_WITHDRAWN: typeof Decisions.PERMISSION_WITHDRAWN;
 	readonly withGuardAllow: typeof GitGuard.withGuardAllow;
 	readonly takeGuardAllow: typeof GitGuard.takeGuardAllow;
 }
@@ -51,11 +52,11 @@ function setup(m: Modules) {
 	const workOwner = { conv: "main", scope: `work:${work.id}`, sessionPath: WORK_PATH };
 	const mainOwner = { conv: "main", scope: "conv:main", sessionPath: MAIN_PATH };
 	/** A git guard card as the hub stores it: the guard's mark (gitGuard) and its tool call, 10-minute deadline. */
-	const guardCard = (owner = workOwner, payload: Record<string, unknown> = { gitGuard: true, toolCallId: `call-${crypto.randomUUID()}` }) => {
+	const guardCard = (owner = workOwner, payload: Record<string, unknown> = { gitGuard: true, toolCallId: `call-${crypto.randomUUID()}` }, permission = false) => {
 		const requestId = crypto.randomUUID();
 		waiting.add(requestId);
 		const decision = service.observe(owner, {
-			actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "select", permission: false, required: true,
+			actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "select", permission, required: true,
 			payload: { title: "Git security check: commit refused", detail: "", options: OPTIONS, ...payload }, deadlineAt: Date.now() + 600_000,
 		});
 		if (!decision) throw new Error("decision_missing");
@@ -68,7 +69,7 @@ function setup(m: Modules) {
 		service.dialogEnded(owner, decision.sourceRequestId, "timeout");
 	};
 	/** The owner session went away (park, restart): the dialog may or may not come back. */
-	const release = (owner = workOwner) => service.release(owner);
+	const release = (owner = workOwner, moved = false) => service.release(owner, moved);
 	const instruct = (text: string) => {
 		const added = store.addWorkCommand(work.id, { kind: "instruct", requestKey: JSON.stringify([MAIN_PATH, crypto.randomUUID()]), sourceSessionPath: MAIN_PATH, payload: { instructions: text } });
 		store.setWorkCommandDelivery(added.id, "accepted");
@@ -83,7 +84,7 @@ function setup(m: Modules) {
 		const info = service.get(id);
 		return { status: info.status, reason: info.reason, allowedActions: info.allowedActions };
 	};
-	const workCommands = () => store.listWorkCommands(work.id).length;
+	const workCommands = () => store["listWorkCommands"](work.id).length;
 	const recheck = (id: string) => service.answer(id, { expectedRevision: service.get(id).revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	const close = () => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
 	return { store, service, work, start, workOwner, mainOwner, waiting, sent, guardCard, timeout, release, instruct, chat, state, workCommands, recheck, close };
@@ -256,7 +257,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const plan = t.instruct("Change the plan");
 			const claim = t.recheck(card.id);
 			strictEqual(claim.status, "submitted");
-			const control = t.store.listWorkCommands(t.work.id).at(-1)!;
+			const control = t.store["listWorkCommands"](t.work.id).at(-1)!;
 			const details = { replaces_decision_id: card.id, submission_id: (control.payload as { submission_id: string }).submission_id, replacement_decision_id: older.id };
 			// Bug 601 (exhaustive run): a refused report on another command is not this card's recheck result; the card keeps waiting.
 			throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey: JSON.stringify([WORK_PATH, "report-other"]), kind: "question", commandSeq: plan.seq, summary: "replaced", details }));
@@ -297,9 +298,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.takeGuardAllow(line(edge)), { title: "head", allow: edge, guard: true }, "20 values of 200 characters are still an allow");
 		},
 	},
+	// Bug 704: an update moves a session whose tool call still waits for its permission; the new engine makes the call again.
+	{ name: "704 the unanswered permission cards of a session that moved to another engine close, and nothing else does", run: (m) => withSetup(m, (t) => {
+		const permission = t.guardCard(t.workOwner, {}, true), guard = t.guardCard(), choice = t.guardCard(t.workOwner, {});
+		const answered = t.guardCard(t.workOwner, {}, true), mains = t.guardCard(t.mainOwner, {}, true);
+		t.service.answer(answered.id, { expectedRevision: t.service.get(answered.id).revision, submissionId: crypto.randomUUID(), mode: "answer", response: { value: OPTIONS[0] } });
+		deepStrictEqual(t.release(t.workOwner, true).map((card) => card.id).sort(), [permission.id, guard.id].sort());
+		for (const card of [permission, guard]) {
+			deepStrictEqual(t.state(card.id), { status: "closed", reason: "engine_wait_closed", allowedActions: [] });
+			const shown = t.store.recentEvents("main").filter((event) => event.type === "action.resolved" && (event.data as { decisionId?: string }).decisionId === card.id);
+			deepStrictEqual(shown.map((event) => (event.data as { answer?: unknown }).answer), [{ kind: "cancel", reason: m.PERMISSION_WITHDRAWN.en, supersededBy: null }]);
+			throws(() => t.service.answer(card.id, { expectedRevision: t.service.get(card.id).revision, submissionId: crypto.randomUUID(), mode: "answer", response: { value: OPTIONS[0] } }), /decision_conflict/);
+		}
+		deepStrictEqual([t.state(choice.id).allowedActions, t.store.getDecision(choice.id)!.bindingState], [["recheck"], "unknown"]);
+		deepStrictEqual([t.state(answered.id).status, t.state(answered.id).allowedActions], ["needs_review", ["recheck"]], "nobody knows whether an answer that was given arrived");
+		deepStrictEqual([t.store.getDecision(mains.id)!.bindingState, t.state(mains.id).allowedActions], ["live", ["answer"]]);
+		deepStrictEqual(t.release(t.workOwner, true), [], "only once");
+	}) },
+	{ name: "704 a session that only lost its connection keeps its permission cards", run: (m) => withSetup(m, (t) => {
+		const permission = t.guardCard(t.workOwner, {}, true), guard = t.guardCard();
+		deepStrictEqual(t.release(), []);
+		for (const card of [permission, guard]) deepStrictEqual([t.state(card.id).allowedActions, t.store.getDecision(card.id)!.bindingState], [["recheck"], "unknown"]);
+	}) },
 ];
 
 export const MUTATION_REGIONS = [
+	{ file: "src/decisions.ts", anchor: "	release(owner: DecisionOwner, moved = false): Decision[] {" },
 	{ file: "src/store.ts", anchor: "export function gitGuardCard(" },
 	{ file: "src/store.ts", anchor: "if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;", lines: 1 },
@@ -317,6 +341,6 @@ export const load = async (src: string, _root: string): Promise<Modules> => {
 	const store = await import(join(src, "store.ts")) as typeof import("../../src/store.ts");
 	const decisions = await import(join(src, "decisions.ts")) as typeof import("../../src/decisions.ts");
 	const guard = await import(join(src, "security/git-guard.ts")) as typeof import("../../src/security/git-guard.ts");
-	return { Store: store.Store, DecisionService: decisions.DecisionService, GIT_GUARD_EXPIRED: decisions.GIT_GUARD_EXPIRED,
+	return { Store: store.Store, DecisionService: decisions.DecisionService, GIT_GUARD_EXPIRED: decisions.GIT_GUARD_EXPIRED, PERMISSION_WITHDRAWN: decisions.PERMISSION_WITHDRAWN,
 		withGuardAllow: guard.withGuardAllow, takeGuardAllow: guard.takeGuardAllow };
 };

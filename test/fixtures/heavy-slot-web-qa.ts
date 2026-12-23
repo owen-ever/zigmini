@@ -56,7 +56,7 @@ if (import.meta.main) {
 	const heavy = (kind: string, session: string | null, argv: readonly string[]) => {
 		const proc = Bun.spawn(["bun", join(ROOT, "host/heavy-slot.ts"), "run", kind, "--", ...argv], {
 			cwd: ROOT, stdin: "ignore", stdout: "ignore", stderr: "ignore",
-			env: { HOME: process.env.HOME, PATH: process.env.PATH, ZIGMINI_HOME: home, ZGW_HOME: home, ...(session ? { PI_SESSION_FILE: session } : {}) },
+			env: { HOME: process.env.HOME, PATH: process.env.PATH, ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_HEAVY_MEMORY: "off", ...(session ? { PI_SESSION_FILE: session } : {}) },
 		});
 		commands.push(proc);
 		return proc.pid;

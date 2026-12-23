@@ -176,6 +176,12 @@ const STRINGS = [
 	["chat.nav.next.label", "To my next message, double-click for the bottom", "다음 내 메시지로, 더블클릭하면 맨 아래로"],
 	["chat.nav.unread", "New messages · double-click for the bottom", "새 메시지 있음 · 더블클릭하면 맨 아래로"],
 	["chat.read", "Read", "읽음"],
+	// A sent text the gateway has not confirmed yet (web/outbox.js)
+	["outbox.sending", "Sending", "보내는 중"],
+	["outbox.failed", "Not delivered", "전해지지 않음"],
+	["outbox.unknown", "Delivery unknown", "전해졌는지 모름"],
+	["outbox.retry", "Send again", "다시 보내기"],
+	["outbox.remove", "Remove", "지우기"],
 	["chat.thinking", "thinking", "생각"],
 	["chat.tag.voice", "Voice", "음성"],
 	["chat.tag.notice", "Notice", "안내"],

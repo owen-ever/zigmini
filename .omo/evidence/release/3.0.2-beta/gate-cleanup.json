@@ -1,0 +1,126 @@
+{
+  "work": "98035e4c",
+  "date": "2026-12-23",
+  "timezone": "KST",
+  "what": "the pre-publish install and update check of 3.0.2-beta ran in an isolated home under its own launchd label prefix; this shows the labels it registered over time, that its cleanup removed them, and that the production services of this Mac stayed the same",
+  "labelPrefix": "com.zigmini.qa-32",
+  "ports": "18640-18660",
+  "home": "~/.zigmini/qa/zigmini-qa-32-<run id>",
+  "labelsOverTime": [
+    {
+      "at": "21:46:01",
+      "labels": []
+    },
+    {
+      "at": "21:47:26",
+      "labels": [
+        "com.zigmini.qa-32.20261223124701.bridge",
+        "com.zigmini.qa-32.20261223124701.gateway"
+      ]
+    },
+    {
+      "at": "21:47:28",
+      "labels": [
+        "com.zigmini.qa-32.20261223124701.bridge",
+        "com.zigmini.qa-32.20261223124701.gateway",
+        "com.zigmini.qa-32.20261223124701.watch"
+      ]
+    },
+    {
+      "at": "21:47:29",
+      "labels": []
+    },
+    {
+      "at": "21:47:54",
+      "labels": [
+        "com.zigmini.qa-32.20261223124702.bridge",
+        "com.zigmini.qa-32.20261223124702.gateway"
+      ]
+    },
+    {
+      "at": "21:47:56",
+      "labels": [
+        "com.zigmini.qa-32.20261223124702.bridge",
+        "com.zigmini.qa-32.20261223124702.gateway",
+        "com.zigmini.qa-32.20261223124702.watch"
+      ]
+    },
+    {
+      "at": "21:47:59",
+      "labels": []
+    },
+    {
+      "at": "21:48:22",
+      "labels": [
+        "com.zigmini.qa-32.20261223124703.bridge",
+        "com.zigmini.qa-32.20261223124703.gateway"
+      ]
+    },
+    {
+      "at": "21:48:24",
+      "labels": [
+        "com.zigmini.qa-32.20261223124703.bridge",
+        "com.zigmini.qa-32.20261223124703.gateway",
+        "com.zigmini.qa-32.20261223124703.watch"
+      ]
+    },
+    {
+      "at": "21:48:25",
+      "labels": [
+        "com.zigmini.qa-32.20261223124703.bridge",
+        "com.zigmini.qa-32.20261223124703.watch"
+      ]
+    },
+    {
+      "at": "21:48:26",
+      "labels": [
+        "com.zigmini.qa-32.20261223124703.bridge",
+        "com.zigmini.qa-32.20261223124703.gateway",
+        "com.zigmini.qa-32.20261223124703.watch"
+      ]
+    },
+    {
+      "at": "21:48:30",
+      "labels": [
+        "com.zigmini.qa-32.20261223124703.bridge",
+        "com.zigmini.qa-32.20261223124703.gateway",
+        "com.zigmini.qa-32.20261223124703.updater",
+        "com.zigmini.qa-32.20261223124703.watch"
+      ]
+    },
+    {
+      "at": "21:48:31",
+      "labels": [
+        "com.zigmini.qa-32.20261223124703.bridge",
+        "com.zigmini.qa-32.20261223124703.bridge-b",
+        "com.zigmini.qa-32.20261223124703.gateway",
+        "com.zigmini.qa-32.20261223124703.updater",
+        "com.zigmini.qa-32.20261223124703.watch"
+      ]
+    },
+    {
+      "at": "21:48:41",
+      "labels": []
+    }
+  ],
+  "leftRightAfter": {
+    "at": "21:56:09",
+    "lines": []
+  },
+  "left90SecondsLater": {
+    "at": "21:57:39",
+    "lines": []
+  },
+  "production": {
+    "before": [
+      "2681 Wed Dec 23 18:45:24 2026",
+      "30039 Wed Dec 23 18:54:56 2026"
+    ],
+    "sameBeforePack": true,
+    "sameAfterPack": true,
+    "sameBeforePublish": true,
+    "sameAfterPublish": true,
+    "sameAfter90Seconds": true,
+    "changedDuringTheCheck": 0
+  }
+}

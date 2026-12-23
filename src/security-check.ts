@@ -201,7 +201,7 @@ export class MessageGuard {
 	constructor(private readonly checker: SecurityChecker, readonly file: string | null, private readonly onHold: (held: HeldMessage) => void = () => {}, private readonly options?: MessageGuardOptions) {
 		this.on = file === null ? true : readVoiceSetting(file);
 		if (options) {
-			for (const record of options.store.securityHolds()) {
+			for (const record of options.store.openSecurityHolds()) {
 				this.memory.set(record.state.id, record);
 				if (record.state.status === "pending" || record.state.status === "processing") {
 					options.store.updateSecurityHold(record.state.id, record.dispatchReserved
@@ -350,7 +350,7 @@ export class MessageGuard {
 		if (!this.options || this.reconciling) return;
 		this.reconciling = true;
 		try {
-			for (const record of this.options.store.securityHolds()) {
+			for (const record of this.options.store.openSecurityHolds()) {
 				if (!record.receipt || !["processing", "unconfirmed"].includes(record.state.status)) continue;
 				const status = this.options.store.securityReceipt(record.receipt);
 				if (status && status !== record.state.status) {

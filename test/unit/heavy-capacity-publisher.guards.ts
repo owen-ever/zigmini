@@ -1,3 +1,4 @@
+import type { Database } from "bun:sqlite";
 import { expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +9,7 @@ import type { OpenWork, PublisherDeps } from "../../src/heavy-capacity-publisher
 import { type CapacitySample, capacityFile, readCapacity, resumeState, SAMPLE_MS, STALE_MS, step, writeCapacity } from "../../src/heavy-capacity.ts";
 import { DURATIONS_FILE, readWorkOrder } from "../../src/heavy-schedule.ts";
 import type { HeavyHolder, HeavySnapshot, HeavyWait } from "../../src/heavy-slots.ts";
-import type { Store, WorkItem } from "../../src/store.ts";
+import { Store } from "../../src/store.ts";
 import { heavySwitchFile } from "../../src/heavy-switch.ts";
 import { writeVoiceSetting } from "../../src/voice-setting.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -304,18 +305,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		offLogs.push((await r.publisher.tick(), r.logs.length));
 		expect([orderLogs, historyLogs, offLogs]).toEqual([[2, 2, 2, 3], [4, 4, 4, 5], [6, 6, 8]]);
 	}) },
-	{ name: "open works come from every conversation and leave finished works out", run: ({ publisher: m }) => {
-		const work = (id: string, status: WorkItem["status"]) => ({ id, status, sessionPath: `/s/${id}.jsonl`, createdAt: iso(NOW) }) as WorkItem;
-		const works: Record<string, WorkItem[]> = {
-			main: [work("a", "running"), work("b", "completed"), work("c", "waiting_input")],
-			other: [work("d", "failed"), work("e", "submitted"), work("f", "cancelled"), work("g", "unknown"), work("h", "waiting")],
-		};
-		const store = {
-			listConversations: () => Object.keys(works).map((id) => ({ id })),
-			listWorks: (conv: string) => works[conv] ?? [],
-		} as unknown as Pick<Store, "listConversations" | "listWorks">;
-		expect(m.openWorks(store).map((item) => item.id)).toEqual(["a", "c", "e", "g", "h"]);
-	} },
+	{ name: "open works come from every conversation and leave finished works out", run: ({ publisher: m }) => inHome(async (home) => {
+		const store = new Store(join(home, "works"));
+		try {
+			const statuses = { main: ["running", "completed", "waiting_input"], other: ["failed", "submitted", "cancelled", "unknown", "waiting"] };
+			for (const [conv, list] of Object.entries(statuses)) {
+				store.createConversation(conv, conv);
+				for (const status of list) {
+					const { work } = store.createWork({ ownerConv: conv, title: status, goal: "g", cwd: "/w", sessionPath: `/s/${status}.jsonl`, requestKey: status, sourceSessionPath: "/s/main.jsonl", payload: {} });
+					(store as unknown as { db: Database }).db.query("UPDATE work_items SET status = ? WHERE id = ?").run(status, work.id);
+				}
+			}
+			expect(m.openWorks(store).map((item) => item.title).sort()).toEqual(["running", "submitted", "unknown", "waiting", "waiting_input"]);
+		} finally {
+			store.close();
+		}
+	}) },
 	{ name: "not on macOS the publisher never starts and says so once", run: ({ publisher: m }) => inHome(async (home) => {
 		const r = rig(m, home, { platform: "linux" });
 		switchOn(r.dir);

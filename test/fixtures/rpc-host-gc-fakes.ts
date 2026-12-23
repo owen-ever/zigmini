@@ -28,7 +28,20 @@ child.stdout.on("data", (data) => {
 	if (!buffer.includes("READY")) return;
 	child.stdout.removeAllListeners("data");
 	const link = net.createConnection(internal, () => {
-		net.createServer((client) => { client.on("error", () => {}); client.write("hi\\n"); })
+		const work = arg("--work");
+		net.createServer((client) => {
+			client.on("error", () => {});
+			client.write("hi\\n");
+			// The two reads the cleanup makes: which sessions the host has, and what each one does. Without observe the engine would count the
+			// question as a client, and without include_workers it does not name the session of a child task.
+			client.on("data", (data) => {
+				for (const line of String(data).split("\\n").filter(Boolean)) {
+					const { id, type, observe, include_workers } = JSON.parse(line);
+					const answer = type === "list_sessions" ? { sessions: include_workers ? [{ sessionId: "rpc-1" }] : [] } : { isStreaming: work === "turn", isCompacting: work === "compaction" };
+					if (work !== "silent" && observe) client.write(JSON.stringify({ id, type: "response", success: true, data: answer }) + "\\n");
+				}
+			});
+		})
 			.listen(arg("--socket"), () => process.stdout.write("READY " + process.pid + " " + child.pid + "\\n"));
 	});
 	link.on("error", () => {});
@@ -100,16 +113,21 @@ export class FakeRig {
 		writeFileSync(join(this.dir, "client.js"), CLIENT);
 	}
 
-	/** With orphanChild the fake host exits on SIGTERM without stopping its child, like a supervisor that died mid-shutdown. */
-	async startPair(installRoot: string, version: string, orphanChild = false): Promise<FakePair> {
+	/**
+	 * With orphanChild the fake host exits on SIGTERM without stopping its child, like a supervisor that died mid-shutdown.
+	 * `work` is what its session does; a silent host accepts connections and never answers.
+	 */
+	async startPair(installRoot: string, version: string, orphanChild = false, work: "idle" | "turn" | "compaction" | "silent" = "idle"): Promise<FakePair> {
 		const dist = join(installRoot, version, SENPI);
 		const hostScript = join(dist, "modes/rpc/host-lifecycle.js");
 		mkdirSync(dirname(hostScript), { recursive: true });
 		writeFileSync(hostScript, HOST);
+		mkdirSync(join(installRoot, version, "node_modules/.bin"), { recursive: true });
+		writeFileSync(join(installRoot, version, "node_modules/.bin/omo"), "");
 		writeFileSync(join(dist, "cli-main.js"), CHILD);
 		const n = this.sockets++;
 		const socket = join(this.dir, `p${n}.sock`);
-		const launcher = Bun.spawn([process.execPath, join(this.dir, "launcher.js"), hostScript, socket, join(this.dir, `i${n}.sock`), ...(orphanChild ? ["--orphan-child"] : [])], { stdout: "pipe", stderr: "ignore" });
+		const launcher = Bun.spawn([process.execPath, join(this.dir, "launcher.js"), hostScript, socket, join(this.dir, `i${n}.sock`), "--work", work, ...(orphanChild ? ["--orphan-child"] : [])], { stdout: "pipe", stderr: "ignore" });
 		const line = await firstLine(launcher.stdout, 15_000);
 		await launcher.exited;
 		const match = /^READY (\d+) (\d+)$/.exec(line);
@@ -135,8 +153,8 @@ export class FakeRig {
 	}
 
 	/** Bug 239: async, so guards that run together are not blocked behind one synchronous child. */
-	async runGc(script: string, mode: "list" | "stop"): Promise<{ readonly exitCode: number; readonly out: string }> {
-		const child = Bun.spawn([process.execPath, script, mode, "--wait-ms", "5000"], { env: { ...process.env, ZGW_HOME: this.home, ZIGMINI_HOME: this.home }, stdout: "pipe", stderr: "pipe" });
+	async runGc(script: string, mode: "list" | "stop", ...flags: readonly string[]): Promise<{ readonly exitCode: number; readonly out: string }> {
+		const child = Bun.spawn([process.execPath, script, mode, "--wait-ms", "5000", ...flags], { env: { ...process.env, ZGW_HOME: this.home, ZIGMINI_HOME: this.home }, stdout: "pipe", stderr: "pipe" });
 		const [out, err, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 		return { exitCode, out: out + err };
 	}

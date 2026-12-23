@@ -75,7 +75,7 @@ function setup(m: Modules) {
 		const decision = store.getDecision(id)!;
 		store.setDecisionBinding(id, decision.revision, { state: "unknown", reason: "owner_disconnected" });
 	};
-	const commands = () => store.listWorkCommands(work.id).length;
+	const commands = () => store["listWorkCommands"](work.id).length;
 	const resolved = (requestId: string): OmoEvent =>
 		({ type: "question_resolved", id: requestId, outcome: "answered", answers, comment: "", unanswered: [] });
 	const completedWork = () => {
@@ -84,7 +84,7 @@ function setup(m: Modules) {
 		strictEqual(store.getWork(done.id)!.status, "completed");
 		return done;
 	};
-	const operations = () => store.eventsAfter("main", 0).filter((event) => event.type === "decision.operation")
+	const operations = () => store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.operation")
 		.map((event) => event.data as { request: { mode: string }; commandId: unknown; mainInputSeq: unknown })
 		.map((op) => [op.request.mode, op.commandId === null ? null : "command", op.mainInputSeq === null ? null : "input"]);
 	const close = () => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
@@ -213,7 +213,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			match(changed, { status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
 			const before = t.commands();
 			match(t.request(changed, { mode: "recheck" }), { status: "submitted", reason: "recheck_requested" });
-			const created = t.store.listWorkCommands(t.work.id).slice(before);
+			const created = t.store["listWorkCommands"](t.work.id).slice(before);
 			deepStrictEqual(created.map((command) => [command.kind, (command.payload as Record<string, unknown>).decision_operation]), [["instruct", "recheck"]]);
 			deepStrictEqual([t.dispatched, t.sent, t.mainInputs], [[t.work.id], [], []]);
 		}),

@@ -128,7 +128,7 @@ export function world(m: Modules) {
 			w.event(work, "session_lifecycle", { lifecycle: { state, waitingOn: { children, background } } }),
 		children: (work: Work, running: number) => w.event(work, "extension_event", { name: "omo.task.updated",
 			data: { tasks: Array.from({ length: running }, (_, i) => ({ task_id: `st_${i}`, status: "running" })) } }),
-		report(work: Work, kind: "progress" | "waiting" | "question", seq = store.listWorkCommands(work.id).at(-1)!.seq) {
+		report(work: Work, kind: "progress" | "waiting" | "question", seq = store["listWorkCommands"](work.id).at(-1)!.seq) {
 			store.recordWorkUpdate(work.id, { sourceKey: crypto.randomUUID(), kind, commandSeq: seq, summary: kind, details: {} });
 		},
 		/** One turn in the engine's order: it starts, reports, writes its last reply, and settles in [state]. */
@@ -231,9 +231,9 @@ export function world(m: Modules) {
 		state(work: Work) { const v = watcher.verdict(store.getWork(work.id)!); return `${v.state}/${v.reason}`; },
 		verdict: (work: Work) => watcher.verdict(store.getWork(work.id)!),
 		/** What main was told: the minute and the reason of each alert. */
-		alerts: (work: Work) => store.listWorkUpdates(work.id).filter((update) => /^watch:(?:stall|broken):/.test(update.sourceKey))
+		alerts: (work: Work) => store["listWorkUpdates"](work.id).filter((update) => /^watch:(?:stall|broken):/.test(update.sourceKey))
 			.map((update) => [(Date.parse(update.receivedAt) - T0) / MIN, (update.details as { reason: string }).reason]),
-		alertText: (work: Work) => store.listWorkUpdates(work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).at(-1)!.summary,
+		alertText: (work: Work) => store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.startsWith("watch:stall:")).at(-1)!.summary,
 		cards: (work: Work) => store.workBrokenCards("main", work.id).map((card) => card.status === "closed" ? card.reason : card.status),
 		/** Waits for the router's reads that one event started: the fake engine answers in microtasks, which all run before an immediate. */
 		settled: () => new Promise<void>((resolve) => setImmediate(resolve)),

@@ -96,7 +96,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.delivery.enginePolicy(view, grants, mode).grants.map((grant) => grant.toolName).sort(), ["thread_archive", "thread_close"]);
 		deepStrictEqual(["js_kernel_guard", "computer", "omo_desktop_toolkit"].map((name) => t.code(() => t.grantTool(name, ["execute"]))), ["tool_not_found", "tool_not_found", "tool_not_found"]);
 		strictEqual(t.code(() => t.grantTool("thread_close", ["execute"])), "tool_request_invalid");
-		deepStrictEqual(t.store.toolPermissions.grants(AGENT).map((grant) => grant.toolKey.originalName).sort(), ["thread_archive", "thread_close"]);
+		deepStrictEqual(t.store.toolPermissions["grants"](AGENT).map((grant) => grant.toolKey.originalName).sort(), ["thread_archive", "thread_close"]);
 	}) },
 	{ name: "51 grants: the 51st is on the second page and its revoke works; a cursor of an older revision or another agent is refused", run: (m) => withWorld(m, (t) => {
 		for (let i = 0; i < 51; i += 1) t.allow(t.card());
@@ -127,7 +127,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([blocked.policy.accessState, blocked.items.length, blocked.pending.length], ["blocked", 0, 0]);
 		const late = t.code(() => t.allow(old));
 		ok(late !== "no_error");
-		deepStrictEqual([ledger.list(AGENT, null).policy.accessState, ledger.grants(AGENT).filter((grant) => grant.state === "active").length], ["blocked", 0]);
+		deepStrictEqual([ledger.list(AGENT, null).policy.accessState, ledger["grants"](AGENT).filter((grant) => grant.state === "active").length], ["blocked", 0]);
 		// A revoke-all sent with the revision before a concurrent change is refused, not applied twice.
 		strictEqual(t.code(() => ledger.revokeAll(AGENT, { operationId: crypto.randomUUID(), expectedPolicyRevision: pendingOnly.policy.policyRevision }, OWNER)), "policy_conflict");
 	}) },

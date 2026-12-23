@@ -244,7 +244,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const decision = store.getDecision(held.id)!;
 		deepStrictEqual(decision.payload, { kind: "security-check", heldId: held.id });
 		deepStrictEqual([decision.id, decision.required, decision.permission, decision.sourceSessionPath], [held.id, false, false, null]);
-		ok(!JSON.stringify(store.allDecisions()).includes(SAMPLES.ip));
+		ok(!JSON.stringify(store["allDecisions"]()).includes(SAMPLES.ip));
 		strictEqual(guard.detail(held.id)?.occurrences?.[0]?.canonicalValue, SAMPLES.ip);
 		strictEqual(statSync(dir).mode & 0o777, 0o700);
 		strictEqual(statSync(join(dir, "gateway.sqlite")).mode & 0o777, 0o600);
@@ -264,7 +264,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Work 63902443 (bug 607 sweep): an unknown id has no detail either.
 		strictEqual(guard.detail("missing"), null);
 		throws(() => store.claimSecurityHold("missing", intent(true)), { code: "held_conflict" });
-		deepStrictEqual(store.securityHolds(), []);
+		deepStrictEqual(store["db"].query("SELECT data FROM security_holds").all(), []);
 		deepStrictEqual(store.securityAllowedValues(), { revision: 0, values: [] });
 	}) },
 	{ name: "stopped-guard-unsubscribes-from-late-receipts", run: (m) => fixture(m, async ({ store, guard, hold }) => {

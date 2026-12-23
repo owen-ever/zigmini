@@ -1,0 +1,194 @@
+{
+  "target": "bugs 718 and 720: the owner's message line",
+  "seed": 271352748,
+  "count": 16,
+  "candidates": 137,
+  "excluded": {},
+  "ms": 30715,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 3600,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "after": "\t\t\t\tif (this.omoStatus !== \"ready\" && this.maintenanceId || rt.rotating) return;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1748
+    },
+    {
+      "id": "src/store.ts#number-shift#0#return open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "file": "src/store.ts",
+      "line": 3602,
+      "operator": "number-shift",
+      "before": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 0;",
+      "after": "\t\treturn open === null && this.eventsFor(conv, \"main.user.dispatched\", messageSeq).length > 1;",
+      "killedBy": "the-newer-record-says-whether-a-message-is-sent: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1912
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#const queued = state?.ordered?.some((item) => data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message);",
+      "file": "src/hub.ts",
+      "line": 3683,
+      "operator": "equality-flip",
+      "before": "\t\tconst queued = state?.ordered?.some((item) => data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message);",
+      "after": "\t\tconst queued = state?.ordered?.some((item) => data.native_identity ? item.clientInputId === data.input_id : item.text !== data.wire_message);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 2127
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 3600,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "after": "\t\t\t\tif (this.omoStatus === \"ready\" || this.maintenanceId || rt.rotating) return;",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: only 0 of 3 prompts were written: ",
+      "verdict": "killed",
+      "ms": 1779
+    },
+    {
+      "id": "src/store.ts#number-shift#0#const open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);",
+      "file": "src/store.ts",
+      "line": 3601,
+      "operator": "number-shift",
+      "before": "\t\tconst open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);",
+      "after": "\t\tconst open = this.db.query(\"SELECT 2 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1889
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#message: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(0, 80) }) });",
+      "file": "src/hub.ts",
+      "line": 3912,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tmessage: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(0, 80) }) });",
+      "after": "\t\t\t\t\tmessage: say(HUB_TEXT.messageUndelivered, { text: (originalText && body).slice(0, 80) }) });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1910
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (line && messageSeq !== undefined && !retired && error instanceof EngineAnswerTimeout) {",
+      "file": "src/hub.ts",
+      "line": 3907,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (line && messageSeq !== undefined && !retired && error instanceof EngineAnswerTimeout) {",
+      "after": "\t\t\tif (line && messageSeq !== undefined || !retired && error instanceof EngineAnswerTimeout) {",
+      "killedBy": "any-other-refusal-stays-final-and-does-not-hold-the-next-message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1306
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(convId, \"main.input.handled\", { input_seq: input.seq, reason: \"compaction_in_progress\" });",
+      "file": "src/hub.ts",
+      "line": 3898,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.emit(convId, \"main.input.handled\", { input_seq: input.seq, reason: \"compaction_in_progress\" });",
+      "after": "",
+      "killedBy": "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends: the refused input holds no turn",
+      "verdict": "killed",
+      "ms": 1201
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#const next = this.store.pendingMainUsers(convId)[0];",
+      "file": "src/hub.ts",
+      "line": 3602,
+      "operator": "number-shift",
+      "before": "\t\t\t\tconst next = this.store.pendingMainUsers(convId)[0];",
+      "after": "\t\t\t\tconst next = this.store.pendingMainUsers(convId)[1];",
+      "killedBy": "messages-written-together-reach-the-engine-in-the-order-they-were-stored: only 2 of 3 prompts were written: two, three",
+      "verdict": "killed",
+      "ms": 1823
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#message: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(0, 80) }) });",
+      "file": "src/hub.ts",
+      "line": 3912,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\tmessage: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(0, 80) }) });",
+      "after": "\t\t\t\t\tmessage: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(1, 80) }) });",
+      "killedBy": "an-engine-that-never-answers-the-command-list-holds-only-that-message: The input did not match the regular expression /\"\\/one\"/. Input:",
+      "verdict": "killed",
+      "ms": 924
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#let from = performance.now(), checked = from, told = false;",
+      "file": "src/hub.ts",
+      "line": 3651,
+      "operator": "boolean-flip",
+      "before": "\t\tlet from = performance.now(), checked = from, told = false;",
+      "after": "\t\tlet from = performance.now(), checked = from, told = true;",
+      "killedBy": "an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go: and the owner is told, once",
+      "verdict": "killed",
+      "ms": 424
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (input && sessionId !== null) line?.written({ input, sessionId, command });",
+      "file": "src/hub.ts",
+      "line": 3874,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (input && sessionId !== null) line?.written({ input, sessionId, command });",
+      "after": "\t\t\tif (input || sessionId !== null) line?.written({ input, sessionId, command });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 2032
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (this.lines.has(convId) || rt.wakeStarting !== null) for (const waiting of this.store.pendingMainUsers(convId)) rt.stopMessages.add(waiting.seq);",
+      "file": "src/hub.ts",
+      "line": 4004,
+      "operator": "logical-flip",
+      "before": "\t\tif (this.lines.has(convId) || rt.wakeStarting !== null) for (const waiting of this.store.pendingMainUsers(convId)) rt.stopMessages.add(waiting.seq);",
+      "after": "\t\tif (this.lines.has(convId) && rt.wakeStarting !== null) for (const waiting of this.store.pendingMainUsers(convId)) rt.stopMessages.add(waiting.seq);",
+      "killedBy": "a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns: the running turn and one for each message",
+      "verdict": "killed",
+      "ms": 1410
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.omoStatus === \"ready\") void this.drainLine(convId).catch((error) => console.error(`message line (${convId}): ${errorMessage(error)}`));",
+      "file": "src/hub.ts",
+      "line": 3631,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.omoStatus === \"ready\") void this.drainLine(convId).catch((error) => console.error(`message line (${convId}): ${errorMessage(error)}`));",
+      "after": "\t\tif (this.omoStatus !== \"ready\") void this.drainLine(convId).catch((error) => console.error(`message line (${convId}): ${errorMessage(error)}`));",
+      "killedBy": "a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends: only 1 of 3 prompts were written: one",
+      "verdict": "killed",
+      "ms": 2675
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!left) return;",
+      "file": "src/hub.ts",
+      "line": 3615,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!left) return;",
+      "after": "\t\t\t\t\tif (left) return;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 2602
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (place === \"placed\" || this.omoStatus !== \"ready\") return;",
+      "file": "src/hub.ts",
+      "line": 3662,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (place === \"placed\" || this.omoStatus !== \"ready\") return;",
+      "after": "\t\t\tif (place === \"placed\" || this.omoStatus === \"ready\") return;",
+      "killedBy": "an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go: the second one is nowhere yet, so the third could overtake it",
+      "verdict": "killed",
+      "ms": 2077
+    }
+  ],
+  "survivors": [
+    "src/hub.ts#logical-flip#0#if (this.omoStatus !== \"ready\" || this.maintenanceId || rt.rotating) return;",
+    "src/hub.ts#equality-flip#1#const queued = state?.ordered?.some((item) => data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message);",
+    "src/store.ts#number-shift#0#const open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);",
+    "src/hub.ts#logical-flip#0#message: say(HUB_TEXT.messageUndelivered, { text: (originalText || body).slice(0, 80) }) });",
+    "src/hub.ts#logical-flip#0#if (input && sessionId !== null) line?.written({ input, sessionId, command });",
+    "src/hub.ts#negation-removal#0#if (!left) return;"
+  ]
+}

@@ -102,9 +102,9 @@ test("Q-07 a request held on a 294 tool permission card keeps its dependent chil
 			expect(starts(rows, "C", "request").map(row => row.requestId)).toEqual([independent()!.id, childRequest.id]);
 			const outcome = rig.store.collaborationPermissionOutcome(asked!.decision_id);
 			expect(outcome).toMatchObject({ outcome: "allowed", collaborationRequestId: request.id, blockedActivationId: blockedActivation.id });
-			const journal = rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_tool_permission");
+			const journal = rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_tool_permission");
 			expect(journal).toHaveLength(1);
-			expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+			expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 			// And: 294 never ran the collaboration call itself (292 owns that continuation).
 			expect(await Promise.all(rig.toolDeliveries)).toEqual([{ state: "collaboration_owned" }]);
 			evidence("Q-07-tool-permission", { parent: request.id, blockedActivation: blockedActivation.id, child: childRequest.id, independent: independent()!.id,
@@ -176,8 +176,8 @@ test("Q-07 a target agent the owner never messaged still gets its collaboration 
 			expect(continuations).toHaveLength(1);
 			expect(starts(await rig.observations(), "B", "permission")).toHaveLength(1);
 			expect(rig.store.collaborationPermissionOutcome(asked!.decision_id)).toMatchObject({ outcome: "allowed", originInputSeq: blockedActivation.inputSeq, collaborationRequestId: request.id });
-			expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_tool_permission")).toHaveLength(1);
-			expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+			expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_tool_permission")).toHaveLength(1);
+			expect(rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 			expect(await Promise.all(rig.toolDeliveries)).toEqual([{ state: "collaboration_owned" }]);
 			evidence("Q-07-no-owner-message", { parent: request.id, blockedActivation: blockedActivation.id, originInputSeq: asked!.origin_input_seq, independent: independent()!.id,
 				decision: asked!.decision_id, continuation: continuations[0]!.id }, rig.h.home);
@@ -249,7 +249,7 @@ test("F4-1 in the reply run of a request the owner started, a 294 tool call beco
 			rows = await rig.observations();
 			expect(of(rows, "A", "reply").map(row => row.ordinal)).toEqual([0, 1, 2]);
 			expect(rig.store.collaborationPermissionOutcome(asked!.decision_id)).toBeNull();
-			expect(rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+			expect(rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
 			evidence("F4-1-root-reply-owner-card", { ask: ask()!.id, replyRun: replyRun()!.id, decision: asked!.decision_id, originInputSeq: asked!.origin_input_seq, delivered: delivered.state }, rig.h.home);
 		} finally { await rig.stop(); }
 	} finally {
@@ -323,7 +323,7 @@ test("T23-P an owner message to the held agent parks its peer request; the later
 		const row = { afterOwner, answered: answered.status, replay: replay.status, resumed, final: rig.store.getAgentRequest(request.id)?.state,
 			ownerTurns: of(rows, "B", "Q23P_OWNER").length, permissionStarts: starts(rows, "B", "permission").length,
 			continuations: rig.store.agentActivations(request.id).filter(x => x.direction === "owner_answer").map(x => x.state),
-			blocked: rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked").map(e => record(e.data) ? e.data.code : null),
+			blocked: rig.store.eventsAfter(convB.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked").map(e => record(e.data) ? e.data.code : null),
 			next: rig.store.nextAgentInput(convB.id)?.activation.id ?? null };
 		evidence("T23-P-park-resume", row, rig.h.home);
 		// Then: the owner's turn ran once; the request was not ended by it; the allow resumed it once after that turn; nothing waits behind it.
@@ -362,13 +362,13 @@ test("T23-R revoke-all while the request is parked ends it and tells the request
 	try {
 		const { rig, b, request, decisionId } = w;
 		await w.ownerTurn("Q23R_OWNER");
-		const mark = rig.store.eventsAfter("main", 0).at(-1)?.seq ?? 0;
+		const mark = rig.store.eventsAfter("main", 0, -1).at(-1)?.seq ?? 0;
 		// When: revoke-all exactly as the owner route runs it (ledger.revokeAll, then the inbox refresh); nothing else wakes the requester.
 		rig.store.toolPermissions.revokeAll(b, { operationId: crypto.randomUUID(), expectedPolicyRevision: rig.store.toolPermissions.policyGrants(b).view.policyRevision }, OWNER);
 		rig.service().refresh();
 		await rig.waitUntil("main's reply was taken up", () => w.replies().some(x => x.quiesced), 60000);
 		await rig.settle();
-		const main = rig.store.eventsAfter("main", mark);
+		const main = rig.store.eventsAfter("main", mark, -1);
 		const row = { request: rig.store.getAgentRequest(request.id)?.state, card: rig.store.getDecision(decisionId)?.status,
 			finalReplies: main.filter(e => e.type === "agent.collaboration.final_reply").length, notices: main.filter(e => e.type === "notice").length, replies: w.replies().length };
 		evidence("T23-R-revoke-all", row, rig.h.home);

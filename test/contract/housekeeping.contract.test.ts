@@ -6,6 +6,7 @@ import type { Subprocess } from "bun";
 import { loadNotice, newRecord, writeConsent } from "../../src/consent/consent.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store, type WorkUpdate } from "../../src/store.ts";
+import { FakeRig } from "../fixtures/rpc-host-gc-fakes.ts";
 import { freePort, installedVersions, isolatedBridgeEnvironment, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
@@ -345,16 +346,16 @@ test("restart housekeeping of works: an undelivered command asks main once (A), 
 		withStore(dataDir, (store) => {
 			const a = store.getWork(workA)!;
 			expect(a.status).toBe("cancelled");
-			const alertsA = reconcileAlerts(store.listWorkUpdates(workA));
+			const alertsA = reconcileAlerts(store["listWorkUpdates"](workA));
 			expect(alertsA).toHaveLength(1);
 			expect(alertsA[0]!.sourceKey).toBe(`reconcile:reconcile_confirm_undelivered:${seeded.lost}`);
 			expect(alertsA[0]!.details).toMatchObject({ source: "watcher", reconcile: true, requiresUserAction: true });
-			expect(store.listWorkCommands(workA).map((c) => c.id)).toEqual(expect.arrayContaining([seeded.lost, cancelId]));
-			expect(store.listWorkCommands(workA).at(-1)!.id).toBe(cancelId);
+			expect(store["listWorkCommands"](workA).map((c) => c.id)).toEqual(expect.arrayContaining([seeded.lost, cancelId]));
+			expect(store["listWorkCommands"](workA).at(-1)!.id).toBe(cancelId);
 			for (const id of [workB, workC]) {
 				expect(store.getWork(id)!.status).toBe("completed");
-				expect(reconcileAlerts(store.listWorkUpdates(id))).toEqual([]);
-				expect(store.listWorkUpdates(id).filter((u) => u.sourceKey.startsWith("reconcile:"))).toEqual([]);
+				expect(reconcileAlerts(store["listWorkUpdates"](id))).toEqual([]);
+				expect(store["listWorkUpdates"](id).filter((u) => u.sourceKey.startsWith("reconcile:"))).toEqual([]);
 			}
 		});
 		const reconcileLines = auditRows(auditFile).filter((row) => row.actor === "reconcile");
@@ -469,7 +470,7 @@ test("gateway-only restart: an idle work learns its child tasks at bind, then it
 		step = "E final checks";
 		withStore(dataDir, (store) => {
 			expect(store.getWork(workId)).toMatchObject({ status: "failed", statusReason: "reconcile_session_closed" });
-			const commands = store.listWorkCommands(workId);
+			const commands = store["listWorkCommands"](workId);
 			expect(commands.map((c) => [c.seq, c.delivery])).toEqual([[1, "accepted"], [2, "accepted"], [3, "accepted"]]);
 			expect([commands[1]!.id, commands[2]!.id, (commands[2]!.payload as { watcher?: string }).watcher]).toEqual([commandId, requestId, "status_request"]);
 		});
@@ -506,6 +507,15 @@ kq.control(None, 1, None)
 print("exited", flush=True)
 `;
 
+/** `gone` resolves when the process `pid` ended, whoever its parent is. */
+async function exitWatch(pid: number, label: string) {
+	const watcher = Bun.spawn(["python3", "-c", EXIT_WATCH, String(pid)], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const watching = Promise.withResolvers<void>();
+	const exited = waitForLine(watcher, /^exited$/m, `${label} exit`, 280_000, () => watching.resolve());
+	await within(watching.promise, `${label} exit watch`, 30_000);
+	return { gone: exited.ready, watcher };
+}
+
 /**
  * A detached fixture: `sh` starts it in the background and exits, so its parent becomes launchd (ppid 1). Its output goes
  * to a log file, never to a pipe of this test: on macOS Bun pipes are unix socketpairs, which rpc-host-gc.ts rightly
@@ -517,15 +527,11 @@ async function detached(script: string, args: readonly string[], log: string, la
 	});
 	const [pidText] = await within(Promise.all([new Response(sh.stdout).text(), sh.exited]), `${label} launcher`, 30_000);
 	const pid = Number(pidText.trim());
-	const watcher = Bun.spawn(["python3", "-c", EXIT_WATCH, String(pid)], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-	const watching = Promise.withResolvers<void>();
-	const exitWatch = waitForLine(watcher, /^exited$/m, `${label} exit`, 280_000, () => watching.resolve());
-	await within(watching.promise, `${label} exit watch`, 30_000);
+	const watch = await exitWatch(pid, label);
 	await fileMatch(log, /^ready \d+$/m, `${label} ready`);
 	return {
 		pid,
-		gone: exitWatch.ready,
-		watcher,
+		...watch,
 		line: (pattern: RegExp, what: string) => fileMatch(log, pattern, `${label} ${what}`),
 	};
 }
@@ -550,7 +556,7 @@ writeSync(1, "ready " + process.pid + "\\n");
 setInterval(() => {}, 1 << 30);
 `;
 
-test.if(process.platform === "darwin")("restart housekeeping of resources: start stops an old RPC daemon and an orphaned test process, an operator pick moves the old backup to the Trash (D)", async () => {
+test.if(process.platform === "darwin")("restart housekeeping of resources: start stops an idle old RPC daemon and an orphaned test process, a hung one is stopped later and a working one stays, an operator pick moves the old backup to the Trash (D)", async () => {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-housekeeping-")));
 	const home = join(root, "gateway-home");
 	const generation = join(home, "generations", "g1");
@@ -562,6 +568,7 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 	const base = `http://127.0.0.1:${port}`;
 	const logs: string[] = [];
 	const fixtures: { pid: number; gone: Promise<void>; watcher: Subprocess }[] = [];
+	const rig = new FakeRig("unused");
 	let gateway: { proc: Proc; drained: Promise<void> } | null = null;
 	try {
 		for (const dir of [join(root, "home"), join(root, "bun"), tmp, join(home, "secrets"), join(home, "transcripts"), join(home, "media"), backups, join(root, "work"), join(root, "sessions")]) {
@@ -584,22 +591,25 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 			utimesSync(file, at, at);
 		}
 		const oldest = join(backups, "predeploy-10.sqlite");
-		// omo/current is another version than the daemon's folder (rule of bug 62, host/omo-bridge/rpc-host-gc.ts).
-		const daemonScript = join(home, "omo", "5.0.0-old", "node_modules", "@code-yeongyu", "senpi", "dist", "modes", "rpc", "host-lifecycle.js");
-		mkdirSync(dirname(daemonScript), { recursive: true });
+		// omo/current is another version than the folders of the daemons (rule of bug 62, host/omo-bridge/rpc-host-gc.ts).
 		mkdirSync(join(home, "omo", "5.1.0-new"), { recursive: true });
 		symlinkSync("5.1.0-new", join(home, "omo", "current"));
-		writeFileSync(daemonScript, FIXTURE);
 		const orphanScript = join(root, "fixtures", "orphan.js");
 		mkdirSync(dirname(orphanScript), { recursive: true });
 		writeFileSync(orphanScript, FIXTURE);
 		const gonePath = join(tmp, `zgw-gone-${crypto.randomUUID()}`, "marker");
 
-		const daemon = await detached(daemonScript, [], join(root, "fixtures", "daemon.log"), "old rpc daemon");
-		fixtures.push(daemon);
+		// Three daemons of earlier engines: one is idle, the child task of one works, and one gives no answer while its engine does nothing.
+		const daemon = async (version: string, work: "idle" | "turn" | "silent") => {
+			const pair = await rig.startPair(join(home, "omo"), version, false, work);
+			const watched = { pid: pair.host, ...await exitWatch(pair.host, `${work} daemon`) };
+			fixtures.push(watched);
+			return { ...pair, id: `rpc-daemon:${version}:${pair.host}`, gone: watched.gone };
+		};
+		const idle = await daemon("5.0.0-old", "idle"), working = await daemon("5.0.1-old", "turn"), silent = await daemon("5.0.2-old", "silent");
 		const orphan = await detached(orphanScript, [gonePath], join(root, "fixtures", "orphan.log"), "orphan test process");
 		fixtures.push(orphan);
-		expect([ppidOf(daemon.pid), ppidOf(orphan.pid)]).toEqual([1, 1]);
+		expect([idle.host, working.host, silent.host, orphan.pid].map(ppidOf)).toEqual([1, 1, 1, 1]);
 
 		const baseEnv = inherited();
 		const env = {
@@ -626,6 +636,7 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 			ZGW_OMO_AGENT_DIR: join(root, "agent"),
 			ZGW_SESSION_SWEEP_MS: "600000",
 			ZGW_REMINDER_TICK_MS: "600000",
+			ZGW_DAEMON_LOOK_MS: "5000",
 			ZGW_TRASH_BIN: fakeTrash(root),
 			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 		};
@@ -638,12 +649,20 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 		const startStop = (collector: string) => auditLine(auditFile, `${collector} stopped at start`,
 			(row) => row.trigger === "start" && row.actor === "auto" && row.collector === collector && row.verdict === "act");
 		const [daemonLine, orphanLine] = await Promise.all([startStop("rpc-daemon"), startStop("orphan-test-process")]);
-		expect(daemonLine).toMatchObject({ method: "sigterm", ok: true });
-		expect(daemonLine.target).toContain(String(daemon.pid));
+		expect(daemonLine).toMatchObject({ method: "sigterm", ok: true, id: idle.id });
+		expect(daemonLine.target).toContain(String(idle.child));
 		expect(orphanLine).toMatchObject({ method: "sigterm", ok: true, id: `orphan-test-process:${orphan.pid}` });
-		await Promise.all([daemon.line(/^sigterm$/m, "SIGTERM"), orphan.line(/^sigterm$/m, "SIGTERM")]);
-		await within(Promise.all([daemon.gone, orphan.gone]), "fixtures exited after SIGTERM", 30_000);
-		expect([alive(daemon.pid), alive(orphan.pid)]).toEqual([false, false]);
+		await orphan.line(/^sigterm$/m, "SIGTERM");
+		await within(Promise.all([idle.gone, orphan.gone]), "fixtures exited after SIGTERM", 30_000);
+		expect([idle.host, idle.child, orphan.pid].map(alive)).toEqual([false, false, false]);
+
+		// Bugs 62 and 704: the silent daemon was kept at the start. It is stopped later, because its engine did nothing at every look since then;
+		// the one that says it works stays.
+		const stops = () => auditRows(auditFile).filter((row) => row.collector === "rpc-daemon" && row.verdict === "act").map(({ trigger, id }) => [trigger, id]);
+		expect(await auditLine(auditFile, "silent rpc-daemon stopped", (row) => row.trigger === "daemon_look" && row.collector === "rpc-daemon")).toMatchObject({ verdict: "act", actor: "auto", method: "sigterm", ok: true });
+		expect(stops()).toEqual([["start", idle.id], ["daemon_look", silent.id]]);
+		await within(silent.gone, "the silent daemon exited after SIGTERM", 30_000);
+		expect([silent.child, working.host, working.child].map(alive)).toEqual([false, true, true]);
 
 		// The backup is an operator item: listed, still on disk.
 		expect(existsSync(oldest)).toBe(true);
@@ -679,6 +698,7 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 		}
 		const left = fixtures.filter((fixture) => alive(fixture.pid)).map((fixture) => fixture.pid);
 		console.log(`HOUSEKEEPING_CLEANUP ${JSON.stringify({ fixtures: fixtures.map((f) => f.pid), alive: left, watchers: fixtures.map((f) => [f.watcher.pid, f.watcher.exitCode]), gateway: gateway?.proc.pid ?? null, gatewayExit: gateway?.proc.exitCode ?? null })}`);
+		rig.cleanup();
 		if (left.length === 0) rmSync(root, { recursive: true, force: true });
 		expect(left).toEqual([]);
 	}
