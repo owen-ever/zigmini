@@ -6,7 +6,7 @@
  * listed file that fails alone still fails the command. Exit code 0 only when the shared run and every alone run pass.
  *
  * Work 619b0ff8 (operator decision, 2026-12-23): a suite run leaves out the files listed in test/parked.json. They test a feature that is locked
- * for users, and took 32 of the 83 minutes of a full run. `parked` (`bun run test:parked`) runs exactly those files. Every
+ * for users, and took more than 20 of the 83 minutes of a full run. `parked` (`bun run test:parked`) runs exactly those files. Every
  * run prints how many files it left out and that command, so they never go missing silently.
  *
  * Bug 469: every run of a suite gets its own temp folder as TMPDIR (/tmp/zgw-test-*, short for the Unix socket paths below
