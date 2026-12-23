@@ -1,0 +1,45 @@
+LAB_BEFORE 01:50:08 disk_free_gib=55 fseventsd_mb=15
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [26537.01ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [23343.95ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [23370.69ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [21286.97ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [19705.59ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18942.32ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [18759.82ms]
+PARKS704 dropped 1
+ORDER704 before-reopen {"phase":"resumed","seq":2,"pauses":1}
+ORDER704 after-reopen {"phase":"resuming","seq":3,"streaming":false,"lifecycle":"paused"}
+SIDE448 attended {"measured":{"pausesBefore":1,"pausesAfter":2,"registry":[2,3]},"marks":[1,2,4],"answered":[0,1,2,3,4],"step3":[{"isError":true,"aborted":true}]}
+(pass) side-effect a reopen (attended) after one pause pass, while the child runs normally [24195.17ms]
+ 8 pass
+ 0 fail
+LAB_AFTER 01:53:09 disk_free_gib=56 fseventsd_mb=15 stub_calls=25
+LAB_END exit=0

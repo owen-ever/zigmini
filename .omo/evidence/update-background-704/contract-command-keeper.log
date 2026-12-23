@@ -1,0 +1,31 @@
+LAB_BEFORE 16:45:00 disk_free_gib=122 fseventsd_mb=7
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/update-command-keeper.contract.test.ts:
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-uFoEhP/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-uFoEhP/gateway-home","prefix":"zgw-test-704","ports":[62988,62989,62991],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+8371ms main: {"state":"moved"}
+BG704 T+8371ms slot a drains
+BG704 T+9941ms update promoted
+BG704 T+13525ms main: {"state":"moved"}
+BG704 T+13526ms slot b drains
+BG704 T+15394ms update promoted
+(pass) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [20997.57ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-eKqMEu/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-eKqMEu/gateway-home","prefix":"zgw-test-704","ports":[63087,63088,63090],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+BG704 T+6919ms main: {"state":"moved"}
+BG704 T+6920ms slot a drains
+BG704 T+8453ms update promoted
+(pass) the operator's Stop on the new engine ends a command that the old engine started [16252.81ms]
+BG704_ENV {"HOME":"/private/tmp/z704/tmp/zgw-contract-NY2YEz/home","ZIGMINI_HOME":"/private/tmp/z704/tmp/zgw-contract-NY2YEz/gateway-home","prefix":"zgw-test-704","ports":[63152,63153,63155],"launchctl":"/private/tmp/z704/bin/launchctl","zigmini":"/private/tmp/z704/bin/zigmini"}
+(pass) the end of the bridge ends the command and its keeper [11096.09ms]
+
+ 3 pass
+ 0 fail
+ 27 expect() calls
+Ran 3 tests across 1 file. [48.38s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:45:49 disk_free_gib=121 fseventsd_mb=9 stub_calls=1
+LAB_END exit=0

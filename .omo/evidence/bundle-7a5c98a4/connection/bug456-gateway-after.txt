@@ -1,0 +1,11 @@
+exit code 0
+bun test v1.4.2 (744846f84)
+
+test/unit/http-answers-gateway.test.ts:
+(pass) a slow GET gets its answer on the web port [9009.83ms]
+(pass) a slow GET gets its answer on the app port [9012.59ms]
+
+ 2 pass
+ 0 fail
+ 6 expect() calls
+Ran 2 tests across 1 file. [18.33s]

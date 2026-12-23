@@ -1,0 +1,520 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session-runtime.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session-runtime.js
+@@ -276,6 +276,7 @@
+                 reason,
+             };
+         }
++        this.session.beginClose?.();
+         await emitSessionShutdownEvent(oldRunner, {
+             type: "session_shutdown",
+             reason,
+@@ -577,6 +578,7 @@
+         // to the model in one more request. Host closes keep their own bounded abort handling.
+         if (options.endActiveRun === true)
+             await this.endActiveRunWithinQuitBudget(options.processExit === true);
++        this.session.beginClose?.();
+         await emitSessionShutdownEvent(this.session.extensionRunner, { type: "session_shutdown", reason: "quit" }, options);
+         this.beforeSessionInvalidate?.();
+         this.session.dispose();
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -438,6 +438,18 @@
+     const right = [...b].sort();
+     return left.length === right.length && left.every((id, index) => id === right[index]);
+ }
++/** zigmini bug 704: how long a move to another engine waits for one step (a model answer, a compaction, a tool), then for eval cells. */
++const STEP_HANDOFF_WAIT_MS = Number(process.env.SENPI_STEP_HANDOFF_WAIT_MS) || 600_000;
++const STEP_HANDOFF_CELL_WAIT_MS = Number(process.env.SENPI_STEP_HANDOFF_CELL_WAIT_MS) || 120_000;
++/** The next engine delivers this after it opened a session whose turn ended for the move. */
++function stepHandoffNotice({ cut, unstarted }) {
++    const what = unstarted !== undefined
++        ? `The engine was updated while a permission request of your turn was open. These tool calls had not started and did nothing: ${unstarted}. The request is withdrawn. Make each call again if you still need it; the user is then asked again.`
++        : cut === undefined
++        ? "The engine was updated between two steps of your turn. Everything up to the last tool result is above."
++        : `The engine was updated during a step of your turn, and ${cut} was cut after a wait of ${Math.round(STEP_HANDOFF_WAIT_MS / 60_000)} minutes. Check what it already did before you repeat it.`;
++    return `<system-reminder>${what} Variables of earlier eval cells are gone; build again what you need. Go on with the work from here, do not repeat finished steps, and do not answer this notice.</system-reminder>`;
++}
+ export class AgentSession {
+     get _compactionAbortController() {
+         return this._compactionAbortControllerValue;
+@@ -669,6 +681,9 @@
+         this._lastActivityOutcome = "completed";
+         /** Set when dispose() starts; a turn still unwinding after it cannot resolve persisted entries (senpi#2995). */
+         this._disposed = false;
++        this._closing = false;
++        this._toolPreflights = 0;
++        this._stepHandoffListeners = new Set();
+         this._isBeforeSettle = false;
+         this._abortDuringBeforeSettle = false;
+         this._baseToolDefinitions = new Map();
+@@ -1384,6 +1399,7 @@
+         this.agent.afterToolFreeze = carryPreflightFacts;
+         this.agent.beforeToolCall = async ({ toolCall, args, assistantMessage }, signal) => {
+             this._toolExecutionDepth++;
++            this._toolPreflights++;
+             this._toolCallIssuers.set(toolCall.id, assistantMessage);
+             try {
+                 const result = await this.preflightToolCall(toolCall, args, { signal });
+@@ -1397,6 +1413,9 @@
+                 this._toolExecutionDepth--;
+                 this._toolCallIssuers.delete(toolCall.id);
+                 throw err;
++            }
++            finally {
++                this._toolPreflights--;
+             }
+         };
+         this.agent.afterToolCall = async ({ toolCall, args, result, isError }) => {
+@@ -1964,6 +1983,12 @@
+             const previousDecision = await previousFinishTurn?.(turn, signal);
+             if (previousDecision?.action === "end")
+                 return previousDecision;
++            // zigmini bug 704: this session moves to another engine. Every message of this step is recorded, so the run ends here
++            // and the next engine goes on from it. Steering that already waits is taken into one more step first.
++            if (this._stepHandoffAskedAt !== undefined && turn.toolResults.length > 0 && !this.agent.steeringQueue.hasItems()) {
++                this._stepHandoffEnded ??= {};
++                return { action: "end" };
++            }
+             if (extensionContinue || previousDecision?.action === "continue")
+                 return { action: "continue" };
+             return undefined;
+@@ -2441,11 +2466,18 @@
+     }
+     _createToolContext(signal) {
+         return bindInvocationSignals(this._extensionRunner.createContext(), signal, {
+-            pending: () => this._steeringMessages.length > 0,
+-            subscribe: (onSteer) => this.subscribe((event) => {
+-                if (event.type === "queue_update" && event.steering.length > 0)
+-                    onSteer();
+-            }),
++            pending: () => this._steeringMessages.length > 0 || this._stepHandoffAskedAt !== undefined,
++            subscribe: (onSteer) => {
++                const unsubscribe = this.subscribe((event) => {
++                    if (event.type === "queue_update" && event.steering.length > 0)
++                        onSteer();
++                });
++                this._stepHandoffListeners.add(onSteer);
++                return () => {
++                    this._stepHandoffListeners.delete(onSteer);
++                    unsubscribe();
++                };
++            },
+         }, this._toolContextDisposers);
+     }
+     _emitQueueUpdate() {
+@@ -2760,6 +2792,7 @@
+             this._queuedInputAges.noteRunStarted();
+         }
+         this._isAgentRunActive = true;
++        this._openTurn?.resolve();
+         try {
+             onTurnAdmitted?.();
+             // A new turn admitted: arm the inactivity lease and the hard max-runtime cap.
+@@ -2780,6 +2813,8 @@
+             }
+             this.agent.abortServerSideFallback =
+                 this.settingsManager.getAbortServerSideFallback() && this._retryFallback.hasConfiguredChain();
++            if (this._openAnswer !== undefined && !(await this._openAnswer))
++                throw new Error("The session did not open.");
+             await this.agent.prompt(messages);
+             // AgentSession's subscriber intentionally queues event work instead of
+             // blocking Agent core. Wait for this run's queued recovery decision
+@@ -3932,6 +3967,74 @@
+         if (this._unsubscribeAgent)
+             return; // Already connected
+         this._unsubscribeAgent = this.agent.subscribe(this._handleAgentEvent);
++    }
++    /**
++     * zigmini bug 704: the close of this session has begun. From here on no automatic message starts a turn: dispose() cannot
++     * stop a turn that is still being prepared, and such a turn went on calling the model with nothing recorded. The message
++     * stays in durable custody, and the reopened session delivers it. A turn that ended for the move is gone on with there too.
++     */
++    beginClose() {
++        this._closing = true;
++        const ended = this._stepHandoffEnded;
++        if (ended !== undefined || this._closeBegunAt === undefined)
++            this._closeBegunAt = Date.now();
++        if (ended === undefined)
++            return;
++        this._stepHandoffEnded = undefined;
++        this.sendCustomMessage({ customType: "zgw:engine-handoff", content: stepHandoffNotice(ended), display: false }, { triggerTurn: true })
++            .catch((error) => this._sessionLogger.warn("step_handoff_notice_failed", { error: String(error) }));
++    }
++    /**
++     * zigmini bug 704: a turn that the open itself starts (custody it delivers) asks the model only after the host answered the
++     * open: until then the client has no session, and the turn's own calls back to it were refused. The answer already says that
++     * the session runs. Returns how the host reports the answer.
++     */
++    awaitOpenAnswer() {
++        const answer = Promise.withResolvers();
++        this._openAnswer = answer.promise;
++        this._openTurn = Promise.withResolvers();
++        return (opened) => {
++            if (opened)
++                this._openAnswer = undefined;
++            answer.resolve(opened);
++        };
++    }
++    /** Settles when the first turn after this open starts; undefined when no host waits for an open. */
++    get openTurnStarted() {
++        return this._openTurn?.promise;
++    }
++    /**
++     * zigmini bug 704: this session goes to another engine as soon as its running step is recorded; the host asks on every pass
++     * until the session has left. A foreground eval cell detaches at the first call, as for steering, so a long command does not
++     * hold the step. A step that lasts longer than STEP_HANDOFF_WAIT_MS is cut, and the next engine names what was cut.
++     */
++    requestStepHandoff() {
++        if (this._stepHandoffAskedAt === undefined) {
++            this._stepHandoffAskedAt = Date.now();
++            for (const listener of [...this._stepHandoffListeners])
++                listener();
++        }
++        if (!this._isAgentRunActive) {
++            this.beginClose();
++            if (this.isCompacting && Date.now() - this._stepHandoffAskedAt >= STEP_HANDOFF_WAIT_MS)
++                this.abortCompaction();
++        }
++        else if (this._stepHandoffEnded === undefined && Date.now() - this._stepHandoffAskedAt >= STEP_HANDOFF_WAIT_MS) {
++            const pending = this.agent.state.pendingToolCalls;
++            const calls = (this._findLastAssistantMessage()?.content ?? []).filter((part) => part.type === "toolCall");
++            const tools = calls.filter((part) => pending.has(part.id));
++            const names = (parts) => parts.map((part) => part.name).join(", ");
++            // A message's calls are all prepared before the first one runs, so while one waits for its permission none after it has started.
++            this._stepHandoffEnded = this._toolPreflights > 0 && tools.length > 0 ? { unstarted: names(calls.slice(calls.indexOf(tools[0]))) }
++                : { cut: tools.length > 0 ? `the running tool call (${names(tools)})` : this.isCompacting ? "a compaction" : "the answer you were writing" };
++            this.abortForHostShutdown().catch((error) => this._sessionLogger.warn("step_handoff_cut_failed", { error: String(error) }));
++        }
++    }
++    /** An eval cell cannot move with the session: the park waits for a running one, at most STEP_HANDOFF_CELL_WAIT_MS after the turn. */
++    get awaitsCellsForHandoff() {
++        return (this._stepHandoffAskedAt !== undefined &&
++            Date.now() - (this._closeBegunAt ?? Date.now()) < STEP_HANDOFF_CELL_WAIT_MS &&
++            this._wakeSources.activeSources.includes("senpi-codemode"));
+     }
+     /**
+      * Remove all listeners and disconnect from agent.
+@@ -6303,6 +6406,11 @@
+                 throw new CustodyViolation(ticket);
+             return;
+         }
++        if (this._closing && itemized !== undefined && options?.triggerTurn === true && !this.isStreaming) {
++            deferredTurnClaim?.resolve("finished-without-start");
++            itemized.failed(new DeliveryTicketRefused(ticket, "session_closing"));
++            return;
++        }
+         // A re-send of a queued ticket must not replace the payload that queued message will write (senpi#4106).
+         const queuedCarrier = ticket === undefined ? undefined : this._queuedTicketCarrier(ticket);
+         // A carrier restored after a restart has no watcher; its custody payload still records the batch's items.
+@@ -6340,6 +6448,10 @@
+             };
+         try {
+             const startsTurn = options?.triggerTurn === true && !this.isStreaming;
++            if (startsTurn && this._closing) {
++                deferredTurnClaim?.resolve("finished-without-start");
++                return;
++            }
+             if (startsTurn)
+                 this._pendingCustomTurnHeaders++;
+             try {
+@@ -6626,6 +6738,9 @@
+                         this._noteHeldWake(appMessage, options.ticket);
+                     return;
+                 }
++                // zigmini bug 704: the session began to close while this turn was being prepared.
++                if (this._closing)
++                    return;
+                 if (releasedWake && !releasedWake())
+                     return;
+                 const inputOrigin = customTurnOrigin(message.customType);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-digest.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-digest.js
+@@ -8,10 +8,10 @@
+ export const RESTORE_DIGEST_CUSTOM_TYPE = "senpi-terminal:restore-digest";
+ const PREFIX = "Terminal state after restart";
+ const BUCKETS = ["restored", "muted", "lost", "completed", "attachedElsewhere", "expired"];
+-/** Wake the agent only when something needs a decision: a lost watch, an orphan, a live background job. */
++/** Wake the agent only when something needs a decision: a lost watch, an orphan, a background job (zigmini bug 704: also one that ended with the previous process). */
+ export function isActionable(digest) {
+     return (digest.results.some((result) => result.outcome === "lost" || result.orphan !== undefined) ||
+-        digest.backgroundSessions.some((session) => session.outcome === "running"));
++        digest.backgroundSessions.length > 0);
+ }
+ const label = (result) => `${result.monitorId} "${result.description}"`;
+ const outcomeName = (outcome) => outcome.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+@@ -27,7 +27,7 @@
+ }
+ function backgroundEntry(session) {
+     if (session.outcome === "exited")
+-        return `${session.id} exited`;
++        return `${session.id} "${session.command}" was cut when the previous engine process ended (it is not started again; check what it had done before you run it again)`;
+     const pid = session.pid === undefined ? "" : `pid ${session.pid}, `;
+     return `${session.id} "${session.command}" still running (${pid}output not captured)`;
+ }
+--- a/@code-yeongyu/senpi/dist/core/lifecycle-session-binding.js
++++ b/@code-yeongyu/senpi/dist/core/lifecycle-session-binding.js
+@@ -1,3 +1,4 @@
++import { DeferredTurnClaim } from "./agent-settled-delivery.js";
+ import { collectGoalLifecycleFacts, onGoalLifecycleChange } from "./extensions/builtin/goal/lifecycle-facts.js";
+ import { goalStoreRef } from "./extensions/builtin/goal/store-ref.js";
+ import { collectTurnEndLivenessInput } from "./extensions/builtin/goal/turn-end-liveness-report.js";
+@@ -245,11 +246,17 @@
+                 continue;
+             if (this.disposed)
+                 return;
+-            await this.session.sendCustomMessage(record.payload.message, {
++            // zigmini bug 704: an open answers once this delivery's turn has started (or it is queued or held), not when that turn
++            // ends. The turn asks the model after the answer (AgentSession.awaitOpenAnswer), so once any turn has started, a delivery
++            // that joins it is not waited for: it would wait for a turn that waits for this open.
++            const claim = new DeferredTurnClaim();
++            const sent = this.session.sendCustomMessage(record.payload.message, {
+                 triggerTurn: true,
+                 deliverAs: record.payload.deliverAs,
+                 ticket: record.ticketId,
+-            });
++            }, claim);
++            sent.catch((error) => this.session._sessionLogger.warn("restored_delivery_failed", { error: String(error) }));
++            await Promise.race([claim.disposition, sent, ...(this.session.openTurnStarted === undefined ? [] : [this.session.openTurnStarted])]);
+         }
+     }
+     recordInterruptedTools(transcriptEntryId) {
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js
+@@ -135,6 +135,7 @@
+             AUTO_PERMISSION_PRESET_CAPABILITY,
+             // zigmini agent isolation todo 2: a managed session is pending-deny from creation and takes only binding-fenced policies.
+             "agent_tool_authority_binding",
++            "zgw_handoff_session",
+             // Only an in-process runtime shares the loop a warm loads into (senpi#2314).
+             ...(options.warm ? [WARM_CAPABILITY] : []),
+             ...(options.parkClaim ? [PARK_CLAIM_CAPABILITY] : []),
+--- a/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-host.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-host.js
+@@ -91,6 +91,7 @@
+         interrupt: OptBool,
+         force: OptBool,
+     }),
++    zgw_handoff_session: command("zgw_handoff_session", { sessionId: Id }),
+     unload_session: command("unload_session", {
+         sessionId: Id,
+         effectId: OptId,
+--- a/@code-yeongyu/senpi/dist/modes/rpc/method-classes.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/method-classes.js
+@@ -217,6 +217,7 @@
+     clone: "thread",
+     close_session: "thread",
+     unload_session: "thread",
++    zgw_handoff_session: "thread",
+     set_session_context: "thread",
+     attach_session: "thread",
+     // device_admin
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js
+@@ -42,7 +42,7 @@
+         const session = entry.runtime?.session;
+         const snapshot = session?.activitySnapshot;
+         if (snapshot === undefined || !isHandoffBusy(snapshot))
+-            return "idle";
++            return session?.awaitsCellsForHandoff === true ? "busy" : "idle";
+         if (!snapshot.isStreaming || snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || session.agent?.hasQueuedMessages())
+             return "busy";
+         // Match live tool execution IDs, not the display status or resumed UI alone.
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-registry.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-registry.js
+@@ -1,6 +1,7 @@
+ import { isAbsolute } from "node:path";
+ import { assertValidSessionId } from "../../core/session-manager.js";
+ import { createRegistryWarm, waitForWarms } from "./host-warm.js";
++import { hostInstanceId } from "./protocol-identity.js";
+ import { refreshesSessionActivity } from "./session-command-activity.js";
+ import { publishedSessionContext } from "./session-context-patch.js";
+ import { attachLiveSession, markPathAttached } from "./session-live-attachment.js";
+@@ -10,6 +11,12 @@
+ import { RpcSessionRegistryError, } from "./session-registry-types.js";
+ import { beginSessionClose, closeMarkedSession, closeSession } from "./session-teardown.js";
+ export { frozenProfile, RpcSessionRegistryError, sessionIdentity, } from "./session-registry-types.js";
++/**
++ * zigmini bug 704: the handle names its host. Two hosts run at the same time during an update, each counted from `rpc-1`, and the
++ * gateway chooses the host of a command by the handle alone: main on the new host and a work on the old one were both `rpc-2`.
++ * The thread tools (omo.js) take `rpc-<number>` or at least 16 characters.
++ */
++export const sessionHandle = (serial) => `rpc-${hostInstanceId().slice(0, 13)}-${serial}`;
+ /** Process-local lifecycle owner for multi-session RPC runtimes. */
+ export class RpcSessionRegistry {
+     /** The agent directory this host keeps its sessions (and session-move folders) under. */
+@@ -114,7 +121,7 @@
+             teardownHost: this.teardownHost,
+             closeGraceMs: this.closeGraceMs,
+             now: this.now,
+-            nextHandle: () => `rpc-${++this.nextHandle}`,
++            nextHandle: () => sessionHandle(++this.nextHandle),
+             validateProfile: (profile) => this.validateProfile(profile),
+             syncRuntimeMetadata: () => this.syncRuntimeMetadata(),
+         }, requested, options);
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js
+@@ -1,8 +1,8 @@
+ import { interruptRequiredQuestionsForHostShutdown } from "../../core/extensions/builtin/ask-user/resume.js";
+ import { drainActivity, readDrainVerdicts } from "./session-drain.js";
+-import { holdUnattendedTurns } from "./session-drain-hold.js";
+ import { forgetSessionOwnership } from "./session-router-attachments.js";
+ import { abortForHostShutdownWithin, finalizeClose, tryClaimClose } from "./session-router-close.js";
++import { code, error } from "./session-router-errors.js";
+ import { recordRetainedSession } from "./session-router-residency.js";
+ import { selectSweepEvictions } from "./session-sweep.js";
+ const DRAIN_SWEEP_MS = 50;
+@@ -36,11 +36,15 @@
+     // An accepted open can still be constructing a runtime or binding.
+     if (host.activeRequests.has(undefined))
+         return;
++    // zigmini bug 704: a running turn ends at its next step boundary, not at its own end; the next engine goes on with it. No
++    // session chains automatic turns here any more, so holdUnattendedTurns is gone: its hold was recorded in the session and
++    // held the continuation on the next engine whenever no client had attached yet (senpi#3114).
++    for (const { sessionId } of host.registry.list())
++        host.registry.peek(sessionId)?.runtime?.session.requestStepHandoff?.();
+     // A pass that failed as a whole is retried by the drain timer armed before it (senpi#2285).
+     const verdicts = readDrainVerdicts(host.registry, (sessionId) => host.activeRequests.has(sessionId));
+     if (!verdicts)
+         return;
+-    holdUnattendedTurns(host);
+     for (const sessionId of verdicts.gone)
+         parkForHandoff(host, sessionId, "session_dir_removed");
+     for (const sessionId of verdicts.park)
+@@ -57,6 +61,33 @@
+     host.drainExitRequested = true;
+     host.onEmptyExit?.();
+ }
++/**
++ * zigmini bug 704 `zgw_handoff_session`: one session leaves this host at its next step boundary while the host goes on serving the
++ * others, so an update can move the main conversation first and check the new engine before any running work follows. The park
++ * is the drain's own (`session_closed { reason: "handoff_parked" }`), and this host may open the file again.
++ */
++export function handOffSession(host, command) {
++    if (host.draining)
++        return error(command.id, command.type, "host_draining");
++    let session;
++    try {
++        session = host.registry.getForCommand(command.sessionId, command.type).runtime?.session;
++    }
++    catch (cause) {
++        return error(command.id, command.type, code(cause));
++    }
++    if (session?.requestStepHandoff === undefined)
++        return error(command.id, command.type, "handoff_unsupported");
++    const timer = setInterval(() => {
++        const entry = host.registry.peek(command.sessionId);
++        if (host.draining || entry === undefined)
++            return clearInterval(timer);
++        session.requestStepHandoff();
++        parkForHandoff(host, command.sessionId, "handoff_parked", drainActivity(entry, command.sessionId, () => { }) === "question");
++    }, DRAIN_SWEEP_MS);
++    timer.unref?.();
++    return { id: command.id, type: "response", command: command.type, success: true, data: {} };
++}
+ export function parkForHandoff(host, sessionId, reason, questionWait = false) {
+     // Recheck before fencing requests and claiming close, in the same synchronous turn.
+     const entry = host.registry.peek(sessionId);
+@@ -65,7 +96,8 @@
+     const activity = drainActivity(entry, sessionId, () => { });
+     if (questionWait ? activity !== "question" : activity === "busy" || activity === "question")
+         return;
+-    host.handoffClosed.add(sessionId);
++    if (host.draining)
++        host.handoffClosed.add(sessionId);
+     host.handoffParks++;
+     void evictIdleSession(host, sessionId, reason, questionWait)
+         .catch((cause) => {
+@@ -73,7 +105,8 @@
+     })
+         .finally(() => {
+         host.handoffParks--;
+-        sweepDrain(host);
++        if (host.draining)
++            sweepDrain(host);
+     });
+ }
+ /**
+@@ -168,7 +201,8 @@
+     }
+     if (handoff) {
+         forgetSessionOwnership(host, sessionId);
+-        await host.onHandoffParked?.(owners.filter((connection) => !host.sessionsByConnection.has(connection)));
++        if (host.draining)
++            await host.onHandoffParked?.(owners.filter((connection) => !host.sessionsByConnection.has(connection)));
+     }
+     // The runtime is disposed and routing handles are unique per process
+     // epoch, so nothing can emit under this id again: drop the writer's
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js
+@@ -85,6 +85,7 @@
+     if ("type" in validated)
+         return validated;
+     let opened;
++    let answered;
+     const timer = startOpenTimer(`host-open:${command.id ?? "-"}`);
+     const assertSessionNotHeld = sessionHeldCheck((observedStarts) => host.registry.holderPids?.(observedStarts) ?? Promise.resolve([]));
+     try {
+@@ -123,6 +124,9 @@
+             });
+         }
+         const entry = host.registry.getForCommand(openedSession.sessionId, "open_session");
++        // zigmini bug 704: a turn this open starts waits for the answer below before it asks the model.
++        if (!opened.attached)
++            answered = entry.runtime?.session.awaitOpenAnswer?.();
+         if (!opened.attached && options?.contextOverlay !== undefined)
+             entry.contextOverlay = options.contextOverlay;
+         const state = entry.worker?.snapshot?.state;
+@@ -214,6 +218,7 @@
+         return undefined;
+     }
+     catch (cause) {
++        answered?.(false);
+         if (opened) {
+             // Only a non-attached open published session_opened and an open status before this
+             // rollback, and only while the registry still holds the live entry, so only that
+@@ -240,5 +245,8 @@
+             throw cause;
+         return error(command.id, "open_session", code(cause), detail(cause));
+     }
++    finally {
++        answered?.(true);
++    }
+ }
+ //# sourceMappingURL=session-router-open.js.map
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-router-routing.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-router-routing.js
+@@ -23,7 +23,7 @@
+ import { code, detail, error } from "./session-router-errors.js";
+ import { answerListSessions, answerProtocolInfo, answerSubscriptionLimits } from "./session-router-host-reads.js";
+ import { acknowledgePrompt, otherRequestsSettled } from "./session-router-observation.js";
+-import { sweepDrain } from "./session-router-occupancy.js";
++import { handOffSession, sweepDrain } from "./session-router-occupancy.js";
+ import { openWithBarrier } from "./session-router-open.js";
+ import { claimSession, parkSession } from "./session-router-park.js";
+ import { syncRetainedRecord } from "./session-router-residency.js";
+@@ -151,6 +151,8 @@
+             pendingPrompts: (sessionId) => host.bindings.get(sessionId)?.pendingPrompts?.() ?? [],
+             tearDown: (sessionId, sessionPath) => host.releaseTeardown(sessionId, sessionPath),
+         }, command);
++    if (command.type === "zgw_handoff_session")
++        return handOffSession(host, command);
+     if (command.type === "move_session")
+         return routeMoveSession(host, command);
+     if (command.type === "unload_session") {
+--- a/@code-yeongyu/senpi/dist/modes/rpc/worker-session-registry.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/worker-session-registry.js
+@@ -1,4 +1,5 @@
+ import { clientNamedPreset, withClientPreset } from "../../core/permission-mode.js";
++import { sessionHandle } from "./session-registry.js";
+ import { outsideCommand } from "./command-authority.js";
+ import { refreshesSessionActivity } from "./session-command-activity.js";
+ import { publishedSessionContext } from "./session-context-patch.js";
+@@ -39,7 +40,7 @@
+             closeGraceMs: this.closeGraceMs,
+             size: this.options.capacity?.inUse() ?? this.size,
+             now: this.now,
+-            nextHandle: () => `rpc-${++this.serial}`,
++            nextHandle: () => sessionHandle(++this.serial),
+             knownReservationKey: (path) => this.knownReservationKey(path),
+             attach: (owner, path, options, requested) => this.attach(owner, path, options, requested),
+             reserve: (handle, path) => this.reserve(handle, path),

@@ -61,6 +61,18 @@ The ▲ button beside the message list jumps to your previous message. The ▼ b
 
 Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn't send.
 
+#### Seeing whether a message arrived
+
+A message you send shows **Sending** until the gateway has stored it, which usually takes no time. If the connection breaks in between, the message stays and goes out when the connection is back: once each, in the order you wrote them. It also stays on that device when you reload the page or close the app.
+
+| Label | Meaning | What to do |
+| --- | --- | --- |
+| Sending | The gateway hasn't stored it yet. | Wait. |
+| Not delivered | The gateway didn't take it. | Use **Send again** or **Remove**. It never goes out by itself. |
+| Delivery unknown | The gateway you're connected to now is an older version and can't confirm it. | Check whether the message is in the chat, then decide. |
+
+Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
+
 #### Ultra send and Swarm send
 
 Once you type text, two more buttons show above the send button:

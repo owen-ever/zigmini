@@ -1,3 +1,5 @@
+import { localRequest } from "../../local-request.ts";
+
 export interface SttProvider {
 	readonly name: string;
 	transcribe(audio: Blob, options: SttOptions): Promise<string>;
@@ -25,7 +27,7 @@ export class OpenAiCompatibleStt implements SttProvider {
 		form.append("response_format", "json");
 		const headers: Record<string, string> = {};
 		if (this.token) headers.Authorization = `Bearer ${this.token}`;
-		const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/audio/transcriptions`, { method: "POST", body: form, headers });
+		const res = await localRequest(`${this.baseUrl.replace(/\/$/, "")}/audio/transcriptions`, { method: "POST", body: form, headers });
 		if (!res.ok) throw new Error(`stt_failed:${res.status}`);
 		const body = (await res.json()) as { text?: unknown };
 		if (typeof body.text !== "string") throw new Error("stt_bad_response");

@@ -147,6 +147,7 @@ export function fakeSystem(options: FakeOptions = {}) {
 		health: async () => (options.health ?? (() => READY))(healthCalls++, now),
 		alive: (pid) => alive.has(pid),
 		children: () => [],
+		running: () => [],
 		command: () => `/b/bin/bun ${PKG}/host/omo-bridge/bridge.ts`,
 		signal: (pid, signal) => {
 			signals.push(`${signal} ${pid}`);
@@ -277,6 +278,19 @@ const TREE_KILL_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([fake.signals, fake.now, [...fake.alive].sort()], [[], 17_000, [8, 9]]);
 		strictEqual(fake.stderr, "SIGTERM 뒤 15초, SIGKILL 뒤 2초가 지나도 남은 프로세스: " +
 			"com.zigmini.qa-9.bridge pid 8 (이 설치의 프로세스가 아니라 신호를 보내지 않음), com.zigmini.qa-9.bridge pid 9\n");
+	} },
+	{ name: "704 stop ends the command keepers, which no bridge tree holds, also when no agent runs", run: async ({ launchd }) => {
+		const keeper = `/b/bin/bun ${PKG}/host/omo-bridge/command-keeper.ts /z/run/keepers/1a2b3c4d.sock /z/omo/5.1.79-zgw.24/node_modules/x/session.js`;
+		const { fake, deps } = detachedTree({ 8: () => RPC_HOST, 9: () => RPC_CHILD, 20: () => keeper, 21: () => keeper }, { 21: ["SIGTERM"] });
+		const asked: string[] = [];
+		const withKeepers: LaunchdModule.LaunchdDeps = { ...deps, running: (part) => { asked.push(part); return [20, 21].filter((pid) => fake.alive.has(pid)); } };
+		fake.alive.add(20).add(21);
+		strictEqual(await launchd.stopCommand(withKeepers, context(), false), 0, fake.stderr);
+		deepStrictEqual([fake.signals, asked], [["SIGTERM 8", "SIGTERM 9", "SIGTERM 20", "SIGTERM 21", "SIGKILL 21"], ["/z/run/keepers/"]]);
+		fake.alive.add(20);
+		fake.signals.length = 0;
+		strictEqual(await launchd.stopCommand(withKeepers, context(), true), 0, fake.stderr);
+		deepStrictEqual(fake.signals, ["SIGTERM 20"]);
 	} },
 	{ name: "own-process-means-a-command-inside-the-package-or-zigmini-home", run: ({ launchd }) => {
 		const ctx = context();

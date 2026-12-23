@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { collaborationDigest, type CollaborationBinding } from "../../src/agent/collaboration-types.ts";
 import { parseManagedCallIdentity, type ManagedCallIdentity, type ManagedCallProof, type ManagedCallRequest } from "../../src/agent/managed-call.ts";
+import { localRequest } from "../../src/local-request.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { buildManagedCallProof, type ManagedNativeContext } from "./managed-call.ts";
 export { CollaborationSnapshots } from "./agent-collaboration-files.ts";
@@ -93,7 +94,7 @@ function payload(operation: Operation, p: Record<string, unknown>): void {
 async function transport(call: CollaborationInvocation): Promise<unknown> {
 	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
-	const response = await fetch(new URL(call.route, base), { method: call.method, redirect: "error",
+	const response = await localRequest(new URL(call.route, base), { method: call.method, redirect: "error",
 		headers: { authorization: `Bearer ${token}`, "content-type": call.contentType ?? "application/json", "x-zgw-managed-proof": JSON.stringify(call.proof) },
 		...(call.method === "GET" ? {} : { body: Buffer.from(call.body) }),
 		signal: call.signal ? AbortSignal.any([call.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) });

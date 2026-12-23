@@ -1,0 +1,446 @@
+{
+ "open and idle, 0 ms apart": [
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:2ms 3:1ms 4:0ms",
+   "accepted": "1:started:171ms 2:started:24ms 3:started:31ms 4:started:26ms",
+   "file": "1234",
+   "spreadMs": 371
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:0ms 3:2ms 4:1ms",
+   "accepted": "1:started:73ms 2:started:31ms 3:started:38ms 4:started:37ms",
+   "file": "1234",
+   "spreadMs": 190
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:2ms 3:3ms 4:15ms",
+   "accepted": "1:started:46ms 2:started:151ms 3:started:155ms 4:started:59ms",
+   "file": "1234",
+   "spreadMs": 574
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:1ms 4:1ms",
+   "accepted": "1:started:53ms 2:started:43ms 3:started:33ms 4:started:130ms",
+   "file": "1234",
+   "spreadMs": 184
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:0ms 3:0ms 4:2ms",
+   "accepted": "1:started:54ms 2:started:42ms 3:started:35ms 4:started:33ms",
+   "file": "1234",
+   "spreadMs": 182
+  }
+ ],
+ "answering, 0 ms apart": [
+  {
+   "wire": "1234",
+   "signs": "1:2ms 2:3ms 3:3ms 4:1ms",
+   "accepted": "1:started:42ms 2:started:102ms 3:started:84ms 4:started:86ms",
+   "file": "1234",
+   "spreadMs": 317
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:3ms 3:2ms 4:0ms",
+   "accepted": "1:started:38ms 2:started:47ms 3:started:32ms 4:started:131ms",
+   "file": "1234",
+   "spreadMs": 283
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:1ms",
+   "accepted": "1:started:43ms 2:started:35ms 3:started:29ms 4:started:29ms",
+   "file": "1234",
+   "spreadMs": 154
+  },
+  {
+   "wire": "1234",
+   "signs": "1:3ms 2:1ms 3:0ms 4:0ms",
+   "accepted": "1:started:32ms 2:started:27ms 3:started:40ms 4:started:26ms",
+   "file": "1234",
+   "spreadMs": 229
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:1ms 4:0ms",
+   "accepted": "1:started:38ms 2:started:35ms 3:started:32ms 4:started:24ms",
+   "file": "1234",
+   "spreadMs": 155
+  }
+ ],
+ "new session, 0 ms apart": [
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:1ms 3:1ms",
+   "accepted": "1:started:35ms 2:started:27ms 3:started:26ms",
+   "file": "123",
+   "spreadMs": 88
+  },
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:0ms 3:1ms",
+   "accepted": "1:started:34ms 2:started:35ms 3:started:29ms",
+   "file": "123",
+   "spreadMs": 110
+  },
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:0ms 3:1ms",
+   "accepted": "1:started:26ms 2:started:132ms 3:started:44ms",
+   "file": "123",
+   "spreadMs": 232
+  },
+  {
+   "wire": "123",
+   "signs": "1:3ms 2:0ms 3:25ms",
+   "accepted": "1:started:52ms 2:started:26ms 3:started:71ms",
+   "file": "123",
+   "spreadMs": 123
+  },
+  {
+   "wire": "123",
+   "signs": "1:4ms 2:1ms 3:1ms",
+   "accepted": "1:started:102ms 2:started:42ms 3:started:197ms",
+   "file": "123",
+   "spreadMs": 201
+  }
+ ],
+ "engine link back, 3 stored and 2 new, 0 ms apart": [
+  {
+   "wire": "12345",
+   "signs": "1:0ms 2:0ms 3:1ms 4:0ms 5:1ms",
+   "accepted": "1:started:38ms 2:started:34ms 3:started:29ms 4:started:28ms 5:started:120ms",
+   "file": "12345",
+   "spreadMs": 194
+  },
+  {
+   "wire": "12345",
+   "signs": "1:1ms 2:1ms 3:5ms 4:1ms 5:0ms",
+   "accepted": "1:started:26ms 2:started:53ms 3:started:30ms 4:started:29ms 5:started:25ms",
+   "file": "12345",
+   "spreadMs": 239
+  },
+  {
+   "wire": "12345",
+   "signs": "1:1ms 2:1ms 3:0ms 4:0ms 5:2ms",
+   "accepted": "1:started:32ms 2:started:31ms 3:started:31ms 4:started:31ms 5:started:46ms",
+   "file": "12345",
+   "spreadMs": 313
+  },
+  {
+   "wire": "12345",
+   "signs": "1:0ms 2:1ms 3:0ms 4:1ms 5:1ms",
+   "accepted": "1:started:26ms 2:started:28ms 3:started:27ms 4:started:26ms 5:started:30ms",
+   "file": "12345",
+   "spreadMs": 163
+  },
+  {
+   "wire": "12345",
+   "signs": "1:0ms 2:1ms 3:1ms 4:1ms 5:1ms",
+   "accepted": "1:started:32ms 2:started:34ms 3:started:31ms 4:started:37ms 5:started:32ms",
+   "file": "12345",
+   "spreadMs": 210
+  }
+ ],
+ "open and idle, 50 ms apart": [
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:1ms",
+   "accepted": "1:started:38ms 2:started:35ms 3:started:28ms 4:started:27ms",
+   "file": "1234",
+   "spreadMs": 157
+  },
+  {
+   "wire": "1234",
+   "signs": "1:15ms 2:5ms 3:13ms 4:4ms",
+   "accepted": "1:started:90ms 2:started:96ms 3:started:128ms 4:started:53ms",
+   "file": "1234",
+   "spreadMs": 451
+  },
+  {
+   "wire": "1234",
+   "signs": "1:6ms 2:3ms 3:8ms 4:5ms",
+   "accepted": "1:started:59ms 2:started:173ms 3:started:67ms 4:started:121ms",
+   "file": "1234",
+   "spreadMs": 635
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:1ms 4:1ms",
+   "accepted": "1:started:44ms 2:started:28ms 3:started:45ms 4:started:84ms",
+   "file": "1234",
+   "spreadMs": 264
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:1ms 3:5ms 4:1ms",
+   "accepted": "1:started:45ms 2:started:48ms 3:started:82ms 4:started:31ms",
+   "file": "1234",
+   "spreadMs": 357
+  }
+ ],
+ "answering, 50 ms apart": [
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:1ms",
+   "accepted": "1:started:41ms 2:started:57ms 3:started:29ms 4:started:43ms",
+   "file": "1234",
+   "spreadMs": 272
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:0ms 4:1ms",
+   "accepted": "1:started:49ms 2:started:29ms 3:started:26ms 4:started:40ms",
+   "file": "1234",
+   "spreadMs": 247
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:1ms",
+   "accepted": "1:started:43ms 2:started:35ms 3:started:78ms 4:started:42ms",
+   "file": "1234",
+   "spreadMs": 225
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:2ms 4:0ms",
+   "accepted": "1:started:43ms 2:started:58ms 3:started:42ms 4:started:123ms",
+   "file": "1234",
+   "spreadMs": 233
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:1ms",
+   "accepted": "1:started:81ms 2:started:64ms 3:started:38ms 4:started:27ms",
+   "file": "1234",
+   "spreadMs": 255
+  }
+ ],
+ "new session, 50 ms apart": [
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:1ms 3:2ms",
+   "accepted": "1:started:51ms 2:started:55ms 3:started:184ms",
+   "file": "123",
+   "spreadMs": 159
+  },
+  {
+   "wire": "123",
+   "signs": "1:17ms 2:1ms 3:0ms",
+   "accepted": "1:started:62ms 2:started:36ms 3:started:28ms",
+   "file": "123",
+   "spreadMs": 140
+  },
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:1ms 3:1ms",
+   "accepted": "1:started:39ms 2:started:84ms 3:started:43ms",
+   "file": "123",
+   "spreadMs": 167
+  },
+  {
+   "wire": "123",
+   "signs": "1:0ms 2:1ms 3:0ms",
+   "accepted": "1:started:28ms 2:started:35ms 3:started:191ms",
+   "file": "123",
+   "spreadMs": 96
+  },
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:1ms 3:1ms",
+   "accepted": "1:started:128ms 2:started:84ms 3:started:35ms",
+   "file": "123",
+   "spreadMs": 273
+  }
+ ],
+ "engine link back, 3 stored and 2 new, 50 ms apart": [
+  {
+   "wire": "12345",
+   "signs": "1:1ms 2:1ms 3:1ms 4:1ms 5:1ms",
+   "accepted": "1:started:52ms 2:started:38ms 3:started:28ms 4:started:47ms 5:started:49ms",
+   "file": "12345",
+   "spreadMs": 297
+  },
+  {
+   "wire": "12345",
+   "signs": "1:2ms 2:3ms 3:2ms 4:1ms 5:1ms",
+   "accepted": "1:started:120ms 2:started:37ms 3:started:46ms 4:started:140ms 5:started:33ms",
+   "file": "12345",
+   "spreadMs": 501
+  },
+  {
+   "wire": "12345",
+   "signs": "1:2ms 2:1ms 3:1ms 4:57ms 5:1ms",
+   "accepted": "1:started:99ms 2:started:37ms 3:started:33ms 4:started:184ms 5:started:41ms",
+   "file": "12345",
+   "spreadMs": 497
+  },
+  {
+   "wire": "12345",
+   "signs": "1:1ms 2:1ms 3:1ms 4:4ms 5:1ms",
+   "accepted": "1:started:45ms 2:started:31ms 3:started:76ms 4:started:33ms 5:started:75ms",
+   "file": "12345",
+   "spreadMs": 275
+  },
+  {
+   "wire": "12345",
+   "signs": "1:0ms 2:3ms 3:1ms 4:6ms 5:6ms",
+   "accepted": "1:started:39ms 2:started:49ms 3:started:41ms 4:started:57ms 5:started:59ms",
+   "file": "12345",
+   "spreadMs": 303
+  }
+ ],
+ "open and idle, 300 ms apart": [
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:0ms 4:0ms",
+   "accepted": "1:started:34ms 2:started:30ms 3:started:27ms 4:started:30ms",
+   "file": "1234",
+   "spreadMs": 907
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:0ms 3:0ms 4:0ms",
+   "accepted": "1:started:28ms 2:started:27ms 3:started:27ms 4:started:56ms",
+   "file": "1234",
+   "spreadMs": 918
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:1ms 3:1ms 4:1ms",
+   "accepted": "1:started:26ms 2:started:43ms 3:started:28ms 4:started:40ms",
+   "file": "1234",
+   "spreadMs": 943
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:1ms 3:1ms 4:1ms",
+   "accepted": "1:started:37ms 2:started:50ms 3:started:25ms 4:started:36ms",
+   "file": "1234",
+   "spreadMs": 907
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:1ms 3:1ms 4:0ms",
+   "accepted": "1:started:24ms 2:started:38ms 3:started:32ms 4:started:30ms",
+   "file": "1234",
+   "spreadMs": 907
+  }
+ ],
+ "answering, 300 ms apart": [
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:0ms 4:1ms",
+   "accepted": "1:started:30ms 2:started:28ms 3:started:35ms 4:started:27ms",
+   "file": "1234",
+   "spreadMs": 643
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:1ms",
+   "accepted": "1:started:32ms 2:started:33ms 3:started:33ms 4:started:54ms",
+   "file": "1234",
+   "spreadMs": 645
+  },
+  {
+   "wire": "1234",
+   "signs": "1:1ms 2:0ms 3:1ms 4:0ms",
+   "accepted": "1:started:38ms 2:started:35ms 3:started:44ms 4:started:42ms",
+   "file": "1234",
+   "spreadMs": 668
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:2ms 3:3ms 4:1ms",
+   "accepted": "1:started:25ms 2:started:38ms 3:started:37ms 4:started:44ms",
+   "file": "1234",
+   "spreadMs": 648
+  },
+  {
+   "wire": "1234",
+   "signs": "1:0ms 2:0ms 3:1ms 4:0ms",
+   "accepted": "1:started:31ms 2:started:30ms 3:started:44ms 4:started:30ms",
+   "file": "1234",
+   "spreadMs": 644
+  }
+ ],
+ "new session, 300 ms apart": [
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:1ms 3:1ms",
+   "accepted": "1:started:29ms 2:started:28ms 3:started:25ms",
+   "file": "123",
+   "spreadMs": 585
+  },
+  {
+   "wire": "123",
+   "signs": "1:0ms 2:1ms 3:1ms",
+   "accepted": "1:started:27ms 2:started:25ms 3:started:29ms",
+   "file": "123",
+   "spreadMs": 605
+  },
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:1ms 3:1ms",
+   "accepted": "1:started:31ms 2:started:21ms 3:started:24ms",
+   "file": "123",
+   "spreadMs": 603
+  },
+  {
+   "wire": "123",
+   "signs": "1:9ms 2:1ms 3:0ms",
+   "accepted": "1:started:69ms 2:started:25ms 3:started:23ms",
+   "file": "123",
+   "spreadMs": 571
+  },
+  {
+   "wire": "123",
+   "signs": "1:1ms 2:0ms 3:1ms",
+   "accepted": "1:started:33ms 2:started:33ms 3:started:46ms",
+   "file": "123",
+   "spreadMs": 653
+  }
+ ],
+ "engine link back, 3 stored and 2 new, 300 ms apart": [
+  {
+   "wire": "12345",
+   "signs": "1:5ms 2:1ms 3:1ms 4:2ms 5:7ms",
+   "accepted": "1:started:37ms 2:started:34ms 3:started:32ms 4:started:35ms 5:started:146ms",
+   "file": "12345",
+   "spreadMs": 253
+  },
+  {
+   "wire": "12345",
+   "signs": "1:1ms 2:6ms 3:1ms 4:1ms 5:0ms",
+   "accepted": "1:started:33ms 2:started:82ms 3:started:33ms 4:started:29ms 5:started:28ms",
+   "file": "12345",
+   "spreadMs": 285
+  },
+  {
+   "wire": "12345",
+   "signs": "1:0ms 2:1ms 3:1ms 4:1ms 5:0ms",
+   "accepted": "1:started:33ms 2:started:34ms 3:started:32ms 4:started:34ms 5:started:27ms",
+   "file": "12345",
+   "spreadMs": 236
+  },
+  {
+   "wire": "12345",
+   "signs": "1:1ms 2:0ms 3:1ms 4:0ms 5:0ms",
+   "accepted": "1:started:34ms 2:started:30ms 3:started:34ms 4:started:32ms 5:started:31ms",
+   "file": "12345",
+   "spreadMs": 237
+  },
+  {
+   "wire": "12345",
+   "signs": "1:0ms 2:3ms 3:1ms 4:1ms 5:1ms",
+   "accepted": "1:started:29ms 2:started:31ms 3:started:31ms 4:started:29ms 5:started:28ms",
+   "file": "12345",
+   "spreadMs": 221
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+LAB_BEFORE 22:33:26 disk_free_gib=78 fseventsd_mb=10
+LAB_PROD_BEFORE 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+TEST_SPLIT contract engine $DARWIN_DIR/C/zgw-contract-engine/5.1.79-14e1044fef147f11/omo/5.1.79-zgw.24/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-CFrKGz
+ 33 pass
+ 0 fail
+Ran 33 tests across 1 file. [21.58s]
+ 14 pass
+ 0 fail
+Ran 14 tests across 1 file. [13.22s]
+ 7970 pass
+ 0 fail
+Ran 7970 tests across 481 files. [763.97s]
+TEST_SPLIT shared files=481 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.75s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [22.55s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [1018.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [219.54s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [56.67s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=481 alone=5 failed=none
+TEST_SPLIT temp removed
+LAB_PROD_AFTER 39366 Wed Dec 23 21:58:55 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.2-beta-82cde4045f7f/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 39507 Wed Dec 23 21:59:01 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 22:51:28 disk_free_gib=76 fseventsd_mb=11 stub_calls=25
+LAB_END exit=0

@@ -1,0 +1,7 @@
+as expected (fails) a message of the owner ends the answer being written and is read at once, and the written part stays :: the next request starts without the end of the first answer
+as expected (fails) an answer that had only unsigned thinking leaves no empty message :: Expected values to be strictly equal:
+as expected (fails) after one interruption the next answer is written to its end :: Expected values to be strictly equal:
+as expected (passes) a running tool is never stopped
+as expected (passes) a tool call being written is finished and run
+as expected (passes) an input that is not the owner's message waits for the answer
+unpatched engine: 0 unexpected of 6

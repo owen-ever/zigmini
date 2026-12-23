@@ -140,6 +140,10 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
 - **BouncingAvatar**: the mascot in its 36dp column, see Motion.
 - **Text field**: `OutlinedTextField` with `fieldColors()` (input background, accent focus border, neutral border).
 - **MessageRow**: avatar + name/time/tag line + body; 12x6dp padding.
+- **Unconfirmed text** (`ui/OutboxRows.kt`, bug 717): a sent text the gateway has not confirmed is a user MessageRow after
+  the stored messages, with its state as the OutlineTag: Sending, Not delivered or Delivery unknown. The last two add
+  "Send again" (accent) and "Remove" (neutral) pills 4dp under the text. The row leaves when the stored message or the
+  receipt arrives; until then the phone keeps it, and it is back in the same state after the app was closed. Tags: `outbox-<id>`, `outbox-resend-<id>`, `outbox-discard-<id>`.
 - **ActionCard**: card with a 4dp stripe (`warn` open, `neutral` resolved), title, monospace detail block on `deep`,
   deadline line, answer controls, `CardGateNote`.
 - **Composer**: `input` surface, 8dp radius; optional attachment strip of 64dp thumbnails, input row (쪽지 pill, field,

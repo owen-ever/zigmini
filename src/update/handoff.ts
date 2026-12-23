@@ -1,7 +1,8 @@
 import type { RuntimeSlot } from "../runtime/paths.ts";
+import type { MainMove } from "../omo/main-move.ts";
 import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { say, type Text } from "../server-text.ts";
-import { HANDOFF_FAILED, HANDOFF_PROMOTED } from "./strategy.ts";
+import { HANDOFF_FAILED, HANDOFF_PROMOTED, HANDOFF_WAITING } from "./strategy.ts";
 
 /**
  * Improvement 77 `zigmini _update-handoff` (.omo/plans/gateway-zero-downtime-upgrade.md 0.3), run by the update helper
@@ -9,9 +10,12 @@ import { HANDOFF_FAILED, HANDOFF_PROMOTED } from "./strategy.ts";
  *   1. a second generation (bridge+OMO) starts in the free slot from a package snapshot and is health-checked;
  *      a failure here stops it and reports `untouched`, so the helper only reinstalls the old package;
  *   2. the gateway restarts on the new code and promotes the new generation (`/internal/runtime reload`);
- *   3. the old generation drains (native SIGUSR1: each session parks at its own safe point and reopens on the new one)
- *      until it is empty or the resource-based overlap deadline passes, then it is terminated and removed.
- * stdout carries only the PROMOTED / FAILED line the helper waits for; everything else goes to the log.
+ *   3. main moves first and is checked on the new generation (bug 704); when the check fails the old generation stays active with
+ *      its running work, and the helper puts the old package back without stopping that engine (`engineKept`);
+ *   4. the old generation drains (native SIGUSR1: each session parks at its next step boundary and goes on on the new one)
+ *      until it is empty or the overlap deadline passes, then it is terminated and removed.
+ * stdout carries only the PROMOTED / FAILED line the helper waits for, and WAITING while main's check goes on; everything else goes to
+ * the log.
  */
 
 export interface BridgeGeneration {
@@ -46,6 +50,8 @@ export interface HandoffDeps {
 	readonly restartGateway: () => Promise<string | null>;
 	readonly gatewayReady: () => Promise<boolean>;
 	readonly reload: () => Promise<string | null>;
+	/** Bug 704: moves main to the active generation and checks it there; asked again while it answers `moving`. Null: no answer. */
+	readonly moveMain: () => Promise<MainMove | null>;
 	readonly overlap: OverlapControl;
 	readonly cleanup: (keepSnapshots: ReadonlySet<string>, keepEngines: ReadonlySet<string>) => Promise<void>;
 	readonly notify: (message: string) => Promise<void>;
@@ -60,6 +66,13 @@ export const GATEWAY_WAIT_MS = 120_000;
 export const RELOAD_WAIT_MS = 60_000;
 export const TERMINATE_WAIT_MS = 60_000;
 export const DRAIN_TICK_MS = 60_000;
+/** Bug 704: an engine that moves its sessions at a step boundary waits 10 minutes for a step and 2 for cells, then cuts them itself. */
+export const STEP_DRAIN_WAIT_MS = 15 * 60_000;
+export const STEP_DRAIN_TICK_MS = 5000;
+/** Main leaves within the same limit; the rest is for the first answer of its turn on the new engine. */
+export const MAIN_MOVE_WAIT_MS = 25 * 60_000;
+/** How often the helper hears that main's check goes on. */
+export const WAITING_TICK_MS = 5 * 60_000;
 export const POLL_MS = 1000;
 
 export type HandoffResult = "promoted" | "untouched_failure" | "failure";
@@ -72,6 +85,7 @@ const START_FAILED: Text = { en: "Could not start the new generation (slot {slot
 const CHECK_FAILED: Text = { en: "Check of the new generation (slot {slot}) failed: {reason}", ko: "새 세대(슬롯 {slot}) 확인 실패: {reason}" };
 const GATEWAY_NOT_READY: Text = { en: "The gateway was not ready on the new version{detail}", ko: "게이트웨이가 새 버전으로 준비되지 않았습니다{detail}" };
 const SWITCH_FAILED: Text = { en: "The gateway could not switch to the new generation: {reason}", ko: "게이트웨이가 새 세대로 바꾸지 못했습니다: {reason}" };
+const MAIN_CHECK_FAILED: Text = { en: "The main conversation did not work on the new version, so running work stayed on the old one: {reason}", ko: "main 대화가 새 버전에서 정상으로 돌지 않아, 도는 작업을 옛 버전에 그대로 두었습니다: {reason}" };
 const DEADLINE_MOVED: Text = { en: "The update wrap-up deadline was moved up to {deadline}: {reason}", ko: "업데이트 마무리 마감이 {deadline}로 당겨졌습니다: {reason}" };
 const WRAP_UP_FORCED: Text = { en: "Update {version} wrapped up: the old generation ended the sessions that were not finished by the deadline and exited.", ko: "업데이트 {version} 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다." };
 const WRAP_UP_CLEAN: Text = { en: "Update {version} wrapped up: all sessions moved to the new generation and the old generation exited.", ko: "업데이트 {version} 마무리: 모든 세션이 새 세대로 옮겨졌고 이전 세대를 종료했습니다." };
@@ -97,6 +111,21 @@ async function until(deps: HandoffDeps, ms: number, ok: () => Promise<boolean>):
 	}
 }
 
+/** Asks until main has moved or failed. Every answer but `failed` waits until the works are open again. */
+async function movedMain(deps: HandoffDeps, ms: number): Promise<Exclude<MainMove, { state: "moving" }>> {
+	let answer: MainMove | null = null;
+	let told = deps.now();
+	const done = await until(deps, ms, async () => {
+		if (deps.now() - told >= WAITING_TICK_MS) {
+			told = deps.now();
+			deps.signal(HANDOFF_WAITING);
+		}
+		answer = await deps.moveMain();
+		return answer !== null && answer.state !== "moving";
+	});
+	return done ? answer! as Exclude<MainMove, { state: "moving" }> : { state: "failed", reason: "timeout" };
+}
+
 export type SlotCleanupDeps = Pick<HandoffDeps, "writeRegistry" | "stopBridge" | "generation" | "log">;
 
 /**
@@ -118,9 +147,9 @@ export async function clearStaleSlots(deps: SlotCleanupDeps, registry: SlotRegis
 }
 
 export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
-	const fail = (untouched: boolean, message: string): HandoffResult => {
+	const fail = (untouched: boolean, message: string, served?: { readonly engineKept: boolean }): HandoffResult => {
 		deps.log(`실패: ${message}`);
-		deps.signal(`${HANDOFF_FAILED}${JSON.stringify({ untouched, message })}`);
+		deps.signal(`${HANDOFF_FAILED}${JSON.stringify({ untouched, ...(served ? { served: true, ...served } : {}), message })}`);
 		return untouched ? "untouched_failure" : "failure";
 	};
 	let stored = deps.readRegistry();
@@ -174,27 +203,42 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		deps.writeRegistry({ schema: 1, slots: [old, fresh] });
 		await deps.reload();
 		await undo();
-		return fail(false, say(SWITCH_FAILED, { reason: reloadError }));
+		return fail(false, say(SWITCH_FAILED, { reason: reloadError }), { engineKept: false });
 	}
-	deps.log(`승격: 슬롯 ${slot}이 활성, 슬롯 ${old.slot}은 배수`);
+	const main = await movedMain(deps, MAIN_MOVE_WAIT_MS);
+	if (main.state === "failed") {
+		deps.log(`main 확인 실패, 슬롯 ${old.slot}으로 되돌립니다: ${main.reason}`);
+		deps.writeRegistry({ schema: 1, slots: [old, fresh] });
+		const back = await until(deps, RELOAD_WAIT_MS, async () => await deps.reload() === null);
+		if (back) await movedMain(deps, RELOAD_WAIT_MS);
+		await undo();
+		return fail(false, say(MAIN_CHECK_FAILED, { reason: main.reason }), { engineKept: back });
+	}
+	deps.log(`승격: 슬롯 ${slot}이 활성, 슬롯 ${old.slot}은 배수 (main ${main.state})`);
 	deps.signal(HANDOFF_PROMOTED);
 
 	const drained = await deps.generation(draining, "drain");
 	if (drained === null) deps.log(`슬롯 ${old.slot}에 drain을 보내지 못했습니다; 마감까지 기다린 뒤 끕니다`);
 	let terminated = false;
+	// Bug 704: an older engine ends its turns first and keeps the resource-based deadline; its status is asked once a minute as before.
+	const stepDeadline = main.state === "moved" ? deps.now() + STEP_DRAIN_WAIT_MS : Infinity;
+	let sampled: { deadline: number; at: number } | null = null;
 	for (;;) {
 		if ((await deps.generation(draining, "status"))?.omo === "exited") break;
 		const now = deps.now();
-		const overlap = await deps.overlap.check(now);
-		if (overlap.reason !== null) await deps.notify(say(DEADLINE_MOVED, { deadline: new Date(overlap.deadline).toISOString(), reason: overlap.reason }));
-		if (now >= overlap.deadline) {
+		if (sampled === null || now - sampled.at >= DRAIN_TICK_MS) {
+			const overlap = await deps.overlap.check(now);
+			if (overlap.reason !== null) await deps.notify(say(DEADLINE_MOVED, { deadline: new Date(overlap.deadline).toISOString(), reason: overlap.reason }));
+			sampled = { deadline: Math.min(overlap.deadline, stepDeadline), at: now };
+		}
+		if (now >= sampled.deadline) {
 			terminated = true;
 			deps.log(`최대 겹침 마감이 지나 슬롯 ${old.slot}을 끝냅니다`);
 			await deps.generation(draining, "terminate");
 			await until(deps, TERMINATE_WAIT_MS, async () => (await deps.generation(draining, "status"))?.omo !== "running");
 			break;
 		}
-		await deps.sleep(DRAIN_TICK_MS);
+		await deps.sleep(main.state === "moved" ? STEP_DRAIN_TICK_MS : DRAIN_TICK_MS);
 	}
 	await deps.stopBridge(old.slot);
 	deps.writeRegistry({ schema: 1, slots: [active] });

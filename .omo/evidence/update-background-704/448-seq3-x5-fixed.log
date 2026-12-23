@@ -1,0 +1,35 @@
+LAB_BEFORE 16:45:28 disk_free_gib=121 fseventsd_mb=8
+LAB_PROD_BEFORE 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_BEFORE 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_ENV launchctl=/private/tmp/z704/bin/launchctl zigmini=/private/tmp/z704/bin/zigmini bun=/opt/homebrew/bin/bun tmp=/private/tmp/z704/tmp prefix=unset zhome=unset port=unset
+bun test v1.4.2 (744846f84)
+
+test/contract/handoff-paused-child.contract.test.ts: (run #1)
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [28120.71ms]
+
+test/contract/handoff-paused-child.contract.test.ts: (run #2)
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [27503.14ms]
+
+test/contract/handoff-paused-child.contract.test.ts: (run #3)
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [27081.95ms]
+
+test/contract/handoff-paused-child.contract.test.ts: (run #4)
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [24850.42ms]
+
+test/contract/handoff-paused-child.contract.test.ts: (run #5)
+HANDOFF448 {"mode":{"compactFirst":true},"rows":[{"status":"completed","paused":false,"delivered":true,"send":"Revived"}]}
+(pass) seq3 nor when the child already compacted before the handoff [24560.73ms]
+
+ 5 pass
+ 20 filtered out
+ 0 fail
+ 25 expect() calls
+Ran 5 tests across 1 file. [132.20s]
+LAB_PROD_AFTER 49006 Wed Dec 23 14:52:15 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.zigmini/generations/3.0.0-beta-b422edd63f00/host/omo-bridge/bridge.ts
+LAB_PROD_AFTER 49153 Wed Dec 23 14:52:19 2026     /opt/homebrew/Cellar/bun/1.4.2/bin/bun ~/.bun/install/global/node_modules/zigmini/src/main.ts
+LAB_AFTER 16:47:40 disk_free_gib=119 fseventsd_mb=8 stub_calls=1
+LAB_END exit=0

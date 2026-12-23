@@ -1525,7 +1525,12 @@ test("Hub coalesces report wakes before agent_start, accepts user steer, and pub
 		const third = await reportThroughRouter(h, work, command, "third");
 		expect(h.omo.count("send_custom_message")).toBe(1);
 		expect(h.store.unreportedWorkUpdates("main").map((update) => update.id)).toEqual([first.id, second.id, third.id]);
-		const prompt = h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main").at(-1);
+		const prompts = () => h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main");
+		expect(prompts()).toEqual([]); // Bug 718: before the wake's turn runs, the engine would hold the message until that turn ended.
+		const steered = h.omo.wait("prompt", h.omo.count("prompt") + 1);
+		hub.onEvent({ type: "agent_start", sessionId: "main" });
+		await steered;
+		const prompt = prompts().at(-1);
 		expect(prompt?.params.streamingBehavior).toBe("steer");
 		expect(mainPromptBody(prompt?.params.message)).toBe("new-user-input");
 		expect(h.store.mainTurn("main")?.source).toEqual({
@@ -1545,7 +1550,6 @@ test("Hub coalesces report wakes before agent_start, accepts user steer, and pub
 		expect(h.store.getWorkUpdate(third.id)?.reportedEventSeq).toBeNull();
 		await h.router.request(h.request("publish", { update_ids: [third.id], text: "remaining-result" }));
 		expect(h.mainEvents.filter((event) => event.type === "message.final")).toHaveLength(2);
-		hub.onEvent({ type: "agent_start", sessionId: "main" });
 		consumeMainPrompt(h);
 		ack.resolve();
 		await notification;

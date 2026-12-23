@@ -254,13 +254,16 @@ The update does not start while a question waits for your answer in the inbox (m
 
 When a new app version is available, the app shows "New app version" with a "Download" button. The button downloads the APK from the gateway. Android asks for the permission to install unknown apps.
 
-If the new version supports a zero-downtime switch, the update does not cut the turns in progress.
+If the new version supports a zero-downtime switch, you can update while work is running. Running work doesn't have to finish first: it moves to the new version and goes on by itself from where it was.
 
 1. A new bridge and engine (a new runtime generation) start first on other ports and must pass a check. If the check fails, the update keeps the running ones and rolls back only the installation.
 2. Only the gateway restarts. The web and the phone connect again after a few seconds.
-3. New sessions open in the new generation. Each session of the previous generation moves to the new generation when its turn ends.
-4. The previous generation ends when all its sessions have moved. It waits up to 6 hours if there is enough memory, otherwise up to 1 hour. Turns that are not done by then are cut. When the switch is complete, a one-line notice appears in the main chat.
-5. While the previous generation is being cleaned up, the gateway does not accept the next update.
+3. The main conversation moves to the new generation first, and the update checks that it works there. If the check fails, the previous version comes back. Running work then simply goes on with the old engine, and the conversations of that time stay.
+4. Works move next. Each one moves as soon as its current step ends (one model answer or one tool call). Shell commands it left running in the background aren't cut. The work gets their result in the new generation.
+5. The previous generation usually ends within seconds or a few minutes, and after 15 minutes at the latest. A step that takes more than 10 minutes is cut, and so is an eval cell that still runs 2 minutes after the turn. The work is told what was cut and goes on. A tool permission card without an answer closes, and the work asks again in a new card. When the switch is complete, a one-line notice appears in the main chat.
+6. While the previous generation is being cleaned up, the gateway does not accept the next update.
+
+This needs engine `5.1.79-zgw.24` or later on the version you update from. The one update that starts on an older engine still waits for each turn to end, up to 6 hours if there is enough memory, otherwise up to 1 hour.
 
 An update to a version that does not support the zero-downtime switch restarts the bridge and the gateway together, as before. In that case the update does not start while a turn is in progress. If it is acceptable to cut the turn, add `--force`.
 

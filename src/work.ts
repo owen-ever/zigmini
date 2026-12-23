@@ -269,6 +269,11 @@ function messageText(content: unknown): string {
 }
 function queue(state: State): string[] { return [...(state.steering ?? []), ...(state.followUp ?? []), ...(state.ordered ?? []).map((q) => q.text)]; }
 const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
+/** Bug 704: the instruction of continueCut. The engine's own notice names the background commands that were cut. */
+const UPDATE_CUT = "Gateway update: the previous engine process was ended at the update's deadline while this work was still running in it. " +
+	"The turn that was running and every command, eval cell and watch it had started ended there, and nothing was started again. " +
+	"Check the session record, the files and the repository for what was finished. Do not repeat finished steps such as commits, pushes or messages. " +
+	"Start again only what is missing, go on with the work, and report on this command_seq.";
 function homePath(path: string): string {
 	const home = homedir();
 	return home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
@@ -352,6 +357,8 @@ export class WorkRouter {
 	// Reconcile evidence of the current OMO generation (bug 282); cleared whenever the generation changes.
 	private readonly refused = new Map<string, { error: string; retryable: boolean }>();
 	private readonly admissionFailed = new Map<string, Set<string>>();
+	/** Bug 704: every open work was asked for its session after the last connection; a draining engine opens none any more. */
+	attached = false;
 	private readonly lifecycle = new Map<string, { kind: "closed"; reason: string; at: string }>();
 	private readonly lastState = new Map<string, StateRead>();
 	// Improvement 349: state reads of each work in request order; an answer older than the last applied one is stale.
@@ -820,6 +827,41 @@ export class WorkRouter {
 		if (command.delivery === "pending") this.schedule(workId);
 		this.notify(workId);
 		return command;
+	}
+
+	/**
+	 * Bug 704: the work was going on when its session ended: not finished, not waiting for the user, and not stopped by a cancel or a
+	 * Stop. A command taken into a running turn leaves the work `submitted` until that turn ends.
+	 */
+	private goesOn(workId: string): boolean {
+		if (!["submitted", "running", "waiting"].includes(this.store.getWork(workId)?.status ?? "")) return false;
+		return this.store.lastWorkCommand(workId, (command) => !isGatewayNotice(command.payload))?.kind !== "cancel";
+	}
+
+	/**
+	 * After the draining generation released sessions: opens the works of `waiting` (a decision waits on them) and, bug 704, the works
+	 * that were going on. Nothing else opens those, so their watches and kept notices stayed silent. One at a time, and a work that
+	 * cannot be opened never holds back the others.
+	 */
+	async reopenReleased(waiting: ReadonlySet<string>): Promise<void> {
+		const goingOn = this.unsettledWorks().filter((work) => !this.bindings.has(work.id) && this.goesOn(work.id)).map((work) => work.id);
+		for (const workId of new Set([...waiting, ...goingOn])) {
+			// An instruction the draining engine refused (host_draining) still waits, and an open alone does not send it.
+			await this.reconcile(workId).then(() => this.schedule(workId))
+				.catch((error) => this.fail(new Error(`runtime release work ${workId}: ${errorText(error)}`)));
+		}
+	}
+
+	/**
+	 * Bug 704: the update's overlap deadline ended the old engine with this work still running in it. One instruction reopens the session
+	 * on the new engine. It is stored before anything is sent, and the ended session was the work's only binding, so a gateway restart
+	 * delivers the stored one and never adds a second.
+	 */
+	private continueCut(workId: string): void {
+		const work = this.work(workId);
+		this.store.addWorkCommand(workId, { kind: "instruct", requestKey: `update-cut:${workId}:${work.latestCommandSeq}`, sourceSessionPath: work.sessionPath,
+			payload: { instructions: UPDATE_CUT, watcher: "update_cut" } });
+		this.notify(workId);
 	}
 
 	/**
@@ -1560,13 +1602,15 @@ export class WorkRouter {
 		if (event.type === "extension_ui_request" && typeof event.id === "string" && event.method !== "notify") binding.questions.add(event.id);
 		if (event.type === "question_resolved" && typeof event.id === "string") binding.questions.delete(event.id);
 		if (event.type === "session_parked" || event.type === "session_closed") {
-			this.unbind(workId, event.type === "session_parked" || event.reason === "handoff_parked" ? "parked" : "closed");
-			if (event.type === "session_closed" && event.reason !== "handoff_parked") {
+			const cut = event.cutByUpdate === true && this.goesOn(workId);
+			this.unbind(workId, cut || event.type === "session_parked" || event.reason === "handoff_parked" ? "parked" : "closed");
+			if (cut) this.continueCut(workId);
+			else if (event.type === "session_closed" && event.reason !== "handoff_parked") {
 				this.store.observeWork(workId, "unknown", "session_closed");
 				this.notify(workId);
 			}
 			// Parked (handoff_parked) is not failure, and a generation slot removal is not this session's loss.
-			if (event.type === "session_closed" && typeof event.reason === "string" && event.reason !== "handoff_parked" &&
+			if (!cut && event.type === "session_closed" && typeof event.reason === "string" && event.reason !== "handoff_parked" &&
 				event.reason !== "generation_ended" && event.synthetic !== true) {
 				this.lifecycle.set(workId, { kind: "closed", reason: event.reason, at: new Date().toISOString() });
 			}
@@ -1595,6 +1639,7 @@ export class WorkRouter {
 		if (status !== "ready") {
 			const attached = new Set(this.bindings.keys());
 			this.generation++;
+			this.attached = false;
 			for (const workId of [...this.bindings.keys()]) this.unbind(workId, "disconnected");
 			this.clearEvidence();
 			this.opening.clear();
@@ -1639,6 +1684,7 @@ export class WorkRouter {
 			catch (error) { this.fail(error); }
 		}
 		if (!this.ready || generation !== this.generation) return;
+		this.attached = true;
 		// A completed report may precede the final assistant reply. Enabled notifications must recover that tail even when command
 		// delivery already reached its terminal state. Only this visits works that ended, so it waits until the others are back.
 		if (this.options.replies?.settings().mode !== "all-replies") return;

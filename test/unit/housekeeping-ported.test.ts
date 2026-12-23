@@ -49,7 +49,8 @@ test("the registry holds the six ported kinds in report order, then the agent fi
 		["agent-drafts", "gc", "operator", "trash"],
 	]);
 	const bound = gcRegistry({ gc: { roots: ROOTS, deps: fakeDeps({}) } });
-	for (const c of bound) expect([...c.triggers].sort()).toEqual(["doctor", "start", "update_end", "web_open"]);
+	// Bugs 62 and 704: only the daemons are looked at again and again.
+	for (const c of bound) expect([...c.triggers].sort()).toEqual((["daemon_look", "doctor", "start", "update_end", "web_open"] as const).filter((trigger) => trigger !== "daemon_look" || c.name === "rpc-daemon"));
 });
 
 test("scan(start) sends SIGTERM to an old rpc daemon without a selection and audits it", async () => {

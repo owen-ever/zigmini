@@ -1,5 +1,6 @@
 package dev.zigmini.core
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -10,6 +11,7 @@ import dev.zigmini.core.strings.ChatStrings
 const val MAX_REFERENCES = 4
 
 /** The server's stored message snapshot; the client sends only [seq]. */
+@Serializable
 data class MessageReference(val seq: Long, val role: String, val text: String, val images: List<String> = emptyList(), val documents: List<MessageDocument> = emptyList()) {
     val preview: String get() = preview(UiLanguage.EN)
 

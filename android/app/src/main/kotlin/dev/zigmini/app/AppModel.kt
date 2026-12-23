@@ -27,6 +27,18 @@ import dev.zigmini.core.hostDocumentsSupported
 import dev.zigmini.core.SendMode
 import dev.zigmini.core.sendModesSupported
 import dev.zigmini.core.sessionChangesAfter
+import dev.zigmini.core.Outbox
+import dev.zigmini.core.OutboxEntry
+import dev.zigmini.core.after
+import dev.zigmini.core.encoded
+import dev.zigmini.core.frameOf
+import dev.zigmini.core.nextToSend
+import dev.zigmini.core.offline
+import dev.zigmini.core.opened
+import dev.zigmini.core.queues
+import dev.zigmini.core.removed
+import dev.zigmini.core.retried
+import dev.zigmini.core.sent
 import dev.zigmini.core.MessageReference
 import dev.zigmini.core.MAX_REFERENCES
 import dev.zigmini.core.reference
@@ -244,6 +256,8 @@ data class UiState(
     val sendModes: Boolean = false,
     /** The conversations whose session change runs now on this connection (`sessionTransitions`, `session.transition`). */
     val sessionChanges: Set<String> = emptySet(),
+    /** Bug 717: the active gateway's texts that left the composer and are not confirmed yet, shown after the stored messages. */
+    val outbox: Outbox = Outbox(),
     /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
     val models: ModelInfo? = null,
     val switchingModel: Boolean = false,
@@ -484,7 +498,7 @@ class AppModel internal constructor(
     private val memoClientId = "android-${UUID.randomUUID()}"
     private val userAgent = userAgent()
 
-    private val _ui = MutableStateFlow(testHooks?.initialState ?: gatewayState(gateways.list()))
+    private val _ui = MutableStateFlow((testHooks?.initialState ?: gatewayState(gateways.list())).withSavedTexts())
     private val hostSent = mutableMapOf<String, () -> Unit>()
     val ui: StateFlow<UiState> = _ui
 
@@ -564,6 +578,9 @@ class AppModel internal constructor(
             activeGateway = list.active,
         )
     }
+
+    /** Bug 717: the active gateway's unconfirmed texts, from its own settings: another gateway never gets them. */
+    private fun UiState.withSavedTexts() = copy(outbox = activeGateway?.let { this@AppModel.gateways.outbox(it) } ?: Outbox())
 
     private fun io(action: () -> String? = { null }, block: suspend () -> Unit) = scope.launch {
         try {
@@ -696,7 +713,7 @@ class AppModel internal constructor(
         session = Session(entry, entry?.let { gateways.secrets(it.gatewayId).load() })
         api = newApi(entry?.baseUrl.orEmpty(), session)
         shownIcon = null
-        _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading)
+        _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading).withSavedTexts()
         refresh()
         loadGatewayAvatars()
     }
@@ -893,6 +910,7 @@ class AppModel internal constructor(
                 // Both belong to the connection that reported them; the next connection's snapshot carries the current ones.
                 sendModes = if (state == GatewaySocket.State.OPEN) it.sendModes else false,
                 sessionChanges = if (state == GatewaySocket.State.OPEN) it.sessionChanges else emptySet(),
+                outbox = if (state == GatewaySocket.State.OPEN) it.outbox.opened() else it.outbox.offline(),
                 hostDrafts = if (state == GatewaySocket.State.OPEN) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
                     d.copy(open = false, picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, request = d.request + 1)
                 },
@@ -950,6 +968,7 @@ class AppModel internal constructor(
      * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
      */
     internal fun receive(e: Envelope) {
+        changeOutbox { it.after(e) }
         if (e.type == "state.snapshot") {
             val supported = hostDocumentsSupported(e.data)
             _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
@@ -957,6 +976,7 @@ class AppModel internal constructor(
             }, sendModes = sendModesSupported(e.data), sessionChanges = sessionChangesAfter(it.sessionChanges, e)) }
             if (_ui.value.hostSupported) refreshHostDocuments()
             accountsAttentionOf(e.obj["accountsAttention"])?.let(::applyAccountsAttention)
+            flushOutbox()
         }
         if (e.type == "attachment.updated" && e.str("state") == "revoked") {
             val id = e.str("attachmentId")
@@ -1522,13 +1542,63 @@ class AppModel internal constructor(
             _ui.update { it.copy(notice = tx("app.referenceImageLimit", "max" to MAX_ATTACHMENTS.toString())) }
             return false
         }
-        val sent = sendFrame(ClientMessages.text(state.chat.conv, body, references = state.references.map { it.seq }, mode = mode))
+        val sent = submitText(state.chat.conv, body, emptyList(), state.references, mode)
         if (sent) _ui.update { s ->
             if (s.referenceConv != state.chat.conv) s
             else s.copy(draftReferences = s.draftReferences.filterNot { it in state.references })
         }
         return sent
     }
+
+    /**
+     * Bug 717: the one way out of a text without Mac documents; true when the composer may let go of it. A gateway that
+     * confirms texts, or whose snapshot is still on its way, gets it through the outbox. A connection known to be gone or
+     * still being made takes nothing: OkHttp would accept the text and drop it when the attempt fails.
+     */
+    private fun submitText(conv: String, text: String, images: List<String>, references: List<MessageReference>, mode: SendMode?): Boolean {
+        val state = _ui.value
+        if (!state.outbox.queues()) return sendFrame(ClientMessages.text(conv, text, images, references.map { it.seq }, mode = mode))
+        if (state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = tx("app.offlineSendShort")) }
+            return false
+        }
+        val entry = OutboxEntry(UUID.randomUUID().toString(), conv, text, images, references, mode, System.currentTimeMillis())
+        changeOutbox { it.copy(entries = it.entries + entry) }
+        flushOutbox()
+        return true
+    }
+
+    /**
+     * The one way the outbox's texts change. A changed list is on disk before this returns, so a text is saved before it is
+     * first sent; the write is a small commit in place, like the gateway list's, which also keeps the order of sends. A
+     * phone that cannot write loses only the copy, never the send.
+     */
+    private fun changeOutbox(change: (Outbox) -> Outbox) {
+        val state = _ui.value
+        val next = change(state.outbox)
+        if (next === state.outbox) return
+        _ui.update { it.copy(outbox = next) }
+        if (state.activeGateway == null || next.encoded() == state.outbox.encoded()) return
+        if (!gateways.saveOutbox(state.activeGateway, next)) Log.w("AppModel", "could not save the unconfirmed texts")
+    }
+
+    /** Sends, in order, what has not gone out on this connection; a socket that takes no more leaves the rest for the next one. */
+    private fun flushOutbox() {
+        while (true) {
+            val outbox = _ui.value.outbox
+            val entry = outbox.nextToSend() ?: return
+            if (!transmit(outbox.frameOf(entry))) return
+            changeOutbox { it.sent(entry.id) }
+        }
+    }
+
+    /** A failed text's "send again": the same id, after the texts already waiting. */
+    fun resendText(id: String) {
+        changeOutbox { it.retried(id) }
+        flushOutbox()
+    }
+
+    fun discardText(id: String) = changeOutbox { it.removed(id) }
 
     fun addImages(uris: List<Uri>) {
         if (_ui.value.hostDraft?.submission != null) return
@@ -1601,7 +1671,7 @@ class AppModel internal constructor(
                     return@io
                 }
                 if (_ui.value.chat.conv != state.chat.conv) return@io
-                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names, state.references.map { it.seq }, mode = mode))) {
+                if (submitText(state.chat.conv, text.trim(), names, state.references, mode)) {
                     _ui.update { s -> s.copy(
                         attachments = s.attachments.filterNot { it in photos },
                         draftReferences = if (s.referenceConv == state.chat.conv) s.draftReferences.filterNot { it in state.references } else s.draftReferences,
@@ -2244,8 +2314,10 @@ class AppModel internal constructor(
         }
     }
 
+    private fun transmit(frame: String): Boolean = testHooks?.sendFrame?.invoke(frame) ?: (socket?.send(frame) == true)
+
     private fun sendFrame(frame: String): Boolean {
-        val sent = testHooks?.sendFrame?.invoke(frame) ?: (socket?.send(frame) == true)
+        val sent = transmit(frame)
         if (!sent) _ui.update { it.copy(notice = tx("app.offlineSendShort")) }
         return sent
     }

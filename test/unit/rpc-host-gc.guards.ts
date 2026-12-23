@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -16,7 +17,8 @@ export interface Modules { readonly gc: typeof import("../../host/omo-bridge/rpc
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function parsePs", "export function daemonOf", "export function groupUnits", "export function parseLsofUnix",
 	"export function liveClients", "export function decide", "export function currentVersion", "export function sameDaemon",
-	"export async function stopUnits",
+	"export async function stopUnits", "export async function hostActivity", "export async function spareWorking",
+	"export function cpuTimeMs", "function engineCpuMs",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const OMO = "/Users/x/.zigmini-gateway/omo";
@@ -137,6 +139,18 @@ export const PURE: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "bug704-the-list-tells-the-cpu-time-of-the-engine-of-a-silent-host", run: ({ gc }) => {
+		deepStrictEqual(["  0:00.05\n", "  1:02.03\n120:00.00\n", "1:00:01,10\n", "", "0:00\n", "0:00.05\nx\n"].map((text) => gc.cpuTimeMs(text)), [50, 7_262_030, 3_601_100, null, null, null]);
+		const nobody = 9_999_999;
+		const told = (verdict: "work-unknown" | "stop", ...pids: number[]) => {
+			const members = pids.map((pid, i) => ({ ...proc(pid, 1, "x"), version: "old", role: i === 0 ? "host" as const : "child" as const }));
+			return (JSON.parse(gc.decisionsJson([{ unit: { version: "old", lead: members[0]!, members }, verdict, clients: [] }])) as { engineCpuMs?: number | null }[])[0]!.engineCpuMs;
+		};
+		ok(told("work-unknown", nobody, process.pid)! > 0, "the engine, not its host");
+		strictEqual(told("work-unknown", process.pid, nobody), null);
+		ok(told("work-unknown", process.pid)! > 0, "a host without an engine of its own");
+		strictEqual(told("stop", process.pid), undefined);
+	} },
 	{ name: "re-checks-the-process-before-a-signal", run: ({ gc }) => {
 		const host = gc.daemonOf(proc(100, 1, hostCmd("5.1.10-zgw")), OMO)!;
 		strictEqual(gc.sameDaemon(host, proc(100, 1, hostCmd("5.1.10-zgw")), OMO), true);
@@ -171,6 +185,62 @@ const PROCESS: readonly Guard<Modules>[] = [
 			ok(!run.out.includes("아직 실행 중"), run.out);
 		} finally {
 			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-a-host-that-works-is-not-stopped-when-no-client-is-connected", run: async ({ script }) => {
+		// An update runs the cleanup right after the old engine ended. A child task then works on while its parent opens on the new engine.
+		const rig = new FakeRig(CURRENT);
+		try {
+			const [idle, turn, compaction] = await Promise.all((["idle", "turn", "compaction"] as const).map((work) => rig.startPair(rig.omoRoot, "5.1.10-zgw", false, work)));
+			const run = await rig.runGc(script, "stop");
+			strictEqual(run.exitCode, 0, run.out);
+			deepStrictEqual([idle, turn, compaction].map((pair) => [alive(pair!.host), alive(pair!.child)]), [[false, false], [true, true], [true, true]], run.out);
+			for (const [pair, why] of [[turn, "일하는 중"], [compaction, "일하는 중"]] as const) {
+				ok(run.out.split("\n").some((line) => line.includes(`pid ${pair!.host}(host)`) && line.includes(why)), run.out);
+			}
+			const listed = JSON.parse((await rig.runGc(script, "list", "--json")).out) as { pids: number[]; verdict: string }[];
+			deepStrictEqual([turn, compaction].map((pair) => listed.find((unit) => unit.pids.includes(pair!.host))?.verdict), ["working", "working"]);
+		} finally {
+			rig.cleanup();
+		}
+	} },
+	{ name: "bug704-a-host-that-gives-no-answer-in-time-is-not-stopped", run: async ({ gc }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgwgc-silent-"));
+		const binary = join(dir, "node_modules/.bin/omo"), socketPath = join(dir, "s.sock");
+		mkdirSync(join(dir, "node_modules/.bin"), { recursive: true });
+		writeFileSync(binary, "");
+		const server = createServer(() => {});
+		try {
+			await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+			strictEqual(await gc.hostActivity({ socketPath, binary, agentDir: dir }, 50), "unknown");
+			const [unit] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw"))]);
+			const spared = await gc.spareWorking([{ unit: unit!, verdict: "stop", clients: [] }], OMO, async () => "unknown");
+			deepStrictEqual(spared.map((one) => one.verdict), ["work-unknown"]);
+		} finally {
+			server.close();
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+	{ name: "bug704-asks-only-a-host-that-would-be-stopped", run: async ({ gc }) => {
+		const [host] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw"))]), [orphan] = units(gc, [proc(102, 1, childCmd("5.1.10-zgw"))]);
+		const asked: unknown[] = [];
+		// A child without its host has no socket anybody could reach.
+		const kept = await gc.spareWorking([{ unit: host!, verdict: "live-client", clients: [7] }, { unit: orphan!, verdict: "stop", clients: [] }], OMO, async (one) => { asked.push(one); return "working"; });
+		deepStrictEqual([asked, kept.map(({ verdict }) => verdict)], [[], ["live-client", "stop"]]);
+	} },
+	{ name: "bug704-asks-a-host-with-the-agent-folder-of-the-bridge-wherever-its-socket-is", run: async ({ gc }) => {
+		// The engine puts the socket into a temp folder when the agent folder's path is too long; the key of the connection stays in the agent folder.
+		const socketPath = "/tmp/omo-rpc-ab12/p-1.sock";
+		const [unit] = units(gc, [proc(100, 1, hostCmd("5.1.10-zgw").replace(/--socket .*/, `--socket ${socketPath}`)), proc(101, 100, childCmd("5.1.10-zgw"))]);
+		const before = process.env.ZGW_OMO_AGENT_DIR;
+		process.env.ZGW_OMO_AGENT_DIR = "/agents/own";
+		try {
+			const asked: unknown[] = [];
+			const spared = await gc.spareWorking([{ unit: unit!, verdict: "stop", clients: [] }], OMO, async (host) => { asked.push(host); return "working"; });
+			deepStrictEqual([asked, spared.map((one) => one.verdict)], [[{ socketPath, binary: `${OMO}/5.1.10-zgw/node_modules/.bin/omo`, agentDir: "/agents/own" }], ["working"]]);
+		} finally {
+			if (before === undefined) delete process.env.ZGW_OMO_AGENT_DIR;
+			else process.env.ZGW_OMO_AGENT_DIR = before;
 		}
 	} },
 	{ name: "never-signals-a-pid-that-is-no-longer-the-daemon", run: async ({ gc }) => {

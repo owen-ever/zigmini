@@ -25,7 +25,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "...(originalReceipt ? { originalInput: originalReceipt } : {}),", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private acceptedInputId(", lines: 7 },
 	{ file: "src/hub.ts", anchor: "originalText: data.documentFallback ?", lines: 1 },
-	{ file: "src/hub.ts", anchor: "await this.prompt(input.conv, data.text, { messageSeq: input.seq, admitted: true, originalText: data.text });", lines: 1 },
+	{ file: "src/hub.ts", anchor: "await this.passLine(input.conv, this.enterLine(input.seq, { text: data.text, options: { originalText: data.text } }));", lines: 1 },
 	{ file: "src/hub.ts", anchor: "private async logCompactionFallback(", lines: 10 },
 	{ file: "src/hub.ts", anchor: "if (event.fallback !== undefined) void this.logCompactionFallback(", lines: 1 },
 	{ file: "src/work.ts", anchor: "function delegatedOriginal(", lines: 6 },

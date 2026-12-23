@@ -8,6 +8,7 @@ import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
+import { dropLeftParks } from "../../src/engine/left-parks.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
@@ -16,6 +17,7 @@ import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
 import { COMPILE_CACHE_PRUNE_EVERY_MS, compileCacheDir, pruneCompileCache } from "../../src/runtime/compile-cache.ts";
 import { engineMemoryRoot, guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
+import { keeperDir } from "../../src/keeper/protocol.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -29,10 +31,14 @@ if (consentRefusal !== null) {
 // its slot as starting or active, and pins its engine folder at start so an omo/current switch never reaches it.
 const slotMode = (process.env.ZGW_RUNTIME_SLOT ?? "") !== "";
 let engineRoot: string | undefined;
+/** An update is starting this slot's generation: no session is on it yet. */
+let starting = false;
 if (slotMode) {
 	let allowed = false;
 	try {
-		allowed = bridgeMayRun(readRegistry(paths.slotsFile), paths.slot);
+		const registry = readRegistry(paths.slotsFile);
+		allowed = bridgeMayRun(registry, paths.slot);
+		starting = registry?.slots.some((record) => record.slot === paths.slot && record.state === "starting") === true;
 	} catch (error) {
 		console.error(`${new Date().toISOString()} omo bridge slot ${paths.slot}: ${String(error)}`);
 	}
@@ -60,6 +66,10 @@ for (const dir of [sessionDir, dirname(socketPath), dirname(tokenFile), dirname(
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 writeFileSync(pidFile, `${process.pid}\n`);
+if (starting) {
+	const dropped = dropLeftParks(agentDir, socketPath);
+	if (dropped > 0) console.log(`omo bridge: dropped ${dropped} parks an earlier generation of slot ${paths.slot} left`);
+}
 // Work 4e1eada5: every git the engine runs goes through the git security guard hooks (src/security/git-guard.ts).
 const gitGuard = guardDirs(home);
 writeGuardHooks(gitGuard.hooks, process.execPath, join(import.meta.dir, "..", "git-guard", "hook.ts"));
@@ -91,7 +101,7 @@ function logBridgeError(message: string): void {
  * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
 function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
-	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
+	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run), ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
 	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web) };
 }
 
@@ -107,7 +117,7 @@ function spawnOmo(): Subprocess {
 		// Improvement 474: the agent authority guard comes first, so a call it refuses reaches no other extension's tool_call hook.
 		extensions: [join(import.meta.dir, "agent-authority-guard.ts"), join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts"),
 			join(import.meta.dir, "agent-control.ts"), join(import.meta.dir, "git-guard.ts"), join(import.meta.dir, "turn-stats.ts"),
-			join(import.meta.dir, "provider-retry.ts")],
+			join(import.meta.dir, "provider-retry.ts"), join(import.meta.dir, "command-keeper-client.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,

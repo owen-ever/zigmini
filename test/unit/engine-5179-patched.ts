@@ -95,3 +95,19 @@ export async function importPlaced(patched: Patched, files: readonly string[]): 
 		rmSync(target, { recursive: true, force: true });
 	}
 }
+
+/**
+ * Imports the patched task bundle with inner functions exported (`exports` is the export statement), from a short-lived folder beside the
+ * original, so its relative and "#" imports resolve the same.
+ */
+export async function importTaskBundle<T>(patched: Patched, exports: string): Promise<T> {
+	const folder = "omo-ai/plugin/extensions";
+	const dir = join(patched.candidate, `${folder}-guard-${crypto.randomUUID()}`);
+	mkdirSync(dir);
+	try {
+		writeFileSync(join(dir, "omo-task.js"), `${patched.texts.get(`${folder}/omo-task.js`)!}\n${exports}\n`);
+		return await import(join(dir, "omo-task.js")) as T;
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}

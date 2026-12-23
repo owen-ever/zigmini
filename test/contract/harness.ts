@@ -47,7 +47,9 @@ export interface Harness {
 	/** `fakeAuth` only: every request the auth gate saw, with the credential it carried as a label (`key`, `access-<n>`, `rejected`). */
 	fakeAuthRequests(): { at: number; method: string; path: string; credential: string }[];
 	/** Improvement 77: one more bridge on the same home (a runtime slot); it is stopped with the harness. */
-	spawnBridge(env: Readonly<Record<string, string>>, label: string): Promise<{ readonly url: string; readonly exited: Promise<number> }>;
+	spawnBridge(env: Readonly<Record<string, string>>, label: string): Promise<{ readonly url: string; readonly exited: Promise<number>; stop(): Promise<void> }>;
+	/** Bug 704: ends the first bridge as an update does (SIGTERM), before the harness ends. */
+	stopBridge(): Promise<void>;
 	/** Resolves when any harness process prints a line matching `pattern` (already printed output counts). */
 	waitForOutput(pattern: RegExp, label: string, timeoutMs?: number): Promise<void>;
 	stop(): Promise<void>;
@@ -600,6 +602,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				.filter(Boolean)
 				.map((l) => JSON.parse(l) as ReturnType<Harness["fakeModelRequests"]>[number]);
 
+		const stopBridge = async (proc: Subprocess) => {
+			if (proc.exitCode === null) proc.kill("SIGTERM");
+			await within(proc.exited, `bridge ${proc.pid} exit`, 30_000);
+		};
 		const spawnBridge = async (env: Readonly<Record<string, string>>, label: string) => {
 			const port = Number(env.ZGW_OMO_PORT ?? freePort());
 			const extra = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
@@ -610,7 +616,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			drains.set(extra, monitor.drained.finally(() => { drainedProcesses.add(extra); }));
 			// A bridge that refuses to start (a draining slot) exits; that is an answer here, not a startup failure.
 			await Promise.race([monitor.ready.catch(() => undefined), extra.exited]);
-			return { url: `ws://127.0.0.1:${port}`, exited: extra.exited };
+			return { url: `ws://127.0.0.1:${port}`, exited: extra.exited, stop: () => stopBridge(extra) };
 		};
 		const waitForOutput = (pattern: RegExp, label: string, timeoutMs = 60_000): Promise<void> => {
 			if (pattern.test(processOutput.join(""))) return Promise.resolve();
@@ -641,6 +647,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					.filter(Boolean)
 					.map((l) => JSON.parse(l) as ReturnType<Harness["fakeAuthRequests"]>[number]),
 			spawnBridge,
+			stopBridge: () => stopBridge(bridge),
 			waitForOutput,
 			stop,
 		};

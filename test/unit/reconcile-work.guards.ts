@@ -27,7 +27,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function retryableRefusal", "export function classify", "function pick(", "function closeEvent("].map((anchor) => ({ file: CLASSIFIER, anchor })),
 	{ file: "src/work.ts", anchor: "private refusedRead(workId: string", lines: 3 },
 	{ file: "src/work.ts", anchor: "void this.reconcile(workId).then(() => {", lines: 4 },
-	{ file: "src/work.ts", anchor: 'if (event.type === "session_closed" && typeof event.reason === "string"', lines: 5 },
+	{ file: "src/work.ts", anchor: 'if (!cut && event.type === "session_closed" && typeof event.reason === "string"', lines: 5 },
 	{ file: "src/work.ts", anchor: "summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(", lines: 1 },
 	// F3 F-1: the child-task read at every bind.
 	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },

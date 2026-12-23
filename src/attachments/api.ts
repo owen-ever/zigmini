@@ -32,13 +32,15 @@ function contentDisposition(name: string): string {
 
 /**
  * Snapshot fields for a client that declared the feature; absent means the client shows the unsupported state. sendModes
- * (work 013ff0d3) says this gateway reads `input.text` `mode` (Ultra send, Swarm send); it needs no host files.
+ * (work 013ff0d3) says this gateway reads `input.text` `mode` (Ultra send, Swarm send); it needs no host files. textReceipts
+ * (bug 717) says it answers a numbered `input.text` and stores it once, so a client may send it again; an older one would store it twice.
  */
-export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown; readonly sendModes?: unknown } },
-	available: boolean): { capabilities?: { hostFileAttachments?: 1; sendModes?: 1 } } {
+export function snapshotCapabilities(hello: { readonly capabilities?: { readonly hostFileAttachments?: unknown; readonly sendModes?: unknown; readonly textReceipts?: unknown } },
+	available: boolean): { capabilities?: { hostFileAttachments?: 1; sendModes?: 1; textReceipts?: 1 } } {
 	const capabilities = {
 		...(hello.capabilities?.hostFileAttachments === 1 && available ? { hostFileAttachments: 1 as const } : {}),
 		...(hello.capabilities?.sendModes === 1 ? { sendModes: 1 as const } : {}),
+		...(hello.capabilities?.textReceipts === 1 ? { textReceipts: 1 as const } : {}),
 	};
 	return Object.keys(capabilities).length ? { capabilities } : {};
 }

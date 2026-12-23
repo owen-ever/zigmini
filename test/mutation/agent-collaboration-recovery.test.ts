@@ -13,6 +13,9 @@ const targets = [
 		values: ['state: "interrupted"', 'state: "waiting_peer"'], guard: "never replayed" },
 	{ anchor: "SELECT 1 FROM agent_requests WHERE requester_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}", pattern: /state IN \$\{AGENT_REQUEST_OPEN_SQL\}/g,
 		values: ["state NOT IN ('completed','failed','interrupted','version_conflict')", "state IN ${AGENT_REQUEST_FINAL_SQL}"], guard: "delete is refused" },
+	// The same check for the conversation that was asked: the lookup has one line for each side.
+	{ anchor: "SELECT 1 FROM agent_requests WHERE target_conv=?1 AND state IN ${AGENT_REQUEST_OPEN_SQL}", pattern: /state IN \$\{AGENT_REQUEST_OPEN_SQL\}/g,
+		values: ["state NOT IN ('completed','failed','interrupted','version_conflict')", "state IN ${AGENT_REQUEST_FINAL_SQL}"], guard: "delete is refused" },
 ] as const;
 
 test("source mutation guards reject delivery-recovery regressions", async () => {

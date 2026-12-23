@@ -2,7 +2,9 @@ import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
 	plistPath, plistXml, registeredElsewhere, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
+import { localRequest } from "../local-request.ts";
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
+import type { MainMove } from "../omo/main-move.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
 import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { probe } from "./cli.ts";
@@ -61,7 +63,7 @@ function readConfig(deps: LaunchdDeps, ctx: LaunchdContext): Record<string, stri
 
 async function postJson(url: string, token: string, body: unknown, timeoutMs = 10_000): Promise<{ status: number; body: Record<string, unknown> } | null> {
 	try {
-		const res = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+		const res = await localRequest(url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 			body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
 		return { status: res.status, body: await res.json().catch(() => ({})) as Record<string, unknown> };
 	} catch {
@@ -206,6 +208,10 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			const answer = await postJson(`${web}/internal/runtime`, token, { action: "reload" });
 			return answer?.status === 200 ? null : String(answer?.body.error ?? (answer === null ? say(NO_GATEWAY_ANSWER) : `HTTP ${answer.status}`));
 		},
+		moveMain: async () => {
+			const answer = await postJson(`${web}/internal/runtime`, token, { action: "move-main" });
+			return answer?.status === 200 && typeof answer.body.main === "object" ? answer.body.main as MainMove : null;
+		},
 		overlap: options.overlap,
 		cleanup: async (keepSnapshots, keepEngines) => {
 			const removed = pruneSnapshots(paths.generations, keepSnapshots);
@@ -241,7 +247,7 @@ export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, 
 	deps = systemHandoffDeps(launchd, ctx, {
 		overlap: resourceOverlap(pids, log),
 		cleanupDaemons: async () => {
-			const gc = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "stop"], { env: { ...process.env }, stdout: "pipe", stderr: "pipe" });
+			const gc = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "stop"], { env: { ...process.env, ...readConfig(launchd, ctx) }, stdout: "pipe", stderr: "pipe" });
 			const [code, stdout, stderr] = await Promise.all([gc.exited, new Response(gc.stdout).text(), new Response(gc.stderr).text()]);
 			log(`rpc-host-gc stop -> ${code}: ${(stdout + stderr).trim().split("\n").join(" | ")}`);
 		},

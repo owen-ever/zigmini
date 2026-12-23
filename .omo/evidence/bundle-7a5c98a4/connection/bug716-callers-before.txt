@@ -1,0 +1,72 @@
+exit code 1
+bun test v1.4.2 (744846f84)
+
+test/unit/local-request-callers.test.ts:
+80 | 		url.username ||
+81 | 		url.password
+82 | 	) {
+83 | 		throw new MaintenanceError("maintenance_listener_not_local", 503);
+84 | 	}
+85 | 	const response = await fetch(url, {
+                             ^
+TypeError: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()
+  path: "http://127.0.0.1:56874/internal/maintenance",
+ errno: 0,
+  code: "ECONNRESET"
+
+      at async maintenanceRequest (<tmp>/base/src/maintenance.ts:85:25)
+      at async <anonymous> (<tmp>/base/test/unit/local-request-callers.test.ts:17:16)
+(fail) a maintenance command arrives although the server closes the connection the last request left open [1.59ms]
+(pass) the scan sees each way a non-GET request is written and leaves other objects alone [0.50ms]
+120 | 	for (const file of new Bun.Glob("{src,host}/**/*.{ts,js,mjs}").scanSync({ cwd: ROOT })) {
+121 | 		if (file.includes("node_modules/") || file.includes(".test.")) continue;
+122 | 		const lines = directRequests(readFileSync(join(ROOT, file), "utf8"));
+123 | 		if (lines.length !== (OUTSIDE[file]?.[0] ?? 0)) found[file] = lines;
+124 | 	}
+125 | 	expect(found).toEqual({});
+                     ^
+error: expect(received).toEqual(expected)
+
+- {}
++ {
++   "host/omo-bridge/agent-collaboration.ts": [
++     "const response = await fetch(new URL(call.route, base), { method: call.method, redirect: "error",",
++     "const encoded = new Request("http://localhost/", { method: "POST", body: form });",
++   ],
++   "host/omo-bridge/agent-tool-permissions.ts": [
++     "method, redirect: "error", ...(method === "GET" ? {} : { body: bytes }),",
++   ],
++   "host/omo-bridge/attachment-read.ts": [
++     "const response = await fetch(new URL(DOCUMENT_ROUTE, base), { method: "POST", redirect: "error", body,",
++     "const response = await fetch(new URL(ROUTE, base), { method: "POST", redirect: "error", body,",
++   ],
++   "host/omo-bridge/git-guard.ts": [
++     "method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },",
++   ],
++   "host/omo-bridge/task-control.ts": [
++     "method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },",
++   ],
++   "src/cli/security-import.ts": [
++     "method, redirect: "error", ...(body === undefined ? {} : {",
++   ],
++   "src/maintenance.ts": [
++     "method: "POST",",
++   ],
++   "src/update/cli.ts": [
++     "const res = await deps.fetch(`http://127.0.0.1:${deps.webPort}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });",
++   ],
++   "src/update/handoff-system.ts": [
++     "const res = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },",
++   ],
++ }
+
+- Expected  - 1
++ Received  + 31
+
+      at <anonymous> (<tmp>/base/test/unit/local-request-callers.test.ts:125:16)
+(fail) no other file sends a non-GET request without localRequest [237.57ms]
+
+ 1 pass
+ 2 fail
+ 16 expect() calls
+Ran 3 tests across 1 file. [302.00ms]

@@ -69,7 +69,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const calls: Recorded[] = [];
 		const minted = await m.mintEnrollment(fakeFetch(GOOD, calls), 18300);
 		deepStrictEqual(minted, { payload: PAYLOAD, expiresAt: T0 + 600_000, url: URL_LAN });
-		deepStrictEqual(calls, [{ url: "http://127.0.0.1:18300/api/enroll/tokens", init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"createdBy":"cli"}' } }]);
+		deepStrictEqual(calls, [{ url: "http://127.0.0.1:18300/api/enroll/tokens", init: { method: "POST", headers: { "content-type": "application/json" }, body: '{"createdBy":"cli"}', keepalive: false } }]);
 		strictEqual(m.PAIR_CREATED_BY, "cli");
 		const reason = async (answer: () => Res | Promise<Res>): Promise<string> => {
 			try {
