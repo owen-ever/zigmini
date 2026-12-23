@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/windows-security.guards.ts";
 // The preload removes the launchd prefix. The mutant children inherit this one, so no mutant can name the installed services.
 process.env.ZIGMINI_LAUNCHD_PREFIX = "test.zigmini.mutation";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/windows-security.guards.ts"), timeoutMs: 30_000 };
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	'src/security/git-guard.ts#boolean-flip#0#const killer = spawn(file!, args, { stdio: "ignore", windowsHide: true });':
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its exit code and what follows are the same, and a Mac ignores the option",
+};
 
 test("windows security guards kill a fresh seeded sample", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

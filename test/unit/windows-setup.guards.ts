@@ -87,6 +87,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(setup.pinnedEngineReady(home, version, "win32"), false);
 			symlinkSync(build, join(home, "omo", "current"));
 			strictEqual(setup.pinnedEngineReady(home, version, "darwin"), true);
+			strictEqual(setup.pinnedEngineReady(home, "../not a version", "darwin"), false);
 		} finally { rmSync(home, { recursive: true, force: true }); }
 	} },
 	{ name: "the setup page gets the gateway address on a Mac and none on Windows, where nothing serves it", run: async ({ setup }) => {
@@ -104,6 +105,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(setup.servicePath("C:\\Bun", "C:\\Windows\\System32;;C:\\Users\\u\\.OMO\\bin;C:\\p\\Node_Modules\\x\\.bin;C:\\p/node_modules/y;C:\\USERS\\U\\.omo;C:\\Tools;c:\\tools;C:\\Users\\u\\.omox;c:\\bun", "C:\\Users\\u",
 			(path) => isWinDir(path) || path === "C:\\Users\\u\\.omox", "win32"), "C:\\Bun;C:\\Windows\\System32;C:\\Tools;C:\\Users\\u\\.omox");
 		strictEqual(setup.servicePath("C:\\Bun", "", "C:\\Users\\u", isWinDir, "win32"), "C:\\Bun");
+		// Each left-out folder exists, so only its own rule keeps it out.
+		strictEqual(setup.servicePath("C:\\Bun", ";C:\\p\\node_modules\\.bin;C:\\Users\\u\\.omo;C:\\Users\\u\\.omo\\bin;C:\\Tools", "C:\\Users\\u", () => true, "win32"), "C:\\Bun;C:\\Tools");
 		const macDirs = new Set(["/usr/bin", "/U/.OMO/bin", "/Usr/bin", "/x;y"]);
 		strictEqual(setup.servicePath("/b", "/usr/bin:/U/.OMO/bin:/Usr/bin:/u/.omo/bin:/x;y", "/u", (path) => macDirs.has(path), "darwin"), "/b:/usr/bin:/U/.OMO/bin:/Usr/bin:/x;y");
 	} },
@@ -155,9 +158,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function pinnedEngineReady(" },
 	{ file: "src/cli/setup.ts", anchor: "export function openCommand(" },
-	{ file: "src/cli/setup.ts", anchor: "async function browserSetup(" },
-	{ file: "src/cli/setup.ts", anchor: "async function finishSetup(" },
-	{ file: "src/cli/setup.ts", anchor: "function phoneStep(" },
+	// The Windows lines only: onboarding-server.guards.ts (browserSetup) and cli-setup.guards.ts (finishSetup, phoneStep) watch the whole functions.
+	{ file: "src/cli/setup.ts", anchor: "if (code === 0 && unsupportedFeature(\"services\"", lines: 1 },
+	{ file: "src/cli/setup.ts", anchor: "webUrl: unsupportedFeature(\"services\"", lines: 1 },
+	{ file: "src/cli/setup.ts", anchor: "const services = unsupportedFeature(\"services\"", lines: 6 },
+	{ file: "src/cli/setup.ts", anchor: "const phone = unsupportedFeature(\"phone\"", lines: 5 },
 ];
 
 export const load = async (src: string): Promise<Modules> => ({

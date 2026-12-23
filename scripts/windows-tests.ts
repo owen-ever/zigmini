@@ -64,8 +64,7 @@ export interface Counts { readonly tests: number; readonly failures: number; rea
 
 /** The counts of the `<testsuites>` element of Bun's JUnit report, or null when the report does not carry them. */
 export function junitCounts(xml: string): Counts | null {
-	const tag = /<testsuites\b([^>]*)>/.exec(xml)?.[1];
-	if (tag === undefined) return null;
+	const tag = /<testsuites\b([^>]*)>/.exec(xml)?.[1] ?? "";
 	const count = (name: string) => {
 		const value = new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
 		return value === undefined ? undefined : /^\d+$/.test(value) ? Number(value) : Number.NaN;

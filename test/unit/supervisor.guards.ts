@@ -317,6 +317,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a-service-that-runs-takes-no-second-start-and-the-status-names-the-one-shot-runs",
+		run: async (m) => {
+			const h = await updateLayout(m);
+			await rejects(h.supervisor.start(spec("bridge-b")), { code: "already_running" });
+			await rejects(h.supervisor.runOnce(spec("updater")), { code: "already_running" });
+			deepStrictEqual(h.supervisor.status().map((service) => [service.name, service.oneShot]), [["bridge", false], ["gateway", false], ["bridge-b", false], ["updater", true]]);
+		},
+	},
+	{
+		name: "a-restarted-service-is-kept-running-again-and-a-removed-one-never-comes-back",
+		run: async (m) => {
+			const h = harness(m, { endsOnRequest: false });
+			await h.supervisor.boot([spec("bridge"), spec("gateway")]);
+			const act = async (action: Promise<unknown>) => {
+				await h.clock.advance(m.launchd.STOP_WAIT_MS);
+				await action;
+			};
+			await act(h.supervisor.stop("gateway"));
+			await act(h.supervisor.restart("gateway"));
+			strictEqual(h.saved()[1]!.stopped, false);
+			const starts = () => h.events.filter((event) => event === "spawn gateway").length;
+			h.last("gateway").exit(1);
+			await h.clock.advance(10_000);
+			strictEqual(starts(), 3);
+			await act(h.supervisor.remove("gateway"));
+			await h.clock.advance(60_000);
+			deepStrictEqual([starts(), h.supervisor.status().map((service) => service.name)], [3, ["bridge"]]);
+		},
+	},
+	{
 		name: "a-service-added-while-it-runs-is-saved-with-its-pid-and-start-time",
 		run: async (m) => {
 			const h = harness(m);
@@ -360,6 +390,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await h.supervisor.stop("gateway");
 			deepStrictEqual(h.events.slice(2), ["ask gateway", "force gateway@0"]);
 			strictEqual(h.live.size, 1);
+			deepStrictEqual(h.logs.filter((line) => line.includes("after the forced end")), []);
 		},
 	},
 	{
@@ -392,6 +423,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => {
 			const data = new Map([["/l", "41\n"]]);
 			const files: Core.LockFiles = { create: (path, text) => !data.has(path) && (data.set(path, text), true), read: (path) => data.get(path) ?? null, remove: (path) => { data.delete(path); } };
+			deepStrictEqual(m.core.acquireLock(files, () => false, "/new", 40), { kind: "owner", tookOver: null });
+			strictEqual(data.get("/new"), "40\n");
 			deepStrictEqual(m.core.acquireLock(files, (pid) => pid === 41, "/l", 42), { kind: "running", pid: 41 });
 			strictEqual(data.get("/l"), "41\n");
 			deepStrictEqual(m.core.acquireLock(files, () => false, "/l", 42), { kind: "owner", tookOver: 41 });
@@ -404,7 +437,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "a-spec-must-run-in-the-zigmini-home-with-a-plain-name",
 		run: (m) => {
 			deepStrictEqual(m.core.parseSpec({ ...spec("bridge-b"), oneShot: false }, HOME), spec("bridge-b"));
-			for (const bad of [{ ...spec("x"), workingDirectory: "/pkg" }, spec("Bridge"), spec("a/b"), { ...spec("x"), args: [] }, { ...spec("x"), env: { A: 1 } }, null]) {
+			strictEqual(m.core.parseSpec({ ...spec("updater"), oneShot: true }, HOME).oneShot, true);
+			for (const bad of [{ ...spec("x"), workingDirectory: "/pkg" }, spec("Bridge"), spec("a/b"), { ...spec("x"), args: [] }, { ...spec("x"), env: { A: 1 } }, { ...spec("x"), env: null },
+				{ ...spec("x"), env: "text" }, { ...spec("x"), log: "" }, { ...spec("x"), log: 1 }, { ...spec("x"), oneShot: "yes" }, null]) {
 				throws(() => m.core.parseSpec(bad, HOME), { code: "bad_spec" });
 			}
 		},
@@ -448,6 +483,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual([bridge!.name, bridge!.args[1], bridge!.workingDirectory, bridge!.env.ZGW_RUNTIME_SLOT, bridge!.env.ZGW_RUNTIME_ENGINE, bridge!.env.ZGW_OMO_PORT, bridge!.env.SystemRoot],
 					["bridge", join(snapshot, "host/omo-bridge/bridge.ts"), home, "a", "5.0.0-zgw.7", "4100", "C:\\Windows"]);
 				deepStrictEqual([gateway!.name, gateway!.args[1], gateway!.env.ZGW_RUNTIME_SLOT], ["gateway", join(pkg, "src/main.ts"), undefined]);
+
+				writeFileSync(join(pkg, "package.json"), "{}");
+				rmSync(ctx.paths.slotsFile);
+				services();
+				strictEqual(JSON.parse(readFileSync(ctx.paths.slotsFile, "utf8")).slots[0].version, "unknown");
 
 				// After an update the active slot is b: it starts, and the package is not copied again.
 				writeFileSync(join(pkg, "host/omo-bridge/bridge.ts"), "second");
@@ -494,7 +534,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(await call({ version: v + 1, action: "status" }), [409, { ok: false, error: "protocol_version", version: v }]);
 				deepStrictEqual((await call({ version: v, action: "kill" }))[0], 400);
 				deepStrictEqual((await call({ version: v, action: "start", spec: { ...spec("x"), workingDirectory: "/pkg" } }))[0], 400);
-				deepStrictEqual((await call({ version: v, action: "stop", name: "nope" }))[0], 404);
+				deepStrictEqual(await call({ version: v, action: "stop", name: "nope" }), [404, { ok: false, error: "not_found", detail: "not_found: nope" }]);
 				deepStrictEqual(await call({ version: v, action: "restart", name: "gateway" }), [200, { ok: true, result: { done: "restart" } }]);
 				deepStrictEqual(seen, [{ action: "stop", name: "nope" }, { action: "restart", name: "gateway" }]);
 				// A fault is never answered as a result.

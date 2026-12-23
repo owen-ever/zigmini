@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as FileCore from "../../src/agent/file-core.ts";
@@ -108,6 +108,19 @@ for (const use of [() => new AgentContentFiles("C:\\\\zigmini\\\\agents"), () =>
 			strictEqual(windows, homedir());
 			ok(windows !== "/");
 		}),
+	},
+	{
+		name: "the-web-folder-is-found-in-a-folder-with-a-space-and-a-non-english-name",
+		run: async (m) => {
+			const box = realpathSync(mkdtempSync(join(tmpdir(), "zgw-win-start-")));
+			try {
+				const root = join(box, "새 폴더");
+				cpSync(join(m.root, "src/config.ts"), join(root, "src/config.ts"));
+				cpSync(join(m.root, "src/runtime"), join(root, "src/runtime"), { recursive: true });
+				const config = await import(join(root, "src/config.ts")) as typeof Config;
+				strictEqual(withoutEnv(["ZGW_WEB_DIR"], () => config.loadConfig().webDir), join(root, "web"));
+			} finally { rmSync(box, { recursive: true, force: true }); }
+		},
 	},
 	{
 		name: "maintenance-accepts-a-windows-session-path-only-on-windows",

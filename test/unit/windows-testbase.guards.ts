@@ -171,8 +171,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "a list must name files and give every exclusion a reason",
 		run: ({ runner }) => {
 			strictEqual(runner.parseList('{"files":["test/unit/a.test.ts"]}').exclude.length, 0);
-			for (const bad of ['[]', '{"files":[]}', '{"files":[1]}', '{"files":["a"],"exclude":[{"file":"a"}]}', '{"files":["a"],"exclude":[{"file":"a","reason":" "}]}'])
-				throws(() => runner.parseList(bad), /^Error: windows_list_invalid/, bad);
+			for (const [bad, reason] of [["[]", "not_object"], ["null", "not_object"], ['"text"', "not_object"], ['{"files":[]}', "files"], ['{"files":[1]}', "files"], ['{"files":["a"],"exclude":{}}', "exclude"],
+				['{"files":["a"],"exclude":[null]}', "exclude:0"], ['{"files":["a"],"exclude":[{"file":"a"}]}', "exclude:0"], ['{"files":["a"],"exclude":[{"file":"a","reason":" "}]}', "exclude:0"]] as const)
+				throws(() => runner.parseList(bad), { message: `windows_list_invalid:${reason}` }, bad);
 		},
 	},
 	{

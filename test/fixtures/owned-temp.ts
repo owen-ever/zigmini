@@ -34,7 +34,6 @@ function defaultRoots(platform: string): string[] {
 }
 
 function strictlyInside(root: string, real: string, platform: string): boolean {
-	if (!isWindows(platform)) return real.startsWith(`${root}/`);
 	return insideFolder(root, real, platform) && platformPath(platform).relative(root, real) !== "";
 }
 

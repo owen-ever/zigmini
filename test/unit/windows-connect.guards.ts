@@ -326,9 +326,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/engine/rpc-socket.ts", anchor: "export async function connectEngineSocket(" },
-	{ file: "src/engine/omo-ai.ts", anchor: "export function engineSearchPath(" },
-	{ file: "src/engine/omo-ai.ts", anchor: "function binPath(" },
+	// The Windows lines only: engine-rpc-socket.guards.ts (connectEngineSocket) and engine-adapter.guards.ts (engineSearchPath, binPath) watch the whole functions.
+	{ file: "src/engine/rpc-socket.ts", anchor: "if (isWindows(platform)) {", lines: 9 },
+	{ file: "src/engine/omo-ai.ts", anchor: "const rules = platformPath(platform);", lines: 6 },
+	{ file: "src/engine/omo-ai.ts", anchor: "export function engineExecutable(" },
 	{ file: "src/engine/ready.ts", anchor: "export function bridgeAgentDir(" },
 	{ file: "src/engine/ready.ts", anchor: "export function askEngine(" },
 	{ file: "src/engine/git-bash.ts", anchor: "export function findGitBash(" },

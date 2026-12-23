@@ -19,7 +19,7 @@ export function shutdownAnswer(body: unknown, end: () => void, pid: number = pro
 	if (!isWindows(platform) || request.action !== ACTION) return null;
 	if (request.pid !== pid) return Response.json({ error: "other_process" }, { status: 409 });
 	setTimeout(end, ANSWER_MS);
-	return Response.json({ ok: true });
+	return new Response(null, { status: 202 });
 }
 
 /** Where a saved service takes the request, or null for one that takes none (the one-shot jobs). */

@@ -139,6 +139,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const mac = ["/srv/x/.zigmini/git-guard/hooks"];
 		strictEqual(guard.bypassReason("rm -rf ~/.zigmini/git-guard/hooks", mac, "/srv/x", MAC), "guard_files_changed");
 		strictEqual(guard.bypassReason("rm -rf ~/.ZIGMINI/git-guard/hooks", mac, "/srv/x", MAC), null);
+		strictEqual(guard.bypassReason(`rm -rf ~${"/data/zig/git-guard/hooks".slice("/srv/x".length)}`, ["/data/zig/git-guard/hooks"], "/srv/x", MAC), null);
 	} },
 	{ name: "a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before", run: ({ guard }) => {
 		const cwd = "D:\\work";
@@ -173,6 +174,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "windows-hook-scripts-name-their-programs-with-forward-slashes-and-a-mac-as-given", run: ({ guard }) => withDir((dir) => {
 		guard.writeGuardHooks(join(dir, "win"), "C:\\bun\\bun.exe", "C:\\pkg\\hook.ts", WIN);
 		guard.writeGuardHooks(join(dir, "mac"), "C:\\bun\\bun.exe", "C:\\pkg\\hook.ts", MAC);
+		// Written again at every bridge start, over the ones that are there.
+		guard.writeGuardHooks(join(dir, "win"), "C:\\bun\\bun.exe", "C:\\pkg\\hook.ts", WIN);
 		for (const name of guard.GUARD_HOOKS) {
 			strictEqual(readFileSync(join(dir, "win", name), "utf8").split("\n")[2], `exec 'C:/bun/bun.exe' 'C:/pkg/hook.ts' ${name} "$@"`);
 			strictEqual(readFileSync(join(dir, "mac", name), "utf8").split("\n")[2], `exec 'C:\\bun\\bun.exe' 'C:\\pkg\\hook.ts' ${name} "$@"`);
@@ -200,6 +203,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		git(dir, "config", "core.hooksPath", "/c/hooks");
 		strictEqual(guard.originalHooksDir(top, env, WIN), "C:\\hooks");
 		strictEqual(guard.originalHooksDir(top, env, MAC), "/c/hooks");
+	}) },
+	{ name: "a-stalled-scan-ends-also-when-taskkill-fails", run: ({ guard }) => withDir(async (dir) => {
+		// This Mac has no taskkill: a program of that name that always fails stands on PATH. The scan would end by itself after 20 s.
+		const saved = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
+		writeFileSync(join(dir, "W\\System32\\taskkill.exe"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+		Object.assign(process.env, { PATH: `${dir}:${saved.PATH}`, SystemRoot: "W" });
+		try {
+			const started = performance.now();
+			const outcome = await guard.runGuardScan([process.execPath, "-e", "setTimeout(() => {}, 20_000)"], { cwd: dir,
+				env: { ...process.env, ZIGMINI_LAUNCHD_PREFIX: "test.zigmini.windows-security" }, stallMs: 300, totalMs: 30_000 }, WIN);
+			deepStrictEqual(outcome, { kind: "unable", reason: "stalled" });
+			ok(performance.now() - started < 10_000);
+		} finally {
+			for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+		}
 	}) },
 	{ name: "a-stalled-scan-ends-on-windows-without-a-process-group-and-on-a-mac-as-before", run: async ({ guard }) => {
 		for (const platform of [WIN, MAC]) {
