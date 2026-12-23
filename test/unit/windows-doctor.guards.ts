@@ -200,6 +200,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a-pc-without-a-model-account-is-sent-to-the-web-page-and-to-no-terminal-command",
+		run: async (m) => {
+			const report = await collect(m, await installed(m), { doctor: { doctorApi: async () => ({ devices: { approved: 1 }, conversations: { turns: 2 }, providers: 0 }) } });
+			const item = find(report, "accounts")!;
+			deepStrictEqual([item.status, /http:\/\/127\.0\.0\.1:\d+\/setup/.test(item.detail), item.detail.includes("터미널")], ["warn", true, false], item.detail);
+		},
+	},
+	{
 		name: "git-bash-is-needed-and-the-firewall-counts-only-while-the-phone-connection-is-on",
 		run: async (m) => {
 			const none = await collect(m, await installed(m), { checks: { gitBash: () => null } });

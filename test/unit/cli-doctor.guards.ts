@@ -438,6 +438,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	...borrowed(windowsDoctor, ({ doctor, launchd }: Modules) => ({ doctor, launchd }),
 		"a-healthy-pc-shows-the-mac-items-that-apply-and-its-own-and-nothing-of-launchd-or-voice",
 		"a-dead-supervisor-is-bad-and-its-services-are-unknown-not-down",
+		"a-pc-without-a-model-account-is-sent-to-the-web-page-and-to-no-terminal-command",
 		"a-gateway-without-its-engine-restarts-the-bridge-only-when-the-bridges-engine-is-gone",
 		"fix-restarts-the-broken-service-alone-and-a-healthy-pc-not-at-all"),
 ];
