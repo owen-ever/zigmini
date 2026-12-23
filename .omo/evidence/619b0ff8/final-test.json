@@ -1,0 +1,200 @@
+{
+  "what": "The final test of 3.0.2-beta: bun run test:all on one tree with bug 702 (01dfa72ff), bug 714 (ce6baa8d1) and work 619b0ff8",
+  "commit": "145a8475a",
+  "start": "2026-12-23 20:32:39 KST",
+  "end": "2026-12-23 21:31:39 KST",
+  "exit": 0,
+  "totals": {
+    "pass": 8414,
+    "fail": 0,
+    "skip": 1,
+    "todo": 0
+  },
+  "minutes": 59,
+  "minutesBefore": 82.7,
+  "parkedFiles": 41,
+  "parkedFilesThatRan": 0,
+  "skipped": "schema-update-handoff.contract.test.ts 'packaged beta7 live-old/schema10 ...' runs only when its package inputs are given (test.if); the file did not change",
+  "connectionReset": 0,
+  "timedOutWarning": 0,
+  "swiftBuilds": {
+    "ran": 5,
+    "failed": 0
+  },
+  "runs": [
+    {
+      "at": "20:41:49",
+      "run": "shared files=473",
+      "exit": 0,
+      "pass": 7890,
+      "fail": 0
+    },
+    {
+      "at": "20:41:52",
+      "run": "alone file=test/unit/android-build-lock.test.ts",
+      "exit": 0,
+      "pass": 8,
+      "fail": 0
+    },
+    {
+      "at": "20:42:06",
+      "run": "alone file=test/unit/attachment-api.test.ts",
+      "exit": 0,
+      "pass": 35,
+      "fail": 0
+    },
+    {
+      "at": "20:42:07",
+      "run": "alone file=test/unit/decision-reconcile.test.ts",
+      "exit": 0,
+      "pass": 11,
+      "fail": 0
+    },
+    {
+      "at": "20:45:23",
+      "run": "alone file=test/unit/private-strings.test.ts",
+      "exit": 0,
+      "pass": 28,
+      "fail": 0
+    },
+    {
+      "at": "20:46:14",
+      "run": "alone file=test/unit/voice-host.test.ts",
+      "exit": 0,
+      "pass": 21,
+      "fail": 0
+    },
+    {
+      "at": "21:29:28",
+      "run": "shared files=116",
+      "exit": 0,
+      "pass": 404,
+      "skip": 1,
+      "fail": 0
+    },
+    {
+      "at": "21:30:02",
+      "run": "alone file=test/contract/reopened-rotation.contract.test.ts",
+      "exit": 0,
+      "pass": 2,
+      "fail": 0
+    },
+    {
+      "at": "21:30:27",
+      "run": "alone file=test/contract/update-restart-continuity.contract.test.ts",
+      "exit": 0,
+      "pass": 2,
+      "fail": 0
+    },
+    {
+      "at": "21:31:38",
+      "run": "alone file=test/contract/work-routing.contract.test.ts",
+      "exit": 0,
+      "pass": 13,
+      "fail": 0
+    }
+  ],
+  "byName": {
+    "test/contract/agent-control.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/agent-authority-guard.contract.test.ts": {
+      "pass": 5,
+      "fail": 0
+    },
+    "test/contract/agent-tool-engine.contract.test.ts": {
+      "pass": 23,
+      "fail": 0
+    },
+    "test/contract/agent-thread-ownership.contract.test.ts": {
+      "pass": 16,
+      "fail": 0
+    },
+    "test/contract/agent-collaboration-managed-call.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/agent-collaboration-extension.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/agent-authority-guard-bridge.contract.test.ts": {
+      "pass": 3,
+      "fail": 0
+    },
+    "test/contract/agent-process-children.contract.test.ts": {
+      "pass": 10,
+      "fail": 0
+    },
+    "test/contract/agent-goal-wake.contract.test.ts": {
+      "pass": 20,
+      "fail": 0
+    },
+    "test/contract/agent-subtask-inheritance.contract.test.ts": {
+      "pass": 18,
+      "fail": 0
+    },
+    "test/contract/agent-memory-background.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/agent-memory-facts.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/agent-memory-identity.contract.test.ts": {
+      "pass": 3,
+      "fail": 0
+    },
+    "test/contract/agent-tool-provider-process.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/agent-terminal-handles.contract.test.ts": {
+      "pass": 8,
+      "fail": 0
+    },
+    "test/contract/agent-collaboration-api.contract.test.ts": {
+      "pass": 4,
+      "fail": 0
+    },
+    "test/contract/attachment-engine.contract.test.ts": {
+      "pass": 37,
+      "fail": 0
+    },
+    "test/contract/compaction-deadlock.contract.test.ts": {
+      "pass": 3,
+      "fail": 0
+    },
+    "test/contract/compaction-policy.contract.test.ts": {
+      "pass": 5,
+      "fail": 0
+    },
+    "test/contract/compaction-recovery.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    },
+    "test/contract/turn-stats-live-boundary.contract.test.ts": {
+      "pass": 2,
+      "fail": 0
+    },
+    "test/contract/provider-retry-resume-native.test.ts": {
+      "pass": 7,
+      "fail": 0
+    },
+    "test/unit/agent-isolation-t05.test.ts": {
+      "pass": 34,
+      "fail": 0
+    },
+    "test/unit/agent-isolation-t09.test.ts": {
+      "pass": 15,
+      "fail": 0
+    },
+    "test/contract/work-notice.contract.test.ts": {
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "notes": "Totals add the summaries of the ten top-level bun test runs. byName also counts the inner results of a file that runs in its own process."
+}

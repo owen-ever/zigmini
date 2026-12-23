@@ -88,7 +88,8 @@ function balanced(text: string): boolean {
 	return depth === 0;
 }
 
-function region(lines: readonly string[], anchor: string, span?: number): [number, number] {
+/** The first and last line (from 0) of a region; also read by scripts/mutation-select.ts. */
+export function region(lines: readonly string[], anchor: string, span?: number): [number, number] {
 	const start = lines.findIndex((line) => line.includes(anchor));
 	if (start < 0) throw new Error(`mutation_anchor_missing:${anchor}`);
 	if (span !== undefined) return [start, start + span - 1];

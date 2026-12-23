@@ -1,0 +1,4959 @@
+[
+ {
+  "path": "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/client-message-identity.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   2,
+   0
+  ],
+  "old164": [
+   2,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/client-message-identity.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/client-message-identity.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   2,
+   0
+  ],
+  "old164": [
+   2,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/ask-user/pending.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/ask-user/resume.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   17,
+   9
+  ],
+  "old164": [
+   17,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/ask-user/schema.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/ask-user/tool.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   28,
+   23
+  ],
+  "old164": [
+   28,
+   23
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/events.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/events.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   75,
+   20
+  ],
+  "old164": [
+   75,
+   20
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/internal-tools.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/pending-requests.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/pending-requests.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   16,
+   2
+  ],
+  "old164": [
+   16,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/prompt.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   91,
+   40
+  ],
+  "old164": [
+   91,
+   40
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/service.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   70,
+   20
+  ],
+  "old164": [
+   70,
+   20
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   27,
+   2
+  ],
+  "old164": [
+   27,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/client-input-handler.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   123,
+   126
+  ],
+  "old164": [
+   123,
+   126
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/connection-handler.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   440,
+   162
+  ],
+  "old164": [
+   420,
+   156
+  ],
+  "d164188": [
+   20,
+   6
+  ],
+  "patches": [
+   "rpc-port",
+   "agent-tool-authority",
+   "agent-isolation-t02",
+   "agent-isolation-t03",
+   "agent-isolation-t18",
+   "rpc-login"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/connection-question-bridge.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   22,
+   6
+  ],
+  "old164": [
+   22,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/multi-session-host.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   328,
+   90
+  ],
+  "old164": [
+   328,
+   90
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "runtime-compat",
+   "session-held-reopen"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/rpc-input-validation.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   52,
+   2
+  ],
+  "old164": [
+   44,
+   2
+  ],
+  "d164188": [
+   8,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "compaction-original",
+   "table-model-missing"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/rpc-mutation-response-types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   11,
+   4
+  ],
+  "old164": [
+   11,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/rpc-question-types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   22,
+   2
+  ],
+  "old164": [
+   22,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   73,
+   13
+  ],
+  "old164": [
+   73,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   35,
+   2
+  ],
+  "old164": [
+   32,
+   2
+  ],
+  "d164188": [
+   3,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/rpc-session-state.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   29,
+   14
+  ],
+  "old164": [
+   28,
+   13
+  ],
+  "d164188": [
+   1,
+   1
+  ],
+  "patches": [
+   "rpc-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-command-router.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   93,
+   8
+  ],
+  "old164": [
+   90,
+   8
+  ],
+  "d164188": [
+   3,
+   0
+  ],
+  "patches": [
+   "rpc-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-router-close.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   56,
+   13
+  ],
+  "old164": [
+   56,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "restart-contract",
+   "required-question-safe-point",
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-router-open.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   124,
+   90
+  ],
+  "old164": [
+   124,
+   90
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-port",
+   "restart-contract",
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/agent-session.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3801,
+   1291
+  ],
+  "old164": [
+   3138,
+   998
+  ],
+  "d164188": [
+   761,
+   391
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/agent-session.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3801,
+   1291
+  ],
+  "old164": [
+   3138,
+   998
+  ],
+  "d164188": [
+   761,
+   391
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-recovery",
+   "compaction-long-context",
+   "agent-tool-authority",
+   "thinking-scope",
+   "compaction-original",
+   "settle-order",
+   "resume-release-barrier",
+   "account-hold-recheck",
+   "agent-isolation-t02",
+   "agent-isolation-t03",
+   "agent-isolation-t05",
+   "agent-isolation-t07",
+   "agent-isolation-t09",
+   "agent-isolation-t10",
+   "agent-isolation-t13",
+   "agent-isolation-t14",
+   "agent-isolation-t17",
+   "agent-isolation-t18",
+   "fallback-restore",
+   "extra-usage-release",
+   "table-model-missing",
+   "update-background",
+   "run-resume-repeat"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/compaction/compaction.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   218,
+   103
+  ],
+  "old164": [
+   101,
+   41
+  ],
+  "d164188": [
+   129,
+   74
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/context-pipeline.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   9,
+   10
+  ],
+  "old164": [
+   9,
+   10
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/context-reduction-handoff.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   4,
+   6
+  ],
+  "old164": [
+   4,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/context-reduction-lifecycle.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   106,
+   79
+  ],
+  "old164": [
+   106,
+   79
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-recovery"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/deterministic-fallback.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   38,
+   3
+  ],
+  "old164": [
+   12,
+   2
+  ],
+  "d164188": [
+   26,
+   1
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/emergency-prune.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   6,
+   2
+  ],
+  "old164": [
+   6,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/extension-wiring.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   5
+  ],
+  "old164": [
+   5,
+   5
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   171,
+   141
+  ],
+  "old164": [
+   145,
+   140
+  ],
+  "d164188": [
+   26,
+   1
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-recovery",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/lane-policy.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   16,
+   11
+  ],
+  "old164": [
+   16,
+   11
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-convert.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   67,
+   2
+  ],
+  "old164": [
+   3,
+   1
+  ],
+  "d164188": [
+   64,
+   1
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original-payload"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-responses-v2.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   17,
+   4
+  ],
+  "old164": [
+   3,
+   3
+  ],
+  "d164188": [
+   14,
+   1
+  ],
+  "patches": [
+   "compaction-port",
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-schema.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-timeout.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   4,
+   1
+  ],
+  "old164": [
+   4,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-timeout.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   4,
+   1
+  ],
+  "old164": [
+   4,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   49,
+   261
+  ],
+  "old164": [
+   8,
+   246
+  ],
+  "d164188": [
+   41,
+   15
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   49,
+   261
+  ],
+  "old164": [
+   8,
+   246
+  ],
+  "d164188": [
+   41,
+   15
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original-payload",
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/prompts.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   43,
+   28
+  ],
+  "old164": [
+   30,
+   28
+  ],
+  "d164188": [
+   14,
+   1
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/rejected-recovery.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   1
+  ],
+  "old164": [
+   5,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/rejected-recovery.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   1
+  ],
+  "old164": [
+   5,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original-payload"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   107,
+   36
+  ],
+  "old164": [
+   92,
+   35
+  ],
+  "d164188": [
+   16,
+   2
+  ],
+  "patches": [
+   "compaction-port",
+   "runtime-compat",
+   "compaction-recovery",
+   "provider-failover",
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   144,
+   36
+  ],
+  "old164": [
+   21,
+   32
+  ],
+  "d164188": [
+   123,
+   4
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   144,
+   36
+  ],
+  "old164": [
+   21,
+   32
+  ],
+  "d164188": [
+   123,
+   4
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-recovery",
+   "compaction-long-context",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/runner.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   588,
+   165
+  ],
+  "old164": [
+   443,
+   85
+  ],
+  "d164188": [
+   155,
+   90
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-recovery",
+   "agent-isolation-t09",
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   492,
+   42
+  ],
+  "old164": [
+   480,
+   40
+  ],
+  "d164188": [
+   12,
+   2
+  ],
+  "patches": [
+   "compaction-port",
+   "compaction-recovery",
+   "agent-tool-authority",
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/auth-storage.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/auth-storage.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   453,
+   154
+  ],
+  "old164": [
+   419,
+   149
+  ],
+  "d164188": [
+   35,
+   6
+  ],
+  "patches": [
+   "provider-port",
+   "rpc-login"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/credential-accounts.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/credential-accounts.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   40,
+   10
+  ],
+  "old164": [
+   32,
+   6
+  ],
+  "d164188": [
+   8,
+   4
+  ],
+  "patches": [
+   "provider-port",
+   "rpc-login"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/auth-lane.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   66,
+   13
+  ],
+  "old164": [
+   66,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/auth-lane.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   66,
+   13
+  ],
+  "old164": [
+   66,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/cold-seed-images.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   98,
+   0
+  ],
+  "old164": [
+   98,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/errors.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   0
+  ],
+  "old164": [
+   8,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port",
+   "provider-failover"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/refusal.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   2
+  ],
+  "old164": [
+   5,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   143,
+   38
+  ],
+  "old164": [
+   143,
+   38
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port",
+   "compaction-recovery",
+   "compaction-original-payload"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tps.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/tps.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   4,
+   2
+  ],
+  "old164": [
+   4,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/model-runtime.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/model-runtime.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   179,
+   28
+  ],
+  "old164": [
+   149,
+   25
+  ],
+  "d164188": [
+   30,
+   3
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@earendil-works/pi-agent-core/dist/agent.d.ts",
+  "repo": "senpi",
+  "src": "packages/agent/src/agent.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   210,
+   28
+  ],
+  "old164": [
+   210,
+   28
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@earendil-works/pi-agent-core/dist/agent.js",
+  "repo": "senpi",
+  "src": "packages/agent/src/agent.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   210,
+   28
+  ],
+  "old164": [
+   210,
+   28
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "@earendil-works/pi-ai/dist/types.d.ts",
+  "repo": "senpi",
+  "src": "packages/ai/src/types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   83,
+   13
+  ],
+  "old164": [
+   78,
+   13
+  ],
+  "d164188": [
+   6,
+   1
+  ],
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "omo-ai/bin/lib/package-paths.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "provider-port"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/extensions/omo.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "memory-receipts",
+   "init-deep-advisor",
+   "git-master-original",
+   "agent-isolation-t11",
+   "agent-isolation-t10",
+   "agent-isolation-t16",
+   "category-models"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/tool/eval-tool.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   4
+  ],
+  "old164": [
+   3,
+   1
+  ],
+  "d164188": [
+   5,
+   3
+  ],
+  "patches": [
+   "agent-tool-authority",
+   "agent-isolation-t07",
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/cursor-exec-bridge.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   10,
+   6
+  ],
+  "old164": [
+   10,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-tool-authority"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   28,
+   2
+  ],
+  "old164": [
+   28,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-tool-authority",
+   "agent-isolation-t02",
+   "agent-isolation-t07",
+   "agent-isolation-t08",
+   "agent-isolation-t09",
+   "agent-isolation-t10",
+   "agent-isolation-t13",
+   "agent-isolation-t12",
+   "agent-isolation-t14",
+   "agent-isolation-t16",
+   "agent-isolation-t17",
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/sdk.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/sdk.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   62,
+   37
+  ],
+  "old164": [
+   62,
+   37
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "thinking-scope",
+   "compaction-original-payload",
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/settings-manager.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/settings-manager.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   365,
+   66
+  ],
+  "old164": [
+   347,
+   66
+  ],
+  "d164188": [
+   18,
+   0
+  ],
+  "patches": [
+   "thinking-scope"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/deterministic-fallback.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   38,
+   3
+  ],
+  "old164": [
+   12,
+   2
+  ],
+  "d164188": [
+   26,
+   1
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/log.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3,
+   2
+  ],
+  "old164": [
+   3,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/log.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3,
+   2
+  ],
+  "old164": [
+   3,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/resume-slice.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/resume-slice.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/lifecycle-delivery.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   35,
+   21
+  ],
+  "old164": [
+   35,
+   21
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/session-manager.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/session-manager.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1308,
+   632
+  ],
+  "old164": [
+   1283,
+   632
+  ],
+  "d164188": [
+   25,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/session-manager.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/session-manager.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1308,
+   632
+  ],
+  "old164": [
+   1283,
+   632
+  ],
+  "d164188": [
+   25,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/client-admission-record.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   17,
+   4
+  ],
+  "old164": [
+   17,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/client-admissions.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   87,
+   23
+  ],
+  "old164": [
+   87,
+   23
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-stream.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   148,
+   46
+  ],
+  "old164": [
+   148,
+   46
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original-payload"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-stream.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   148,
+   46
+  ],
+  "old164": [
+   148,
+   46
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "compaction-original-payload"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-convert.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   67,
+   2
+  ],
+  "old164": [
+   3,
+   1
+  ],
+  "d164188": [
+   64,
+   1
+  ],
+  "patches": [
+   "compaction-original-payload"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/host-gc.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/host-gc.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   53,
+   9
+  ],
+  "old164": [
+   53,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "restart-contract"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/host-handover-reopen.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/host-handover-reopen.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   146,
+   10
+  ],
+  "old164": [
+   146,
+   10
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "restart-contract",
+   "session-held-reopen"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-residency.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-router-residency.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   69,
+   10
+  ],
+  "old164": [
+   69,
+   10
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "restart-contract"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/host-daemon-env.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/host-daemon-env.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   20,
+   19
+  ],
+  "old164": [
+   17,
+   19
+  ],
+  "d164188": [
+   3,
+   0
+  ],
+  "patches": [
+   "compile-cache-env",
+   "git-guard-env"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/engine-turn-hold.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/engine-turn-hold.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   24,
+   9
+  ],
+  "old164": [
+   24,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "resume-release-barrier"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/parsers.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/parsers.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   19,
+   9
+  ],
+  "old164": [
+   19,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "review-policy"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/extensions/omo-task.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "review-policy",
+   "git-master-original",
+   "agent-isolation-t14",
+   "agent-isolation-t15",
+   "agent-isolation-t18",
+   "agent-isolation-t19",
+   "detached-child-answer",
+   "category-models",
+   "table-model-missing",
+   "run-resume-repeat"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/registry.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   0
+  ],
+  "old164": [
+   8,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "required-question-safe-point"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/turn-deadline.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/turn-deadline.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   48,
+   13
+  ],
+  "old164": [
+   48,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "required-question-safe-point"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-drain.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   17,
+   10
+  ],
+  "old164": [
+   17,
+   10
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "required-question-safe-point",
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-occupancy.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-router-occupancy.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   142,
+   25
+  ],
+  "old164": [
+   142,
+   25
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "required-question-safe-point",
+   "update-background",
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/host-capabilities.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   80,
+   5
+  ],
+  "old164": [
+   76,
+   5
+  ],
+  "d164188": [
+   4,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t02",
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/main.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/main.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   363,
+   222
+  ],
+  "old164": [
+   356,
+   221
+  ],
+  "d164188": [
+   7,
+   1
+  ],
+  "patches": [
+   "agent-isolation-t02",
+   "agent-isolation-t14"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/skill-access.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/skill-access.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   47,
+   15
+  ],
+  "old164": [
+   47,
+   15
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t05",
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/mcp/skills.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t05"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/mcp/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   51,
+   21
+  ],
+  "old164": [
+   37,
+   16
+  ],
+  "d164188": [
+   15,
+   6
+  ],
+  "patches": [
+   "agent-isolation-t05",
+   "agent-isolation-t08"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/mcp/skill-reveal.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t05"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/tools/bash.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/tools/bash.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   14,
+   1
+  ],
+  "old164": [
+   14,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t07"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   45,
+   14
+  ],
+  "old164": [
+   44,
+   14
+  ],
+  "d164188": [
+   1,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t07",
+   "agent-isolation-t13",
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   22,
+   17
+  ],
+  "old164": [
+   22,
+   17
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t07"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   2,
+   12
+  ],
+  "old164": [
+   2,
+   12
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t07",
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/tool/run-eval-cell.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/tool/run-eval-cell.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   82,
+   8
+  ],
+  "old164": [
+   63,
+   4
+  ],
+  "d164188": [
+   19,
+   4
+  ],
+  "patches": [
+   "agent-isolation-t07",
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/fetcher.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/fetcher.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   6,
+   5
+  ],
+  "old164": [
+   6,
+   5
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t08"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/webfetch/webfetch/tool.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/webfetch/webfetch/tool.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   24,
+   6
+  ],
+  "old164": [
+   24,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t08"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/search.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/websearch/websearch/search.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   59,
+   49
+  ],
+  "old164": [
+   59,
+   49
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t08"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/websearch/tool.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/websearch/websearch/tool.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   43,
+   11
+  ],
+  "old164": [
+   43,
+   11
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t08"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/resources.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/mcp/resources.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   136,
+   34
+  ],
+  "old164": [
+   136,
+   34
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t08"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/tools.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   9
+  ],
+  "old164": [
+   8,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/options.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/options.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   34,
+   149
+  ],
+  "old164": [
+   34,
+   149
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/tools.d.ts",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/tools.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   9
+  ],
+  "old164": [
+   8,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/openai-image-gen/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   9,
+   8
+  ],
+  "old164": [
+   9,
+   8
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-image-gen/externalize.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/openai-image-gen/externalize.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3,
+   3
+  ],
+  "old164": [
+   3,
+   3
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/state.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/imagegen/state.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   13,
+   10
+  ],
+  "old164": [
+   13,
+   10
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/tool.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/imagegen/tool.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   4
+  ],
+  "old164": [
+   5,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09",
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-bash/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-bash/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/native-search.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/tool-search/native-search.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   13,
+   6
+  ],
+  "old164": [
+   13,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/openai-web-search/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/openai-web-search/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   2,
+   4
+  ],
+  "old164": [
+   2,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-web-search/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-web-search/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   2,
+   4
+  ],
+  "old164": [
+   2,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/websearch/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/websearch/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   16,
+   6
+  ],
+  "old164": [
+   16,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/tool-search/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/tool-search/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   3
+  ],
+  "old164": [
+   1,
+   3
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/cache-keepalive/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/cache-keepalive/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   14,
+   9
+  ],
+  "old164": [
+   14,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t09"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/expose/call.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/mcp/expose/call.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   41,
+   18
+  ],
+  "old164": [
+   41,
+   18
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t10"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/runtime/lsp-daemon/dist/cli.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "agent-isolation-t10"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/runtime/ast-grep-mcp/cli.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "agent-isolation-t10"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch-metadata.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3,
+   2
+  ],
+  "old164": [
+   3,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t10"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/context.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/context.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   10,
+   7
+  ],
+  "old164": [
+   10,
+   7
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-output.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash-output.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   2
+  ],
+  "old164": [
+   8,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-input.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash-input.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/bash-resize.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash-resize.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/kill-bash.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/kill-bash.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   17,
+   9
+  ],
+  "old164": [
+   5,
+   8
+  ],
+  "d164188": [
+   14,
+   3
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/monitor-rpc.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor-rpc.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/monitor-permission.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/monitor-permission.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   6
+  ],
+  "old164": [
+   0,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-handlers.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/restore-handlers.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   16
+  ],
+  "old164": [
+   8,
+   16
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-session.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   51,
+   21
+  ],
+  "old164": [
+   51,
+   21
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t13",
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/extension.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   39,
+   8
+  ],
+  "old164": [
+   37,
+   7
+  ],
+  "d164188": [
+   2,
+   1
+  ],
+  "patches": [
+   "agent-isolation-t13",
+   "agent-isolation-t18",
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/image-input.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/look-at/image-input.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   4,
+   4
+  ],
+  "old164": [
+   4,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/look-at/runner.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/look-at/runner.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   0
+  ],
+  "old164": [
+   5,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/video-in/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/video-in/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3,
+   12
+  ],
+  "old164": [
+   3,
+   12
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/imagegen/reference-images.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/imagegen/reference-images.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/extensions/html-render/images.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/extensions/html-render/images.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   53,
+   25
+  ],
+  "old164": [
+   53,
+   25
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/extensions/html-render/tool.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/extensions/html-render/tool.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   74,
+   85
+  ],
+  "old164": [
+   74,
+   85
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/host-tools.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/host-tools.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   4,
+   1
+  ],
+  "old164": [
+   4,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t12"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/runtime/bootstrap.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/runtime/bootstrap.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   16,
+   0
+  ],
+  "old164": [
+   16,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t14",
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/relocate-session/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/relocate-session/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   2,
+   2
+  ],
+  "old164": [
+   2,
+   2
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t16"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/extensions/omo-thread-client.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "agent-isolation-t16"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/extensions/gateway-store-worker.mjs",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "agent-isolation-t16"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/goal/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   165,
+   34
+  ],
+  "old164": [
+   101,
+   33
+  ],
+  "d164188": [
+   64,
+   1
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/tool-registration.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/goal/tool-registration.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/lifecycle-helpers.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/goal/lifecycle-helpers.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   31,
+   14
+  ],
+  "old164": [
+   31,
+   14
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/goal/direct-input-lifecycle.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/goal/direct-input-lifecycle.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/schedule/live-delivery.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/schedule/live-delivery.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   51,
+   17
+  ],
+  "old164": [
+   51,
+   17
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/index.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/loop/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   32,
+   13
+  ],
+  "old164": [
+   32,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/loop/scheduler.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/loop/scheduler.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   5,
+   5
+  ],
+  "old164": [
+   5,
+   5
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t17"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/run-background-jobs.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/run-background-jobs.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   67,
+   19
+  ],
+  "old164": [
+   67,
+   19
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t18"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-control-actions-data.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   19,
+   13
+  ],
+  "old164": [
+   19,
+   13
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t18"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-session.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   56,
+   8
+  ],
+  "old164": [
+   56,
+   8
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t18"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/pause-command-validation.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   22,
+   6
+  ],
+  "old164": [
+   22,
+   6
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t18"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/index.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/index.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   149,
+   53
+  ],
+  "old164": [
+   86,
+   45
+  ],
+  "d164188": [
+   63,
+   8
+  ],
+  "patches": [
+   "agent-isolation-t18"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/automatic-input-gate.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   24,
+   0
+  ],
+  "old164": [
+   24,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t18"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+  "repo": "senpi",
+  "src": "packages/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "agent-isolation-t19"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/login-prompts.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/login-prompts.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   16,
+   5
+  ],
+  "old164": [
+   16,
+   5
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "rpc-login"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/retry-fallback/credential-recovery.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/retry-fallback/credential-recovery.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   3,
+   4
+  ],
+  "old164": [
+   3,
+   4
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "fallback-restore"
+  ]
+ },
+ {
+  "path": "@earendil-works/pi-ai/dist/providers/data/anthropic.json",
+  "repo": "senpi",
+  "src": "packages/ai/src/providers/data/anthropic.json",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   1
+  ],
+  "old164": [
+   1,
+   1
+  ],
+  "d164188": [
+   1,
+   1
+  ],
+  "patches": [
+   "opus-5-6",
+   "sonnet-5-6"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/retry-fallback/settings.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/retry-fallback/settings.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   47,
+   8
+  ],
+  "old164": [
+   27,
+   3
+  ],
+  "d164188": [
+   22,
+   7
+  ],
+  "patches": [
+   "opus-5-6",
+   "table-model-missing"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/prompt-preset/matchers.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/prompt-preset/matchers.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   52,
+   28
+  ],
+  "old164": [
+   45,
+   28
+  ],
+  "d164188": [
+   7,
+   0
+  ],
+  "patches": [
+   "opus-5-6",
+   "sonnet-5-6"
+  ]
+ },
+ {
+  "path": "@earendil-works/pi-ai/dist/utils/prompt-cache-ttl.js",
+  "repo": "senpi",
+  "src": "packages/ai/src/utils/prompt-cache-ttl.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   24,
+   5
+  ],
+  "old164": [
+   21,
+   3
+  ],
+  "d164188": [
+   3,
+   2
+  ],
+  "patches": [
+   "opus-5-6",
+   "sonnet-5-6"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/claude-cli-auth.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-auth.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   6,
+   1
+  ],
+  "old164": [
+   6,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "cli-login-url"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/subscription-limits/usage-endpoints.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/subscription-limits/usage-endpoints.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   37,
+   4
+  ],
+  "old164": [
+   4,
+   3
+  ],
+  "d164188": [
+   33,
+   1
+  ],
+  "patches": [
+   "extra-usage-release"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/subscription-limits/usage-poller.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/subscription-limits/usage-poller.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   185,
+   63
+  ],
+  "old164": [
+   33,
+   6
+  ],
+  "d164188": [
+   152,
+   57
+  ],
+  "patches": [
+   "extra-usage-release"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/subscription-limits/usage-cache.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/subscription-limits/usage-cache.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   34,
+   9
+  ],
+  "old164": [
+   3,
+   1
+  ],
+  "d164188": [
+   31,
+   8
+  ],
+  "patches": [
+   "extra-usage-release"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/subscription-limits/limit-store.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/subscription-limits/limit-store.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   103,
+   17
+  ],
+  "old164": [
+   8,
+   2
+  ],
+  "d164188": [
+   95,
+   15
+  ],
+  "patches": [
+   "extra-usage-release"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/subscription-limits/usage-capacity.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/subscription-limits/usage-capacity.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   26,
+   10
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   26,
+   10
+  ],
+  "patches": [
+   "extra-usage-release"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/extensions/omo-memory-palace.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "category-models"
+  ]
+ },
+ {
+  "path": "omo-ai/plugin/runtime/category-coverage/index.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "category-models"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/agent-session-runtime.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/agent-session-runtime.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   163,
+   46
+  ],
+  "old164": [
+   159,
+   46
+  ],
+  "d164188": [
+   4,
+   0
+  ],
+  "patches": [
+   "table-model-missing",
+   "update-background",
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-registry-types.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-registry-types.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   49,
+   1
+  ],
+  "old164": [
+   43,
+   1
+  ],
+  "d164188": [
+   6,
+   0
+  ],
+  "patches": [
+   "table-model-missing"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-fields.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/method-classes-schema-fields.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   22,
+   2
+  ],
+  "old164": [
+   21,
+   2
+  ],
+  "d164188": [
+   1,
+   0
+  ],
+  "patches": [
+   "table-model-missing"
+  ]
+ },
+ {
+  "path": "omo-ai/bin/lib/engine-environment.js",
+  "repo": "omo",
+  "src": null,
+  "old": null,
+  "t164": null,
+  "t188": null,
+  "renamedTo": null,
+  "old188": null,
+  "old164": null,
+  "d164188": null,
+  "patches": [
+   "child-engine"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore-digest.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   8,
+   1
+  ],
+  "old164": [
+   8,
+   1
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/lifecycle-session-binding.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/lifecycle-session-binding.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   170,
+   54
+  ],
+  "old164": [
+   170,
+   54
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/method-classes-schema-host.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   39,
+   4
+  ],
+  "old164": [
+   38,
+   4
+  ],
+  "d164188": [
+   1,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/method-classes.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/method-classes.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   50,
+   12
+  ],
+  "old164": [
+   49,
+   12
+  ],
+  "d164188": [
+   1,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-registry.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-registry.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   42,
+   5
+  ],
+  "old164": [
+   30,
+   5
+  ],
+  "d164188": [
+   12,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/session-router-routing.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/session-router-routing.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   101,
+   86
+  ],
+  "old164": [
+   99,
+   86
+  ],
+  "d164188": [
+   2,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/modes/rpc/worker-session-registry.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/modes/rpc/worker-session-registry.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   35,
+   5
+  ],
+  "old164": [
+   35,
+   5
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "update-background"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/agent-abort-provenance.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/agent-abort-provenance.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   7,
+   0
+  ],
+  "old164": [
+   7,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "run-resume-repeat"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/run-holds.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/run-holds.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   30,
+   10
+  ],
+  "old164": [
+   30,
+   10
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "run-resume-repeat"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/manager.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/manager.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   57,
+   9
+  ],
+  "old164": [
+   57,
+   9
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/restore.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/restore.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   1,
+   22
+  ],
+  "old164": [
+   1,
+   22
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/runtime-session.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/runtime-session.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   37,
+   8
+  ],
+  "old164": [
+   28,
+   8
+  ],
+  "d164188": [
+   9,
+   0
+  ],
+  "patches": [
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/session-bundle.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   93,
+   11
+  ],
+  "old164": [
+   93,
+   11
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/terminal-manifest-parse.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   0,
+   0
+  ],
+  "old164": [
+   0,
+   0
+  ],
+  "d164188": [
+   0,
+   0
+  ],
+  "patches": [
+   "command-keeper"
+  ]
+ },
+ {
+  "path": "@code-yeongyu/senpi/dist/core/session-spawn-attestation.js",
+  "repo": "senpi",
+  "src": "packages/coding-agent/src/core/session-spawn-attestation.ts",
+  "old": true,
+  "t164": true,
+  "t188": true,
+  "renamedTo": null,
+  "old188": [
+   11,
+   2
+  ],
+  "old164": [
+   2,
+   1
+  ],
+  "d164188": [
+   9,
+   1
+  ],
+  "patches": [
+   "command-keeper"
+  ]
+ }
+]

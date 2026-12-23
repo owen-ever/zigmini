@@ -1,0 +1,69 @@
+{
+  "accounts-api": {
+    "killed": 133,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=2002881969",
+      "MUTATION_RESULT seed=2002881969 mutants=133 survived=0"
+    ]
+  },
+  "agent-isolation-t21": {
+    "killed": 12,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=1199591339 sample=12 candidates=12 excluded=0",
+      "MUTATION_RESULT seed=1199591339 killed=12/12 ms=7196"
+    ]
+  },
+  "document-reader": {
+    "killed": 0,
+    "survived": 0,
+    "results": [
+      "DOCUMENT_NATIVE_BUILD {\"exit\":137,\"stdout\":\"\",\"stderr\":\"\"}",
+      "58 | \t\tconsole.log(\"DOCUMENT_NATIVE_BUILD\", JSON.stringify(compiled));",
+      "MUTATION_FILE_FAILED file=document-reader.test.ts seed=unknown"
+    ]
+  },
+  "mutation-select": {
+    "killed": 0,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=1534636182 sample=16 candidates=462 excluded=25",
+      "437 | \tif (controlTooSlow(control.ms!, largestMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${largestMs} ms largest mutant limit (base ${baseMs} ms)`);",
+      "error: mutation_control_slow: 12276 ms is over a tenth of the 80000 ms largest mutant limit (base 20000 ms)",
+      "MUTATION_FILE_FAILED file=mutation-select.test.ts seed=1534636182"
+    ]
+  },
+  "one-engine": {
+    "killed": 8,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=1978927274 sample=8 candidates=8 excluded=0",
+      "MUTATION_RESULT seed=1978927274 killed=8/8 ms=3566"
+    ]
+  },
+  "test-server-address": {
+    "killed": 12,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=1700997489 sample=12 candidates=306 excluded=0",
+      "MUTATION_RESULT seed=1700997489 killed=12/12 ms=18464"
+    ]
+  },
+  "test-split": {
+    "killed": 16,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=870667605 sample=16 candidates=74 excluded=0",
+      "MUTATION_RESULT seed=870667605 killed=16/16 ms=7507"
+    ]
+  },
+  "mutation-select (second run)": {
+    "killed": 16,
+    "survived": 0,
+    "results": [
+      "MUTATION_SEED seed=1003801827 sample=16 candidates=462 excluded=25",
+      "MUTATION_RESULT seed=1003801827 killed=16/16 ms=14328"
+    ]
+  }
+}

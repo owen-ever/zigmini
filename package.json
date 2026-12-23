@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "3.0.1-beta",
+  "version": "3.0.2-beta",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -62,6 +62,7 @@
     "test": "bun test test/unit",
     "test:e2e": "bun test test/e2e",
     "test:contract": "bun scripts/test-split.ts contract",
+    "test:parked": "bun scripts/test-split.ts parked",
     "test:all": "bun scripts/tree-check.ts sh -c 'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'",
     "test:mutation": "bun scripts/mutation-run.ts",
     "test:documents:native": "bun scripts/build-document-reader.ts --native-test",
