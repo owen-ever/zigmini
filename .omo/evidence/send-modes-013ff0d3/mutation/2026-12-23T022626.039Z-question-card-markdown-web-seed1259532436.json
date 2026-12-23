@@ -1,0 +1,187 @@
+{
+  "target": "question card Markdown (web/app.js, web/decisions.js)",
+  "seed": 1259532436,
+  "count": 16,
+  "candidates": 39,
+  "excluded": {},
+  "ms": 1660,
+  "results": [
+    {
+      "id": "web/app.js#statement-drop#0#if (group.parts) block.append(questionHead(group.parts));",
+      "file": "web/app.js",
+      "line": 4515,
+      "operator": "statement-drop",
+      "before": "\t\tif (group.parts) block.append(questionHead(group.parts));",
+      "after": "",
+      "killedBy": "card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Unexpected keyword 'else'",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#statement-drop#0#block.append(questionHead(questionParts(q)));",
+      "file": "web/app.js",
+      "line": 4454,
+      "operator": "statement-drop",
+      "before": "\t\t\tblock.append(questionHead(questionParts(q)));",
+      "after": "",
+      "killedBy": "the-answer-form-renders-questions-and-option-descriptions-as-markdown-and-still-takes-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/app.js#class-drop#0#el.className = `${className} msg-text`;",
+      "file": "web/app.js",
+      "line": 740,
+      "operator": "class-drop",
+      "before": "\tel.className = `${className} msg-text`;",
+      "after": "\tel.className = `${className}`;",
+      "killedBy": "card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#condition-flip#0#if (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "file": "web/app.js",
+      "line": 753,
+      "operator": "condition-flip",
+      "before": "\tif (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "after": "\tif (!parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "killedBy": "question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/app.js#statement-drop#0#el.className = `${className} msg-text`;",
+      "file": "web/app.js",
+      "line": 740,
+      "operator": "statement-drop",
+      "before": "\tel.className = `${className} msg-text`;",
+      "after": "",
+      "killedBy": "card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/app.js#parts-to-title#0#block.append(questionHead(questionParts(q)));",
+      "file": "web/app.js",
+      "line": 4454,
+      "operator": "parts-to-title",
+      "before": "\t\t\tblock.append(questionHead(questionParts(q)));",
+      "after": "\t\t\tblock.append(make(\"div\", \"approval-qtitle\", questionTitle(q)));",
+      "killedBy": "the-answer-form-renders-questions-and-option-descriptions-as-markdown-and-still-takes-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#condition-flip#0#else if (group.title) block.append(make(\"div\", \"approval-qtitle\", group.title));",
+      "file": "web/app.js",
+      "line": 4516,
+      "operator": "condition-flip",
+      "before": "\t\telse if (group.title) block.append(make(\"div\", \"approval-qtitle\", group.title));",
+      "after": "\t\telse if (!group.title) block.append(make(\"div\", \"approval-qtitle\", group.title));",
+      "killedBy": "saved-choices-render-the-question-and-descriptions-as-markdown: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "web/app.js#permission-drop#0#if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));",
+      "file": "web/app.js",
+      "line": 4863,
+      "operator": "permission-drop",
+      "before": "\tif (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));",
+      "after": "\tif (!tool && payload.detail) li.append(detailBlock(false, payload.detail));",
+      "killedBy": "a-permission-detail-stays-literal-and-every-other-detail-is-markdown: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "file": "web/app.js",
+      "line": 753,
+      "operator": "statement-drop",
+      "before": "\tif (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "after": "",
+      "killedBy": "question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/decisions.js#statement-drop#0#.map((q) => ({ title: questionTitle(q), parts: questionParts(q), options: options(q.options) }));",
+      "file": "web/decisions.js",
+      "line": 440,
+      "operator": "statement-drop",
+      "before": "\t\t\t\t.map((q) => ({ title: questionTitle(q), parts: questionParts(q), options: options(q.options) }));",
+      "after": "",
+      "killedBy": "saved-choices-render-the-question-and-descriptions-as-markdown: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#permission-drop#0#if (req.detail) card.append(detailBlock(req.permission, req.detail));",
+      "file": "web/app.js",
+      "line": 1042,
+      "operator": "permission-drop",
+      "before": "\tif (req.detail) card.append(detailBlock(req.permission, req.detail));",
+      "after": "\tif (req.detail) card.append(detailBlock(false, req.detail));",
+      "killedBy": "a-permission-detail-stays-literal-and-every-other-detail-is-markdown: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#permission-flip#0#return permission ? make(\"div\", \"approval-detail\", text) : cardMarkdown(\"div\", \"approval-detail\", text);",
+      "file": "web/app.js",
+      "line": 747,
+      "operator": "permission-flip",
+      "before": "\treturn permission ? make(\"div\", \"approval-detail\", text) : cardMarkdown(\"div\", \"approval-detail\", text);",
+      "after": "\treturn !permission ? make(\"div\", \"approval-detail\", text) : cardMarkdown(\"div\", \"approval-detail\", text);",
+      "killedBy": "a-permission-detail-stays-literal-and-every-other-detail-is-markdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderMarkdown(el, text);",
+      "file": "web/app.js",
+      "line": 741,
+      "operator": "statement-drop",
+      "before": "\trenderMarkdown(el, text);",
+      "after": "",
+      "killedBy": "card-markdown-renders-through-the-chat-renderer-with-dompurify-and-msg-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#header-bracket-drop#0#if (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "file": "web/app.js",
+      "line": 753,
+      "operator": "header-bracket-drop",
+      "before": "\tif (parts.header) head.append(make(\"span\", \"approval-qheader\", `[${parts.header}]`));",
+      "after": "\tif (parts.header) head.append(make(\"span\", \"approval-qheader\", parts.header));",
+      "killedBy": "question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));",
+      "file": "web/app.js",
+      "line": 4863,
+      "operator": "statement-drop",
+      "before": "\tif (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));",
+      "after": "",
+      "killedBy": "a-permission-detail-stays-literal-and-every-other-detail-is-markdown: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#markdown-to-text#0#head.append(cardMarkdown(\"div\", \"approval-qtext\", parts.text));",
+      "file": "web/app.js",
+      "line": 754,
+      "operator": "markdown-to-text",
+      "before": "\thead.append(cardMarkdown(\"div\", \"approval-qtext\", parts.text));",
+      "after": "\thead.append(make(\"div\", \"approval-qtext\", parts.text));",
+      "killedBy": "question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}

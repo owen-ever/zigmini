@@ -1,0 +1,178 @@
+# Work 013ff0d3: mutation run of every suite that watches a changed web or gateway file (2026-12-23 11:07 to 11:27 KST)
+
+Web and gateway files as committed in 3f9472b71. Command: bun scripts/mutation-run.ts <the files that --list --base 129f7e431 selects, without
+agent-android>, in the mutation slot, clean environment. test/mutation/agent-android.test.ts runs with the Android tests.
+Earlier full enumerations of the two new suites found survivors: 9 of 106 (sendmode-web) and 5 of the 24 sampled (skill-context), then 1 of
+38 (skill-context). The guards were extended for each of them (commit 3f9472b71); no mutant was excluded as equivalent.
+
+test/mutation/accounts-api.test.ts: MUTATION_SEED seed=264879357
+test/mutation/accounts-api.test.ts: MUTATION_RESULT seed=264879357 mutants=133 survived=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="attachAccounts(accounts: AccountsStatusSource): void {" sample=1 candidates=1 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="private refreshAttention(): void {" sample=2 candidates=2 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="private publishAttention(status: AccountsStatus): void {" sample=2 candidates=2 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="private turnError(message: string)" sample=4 candidates=4 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="if (status === \"ready\") this.refreshAttention();" sample=1 candidates=1 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="if (event.type === \"auth_accounts_changed\") this.refreshAttention();" sample=1 candidates=1 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_SEED seed=1519559060 region="if (recovery.action === \"login\") this.refreshAttention();" sample=1 candidates=1 excluded=0
+test/mutation/accounts-attention.test.ts: MUTATION_RESULT seed=1519559060 killed=12/12 survivors=0
+test/mutation/agent-collaboration-f3.test.ts: MUTATION_SEED {"seed":1091271021,"candidates":15,"sampled":["target-reply-not-queued","target-status-not-sent","status-not-queued","wake-does-not-publish","inbox-header-raw-conv","target-status-stored","close-keeps-outbox","admission-does-not-publish","hook-not-registered","requester-reply-not-queued","outbox-taken-twice","flush-never-scheduled","recipient-not-listed","owner-origin-as-peer","recipient-always-other"],"excluded":[]}
+test/mutation/agent-collaboration-f4.test.ts: MUTATION_SEED {"seed":755041446,"candidates":9,"sampled":["final-reply-not-recorded","root-reply-ignores-request","owner-turn-checked-as-peer","wake-skips-final-replies","final-reply-reason-unchecked","final-reply-taken-twice","root-reply-refused","final-reply-unmapped","half-bound-peer-allowed"],"excluded":[]}
+test/mutation/agent-collaboration-gaps-counterexample.test.ts: MUTATION_SEED seed=2579557898
+test/mutation/agent-collaboration-gaps-http.test.ts: MUTATION_SEED seed=2707837585
+test/mutation/agent-collaboration-gaps-restart.test.ts: MUTATION_SEED seed=2332655749
+test/mutation/agent-collaboration-notice.test.ts: MUTATION_SEED seed=1472219735
+test/mutation/agent-collaboration-notice.test.ts: MUTATION_SEED seed=3114976201
+test/mutation/agent-collaboration-notice.test.ts: MUTATION_SEED seed=1044220647
+test/mutation/agent-collaboration-notice.test.ts: MUTATION_SEED seed=483432316
+test/mutation/agent-collaboration-notice.test.ts: MUTATION_SEED seed=1879118128
+test/mutation/agent-collaboration-read.test.ts: MUTATION_SEED seed=2154302573
+test/mutation/agent-collaboration-stop.test.ts: MUTATION_SEED seed=713844438
+test/mutation/agent-collaboration-tool-permission.test.ts: MUTATION_SEED {"seed":4280706116,"candidates":15,"sampled":["store-trusts-named-request","route-accepts-half-named-call","hub-dispatches-before-settle","store-trusts-signed-activation","check-ignores-purpose","route-skips-collaboration-link"],"excluded":[]}
+test/mutation/agent-compaction.test.ts: MUTATION_SEED seed=2102176228 sample=7 excluded=0
+test/mutation/agent-draft-reopen.test.ts: MUTATION_SEED seed=207565415 sample=15 candidates=15 excluded=0
+test/mutation/agent-draft-reopen.test.ts: MUTATION_RESULT seed=207565415 killed=15/15
+test/mutation/agent-isolation-t02.test.ts: MUTATION_SEED seed=569197090 suite=gateway sample=12 candidates=147 excluded=0
+test/mutation/agent-isolation-t02.test.ts: MUTATION_SEED seed=569197090 suite=hub sample=8 candidates=11 excluded=0
+test/mutation/agent-isolation-t02.test.ts: MUTATION_SEED seed=569197090 suite=engine sample=12 candidates=80 excluded=0
+test/mutation/agent-isolation-t02.test.ts: MUTATION_RESULT seed=569197090 killed=32/32 ms=8685
+test/mutation/agent-isolation-t03.test.ts: MUTATION_SEED seed=1964207389 sample=16 candidates=139 excluded=0
+test/mutation/agent-isolation-t03.test.ts: MUTATION_RESULT seed=1964207389 killed=16/16 ms=3363
+test/mutation/agent-isolation-t05.test.ts: MUTATION_SEED seed=1146890648 suite=gateway sample=12 candidates=141 excluded=2
+test/mutation/agent-isolation-t05.test.ts: MUTATION_RESULT seed=1146890648 suite=gateway killed=12/12 ms=5371
+test/mutation/agent-isolation-t05.test.ts: MUTATION_SEED seed=174371209 suite=engine sample=8 candidates=41 excluded=2
+test/mutation/agent-isolation-t05.test.ts: MUTATION_RESULT seed=174371209 suite=engine killed=8/8 ms=60911
+test/mutation/agent-isolation-t09.test.ts: MUTATION_SEED seed=351742068 suite=engine sample=14 candidates=157 excluded=0
+test/mutation/agent-isolation-t09.test.ts: MUTATION_RESULT seed=351742068 suite=engine killed=14/14 ms=47581
+test/mutation/agent-isolation-t09.test.ts: MUTATION_SEED seed=113622080 suite=lanes sample=10
+test/mutation/agent-isolation-t09.test.ts: MUTATION_RESULT seed=113622080 suite=lanes killed=10/10
+test/mutation/agent-isolation-t10.test.ts: MUTATION_SEED seed=618929979 sample=24 candidates=58+25
+test/mutation/agent-isolation-t10.test.ts: MUTATION_RESULT seed=618929979 killed=24/24
+test/mutation/agent-isolation-t11.test.ts: MUTATION_SEED seed=813253147 suite=gateway sample=1 candidates=1 excluded=0
+test/mutation/agent-isolation-t11.test.ts: MUTATION_RESULT seed=813253147 suite=gateway killed=1/1 ms=521
+test/mutation/agent-isolation-t11.test.ts: MUTATION_SEED seed=1197421799 suite=engine sample=10 candidates=16 excluded=0
+test/mutation/agent-isolation-t11.test.ts: MUTATION_RESULT seed=1197421799 suite=engine killed=10/10 ms=105790
+test/mutation/agent-isolation-t16.test.ts: MUTATION_SEED seed=1229404180 suite=catalog sample=5 candidates=5 excluded=0
+test/mutation/agent-isolation-t16.test.ts: MUTATION_SEED seed=1229404180 suite=hub sample=8 candidates=35 excluded=0
+test/mutation/agent-isolation-t16.test.ts: MUTATION_SEED seed=1229404180 suite=engine sample=20 candidates=103 excluded=0
+test/mutation/agent-isolation-t16.test.ts: MUTATION_RESULT seed=1229404180 killed=33/33 ms=9718
+test/mutation/agent-isolation-t18.test.ts: MUTATION_SEED seed=821888178 suite=gateway sample=24 candidates=168 excluded=4
+test/mutation/agent-isolation-t18.test.ts: MUTATION_SEED seed=821888178 suite=engine sample=12 candidates=25 excluded=4
+test/mutation/agent-isolation-t18.test.ts: MUTATION_RESULT seed=821888178 killed=36/36 ms=12913
+test/mutation/agent-isolation-t23.test.ts: MUTATION_SEED seed=1771492510 sample=16 candidates=237 excluded=0
+test/mutation/agent-isolation-t23.test.ts: MUTATION_RESULT seed=1771492510 killed=16/16 ms=11374
+test/mutation/agent-isolation-t26.test.ts: MUTATION_SEED seed=1854480117 sample=20 candidates=176 excluded=0
+test/mutation/agent-isolation-t26.test.ts: MUTATION_RESULT seed=1854480117 killed=20/20 ms=1955
+test/mutation/agent-lock.test.ts: MUTATION_SEED seed=1360015306 sample=16 candidates=27 excluded=0
+test/mutation/agent-lock.test.ts: MUTATION_RESULT seed=1360015306 killed=16/16 ms=4441
+test/mutation/agent-model-web.test.ts: MUTATION_SEED bundle=agent-model-web seed=35800082 sample=12 candidates=18 excluded=0
+test/mutation/agent-model-web.test.ts: MUTATION_RESULT bundle=agent-model-web seed=35800082 killed=12/12 ms=1191
+test/mutation/agent-model-web.test.ts: MUTATION_SEED bundle=command21-header seed=1410468701 sample=14 candidates=38 excluded=0
+test/mutation/agent-model-web.test.ts: MUTATION_RESULT bundle=command21-header seed=1410468701 killed=14/14 ms=51400
+test/mutation/agent-session.test.ts: MUTATION_SEED seed=1195920251 sample=16 candidates=86 excluded=1
+test/mutation/agent-session.test.ts: MUTATION_SEED bundle=command21-server seed=270700744 sample=20 candidates=65 excluded=1
+test/mutation/agent-session.test.ts: MUTATION_RESULT bundle=command21-server seed=270700744 killed=20/20 ms=13325
+test/mutation/agent-skill-sdk-readiness.test.ts: MUTATION_SEED seed=1345397457 sample=40 candidates=46 excluded=0
+test/mutation/agent-skill-sdk-readiness.test.ts: MUTATION_RESULT seed=1345397457 killed=40/40 ms=11146
+test/mutation/agent-store-columns.test.ts: MUTATION_SEED seed=85851290 sample=14 candidates=14
+test/mutation/agent-tool-blocked-web.test.ts: MUTATION_SEED bundle=agent-tool-blocked-web seed=1961263454 sample=6 candidates=6 excluded=0
+test/mutation/agent-tool-blocked-web.test.ts: MUTATION_RESULT bundle=agent-tool-blocked-web seed=1961263454 killed=6/6 ms=793
+test/mutation/agent-tool-continuation-action.test.ts: MUTATION_SEED seed=94022787 sample=20 candidates=54 excluded=0
+test/mutation/agent-tool-continuation-action.test.ts: MUTATION_RESULT seed=94022787 killed=20/20 ms=6023
+test/mutation/agent-tool-copy.test.ts: MUTATION_SEED seed=633319974 sample=20 candidates=57 excluded=0
+test/mutation/agent-tool-copy.test.ts: MUTATION_RESULT seed=633319974 killed=20/20 ms=1596
+test/mutation/agent-web.test.ts: MUTATION_SEED seed=436493812 sample=24 candidates=643 excluded=0
+test/mutation/agent-web.test.ts: MUTATION_RESULT seed=436493812 killed=24/24 ms=2166
+test/mutation/agent-web.test.ts: MUTATION_SEED bundle=model-select seed=2047286703 sample=12 candidates=118 excluded=0
+test/mutation/agent-web.test.ts: MUTATION_RESULT bundle=model-select seed=2047286703 killed=12/12 ms=1253
+test/mutation/attachment-q03-offline-host.test.ts: MUTATION_SEED seed=1189669707
+test/mutation/chat-labels-web.test.ts: MUTATION_SEED seed=604415512 sample=12 candidates=26 excluded=0
+test/mutation/chat-labels-web.test.ts: MUTATION_RESULT seed=604415512 killed=12/12 ms=1234
+test/mutation/chat-overflow-web.test.ts: MUTATION_SEED seed=871571430 sample=10 candidates=24 excluded=0
+test/mutation/chat-overflow-web.test.ts: MUTATION_RESULT seed=871571430 killed=10/10 ms=16
+test/mutation/compaction-deadlock.test.ts: MUTATION_SEED seed=213001853 sample=16 candidates=71 excluded=0
+test/mutation/compaction-deadlock.test.ts: MUTATION_RESULT seed=213001853 killed=16/16 ms=4440
+test/mutation/compaction-failure-log.test.ts: MUTATION_SEED seed=1601825133 sample=16 candidates=32 excluded=0
+test/mutation/compaction-failure-log.test.ts: MUTATION_RESULT seed=1601825133 killed=16/16 ms=33246
+test/mutation/compaction-notices.test.ts: MUTATION_SEED seed=1489449737 sample=8 candidates=42 excluded=0
+test/mutation/compaction-notices.test.ts: MUTATION_RESULT seed=1489449737 killed=8/8 ms=2191
+test/mutation/compaction-original-input.test.ts: MUTATION_SEED seed=1910740327 sample=8 candidates=77 excluded=1
+test/mutation/compaction-original-input.test.ts: MUTATION_RESULT seed=1910740327 killed=8/8 ms=2566
+test/mutation/dialog-reopen.test.ts: MUTATION_SEED seed=32237219 sample=10 candidates=18 excluded=0
+test/mutation/dialog-reopen.test.ts: MUTATION_RESULT seed=32237219 killed=10/10 ms=2349
+test/mutation/empty-main-model.test.ts: MUTATION_SEED seed=1018131454 sample=12 candidates=23 excluded=0
+test/mutation/empty-main-model.test.ts: MUTATION_RESULT seed=1018131454 killed=12/12
+test/mutation/engine-5148-compaction.test.ts: MUTATION_SEED seed=305358404 sample=2 candidates=2
+test/mutation/engine-5148-compaction.test.ts: MUTATION_RESULT seed=305358404 killed=2/2
+test/mutation/engine-5151-thinking-scope.test.ts: MUTATION_SEED settings-manager.js seed=223446808 sample=8 candidates=13
+test/mutation/engine-5151-thinking-scope.test.ts: MUTATION_RESULT settings-manager.js seed=223446808 killed=8/8 ms=2325
+test/mutation/engine-5151-thinking-scope.test.ts: MUTATION_SEED agent-session.js seed=1917857007 sample=8 candidates=8
+test/mutation/engine-5151-thinking-scope.test.ts: MUTATION_RESULT agent-session.js seed=1917857007 killed=8/8 ms=2099
+test/mutation/engine-compaction-preservation.test.ts: MUTATION_SEED seed=1778063568 sample=8 candidates=46
+test/mutation/engine-compaction-preservation.test.ts: MUTATION_RESULT seed=1778063568 killed=8/8
+test/mutation/forced-rotation.test.ts: MUTATION_SEED seed=1737819773 sample=16 candidates=53 excluded=5
+test/mutation/forced-rotation.test.ts: MUTATION_RESULT seed=1737819773 killed=16/16 ms=4044
+test/mutation/forced-takeover.test.ts: MUTATION_SEED seed=1976065367 sample=16 candidates=211 excluded=1
+test/mutation/forced-takeover.test.ts: MUTATION_RESULT seed=1976065367 killed=16/16 ms=10223
+test/mutation/generation-recovery.test.ts: MUTATION_SEED seed=531771137 sample=20 candidates=41 excluded=0
+test/mutation/generation-recovery.test.ts: MUTATION_RESULT seed=531771137 killed=20/20 ms=4058
+test/mutation/git-guard-allow.test.ts: MUTATION_SEED seed=1506255267 sample=10 candidates=14 excluded=0
+test/mutation/git-guard-allow.test.ts: MUTATION_RESULT seed=1506255267 killed=10/10 ms=2271
+test/mutation/heavy-slots-web.test.ts: MUTATION_SEED seed=1458739303 sample=12 candidates=21 excluded=0
+test/mutation/heavy-slots-web.test.ts: MUTATION_RESULT seed=1458739303 killed=12/12 ms=1115
+test/mutation/hub-collaboration-closed.test.ts: MUTATION_SEED {"seed":3650375884,"candidates":5,"sampled":["dispatch-liveness-and","wake-guard-inverted","dispatch-liveness-negation","wake-guard-removed"],"excluded":[]}
+test/mutation/hub-text.test.ts: MUTATION_SEED seed=324464939 sample=8 candidates=18 excluded=0
+test/mutation/hub-text.test.ts: MUTATION_RESULT seed=324464939 killed=8/8 ms=3887
+test/mutation/manual-compact.test.ts: MUTATION_SEED seed=1442076812 sample=24 candidates=58 excluded=0
+test/mutation/manual-compact.test.ts: MUTATION_RESULT seed=1442076812 killed=24/24 ms=8964
+test/mutation/manual-layout.test.ts: MUTATION_SEED seed=708550928 sample=2 candidates=2 excluded=0
+test/mutation/manual-layout.test.ts: MUTATION_RESULT seed=708550928 killed=2/2
+test/mutation/notification-server.test.ts: MUTATION_SEED seed=1767203327 sample=16 candidates=37 excluded=0
+test/mutation/notification-server.test.ts: MUTATION_RESULT seed=1767203327 killed=16/16
+test/mutation/owner-guard.test.ts: MUTATION_SEED bundle=owner-guard seed=205227113 sample=24 candidates=32 excluded=0
+test/mutation/owner-guard.test.ts: MUTATION_RESULT bundle=owner-guard seed=205227113 killed=24/24 ms=3109
+test/mutation/owner-guard.test.ts: MUTATION_SEED bundle=owner-guard-web seed=2047477785 sample=12 candidates=12 excluded=0
+test/mutation/owner-guard.test.ts: MUTATION_RESULT bundle=owner-guard-web seed=2047477785 killed=12/12 ms=31744
+test/mutation/provider-retry.test.ts: MUTATION_SEED seed=775680709 sample=25 candidates=32 excluded=0
+test/mutation/provider-retry.test.ts: MUTATION_RESULT seed=775680709 killed=25/25
+test/mutation/question-card-markdown-web.test.ts: MUTATION_SEED seed=1259532436 sample=16 candidates=39 excluded=0
+test/mutation/question-card-markdown-web.test.ts: MUTATION_RESULT seed=1259532436 killed=16/16 ms=1660
+test/mutation/question-input-split-web.test.ts: MUTATION_SEED seed=1942262499 sample=24 candidates=41 excluded=0
+test/mutation/question-input-split-web.test.ts: MUTATION_RESULT seed=1942262499 killed=24/24 ms=2319
+test/mutation/question-multiline-web.test.ts: MUTATION_SEED seed=1613941649 sample=24 candidates=36 excluded=1
+test/mutation/question-multiline-web.test.ts: MUTATION_RESULT seed=1613941649 killed=24/24 ms=2295
+test/mutation/rotation-hold.test.ts: MUTATION_SEED seed=1322919271 sample=16 candidates=34 excluded=2
+test/mutation/rotation-hold.test.ts: MUTATION_RESULT seed=1322919271 killed=16/16 ms=3856
+test/mutation/rotation-ownership.test.ts: MUTATION_SEED seed=157059199 sample=16 candidates=55 excluded=1
+test/mutation/rotation-ownership.test.ts: MUTATION_RESULT seed=157059199 killed=16/16 ms=3591
+test/mutation/rotation-recovery.test.ts: MUTATION_SEED seed=407716481 sample=16 candidates=30 excluded=0
+test/mutation/rotation-recovery.test.ts: MUTATION_RESULT seed=407716481 killed=16/16
+test/mutation/rotation-retry.test.ts: MUTATION_SEED seed=211998411 sample=5 candidates=5 excluded=0
+test/mutation/rotation-retry.test.ts: MUTATION_RESULT seed=211998411 killed=5/5 ms=1198
+test/mutation/sendmode-web.test.ts: MUTATION_SEED seed=1128392126 sample=24 candidates=106 excluded=0
+test/mutation/sendmode-web.test.ts: MUTATION_RESULT seed=1128392126 killed=24/24 ms=2496
+test/mutation/settings-i18n-web.test.ts: MUTATION_SEED seed=37923315 sample=12 candidates=57 excluded=0
+test/mutation/settings-i18n-web.test.ts: MUTATION_RESULT seed=37923315 killed=12/12 ms=1114
+test/mutation/skill-context.test.ts: MUTATION_SEED seed=492411056 sample=24 candidates=38 excluded=0
+test/mutation/skill-context.test.ts: MUTATION_RESULT seed=492411056 killed=24/24 ms=6228
+test/mutation/slash-ime.test.ts: MUTATION_SEED seed=1172802216 sample=12 candidates=40 excluded=0
+test/mutation/slash-ime.test.ts: MUTATION_RESULT seed=1172802216 killed=12/12 ms=1289
+test/mutation/thinking-scope.test.ts: MUTATION_SEED bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=392594098 sample=12 candidates=15
+test/mutation/thinking-scope.test.ts: MUTATION_RESULT bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=392594098 killed=12/12 ms=2625
+test/mutation/thinking-scope.test.ts: MUTATION_SEED bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=1165258075 sample=12 candidates=20
+test/mutation/thinking-scope.test.ts: MUTATION_RESULT bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=1165258075 killed=12/12 ms=2932
+test/mutation/thinking-scope.test.ts: MUTATION_SEED bug 369 level readers (src/thinking-scope.ts) seed=108220891 sample=12 candidates=23
+test/mutation/thinking-scope.test.ts: MUTATION_RESULT bug 369 level readers (src/thinking-scope.ts) seed=108220891 killed=12/12 ms=2727
+test/mutation/thinking-scope.test.ts: MUTATION_SEED bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=1847156025 sample=2 candidates=2
+test/mutation/thinking-scope.test.ts: MUTATION_RESULT bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=1847156025 killed=2/2 ms=718
+test/mutation/tooltip-web.test.ts: MUTATION_SEED seed=136706180 sample=16 candidates=24 excluded=0
+test/mutation/tooltip-web.test.ts: MUTATION_RESULT seed=136706180 killed=16/16 ms=833
+test/mutation/web-i18n-c.test.ts: MUTATION_SEED seed=368746824 sample=16 candidates=55 excluded=0
+test/mutation/web-i18n-c.test.ts: MUTATION_RESULT seed=368746824 killed=16/16 ms=1270
+MUTATION_RUN files=74 passed=74 failed=0 timedOut=0 notRun=0 seconds=1183
+
+## Every candidate of the two new suites (ZGW_MUTATION_COUNT=999), after the last guard change
+MUTATION_SEED seed=1068751728 sample=106 candidates=106 excluded=0
+MUTATION_RESULT seed=1068751728 killed=106/106 ms=30391
+MUTATION_SEED seed=1561663790 sample=38 candidates=38 excluded=0
+MUTATION_RESULT seed=1561663790 killed=38/38 ms=9889
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=41

@@ -70,7 +70,7 @@ Once you type text, two more buttons show above the send button:
 
 Both use more tokens than a plain send. Your message shows the tag "Ultra" or "Swarm" with the button's icon, followed by the text you typed.
 
-Esc hides the two buttons until the input box is empty again. They also don't show when the text starts with "/", while the slash menu or the @ file menu is open, while the session is being replaced, or when the chat doesn't offer the skill. On a narrow web page they also stay away while the memo is open. If you press a shortcut and the chat doesn't offer the skill, nothing is sent and the chat says why. Voice auto send is always a plain send. No setting turns them on or off.
+Esc hides the two buttons until the input box is empty again. The two shortcuts still work while they are hidden. They also don't show when the text starts with "/", while the slash menu or the @ file menu is open, while the session is being replaced, or when the chat doesn't offer the skill. On a narrow web page they also stay away while the memo is open. If you press a shortcut and the chat doesn't offer the skill, nothing is sent and the chat says why. Voice auto send is always a plain send. No setting turns them on or off.
 
 The Android app has the same two buttons, without shortcuts. With an older gateway, the app hides them while a reference or a document is attached.
 

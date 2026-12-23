@@ -254,7 +254,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(r.keydown("Enter", { ...ENTER, metaKey: true }), true);
 		deepStrictEqual([r.picks, r.counts.sends, r.modes], [["skill:ulw-loop"], 0, []]);
 	} },
-	{ name: "S10 the page draws the buttons again after every way the draft changes, and Escape puts them away", run(m) {
+	{ name: "S10 the page draws the buttons again after every way the draft changes, and Escape puts them away without stopping the shortcuts", run(m) {
 		const r = composerRig(m);
 		const after = (act: () => void): string | undefined => { r.buttons.length = 0; act(); return r.buttons.at(-1); };
 		strictEqual(after(() => r.insert("글")), "render");
@@ -264,6 +264,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(after(() => r.input.dispatchEvent({ type: "focus" })), "render");
 		strictEqual(after(() => r.keydown("Escape")), "dismiss");
 		strictEqual(r.counts.autoSendCancels > 0, true);
+		// Escape hides the buttons only: the shortcuts keep sending, as in the approved mockup.
+		for (const extra of [{ metaKey: true }, { altKey: true }]) r.keydown("Enter", { ...ENTER, ...extra });
+		deepStrictEqual(r.modes, ["ultra", "swarm"]);
 		// ArrowUp brings an earlier message back into the empty composer.
 		r.insert("");
 		strictEqual(after(() => r.keydown("ArrowUp")), "render");
