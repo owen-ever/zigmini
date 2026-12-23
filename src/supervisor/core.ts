@@ -1,7 +1,7 @@
 import { win32 } from "node:path";
 import { type AgentSpec, KILL_WAIT_MS, STOP_WAIT_MS, THROTTLE_SECONDS } from "../cli/launchd.ts";
 import { isWindows, platformPath } from "../runtime/platform.ts";
-import { childEnv, taskkillCommand } from "../runtime/windows-process.ts";
+import { childEnv } from "../runtime/windows-process.ts";
 
 /**
  * Improvement 700: the Windows supervisor does for each service what launchd does for each plist on a Mac (src/cli/launchd.ts
@@ -131,19 +131,14 @@ export function serviceSpec(name: string, agent: AgentSpec, bunPath: string, con
 	return { ...spec, env: childEnv(base, { ...agent.env, PATH: searchPath }, platform) };
 }
 
-/** The command that forces a service to end on Windows: taskkill of its tree. A Mac signals the service's process group instead (null). */
-export function forceEndCommand(pid: number, platform: string = process.platform): string[] | null {
-	return isWindows(platform) ? taskkillCommand(pid) : null;
-}
-
 /**
- * The command that prints a process's start time. Windows: CIM's CreationDate, in UTC so a time zone change does not make a
- * service a stranger; PowerShell 5.1 and CIM are part of Windows 10 and 11 and need no administrator for one's own processes.
+ * The command that prints a process's start time. Windows: Get-Process, in UTC so a time zone change does not make a service a
+ * stranger. It needs no administrator for one's own processes and, unlike the CIM classes, no WMI (endTree).
  */
 export function processStartCommand(pid: number, platform: string = process.platform, systemRoot = process.env.SystemRoot ?? "C:\\Windows"): string[] {
 	if (!isWindows(platform)) return ["ps", "-o", "lstart=", "-p", String(pid)];
 	return [win32.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command",
-		`(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CreationDate.ToUniversalTime().ToString('o')`];
+		`(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`];
 }
 
 export interface ServiceStatus {

@@ -29,7 +29,7 @@ interface Modules {
 /** Records what askEngine asked for, without signalling or starting anything. */
 function signalLog(): { calls: unknown[][]; signals: Ready.EngineSignals } {
 	const calls: unknown[][] = [];
-	return { calls, signals: { kill: (pid, signal) => { calls.push(["kill", pid, signal]); }, run: (command) => { calls.push(["run", ...command]); } } };
+	return { calls, signals: { kill: (pid, signal) => { calls.push(["kill", pid, signal]); }, endTree: (pid) => { calls.push(["endTree", pid]); } } };
 }
 
 const WIN_CLIENT = `
@@ -293,7 +293,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.ready.askEngine("drain", exited, socket, win.signals, "win32"), m.platform.unsupportedFeature("update", "win32"));
 			strictEqual(m.ready.askEngine("terminate", running(42), socket, win.signals, "win32"), null);
 			strictEqual(m.ready.askEngine("terminate", exited, socket, win.signals, "win32"), null);
-			deepStrictEqual(win.calls, [["run", ...m.windowsProcess.taskkillCommand(42)]]);
+			deepStrictEqual(win.calls, [["endTree", 42]]);
 		},
 	},
 	{

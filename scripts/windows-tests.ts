@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { isWindows } from "../src/runtime/platform.ts";
 import { killTree } from "../src/runtime/process-tree.ts";
-import { childEnv, taskkillCommand } from "../src/runtime/windows-process.ts";
+import { childEnv, endTree } from "../src/runtime/windows-process.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { removeOwnedTemp } from "../test/fixtures/owned-temp.ts";
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
@@ -99,15 +99,9 @@ export function runEnv(base: Readonly<Record<string, string | undefined>>, home:
 	return childEnv(Object.fromEntries(kept), { ZIGMINI_HOME: home, ZGW_HOME: home, TMPDIR: temp, TEMP: temp, TMP: temp }, platform);
 }
 
-/** Windows has no process groups and a signal ends only one process: taskkill /T ends the tree. Null on the Mac. */
-export function windowsStop(pid: number, platform: string = process.platform): string[] | null {
-	return isWindows(platform) ? taskkillCommand(pid) : null;
-}
-
 async function stop(pid: number): Promise<void> {
-	const command = windowsStop(pid);
-	if (command === null) await killTree(pid);
-	else await Bun.spawn(command, { stdout: "ignore", stderr: "ignore" }).exited;
+	if (isWindows()) endTree(pid);
+	else await killTree(pid);
 }
 
 interface Run { readonly exit: number | null; readonly timedOut: boolean; readonly output: string; readonly ms: number }

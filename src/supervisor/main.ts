@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { badPort, ConfigEnvError, type LaunchdContext, parseConfigEnv, systemContext } from "../cli/launchd.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { requestShutdown, shutdownUrl } from "../runtime/shutdown-request.ts";
+import { endTree } from "../runtime/windows-process.ts";
 import { applyRequest, type ControlRecord, type ControlRequest, readControl, serveControl, SUPERVISOR_PROTOCOL, supervisorRequest } from "./control.ts";
-import { acquireLock, createSupervisor, forceEndCommand, type LockFiles, parseSpec, processStartCommand, releaseLock, type ServiceRecord,
+import { acquireLock, createSupervisor, type LockFiles, parseSpec, processStartCommand, releaseLock, type ServiceRecord,
 	type ServiceSpec, type ServiceStore, type SupervisorDeps } from "./core.ts";
 import { firstServices } from "./services.ts";
 
@@ -125,8 +126,7 @@ export function systemDeps(tokenFile: string, platform: string = process.platfor
 		},
 		// A detached service leads its own process group on a Mac, so the group is exactly its tree (S6).
 		forceEnd: (pid) => {
-			const command = forceEndCommand(pid, platform);
-			if (command !== null) Bun.spawn(command, { stdin: "ignore", stdout: "ignore", stderr: "ignore", windowsHide: true });
+			if (isWindows(platform)) endTree(pid);
 			else signal(-pid, "SIGKILL");
 		},
 		log: (text) => { process.stdout.write(`${stamp()} ${text}\n`); },

@@ -20,7 +20,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/windows-tests.ts", anchor: "export function junitCounts(" },
 	{ file: "scripts/windows-tests.ts", anchor: "export function fileVerdict(" },
 	{ file: "scripts/windows-tests.ts", anchor: "export function runEnv(" },
-	{ file: "scripts/windows-tests.ts", anchor: "export function windowsStop(" },
 ];
 export const COPY = ["test/fixtures/owned-temp.ts", "scripts/windows-tests.ts"] as const;
 
@@ -174,16 +173,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const [bad, reason] of [["[]", "not_object"], ["null", "not_object"], ['"text"', "not_object"], ['{"files":[]}', "files"], ['{"files":[1]}', "files"], ['{"files":["a"],"exclude":{}}', "exclude"],
 				['{"files":["a"],"exclude":[null]}', "exclude:0"], ['{"files":["a"],"exclude":[{"file":"a"}]}', "exclude:0"], ['{"files":["a"],"exclude":[{"file":"a","reason":" "}]}', "exclude:0"]] as const)
 				throws(() => runner.parseList(bad), { message: `windows_list_invalid:${reason}` }, bad);
-		},
-	},
-	{
-		// Windows has no process groups: taskkill /T ends the tree that `bun test` started.
-		name: "a timed-out file is stopped by taskkill on Windows and by the process tree kill on the Mac",
-		run: ({ runner }) => {
-			const command = runner.windowsStop(4242, "win32");
-			ok(command !== null && /taskkill\.exe$/i.test(command[0]!), String(command));
-			deepStrictEqual(command.slice(1), ["/PID", "4242", "/T", "/F"]);
-			strictEqual(runner.windowsStop(4242, "darwin"), null);
 		},
 	},
 ];

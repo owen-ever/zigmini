@@ -501,14 +501,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
-		name: "forced-end-and-start-time-commands-follow-the-platform",
+		name: "a-forced-end-falls-back-to-the-process-itself-where-taskkill-is-refused-and-the-start-time-needs-no-wmi",
 		run: (m) => {
-			deepStrictEqual(m.core.forceEndCommand(77, "win32"), m.windowsProcess.taskkillCommand(77));
-			strictEqual(m.core.forceEndCommand(77, "darwin"), null);
+			for (const [code, killed] of [[0, []], [128, []], [1, [77]], [null, [77]]] as const) {
+				const ran: unknown[] = [], kills: number[] = [];
+				m.windowsProcess.endTree(77, { run: (command) => { ran.push(command); return code; }, kill: (pid) => { kills.push(pid); } });
+				deepStrictEqual([ran, kills], [[m.windowsProcess.taskkillCommand(77)], killed]);
+			}
 			deepStrictEqual(m.core.processStartCommand(77, "darwin"), ["ps", "-o", "lstart=", "-p", "77"]);
 			const windows = m.core.processStartCommand(77, "win32", "C:\\Windows");
 			deepStrictEqual(windows.slice(0, 4), ["C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "-NoProfile", "-NonInteractive", "-Command"]);
-			ok(windows[4]!.includes("ProcessId=77") && windows[4]!.includes("CreationDate"));
+			ok(windows[4]!.includes("Get-Process -Id 77 ") && windows[4]!.includes("StartTime") && !/Cim|Wmi/i.test(windows[4]!));
 		},
 	},
 	{
@@ -548,7 +551,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/core.ts", anchor: "export function parseSpec(" },
 	{ file: "src/supervisor/core.ts", anchor: "export function acquireLock(" },
 	{ file: "src/supervisor/core.ts", anchor: "export function serviceSpec(" },
-	{ file: "src/supervisor/core.ts", anchor: "export function forceEndCommand(" },
+	{ file: "src/runtime/windows-process.ts", anchor: "export function endTree(" },
 	{ file: "src/supervisor/core.ts", anchor: "export function processStartCommand(" },
 	{ file: "src/supervisor/core.ts", anchor: "export function createSupervisor(" },
 	{ file: "src/supervisor/control.ts", anchor: "export function serveControl(" },

@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { agentDir } from "../model-accounts.ts";
 import { isWindows, unsupportedFeature } from "../runtime/platform.ts";
-import { taskkillCommand } from "../runtime/windows-process.ts";
+import { endTree } from "../runtime/windows-process.ts";
 import type { Text } from "../server-text.ts";
 
 /**
@@ -76,18 +76,13 @@ export type EngineStop = "drain" | "terminate";
 
 export interface EngineSignals {
 	readonly kill: (pid: number, signal: NodeJS.Signals) => void;
-	readonly run: (command: readonly string[]) => void;
+	readonly endTree: (pid: number) => void;
 }
 
 const SIGNALS: EngineSignals = {
 	// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
 	kill: (pid, signal) => process.kill(pid, signal),
-	run: (command) => {
-		const child = Bun.spawn([...command], { stdout: "ignore", stderr: "inherit" });
-		void child.exited.then((code) => {
-			if (code !== 0) console.error(`${new Date().toISOString()} omo bridge: ${command.join(" ")} exited with ${code}`);
-		});
-	},
+	endTree,
 };
 
 /**
@@ -111,7 +106,7 @@ export function askEngine(action: EngineStop, host: RunningEngine, socketPath: s
 		// refused and the engine keeps running.
 		return unsupportedFeature("update", platform);
 	}
-	// A Windows signal ends one process only and there are no process groups: taskkill /T also ends the workers the host started.
-	if (running) signals.run(taskkillCommand(host.pid));
+	// A Windows signal ends one process only and there are no process groups; the workers the host started must end too.
+	if (running) signals.endTree(host.pid);
 	return null;
 }

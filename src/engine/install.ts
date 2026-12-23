@@ -13,7 +13,7 @@ import { engineExecutable } from "./omo-ai.ts";
 import { setEngineLink } from "../runtime/engine-link.ts";
 import { moveFolder } from "../runtime/move-folder.ts";
 import { isWindows, platformPath } from "../runtime/platform.ts";
-import { childEnv, taskkillCommand } from "../runtime/windows-process.ts";
+import { childEnv, endTree } from "../runtime/windows-process.ts";
 
 // A URL's pathname is no file path on Windows ("/C:/...", %20 for a space).
 const PATCHES = fileURLToPath(new URL("../../host/omo-check/patches/", import.meta.url));
@@ -317,11 +317,6 @@ export function smokeEnv(scratch: string, base: Readonly<Record<string, string |
 	return env;
 }
 
-/** How the smoke engine is ended: null is SIGTERM. On Windows the launcher starts the engine as a second process, which a signal to the launcher does not reach. */
-export function smokeStopCommand(pid: number, platform: string = process.platform): string[] | null {
-	return isWindows(platform) ? taskkillCommand(pid) : null;
-}
-
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
 export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[]; readonly signal?: AbortSignal } = {}): Promise<void> {
 	options.signal?.throwIfAborted();
@@ -350,9 +345,9 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 	void proc.exited.then((code) => ready.reject(new Error(`engine_smoke_exit:${code}`)));
 	// A stopped setup (todo 6, SIGINT) ends the smoke engine at once; the finally below removes the scratch folder.
 	const end = () => {
-		const kill = smokeStopCommand(proc.pid);
-		if (kill === null) proc.kill("SIGTERM");
-		else Bun.spawnSync(kill, { stdout: "ignore", stderr: "ignore" });
+		// On Windows the launcher starts the engine as a second process, which a signal to the launcher does not reach.
+		if (isWindows()) endTree(proc.pid);
+		else proc.kill("SIGTERM");
 	};
 	const stop = () => { if (proc.exitCode === null) end(); };
 	signal?.addEventListener("abort", stop, { once: true });

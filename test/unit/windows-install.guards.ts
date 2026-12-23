@@ -8,7 +8,6 @@ import type * as MoveFolder from "../../src/runtime/move-folder.ts";
 import type * as Handoff from "../../src/update/handoff.ts";
 import type * as OmoVersion from "../../src/housekeeping/collectors/omo-version.ts";
 import type { GcDeps, GcRoots } from "../../src/housekeeping/collectors/shared.ts";
-import { taskkillCommand } from "../../src/runtime/windows-process.ts";
 import { installFixture } from "../fixtures/engine-install.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -222,13 +221,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
-		name: "smoke-engine-ends-by-taskkill-on-windows-and-sigterm-on-a-mac",
-		run(m) {
-			deepStrictEqual(m.smokeStopCommand(42, "win32"), taskkillCommand(42));
-			strictEqual(m.smokeStopCommand(42, "darwin"), null);
-		},
-	},
-	{
 		name: "windows-build-gets-a-senpi-cmd-when-new-and-when-reused",
 		run(m) {
 			const f = installFixture();
@@ -287,7 +279,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/engine-link.ts", anchor: "export function setEngineLink(" },
 	{ file: "src/runtime/move-folder.ts", anchor: "export function moveFolder(" },
 	{ file: "src/engine/install.ts", anchor: "export function smokeEnv(" },
-	{ file: "src/engine/install.ts", anchor: "export function smokeStopCommand(" },
 	{ file: "src/engine/install.ts", anchor: "return rel !== \"..\"", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function writeEngineShim(" },
 	{ file: "src/engine/install.ts", anchor: "writeEngineShim(dest, platform);", lines: 1 },
