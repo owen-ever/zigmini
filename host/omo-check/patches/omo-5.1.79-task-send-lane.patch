@@ -1,0 +1,96 @@
+--- a/omo-ai/plugin/extensions/omo-task.js
++++ b/omo-ai/plugin/extensions/omo-task.js
+@@ replace @@
+-case"steer":return e.steer(n.message,void 0,{clientMessageId:n.clientMessageId}).then(vA);
++case"steer":return e.steer(n.message,void 0,{clientMessageId:n.clientMessageId,whenIdle:"start"});
+@@ replace @@
+-let O=async(e,t)=>{tK(await d.send(e),t)},P=FG({
++let O=async(e,t)=>{let n=await d.send("steer"===e.type?{...e,whenIdle:"start"}:e);return tK(n,t),n.data?.disposition},P=FG({
+@@ replace @@
+-n+=1;try{await i.send(r)}catch(n){
++n+=1;try{return await i.send(r)}catch(n){
+@@ replace @@
+-if(await i.transportGone,await t,!e.alive())throw n;await e.port().send(r)}finally{n-=1}
++if(await i.transportGone,await t,!e.alive())throw n;return await e.port().send(r)}finally{n-=1}
+@@ replace @@
+-try{await d(m)}catch(e){if(UG(e))throw new LG(f);
++try{return await d(m)}catch(e){if(UG(e))throw new LG(f);
+@@ replace @@
+-async steer(n,r){e.beginTurn();try{await e.effects.send({type:"steer",
++async steer(n,r){e.beginTurn();try{return await e.effects.send({type:"steer",
+@@ replace @@
+-steer:(e,n)=>t.steer(e,void 0,n).then(kW),
++steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),"started"),
+@@ replace @@
+-return{sendToTask:async function(t,i){let o=a(t.idOrName);
++return{sendToTask:async function(t,i){let h=t.deliverAs;if("steer"!==h&&"followUp"!==h)throw TypeError('sendToTask needs deliverAs: "steer" (the child reads it at its next step) or "followUp" (after its work)');let o=a(t.idOrName);
+@@ replace @@
+-let h=t.deliverAs??"followUp";
++
+@@ replace @@
+-revive:(e,t,n)=>this.#ae.sendToTask({idOrName:e.task_id,message:t,callerSessionId:e.parent_session_id},n)
++revive:(e,t,n)=>this.#ae.sendToTask({idOrName:e.task_id,message:t,callerSessionId:e.parent_session_id,deliverAs:"followUp"},n)
+@@ replace @@
+-async continueTask(e,t,n="followUp"){
++async continueTask(e,t,n){
+@@ replace @@
+-sendToTask({idOrName:t.id,message:n,callerSessionId:r.ownerSessionId,expectedRunEpoch:t.run_epoch})
++sendToTask({idOrName:t.id,message:n,callerSessionId:r.ownerSessionId,expectedRunEpoch:t.run_epoch,deliverAs:"steer"})
+@@ replace @@
+-sendToTask({idOrName:a,message:r,callerSessionId:o.parentSessionId,allScope:!0})
++sendToTask({idOrName:a,message:r,callerSessionId:o.parentSessionId,allScope:!0,deliverAs:"steer"})
+@@ replace @@
+-?jV(e,o,t.message,c,u,()=>r(o,t.message,h)):r(o,t.message,h);
++?jV(e,o,t.message,c,u,()=>r(o,t.message,h),h):r(o,t.message,h);
+@@ replace @@
+-async function LV(e,t,n,r,i,o,s){if("running"===t.status&&void 0===s)return jV(e,t,n,i,o);
++async function LV(e,t,n,r,i,o,s){if("running"===t.status&&void 0===s)return jV(e,t,n,i,o,void 0,"steer");
+@@ replace @@
+-async function jV(e,t,n,r,i,o){if(!r(t.task_id))
++async function jV(e,t,n,r,i,o,zgwLane){if(!r(t.task_id))
+@@ replace @@
+-if(!qV(e,s,s,a))return eP(t,"task ownership or status changed before delivery");try{await a.followUp(n)}catch(n){
++if(!qV(e,s,s,a))return eP(t,"task ownership or status changed before delivery");let zgwDisposition;try{zgwDisposition="steer"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){
+@@ replace @@
+-{type:"steered",payload:{delivered:"followUp",run_epoch:s.notification.run_epoch}}),{kind:"revived",task_id:t.task_id,run_epoch:s.notification.run_epoch})
++{type:"steered",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:"revived",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:"started"!==zgwDisposition})
+@@ replace @@
+-try{"steer"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)
++let zgwDisposition;try{zgwDisposition="steer"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)
+@@ replace @@
+-{kind:"steered",task_id:t.task_id,status:t.status,delivered:o}}(o,y,t.message,h)
++{kind:"steered",task_id:t.task_id,status:t.status,delivered:o,waiting:"started"!==zgwDisposition}}(o,y,t.message,h)
+@@ replace @@
+-case"revived":return s(o.run_epoch).delivered(t,`revived as epoch ${o.run_epoch}`);case"steered":return s(t.run_epoch).delivered(t,void 0);
++case"revived":return o.waiting?s(o.run_epoch).queued(t):s(o.run_epoch).delivered(t,`revived as epoch ${o.run_epoch}`);case"steered":return o.waiting?s(t.run_epoch).queued(t):s(t.run_epoch).delivered(t,void 0);
+@@ replace @@
+-{let s=t.runId,a=n.id;switch(i.kind){case"unresponsive":throw new Xte({code:"node_unresponsive"
++{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case"unresponsive":throw new Xte({code:"node_unresponsive"
+@@ replace @@
+-case"steered":return rne(e,t).append(see({nodeId:a,taskId:r,delivery:"steer"})),{nodeId:a,taskId:r,delivery:"steer"};
++case"steered":return rne(e,t).append(see({nodeId:a,taskId:r,delivery:"steer"})),{nodeId:a,taskId:r,delivery:zgwWaiting?"queued":"steer"};
+@@ replace @@
+-{nodeId:a,taskId:r,delivery:"revive",settled:o?.(a,r)??ute(e,a,r)}
++{nodeId:a,taskId:r,delivery:zgwWaiting?"queued":"revive",settled:o?.(a,r)??ute(e,a,r)}
+@@ replace @@
+-"queued"===o.delivery?`Queued the message for dag node ${o.nodeId}; pending host delivery.`:`Delivered the message to dag node ${o.nodeId} (${o.delivery}).`
++"queued"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:"steer"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`
+@@ replace @@
+-return LB(`Delivered to ${e.task_id} as ${e.delivered}.`,{kind:"steered",task_id:e.task_id,status:e.status,delivered:e.delivered});
++return LB(e.waiting?`Queued for ${e.task_id} as ${e.delivered}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Started a turn of ${e.task_id} with the message.`,{kind:"steered",task_id:e.task_id,status:e.status,delivered:e.delivered,waiting:e.waiting});
+@@ replace @@
+-return LB(`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:"revived",task_id:e.task_id,run_epoch:e.run_epoch});
++return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:"revived",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});
+@@ replace @@
+-text:`task_send delivered ${e.task_id} as ${e.delivered} (${e.status})`
++text:`task_send ${e.waiting?"queued for":"started a turn of"} ${e.task_id} (${e.status})`
+--- a/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js
+@@ replace @@
+-                    if (command.whenIdle === "start")
++                    if (command.whenIdle === "start" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-client.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-client.js
+@@ replace @@
+-            type: "steer",
++            type: "steer", ...(recovery?.whenIdle === undefined ? {} : { whenIdle: recovery.whenIdle }), // zigmini bug 711: a sub task's parent asks for "start"

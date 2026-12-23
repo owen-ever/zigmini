@@ -1,8 +1,6 @@
 import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
-import { importPlaced, MANIFEST, patchedEngine, PIN, SENPI } from "./engine-5179-patched.ts";
+import { importPlaced, importTaskBundle, MANIFEST, type Patched, patchedEngine, PIN, SENPI } from "./engine-5179-patched.ts";
 
 // Improvement 687: a provider can list Claude Opus 5.6 and still answer "no such model" (HTTP 404 not_found_error, or model_not_found on
 // the Claude subscription lane). The engine ends such a turn without a fallback, because another model would answer a request the caller
@@ -13,8 +11,7 @@ import { importPlaced, MANIFEST, patchedEngine, PIN, SENPI } from "./engine-5179
 // The places that start or reopen a child are covered by test/contract/category-models.contract.test.ts.
 export { MANIFEST };
 export const PATCH = `host/omo-check/patches/omo-${PIN.omo}-table-model-missing.patch`;
-const EXTENSIONS = "omo-ai/plugin/extensions";
-const TASK = `${EXTENSIONS}/omo-task.js`;
+const TASK = "omo-ai/plugin/extensions/omo-task.js";
 const SESSION = `${SENPI}/core/agent-session.js`;
 const RUNTIME = `${SENPI}/core/agent-session-runtime.js`;
 const SETTINGS = `${SENPI}/core/retry-fallback/settings.js`;
@@ -51,18 +48,10 @@ export interface Modules {
 }
 
 const EXPORTS = "export{hk as category,Mk as agent,WH as policy,zgwTableModels as tableModels,HS as record,_k as initCategory,Dk as initAgents,JS as initRecord,CE as initPolicy};";
-/** Imports the patched task bundle with its inner functions exported, from a short-lived folder beside the original (same relative and "#" imports). */
-async function taskBundle(candidate: string, text: string): Promise<TaskBundle> {
-	const dir = join(candidate, `${EXTENSIONS}-guard-${crypto.randomUUID()}`);
-	mkdirSync(dir);
-	try {
-		writeFileSync(join(dir, "omo-task.js"), `${text}\n${EXPORTS}\n`);
-		const bundle = await import(join(dir, "omo-task.js")) as TaskBundle & Record<"initCategory" | "initAgents" | "initRecord" | "initPolicy", () => void>;
-		for (const init of ["initCategory", "initAgents", "initRecord", "initPolicy"] as const) bundle[init]();
-		return bundle;
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
-	}
+async function taskBundle(patched: Patched): Promise<TaskBundle> {
+	const bundle = await importTaskBundle<TaskBundle & Record<"initCategory" | "initAgents" | "initRecord" | "initPolicy", () => void>>(patched, EXPORTS);
+	for (const init of ["initCategory", "initAgents", "initRecord", "initPolicy"] as const) bundle[init]();
+	return bundle;
 }
 
 export async function load(src: string, root: string): Promise<Modules> {
@@ -83,7 +72,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 		return resolveRetryFallbackSettings(override!.retry, { sessionPolicy: true });
 	};
 	return {
-		task: await taskBundle(patched.candidate, patched.texts.get(TASK)!),
+		task: await taskBundle(patched),
 		refuses: sessionRetryFallbackError,
 		frozen: (profile) => frozenProfile({ retryFallback: profile }).retryFallback,
 		schemaKeys: { known: Object.keys(RetryFallback.properties), required: RetryFallback.required },

@@ -17,6 +17,44 @@ The sections of improvements 681, 682 and 687 below are the examples.
 7. Real check: run `omo doctor --models` before and after, then start one real sub task per changed category and read the model that
    answered in its transcript. `omo doctor --models` alone is not enough: it does not run the start check.
 
+## OMO 5.1.79 revision 25: a message to a running sub task arrives at its next step (bug 711, work 825a0080)
+
+Revision 25 (`5.1.79-zgw.25`) adds `omo-5.1.79-task-send-lane.patch` after `omo-5.1.79-child-engine.patch`; the manifest lists 50 patches
+and 191 files. The patch changes `omo-task.js` and senpi's `modes/rpc/client-input-handler.js` and `modes/rpc/rpc-client.js` (the last one is new
+in the manifest). The isolation candidate fixture lists it last, too.
+
+- Why: a session has two queues for messages that come while it works. The model reads `steer` after every step and `followUp` only when it
+  has nothing left to do. `sendToTask` in `omo-task.js` used `followUp` when its caller named no queue, and the `send` of the workflow tool and of
+  an `agent()` handle named none. A "stop" for a running sub task arrived after its last answer, up to 48 minutes late, while the workflow tool
+  answered "steer". CONFIRMED by reproduction with a child of three steps: the message was part of request 5, the final answer was request 4.
+  Stock 5.1.79 and 5.1.164 have the same code, so this patch has to move along with every engine update until upstream changes it.
+- Rule now: every caller names the queue, and a call without one throws. The workflow tool and the handle name `steer`, as `task_send` and team
+  messages already did. A workpool that wakes a resting worker names `followUp` on purpose: an item must not enter a job that still runs.
+- A child that has just finished: between its last answer and the moment the parent records the end, the parent still sends as if the child
+  ran. The host parks a plain `steer` to a session at rest until its next prompt, and a finished child gets none. `followUp` started a turn
+  there, so changing only the queue would have lost messages in that gap, as `task_send` could until now. The parent now sends `steer` with
+  `whenIdle: "start"`: the host starts a turn when the session is at rest and queues the message otherwise. A child inside the parent's
+  process follows the same rule in `omo-task.js`. CONFIRMED by code flow; the gap is too short to hit on purpose, so the guards cover it.
+- A child that compacts: with `whenIdle: "start"` the host took the path of a prompt, which answers only after a compaction. While the session
+  compacts, `client-input-handler.js` now queues the message at once, as it does for a plain `steer`.
+- A child whose connection was lost: the send that reconnects to a running child always used `followUp`. It uses the named queue now, so this
+  also reaches `task_send` to a child whose parent session closed.
+- Answer: the host says for every message whether it started a turn or waits in the queue. The task tools dropped that. They keep it now, and
+  the workflow tool, the handle and `task_send` say "queued, its model has not read it yet" until the child has the message. Nothing answers
+  "delivered" any more: a send returns before the model's next step. The workflow tool's details carry `delivery: "queued"` without a
+  `queue_position` for this case, with one while the child has not started yet.
+- Different for `task_send`: a message that is a command of an extension (`/name`) runs in the child, as it already did for the workflow tool.
+  Before, the child refused it while it worked.
+- Kept: a message that an older engine stored for a child keeps the queue it was stored with.
+- Porting: every change is a `@@ replace @@` block that is found by its text. The names in `omo-task.js` are minified and change with each
+  engine version. Look for `sendToTask({` (each call has to name `deliverAs`), `deliverAs??"followUp"`, `"steer"===o?await`, the reconnect
+  branch with `"rpc_detached"===o.residency_state`, and the three answers (`Delivered the message`, `Delivered to`, `eval_handle_send_refused`).
+  The names the guards call are in `EXPORTS` of `test/unit/engine-5179-task-send-lane.guards.ts`.
+
+Guards: `test/unit/engine-5179-task-send-lane.guards.ts` runs the bundle's own functions and the host's side, and its mutation suite kills
+seeded mutants of the added lines. End to end on a real engine: `test/contract/dag-send-steer.contract.test.ts` sends to running children of
+both kinds of process, and to children that finished, compact, or run on after their parent session closed.
+
 ## OMO 5.1.79 revision 23: sub tasks run on Claude Opus 5.6 and Sonnet 5.6 (improvement 687, work 9f98efb3)
 
 Revision 23 is not deployed yet, and the patches that ship in one deployment share one revision, so three patches join it. They come last,

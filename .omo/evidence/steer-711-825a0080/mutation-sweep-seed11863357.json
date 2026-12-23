@@ -1,0 +1,578 @@
+{
+  "seed": 11863357,
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#start-not-asked#0#+case\"steer\":return e.steer(n.message,void 0,{clientMessageId:n.clientMessageId,whenIdle:\"start\"});",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#start-not-asked#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#disposition-dropped#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+n+=1;try{return await i.send(r)}catch(n){",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+if(await i.transportGone,await t,!e.alive())throw n;return await e.port().send(r)}finally{n-=1}",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+if(await i.transportGone,await t,!e.alive())throw n;return await e.port().send(r)}finally{n-=1}",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+try{return await d(m)}catch(e){if(UG(e))throw new LG(f);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+async steer(n,r){e.beginTurn();try{return await e.effects.send({type:\"steer\",",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#0#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#1#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#busy-test-dropped#0#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#busy-test-dropped#1#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#1#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#unnamed-queue-accepted#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#steer-refused#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#follow-up-refused#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#queue-swapped#0#+sendToTask({idOrName:t.id,message:n,callerSessionId:r.ownerSessionId,expectedRunEpoch:t.run_epoch,deliverAs:\"steer\"})",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#queue-not-passed-on#0#+?jV(e,o,t.message,c,u,()=>r(o,t.message,h),h):r(o,t.message,h);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#disposition-dropped#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+{type:\"steered\",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:\"revived\",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:\"started\"!==zgwDisposition})",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+{type:\"steered\",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:\"revived\",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:\"started\"!==zgwDisposition})",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#event-queue-fixed#0#+{type:\"steered\",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:\"revived\",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:\"started\"!==zgwDisposition})",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+let zgwDisposition;try{zgwDisposition=\"steer\"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+let zgwDisposition;try{zgwDisposition=\"steer\"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#disposition-dropped#0#+let zgwDisposition;try{zgwDisposition=\"steer\"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+{kind:\"steered\",task_id:t.task_id,status:t.status,delivered:o,waiting:\"started\"!==zgwDisposition}}(o,y,t.message,h)",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+{kind:\"steered\",task_id:t.task_id,status:t.status,delivered:o,waiting:\"started\"!==zgwDisposition}}(o,y,t.message,h)",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+case\"revived\":return o.waiting?s(o.run_epoch).queued(t):s(o.run_epoch).delivered(t,`revived as epoch ${o.run_epoch}`);case\"steered\":return o.waiting?s(t.run_epoch).queued(t):s(t.run_epoch).delivered(t,void 0);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#1#+case\"revived\":return o.waiting?s(o.run_epoch).queued(t):s(o.run_epoch).delivered(t,`revived as epoch ${o.run_epoch}`);case\"steered\":return o.waiting?s(t.run_epoch).queued(t):s(t.run_epoch).delivered(t,void 0);",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case\"unresponsive\":throw new Xte({code:\"node_unresponsive\"",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case\"unresponsive\":throw new Xte({code:\"node_unresponsive\"",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case\"unresponsive\":throw new Xte({code:\"node_unresponsive\"",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+case\"steered\":return rne(e,t).append(see({nodeId:a,taskId:r,delivery:\"steer\"})),{nodeId:a,taskId:r,delivery:zgwWaiting?\"queued\":\"steer\"};",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+{nodeId:a,taskId:r,delivery:zgwWaiting?\"queued\":\"revive\",settled:o?.(a,r)??ute(e,a,r)}",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#1#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#2#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+return LB(e.waiting?`Queued for ${e.task_id} as ${e.delivered}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Started a turn of ${e.task_id} with the message.`,{kind:\"steered\",task_id:e.task_id,status:e.status,delivered:e.delivered,waiting:e.waiting});",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:\"revived\",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:\"revived\",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#1#+return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:\"revived\",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#compaction-test-dropped#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+            type: \"steer\", ...(recovery?.whenIdle === undefined ? {} : { whenIdle: recovery.whenIdle }), // zigmini bug 711: a sub task's parent asks for \"start\"",
+    "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#start-not-sent#0#+            type: \"steer\", ...(recovery?.whenIdle === undefined ? {} : { whenIdle: recovery.whenIdle }), // zigmini bug 711: a sub task's parent asks for \"start\""
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+case\"revived\":return o.waiting?s(o.run_epoch).queued(t):s(o.run_epoch).delivered(t,`revived as epoch ${o.run_epoch}`);case\"steered\":return o.waiting?s(t.run_epoch).queued(t):s(t.run_epoch).delivered(t,void 0);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 65,
+      "operator": "answer-swapped",
+      "killedBy": "711 the agent() handle steers, and says queued until the child has the message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 757
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+{type:\"steered\",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:\"revived\",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:\"started\"!==zgwDisposition})",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 56,
+      "operator": "wait-test-flipped",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer queued",
+      "verdict": "killed",
+      "ms": 1050
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:\"revived\",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 83,
+      "operator": "answer-swapped",
+      "killedBy": "711 task_send says queued until the child has the message: The input did not match the regular expression /^Queued for .*has not read it yet/. Input:",
+      "verdict": "killed",
+      "ms": 1117
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#1#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 26,
+      "operator": "equality-flip",
+      "killedBy": "711 a send that names no queue is refused, for every state of the child: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 954
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+{nodeId:a,taskId:r,delivery:zgwWaiting?\"queued\":\"revive\",settled:o?.(a,r)??ute(e,a,r)}",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 74,
+      "operator": "answer-swapped",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 774
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#queue-not-passed-on#0#+?jV(e,o,t.message,c,u,()=>r(o,t.message,h),h):r(o,t.message,h);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 44,
+      "operator": "queue-not-passed-on",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer queued",
+      "verdict": "killed",
+      "ms": 912
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 77,
+      "operator": "equality-flip",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: The input did not match the regular expression /^Queued the message for dag node child\\. Its model has not read it yet/. Input:",
+      "verdict": "killed",
+      "ms": 878
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 53,
+      "operator": "equality-flip",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer queued",
+      "verdict": "killed",
+      "ms": 890
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#steer-refused#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 26,
+      "operator": "steer-refused",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)",
+      "verdict": "killed",
+      "ms": 921
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+return LB(e.waiting?`Queued for ${e.task_id} as ${e.delivered}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Started a turn of ${e.task_id} with the message.`,{kind:\"steered\",task_id:e.task_id,status:e.status,delivered:e.delivered,waiting:e.waiting});",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 80,
+      "operator": "answer-swapped",
+      "killedBy": "711 task_send says queued until the child has the message: The input did not match the regular expression /^Queued for .*has not read it yet/. Input:",
+      "verdict": "killed",
+      "ms": 741
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#1#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 77,
+      "operator": "equality-flip",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: The input did not match the regular expression /^Queued the message for dag node child\\. Its model has not read it yet/. Input:",
+      "verdict": "killed",
+      "ms": 901
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#0#+case\"steered\":return rne(e,t).append(see({nodeId:a,taskId:r,delivery:\"steer\"})),{nodeId:a,taskId:r,delivery:zgwWaiting?\"queued\":\"steer\"};",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 71,
+      "operator": "answer-swapped",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: the run's history names the queue",
+      "verdict": "killed",
+      "ms": 819
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#start-not-sent#0#+            type: \"steer\", ...(recovery?.whenIdle === undefined ? {} : { whenIdle: recovery.whenIdle }), // zigmini bug 711: a sub task's parent asks for \"start\"",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 96,
+      "operator": "start-not-sent",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 990
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#0#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 23,
+      "operator": "logical-flip",
+      "killedBy": "711 a child in the parent's process starts a turn at rest and queues in a turn or a compaction: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1117
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+if(await i.transportGone,await t,!e.alive())throw n;return await e.port().send(r)}finally{n-=1}",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 14,
+      "operator": "host-answer-dropped",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 835
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 77,
+      "operator": "type-test-flipped",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 679
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+async steer(n,r){e.beginTurn();try{return await e.effects.send({type:\"steer\",",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 20,
+      "operator": "host-answer-dropped",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 835
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#disposition-dropped#0#+let zgwDisposition;try{zgwDisposition=\"steer\"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 59,
+      "operator": "disposition-dropped",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: started",
+      "verdict": "killed",
+      "ms": 932
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 91,
+      "operator": "negation-removal",
+      "killedBy": "711 the host starts a turn for a resting child, and queues at once for a compacting one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 911
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#disposition-dropped#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 8,
+      "operator": "disposition-dropped",
+      "killedBy": "711 a child in a process of its own is asked the same way: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 797
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#event-queue-fixed#0#+{type:\"steered\",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:\"revived\",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:\"started\"!==zgwDisposition})",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 56,
+      "operator": "event-queue-fixed",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 721
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 53,
+      "operator": "negation-removal",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer queued",
+      "verdict": "killed",
+      "ms": 1000
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 26,
+      "operator": "equality-flip",
+      "killedBy": "711 a send that names no queue is refused, for every state of the child: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 1382
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#1#+return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:\"revived\",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 83,
+      "operator": "answer-swapped",
+      "killedBy": "711 task_send says queued until the child has the message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 762
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+{type:\"steered\",payload:{delivered:zgwLane,run_epoch:s.notification.run_epoch}}),{kind:\"revived\",task_id:t.task_id,run_epoch:s.notification.run_epoch,waiting:\"started\"!==zgwDisposition})",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 56,
+      "operator": "equality-flip",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer queued",
+      "verdict": "killed",
+      "ms": 647
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 8,
+      "operator": "equality-flip",
+      "killedBy": "711 a child in a process of its own is asked the same way: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 802
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#1#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 23,
+      "operator": "logical-flip",
+      "killedBy": "711 a child in the parent's process starts a turn at rest and queues in a turn or a compaction: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 919
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 77,
+      "operator": "wait-test-flipped",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: The input did not match the regular expression /^Queued the message for dag node child\\. Its model has not read it yet/. Input:",
+      "verdict": "killed",
+      "ms": 886
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#start-not-asked#0#+case\"steer\":return e.steer(n.message,void 0,{clientMessageId:n.clientMessageId,whenIdle:\"start\"});",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 5,
+      "operator": "start-not-asked",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 884
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#busy-test-dropped#1#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 23,
+      "operator": "busy-test-dropped",
+      "killedBy": "711 a child in the parent's process starts a turn at rest and queues in a turn or a compaction: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1175
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#compaction-test-dropped#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 91,
+      "operator": "compaction-test-dropped",
+      "killedBy": "711 the host starts a turn for a resting child, and queues at once for a compacting one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1246
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case\"unresponsive\":throw new Xte({code:\"node_unresponsive\"",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 68,
+      "operator": "equality-flip",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: the run's history names the queue",
+      "verdict": "killed",
+      "ms": 1046
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 91,
+      "operator": "equality-flip",
+      "killedBy": "711 the host starts a turn for a resting child, and queues at once for a compacting one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 794
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#start-not-asked#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 8,
+      "operator": "start-not-asked",
+      "killedBy": "711 a child in a process of its own is asked the same way: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 843
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#queue-swapped#0#+sendToTask({idOrName:t.id,message:n,callerSessionId:r.ownerSessionId,expectedRunEpoch:t.run_epoch,deliverAs:\"steer\"})",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 38,
+      "operator": "queue-swapped",
+      "killedBy": "711 the agent() handle steers, and says queued until the child has the message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 897
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+            type: \"steer\", ...(recovery?.whenIdle === undefined ? {} : { whenIdle: recovery.whenIdle }), // zigmini bug 711: a sub task's parent asks for \"start\"",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 96,
+      "operator": "equality-flip",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 908
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 53,
+      "operator": "type-test-flipped",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer queued",
+      "verdict": "killed",
+      "ms": 763
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+{kind:\"steered\",task_id:t.task_id,status:t.status,delivered:o,waiting:\"started\"!==zgwDisposition}}(o,y,t.message,h)",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 62,
+      "operator": "equality-flip",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: queued",
+      "verdict": "killed",
+      "ms": 643
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case\"unresponsive\":throw new Xte({code:\"node_unresponsive\"",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 68,
+      "operator": "wait-test-flipped",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: the run's history names the queue",
+      "verdict": "killed",
+      "ms": 536
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+{let s=t.runId,a=n.id,zgwWaiting=!0===i.waiting;switch(i.kind){case\"unresponsive\":throw new Xte({code:\"node_unresponsive\"",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 68,
+      "operator": "negation-removal",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: the run's history names the queue",
+      "verdict": "killed",
+      "ms": 744
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 8,
+      "operator": "type-test-flipped",
+      "killedBy": "711 a child in a process of its own is asked the same way: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 734
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#follow-up-refused#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 26,
+      "operator": "follow-up-refused",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)",
+      "verdict": "killed",
+      "ms": 782
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#busy-test-dropped#0#+steer:async(e,n)=>o||t.isStreaming||t.isCompacting?t.steer(e,void 0,n):(l(e,n),\"started\"),",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 23,
+      "operator": "busy-test-dropped",
+      "killedBy": "711 a child in the parent's process starts a turn at rest and queues in a turn or a compaction: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 956
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#answer-swapped#1#+case\"revived\":return o.waiting?s(o.run_epoch).queued(t):s(o.run_epoch).delivered(t,`revived as epoch ${o.run_epoch}`);case\"steered\":return o.waiting?s(t.run_epoch).queued(t):s(t.run_epoch).delivered(t,void 0);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 65,
+      "operator": "answer-swapped",
+      "killedBy": "711 the agent() handle steers, and says queued until the child has the message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 848
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 26,
+      "operator": "logical-flip",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)",
+      "verdict": "killed",
+      "ms": 803
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+if(await i.transportGone,await t,!e.alive())throw n;return await e.port().send(r)}finally{n-=1}",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 14,
+      "operator": "negation-removal",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: gone",
+      "verdict": "killed",
+      "ms": 919
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#2#+\"queued\"===o.delivery?void 0===o.queuePosition?`Queued the message for dag node ${o.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Queued the message for dag node ${o.nodeId}; pending host delivery.`:\"steer\"===o.delivery?`Started a turn of dag node ${o.nodeId} with the message.`:`Revived dag node ${o.nodeId} with the message.`",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 77,
+      "operator": "equality-flip",
+      "killedBy": "711 the workflow tool says queued, started or revived, and never delivered: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 938
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+n+=1;try{return await i.send(r)}catch(n){",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 11,
+      "operator": "host-answer-dropped",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1231
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#wait-test-flipped#0#+{kind:\"steered\",task_id:t.task_id,status:t.status,delivered:o,waiting:\"started\"!==zgwDisposition}}(o,y,t.message,h)",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 62,
+      "operator": "wait-test-flipped",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: queued",
+      "verdict": "killed",
+      "ms": 996
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#logical-flip#0#+                    if (command.whenIdle === \"start\" && !session.isCompacting) // zigmini bug 711: prompt() answers only after a compaction, a queued steer at once",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 91,
+      "operator": "logical-flip",
+      "killedBy": "711 the host starts a turn for a resting child, and queues at once for a compacting one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 667
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#unnamed-queue-accepted#0#+return{sendToTask:async function(t,i){let h=t.deliverAs;if(\"steer\"!==h&&\"followUp\"!==h)throw TypeError('sendToTask needs deliverAs: \"steer\" (the child reads it at its next step) or \"followUp\" (after its work)');let o=a(t.idOrName);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 26,
+      "operator": "unnamed-queue-accepted",
+      "killedBy": "711 a send that names no queue is refused, for every state of the child: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 644
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+let O=async(e,t)=>{let n=await d.send(\"steer\"===e.type?{...e,whenIdle:\"start\"}:e);return tK(n,t),n.data?.disposition},P=FG({",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 8,
+      "operator": "host-answer-dropped",
+      "killedBy": "711 a child in a process of its own is asked the same way: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 856
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#equality-flip#0#+let zgwDisposition;try{zgwDisposition=\"steer\"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 59,
+      "operator": "equality-flip",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: queued",
+      "verdict": "killed",
+      "ms": 801
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#host-answer-dropped#0#+try{return await d(m)}catch(e){if(UG(e))throw new LG(f);",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 17,
+      "operator": "host-answer-dropped",
+      "killedBy": "711 the parent's steer asks an idle child to start, and the host's answer comes all the way back: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 627
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#negation-removal#0#+return LB(e.waiting?`Queued for ${e.task_id}. Its model has not read it yet; it reads it at its next step. Do not send it again.`:`Revived ${e.task_id} (run epoch ${e.run_epoch}).`,{kind:\"revived\",task_id:e.task_id,run_epoch:e.run_epoch,...e.waiting?{waiting:!0}:{}});",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 83,
+      "operator": "negation-removal",
+      "killedBy": "711 task_send says queued until the child has the message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 635
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#type-test-flipped#0#+let zgwDisposition;try{zgwDisposition=\"steer\"===o?await n.steer(i):await n.followUp(i)}catch(n){if(n instanceof IA)",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 59,
+      "operator": "type-test-flipped",
+      "killedBy": "711 a running child gets the message in the named queue, and the result says whether it still waits there: queued",
+      "verdict": "killed",
+      "ms": 666
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch#disposition-dropped#0#+if(!qV(e,s,s,a))return eP(t,\"task ownership or status changed before delivery\");let zgwDisposition;try{zgwDisposition=\"steer\"===zgwLane?await a.steer(n):await a.followUp(n)}catch(n){",
+      "file": "host/omo-check/patches/omo-5.1.79-task-send-lane.patch",
+      "line": 53,
+      "operator": "disposition-dropped",
+      "killedBy": "711 a running child whose connection was lost gets the message in the named queue after the reconnect: steer started",
+      "verdict": "killed",
+      "ms": 762
+    }
+  ],
+  "survivors": []
+}

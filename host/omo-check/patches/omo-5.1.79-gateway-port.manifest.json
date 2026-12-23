@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 23,
+  "revision": 25,
   "upstream": {
     "omo": "5.1.79",
     "senpi": "2026.11.18-3"
   },
-  "candidate": "<zigmini home>/omo/5.1.79-zgw.23",
+  "candidate": "<zigmini home>/omo/5.1.79-zgw.25",
   "pristine": "<zigmini home>/omo/5.1.79",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -58,7 +58,8 @@
     "omo-5.1.79-extra-usage-release.patch",
     "omo-5.1.79-category-models.patch",
     "omo-5.1.79-table-model-missing.patch",
-    "omo-5.1.79-child-engine.patch"
+    "omo-5.1.79-child-engine.patch",
+    "omo-5.1.79-task-send-lane.patch"
   ],
   "files": [
     {
@@ -69,7 +70,7 @@
     {
       "path": "node_modules/omo-ai/plugin/extensions/omo-task.js",
       "originalSha256": "7706825d42fb2f820e5dbfabf555a56115be2dbefa9d8eb76cf126cb08707d55",
-      "patchedSha256": "e1a167b2bc6bebe91cbf4fb05e3b21175502dacc4e7ee2dc729e6f46d80ae825"
+      "patchedSha256": "d3a63cc2cb7641e4c3862f117c0c75bab377539c17c5a40d2f7cf773299c7a13"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts",
@@ -144,7 +145,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
       "originalSha256": "e9e6c7093a67a86dda9f03b64e0365137ab51a61e8b9f2d57625a9320824e203",
-      "patchedSha256": "15ec70e98770a21d3263dfda3397b5ff53a4ce84760e9498489f0cb924d95a40"
+      "patchedSha256": "b1aedc50552936ba2de9153e7bdce3bbe93be48ee79a01f926c594415ebb74f1"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
@@ -1010,6 +1011,11 @@
       "path": "node_modules/omo-ai/bin/lib/engine-environment.js",
       "originalSha256": "123ed454c12e447b83ebb10442a4ba98a18220a234f1708f8ef903e913f051c6",
       "patchedSha256": "311ff8c32793431291df562640c7ac7caa4563aff50cefccbabbd736a0ecbf82"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-client.js",
+      "originalSha256": "84efa351b5e449ae2a92c32eca92fa1ff6dd1640a9136c665b28b5cb0e75f46b",
+      "patchedSha256": "0d5c6017b87d5c54cfec746477c6f3b2c7fd42cae3d495450f7429a2f9e676dd"
     }
   ]
 }

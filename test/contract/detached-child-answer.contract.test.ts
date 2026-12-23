@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { readdirSync, readFileSync, watch, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { EventEmitter } from "node:events";
 import { startTerminalWorld, type Exec, type TerminalWorld } from "../fixtures/agent-terminal-engine.ts";
 import { callLine, childModel } from "../fixtures/agent-child-engine.ts";
+import { answerAt, endsAtRest, entries, filesUnder, whenFile } from "../fixtures/child-transcript.ts";
 import { engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
@@ -29,38 +30,21 @@ const note = (file: string, text: string) => {
 	return path;
 };
 const taskId = (result: Exec) => String(result.details?.task_id ?? "");
-function filesUnder(root: string, keep: (path: string) => boolean): string[] {
-	if (!existsSync(root)) return [];
-	return readdirSync(root, { recursive: true, encoding: "utf8" }).map((part) => join(root, part)).filter(keep);
-}
 const recordOf = (id: string) => {
 	const file = filesUnder(w.dirs.agentDir, (path) => path.endsWith(`/tasks/${id}.json`))[0];
 	return file ? JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> : null;
 };
 const transcriptOf = (id: string) => filesUnder(w.dirs.agentDir, (path) => path.includes(`/children/${id}/sessions/`) && path.endsWith(".jsonl"))[0];
-type Entry = { type?: unknown; customType?: unknown; message?: { role?: unknown; stopReason?: unknown; content?: unknown }; data?: { state?: unknown } };
-const entries = (file: string): Entry[] => readFileSync(file, "utf8").split("\n").filter((line) => line.trim().length > 0).map((line) => JSON.parse(line) as Entry);
 /**
  * The child's turn settled while its parent was away: its transcript holds the answer (assistant, stop, "CHILD_DONE:<token>"), then the
  * completed admission, and it ends with the session-lifecycle line the reader must skip (the line revision 19 stopped at).
  */
 function settled(file: string, token: string): boolean {
 	const all = entries(file);
-	const answer = all.findIndex((entry) => entry.type === "message" && entry.message?.role === "assistant" && entry.message.stopReason === "stop"
-		&& JSON.stringify(entry.message.content).includes(`CHILD_DONE:${token}`));
+	const answer = answerAt(all, `CHILD_DONE:${token}`);
 	const admitted = all.findIndex((entry, index) => index > answer && entry.type === "custom" && entry.customType === "rpc_client_message_admission"
 		&& (entry.data as { state?: unknown } | undefined)?.state === "completed");
-	const last = all.at(-1);
-	return answer >= 0 && admitted > answer && last?.type === "custom" && last.customType === "session-lifecycle";
-}
-/** Subscribe (before the trigger) to the child transcript reaching `settled`; checked on every change of its folder, bounded by `ms`. */
-function whenSettled(file: string, token: string, ms: number): Promise<void> {
-	const done = Promise.withResolvers<void>();
-	const check = () => { try { if (settled(file, token)) done.resolve(); } catch { /* a line still being written; the next change rechecks */ } };
-	const watcher = watch(dirname(file), check);
-	const timer = setTimeout(() => done.reject(new Error(`child_transcript_not_settled:${token}`)), ms);
-	check();
-	return done.promise.finally(() => { clearTimeout(timer); watcher.close(); });
+	return answer >= 0 && admitted > answer && endsAtRest(all);
 }
 /** Subscribe (before the trigger) to the first model request whose new input carries `token`; resolves with that text. */
 function request(token: string, ms: number): Promise<string> {
@@ -93,7 +77,7 @@ async function finishWhileClosed(parent: string, token: string) {
 	const file = transcriptOf(id);
 	expect(file).toBeString();
 	const answered = m.answered(`CHILD_DONE:${token}`, WAIT_MS);
-	const quiet = whenSettled(file!, token, WAIT_MS);
+	const quiet = whenFile(file!, () => settled(file!, token), `child_transcript_not_settled:${token}`, WAIT_MS);
 	held.release();
 	await answered;
 	await quiet;

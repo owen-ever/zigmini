@@ -62,7 +62,7 @@ const killPid = (pid: number, signal: NodeJS.Signals = "SIGKILL") => {
  * One world: its folders, the candidate engine clone (E2 + the candidate manifest's patches), a real Store, the Hub's bindings and the
  * fixture gateway. `startHost()` starts (or restarts, after `stopHost()`) the engine host; sessions and the session files survive.
  */
-export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>) => Response | Promise<Response>; readonly extraModels?: readonly string[];
+export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>, headers: Headers) => Response | Promise<Response>; readonly extraModels?: readonly string[];
 	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>>; readonly definition?: string | (() => string);
 	/** Todo 16: the engine's thread tools use this host as their shared host (OMO_RPC_SOCKET); without it they find none. */
 	readonly threadHost?: boolean;
@@ -107,7 +107,7 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		const encoding = request.headers.get("content-encoding");
 		const bytes = encoding === "gzip" ? gunzipSync(raw) : encoding === "zstd" ? zstdDecompressSync(raw) : raw;
 		const body = JSON.parse(bytes.toString("utf8")) as Record<string, unknown>;
-		return options.model?.(body) ?? responseEvents("openai-responses");
+		return options.model?.(body, request.headers) ?? responseEvents("openai-responses");
 	} });
 	servers.push(model);
 	writeFileSync(join(dirs.agentDir, "models.json"), JSON.stringify({ providers: { openai: { baseUrl: `http://127.0.0.1:${model.port}/v1`, apiKey: "fixture-local-only",
