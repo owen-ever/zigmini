@@ -6,6 +6,8 @@ import { MUTATION_REGIONS } from "../unit/windows-security.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
+// The preload removes the launchd prefix. The mutant children inherit this one, so no mutant can name the installed services.
+process.env.ZIGMINI_LAUNCHD_PREFIX = "test.zigmini.mutation";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/windows-security.guards.ts"), timeoutMs: 30_000 };
 const EQUIVALENT: Record<string, string> = {};
 

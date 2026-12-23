@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/windows-unsupported.guards.ts";
 
+// The preload removes the launchd prefix. The mutant children inherit this one, so no mutant can name the installed services.
+process.env.ZIGMINI_LAUNCHD_PREFIX = "test.zigmini.mutation";
 // The CLI guard runs src/cli/main.ts of the mutant tree in a child, and --version reads the tree's package.json.
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/windows-unsupported.guards.ts"), copy: ["src", "host", "package.json"], timeoutMs: 90_000 };
 const EQUIVALENT: Record<string, string> = {};

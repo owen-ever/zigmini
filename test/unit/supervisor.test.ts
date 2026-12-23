@@ -103,7 +103,7 @@ async function withRig(body: (rig: Rig) => Promise<void>): Promise<void> {
 			check();
 		}),
 		request: async (request) => await control.supervisorRequest(control.readControl(join(home, "run", "supervisor.json"))!, request) as { pid: number; services: core.ServiceStatus[] },
-		spec: (name) => ({ name, args: [process.execPath, join(pkg, `${name}.ts`)], workingDirectory: home, env: { ZIGMINI_HOME: home, PATH: process.env.PATH! }, log: join(home, "logs", `${name}.log`) }),
+		spec: (name) => ({ name, args: [process.execPath, join(pkg, `${name}.ts`)], workingDirectory: home, env: { ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "test.zigmini.supervisor", PATH: process.env.PATH! }, log: join(home, "logs", `${name}.log`) }),
 	};
 	try {
 		await body(rig);

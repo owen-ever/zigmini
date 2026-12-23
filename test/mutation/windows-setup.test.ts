@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/windows-setup.guards.ts";
 
+// The preload removes the launchd prefix. The mutant children inherit this one, so no mutant can name the installed services.
+process.env.ZIGMINI_LAUNCHD_PREFIX = "test.zigmini.mutation";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/windows-setup.guards.ts"), timeoutMs: 20_000 };
 const EQUIVALENT: Record<string, string> = {};
 

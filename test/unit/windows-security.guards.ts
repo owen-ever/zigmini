@@ -202,7 +202,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await withDir(async (dir) => {
 				const pidFile = join(dir, "pid");
 				const script = `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);`;
-				const outcome = await guard.runGuardScan([process.execPath, "-e", script], { cwd: dir, env: process.env, stallMs: 1500, totalMs: 20_000 }, platform);
+				const outcome = await guard.runGuardScan([process.execPath, "-e", script], { cwd: dir, env: { ...process.env, ZIGMINI_LAUNCHD_PREFIX: "test.zigmini.windows-security" }, stallMs: 1500, totalMs: 20_000 }, platform);
 				deepStrictEqual(outcome, { kind: "unable", reason: "stalled" }, platform);
 				const pid = Number(readFileSync(pidFile, "utf8"));
 				let alive = true;
