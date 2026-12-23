@@ -48,6 +48,7 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/unit/git-guard.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/heavy-slot.guards.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/heavy-turn.guards.ts": { names: ["ls-files"], reason: "scripted git answers of changedFiles(); no repository is read" },
+	"test/unit/http-answers-gateway.ts": { names: ["docs/manual.md"], reason: "makes the gateway it starts slow to find the file; any manual text passes" },
 	"test/unit/merge-check.guards.ts": { names: ["README.md", "README.ko.md", "android/README.ko.md", "docs/operator.ko.md", "docs/patch-notes-next.md",
 		"host/omo-check/patches/README.md"], reason: "names in temporary repositories and in path tables for the classifier" },
 	"test/unit/merge-turn.guards.ts": { names: ["docs/operator.md"], reason: TEMP_REPO },

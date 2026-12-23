@@ -285,7 +285,7 @@ test("bug 714: a since read whose new entries are over the bound reads in pages 
 	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "e3", lastOrd: 53, leafId: "e3" });
 });
 
-test("bug 714: a message whose session ends while its send waits is not sent to the old number; recovery sends it once", async () => {
+test("bug 714: a message whose session ends while its send waits goes once to the next session, never to the old number", async () => {
 	const omo = new LedgerOmo();
 	omo.identity = true;
 	const { hub } = await hubWith(omo);
@@ -300,8 +300,6 @@ test("bug 714: a message whose session ends while its send waits is not sent to 
 	await hub.onEvent({ type: "session_closed", sessionId: "rpc-1", reason: "host_shutdown" });
 	release.resolve();
 	await sending;
-	expect(prompts()).toEqual([]);
-	await hub.recover();
 	expect(prompts()).toEqual(["rpc-2"]);
 	await hub.recover();
 	expect(prompts()).toEqual(["rpc-2"]);

@@ -77,6 +77,12 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.tag.voice" to ("Voice" to "음성"),
     "screens.tag.note" to ("Note" to "안내"),
     "screens.read" to ("Read" to "읽음"),
+    // Bug 717: a text the gateway has not confirmed (ui/OutboxRows.kt).
+    "screens.outbox.sending" to ("Sending" to "보내는 중"),
+    "screens.outbox.failed" to ("Not delivered" to "전해지지 않음"),
+    "screens.outbox.unknown" to ("Delivery unknown" to "전해졌는지 모름"),
+    "screens.outbox.resend" to ("Send again" to "다시 보내기"),
+    "screens.outbox.discard" to ("Remove" to "지우기"),
     "screens.reference.remove" to ("Remove" to "제거"),
     "screens.reference.removeLabel" to ("Remove reference: {preview}" to "참조 제거: {preview}"),
 

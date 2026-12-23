@@ -1,0 +1,57 @@
+package dev.zigmini.app
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.random.Random
+
+/**
+ * Mutation run for the bug 717 outbox rules, local only like [SendModeMutationTest]: each run picks [MUTANTS] code mutants of
+ * core `Outbox.kt` at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the guards of
+ * [OutboxGuardTest] against each. A surviving mutant fails the run; the log goes to build/mutation/outbox.txt.
+ */
+class OutboxMutationTest {
+    @Test
+    fun seededCodeMutantsOfTheOutboxRulesAreKilledByTheGuardTests() {
+        val seed = testSeed("outboxMutants", env = "ZGW_MUTATION_SEED")
+        val all = OutboxMutator.all()
+        val (excluded, candidates) = all.partition { OutboxMutator.excludedReason(it) != null }
+        val shuffled = candidates.shuffled(Random(seed))
+        val chosen = if (System.getenv("ZGW_MUTANTS") == "all") shuffled else shuffled.take(MUTANTS)
+        outboxGuards(OutboxMutator.rulesOf(OutboxMutator.original))
+        val log = StringBuilder("seed=$seed mutants=${all.size} excluded=${excluded.size} chosen=${chosen.size}\n")
+        for (mutant in excluded) log.append("excluded ${mutant.id}: ${OutboxMutator.excludedReason(mutant)}\n")
+        val survivors = mutableListOf<String>()
+        val pool = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
+        try {
+            for (mutant in chosen) {
+                val run = pool.submit { outboxGuards(OutboxMutator.rulesOf(OutboxMutator.bytesOf(mutant))) }
+                val result = try {
+                    run.get(2, TimeUnit.SECONDS)
+                    survivors.add(mutant.id)
+                    "SURVIVED"
+                } catch (e: ExecutionException) {
+                    "killed: ${e.cause?.javaClass?.simpleName}: ${e.cause?.message?.lineSequence()?.first()}"
+                } catch (e: TimeoutException) {
+                    run.cancel(true)
+                    "killed: timeout"
+                }
+                log.append("${mutant.id} $result\n")
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+        print(log)
+        File("build/mutation").apply { mkdirs() }.resolve("outbox.txt").writeText(log.toString())
+        assertTrue("no empty mutation run", chosen.isNotEmpty())
+        assertTrue("seed=$seed: surviving mutants $survivors (replay: ZGW_MUTATION_SEED=$seed)", survivors.isEmpty())
+    }
+
+    private companion object {
+        const val MUTANTS = 24
+    }
+}

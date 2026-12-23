@@ -258,8 +258,14 @@ export interface AccountsAttentionData {
 	readonly providers: readonly { readonly id: string; readonly name: string; readonly state: "needs_attention" }[];
 }
 
+/**
+ * Bug 717: what became of an `input.text` the client numbered (`submissionId`). The gateway answers it as `input.receipt` to the socket
+ * it came from, before the engine is asked for anything. "done": a command that stores no message; "held": the security check's card has it.
+ */
+export type TextReceipt = { readonly state: "stored"; readonly messageSeq: number } | { readonly state: "done" | "held" };
+
 export type ClientMessage =
-	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown; sendModes?: unknown } } }
+	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown; sendModes?: unknown; textReceipts?: unknown } } }
 	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }

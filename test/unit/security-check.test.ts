@@ -21,8 +21,13 @@ test("the security check setting file defaults to <data dir>/security-check", ()
 test("every omo prompt and decision answer entry goes through the message guard", () => {
 	const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 	const hub = src("hub.ts");
-	const prompts = [...hub.matchAll(/await this\.prompt\(([^,]+),\s*([^,]+),/g)].map((match) => match[2]!.trim());
-	expect(prompts.sort()).toEqual(["body", "body", "body", "data.text", "input.text", "message", "prompt.text", "prompt.text"].sort());
+	const prompts = [...hub.matchAll(/this\.prompt\(([^,]+),\s*([^,]+),/g)].map((match) => match[2]!.trim());
+	// message.text is the conversation's line (bug 718): the owner's messages reach omo only through it, and these are its entries.
+	expect(prompts.sort()).toEqual(["body", "body", "body", "message", "message.text"]);
+	const line = [...hub.matchAll(/this\.enterLine\(([^,]+),\s*\{ text: ([^,]+),/g)].map((match) => match[2]!.trim());
+	expect(line.sort()).toEqual(["data.text", "input.text", "prompt.text", "prompt.text"]);
+	expect(hub.match(/this\.enterLine\(/g)).toHaveLength(line.length);
+	expect(hub.match(/this\.lineMessages\.set\(/g)).toHaveLength(1);
 	// The three body entries are the collaboration inputs of dispatchCollaboration (292: a peer request/reply, an artifact read
 	// continuation and, since todo 23, an owner-answered stage continuation). They are not owner messages, so they never hold for the
 	// owner: inside prompt() an authored input runs the same message guard on the whole body before the bind and the omo prompt command,
@@ -32,7 +37,7 @@ test("every omo prompt and decision answer entry goes through the message guard"
 	expect(authored).toMatch(/^\t\t\tif \(authored\) \{\n[^\n]*\n[^\n]*\n\t\t\t\tthis\.checkCollaborationText\(body\);/);
 	expect(authored.indexOf("this.checkCollaborationText(body);")).toBeLessThan(authored.indexOf('command<{ disposition?: string }>("prompt", params)'));
 	// The second prompt.text is the document send path (plan C-section line 186, task 6 line 419): it holds on inspected findings.
-	expect(hub).toMatch(/if \(plan\.findings\) \{\n\t\t\tthis\.options\.guard\?\.hold\(convId, "message", \[\.\.\.plan\.findings\], send, plan\.body, context\);\n\t\t\treturn;\n\t\t\}\n\t\tawait send\(\)/);
+	expect(hub).toMatch(/if \(plan\.findings\) \{\n\t\t\tthis\.options\.guard\?\.hold\(convId, "message", \[\.\.\.plan\.findings\], send, plan\.body, context\);\n\t\t\tinput\.onReceipt\?\.\(\{ state: "held" \}\);\n\t\t\treturn;\n\t\t\}\n\t\tawait send\(\)/);
 	expect(hub).toMatch(/const found = checked \? null : this\.options\.guard\?\.check\(\[prompt\.text\]\);\n\t\tif \(found\) \{[\s\S]{0,300}return;\n\t\t\}\n\t\tawait send\(\)/);
 	const decisions = src("decisions.ts");
 	expect(decisions).toMatch(/const request = parseDecisionAnswer\(input\);\n\t\tif \(!checked\) \{[\s\S]{0,300}this\.options\.guard\?\.holdOrPass\(owner, "answer", answerTexts\(request\)/);

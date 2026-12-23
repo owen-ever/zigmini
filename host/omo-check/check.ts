@@ -22,6 +22,7 @@
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { localRequest } from "../../src/local-request.ts";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
 import { ENGINE_PACKAGE, omoAi } from "../../src/engine/omo-ai.ts";
 import { acquire as acquireHeavySlot, isBypassed, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
@@ -226,7 +227,7 @@ export function suite(name: string, files: string[], env: Record<string, string 
 
 async function notifyPhone(title: string, note: string): Promise<void> {
 	try {
-		const res = await fetch(`${GATEWAY}/api/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, note }) });
+		const res = await localRequest(`${GATEWAY}/api/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, note }) });
 		if (!res.ok) log(`폰 알림 실패: ${res.status}`);
 	} catch (error) {
 		log(`폰 알림 실패: ${error instanceof Error ? error.message : String(error)}`);

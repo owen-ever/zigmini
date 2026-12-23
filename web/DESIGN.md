@@ -300,3 +300,15 @@ Help: the page tooltip, left of the pill (`data-tip-beside`), because the other 
 The bubble tag (icon and short name) comes from the stored `mode` only, so history, a reload and other clients show the same,
 and a typed skill command stays as it was typed, without a tag.
 Verification: test/unit/sendmode-web.test.ts (guards doubling as mutation watchers in test/mutation/sendmode-web.test.ts).
+
+## 14. Texts waiting for the gateway (bug 717)
+A sent text leaves the composer at once and shows as an ordinary message row of the user, after every stored message, until the
+gateway confirms it; the stored message then takes its place. web/outbox.js holds the queue; app.js draws it (`.outbox`).
+The state is a word in the row's `msg-tag`, never colour alone: 보내는 중 (the text at 72% opacity), 전해지지 않음 (the
+gateway refused it) and 전해졌는지 모름 (it left on a connection that broke, and the gateway now connected gives no receipts). The last two
+use `--warn` and carry two `text-btn` actions under the text, 다시 보내기 and 지우기 (44px high on phones); either one returns the
+focus to the text field. The rows are part of the message list's live region, so a screen reader hears each state once.
+A row counts its references instead of quoting them. No motion. The rows come back after a reload, in
+the order they were written: each has a copy in this browser (`zgw.outbox.<id>`) until the gateway confirms it or it is removed. A page that knows it is offline still
+keeps the draft in the composer.
+Verification: test/unit/outbox-web.test.ts (guards doubling as mutation watchers in test/mutation/outbox-web.test.ts).

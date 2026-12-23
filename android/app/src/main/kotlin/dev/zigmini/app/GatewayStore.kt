@@ -3,7 +3,10 @@ package dev.zigmini.app
 import android.content.Context
 import android.content.SharedPreferences
 import dev.zigmini.core.GatewayList
+import dev.zigmini.core.Outbox
+import dev.zigmini.core.encoded
 import dev.zigmini.core.legacyGatewayEntry
+import dev.zigmini.core.restoredOutbox
 import javax.crypto.SecretKey
 
 /**
@@ -36,6 +39,12 @@ class GatewayStore(
 
     fun settings(gatewayId: String): SharedPreferences = context.getSharedPreferences("$PREFS.gw.$gatewayId", Context.MODE_PRIVATE)
 
+    /** Bug 717: the texts gateway [gatewayId] had not confirmed when the app last ran or last used it. */
+    fun outbox(gatewayId: String): Outbox = restoredOutbox(settings(gatewayId).getString(KEY_OUTBOX, null))
+
+    /** Has [outbox]'s texts on disk when it returns; false when the phone could not write them. */
+    fun saveOutbox(gatewayId: String, outbox: Outbox): Boolean = settings(gatewayId).edit().putString(KEY_OUTBOX, outbox.encoded()).commit()
+
     /** Gateway [from] got its real id [to]: its credential and settings follow it, then the old copies are dropped. */
     @Synchronized
     fun rename(from: String, to: String) {
@@ -47,6 +56,7 @@ class GatewayStore(
         val moved = settings(to).edit()
         if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
         old.getString(KEY_UI_LANGUAGE, null)?.let { moved.putString(KEY_UI_LANGUAGE, it) }
+        old.getString(KEY_OUTBOX, null)?.let { moved.putString(KEY_OUTBOX, it) }
         moved.commit()
         old.edit().clear().commit()
     }
@@ -76,6 +86,7 @@ class GatewayStore(
         internal const val KEY_SERVER = "server"
         internal const val KEY_TTS = "tts"
         internal const val KEY_UI_LANGUAGE = "ui_language"
+        internal const val KEY_OUTBOX = "outbox"
     }
 }
 

@@ -375,3 +375,43 @@ LAB_BEFORE 04:13:17 disk_free_gib=52 fseventsd_mb=14
 Ran 1 test across 1 file. [53.08s]
 LAB_AFTER 04:14:10 disk_free_gib=53 fseventsd_mb=14 stub_calls=25
 LAB_END exit=0
+== contract-711-final
+LAB_BEFORE 04:14:10 disk_free_gib=53 fseventsd_mb=14
+(pass) 711 process child > workflow send: the running child reads the message at its next step [3481.29ms]
+(pass) 711 process child > agent handle send: the running child reads the message at its next step [274.14ms]
+(pass) 711 process child > task_send: the running child reads the message at its next step [144.48ms]
+(pass) 711 process child > workflow send does not answer "steer" for a message the child has not read [164.79ms]
+(pass) 711 in-process child > workflow send: the running child reads the message at its next step [205.32ms]
+(pass) 711 in-process child > agent handle send: the running child reads the message at its next step [205.42ms]
+(pass) 711 in-process child > task_send: the running child reads the message at its next step [89.84ms]
+(pass) 711 in-process child > workflow send does not answer "steer" for a message the child has not read [105.76ms]
+(pass) 711 child that is not in a step > workflow send: a finished child is revived with the message [230.22ms]
+(pass) 711 child that is not in a step > task_send: a finished child is revived with the message [170.79ms]
+(pass) 711 child that is not in a step > workflow send: a child that compacts takes the message at once and reads it right after [173.74ms]
+(pass) 711 child that is not in a step > task_send: a child that compacts takes the message at once and reads it right after [184.87ms]
+(pass) 711 child that is not in a step > task_send: a child that runs on after its parent session closed reads another session's message at its next step [3448.81ms]
+(pass) 627 reopen: the same parent session reopened gets the child's real answer, completed, in its notice and task_output [5361.06ms]
+(pass) 627 all_scope task_send: another session's send finds the child's real answer instead of an error; the parent reads it back [3629.31ms]
+(pass) T14P-H spawn: a process child reads under the parent's ceiling and its result reaches the parent's task [4617.10ms]
+(pass) T14P-A ceiling: a process child cannot read outside the parent's knowledge folder; the content never reaches its model [142.69ms]
+(pass) T14P-F executor: a process child's command runs in the parent's restricted executor (released on the parent's stream) [586.88ms]
+(pass) T14P-F revoke: after the parent's revoke a resumed process child runs nothing more [214.62ms]
+(pass) T14P-F model ceiling: a process child never sends to a model outside the parent's model and allowed fallbacks [40.25ms]
+(pass) T14P-H grandchild: a process child's own process child stays under the original parent's ceiling and reports back [2089.24ms]
+(pass) T14P-A main/work: an ungoverned session's process child is unchanged [2435.33ms]
+(pass) T14P-F parent end: a live process child of a parent that ended starts no new work [32391.71ms]
+(pass) T14P-F transfer failure: when the parent's authority cannot be transferred the process child is not opened [6812.59ms]
+(pass) T14P-F legacy revive (F1): a process child created before the change, revived after it, stays under the parent's ceiling [15996.54ms]
+(pass) QA-T14-H spawn: the child's tool runs under the parent's ceiling and its result reaches the parent's task [296.57ms]
+(pass) QA-T14-H grandchild: a child's own task spawns a grandchild whose result reaches the original task [165.64ms]
+(pass) QA-T14-H resume: task_send parks and resumes the same task, which reads under the current ceiling [117.08ms]
+(pass) QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing [265.31ms]
+(pass) QA-T14-F model pin: a child never sends to a model outside the parent's model and allowed fallbacks [98.02ms]
+(pass) QA-T14-F rotation: after the parent's session is reopened and bound again, a resumed child keeps today's ceiling [4595.40ms]
+(pass) QA-T14-A full access: a child asked for full access, another cwd, a session context or a tool key reads nothing outside the parent's ceiling [112.70ms]
+(pass) QA-T14-A borrowed handle: another session of the same agent cannot resume or read the parent's child [227.53ms]
+ 33 pass
+ 0 fail
+Ran 33 tests across 4 files. [165.69s]
+LAB_AFTER 04:16:56 disk_free_gib=52 fseventsd_mb=14 stub_calls=25
+LAB_END exit=0

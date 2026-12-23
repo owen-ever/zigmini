@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../consent/consent.ts";
 import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath, registeredElsewhere } from "../cli/launchd.ts";
+import { localRequest } from "../local-request.ts";
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, readState, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
@@ -38,7 +39,7 @@ export function parseUpdateArgs(argv: readonly string[]): UpdateArgs | string {
 
 async function post(deps: UpdateCliDeps, path: string, body: unknown): Promise<{ status: number; body: Record<string, unknown> } | null> {
 	try {
-		const res = await deps.fetch(`http://127.0.0.1:${deps.webPort}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+		const res = await localRequest(`http://127.0.0.1:${deps.webPort}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, deps.fetch);
 		return { status: res.status, body: await res.json().catch(() => ({})) as Record<string, unknown> };
 	} catch {
 		return null;

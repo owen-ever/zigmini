@@ -83,6 +83,8 @@ class MainActivity : ComponentActivity() {
             send = model::sendText,
             sendWithImages = model::sendWithImages,
             sendMode = model::sendWithMode,
+            resendText = model::resendText,
+            discardText = model::discardText,
             addReference = model::addReference,
             removeReference = model::removeReference,
             pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },

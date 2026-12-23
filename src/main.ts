@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
+import { httpAnswers } from "./http-answers.ts";
 import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
@@ -71,7 +72,7 @@ import { SCHEDULED_RUNS_PATH, ScheduledRunsApi } from "./schedule/api.ts";
 import { ScheduleProposals } from "./schedule/proposals.ts";
 import { ScheduledRunLoop, type ScheduledRunEvent } from "./schedule/runs.ts";
 import { runScheduleContent, stopAllScheduleScripts } from "./schedule/script-runner.ts";
-import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source } from "./protocol.ts";
+import { type ClientMessage, type Envelope, FORCE_AGENT_REFUSED, FORCE_AGENT_UNSUPPORTED, PROTOCOL_VERSION, type Source, type TextReceipt } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
 import { NotificationSettingsApi, ReplyNotifications } from "./reply-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
@@ -735,7 +736,8 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		hub.maintenanceOwner() &&
 		["input.text", "input.action", "input.interrupt", "conversation.rotate", "conversation.create"].includes(msg.type)
 	) {
-		ws.send(envelope("error", { message: "maintenance_held" }, "conv" in msg ? msg.conv : "*"));
+		ws.send(envelope("error", { message: "maintenance_held", ...(msg.type === "input.text" && msg.data?.submissionId ? { submissionId: msg.data.submissionId } : {}) },
+			"conv" in msg ? msg.conv : "*"));
 		return;
 	}
 	switch (msg.type) {
@@ -804,7 +806,12 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		case "conversation.create":
 			hub.createConversation(msg.data.title);
 			return;
-		case "input.text":
+		case "input.text": {
+			let received = false;
+			const onReceipt = msg.data?.submissionId === undefined ? undefined : (receipt: TextReceipt) => {
+				received = true;
+				ws.send(envelope("input.receipt", { submissionId: msg.data.submissionId, ...receipt }, msg.conv));
+			};
 			try {
 				const text = typeof msg.data.text === "string" ? msg.data.text : "";
 				const images = Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [];
@@ -812,17 +819,23 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				await hub.admitNative(() => documents.length
 					? hub.sendDocuments({ convId: msg.conv, text, src: WEB_SOURCE, trust: "owner", images, referenceIds: msg.data.references,
 						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)), mode: msg.data.mode })
-					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal, msg.data.mode));
+					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal, msg.data.mode, onReceipt));
 			} catch (error) {
 				// Work 013ff0d3: a refused send mode is never sent as a plain message; the code tells the client why.
 				if (error instanceof SendModeError) {
 					ws.send(envelope("error", { message: error.code, code: error.code, submissionId: msg.data.submissionId }, msg.conv));
 					return;
 				}
-				if (!(error instanceof AttachmentStoreError)) throw error;
-				ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
+				if (error instanceof AttachmentStoreError) {
+					ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
+					return;
+				}
+				// Bug 717: a numbered text that was not stored is refused under its number, so its client stops waiting for the receipt.
+				if (onReceipt === undefined || received) throw error;
+				ws.send(envelope("error", { message: error instanceof Error ? error.message : String(error), submissionId: msg.data.submissionId }, msg.conv));
 			}
 			return;
+		}
 		case "input.action":
 			try {
 				if (!hub.answerAction(msg.data, msg.conv)) {
@@ -1417,10 +1430,10 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
-	fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost(), websocket });
+	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
 const lanServer = config.lanPort
 	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost,
-		fetch: (req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost(), websocket })
+		...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, false) : forbiddenHost()), websocket })
 	: null;
 
 publish = (e) => {

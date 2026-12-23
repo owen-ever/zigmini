@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
 	plistPath, plistXml, registeredElsewhere, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
+import { localRequest } from "../local-request.ts";
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
 import type { MainMove } from "../omo/main-move.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
@@ -62,7 +63,7 @@ function readConfig(deps: LaunchdDeps, ctx: LaunchdContext): Record<string, stri
 
 async function postJson(url: string, token: string, body: unknown, timeoutMs = 10_000): Promise<{ status: number; body: Record<string, unknown> } | null> {
 	try {
-		const res = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+		const res = await localRequest(url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 			body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
 		return { status: res.status, body: await res.json().catch(() => ({})) as Record<string, unknown> };
 	} catch {
