@@ -1,0 +1,65 @@
+{
+  "database": "clone of a finished backup, 584163328 bytes, 182806 events (9892 main.input), 1014901 reply_notifications rows (30 real)",
+  "bun": "1.4.2",
+  "queries": [
+    {
+      "query": "attachment cleanup check (src/attachments/store.ts busy)",
+      "method": "reads only what it needs",
+      "beforeMs": 250700,
+      "afterFirstMs": 0.52,
+      "afterRepeatMs": 0.04,
+      "beforeMeasuredBy": "main, on the same file (cmp: identical)"
+    },
+    {
+      "query": "copy record of a result file (src/store.ts agentMaterialization)",
+      "method": "reads only what it needs",
+      "beforeFirstMs": 1200,
+      "beforeRepeatMs": 92,
+      "afterFirstMs": 0.24,
+      "afterRepeatMs": 0.02,
+      "beforeMeasuredBy": "work 540a9938"
+    },
+    {
+      "query": "waiting reply notifications (src/store.ts pendingReplyNotifications)",
+      "method": "reads only what it needs",
+      "beforeFirstMs": 1500,
+      "beforeRepeatMs": 72,
+      "afterFirstMs": 0.13,
+      "afterRepeatMs": 0.01,
+      "beforeMeasuredBy": "work 540a9938"
+    }
+  ],
+  "firstStartMs": {
+    "before": [
+      31,
+      4,
+      4,
+      4,
+      4
+    ],
+    "after": [
+      336,
+      327,
+      328,
+      326,
+      332
+    ],
+    "secondStartAfter": 2,
+    "note": "new Store() on a fresh clone; the difference is the four new indexes"
+  },
+  "testsOnOldSource": {
+    "test/unit/event-key-lookups.test.ts": "1 pass (the judgement guard), 6 fail (malformed JSON or another plan)",
+    "test/unit/housekeeping-api.test.ts": "10 pass, 1 fail (attachment-cleanup error: malformed JSON)"
+  },
+  "testsOnNewSource": {
+    "test/unit/event-key-lookups.test.ts": "7 pass",
+    "test/unit/housekeeping-api.test.ts": "11 pass"
+  },
+  "mutation": {
+    "file": "test/mutation/event-key-lookups.test.ts",
+    "seed": 1991555378,
+    "killed": 26,
+    "candidates": 26,
+    "excluded": 0
+  }
+}

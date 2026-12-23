@@ -1,0 +1,20 @@
+{
+  "package": "zigmini",
+  "version": "3.0.1-beta",
+  "createdAt": "2026-12-23T09:06:11.564Z",
+  "tarballSha256": "8886d53f2538dff7e28ccce0c21639dc1707fbb17a5888dd7267cd51c3790760",
+  "capture": {
+    "problems": []
+  },
+  "installGate": {
+    "ok": true,
+    "evidence": ".omo/evidence/release-gate/3.0.1-beta/20261223090613.json",
+    "problems": []
+  },
+  "published": true,
+  "registry": {
+    "state": "checked",
+    "tries": 18,
+    "problems": []
+  }
+}
