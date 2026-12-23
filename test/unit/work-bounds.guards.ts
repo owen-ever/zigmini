@@ -16,8 +16,8 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "function pageLimit(", lines: 3 },
-	{ file: "src/work.ts", anchor: "private actionableDecisions(", lines: 13 },
-	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 21 },
+	{ file: "src/work.ts", anchor: "private actionableDecisions(", lines: 11 },
+	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 17 },
 	{ file: "src/work.ts", anchor: "// Usage leak 4:", lines: 9 },
 	{ file: "src/work-watch.ts", anchor: "// Usage leak 14:", lines: 4 },
 	{ file: "src/main-goal-setting.ts", anchor: "export const MAIN_GOAL_TOOLS" },
@@ -149,7 +149,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.store.setSetting(MERGE_QUEUE_SETTING, JSON.stringify([entry(holder, false), entry(waiter, true)]));
 		await t.call("list", {});
 		await t.call("list", { filter: "unreported" });
-		const notices = (id: string) => t.store.listWorkCommands(id).filter(c => c.kind === "instruct");
+		const notices = (id: string) => t.store["listWorkCommands"](id).filter(c => c.kind === "instruct");
 		deepStrictEqual([notices(holder).length, notices(waiter).length, notices(other).length], [0, 1, 0]);
 		const payload = notices(waiter)[0]?.payload;
 		ok(payload && typeof payload === "object" && "merge_notice" in payload);
@@ -164,7 +164,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Improvement 349: a row also names the work's current model (null without a record).
 		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "model", "status", "status_reason", "title", "updated_at"]);
 		strictEqual((await t.call("list", { filter: "unreported" })).unreported_remaining, 0, "nothing remains under the page size");
-		const seq = t.store.listWorkCommands(works[1]!)[0]!.seq;
+		const seq = t.store["listWorkCommands"](works[1]!)[0]!.seq;
 		for (let i = 0; i < 23; i++) t.store.recordWorkUpdate(works[1]!, { sourceKey: `p${i}`, kind: "progress", commandSeq: seq, summary: `p${i}`, details: {} });
 		const pending = t.store.unreportedWorkUpdates("main");
 		const narrow = await t.call("list", { filter: "unreported" });
@@ -186,7 +186,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(ids((await t.call("list", { filter: "unreported" })).decisions).sort(), [open, sameTime, newer].sort(), "a decision as new as the awaited one stays");
 		for (let i = 0; i < 12; i++) t.decision(`later-${i}`, 3, true);
 		for (let i = 0; i < 11; i++) t.decision(`backlog-${i}`, 4, false);
-		const all = t.store.allDecisions("conv:main");
+		const all = t.store["allDecisions"]("conv:main");
 		const openAll = all.filter((d) => ["pending", "submitted", "needs_review"].includes(d.status));
 		const candidates = all.filter((d) => d.status === "closed" && d.createdAt >= t.store.getDecision(open)!.createdAt);
 		const capped = await t.call("list", { filter: "unreported" });
@@ -215,13 +215,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "get-pages-latest-reports-and-hides-observations", run: (m) => withRouter(m, async (t) => {
 		const [id] = t.works(2).slice(1);
 		for (let i = 0; i < 24; i++) t.store.setWorkCommandDelivery(t.store.addWorkCommand(id!, { kind: "instruct", requestKey: `c${i}`, sourceSessionPath: MAIN, payload: { instructions: `c${i}` } }).id, "accepted");
-		const commands = t.store.listWorkCommands(id!);
+		const commands = t.store["listWorkCommands"](id!);
 		const seq = commands.at(-1)!.seq;
 		for (let i = 0; i < 60; i++) {
 			t.store.recordWorkUpdate(id!, { sourceKey: `r${i}`, kind: "progress", commandSeq: seq, summary: `r${i}`, details: {} });
 			t.store.recordWorkUpdate(id!, { sourceKey: `o${i}`, kind: "observation", commandSeq: null, summary: `o${i}`, details: {} });
 		}
-		const reports = t.store.listWorkUpdates(id!).filter((u) => u.kind !== "observation");
+		const reports = t.store["listWorkUpdates"](id!).filter((u) => u.kind !== "observation");
 		const got = await t.call("get", { work_id: id });
 		deepStrictEqual(ids(got.updates), reports.slice(-20).map((u) => u.id));
 		strictEqual(got.updates_total, reports.length);

@@ -38,8 +38,8 @@ function delivered(w: World, requester: CollaborationBinding, consumed = true, t
 }
 const source = (w: World, agent: string) => join(w.root, agent, "knowledge", "source");
 const listed = (w: World, agent: string) => existsSync(source(w, agent)) ? readdirSync(source(w, agent)).sort() : [];
-const copyEvents = (w: World, conv: string) => w.store.eventsAfter(conv, 0).filter(event => COPY_EVENTS.includes(event.type));
-const refusals = (w: World, conv: string) => w.store.eventsAfter(conv, 0).filter(event => event.type === "agent.collaboration.materialize_refused").map(event => event.data);
+const copyEvents = (w: World, conv: string) => w.store.eventsAfter(conv, 0, -1).filter(event => COPY_EVENTS.includes(event.type));
+const refusals = (w: World, conv: string) => w.store.eventsAfter(conv, 0, -1).filter(event => event.type === "agent.collaboration.materialize_refused").map(event => event.data);
 function outsideRoot() {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "g19-outside-")));
 	return { root, [Symbol.dispose]() { removeOwnedTemp(root); } };
@@ -59,7 +59,7 @@ export const COPY_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(listed(w, "B"), [d.copyName]);
 		strictEqual(readFileSync(join(source(w, "B"), d.copyName), "utf8"), "RESULT_G19");
 		strictEqual(copy.sha256, sha(Buffer.from("RESULT_G19")));
-		const records = w.store.eventsAfter("B", 0).filter(event => event.type === "agent.collaboration.materialized");
+		const records = w.store.eventsAfter("B", 0, -1).filter(event => event.type === "agent.collaboration.materialized");
 		strictEqual(records.length, 1);
 		const data = records[0]!.data as Record<string, unknown>;
 		strictEqual(data.fileIdentity, modules.core.contentIdentity(lstatSync(join(source(w, "B"), d.copyName), { bigint: true })));
@@ -152,7 +152,7 @@ export const COPY_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([copies, readdirSync(outside.root)], [[], []]);
 		const [refusal] = refusals(w, "B") as { code?: string }[];
 		ok(refusal?.code === "unsafe_path" || refusal?.code === "invalid_path", `unexpected refusal ${JSON.stringify(refusal)}`);
-		deepStrictEqual(w.store.eventsAfter("B", 0).filter(event => event.type === "agent.collaboration.materialized"), []);
+		deepStrictEqual(w.store.eventsAfter("B", 0, -1).filter(event => event.type === "agent.collaboration.materialized"), []);
 	} },
 	{ name: "G19 main receiving a result gets no copy and no record", run(modules) {
 		// Given main asked A and main's reply activation was consumed.

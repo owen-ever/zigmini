@@ -424,7 +424,7 @@ test.each(["success", "failure"] as const)("scheduled admission and native %s re
 		await dispatch;
 		const work = h.store.listWorks("main")[0];
 		if (!work) throw new Error("scheduled work missing");
-		const command = h.store.listWorkCommands(work.id)[0];
+		const command = h.store["listWorkCommands"](work.id)[0];
 		const session = [...h.omo.sessions.values()].find((s) => s.sessionPath === work.sessionPath);
 		if (!command || !session) throw new Error("scheduled receipt missing");
 		expect(command.delivery).toBe("accepted");
@@ -444,7 +444,7 @@ test.each(["success", "failure"] as const)("scheduled admission and native %s re
 		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
 		await h.hub?.notifyWorkUpdates("main");
 		expect(h.omo.count("send_custom_message")).toBe(outcome === "success" ? 0 : 1);
-		expect(h.store.listWorkUpdates(work.id).some((u) => u.kind === entry.data.kind)).toBe(true);
+		expect(h.store["listWorkUpdates"](work.id).some((u) => u.kind === entry.data.kind)).toBe(true);
 		expect(h.omo.calls.some((c) => ["maintenance", "restart", "set_model"].includes(c.type))).toBe(false);
 	} finally { clock.mockRestore(); }
 });
@@ -508,17 +508,17 @@ test.each([
 		const work = h.store.getWork(id);
 		const session = [...h.omo.sessions.values()].find((s) => s.sessionPath === work?.sessionPath);
 		if (!work || !session) throw new Error("missing fixture session");
-		const beforeCommands = h.store.listWorkCommands(id);
+		const beforeCommands = h.store["listWorkCommands"](id);
 		const frame = { type: "extension_ui_request", method: "notify", sessionId: session.sessionId,
 			id: "native-notice", message: "fixture native notice", notifyType: level };
 		expect(h.router.onEvent(frame)).toBe(true);
 		await h.hub?.notifyWorkUpdates("main");
 		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(0);
 		expect(h.omo.count("send_custom_message")).toBe(0);
-		expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "native-notice:native-notice")).toMatchObject([{
+		expect(h.store["listWorkUpdates"](id).filter((u) => u.sourceKey === "native-notice:native-notice")).toMatchObject([{
 			kind: scheduled && level === "error" ? "failed" : "observation", commandSeq: null, summary: "fixture native notice",
 			details: { origin: "native_notice", level } }]);
-		expect(h.store.listWorkCommands(id)).toEqual(beforeCommands);
+		expect(h.store["listWorkCommands"](id)).toEqual(beforeCommands);
 		expect(h.store.getWork(id)?.status).toBe(work.status);
 		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
 		await h.hub?.notifyWorkUpdates("main");
@@ -553,7 +553,7 @@ test("connection loss before identity validation rejects, while loss after durab
 	expect(h.omo.count("prompt")).toBe(0);
 	await h.router.onStatus("ready");
 	await h.router.dispatch(result.work.id);
-	expect(h.store.listWorkCommands(result.work.id)).toHaveLength(1);
+	expect(h.store["listWorkCommands"](result.work.id)).toHaveLength(1);
 	expect(h.store.getWorkCommand(result.command.id)?.delivery).toBe("accepted");
 });
 
@@ -638,7 +638,7 @@ test("typed pre-prompt host_memory_pressure preserves pending and only explicit 
 	h.omo.openError = null;
 	await h.router.request(h.request("send", { work_id: work.id, retry_command_id: command.id }));
 	await h.router.dispatch(work.id);
-	expect(h.store.listWorkCommands(work.id)).toHaveLength(1);
+	expect(h.store["listWorkCommands"](work.id)).toHaveLength(1);
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 	await expect(h.router.request(h.request("send", { work_id: work.id, retry_command_id: command.id }))).rejects.toThrow("command_not_pending");
 	await expect(h.router.request(h.request("send", { work_id: work.id, retry_command_id: command.id, instructions: "wrong" }))).rejects.toThrow("invalid_retry");
@@ -653,14 +653,14 @@ test("send with no_report stores report none and refuses a non-boolean flag or a
 	expect(quiet.command.payload).toEqual({ instructions: "wait for a later instruction", report: "none" });
 	const plain = await h.router.request(h.request("send", { work_id: work.id, instructions: "next", no_report: false })) as { command: WorkCommand };
 	expect(plain.command.payload).toEqual({ instructions: "next" });
-	const before = h.store.listWorkCommands(work.id).length;
+	const before = h.store["listWorkCommands"](work.id).length;
 	const refused: unknown[] = [];
 	for (const payload of [{ work_id: work.id, instructions: "x", no_report: "yes" }, { work_id: work.id, retry_command_id: command.id, no_report: true }]) {
 		const response = await h.http(h.request("send", payload));
 		refused.push([response.status, ((await response.json()) as { error?: string }).error]);
 	}
 	expect(refused).toEqual([[400, "invalid_no_report"], [400, "invalid_retry"]]);
-	expect(h.store.listWorkCommands(work.id)).toHaveLength(before);
+	expect(h.store["listWorkCommands"](work.id)).toHaveLength(before);
 });
 
 test("main's zgw_work_send tool offers an optional boolean no_report", () => {
@@ -736,7 +736,7 @@ test("the watcher's status request is one instruct prompt to the work's own sess
 	expect(prompts[0]?.params.sessionId).toBe(worker?.sessionId);
 	expect(prompts[0]?.params.sessionId).not.toBe("main");
 	expect(String(prompts[0]?.params.message)).toContain('"watcher":"status_request"');
-	expect(h.store.listWorkCommands(work.id).map((c) => c.delivery)).toEqual(["accepted", "accepted"]);
+	expect(h.store["listWorkCommands"](work.id).map((c) => c.delivery)).toEqual(["accepted", "accepted"]);
 });
 
 test("lost ACK is unknown, blocks later instructions, and late ACK changes only its original command", async () => {
@@ -800,7 +800,7 @@ test("explicit supersede refuses a live queued envelope, then replaces rather th
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("superseded");
 	expect(h.store.getWorkCommand(accepted.command.id)?.delivery).toBe("accepted");
 	expect((await h.router.request(replacement) as { command: WorkCommand }).command.id).toBe(accepted.command.id);
-	expect(h.store.listWorkCommands(work.id)).toHaveLength(2);
+	expect(h.store["listWorkCommands"](work.id)).toHaveLength(2);
 });
 
 test("report HTTP binds entry ID, report ID, work owner and exact command seq, then dedupes history recovery", async () => {
@@ -814,7 +814,7 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	expect((await h.http(body)).status).toBe(200);
 	expect(h.store.getWork(work.id)?.status).toBe("completed");
 	await h.router.reconcile(work.id);
-	expect(h.store.listWorkUpdates(work.id)).toHaveLength(1);
+	expect(h.store["listWorkUpdates"](work.id)).toHaveLength(1);
 	expect(h.store.getWork(work.id)?.omoCursor).toBe(r.entry.id);
 	const foreign = await h.start("foreign");
 	expect((await h.http({ ...body, payload: { ...body.payload, work_id: foreign.work.id } })).status).toBe(403);
@@ -854,7 +854,7 @@ test("a work session reports while restart recovery is still on an earlier work 
 	h.omo.entries.set(sid, [r.entry]);
 	const response = await h.http(h.request("report", { work_id: work.id, entry_id: r.entry.id, report: r.entry.data }, "during-recovery", work.sessionPath));
 	expect(response.status).toBe(200);
-	expect(h.store.listWorkUpdates(work.id).map((u) => u.kind)).toContain("progress");
+	expect(h.store["listWorkUpdates"](work.id).map((u) => u.kind)).toContain("progress");
 	// A session that claims the work from another path stays forbidden.
 	h.omo.sessions.set("impostor", { sessionId: "impostor", sessionPath: "/sessions/impostor.jsonl", status: "open", role: "work", workId: work.id, conv: "main" });
 	const forged = report(command, "/sessions/impostor.jsonl", "progress", "forged");
@@ -1066,7 +1066,7 @@ test("interrupt ACK and settled do not claim cancellation; only worker cleanup r
 	expect(h.omo.sent).toContainEqual({ type: "extension_ui_response", id: "permission", sessionId: sid, cancelled: true });
 	expect(h.store.getWork(work.id)?.status).not.toBe("cancelled");
 	expect(h.store.getWorkCommand(cancelled.command.id)?.disposition).toBe("stop_receipt");
-	expect(h.store.listWorkUpdates(work.id).find((u) => u.sourceKey === `owned-stop:${cancelled.command.id}`)?.details)
+	expect(h.store["listWorkUpdates"](work.id).find((u) => u.sourceKey === `owned-stop:${cancelled.command.id}`)?.details)
 		.toEqual({ stopped: [], failed: [{ kind: "engine", id: "receipt", reason: "stop_receipt_unreadable" }] });
 });
 
@@ -1134,7 +1134,7 @@ test("late ACK during supersede validation rejects before accepting a replacemen
 	await expect(h.router.request(h.request("send", {
 		work_id: work.id, instructions: "replacement", supersedes_command_id: command.id,
 	}))).rejects.toThrow("invalid_supersede");
-	expect(h.store.listWorkCommands(work.id)).toHaveLength(1);
+	expect(h.store["listWorkCommands"](work.id)).toHaveLength(1);
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 });
 
@@ -1280,7 +1280,7 @@ for (const lifecycle of ["session_closed", "session_parked"] as const) {
 
 			await h.router.request(h.request("send", { work_id: work.id, retry_command_id: command.id }));
 			await h.router.dispatch(work.id);
-			expect(h.store.listWorkCommands(work.id)).toHaveLength(1);
+			expect(h.store["listWorkCommands"](work.id)).toHaveLength(1);
 			expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 			expect(h.omo.calls.filter((call) => call.type === "prompt").map((call) => call.params.sessionId))
 				.toEqual([recovered.sessionId]);
@@ -1321,7 +1321,7 @@ test("agent_start and unexpected loss persist observations; live-state recovery 
 	expect(h.router.onEvent({ type: "agent_start", sessionId: "stale" })).toBe(false);
 	await h.router.onStatus("disconnected");
 	expect(h.store.getWork(work.id)?.status).toBe("unknown");
-	expect(h.store.listWorkUpdates(work.id).at(-1)?.details).toMatchObject({ previousStatus: "running" });
+	expect(h.store["listWorkUpdates"](work.id).at(-1)?.details).toMatchObject({ previousStatus: "running" });
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 	h.omo.streaming = true;
 	await h.router.onStatus("ready");
@@ -1486,7 +1486,7 @@ test("Hub does not wake main for work status observations, which count as delive
 	h.store.observeWork(work.id, "running", "agent_start");
 	await hub.notifyWorkUpdates("main");
 
-	expect(h.store.listWorkUpdates(work.id).filter((update) => update.kind === "observation").length).toBeGreaterThan(0);
+	expect(h.store["listWorkUpdates"](work.id).filter((update) => update.kind === "observation").length).toBeGreaterThan(0);
 	expect(h.store.unreportedWorkUpdates("main")).toEqual([]);
 	expect(h.omo.count("send_custom_message")).toBe(before);
 });
@@ -1802,7 +1802,7 @@ test("a required inbox question recovers on gateway readiness and answers throug
 	// Then: the same inbox decision has a live new binding and accepts an answer.
 	const recovered = h.bound.at(-1)?.owner;
 	if (!recovered || !h.hub) throw new Error("recovered_question_binding_missing");
-	expect(h.store.allDecisions(`work:${work.id}`)).toMatchObject([
+	expect(h.store["allDecisions"](`work:${work.id}`)).toMatchObject([
 		{ id: decision.id, status: "pending", bindingState: "live", method: "question" },
 	]);
 	expect(h.store.getWork(work.id)?.status).toBe("waiting_input");
@@ -2420,7 +2420,7 @@ test("work recovery reads only entries after its applied cursor, which survives 
 	cleanups.push(() => restarted.stop());
 	await restarted.reconcile(work.id);
 	expect(entryReads(h, sid)).toEqual([null, "report-1", "user-2"]);
-	expect(h.store.listWorkUpdates(work.id).filter((update) => update.sourceKey.includes("report-1"))).toHaveLength(1);
+	expect(h.store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.includes("report-1"))).toHaveLength(1);
 });
 
 test("a cursor native no longer has is rebuilt from one whole-session read", async () => {
@@ -2433,7 +2433,7 @@ test("a cursor native no longer has is rebuilt from one whole-session read", asy
 	await h.router.reconcile(work.id);
 	expect(entryReads(h, sid)).toEqual(["gone", null]);
 	expect(h.store.workEntryCursor(work.id)).toBe("report-1");
-	expect(h.store.listWorkUpdates(work.id).filter((update) => update.sourceKey.includes("report-1"))).toHaveLength(1);
+	expect(h.store["listWorkUpdates"](work.id).filter((update) => update.sourceKey.includes("report-1"))).toHaveLength(1);
 });
 
 test("a completion deferred by a required decision stays after the cursor and is read again", async () => {
@@ -2472,7 +2472,7 @@ test("a question report without an inbox decision is refused over HTTP and skipp
 	h.omo.entries.get(sid)?.push(report(command, work.sessionPath, "progress", "progress-1").entry);
 	await h.router.reconcile(work.id);
 	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
-	expect(h.store.listWorkUpdates(work.id).filter((update) => update.kind !== "observation").map((update) => update.kind)).toEqual(["progress"]);
+	expect(h.store["listWorkUpdates"](work.id).filter((update) => update.kind !== "observation").map((update) => update.kind)).toEqual(["progress"]);
 	expect(h.store.getWork(work.id)?.status).not.toBe("waiting_input");
 
 	h.store.createDecision({
@@ -2591,7 +2591,7 @@ function reconcileRig() {
 	const extra: Partial<WorkRouterOptions> = { children: () => children.value, audit: { append: (line) => audit.push(line) } };
 	const t = setup(30_000, false, false, undefined, extra);
 	cleanups.push(() => setSystemTime());
-	const alerts = (workId: string) => t.store.listWorkUpdates(workId).filter((u) =>
+	const alerts = (workId: string) => t.store["listWorkUpdates"](workId).filter((u) =>
 		typeof u.details === "object" && u.details !== null && (u.details as Record<string, unknown>).reconcile === true);
 	const updates: WorkItem[] = [];
 	/** A new gateway process on the same store and native host. */
@@ -2611,7 +2611,7 @@ async function settled(router: WorkRouter, workId: string) {
 	await new Promise((resolve) => setImmediate(resolve));
 	await router.dispatch(workId);
 }
-const unsettled = (store: Store, workId: string) => store.listWorkCommands(workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
+const unsettled = (store: Store, workId: string) => store["listWorkCommands"](workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
 
 test("reconcile (b): restart with an unknown command absent from an idle session asks main once", async () => {
 	const t = reconcileRig();
@@ -2965,7 +2965,7 @@ async function stalledFixture(t: ReturnType<typeof watchedRig>) {
 		{ id: "held", type: "custom", customType: "session-lifecycle", timestamp: time(3 * 24 * 3_600_000), data: { state: "held" } },
 	]);
 	t.store.setWorkEntryCursor(work.id, "report-9");
-	return { work, command, latest: t.store.listWorkCommands(work.id).at(-1)! };
+	return { work, command, latest: t.store["listWorkCommands"](work.id).at(-1)! };
 }
 
 test("bug 335: the 10099181 stalled work closes as reconcile_stalled after a gateway restart, from its session record", async () => {
@@ -2993,7 +2993,7 @@ test("bug 335: without a child-task answer the same stalled work is not closed a
 	await settled(router, work.id);
 	expect(t.store.getWork(work.id)?.status).toBe("unknown");
 	const id = `reconcile:reconcile_confirm_stalled:${latest.id}`;
-	expect(t.store.listWorkUpdates(work.id).filter((u) => u.sourceKey === id)).toHaveLength(1);
+	expect(t.store["listWorkUpdates"](work.id).filter((u) => u.sourceKey === id)).toHaveLength(1);
 	expect(t.audit.map((line) => [line.verdict, line.id, line.evidence?.ambiguous])).toEqual([["confirm", id, "children_unknown"]]);
 	expect(t.errors).toEqual([]);
 });
@@ -3010,7 +3010,7 @@ async function mergeRig(extra: Partial<WorkRouterOptions> = {}) {
 		const response = await h.http(h.request("merge", { repo: "/repo/wt", ...payload }, `merge-${++call}`, work.sessionPath));
 		return { status: response.status, body: await response.json() as Record<string, unknown> };
 	};
-	const notices = (work: WorkItem) => h.store.listWorkCommands(work.id).filter((c) => (c.payload as Record<string, unknown>).notice === "merge");
+	const notices = (work: WorkItem) => h.store["listWorkCommands"](work.id).filter((c) => (c.payload as Record<string, unknown>).notice === "merge");
 	const sessionOf = (work: WorkItem) => [...h.omo.sessions.values()].find((s) => s.sessionPath === work.sessionPath)?.sessionId;
 	return { ...h, a: a.work, b: b.work, aCommand: a.command, bCommand: b.command, files, merge, notices, sessionOf };
 }
@@ -3067,7 +3067,7 @@ test("work 3680071a: the watcher waits on the work's own last command, not on a 
 	await h.router.dispatch(h.b.id);
 	const now = Date.now();
 	const live = { ...newLive(now - 10 * 60_000), streaming: false, stoppedAt: now - 10 * 60_000 };
-	const verdict = judge({ work: h.store.getWork(h.b.id)!, commands: h.store.listWorkCommands(h.b.id), updates: h.store.listWorkUpdates(h.b.id), openDecisions: 0, live, ready: true, now });
+	const verdict = judge({ work: h.store.getWork(h.b.id)!, commands: h.store["listWorkCommands"](h.b.id), updates: h.store["listWorkUpdates"](h.b.id), openDecisions: 0, live, ready: true, now });
 	expect(verdict).toMatchObject({ state: "waiting", reason: "reported_progress" });
 	expect(verdict.action).toBeUndefined();
 });
@@ -3177,7 +3177,7 @@ test("zgw_work_list returns open decisions and replacement candidates only, neve
 	for (let i = 0; i < 30; i++) seedDecision(h, `later-${i}`);
 	for (let i = 0; i < 24; i++) seedDecision(h, `backlog-${i}`, "conv:main", false);
 	const backlog = await h.router.request(h.request("list", {})) as Listing & { decisions_remaining: number };
-	const all = h.store.allDecisions("conv:main");
+	const all = h.store["allDecisions"]("conv:main");
 	const openAll = all.filter((d) => ["pending", "submitted", "needs_review"].includes(d.status));
 	const later = all.filter((d) => d.status === "closed" && d.createdAt >= h.store.getDecision(open.id)!.createdAt);
 	expect(backlog.decisions?.map((d) => d.id)).toEqual([...openAll.slice(0, 10), ...later.slice(-10)].map((d) => d.id));
@@ -3187,7 +3187,7 @@ test("zgw_work_list returns open decisions and replacement candidates only, neve
 test("zgw_work_list filter unreported carries no work rows and caps unreported updates (usage leak 6)", async () => {
 	const h = setup();
 	const [work] = seedWorks(h, 1, 99);
-	const command = h.store.listWorkCommands(work!.id)[0]!;
+	const command = h.store["listWorkCommands"](work!.id)[0]!;
 	for (let i = 0; i < 25; i++) h.store.recordWorkUpdate(work!.id, { sourceKey: `p-${i}`, kind: "progress", commandSeq: command.seq, summary: `p${i}`, details: {} });
 	const listing = await h.router.request(h.request("list", { filter: "unreported" })) as Listing;
 	expect(listing.works).toBeUndefined();
@@ -3217,14 +3217,14 @@ test("zgw_work_list filter all pages newest first with a cursor and no history f
 test("zgw_work_get returns the latest reports without observations and pages older ones (usage leak 4)", async () => {
 	const h = setup();
 	const [work] = seedWorks(h, 1, 99);
-	const command = h.store.listWorkCommands(work!.id)[0]!;
+	const command = h.store["listWorkCommands"](work!.id)[0]!;
 	for (let i = 0; i < 30; i++) {
 		h.store.recordWorkUpdate(work!.id, { sourceKey: `r-${i}`, kind: "progress", commandSeq: command.seq, summary: `r${i}`, details: {} });
 		h.store.recordWorkUpdate(work!.id, { sourceKey: `o-${i}`, kind: "observation", commandSeq: null, summary: `o${i}`, details: {} });
 	}
 	type Got = { updates: { summary: string; id: string }[]; updates_total: number; next_before: string | null; commands: unknown[]; commands_total: number };
 	const got = await h.router.request(h.request("get", { work_id: work!.id })) as Got;
-	const reports = h.store.listWorkUpdates(work!.id).filter((u) => u.kind !== "observation");
+	const reports = h.store["listWorkUpdates"](work!.id).filter((u) => u.kind !== "observation");
 	expect(reports.length).toBeGreaterThanOrEqual(30);
 	expect(got.updates.map((u) => u.summary)).toEqual(reports.slice(-20).map((u) => u.summary));
 	expect(got.updates.map((u) => u.summary)).toContain("r29");
@@ -3233,7 +3233,7 @@ test("zgw_work_get returns the latest reports without observations and pages old
 	const older = await h.router.request(h.request("get", { work_id: work!.id, before: got.next_before, limit: 5 })) as Got;
 	expect(older.updates.map((u) => u.summary)).toEqual(reports.slice(-25, -20).map((u) => u.summary));
 	const all = await h.router.request(h.request("get", { work_id: work!.id, include_observations: true, limit: 100 })) as Got;
-	const everything = h.store.listWorkUpdates(work!.id);
+	const everything = h.store["listWorkUpdates"](work!.id);
 	expect(all.updates_total).toBe(everything.length);
 	expect(all.updates.map((u) => u.id)).toEqual(everything.slice(-100).map((u) => u.id));
 });
@@ -3262,7 +3262,7 @@ test("work tool responses stay under fixed size bounds with a large history (usa
 	h.store.claimDecision(lingering.id, { expectedRevision: lingering.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	for (let i = 0; i < 300; i++) seedDecision(h, `hist-${i}`);
 	const busy = works.at(-1)!;
-	const command = h.store.listWorkCommands(busy.id)[0]!;
+	const command = h.store["listWorkCommands"](busy.id)[0]!;
 	for (let i = 0; i < 600; i++) h.store.recordWorkUpdate(busy.id, { sourceKey: `u-${i}`, kind: i % 3 ? "observation" : "progress", commandSeq: i % 3 ? null : command.seq, summary: "s".repeat(200), details: { n: i } });
 	const size = async (operation: WorkRequest["operation"], payload: Record<string, unknown>) => JSON.stringify(await h.router.request(h.request(operation, payload))).length;
 	expect(await size("list", {})).toBeLessThan(60_000);

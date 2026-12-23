@@ -91,7 +91,7 @@ export async function resultWorld(m: Modules, input: { readonly content: Buffer 
 		}
 	}
 	const read = (extra: Record<string, unknown> = {}) => w.execute("files", { operation: "read", requestId, artifactId: artifact.id, ...extra });
-	const releases = () => w.store.eventsAfter(w.conv, 0).filter(e => e.type === "agent.collaboration.release");
+	const releases = () => w.store.eventsAfter(w.conv, 0, -1).filter(e => e.type === "agent.collaboration.release");
 		const owner = (holdId: string, body: Record<string, unknown>) =>
 		w.ingress.handleOwner(new Request(`http://localhost/api/agent-collaboration/holds/${holdId}`, json(body)), true);
 	/** The reply activation's native turn ends and settles; the Hub records the exact settle from the ledger. */
@@ -334,7 +334,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const response = await r.read();
 			expect([response.status, await response.json()]).toEqual([409, { error: "collaboration_security_review_required" }]);
 			expect(r.releases()).toHaveLength(0);
-			expect(r.w.store.eventsAfter(r.w.conv, 0).some(e => e.type === "agent.collaboration.reader")).toBe(true);
+			expect(r.w.store.eventsAfter(r.w.conv, 0, -1).some(e => e.type === "agent.collaboration.reader")).toBe(true);
 		} finally { await r.w.close(); }
 	} },
 ];

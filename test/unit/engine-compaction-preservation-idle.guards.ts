@@ -26,7 +26,7 @@ export const IDLE_GUARDS: readonly Guard<Modules>[] = controls.map((control) => 
 			for (const frame of [...frames, ...frames]) hub.onEvent({ ...frame, sessionId: "rpc-compact" });
 			const relevant = (type: string) => ["notice", "error", "session.compaction"].includes(type);
 			const transmitted = events.filter((event) => relevant(event.type));
-			const stored = store.eventsAfter("main", 0).filter((event) => relevant(event.type));
+			const stored = store.eventsAfter("main", 0, -1).filter((event) => relevant(event.type));
 			idleObservations.push({ name: control.name, frames, accepted: result.accepted,
 				failure: result.failure, aborted: result.aborted,
 				requestIds: [...new Set(frames.map((frame) => frame.requestId))],

@@ -133,7 +133,7 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 		world.entries = stalledEntries(workId, at);
 		store.setWorkEntryCursor(workId, "report-9");
 	};
-	const latest = () => store.listWorkCommands(workId).at(-1)!;
+	const latest = () => store["listWorkCommands"](workId).at(-1)!;
 	const own = router as unknown as { reconciliations: Map<string, Promise<void>>; flights: Map<string, Promise<void>>; stallTimers: Map<string, unknown> };
 	const drain = async () => {
 		for (let round = 0; round < 4; round++) {
@@ -148,7 +148,7 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 		const timer = setTimeout(() => reject(new Error("no_audit_line")), 5000);
 		auditWaiters.push(() => { clearTimeout(timer); resolve(); });
 	});
-	const alerts = () => store.listWorkUpdates(workId).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
+	const alerts = () => store["listWorkUpdates"](workId).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
 	const cleanup = () => { router.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
 	return { store, router, omo, world, audit, errors, workId, stall, latest, own, drain, ready, again, nextAudit, alerts, main, cleanup };
 }
@@ -237,12 +237,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "router-10099181-fixture-closes-on-restart-with-the-session-evidence-in-the-audit", run: (m) => withRig(m, async (t) => {
 		t.stall(Date.now() - 10 * DAY);
-		const before = t.store.listWorkCommands(t.workId).map((c) => c.delivery);
+		const before = t.store["listWorkCommands"](t.workId).map((c) => c.delivery);
 		deepStrictEqual(before, Array(9).fill("accepted"));
 		await t.ready();
 		const work = t.store.getWork(t.workId);
 		deepStrictEqual([work?.status, work?.statusReason], ["failed", "reconcile_stalled"]);
-		deepStrictEqual(t.store.listWorkCommands(t.workId).map((c) => c.delivery), before, "nothing to settle: every command was received");
+		deepStrictEqual(t.store["listWorkCommands"](t.workId).map((c) => c.delivery), before, "nothing to settle: every command was received");
 		strictEqual(t.audit.length, 1);
 		const line = t.audit[0]!;
 		deepStrictEqual([line.verdict, line.method, line.ok, line.id, line.target, line.actor], ["act", "state", true, `reconcile:reconcile_stalled:${t.latest().id}`, t.workId, "reconcile"]);

@@ -200,7 +200,7 @@ test("production task tools route ten durable starts through real authenticated 
 		const works = db.listWorks("main");
 		expect(works).toHaveLength(10);
 		expect(new Set(works.map((work) => work.sessionPath)).size).toBe(10);
-		expect(works.flatMap((work) => db.listWorkUpdates(work.id)).filter((update) => update.kind !== "observation")).toHaveLength(0);
+		expect(works.flatMap((work) => db["listWorkUpdates"](work.id)).filter((update) => update.kind !== "observation")).toHaveLength(0);
 		const responses = requests.filter((r) => r.request.operation === "start" && r.status === 200);
 		for (const response of responses) expect(response.result).toMatchObject({ command: { delivery: "pending" } });
 
@@ -212,7 +212,7 @@ test("production task tools route ten durable starts through real authenticated 
 			event.message.content.some((part) => isRecord(part) && part.type === "text" && part.text === ping));
 		await active.omo.command("prompt", { sessionId: mainSession.sessionId, message: `ZGW_TEST_MAIN_PING ${ping}`, streamingBehavior: "steer" });
 		await mainResponsive;
-		expect(works.flatMap((work) => db.listWorkUpdates(work.id)).filter((update) => update.kind !== "observation")).toHaveLength(0);
+		expect(works.flatMap((work) => db["listWorkUpdates"](work.id)).filter((update) => update.kind !== "observation")).toHaveLength(0);
 
 		const post = async (request: WorkRequest, headers: Record<string, string> = {}, url = base) => fetch(`${url}/internal/work`, {
 			method: "POST", headers: { authorization: `Bearer ${active.token}`, "content-type": "application/json", ...headers },
@@ -240,15 +240,15 @@ test("production task tools route ten durable starts through real authenticated 
 		const completed = db.getWork(droppedWorkId as string) as WorkItem;
 		expect(completed.status).toBe("completed");
 		expect(completed.omoCursor).toBeString();
-		const updates = db.listWorkUpdates(completed.id).filter((update) => update.kind !== "observation");
+		const updates = db["listWorkUpdates"](completed.id).filter((update) => update.kind !== "observation");
 		expect(updates).toHaveLength(1);
 		expect(updates[0]?.details).toMatchObject({ fake_model: true });
 		const reportAttempt = requests.find((r) => r.request.operation === "report" && r.status === 503);
 		expect(reportAttempt?.request.sourceSessionPath).toBe(completed.sessionPath);
 		expect(updates[0]?.sourceKey).toBe(reportAttempt?.request.requestKey);
-		expect(db.listWorkCommands(completed.id)[0]?.delivery).toBe("accepted");
+		expect(db["listWorkCommands"](completed.id)[0]?.delivery).toBe("accepted");
 		await route.reconcile(completed.id);
-		expect(db.listWorkUpdates(completed.id).filter((update) => update.kind !== "observation")).toHaveLength(1);
+		expect(db["listWorkUpdates"](completed.id).filter((update) => update.kind !== "observation")).toHaveLength(1);
 
 		const publishRequest = request("publish", { update_ids: [updates[0]!.id], text: "Published routing result" });
 		expect((await post(publishRequest)).status).toBe(200);
@@ -262,8 +262,8 @@ test("production task tools route ten durable starts through real authenticated 
 		const cancelled = routingSignal(changes, () => db.getWork(completed.id)?.status === "cancelled", "cooperative cleanup report");
 		expect((await post(request("cancel", { work_id: completed.id, reason: "fixture cleanup", mode: "cooperative" }))).status).toBe(200);
 		await cancelled;
-		expect(db.listWorkCommands(completed.id)).toHaveLength(2);
-		expect(db.listWorkUpdates(completed.id).at(-1)?.details).toMatchObject({ remaining: [] });
+		expect(db["listWorkCommands"](completed.id)).toHaveLength(2);
+		expect(db["listWorkUpdates"](completed.id).at(-1)?.details).toMatchObject({ remaining: [] });
 
 		const listed = await active.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", { include_workers: true });
 		const worker = listed.sessions.find((session) => session.sessionPath === completed.sessionPath);
@@ -281,7 +281,7 @@ test("production task tools route ten durable starts through real authenticated 
 		await route.reconcile(completed.id);
 		expect(db.getWork(completed.id)?.sessionPath).toBe(completed.sessionPath);
 		expect(db.getWork(completed.id)?.status).toBe("cancelled");
-		expect(db.listWorkCommands(completed.id)).toHaveLength(2);
+		expect(db["listWorkCommands"](completed.id)).toHaveLength(2);
 		const reopened = await active.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", { include_workers: true });
 		const recoveredWorker = reopened.sessions.find((session) => session.sessionPath === completed.sessionPath);
 		expect(recoveredWorker).toBeDefined();
@@ -302,8 +302,8 @@ test("production task tools route ten durable starts through real authenticated 
 		console.log(`WORK_HTTP_TRACE ${JSON.stringify({
 			localUrl: base, authorization: "Bearer <redacted>", requests,
 			works: db.listWorks("main"),
-			commands: db.listWorks("main").flatMap((work) => db.listWorkCommands(work.id)),
-			updates: db.listWorks("main").flatMap((work) => db.listWorkUpdates(work.id)),
+			commands: db.listWorks("main").flatMap((work) => db["listWorkCommands"](work.id)),
+			updates: db.listWorks("main").flatMap((work) => db["listWorkUpdates"](work.id)),
 			published,
 		})}`);
 	} catch (error) {

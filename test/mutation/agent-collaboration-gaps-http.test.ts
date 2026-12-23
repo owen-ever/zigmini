@@ -23,8 +23,8 @@ const targets = [
 		values: ["false", "artifact?.state === \"committed\""], guard: "Q-20 after release" },
 	{ file: "src/agent/api.ts", anchor: "if (grant.revoked || artifact.state === \"trashed\") throw new AgentApiError(410", match: /grant\.revoked \|\| artifact\.state === "trashed"/g,
 		values: ["false", "grant.revoked && artifact.state === \"committed\""], guard: "Q-20 after release" },
-	{ file: "src/agent/collaboration.ts", anchor: "return Response.json(receipt, { status: before.has(receipt.requestId)", match: /before\.has\(receipt\.requestId\) \? 200 : 202/g,
-		values: ["202", "before.size < 0 ? 200 : 202"], guard: "Q-20 re-sending the old submission" },
+	{ file: "src/agent/collaboration.ts", anchor: "return Response.json(receipt, { status: known", match: /known \? 200 : 202/g,
+		values: ["202", "!known ? 200 : 202"], guard: "Q-20 re-sending the old submission" },
 	{ file: "src/agent/api.ts", anchor: "origin: copies.has(contentIdentity(stat))", match: /copies\.has\(contentIdentity\(stat\)\)/g,
 		values: ["false", "!copies.has(contentIdentity(stat))"], guard: "Q-20 the source copy" },
 ] as const;

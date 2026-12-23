@@ -40,7 +40,7 @@ function withWatcher(m: Modules, run: (t: {
 		run({
 			lines,
 			event: (type, fields = {}) => watcher.observe(work.id, { type, sessionId: "s", ...fields } as OmoEvent),
-			observations: () => store.listWorkUpdates(work.id).map((u) => u.details as Record<string, unknown>)
+			observations: () => store["listWorkUpdates"](work.id).map((u) => u.details as Record<string, unknown>)
 				.filter((d) => d?.source === "compaction-watcher"),
 		});
 	} finally {
@@ -99,7 +99,7 @@ function withVerdict(m: Modules, run: (t: {
 	const schedule = watcher.schedule.bind(watcher);
 	watcher.schedule = () => { scheduled += 1; schedule(); };
 	const latest = () => {
-		const found = store.listWorkCommands(work.id).at(-1);
+		const found = store["listWorkCommands"](work.id).at(-1);
 		if (!found) throw new Error("command missing");
 		return found;
 	};

@@ -14,7 +14,7 @@ interface QuestionLike {
 	readonly header?: unknown;
 }
 
-const MAX_LISTED = 5;
+export const MAX_LISTED = 5;
 const MAX_TEXT = 200;
 
 function record(value: unknown): value is Record<string, unknown> {

@@ -105,7 +105,7 @@ describe("T22 collaboration stage on the real engine", () => {
 		const exports = t.exports.length, sealed = t.sealed().length;
 		const denied = await t.answer(String(pending[0]!.transferId), "deny");
 		const lateAllow = await t.answer(String(pending[0]!.transferId), "allow");
-		const grants = t.rig.store.eventsAfter(agents.A!.conv, 0).filter(e => e.type === "message.user").at(-1)?.data as { attachments?: { id: string; grantId: string }[] };
+		const grants = t.rig.store.eventsAfter(agents.A!.conv, 0, -1).filter(e => e.type === "message.user").at(-1)?.data as { attachments?: { id: string; grantId: string }[] };
 		const grant = grants.attachments?.find(row => row.id === ids[1])?.grantId;
 		t.a.barrier.before = () => { t.a.barrier.before = undefined; t.a.service.revoke(t.a.principal(), ids[1], { grantId: grant, expectedRevision: 1 }); };
 		const revoked = await t.answer(String(pending[1]!.transferId), "allow");

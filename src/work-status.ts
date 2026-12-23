@@ -207,15 +207,14 @@ function sessionState(activity: ConversationActivity): SessionState {
 }
 
 interface Projection {
-	readonly reports: ReadonlyMap<string, number>;
 	readonly now: number;
 	readonly verdicts: Map<string, Verdict>;
-	readonly models: ReturnType<Store["workModelSpans"]>;
+	readonly store: Store;
 	readonly heavy: HeavyOf;
 }
 
 function projection(store: Store, heavy?: HeavyState, sessionId: (path: string) => string | null = () => null): Projection {
-	return { reports: store.publishedReportSeqs(), now: Date.now(), verdicts: new Map(), models: store.workModelSpans(), heavy: heavyOf(heavy, sessionId) };
+	return { store, now: Date.now(), verdicts: new Map(), heavy: heavyOf(heavy, sessionId) };
 }
 
 function verdictOf(judge: WorkJudge, work: WorkItem, p: Projection): Verdict {
@@ -241,7 +240,7 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, judge:
 			updatedAt: store.recentEvents(conv.id, 1)[0]?.ts ?? conv.createdAt,
 			...(heavy ? { heavy } : {}),
 		});
-		for (const work of store.listWorks(conv.id)) {
+		for (const work of [...store.openWorks(conv.id), ...store.finishedWorks(conv.id, RECENT_FINISHED_WORKS)]) {
 			const item = toItem(work, verdictOf(judge, work, p), judge.childModels(work.id), p);
 			if (FINISHED.has(item.state as WorkState)) finished.push(item);
 			else items.push(item);
@@ -252,9 +251,15 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, judge:
 	return items.sort((a, b) => RANK[a.state] - RANK[b.state] || newestFirst(a, b) || (a.kind === b.kind ? 0 : a.kind === "session" ? -1 : 1));
 }
 
-function allWorks(store: Store, judge: WorkJudge, p: Projection): (BoardWork & { readonly work: WorkItem })[] {
-	return store.listConversations().flatMap((conv) => store.listWorks(conv.id))
-		.map((work) => ({ id: work.id, createdAt: work.createdAt, state: verdictOf(judge, work, p).state, work }));
+/** The works the slots can hold: every unfinished one, and the finished ones that still have a slot or a place in the queue. */
+function boardWorks(store: Store, judge: WorkJudge, p: Projection, { slots, queue }: SlotState): (BoardWork & { readonly work: WorkItem })[] {
+	const conversations = new Set(store.listConversations().map((conv) => conv.id));
+	const works = new Map([...conversations].flatMap((conv) => store.openWorks(conv)).map((work) => [work.id, work]));
+	for (const id of [...slots, ...queue]) {
+		const work = id === null || works.has(id) ? null : store.getWork(id);
+		if (work && conversations.has(work.ownerConv)) works.set(work.id, work);
+	}
+	return [...works.values()].map((work) => ({ id: work.id, createdAt: work.createdAt, state: verdictOf(judge, work, p).state, work }));
 }
 
 /**
@@ -300,10 +305,10 @@ function readSlots(store: Store): SlotState {
 }
 
 function toItem(work: WorkItem, verdict: Verdict, childModels: readonly ChildModel[], p: Projection): WorkStatusItem {
-	const span = p.models.get(work.id);
+	const span = p.store.workModelSpan(work.id);
 	const heavy = p.heavy(work.sessionPath);
 	return {
-		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0,
+		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.store.publishedReportSeq(work.id),
 		state: verdict.state, updatedAt: new Date(verdict.since).toISOString(),
 		...(verdict.waitingFor ? { waitingFor: verdict.waitingFor } : {}),
 		...(verdict.note ? { note: verdict.note } : {}),
@@ -374,8 +379,9 @@ export class WorkStatusFeed {
 		const heavyCapacity = snapshot && this.readQueue(snapshot);
 		const p = projection(this.store, snapshot && { snapshot, queue: this.queue }, (path) => this.sessionId(path));
 		const items = projectWorkStatus(this.store, this.activity, this.judge, p);
-		const works = allWorks(this.store, this.judge, p);
-		const state = this.saveSlots(assignSlots(readSlots(this.store), works));
+		const previous = readSlots(this.store);
+		const works = boardWorks(this.store, this.judge, p, previous);
+		const state = this.saveSlots(assignSlots(previous, works));
 		const byId = new Map(works.map((board) => [board.id, board.work]));
 		const slots = state.slots.map((id) => {
 			const work = id === null ? undefined : byId.get(id);
@@ -397,8 +403,9 @@ export class WorkStatusFeed {
 	 * is refused with its own code too (bug 624), so a failure cannot leave the board before main deals with it.
 	 */
 	dismiss(workId: string): WorkStatusData {
-		const works = allWorks(this.store, this.judge, projection(this.store));
-		const state = assignSlots(readSlots(this.store), works);
+		const previous = readSlots(this.store);
+		const works = boardWorks(this.store, this.judge, projection(this.store), previous);
+		const state = assignSlots(previous, works);
 		const index = state.slots.indexOf(workId);
 		if (index < 0) throw new WorkSlotError("not_in_slot");
 		const work = works.find((candidate) => candidate.id === workId);

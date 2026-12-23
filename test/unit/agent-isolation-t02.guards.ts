@@ -552,7 +552,7 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 			await withHub(m, protocolInfo, () => ({}), async (h) => {
 				const out = await h.hub.commands(h.convId).then(() => "opened", (error: unknown) => String(error));
 				deepStrictEqual([out, h.calls.filter((call) => call.type === "open_session").length], ["Error: agent_authority_unsupported", 0], JSON.stringify(protocolInfo));
-				ok(h.store.eventsAfter(h.convId, 0).some((event) => event.type === "error" && JSON.stringify(event.data).includes("agent_authority_unsupported")));
+				ok(h.store.eventsAfter(h.convId, 0, -1).some((event) => event.type === "error" && JSON.stringify(event.data).includes("agent_authority_unsupported")));
 			});
 		}
 	} },

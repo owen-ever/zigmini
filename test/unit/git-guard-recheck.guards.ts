@@ -83,7 +83,7 @@ function setup(m: Modules) {
 		const info = service.get(id);
 		return { status: info.status, reason: info.reason, allowedActions: info.allowedActions };
 	};
-	const workCommands = () => store.listWorkCommands(work.id).length;
+	const workCommands = () => store["listWorkCommands"](work.id).length;
 	const recheck = (id: string) => service.answer(id, { expectedRevision: service.get(id).revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	const close = () => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
 	return { store, service, work, start, workOwner, mainOwner, waiting, sent, guardCard, timeout, release, instruct, chat, state, workCommands, recheck, close };
@@ -256,7 +256,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const plan = t.instruct("Change the plan");
 			const claim = t.recheck(card.id);
 			strictEqual(claim.status, "submitted");
-			const control = t.store.listWorkCommands(t.work.id).at(-1)!;
+			const control = t.store["listWorkCommands"](t.work.id).at(-1)!;
 			const details = { replaces_decision_id: card.id, submission_id: (control.payload as { submission_id: string }).submission_id, replacement_decision_id: older.id };
 			// Bug 601 (exhaustive run): a refused report on another command is not this card's recheck result; the card keeps waiting.
 			throws(() => t.store.recordWorkUpdate(t.work.id, { sourceKey: JSON.stringify([WORK_PATH, "report-other"]), kind: "question", commandSeq: plan.seq, summary: "replaced", details }));

@@ -61,20 +61,20 @@ test("Q-06 a peer's required owner question holds only its request; the owner's 
 		// When: A asks B; B asks the owner a required question and its turn ends.
 		const asked = h.waitForEvent("B's question was released and linked", () => {
 			const [request] = store.listAgentRequests(convA.id).requests;
-			return request?.state === "waiting_owner" && store.allDecisions(`conv:${convB.id}`).some(d => d.method === "question" && d.reason === "main_released");
+			return request?.state === "waiting_owner" && store["allDecisions"](`conv:${convB.id}`).some(d => d.method === "question" && d.reason === "main_released");
 		}, 120000);
 		const diagnose = async (error: unknown) => {
 			const observed: unknown = await (await fetch(`${h.fakeModelUrl}/__observations`)).json();
 			console.log("Q06_FAILURE", JSON.stringify({ requests: store.listAgentRequests(convA.id).requests.map(r => r.state),
-				decisions: store.allDecisions(`conv:${convB.id}`).map(d => ({ method: d.method, status: d.status, reason: d.reason, binding: d.bindingState })),
-				blocked: [convA.id, convB.id].flatMap(c => store.eventsAfter(c, 0).filter(e => e.type.startsWith("agent.collaboration.")).map(e => [e.type, e.data])),
+				decisions: store["allDecisions"](`conv:${convB.id}`).map(d => ({ method: d.method, status: d.status, reason: d.reason, binding: d.bindingState })),
+				blocked: [convA.id, convB.id].flatMap(c => store.eventsAfter(c, 0, -1).filter(e => e.type.startsWith("agent.collaboration.")).map(e => [e.type, e.data])),
 				model: observed, errors: errors.map(String) }).replaceAll(h.home, "<fixture>"));
 			throw error;
 		};
 		await local.sendText(convA.id, "Q06_OWNER_START", { channel: "web", adapter: "q06-native" }, "owner");
 		await asked.catch(diagnose);
 		const [request] = store.listAgentRequests(convA.id).requests;
-		const decision = store.allDecisions(`conv:${convB.id}`).find(d => d.method === "question")!;
+		const decision = store["allDecisions"](`conv:${convB.id}`).find(d => d.method === "question")!;
 		expect(decision.status).toBe("pending");
 		expect(store.nextAgentInput(convB.id)).toBeNull();
 		// Then (after the owner's real answer): B resumes once, submits its result, and A receives one reply.
@@ -93,7 +93,7 @@ test("Q-06 a peer's required owner question holds only its request; the owner's 
 		const continuations = store.agentActivations(request!.id).filter(activation => activation.direction === "owner_answer");
 		expect(continuations).toHaveLength(1);
 		expect(store.pendingMainUsers(convB.id)).toHaveLength(0);
-		expect(store.eventsAfter(convB.id, 0).filter(event => event.type === "message.user")).toHaveLength(0);
+		expect(store.eventsAfter(convB.id, 0, -1).filter(event => event.type === "message.user")).toHaveLength(0);
 		const result = store.agentResult(store.getAgentRequest(request!.id)!.resultId!);
 		const expected = Buffer.from("Q06 OWNER CHOSE Short\n");
 		expect(result?.manifest[0]?.sha256).toBe(createHash("sha256").update(expected).digest("hex"));

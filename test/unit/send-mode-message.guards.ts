@@ -160,7 +160,7 @@ function rig(m: Modules, options: RigOptions) {
 		return prompt;
 	};
 	const typed = (type: string) => events.filter((event) => event.type === type);
-	const stored = (conv = "main") => store.eventsAfter(conv, 0).filter((event) => event.type === "message.user");
+	const stored = (conv = "main") => store.eventsAfter(conv, 0, -1).filter((event) => event.type === "message.user");
 	const withMemo = async () => {
 		await hub.commands("main");
 		store.setHandoff("main", MEMO);

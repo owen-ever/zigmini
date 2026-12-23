@@ -15,12 +15,7 @@ const OPERATORS: readonly MutationOperator[] = [RELATIONAL_FLIP, NUMBER_SHIFT,
 ];
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {
-	// With no cursor, findIndex looks for a work whose id is undefined or null. Work ids are always strings, so it
-	// returns -1 and from is 0 either way.
-	'src/work.ts#logical-flip#0#const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;':
-		"no work id is undefined or null, so findIndex(...) + 1 is 0, the same as the guarded branch",
-};
+const EQUIVALENT: Record<string, string> = {};
 
 test("usage-leak guard tests kill a seeded sample of work list and get bound mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

@@ -607,7 +607,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 					// Then no old snapshot, startup notice, or command crosses that boundary.
 					const after = await detail(t.api, id);
 					deepStrictEqual([after.appliedSha, after.stale, after.staleReason], [before.appliedSha, before.stale, before.staleReason]);
-					deepStrictEqual(t.store.eventsAfter(conv.id, mark), []);
+					deepStrictEqual(t.store.eventsAfter(conv.id, mark, -1), []);
 					ok(outcome instanceof Error && outcome.message === "stale_open_session");
 					strictEqual(t.rpc.calls.filter(call => call.type === "get_commands").length, 0);
 				} finally {
@@ -659,7 +659,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 			// Then no new applied event is invented, and the live session is conservatively stale.
 			const state = await detail(t.api, id);
 			deepStrictEqual([state.stale, state.staleReason, state.appliedSha], [true, "unknown", null]);
-			strictEqual(t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated")).some(e => e.type === "agent.applied"), false);
+			strictEqual(t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated"), -1).some(e => e.type === "agent.applied"), false);
 			t.files.save(id, definition("thinking: high"));
 			strictEqual((await detail(t.api, id)).stale, true);
 		});
@@ -974,7 +974,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 			ok(opens[0]?.sessionPath !== opens[1]?.sessionPath);
 			strictEqual(opens[1]?.modelId, "fake-2");
 			strictEqual((await detail(t.api, id)).stale, false);
-			strictEqual(t.store.eventsAfter(conv.id, 0).filter(event => event.type === "agent.applied").length, 2);
+			strictEqual(t.store.eventsAfter(conv.id, 0, -1).filter(event => event.type === "agent.applied").length, 2);
 		});
 	} },
 	{ name: "notifications-default-off-and-live-definition-edits-do-not-backfill", async run(m) {
@@ -1052,7 +1052,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(opens().length, 2);
 			strictEqual(opens()[1]?.thinkingLevel, "high");
 			strictEqual(prompts(), 0);
-			const applied = t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated")).filter(event => event.type === "agent.applied");
+			const applied = t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated"), -1).filter(event => event.type === "agent.applied");
 			strictEqual(applied.length, 1);
 			strictEqual((applied[0]?.data as { sha?: unknown }).sha, saved.definitionSha);
 			deepStrictEqual([(await detail(t.api, id)).stale, (await detail(t.api, id)).appliedSha], [false, saved.definitionSha]);
@@ -1060,7 +1060,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 			t.rpc.rejectOpen();
 			await t.hub.rotateSession(conv.id, "manual");
 			await rejects(t.hub.openAgentSession(conv.id), /fixture_open_failed/);
-			strictEqual(t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated")).some(event => event.type === "agent.applied"), false);
+			strictEqual(t.store.eventsAfter(conv.id, t.store.lastSeq(conv.id, "session.rotated"), -1).some(event => event.type === "agent.applied"), false);
 		});
 	} },
 ];

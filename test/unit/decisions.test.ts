@@ -479,7 +479,7 @@ for (const variant of ["active", "permission", "submitted", "delivered", "closed
 		h.service.list();
 		expect(h.store.getDecision(old.id)?.supersededBy).toBeNull();
 		expect(h.store.getDecision(old.id)?.status).toBe(before?.status);
-		expect(h.store.eventsAfter("main", 0).filter((event) => event.type === "decision.replacement")).toEqual([]);
+		expect(h.store.eventsAfter("main", 0, -1).filter((event) => event.type === "decision.replacement")).toEqual([]);
 	});
 }
 
@@ -495,9 +495,9 @@ test("normal HTTP list reconciliation backfills an existing pair only after curr
 	expect(response.status).toBe(200);
 	expect(await response.json()).toMatchObject({ counters: { required: 1, pending: 1, unresolved: 1 } });
 	expect(h.store.getDecision(old.id)).toMatchObject({ status: "closed", supersededBy: replacement?.id });
-	const history = h.store.eventsAfter("main", 0);
+	const history = h.store.eventsAfter("main", 0, -1);
 	await h.service.handleHttp(request());
-	expect(h.store.eventsAfter("main", 0)).toEqual(history);
+	expect(h.store.eventsAfter("main", 0, -1)).toEqual(history);
 	expect(h.sent).toEqual([]);
 	expect(h.mainInputs).toEqual([]);
 	expect(h.workDispatches).toEqual([]);
@@ -510,7 +510,7 @@ function dismissRequest(id: string, body: unknown) {
 }
 
 function resolutions(store: Store, actionId: string) {
-	return store.eventsAfter("main", 0).filter((event) => event.type === "action.resolved" &&
+	return store.eventsAfter("main", 0, -1).filter((event) => event.type === "action.resolved" &&
 		(event.data as { actionId?: string }).actionId === actionId).map((event) => event.data);
 }
 
@@ -530,7 +530,7 @@ test("deleting an answered item hides it from the inbox and keeps its record and
 	expect(resolutions(h.store, "answered-card").at(-1)).toMatchObject({
 		by: "user", receiptConfirmed: false, answer: { kind: "value", value: "A", reason: "Deleted from the inbox" },
 	});
-	expect(h.store.eventsAfter("main", 0).some((event) => event.type === "decision.dismissed" &&
+	expect(h.store.eventsAfter("main", 0, -1).some((event) => event.type === "decision.dismissed" &&
 		(event.data as { decisionId: string; mode: string }).decisionId === decision.id && (event.data as { mode: string }).mode === "hide")).toBe(true);
 });
 
@@ -591,7 +591,7 @@ test("deleting a waiting work question queues a cancel to that work and clears i
 	expect(h.service.get(decision.id).allowedActions).toContain("resume");
 	const result = h.service.dismiss(decision.id, { expectedRevision: decision.revision });
 	expect(result).toMatchObject({ status: "closed", reason: "user_cancelled", answerRoute: "follow_up_command" });
-	const command = h.store.listWorkCommands(work.id).at(-1)!;
+	const command = h.store["listWorkCommands"](work.id).at(-1)!;
 	expect(command).toMatchObject({ id: result.commandId, kind: "instruct", requestKey: `decision-cancel:${decision.id}` });
 	expect(command.payload).toMatchObject({ decision_id: decision.id, decision_operation: "cancel", question: { title: "Ship it?" } });
 	expect(h.workDispatches).toEqual([work.id]);

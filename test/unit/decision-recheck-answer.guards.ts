@@ -70,11 +70,11 @@ function setup(m: Modules, options: { receiptTimeoutMs?: number } = {}) {
 		away();
 		return request(service.get(decision.id), { mode: "answer", response: { answers } });
 	};
-	const commands = () => store.listWorkCommands(work.id).slice(1);
+	const commands = () => store["listWorkCommands"](work.id).slice(1);
 	const payload = (index: number) => commands()[index]!.payload as Record<string, unknown>;
 	const resolved = (requestId: string): OmoEvent =>
 		({ type: "question_resolved", id: requestId, outcome: "answered", answers, comment: "", unanswered: [] });
-	const workDecisions = () => store.allDecisions(workOwner.scope).map((decision) => decision.id);
+	const workDecisions = () => store["allDecisions"](workOwner.scope).map((decision) => decision.id);
 	const close = () => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
 	return { store, service, native, sent, mainInputs, dispatched, work, workOwner, mainOwner, ask, away, request, answerAway,
 		commands, payload, resolved, workDecisions, close };

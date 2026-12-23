@@ -124,7 +124,7 @@ export async function chainNative() {
 		const inference = await control("__observations");
 		if (!chainRecord(inference) || !Array.isArray(inference.requests)) throw new TypeError("chain_inference_missing");
 		expect(inference.requests).toHaveLength(15);
-		expect(store.listConversations().flatMap(c => store.eventsAfter(c.id, 0)).filter(e => e.type === "message.user")).toHaveLength(1);
+		expect(store.listConversations().flatMap(c => store.eventsAfter(c.id, 0, -1)).filter(e => e.type === "message.user")).toHaveLength(1);
 		expect(trace.calls.some(call => call.operation === "result")).toBe(false);
 		expect(errors).toEqual([]);
 		console.log("Q09_RESULT", JSON.stringify({ ...proof, inference, prompts: trace.prompts, starts: 7,

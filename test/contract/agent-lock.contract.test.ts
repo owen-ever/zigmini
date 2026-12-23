@@ -203,7 +203,7 @@ test("the shipped gateway entry stays locked whatever its environment holds: it 
 		const store = new Store(join(home, "data"));
 		try {
 			expect(store.listConversations(false).filter((row) => row.agentId === agentId).map((row) => row.id)).toEqual([AGENT_CONV]);
-			expect(store.eventsAfter(AGENT_CONV, 0).filter((event) => event.type === "message.user")).toEqual([]);
+			expect(store.eventsAfter(AGENT_CONV, 0, -1).filter((event) => event.type === "message.user")).toEqual([]);
 		} finally {
 			store.close();
 		}

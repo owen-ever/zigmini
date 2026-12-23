@@ -87,7 +87,7 @@ async function rig(mode: "q08" | "q11" | "steer", body: (r: {
 		console.log("GAPS_DIAG", mode, JSON.stringify({ observations: await model("/__observations").catch(error => String(error)),
 			requests: requests.map(r => ({ id: r.id, from: r.requesterConv, to: r.targetConv, state: r.state, revision: r.revision,
 				activations: store.agentActivations(r.id).map(x => ({ direction: x.direction, target: x.targetConv, state: x.state, quiesced: x.quiesced })) })),
-			blocked: store.listConversations().flatMap(c => store.eventsAfter(c.id, 0).filter(e => e.type === "agent.collaboration.blocked" || e.type === "error").map(e => ({ conv: c.id, type: e.type, data: e.data }))),
+			blocked: store.listConversations().flatMap(c => store.eventsAfter(c.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked" || e.type === "error").map(e => ({ conv: c.id, type: e.type, data: e.data }))),
 			commands: commands.map(c => c.name), errors: errors.map(String) }));
 		for (const name of ["a-after-request", "b-after-result", "b-running"]) await fetch(`${h.fakeModelUrl}/__release?name=${name}`).catch(() => undefined);
 		await hub?.onOmoStatus("disconnected");
@@ -122,13 +122,13 @@ const observations = async (model: (path: string) => Promise<unknown>): Promise<
  */
 async function expectFinalReplyConsumed(store: Store, model: (path: string) => Promise<unknown>, conv: string, requestId: string, state: string, reason: string) {
 	expect(store.agentActivations(requestId).filter(x => x.direction === "reply").map(x => [x.targetConv, x.state, x.quiesced])).toEqual([[conv, "consumed", true]]);
-	const finals = store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.final_reply" && record(e.data) && e.data.requestId === requestId);
+	const finals = store.eventsAfter(conv, 0, -1).filter(e => e.type === "agent.collaboration.final_reply" && record(e.data) && e.data.requestId === requestId);
 	expect(finals.map(e => e.data)).toEqual([{ requestId, rootId: store.getAgentRequest(requestId)?.rootId, direction: "reply", trust: "delegated",
 		state, reason, resultId: null, manifest: [] }]);
-	expect(store.eventsAfter(conv, 0).filter(e => e.type === "message.collaboration" && record(e.data) && e.data.direction === "reply" && e.data.requestId === requestId)).toEqual([]);
+	expect(store.eventsAfter(conv, 0, -1).filter(e => e.type === "message.collaboration" && record(e.data) && e.data.direction === "reply" && e.data.requestId === requestId)).toEqual([]);
 	expect((await observations(model)).filter(o => o.direction === "reply").map(o => [o.actor, o.requestId, o.ordinal])).toEqual([[0, requestId, 0]]);
 }
-const consumedReply = (store: Store, conv: string, requestId: string) => store.eventsAfter(conv, 0).some(e => e.type === "main.input.consumed" &&
+const consumedReply = (store: Store, conv: string, requestId: string) => store.eventsAfter(conv, 0, -1).some(e => e.type === "main.input.consumed" &&
 	record(e.data) && record(e.data.source) && record(e.data.source.input_ref) && e.data.source.input_ref.direction === "reply" && e.data.source.input_ref.request_id === requestId);
 
 test("Q-08 real engine: B's reply before A settles and an independent B->A root each wake their own request without a slot deadlock", async () => {
@@ -190,7 +190,7 @@ test("Q-11 real engine: an owner cancel racing B's recorded result wins once, ab
 		await expectFinalReplyConsumed(store, model, convA, request.id, "cancelled", "owner_cancelled");
 		expect((await observations(model)).filter(o => o.actor === 1 && o.direction === "request").map(o => o.ordinal)).toEqual([0, 1]);
 		expect(store.agentActivations(request.id)[0]).toMatchObject({ state: "consumed", quiesced: true });
-		expect(store.eventsAfter(convA, 0).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === request.id)
+		expect(store.eventsAfter(convA, 0, -1).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === request.id)
 			.map(e => (e.data as { state: string }).state).filter(s => ["completed", "failed", "cancelled", "interrupted"].includes(s))).toEqual(["cancelled"]);
 		// B's run was stopped once, by a stop the engine took, and the engine ended B's turn aborted; nothing else was stopped.
 		const sessionB = sessionOf(commands, convB);
@@ -199,7 +199,7 @@ test("Q-11 real engine: an owner cancel racing B's recorded result wins once, ab
 		expect(abortedTurns(events, sessionB)).toBe(1);
 		expect(store.nextAgentInput(convA)).toBeNull();
 		expect(store.nextAgentInput(convB)).toBeNull();
-		console.log("Q11_CANCEL_RACE_TRACE", JSON.stringify({ request: request.id, statuses: store.eventsAfter(convA, 0)
+		console.log("Q11_CANCEL_RACE_TRACE", JSON.stringify({ request: request.id, statuses: store.eventsAfter(convA, 0, -1)
 			.filter(e => e.type === "agent.collaboration.status").map(e => e.data), stops: stops(commands).map(s => s.name), abortedTurnsB: abortedTurns(events, sessionB),
 			observations: await observations(model) }));
 	});
@@ -221,7 +221,7 @@ test("Q-11 real engine: a late cancel after an owner steer is refused and the st
 		expect(response.status).toBe(409);
 		expect(await response.json()).toEqual({ error: "request_revision_conflict" });
 		const steered = until("steered user run finished", () => {
-			const input = store.eventsAfter(convB, 0).find(e => e.type === "main.input" && record(e.data) && e.data.origin === "user");
+			const input = store.eventsAfter(convB, 0, -1).find(e => e.type === "main.input" && record(e.data) && e.data.origin === "user");
 			return input !== undefined && store.mainInputConsumed(input) && store.mainTurn(convB) === null;
 		}, 120000);
 		await fetch(`${h.fakeModelUrl}/__release?name=b-running`);

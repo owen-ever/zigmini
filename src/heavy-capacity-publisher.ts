@@ -51,8 +51,8 @@ export function workOrder(snapshot: HeavySnapshot, facts: WorkFacts): WorkOrder 
 const FINISHED: ReadonlySet<WorkStatus> = new Set(["completed", "failed", "cancelled"]);
 
 /** The works of every conversation, as the work-status feed lists them, without finished ones. */
-export function openWorks(store: Pick<Store, "listConversations" | "listWorks">): WorkItem[] {
-	return store.listConversations().flatMap((conv) => store.listWorks(conv.id)).filter((work) => !FINISHED.has(work.status));
+export function openWorks(store: Pick<Store, "listConversations" | "openWorks">): WorkItem[] {
+	return store.listConversations().flatMap((conv) => store.openWorks(conv.id));
 }
 
 export interface PublisherDeps {

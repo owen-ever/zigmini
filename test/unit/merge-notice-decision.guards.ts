@@ -89,7 +89,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const open = t.service.get(card.id);
 			const answered = t.service.answer(card.id, { expectedRevision: open.revision, submissionId: crypto.randomUUID(), mode: "resume", response: { value: "Proceed" } });
 			deepStrictEqual([answered.status, answered.answerRoute], ["submitted", "follow_up_command"]);
-			const payload = t.store.listWorkCommands(t.work.id).at(-1)!.payload as Record<string, unknown>;
+			const payload = t.store["listWorkCommands"](t.work.id).at(-1)!.payload as Record<string, unknown>;
 			deepStrictEqual([payload.decision_id, payload.decision_operation], [card.id, "answer"]);
 		}),
 	},
@@ -161,8 +161,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function workNotice(" },
-	{ file: "src/store.ts", anchor: "const newer = this.listWorkCommands(work.id).some((command) =>", lines: 4 },
-	{ file: "src/store.ts", anchor: "const current = command !== undefined && commands.every(", lines: 1 },
+	{ file: "src/store.ts", anchor: "const newer = this.workCommandsAfter(work.id, decision.sourceCommandSeq).some((command) =>", lines: 4 },
+	{ file: "src/store.ts", anchor: "const current = command !== null && this.workCommandsAfter(", lines: 1 },
 ] as const;
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

@@ -59,7 +59,7 @@ test("Q-08 an explicit result seals the listed output, commits after settle and 
 		hub.attachOmo(h.omo); await hub.onOmoStatus("ready");
 		// When: A asks B; B writes outputs/report.md and submits an explicit result listing it.
 		const replied = h.waitForEvent("A consumed the reply", () => store.listAgentRequests(convA.id).requests.some(r => r.state === "completed") &&
-			store.eventsAfter(convA.id, 0).some(e => e.type === "main.input.consumed" && record(e.data) && record(e.data.source) &&
+			store.eventsAfter(convA.id, 0, -1).some(e => e.type === "main.input.consumed" && record(e.data) && record(e.data.source) &&
 				record(e.data.source.input_ref) && e.data.source.input_ref.direction === "reply"), 120000);
 		await hub.sendText(convA.id, "Q08_OWNER_START", { channel: "web", adapter: "q08-native" }, "owner");
 		await replied;

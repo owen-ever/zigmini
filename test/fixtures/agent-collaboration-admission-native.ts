@@ -128,7 +128,7 @@ export async function admissionNative(raceMode: "generation" | "owner" = "genera
 		expect(store.getAgentActivation(secondActivation.id)?.state).toBe("queued");
 		const binding = store.getAgentActivation(firstActivation.id)?.binding;
 		if (!binding) throw new TypeError("binding_missing");
-		const journal = store.eventsAfter(target.id, 0).find(e => e.type === "main.input" && typeof e.data === "object" && e.data !== null && "input_id" in e.data && e.data.input_id === firstActivation.inputId);
+		const journal = store.eventsAfter(target.id, 0, -1).find(e => e.type === "main.input" && typeof e.data === "object" && e.data !== null && "input_id" in e.data && e.data.input_id === firstActivation.inputId);
 		if (!journal) throw new TypeError("journal_missing");
 		expect(store.mainUserInput(target.id, binding.sessionPath, literal, secondActivation.inputId)).toBeNull();
 		const entries: { entries: { id: string; message?: { clientInputId?: string } }[] } = await h.omo.command("get_entries", { sessionId: prompts.find(p => p.peer)?.sessionId });
@@ -145,13 +145,13 @@ export async function admissionNative(raceMode: "generation" | "owner" = "genera
 		const receipts = [firstActivation, secondActivation].map(original => {
 			const activation = store.getAgentActivation(original.id);
 			if (!activation?.binding) throw new TypeError("activation_receipt_missing");
-			const consumed = store.eventsAfter(target.id, activation.inputSeq).find(e => e.type === "main.input.consumed" &&
+			const consumed = store.eventsAfter(target.id, activation.inputSeq, -1).find(e => e.type === "main.input.consumed" &&
 				typeof e.data === "object" && e.data !== null && "input_seq" in e.data && e.data.input_seq === activation.inputSeq);
 			expect(consumed).toBeDefined();
 			return { ...activation, binding: { ...activation.binding, sessionPath: activation.binding.sessionPath.replace(h.home, "<fixture>") },
 				consumed: JSON.parse(JSON.stringify(consumed?.data).replaceAll(h.home, "<fixture>")) };
 		});
-		expect(store.eventsAfter(target.id, 0).filter(e => e.type === "message.user")).toHaveLength(1);
+		expect(store.eventsAfter(target.id, 0, -1).filter(e => e.type === "message.user")).toHaveLength(1);
 		const readReceipts = [readOne, readTwo].map(value => {
 			if (typeof value !== "object" || value === null || !("previousTool" in value) || typeof value.previousTool !== "string") throw new TypeError("native_tool_result_missing");
 			const result: unknown = JSON.parse(value.previousTool);
@@ -209,7 +209,7 @@ export async function admissionNative(raceMode: "generation" | "owner" = "genera
 			await control("__release/resumed-peer-done"); await restoredSettled;
 			expect(store.getAgentActivation(reserved.id)?.quiesced).toBe(true);
 			console.log("ADMISSION_R1_SETTLED", JSON.stringify({ activation: store.getAgentActivation(reserved.id),
-				consumption: store.eventsAfter(target.id, 0).filter(e => e.type === "main.input.consumed" &&
+				consumption: store.eventsAfter(target.id, 0, -1).filter(e => e.type === "main.input.consumed" &&
 					typeof e.data === "object" && e.data !== null && "input_id" in e.data && e.data.input_id === reserved.inputId) }).replaceAll(h.home, "<fixture>"));
 		}
 		expect(concurrentStarts).toBe(0);

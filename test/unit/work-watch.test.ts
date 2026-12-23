@@ -63,7 +63,7 @@ function setup(config: Partial<WatchConfig> = {}) {
 		return watcher.verdict(work);
 	};
 	const latest = (workId: string) => {
-		const command = store.listWorkCommands(workId).at(-1);
+		const command = store["listWorkCommands"](workId).at(-1);
 		if (!command) throw new Error("command missing");
 		return command;
 	};
@@ -74,7 +74,7 @@ function setup(config: Partial<WatchConfig> = {}) {
 			sourceRequestId: `q${seq}`, method: "select", payload: { title: "Which?", options: ["A"] }, bindingState: "live" });
 		store.recordWorkUpdate(workId, { sourceKey: `report-${seq}`, kind, commandSeq, summary: `${kind} summary`, details: {} });
 	};
-	const alerts = (workId: string) => store.listWorkUpdates(workId).filter(isWatchAlert);
+	const alerts = (workId: string) => store["listWorkUpdates"](workId).filter(isWatchAlert);
 	return { store, watcher, calls, start, event, verdict, latest, report, alerts };
 }
 
@@ -125,7 +125,7 @@ test("a turn that ends without a report draws exactly one status request, even a
 	advance(3 * DEFAULT_WATCH.reportRequestMs);
 	t.watcher.evaluate();
 	expect(t.calls.requests).toHaveLength(1);
-	expect(t.store.listWorkCommands(id)).toHaveLength(2);
+	expect(t.store["listWorkCommands"](id)).toHaveLength(2);
 });
 
 test("the broken alert summary is made in the Korean UI language and the machine fields stay the same", () => {
@@ -161,7 +161,7 @@ test("the stall watch calls the slot a work waits for a heavy slot (헤비슬롯
 	const holder: HeavyHolder = { pid: 12, kind: "android", slots: ["android-1", "total-1"], command: "./android/build.sh test", startedAt: at(T0), claimedAt: at(T0),
 		session: "holder.jsonl", root: null, inputChangedAt: null, deadline: at(T0 + 60 * MIN) };
 	const judged = (now: number) => judge({
-		work, commands: t.store.listWorkCommands(id), updates: [], openDecisions: 0, ready: true, now,
+		work, commands: t.store["listWorkCommands"](id), updates: [], openDecisions: 0, ready: true, now,
 		live: { ...newLive(T0), streaming: false, stoppedAt: T0 + 1000, runStartedAt: T0, runObserved: true, lifecycle: { quiet: false, at: T0, state: "waiting_background" } },
 		stall: { recordAt: T0 + 2000, mine: { holding: [], waiting: [waiting], ended: [] }, holders: [holder] },
 	});
@@ -666,7 +666,7 @@ test("a work closed by reconcile shows a note for its reason; other terminal rea
 	const work = t.store.getWork(id);
 	if (!work) throw new Error("work missing");
 	const input = (status: "failed" | "cancelled", statusReason: string) => ({
-		work: { ...work, status, statusReason }, commands: t.store.listWorkCommands(id), updates: [], openDecisions: 0, live: newLive(Date.now()), ready: true, now: Date.now(),
+		work: { ...work, status, statusReason }, commands: t.store["listWorkCommands"](id), updates: [], openDecisions: 0, live: newLive(Date.now()), ready: true, now: Date.now(),
 	});
 	const closed = judge(input("failed", "reconcile_session_closed"));
 	const cancelled = judge(input("cancelled", "reconcile_cancel_unreachable"));
