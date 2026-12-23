@@ -1,0 +1,155 @@
+# 고치기 전 코드(origin/dev ef1aab85c의 src)에서 새 시험을 돌린 결과. 가짜 LaunchdDeps, 가짜 bun 스크립트, 임시 폴더.
+bun test v1.4.2 (744846f84)
+
+test/unit/updater-rerun.test.ts:
+107 | async function expectQuietLogin(install: Install): Promise<void> {
+108 | 	const files = install.files();
+109 | 	const registered = [...install.fake.files];
+110 | 	const said = install.fake.stdout.length;
+111 | 	strictEqual(await install.run(), 0);
+112 | 	deepStrictEqual([install.bunCalls(), install.fake.calls.splice(0)], [[], []]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [
++     'pm pack --filename <tmp>/zgw-706-smt4zs/zgw-updater-rerun-PKafvb/home/update/prev-1.0.0.tgz --ignore-scripts --quiet',
++     'add -g zigmini@1.0.1'
++   ],
++   [
++     'kickstart -k gui/501/com.zigmini.qa-9.bridge',
++     'kickstart -k gui/501/com.zigmini.qa-9.gateway'
++   ]
+-   [],
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "pm pack --filename <tmp>/zgw-706-smt4zs/zgw-updater-rerun-PKafvb/home/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+    "add -g zigmini@1.0.1"
+  ], [ "kickstart -k gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.gateway" ]
+],
+   expected: [
+  [], []
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at expectQuietLogin (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:112:2)
+      at ~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:124:9
+      at withInstall (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:83:9)
+✗ updater-rerun guard: an update that finished is not installed again at the next logins [326.00ms]
+106 | /** The next login must leave the install, the services and the registrations exactly as they are, and end without an error. */
+107 | async function expectQuietLogin(install: Install): Promise<void> {
+108 | 	const files = install.files();
+109 | 	const registered = [...install.fake.files];
+110 | 	const said = install.fake.stdout.length;
+111 | 	strictEqual(await install.run(), 0);
+       ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 0
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at expectQuietLogin (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:111:2)
+      at ~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:134:9
+      at withInstall (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:83:9)
+✗ updater-rerun guard: an update that failed and was rolled back is over too: the next login does not try it again [277.22ms]
+✓ updater-rerun guard: an update cut off before its result (power loss) runs again at the next login, as before [963.03ms]
+107 | async function expectQuietLogin(install: Install): Promise<void> {
+108 | 	const files = install.files();
+109 | 	const registered = [...install.fake.files];
+110 | 	const said = install.fake.stdout.length;
+111 | 	strictEqual(await install.run(), 0);
+112 | 	deepStrictEqual([install.bunCalls(), install.fake.calls.splice(0)], [[], []]);
+       ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [
++     'pm pack --filename <tmp>/zgw-706-smt4zs/zgw-updater-rerun-liefmC/home/update/prev-1.0.0.tgz --ignore-scripts --quiet',
++     'add -g zigmini@1.0.1'
++   ],
++   [
++     'kickstart -k gui/501/com.zigmini.qa-9.bridge',
++     'kickstart -k gui/501/com.zigmini.qa-9.gateway'
++   ]
+-   [],
+-   []
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "pm pack --filename <tmp>/zgw-706-smt4zs/zgw-updater-rerun-liefmC/home/update/prev-1.0.0.tgz --ignore-scripts --quiet",
+    "add -g zigmini@1.0.1"
+  ], [ "kickstart -k gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.gateway" ]
+],
+   expected: [
+  [], []
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at expectQuietLogin (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:112:2)
+      at ~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:157:9
+      at withInstall (~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/updater-rerun.guards.ts:83:9)
+✗ updater-rerun guard: a new request for the same version runs, even when only the last update's result is on disk [259.31ms]
+✓ updater-rerun guard: without a readable request the helper changes nothing and answers a usage error [1.81ms]
+
+test/unit/access-restart.test.ts:
+✓ guard (unmutated): the app port to turn on is ZGW_LAN_PORT from config.env when it names a port, else the install default [0.11ms]
+✓ guard (unmutated): with the app port off a choice writes the app port into config.env, saves the address on that port, answers 202 and restarts once [3.01ms]
+✓ guard (unmutated): the address uses the port config.env already names, and a domain is saved without a ping while the port is off [0.84ms]
+✓ guard (unmutated): with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts [0.69ms]
+✓ guard (unmutated): a refused request while the port is off writes nothing and restarts nothing [0.90ms]
+✓ guard (unmutated): a restart that cannot start answers 500 with the reason and keeps the saved choice for the next start [0.56ms]
+✓ guard (unmutated): the restarter job is a one-shot run of launchd.ts restart-gateway with the service environment and its own log [0.15ms]
+✓ guard (unmutated): the gateway starts the restarter only when its own plist belongs to this package; an old run is booted out first [0.57ms]
+✓ guard (unmutated): the restarter job rewrites the gateway plist with the app port first, then boots the gateway out and in, and leaves the bridge alone [0.51ms]
+199 | 	{ name: "bug 706: a finished restart takes the restarter's registration away, so the next login restarts nothing; a failed one keeps it", run: async ({ launchd }) => {
+200 | 		const files = { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST, [RESTARTER_PLIST]: launchd.plistXml(launchd.restarterSpec(context(), {})) };
+201 | 		const loaded = { "com.zigmini.qa-9.gateway": 7, "com.zigmini.qa-9.restarter": 9 };
+202 | 		const done = fakeSystem({ files, loaded });
+203 | 		strictEqual(await launchd.restartGatewayJob(done.deps, context()), 0, done.stderr);
+204 | 		deepStrictEqual([done.removed, done.loaded.get("com.zigmini.qa-9.restarter")], [[RESTARTER_PLIST], 9], "only the file goes: the job is still running this code");
+        ^
+AssertionError: only the file goes: the job is still running this code
++ actual - expected
+
+  [
++   [],
+-   [
+-     '/u/Library/LaunchAgents/com.zigmini.qa-9.restarter.plist'
+-   ],
+    9
+  ]
+
+ generatedMessage: false,
+     actual: [
+  [], 9
+],
+   expected: [
+  [ "/u/Library/LaunchAgents/com.zigmini.qa-9.restarter.plist" ], 9
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/updater-rerun-0e608245/test/unit/access-restart.guards.ts:204:3
+✗ guard (unmutated): bug 706: a finished restart takes the restarter's registration away, so the next login restarts nothing; a failed one keeps it [0.26ms]
+
+ 11 pass
+ 4 fail
+Ran 15 tests across 2 files. [1.86s]
+exit=1

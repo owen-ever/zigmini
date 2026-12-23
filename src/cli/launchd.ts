@@ -620,6 +620,8 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext):
 		deps.err(`${spec.label} 재시작 실패: ${booted.stderr.trim()}\n`);
 		return 1;
 	}
+	// Bug 706: launchd runs every plist in LaunchAgents at login, so the restarter's would restart the gateway again each time.
+	deps.remove(plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, "restarter")));
 	deps.out(`재시작함: ${spec.label}\n`);
 	return 0;
 }

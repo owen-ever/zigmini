@@ -196,6 +196,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.restartGatewayJob(failing.deps, context(env)), 1);
 		ok(failing.stderr.includes("com.zigmini.qa-9.gateway"), failing.stderr);
 	} },
+	{ name: "bug 706: a finished restart takes the restarter's registration away, so the next login restarts nothing; a failed one keeps it", run: async ({ launchd }) => {
+		const files = { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST, [RESTARTER_PLIST]: launchd.plistXml(launchd.restarterSpec(context(), {})) };
+		const loaded = { "com.zigmini.qa-9.gateway": 7, "com.zigmini.qa-9.restarter": 9 };
+		const done = fakeSystem({ files, loaded });
+		strictEqual(await launchd.restartGatewayJob(done.deps, context()), 0, done.stderr);
+		deepStrictEqual([done.removed, done.loaded.get("com.zigmini.qa-9.restarter")], [[RESTARTER_PLIST], 9], "only the file goes: the job is still running this code");
+		strictEqual(await launchd.launchGatewayRestart(done.deps, context()), null);
+		ok(done.files.has(RESTARTER_PLIST), "the next request registers it again");
+		const failed = fakeSystem({ files, loaded, bootstrapFailures: 10 });
+		strictEqual(await launchd.restartGatewayJob(failed.deps, context()), 1);
+		deepStrictEqual(failed.removed, []);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

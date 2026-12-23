@@ -3,7 +3,7 @@ import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../consent/consen
 import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath } from "../cli/launchd.ts";
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
-import { PHASE_LABELS, parseRequest, parseState, readJson, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
+import { PHASE_LABELS, parseRequest, parseState, readJson, readState, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { slotLabel } from "../cli/launchd.ts";
 import { chooseStrategy, externalHandoff, HANDOFF_COMMAND, type HandoffProcess, type RestartTarget } from "./strategy.ts";
@@ -235,12 +235,22 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Hel
 	};
 }
 
-/** `zigmini _update-helper`: the launchd job's entry. Reads request.json and always records a result in state.json. */
+/**
+ * `zigmini _update-helper`: the launchd job's entry. Reads request.json and always records a result in state.json.
+ * Bug 706: the job's plist stays in LaunchAgents with RunAtLoad and request.json stays too, so launchd runs this again at
+ * every login. A request that has its result (updated, or failed and rolled back) is over, so nothing is installed or
+ * restarted again. A request without a result was cut off and runs again.
+ */
 export async function helperCommand(launchd: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
 	const request = parseRequest(readJson(join(updateDir(ctx.paths.home), REQUEST_FILE)));
 	if (request === null) {
 		launchd.err(`업데이트 요청 파일이 없거나 올바르지 않습니다: ${join(updateDir(ctx.paths.home), REQUEST_FILE)}\n`);
 		return EXIT_USAGE;
+	}
+	const last = readState(ctx.paths.home);
+	if (last?.id === request.id && last.result !== null) {
+		launchd.out(`이미 끝난 업데이트라 아무것도 바꾸지 않았습니다: ${request.from} → ${request.to}\n`);
+		return 0;
 	}
 	const result = await runHelper(request, systemHelperDeps(launchd, ctx));
 	launchd.out(`${result.message}\n`);
