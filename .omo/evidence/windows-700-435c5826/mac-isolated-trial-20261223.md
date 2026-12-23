@@ -1,4 +1,4 @@
-# Isolated trial runs on the Mac (2026-12-23, 14:54-15:05 KST)
+# Isolated trial runs on the Mac (2026-12-23, 14:53-14:57 KST)
 
 Improvement 700, work 435c5826. The trial tool started the gateway, the bridge (slot a, from its own copy), the supervisor and the
 patched engine 5.1.79-zgw.23 in a throwaway folder with a fake model. Each step ran alone in a heavy test slot. The production

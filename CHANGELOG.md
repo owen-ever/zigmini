@@ -11,6 +11,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Not in the first Windows version: voice, file attachments from the computer and script schedules. Commands and pages for these, and for the parts still to come (`start`, `stop`, `status`, `update`, `doctor`, phone connection), say that Windows doesn't support them.
   - Windows has its own permission notice. It says that agents can use every file of the Windows account, including the desktop, documents and pictures.
   - No change on a Mac: the permission notice is the same to the letter, so nobody has to agree again, and updates from older versions work as before. One small gain: a checkout in a folder with a space or a non-English name now finds its web pages.
+- Patch notes: recorded bugs 701 and 702 and improvement 703 (work 9c6e71e0, docs only). Bug 701: on 2026-12-23 a new test ran the real `start` and `stop` commands and replaced this Mac's production services, because those commands don't check whether a registered service belongs to another install. Bug 702: a long database read stops the gateway, the bridge then drops the connection, and the gateway notices only after the read ends. Improvement 703: restore the gateway or bridge when its service registration disappears or changes. Why: the production gateway was down for about 11 minutes on 2026-12-23 and gave no answer for over 5 minutes on 2026-12-22. No behavior change.
 
 ## 3.0.0-beta - 2026-12-23
 
