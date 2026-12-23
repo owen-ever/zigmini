@@ -33,7 +33,7 @@ test("the first message starts a compaction, two more arrive during it", async (
 		out["pre-prompt compaction"] = { during, after: r.prompts(), file: r.file(), stillPending: r.t.db.pendingMainUsers("main").length, shown: r.shown() };
 		expect(r.file()).toEqual(["MSG_1", "MSG_2", "MSG_3"]);
 		expect(r.t.db.pendingMainUsers("main")).toEqual([]);
-		expect(r.shown().filter((line) => line.startsWith("error"))).toEqual([]);
+		expect(r.shown().filter((line) => /^error|Could not confirm/.test(line))).toEqual([]);
 	} finally { await r.t.control("/__release").catch(() => {}); await r.t.stop(); }
 }, 180_000);
 test("a manual /compact runs, three messages arrive during it", async () => {
@@ -44,7 +44,7 @@ test("a manual /compact runs, three messages arrive during it", async () => {
 		out["manual compaction"] = { during, after: r.prompts(), file: r.file(), stillPending: r.t.db.pendingMainUsers("main").length, shown: r.shown() };
 		expect(r.file()).toEqual(["MSG_1", "MSG_2", "MSG_3"]);
 		expect(r.t.db.pendingMainUsers("main")).toEqual([]);
-		expect(r.shown().filter((line) => line.startsWith("error"))).toEqual([]);
+		expect(r.shown().filter((line) => /^error|Could not confirm/.test(line))).toEqual([]);
 	} finally { await r.t.control("/__release").catch(() => {}); await r.t.stop(); }
 }, 180_000);
 test("Stop while two messages wait in the engine's queue", async () => {

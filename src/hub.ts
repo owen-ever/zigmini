@@ -2535,6 +2535,7 @@ export class Hub {
 		const inputs = turn?.inputs.filter((input) => (input.data as MainInput).origin === "user"
 			&& !this.store.mainInputConsumed(input)) ?? [];
 		if (inputs.length === 0) return;
+		const sending = new Set([...rt.unanswered].map((input) => input.seq));
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
 			const result = await Promise.race([
@@ -2565,7 +2566,9 @@ export class Hub {
 					const kind = queued ? "user-input-queued" : this.workInputAcknowledged(input)
 						? "user-input-consumption-unknown" : "user-input-receipt-unknown";
 					const previous = this.store.eventsFor(conv, "notice", input.seq).at(-1);
-					if ((previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
+					// Bug 718: what was still on its way when the turn before it ended is absent for that reason. The line tells when its answer is late.
+					const onItsWay = !queued && sending.has(input.seq);
+					if (!onItsWay && (previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
 						kind, input_seq: input.seq, level: "warning",
 						message: say(queued ? HUB_TEXT.inputQueued : HUB_TEXT.inputConsumptionUnknown),
 					});
@@ -2618,7 +2621,7 @@ export class Hub {
 		const rt = this.rt(convId);
 		if (!rt.unanswered.delete(input) || !rt.resumeHeld) return;
 		rt.resumeHeld = false;
-		if (this.omoStatus === "ready" && rt.sessionId !== null && !rt.running) void this.reconcileMainUsers(convId, rt.sessionId, this.generation);
+		if (rt.sessionId !== null && !rt.running) void this.reconcileMainUsers(convId, rt.sessionId, this.generation);
 	}
 
 	/** Bug 718: nothing written to a session that is gone is answered any more. */
@@ -2627,13 +2630,12 @@ export class Hub {
 		rt.lineWait?.();
 		rt.unanswered.clear();
 		rt.resumeHeld = false;
-		this.endWakeStart(convId, rt.wakeStarting);
 	}
 
 	/** Bug 718: the turn of this notice runs or will not start, so the engine queues or starts a message at once again. */
 	private endWakeStart(convId: string, notice: StoredEvent | null): void {
 		const rt = this.rt(convId);
-		if (notice === null || rt.wakeStarting !== notice) return;
+		if (notice === null || rt.wakeStarting !== notice) return; // A notice is released before its session is replaced, and ends here too.
 		rt.wakeStarting = null;
 		this.restartLine(convId);
 	}
@@ -3875,6 +3877,7 @@ export class Hub {
 			if (rt.stopAdmissions.delete(releaseAdmission) && sessionId !== null && rt.sessionId === sessionId && receipt?.disposition !== "handled") {
 				await this.stopSession(convId, sessionId, "owner");
 			}
+			if (input) this.inputAnswered(convId, input); // Before the check of a queued one below, which leaves out what has no answer yet.
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
 				if (collaboration) {
@@ -3894,6 +3897,7 @@ export class Hub {
 				this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "compaction_in_progress" });
 				this.store.reopenMainUser(convId, messageSeq);
 				line.returned();
+				if (rt.stopAdmissions.delete(releaseAdmission)) rt.stopMessages.add(messageSeq); // A Stop pressed meanwhile is for its turn.
 				if (sessionId !== null) this.noteSummary(convId, sessionId);
 				return;
 			}

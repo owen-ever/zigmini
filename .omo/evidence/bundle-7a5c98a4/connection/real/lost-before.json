@@ -1,0 +1,25 @@
+{
+ "tree": "given tree",
+ "connectionLifeMs": 12007,
+ "closedMsAfterAim": [
+  6.7,
+  6.6,
+  6.6,
+  6.8,
+  6.5,
+  6.5,
+  6.5,
+  6.6,
+  6.5,
+  16.5,
+  6.5,
+  6.5
+ ],
+ "sent": 600,
+ "results": {
+  "The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the sec": 47,
+  "recorded true": 553
+ },
+ "shownToTheOwner": 553,
+ "neverShown": 47
+}

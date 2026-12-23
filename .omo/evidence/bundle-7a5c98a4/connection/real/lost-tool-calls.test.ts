@@ -8,7 +8,7 @@ import { connectInboxSocket, startInboxServer } from "../../../../../test/fixtur
 
 const THIS = resolve(import.meta.dir, "../../../../..");
 const tree = process.env.TREE ? resolve(process.env.TREE) : THIS;
-const ROUNDS = Number(process.env.ROUNDS ?? 6), CALLS = 50, TICK = 4_000;
+const ROUNDS = Number(process.env.ROUNDS ?? 10), CALLS = 50, TICK = 4_000;
 const out: Record<string, unknown> = {};
 afterAll(() => writeFileSync(process.env.OUT!, `${JSON.stringify(out, null, 1)}\n`));
 interface Tool { name: string; execute(id: string, params: object, signal: undefined, update: undefined, ctx: object): Promise<{ details: unknown }> }
@@ -36,18 +36,19 @@ test("tool calls sent when the gateway closes idle connections", async () => {
 		const tool = registered.find((entry) => entry.name === "zgw_precomment")!;
 		const ctx = { sessionManager: { getSessionFile: () => server.mainPath } };
 		const port = Number(new URL(server.webUrl).port);
-		// Bun looks for idle connections every 4 s, so the closing moments are 4 s apart; how many of them a connection lives is measured.
-		const phase = await closing(port), life = await closing(port) - phase;
-		const results: Record<string, number> = {}, sent: string[] = [];
+		// Bun looks for idle connections every 4 s. Each round measures that moment again, because it moves by a few ms every time.
+		const first = await closing(port), second = await closing(port), ticks = Math.round((second - first) / TICK);
+		const results: Record<string, number> = {}, sent: string[] = [], missedBy: number[] = [];
+		let sweep = second;
 		for (let round = 0; round < ROUNDS; round++) {
-			const now = performance.now(), start = phase + Math.ceil((now - phase) / TICK) * TICK + 50;
-			await Bun.sleep(start - now);
+			const before = closing(port);
+			await Bun.sleep(sweep + TICK + 50 - performance.now());
 			await Promise.all(Array.from({ length: CALLS }, async () => (await fetch(`${server.webUrl}/api/profile`)).text()));
-			const aim = start - 50 + Math.round(life / TICK) * TICK;
-			await Bun.sleep(Math.max(0, aim - performance.now() - 60));
+			const target = closing(port), last = await before, aim = last + (last - sweep) / ticks;
+			await Bun.sleep(Math.max(0, aim - performance.now() - 40));
 			const calls: Promise<void>[] = [];
 			for (let i = 0; i < CALLS; i++) {
-				while (performance.now() < aim - 12 + i * 0.5);
+				while (performance.now() < aim - 6 + i * 0.25);
 				const text = `precomment ${round}-${i}`;
 				sent.push(text);
 				calls.push(tool.execute(`call-${round}-${i}`, { text }, undefined, undefined, ctx).then(({ details }) => {
@@ -57,11 +58,13 @@ test("tool calls sent when the gateway closes idle connections", async () => {
 				}));
 			}
 			await Promise.all(calls);
+			sweep = await target;
+			missedBy.push(Math.round((sweep - aim) * 10) / 10);
 		}
 		await Bun.sleep(1_000);
 		const seen = JSON.stringify(web.events);
 		const arrivals = sent.map((text) => seen.split(`"${text}"`).length - 1);
-		Object.assign(out, { tree: process.env.TREE ? "given tree" : "this tree", connectionLifeMs: Math.round(life), sent: sent.length, results,
+		Object.assign(out, { tree: process.env.TREE ? "given tree" : "this tree", connectionLifeMs: Math.round(second - first), closedMsAfterAim: missedBy, sent: sent.length, results,
 			shownToTheOwner: arrivals.filter((count) => count > 0).length, neverShown: arrivals.filter((count) => count === 0).length });
 		console.log("OUT", JSON.stringify(out));
 	} finally {

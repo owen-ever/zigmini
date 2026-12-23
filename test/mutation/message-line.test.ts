@@ -9,7 +9,16 @@ import { MUTATION_REGIONS } from "../unit/message-line.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/message-line.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/hub.ts#number-shift#0#timer = setTimeout(() => reject(new EngineAnswerTimeout()), Math.max(0, deadline - performance.now()));":
+		"a timer of 0 ms and one of 1 ms fire alike: setTimeout raises 0 to 1",
+	"src/store.ts#number-shift#0#const open = this.db.query(\"SELECT 1 FROM main_user_open WHERE conv = ? AND message_seq = ?\").get(conv, messageSeq);":
+		"only whether there is a row is read, not what the row holds",
+	"src/hub.ts#logical-flip#0#if (input && sessionId !== null) line?.written({ input, sessionId, command });":
+		"with a line both sides hold: the input was recorded and the session opened just above; without a line nothing is called",
+	"src/hub.ts#relational-flip#0#if (checked - from >= missing) return;":
+		"differs only when two readings of a clock with fractions of a millisecond are exactly the limit apart; then the next check, one answer limit later, ends it",
+};
 
 test("bugs 718 and 720 guard tests kill a seeded sample of code mutants of the owner's message line", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

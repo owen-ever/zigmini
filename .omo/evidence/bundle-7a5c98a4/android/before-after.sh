@@ -12,8 +12,8 @@ trap 'rm -f "$root/android/$test"' EXIT
 for tree in "$2" "$root"; do
 	name=after; [ "$tree" = "$2" ] && name=before
 	cp "$here/LostTextTest.kt" "$tree/android/$test"
-	# Docker Desktop at rest says that an image is missing (bug 740); listing the images wakes it.
-	docker image ls -q zigmini-android-toolchain >/dev/null
-	(cd "$root" && bun run heavy android --limit 30 --clean-env -- "$tree/android/build.sh" app-test dev.zigmini.app.LostTextTest) >"$3/lost-text-$name.log" 2>&1
+	# Docker Desktop at rest says that an image is missing (bug 740); listing the images wakes it, inside the slot because the wait can be long.
+	(cd "$root" && env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy android --limit 30 --clean-env -- \
+		sh -c 'docker image ls -q zigmini-android-toolchain && exec "$0" app-test dev.zigmini.app.LostTextTest' "$tree/android/build.sh") >"$3/lost-text-$name.log" 2>&1
 	echo "$name exit $?"
 done
