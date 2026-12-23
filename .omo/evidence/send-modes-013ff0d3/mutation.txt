@@ -224,3 +224,90 @@ MUTATION_RESULT seed=2136221873 killed=12/12 ms=1186
 MUTATION_SEED seed=397003933 sample=16 candidates=24 excluded=0
 MUTATION_RESULT seed=397003933 killed=16/16 ms=940
 MUTATION_RUN files=13 passed=13 failed=0 timedOut=0 notRun=0 seconds=83
+
+## Suites that watch the changed server files (seeded samples, 2026-12-23 12:03 to 12:23 KST, server code as in abd7c3a0e)
+MUTATION_RESULT seed=482775221 mutants=133 survived=0
+MUTATION_RESULT seed=1971810025 killed=12/12 survivors=0
+MUTATION_RESULT seed=1697260420 mutants=64 killed=64 survived=0
+MUTATION_RESULT seed=1326448013 killed=32/32 ms=7663
+MUTATION_RESULT seed=1507395536 killed=16/16 ms=3310
+MUTATION_RESULT seed=18356588 suite=gateway killed=12/12 ms=4887
+MUTATION_RESULT seed=69745013 suite=engine killed=8/8 ms=57404
+MUTATION_RESULT seed=1591229366 suite=engine killed=14/14 ms=44410
+MUTATION_RESULT seed=1220796964 suite=lanes killed=10/10
+MUTATION_RESULT seed=1786049766 killed=24/24
+MUTATION_RESULT seed=461341667 suite=gateway killed=1/1 ms=504
+MUTATION_RESULT seed=1132260518 suite=engine killed=10/10 ms=81986
+MUTATION_RESULT seed=1873590168 killed=33/33 ms=9233
+MUTATION_RESULT seed=1646194551 killed=36/36 ms=11808
+MUTATION_RESULT seed=43940480 killed=12/12 ms=3096
+MUTATION_RESULT seed=551981243 killed=16/16 ms=13491
+MUTATION_RESULT seed=552195038 killed=16/16 ms=12502
+MUTATION_RESULT seed=694374846 killed=20/20 ms=1661
+MUTATION_RESULT seed=1593776027 killed=16/16 ms=4101
+MUTATION_RESULT bundle=command21-server seed=1162297819 killed=20/20 ms=11893
+MUTATION_RESULT seed=1128640872 killed=40/40 ms=9358
+MUTATION_RESULT seed=2074783343 killed=20/20 ms=4895
+MUTATION_RESULT seed=184631503 killed=20/20 ms=1367
+MUTATION_RESULT seed=639272790 killed=24/24 ms=1868
+MUTATION_RESULT bundle=model-select seed=773735508 killed=12/12 ms=960
+MUTATION_RESULT seed=154624715 killed=16/16 ms=4785
+MUTATION_RESULT seed=32186343 killed=16/16 ms=14013
+MUTATION_RESULT seed=541968883 killed=8/8 ms=2461
+MUTATION_RESULT seed=1420759116 killed=8/8 ms=2675
+MUTATION_RESULT seed=2094074081 killed=16/16 ms=4265
+MUTATION_RESULT seed=369732174 killed=10/10 ms=2735
+MUTATION_RESULT seed=1201428409 killed=12/12
+MUTATION_RESULT seed=883116394 killed=2/2
+MUTATION_RESULT settings-manager.js seed=1226397001 killed=8/8 ms=2457
+MUTATION_RESULT agent-session.js seed=221279717 killed=8/8 ms=2393
+MUTATION_RESULT seed=1794031272 killed=8/8
+MUTATION_RESULT seed=1778878722 killed=5/5 ms=1248
+MUTATION_RESULT seed=1337584337 killed=16/16 ms=4391
+MUTATION_RESULT seed=1146146657 killed=16/16 ms=6347
+MUTATION_RESULT seed=227796201 killed=20/20 ms=4747
+MUTATION_RESULT seed=1121557601 killed=10/10 ms=2674
+MUTATION_RESULT seed=2327634133 killed=26/26 ms=12237
+MUTATION_RESULT seed=370260186 killed=24/24 ms=6559
+MUTATION_RESULT seed=1497763644 killed=8/8 ms=2162
+MUTATION_RESULT seed=383063213 killed=24/24 ms=12039
+MUTATION_RESULT seed=1403696011 killed=16/16
+MUTATION_RESULT seed=516306161 killed=25/25
+MUTATION_RESULT seed=2022867340 killed=20/20 ms=4904
+MUTATION_RESULT seed=2046414482 killed=20/20 ms=4698
+MUTATION_RESULT seed=231005969 killed=16/16 ms=3659
+MUTATION_RESULT seed=1396923962 killed=16/16 ms=3595
+MUTATION_RESULT seed=426311637 killed=16/16
+MUTATION_RESULT seed=341414864 killed=5/5 ms=1383
+MUTATION_RESULT seed=662689064 killed=23/24 survivors=1 ms=8424
+MUTATION_FILE_FAILED file=scheduled-runs.test.ts seed=662689064
+MUTATION_RESULT seed=936865311 killed=20/20 ms=5508
+MUTATION_RESULT seed=1110214199 killed=12/12 ms=2289
+MUTATION_RESULT bug 369 work start level (src/work.ts, src/thinking-scope.ts) seed=807102555 killed=12/12 ms=3127
+MUTATION_RESULT bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts) seed=923625046 killed=12/12 ms=3316
+MUTATION_RESULT bug 369 level readers (src/thinking-scope.ts) seed=1210215763 killed=12/12 ms=2978
+MUTATION_RESULT bug 432 fallback rung level (src/thinking-scope.ts, src/hub.ts, src/work.ts) seed=881197375 killed=2/2 ms=809
+MUTATION_RESULT seed=412097049 killed=20/20 ms=4825
+MUTATION_RESULT seed=636268334 killed=24/24 ms=5562
+MUTATION_RESULT seed=280520359 killed=9/9 ms=1882
+MUTATION_RESULT seed=1180010703 killed=16/16 ms=5903
+MUTATION_RESULT seed=1553857528 killed=12/12 ms=3305
+MUTATION_RESULT seed=851281138 killed=16/16 ms=12584
+MUTATION_RESULT seed=912146734 killed=20/20 ms=4646
+MUTATION_RESULT seed=1667557324 killed=16/16 ms=7786
+MUTATION_RESULT seed=655308513 killed=15/16 ms=8997
+MUTATION_FILE_FAILED file=work-watch-verdict.test.ts seed=655308513
+MUTATION_RUN files=80 passed=78 failed=2 timedOut=0 notRun=0 seconds=1236
+Two survivors, both in files this work did not change (src/schedule/runs.ts, src/work-watch.ts). scheduled-runs: an exclusion named the copy
+"script_stopped" instead of the copy its reason describes (failed); the entry now names that copy, and no exclusion was added.
+work-watch-verdict: two cases were missing (a quiet state, and a task update, told again to a stopped work). Every candidate afterwards:
+MUTATION_RESULT seed=990554748 killed=521/521 survivors=0 ms=529087
+MUTATION_RESULT seed=1166304458 killed=79/80 ms=35818
+MUTATION_FILE_FAILED file=work-watch-verdict.test.ts seed=1166304458
+MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0 seconds=568
+(the one left there was the task update; with its case)
+MUTATION_RESULT seed=261147502 killed=80/80 ms=36040
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=36
+
+## Android tests (./android/build.sh test, app code as in 6aaf0b90c): exit 0
+core 232 tests, 1 skipped; app 835 tests, 10 skipped; 0 failures. Skipped: GatewayLiveTest and ToolGrantPagesLiveTest, both on dev before.

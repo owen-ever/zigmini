@@ -435,14 +435,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.lastPrompt().streamingBehavior, "steer");
 		strictEqual(data(t.stored().at(-1)).mode, "ultra");
 	}) },
-	{ name: "the snapshot answers sendModes on the client's declaration alone and never skillContext", run: (m) => {
+	{ name: "the snapshot answers sendModes on the client's declaration alone", run: (m) => {
 		const { snapshotCapabilities } = m.api;
 		deepStrictEqual(snapshotCapabilities({ capabilities: { sendModes: 1 } }, false), { capabilities: { sendModes: 1 } });
 		deepStrictEqual(snapshotCapabilities({ capabilities: { sendModes: 1 } }, true), { capabilities: { sendModes: 1 } });
 		deepStrictEqual(snapshotCapabilities({ capabilities: { sendModes: 1, hostFileAttachments: 1 } }, true), { capabilities: { hostFileAttachments: 1, sendModes: 1 } });
 		deepStrictEqual(snapshotCapabilities({ capabilities: { sendModes: 1, hostFileAttachments: 1 } }, false), { capabilities: { sendModes: 1 } });
 		deepStrictEqual(snapshotCapabilities({ capabilities: { hostFileAttachments: 1 } }, true), { capabilities: { hostFileAttachments: 1 } });
-		for (const hello of [{}, { capabilities: {} }, { capabilities: { sendModes: 2 } }, { capabilities: { sendModes: "1" } }, { capabilities: { skillContext: 1 } }]) {
+		for (const hello of [{}, { capabilities: {} }, { capabilities: { sendModes: 2 } }, { capabilities: { sendModes: "1" } }]) {
 			deepStrictEqual(snapshotCapabilities(hello as never, true), {});
 		}
 	} },

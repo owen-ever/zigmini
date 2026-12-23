@@ -37,7 +37,7 @@ const EQUIVALENT: Record<string, string> = {
 	// failed or started), and an occurrence key is never claimed again, so the left-over entry never matches a running row.
 	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(keyText(occurrence));":
 		"settle after finishing the row skipped_empty: the row is no longer running, its key cannot be claimed again, so reapStale never looks it up in held",
-	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(keyText(occurrence));#copy2":
+	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(keyText(occurrence));#copy3":
 		"settle after finishing the row failed: the row is no longer running, its key cannot be claimed again, so reapStale never looks it up in held",
 	"src/schedule/runs.ts#statement-deletion#0#this.held.delete(id);#copy2":
 		"endStart after finishing the row failed: the row is no longer running, its key cannot be claimed again, so reapStale never looks it up in held",
