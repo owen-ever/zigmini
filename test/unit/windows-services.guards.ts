@@ -210,7 +210,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(compiles(ran).length, before + 1, text);
 			}
 			const refused = fakeAccount({ fails: (command) => command.includes("--compile") });
-			throws(() => account.installLoginStart(refused.io, install, "com.zigmini", settings), account.AccountError);
+			throws(() => account.installLoginStart(refused.io, install, "com.zigmini", settings), (error: unknown) => error instanceof account.AccountError && error.message.endsWith(": more"));
 			strictEqual(refused.files.has(`${FOLDER}\\zigmini-login.json`), false);
 		},
 	},
@@ -268,7 +268,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(sent(w), ["start bridge"]);
 			const silent = world(m, { comesUp: false });
 			strictEqual(await m.launchd.startCommand(silent.deps, silent.ctx, "win32"), 1);
-			ok(silent.err.join("").includes("supervisor.log"), silent.err.join(""));
+			ok(silent.err.length === 1 && silent.err[0]!.includes("supervisor.log"), silent.err.join(""));
 			strictEqual(silent.deps.now() >= m.commands.SUPERVISOR_WAIT_MS, true);
 			const refused = world(m, { up: true, answers: (request) => { if (request.action === "restart") throw new Error("supervisor_request_500"); return undefined; } });
 			const changed = { ...refused.deps, readText: (path: string) => path === join(HOME, "config.env") ? "ZGW_X=1\n" : null };
@@ -332,6 +332,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await m.launchd.stopCommand(stuck.deps, stuck.ctx, true, "win32"), 1);
 			deepStrictEqual([stuck.account.removed, stuck.removedFiles], [[], []]);
 			ok(stuck.err.join("").includes("gateway pid 5"));
+			const refused = world(m, { up: true, account: { fails: () => true } });
+			strictEqual(await m.launchd.stopCommand(refused.deps, refused.ctx, true, "win32"), 1);
+			ok(refused.err.join("").includes("refused by Windows") && !refused.out.join("").includes("Removed"), refused.out.join(""));
 		},
 	},
 	{
@@ -363,7 +366,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const down = world(m);
 			strictEqual(await m.launchd.restartCommand(down.deps, down.ctx, "gateway", "win32"), 1);
 			deepStrictEqual(down.launched, []);
-			ok(down.err.join("").includes("zigmini start"));
+			ok(down.err.length === 1 && down.err[0]!.includes("zigmini start"), down.err.join(""));
+			const failing = world(m, { up: true, answers: (asked) => { if (asked.action === "restart") throw new Error("no"); return undefined; } });
+			strictEqual(await m.launchd.restartCommand(failing.deps, failing.ctx, undefined, "win32"), 1);
+			deepStrictEqual([sent(failing), failing.out], [["restart bridge"], []]);
 		},
 	},
 	{
@@ -455,6 +461,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// The old one still answers: that is no takeover.
 			const stuck = world(m, { up: true, comesUp: false });
 			ok((await m.commands.renewSupervisor(stuck.deps, stuck.ctx))!.includes("supervisor.log"));
+			const failing = world(m, { up: true, answers: (asked) => { if (asked.action === "restart") throw new Error("no"); return undefined; } });
+			strictEqual(await m.commands.restartService(failing.deps, failing.ctx, "gateway"), "no");
 		},
 	},
 	{
@@ -462,8 +470,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: async (m) => {
 			const refusing = world(m, { up: true, answers: () => { throw new m.control.SupervisorRequestError(409, "protocol_version"); } });
 			await rejects(m.commands.reportServices(refusing.deps, refusing.ctx), m.control.SupervisorRequestError);
+			strictEqual(await m.commands.renewSupervisor(refusing.deps, refusing.ctx), "supervisor_request_409_protocol_version");
 			const dead = world(m, { up: true, answers: () => { throw new TypeError("connection refused"); } });
 			strictEqual(await m.commands.reportServices(dead.deps, dead.ctx), false);
+			strictEqual(await m.launchd.restartCommand(dead.deps, dead.ctx, "gateway", "win32"), 1);
+			ok(dead.err.join("").includes("zigmini start"), dead.err.join(""));
+			// The number of a supervisor that is gone may be another program's by now: nothing asks its port.
+			const gone = world(m, { up: true });
+			const windows = await gone.deps.windows!(gone.ctx);
+			const asked: string[] = [];
+			const reused = { ...windows, alive: () => false, request: async (_record: Control.ControlRecord, request: Control.ControlRequest) => { asked.push(request.action); return { services: [] }; } };
+			strictEqual(await m.commands.reportServices({ ...gone.deps, windows: async () => reused }, gone.ctx), false);
+			deepStrictEqual(asked, []);
 			await rejects(m.commands.reportServices({ ...dead.deps, windows: undefined }, dead.ctx), /windows_dependencies_missing/);
 		},
 	},

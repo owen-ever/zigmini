@@ -188,6 +188,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await read()).command, "missing");
 			const refused = await installed(m, { account: { fails: () => true } });
 			deepStrictEqual([(await m.commands.accountState(refused.deps, refused.ctx)).path, status(await collect(m, refused), "account.path", "account.login")], [null, ["warn", "warn"]]);
+			const win = await w.deps.windows!(w.ctx);
+			const locked = { ...w, deps: { ...w.deps, windows: async () => ({ ...win, account: { ...win.account, readText: () => { throw new Error("EACCES"); } } }) } };
+			const unread = find(await collect(m, locked), "account.command")!;
+			deepStrictEqual([unread.status, unread.detail], ["warn", "EACCES"]);
 		},
 	},
 	{
@@ -216,6 +220,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const healthy = await installed(m);
 			strictEqual(await run(m, healthy, ["--fix"]), 0);
 			deepStrictEqual([healthy.requests, healthy.launched, healthy.err], [[], [], []]);
+			strictEqual(await m.windows.fixWindows(doctorDeps(healthy), healthy.ctx, await collect(m, healthy), false, () => {}), null);
 			for (const broken of ["gateway", "bridge"] as const) {
 				const w: World = await installed(m, { answers: (request) => {
 					if (request.action === "restart") w.services = w.services.map((service) => service.name === request.name ? { ...service, pid: 5, state: "running" } : service);
@@ -248,6 +253,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			hung.services = hung.services.map((service) => service.name === "bridge" ? { ...service, pid: 77 } : service);
 			const result = await m.commands.reviveServices(hung.deps, hung.ctx, ["gateway", "bridge"]);
 			deepStrictEqual([sent(hung), result], [["restart gateway"], { failed: [], changed: true }]);
+			// Bringing the supervisor back is a change by itself: the caller then waits for the gateway.
+			const back = await gone();
+			deepStrictEqual(await m.commands.reviveServices(back.deps, back.ctx, []), { failed: [], changed: true });
 			const silent = await gone({ comesUp: false });
 			deepStrictEqual(await m.commands.reviveServices(silent.deps, silent.ctx, ["gateway"]), { failed: ["gateway"], changed: false });
 			ok(silent.err.join("").includes("supervisor.log"));
@@ -279,6 +287,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(writes(), []);
 			strictEqual(await run(m, w, ["--fix"]), 0);
 			deepStrictEqual(writes(), ["path"]);
+			const notes: string[] = [];
+			deepStrictEqual(await m.windows.fixWindows(doctorDeps(w), w.ctx, await collect(m, w), false, (text) => { notes.push(text); }), { targets: [], failed: [] });
+			ok(notes.length === 1 && notes[0]!.startsWith("Repaired: "), notes.join(""));
 			account = "PATH ok\r\nRUN missing\r\n";
 			w.account.ran.length = 0;
 			strictEqual(await run(m, w, ["--fix"]), 0);
@@ -344,6 +355,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				ok(/ services: .*supervisor_request_500_internal_error/.test(readFileSync(join(dir, "rotate-main.log"), "utf8")));
 				const left = await deps.processes();
 				ok(left.length === 1 && left[0]!.includes("internal_error"), left.join());
+				// A Mac keeps the error itself: only the Windows commands throw where launchctl has an exit code.
+				const mac = world(m);
+				await rejects(m.rotate.systemRotateDeps(mac.deps, { ...mac.ctx, paths: { ...mac.ctx.paths, logs: dir } }, "darwin").stop(), /reached:readAgent/);
 				const off = broken(false);
 				deepStrictEqual([await off.stop(), await off.processes()], [0, []]);
 			} finally {

@@ -143,10 +143,7 @@ export async function fixWindows(deps: DoctorDeps, ctx: LaunchdContext, report: 
 	}
 	if (report.ok && !acted) return null;
 	const targets = windowsTargets(report);
-	if (targets.length === 0 && !wrong("supervisor")) {
-		if (!acted) deps.err(say("doctorNothingToFix"));
-		return { targets, failed: [] };
-	}
+	if (targets.length === 0 && !wrong("supervisor") && !acted) deps.err(say("doctorNothingToFix"));
 	const { failed, changed } = await reviveServices(io, ctx, targets);
 	if (changed) await waitReady(io, ctx, "win32");
 	return { targets, failed: failed as readonly Service[] };
