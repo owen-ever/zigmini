@@ -29,11 +29,14 @@ const span = (anchor: string, end: string): number => {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["parseRunArgs", "planRun", "selectMutationFiles", "checkAnchors", "mutationTargets", "fileValues", "evaluators",
-		"mapOver", "maker", "destructuring", "sequences", "repoPath", "existing", "targetMatches", "baseCommit", "changedFiles", "castAt"].map((name) => ({ file: "scripts/mutation-select.ts", anchor: `function ${name}(` })),
+		"mapOver", "maker", "destructuring", "sequences", "repoPath", "existing", "targetMatches", "baseCommit", "changedLines", "hunkRanges",
+		"enumeratesRegions", "areaOf", "ownModules", "castAt"].map((name) => ({ file: "scripts/mutation-select.ts", anchor: `function ${name}(` })),
 	...["\tvalue(info", "\tpattern(info", "private declaration(", "private binding(", "\tclosure(entry", "\tresolveImport(from"]
 		.map((anchor) => ({ file: "scripts/mutation-select.ts", anchor })),
 	...([["export function tokenize(", "}"], ["function regionObjects(", "}"], ["function moduleInfo(", "}"], ["private primary(", "\t}"]] as const)
 		.map(([anchor, end]) => ({ file: "scripts/mutation-select.ts", anchor, lines: span(anchor, end) })),
+	{ file: "scripts/mutation-select.ts", anchor: "const spans = ", lines: 2 },
+	{ file: "scripts/mutation-select.ts", anchor: "\tlines(path" },
 	{ file: "scripts/mutation-select.ts", anchor: "function call(" },
 	{ file: "scripts/mutation-select.ts", anchor: "function member(" },
 ];
@@ -217,6 +220,18 @@ const EXTRA: Readonly<Record<string, string>> = {
 	"file": "a repository file named file\n",
 	"test/unit/closure-d.ts": "export const D = 1;\n",
 	"test/unit/data.json": "{}\n",
+	// The shared mutator, and mutation files over src/store.ts (gate is on lines 1-4, `if (d.blocked)` on line 6): only lines.test.ts has
+	// regions that can be placed.
+	"test/fixtures/mutation.ts": "export const enumerateMutants = (regions) => regions;\n",
+	"test/unit/own-mutator.ts": "export const enumerateMutants = (regions) => regions;\n",
+	"test/mutation-c/lines.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/store.ts\", anchor: \"export function gate(\" }, { file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\", lines: 1 }]);\n",
+	"test/mutation-c/custom.test.ts": "console.log([{ file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\", lines: 1 }]);\n",
+	"test/mutation-c/own.test.ts": "import { enumerateMutants } from \"../unit/own-mutator.ts\";\nenumerateMutants([{ file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\", lines: 1 }]);\n",
+	"test/mutation-c/extra.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\", lines: 1, replace: \"\" }]);\n",
+	"test/mutation-c/spread.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ ...more, file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\" }]);\n",
+	"test/mutation-c/span.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\", lines: span() }]);\n",
+	"test/mutation-c/open.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/open.ts\", anchor: \"export function open(\" }]);\n",
+	"src/open.ts": "export function open() {\n\treturn 1;\n",
 	"test/mutation-b/other.test.ts": "console.log([{ file: \"src/other.ts\", anchor: \"export const other\" }]);\n",
 };
 
@@ -230,6 +245,9 @@ async function runList(m: Modules, rig: Rig, args: readonly string[]): Promise<{
 	const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 	return { code, out: `${out}${err}` };
 }
+
+type LineRange = readonly [number, number];
+const whole = (...paths: string[]) => new Map<string, readonly LineRange[]>(paths.map((path) => [path, [[1, Number.MAX_SAFE_INTEGER]]]));
 
 const names = (selection: { readonly selected: readonly { readonly name: string }[] }) => selection.selected.map(({ name }) => name);
 
@@ -369,13 +387,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const evidenceDir = join(rig.evidence, "nested", "deeper");
 			const options = { root: rig.repo, dir: join(rig.repo, "test/mutation-b"), evidenceDir, log: (line: string) => lines.push(line) };
 			const none = await m.select.planRun([], options);
-			deepStrictEqual([none.exit, none.files, lines.at(-1)], [0, [], "MUTATION_RUN no mutation file watches the changed files"]);
+			deepStrictEqual([none.exit, none.files, lines.at(-1)], [0, [], "MUTATION_RUN no mutation file watches the changed lines"]);
 			write(rig.repo, { "src/other.ts": "export const other = 3;\n" });
 			const run = await m.select.planRun([], options);
 			deepStrictEqual([run.exit, run.files], [null, ["other.test.ts"]]);
 			run.finish([{ file: "other.test.ts", outcome: "passed", seed: "5" }]);
 			const records = readdirSync(evidenceDir).sort().map((name) => JSON.parse(readFileSync(join(evidenceDir, name), "utf8")));
-			deepStrictEqual(records.map((record) => [record.changed, names(record), record.outcomes]), [
+			deepStrictEqual(records.map((record) => [Object.keys(record.changed), names(record), record.outcomes]), [
 				[[], [], undefined], [["src/other.ts"], ["other.test.ts"], [{ file: "other.test.ts", outcome: "passed", seed: "5" }]],
 			]);
 		}),
@@ -388,7 +406,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.select.mutationFiles(rig.dir), NAMES);
 			const blocked = of("blocked.test.ts");
 			deepStrictEqual([blocked.source, blocked.targets], ["region", ["src/store.ts"]]);
-			deepStrictEqual(blocked.modules, ["test/mutation/blocked.test.ts", "test/unit/blocked.guards.ts"]);
+			deepStrictEqual(blocked.own, ["test/mutation/blocked.test.ts", "test/unit/blocked.guards.ts"]);
 			deepStrictEqual(blocked.anchors.map(({ file, anchor }) => [file, anchor]), [["src/store.ts", "if (d.kind === \"question\") return null;"]]);
 			deepStrictEqual(of("release.test.ts").targets, ["src/hub.ts", "src/store.ts"]);
 			deepStrictEqual(of("allow.test.ts").anchors.map(({ anchor }) => anchor), ["export function gate(", "export function release("]);
@@ -416,7 +434,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "selects-the-watchers-of-changed-files-with-their-reasons",
 		run: (m) => within(async (rig) => {
-			const hub = m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, ["src/hub.ts", "docs/notes.md"]);
+			const hub = m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, whole("src/hub.ts", "docs/notes.md"));
 			deepStrictEqual(hub.selected, [
 				{ name: "loose.test.ts", reasons: ["target src/hub.ts"] },
 				{ name: "maker.test.ts", reasons: ["target src/hub.ts"] },
@@ -425,15 +443,59 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			]);
 			deepStrictEqual(hub.unknown, [{ name: "unknown.test.ts", reasons: ["test/mutation/unknown.test.ts:2 file"] }]);
 			deepStrictEqual(hub.pathOnly, ["paths.test.ts"]);
-			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, ["test/unit/blocked.guards.ts", "test/fixtures/q.ts"])),
+			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, whole("test/unit/blocked.guards.ts", "test/fixtures/q.ts"))),
 				["blocked.test.ts", "paths.test.ts", "unknown.test.ts"]);
-			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, ["host/patches/omo-9.9.9-x.patch"])), ["patch.test.ts", "unknown.test.ts"]);
-			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, ["test/unit/pin.ts"])), ["patch.test.ts", "unknown.test.ts"]);
-			deepStrictEqual(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, ["host/patches/omo-2.0.0-y.patch", "host/patches/omo-2.0.0-z.patch"]).selected[0],
+			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, whole("host/patches/omo-9.9.9-x.patch"))), ["patch.test.ts", "unknown.test.ts"]);
+			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, whole("test/unit/pin.ts"))), ["patch.test.ts", "unknown.test.ts"]);
+			deepStrictEqual(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, whole("host/patches/omo-2.0.0-y.patch", "host/patches/omo-2.0.0-z.patch")).selected[0],
 				{ name: "pattern.test.ts", reasons: ["target host/patches/omo-2.0.0-y.patch"] });
-			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, ["host/patches/omo-2.0.0-y.patchx", "host/patches/x/omo-1-y.patch"])), ["unknown.test.ts"]);
+			deepStrictEqual(names(m.select.selectMutationFiles(rig.repo, rig.dir, NAMES, whole("host/patches/omo-2.0.0-y.patchx", "host/patches/x/omo-1-y.patch"))), ["unknown.test.ts"]);
 			strictEqual(m.select.targetMatches("src/a.ts", "src/a.ts"), true);
 			strictEqual(m.select.targetMatches("src/a.ts", "src/a.tsx"), false);
+		}),
+	},
+	{
+		name: "a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed",
+		run: (m) => within(async (rig) => {
+			const dir = join(rig.repo, "test/mutation-c");
+			const all = m.select.mutationFiles(dir);
+			const select = (path: string, ...ranges: LineRange[]) => m.select.selectMutationFiles(rig.repo, dir, all, new Map([[path, ranges]]));
+			const lines = (...ranges: LineRange[]) => {
+				const { selected, outside } = select("src/store.ts", ...ranges);
+				const found = selected.find(({ name }) => name === "lines.test.ts");
+				deepStrictEqual(outside.map(({ name }) => name), found ? [] : ["lines.test.ts"]);
+				return found ? found.reasons : null;
+			};
+			deepStrictEqual([lines([1, 1]), lines([4, 4]), lines([4, 5])], [["lines src/store.ts:1-4"], ["lines src/store.ts:1-4"], ["lines src/store.ts:1-4"]]);
+			deepStrictEqual([lines([6, 6]), lines([5, 6]), lines([6, 9])], [["lines src/store.ts:6"], ["lines src/store.ts:6"], ["lines src/store.ts:6"]]);
+			deepStrictEqual([lines([3, 7]), lines([2, 2], [6, 6])], [["lines src/store.ts:1-4,6"], ["lines src/store.ts:1-4,6"]]);
+			deepStrictEqual([lines([5, 5]), lines([7, 8]), lines([5, 5], [7, 7])], [null, null, null]);
+			const between = select("src/store.ts", [5, 5]);
+			deepStrictEqual(between.outside, [{ name: "lines.test.ts", reasons: ["no change in src/store.ts:1-4,6"] }]);
+			deepStrictEqual(between.selected, ["custom", "extra", "own", "span", "spread"].map((name) => ({ name: `${name}.test.ts`, reasons: ["target src/store.ts"] })));
+			deepStrictEqual(select("src/open.ts", [2, 2]).selected, [{ name: "open.test.ts", reasons: ["target src/open.ts"] }]);
+			deepStrictEqual(select("test/mutation-c/lines.test.ts", [1, 1]).selected, [{ name: "lines.test.ts", reasons: ["test code test/mutation-c/lines.test.ts"] }]);
+			deepStrictEqual(names(select("test/unit/own-mutator.ts", [1, 1])), ["own.test.ts"]);
+			const shared = select("test/fixtures/mutation.ts", [1, 1]);
+			deepStrictEqual([shared.selected, shared.outside], [[], []]);
+		}),
+	},
+	{
+		name: "plan-prints-and-records-what-it-left-out-and-why",
+		run: (m) => within(async (rig) => {
+			write(rig.repo, { "src/store.ts": SOURCES["src/store.ts"]!.replace("release(d)", "release(d, e)") });
+			const printed: string[] = [];
+			const plan = await m.select.planRun(["--base", rig.base], { root: rig.repo, dir: join(rig.repo, "test/mutation-c"), evidenceDir: rig.evidence, log: (line) => printed.push(line) });
+			deepStrictEqual([plan.exit, plan.files], [null, ["custom.test.ts", "extra.test.ts", "own.test.ts", "span.test.ts", "spread.test.ts"]]);
+			strictEqual(printed[0], `MUTATION_SELECT base=${rig.base} changed=1 files=7 selected=5 outside=1 unwatched=1 unknown=0 pathOnly=0`);
+			deepStrictEqual(printed.filter((line) => line.startsWith("MUTATION_NOT_SELECTED")), [
+				"MUTATION_NOT_SELECTED lines.test.ts <- no change in src/store.ts:1-4,6",
+				"MUTATION_NOT_SELECTED_OTHER count=1 <- no file they watch changed",
+			]);
+			// The anchors of the files left out are checked too.
+			ok(printed.some((line) => line.startsWith("MUTATION_ANCHORS checked=8 missing=0 ")), printed.join("\n"));
+			const record = JSON.parse(readFileSync(join(rig.evidence, readdirSync(rig.evidence)[0]!), "utf8"));
+			deepStrictEqual([record.changed, names({ selected: record.outside }), record.unwatched], [{ "src/store.ts": [[5, 5]] }, ["lines.test.ts"], 1]);
 		}),
 	},
 	{
@@ -458,12 +520,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "changed-files-are-the-diff-from-the-base-with-renames-and-untracked-files",
+		name: "hunks-give-the-changed-lines-of-the-new-file",
+		run: (m) => {
+			deepStrictEqual(m.select.hunkRanges(["--- a/x", "+++ b/x", "@@ -1 +1 @@ first", "-a", "+b", "@@ -4,2 +4,0 @@", "-c", "-d", "@@ -9,0 +8,3 @@", "+@@ -1 +99 @@", "+f", "+g"]),
+				[[1, 1], [4, 5], [8, 10]]);
+		},
+	},
+	{
+		name: "changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files",
 		run: (m) => within(async (rig) => {
 			await commit(rig.repo, { "src/hub.ts": `${SOURCES["src/hub.ts"]}// two\n` }, "hub");
 			await git(rig.repo, "mv", "src/other.ts", "src/moved.ts");
 			write(rig.repo, { "src/new.ts": "export {};\n", "docs/notes.md": "changed\n" });
-			deepStrictEqual(await m.select.changedFiles(rig.repo, rig.base), ["docs/notes.md", "src/hub.ts", "src/moved.ts", "src/new.ts", "src/other.ts"]);
+			deepStrictEqual([...await m.select.changedLines(rig.repo, rig.base)], [["docs/notes.md", [[1, 1]]], ["src/hub.ts", [[5, 5]]], ["src/moved.ts", [[1, 1]]],
+				["src/new.ts", [[1, Number.MAX_SAFE_INTEGER]]], ["src/other.ts", [[0, 1]]]]);
 			strictEqual(await m.select.baseCommit(rig.repo, "HEAD~1"), rig.base);
 			await git(rig.repo, "update-ref", "refs/remotes/origin/dev", rig.base);
 			strictEqual(await m.select.baseCommit(rig.repo, null), rig.base);
@@ -514,7 +584,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				.replace("if (d.blocked) return null;", "if (d.blocked || d.held) return null;") }, "591 shape");
 			const run = await runList(m, rig, ["--list", "--base", "HEAD~1"]);
 			strictEqual(run.code, 1, run.out);
-			ok(run.out.includes(`MUTATION_SELECT base=${rig.base} changed=1 files=10 selected=5 unknown=1 pathOnly=1`), run.out);
+			ok(run.out.includes(`MUTATION_SELECT base=${rig.base} changed=1 files=10 selected=5 outside=0 unwatched=5 unknown=1 pathOnly=1`), run.out);
 			for (const name of ["allow", "blocked", "maker", "release"]) ok(run.out.includes(`MUTATION_SELECTED ${name}.test.ts <- target src/store.ts\n`), run.out);
 			ok(run.out.includes("MUTATION_ANCHORS checked=11 missing=2 unchecked=3"), run.out);
 			ok(run.out.includes("MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/unit/blocked.guards.ts:2 anchor=\"if (d.kind === \\\"question\\\") return null;\" files=blocked.test.ts\n"), run.out);
@@ -523,7 +593,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const files = readdirSync(rig.evidence).filter((name) => name.endsWith("-mutation-select.json"));
 			strictEqual(files.length, 1, run.out);
 			const record = JSON.parse(readFileSync(join(rig.evidence, files[0]!), "utf8"));
-			deepStrictEqual([record.base, record.changed, names(record)], [rig.base, ["src/store.ts"], ["allow.test.ts", "blocked.test.ts", "maker.test.ts", "release.test.ts", "unknown.test.ts"]]);
+			deepStrictEqual([record.base, Object.keys(record.changed), names(record)], [rig.base, ["src/store.ts"], ["allow.test.ts", "blocked.test.ts", "maker.test.ts", "release.test.ts", "unknown.test.ts"]]);
 			deepStrictEqual(record.anchors.missing.map(({ names }: { names: string[] }) => names), [["blocked.test.ts"], ["release.test.ts"]]);
 			strictEqual(existsSync(join(rig.evidence, "unused.lock")), false, "a list run took the lock");
 		}),

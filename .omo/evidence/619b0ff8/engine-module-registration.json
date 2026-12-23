@@ -1,0 +1,16 @@
+{
+  "what": "Which step makes the modules of engine 5.1.79-zgw.23 fail to load after engine 5.1.51-zgw.4 in one bun process",
+  "loaded": [
+    "senpi/dist/core/compaction/compaction.js",
+    "senpi/dist/core/session-manager.js"
+  ],
+  "register": "registerExtensionGraph of the engine's core/extensions/bun-extension-registry.js (Bun.plugin builder.module by package name)",
+  "bun": "1.4.2",
+  "results": {
+    "new-only": "RESULT ok",
+    "old-modules-first": "RESULT ok",
+    "old-registers-first": "RESULT error Export named 'appendRecordWrites' not found in module '@earendil-works/pi-agent-core'.",
+    "new-registers-then-old": "RESULT error Export named 'appendRecordWrites' not found in module '@earendil-works/pi-agent-core'.",
+    "new-loaded-then-old-registers": "RESULT ok"
+  }
+}
