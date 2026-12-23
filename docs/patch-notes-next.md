@@ -873,7 +873,7 @@
 - **발견:** 2026-11-26 KST, 작업 `665a4559`(버그 405 이어받기)의 test:all 5회차(커밋 `ea7eedd6`, origin/dev `9114edd4` 포함). 운영자는 아직 모릅니다.
 - **증상(확인됨):** contract 공유 묶음(101개 파일)에서 `test/contract/turn-stats.contract.test.ts`의 "engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer" 하나만 실패했습니다(307 pass, 1 fail, 15104.69ms). 오류는 `TypeError: The socket connection was closed unexpectedly`, `code: "ECONNRESET"`, 요청 `http://127.0.0.1:<포트>/api/commands?conv=main`입니다. 위치는 `test/fixtures/inbox-server.ts:362`(`startInboxServer`, `:368`)이고, 시험의 `:23`에서 불렀습니다. 시험 게이트웨이가 `omo.status ready`를 보낸 뒤 첫 HTTP 요청에서 연결이 끊겼습니다.
 - **같은 날 다른 실행(확인됨):** 같은 작업의 test:all 1·4회차(커밋 `e85bb6c6`, `3beffad7`)에서는 이 시험이 통과했습니다. 두 트리에는 버그 450 머지(`a2facc5f`가 `test/fixtures/inbox-server.ts`를 마지막으로 바꿈)가 없었습니다. 5회차 트리에는 있습니다.
-- **끊기는 경로(확인됨, 2026-12-23 작업 207df211이 작은 서버로 재현):** 답이 늦은 GET을 게이트웨이의 HTTP 서버가 먼저 끊습니다.
+- **끊기는 경로(확인됨, 2026-12-23 작업 207df211이 작은 서버와 진짜 게이트웨이·엔진으로 재현):** 답이 늦은 GET을 게이트웨이의 HTTP 서버가 먼저 끊습니다.
   - 게이트웨이의 HTTP 서버는 `idleTimeout`을 정하지 않습니다(`src/main.ts:1412-1416`). 그래서 Bun의 기본값 10초를 씁니다. Bun은 이 한도를 답을 기다리는 GET에도 적용합니다.
   - 서버가 14초 뒤에 답하는 GET은 12.0초에 끊겼습니다. 부른 쪽은 이 버그와 똑같은 문구와 `ECONNRESET`을 받았습니다. 11.5초 뒤에 답하는 GET은 성공했습니다.
   - `idleTimeout`을 0이나 60으로 두면 14초 GET도 성공했습니다.
@@ -893,7 +893,14 @@
   1. **처리 중인 요청은 서버가 시간으로 끊지 않게 합니다(권장).** 요청을 받을 때 `srv.timeout(req, 0)`을 부르면 16초 GET이 성공했습니다. 다만 답을 보낸 뒤에도 그 연결이 16초 안에 닫히지 않았습니다. 답을 보낸 뒤 쉬는 연결의 한도를 다시 거는 방법을 함께 정해야 합니다.
   2. **서버의 `idleTimeout`을 늘립니다.** 한 줄로 끝나지만, 늘린 값보다 오래 걸리는 요청은 여전히 끊깁니다.
   3. **`/api/commands`가 늦는 이유를 찾습니다.** 세션 열기와 명령 목록 읽기의 시간을 따로 재야 합니다. 1번과 별개로 필요합니다.
-- **남은 확인(헤비슬롯 필요):** 계약 시험 한 파일에서 엔진의 `get_commands` 답을 14초 늦춥니다. 시험 게이트웨이의 첫 요청이 같은 줄에서 같은 오류로 실패하면 실제 코드로 입증됩니다. 3.0.2-beta를 내보내는 동안 헤비슬롯을 쓰지 않기로 해서 돌리지 않았습니다.
+- **진짜 엔진으로 확인(확인됨, 2026-12-23 22:34 KST):** 계약 시험의 도우미를 그대로 쓰고 엔진의 `get_commands` 답만 늦췄습니다. 게이트웨이, 브리지, 엔진은 모두 진짜입니다. 서버의 시간 한도를 바꾸면 끊김이 사라졌습니다.
+
+  | 엔진의 답 | 서버의 시간 한도 | 결과 |
+  | --- | --- | --- |
+  | 5초 늦음 | 기본값 | 5.0초에 성공 |
+  | 14초 늦음 | 기본값 | 12.0초에 `ECONNRESET`. `test/fixtures/inbox-server.ts:499`의 같은 요청이 같은 문구로 실패함 |
+  | 14초 늦음 | 60초 | 14.0초에 성공 |
+
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **다시 발생(확인됨, 2026-11-28 KST 작업 76206a54):** 최종 test:all(`1aee8e74`)의 contract 공유 묶음에서 `test/contract/diagrams.contract.test.ts`의 "separate live gateway has no delivered source and rejects the first gateway device"가 같은 오류(`ECONNRESET`, `/api/commands?conv=main`, `test/fixtures/inbox-server.ts:392`)로 실패했습니다. 같은 파일을 test:all과 같은 `ZGW_OMO_BIN`으로 따로 돌리면 18개 모두 통과했습니다(`.omo/evidence/isolation-hook-474/16-diagrams-contract-alone-1aee8e74.summary.txt`). turn-stats만의 문제가 아니라 공유 묶음에서 시험 게이트웨이를 띄우는 시험이면 생길 수 있습니다(추정).
 - **다시 발생(확인됨, 2026-12-23 19:50 무렵 KST, 작업 c342873b):** 계약 시험 묶음에서 `test/contract/work-notice.contract.test.ts`의 "real gateway: a work session's engine notice stays in the work's record, main's own notices still show"가 같은 요청과 같은 오류로 실패했습니다(`test/fixtures/inbox-server.ts:499`, 26,734ms). 같은 시험이 통과한 다른 두 번은 11,696ms와 14,807ms였습니다.
