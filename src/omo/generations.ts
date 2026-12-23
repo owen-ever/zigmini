@@ -10,6 +10,11 @@ import type { OmoClientHandlers, OmoEvent, OmoStatus } from "./client.ts";
  * Safety rule: a session file is open in at most one generation. A session stays owned by its generation until that
  * generation reports it parked or closed, or ends; only then may the same file open on the active generation. A non-active
  * generation that is unreachable keeps its sessions, so a short link drop never lets a second writer open the file.
+ *
+ * Bug 714: a session id is the engine host's own number (`rpc-22`), unique only inside that host. Two generations can report
+ * the same id for two different sessions (an update on 2026-12-23 sent main's commands to a work session that way). The first
+ * generation seen with an id keeps it; another generation's session with that id is known to the rest of the gateway by an
+ * alias (`rpc-22@a`), and this router translates the alias on every command, answer and event of that session.
  */
 
 export interface OmoRpc {
@@ -144,6 +149,8 @@ export class GenerationRouter implements OmoRpc {
 	private readonly generations = new Map<RuntimeSlot, Generation>();
 	private readonly owner = new Map<string, RuntimeSlot>();
 	private readonly paths = new Map<string, string>();
+	/** Bug 714: alias -> the id its generation's host knows the session by. */
+	private readonly aliases = new Map<string, string>();
 	private active: RuntimeSlot;
 	private reported: OmoStatus = "disconnected";
 	private readyDetail: string | undefined;
@@ -223,11 +230,11 @@ export class GenerationRouter implements OmoRpc {
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		if (type === "list_sessions") return this.listAll(params) as Promise<T>;
 		if (type === "open_session") return this.open(params) as Promise<T>;
-		return this.forward(this.route(params.sessionId), (client) => client.command<T>(type, params));
+		return this.forward(this.route(params.sessionId), (client) => client.command<T>(type, this.hostRecord(params)));
 	}
 
 	send(record: Record<string, unknown>): void {
-		this.generation(this.route(record.sessionId)).client.send(record);
+		this.generation(this.route(record.sessionId)).client.send(this.hostRecord(record));
 	}
 
 	async resumeUi(): Promise<unknown> {
@@ -284,6 +291,23 @@ export class GenerationRouter implements OmoRpc {
 	private forget(sessionId: string): void {
 		this.owner.delete(sessionId);
 		this.paths.delete(sessionId);
+		this.aliases.delete(sessionId);
+	}
+
+	/** Bug 714: the gateway's id for the session this generation's host calls `hostId`; an alias when another generation holds that id. */
+	private known(slot: RuntimeSlot, hostId: string): string {
+		const alias = `${hostId}@${slot}`;
+		if (this.aliases.has(alias)) return alias;
+		const holder = this.owner.get(hostId);
+		if (holder === undefined || holder === slot) return hostId;
+		this.aliases.set(alias, hostId);
+		return alias;
+	}
+
+	/** Bug 714: the record as its generation's host reads it, with an alias turned back into the host's id. */
+	private hostRecord(record: Record<string, unknown>): Record<string, unknown> {
+		const hostId = typeof record.sessionId === "string" ? this.aliases.get(record.sessionId) : undefined;
+		return hostId === undefined ? record : { ...record, sessionId: hostId };
 	}
 
 	private pathOwner(sessionPath: string): RuntimeSlot | undefined {
@@ -295,8 +319,10 @@ export class GenerationRouter implements OmoRpc {
 		const path = typeof params.sessionPath === "string" ? params.sessionPath : undefined;
 		const slot = (path !== undefined ? this.pathOwner(path) : undefined) ?? this.active;
 		const opened = await this.forward(slot, () => this.openWaiting(slot, params));
-		if (typeof opened?.sessionId === "string") this.remember(slot, opened.sessionId, path);
-		return opened;
+		if (typeof opened?.sessionId !== "string") return opened;
+		const sessionId = this.known(slot, opened.sessionId);
+		this.remember(slot, sessionId, path);
+		return sessionId === opened.sessionId ? opened : { ...opened, sessionId };
 	}
 
 	private async openWaiting(slot: RuntimeSlot, params: Record<string, unknown>): Promise<{ sessionId?: unknown }> {
@@ -320,9 +346,12 @@ export class GenerationRouter implements OmoRpc {
 		const ready = [...this.generations.values()].filter((gen) => gen.status === "ready");
 		const lists = await Promise.all(ready.map(async (gen) => {
 			const listed = await gen.client.command<{ sessions?: Listed[] }>("list_sessions", params);
-			const sessions = Array.isArray(listed?.sessions) ? listed.sessions : [];
-			for (const session of sessions) if (typeof session.sessionId === "string") this.remember(gen.endpoint.slot, session.sessionId, session.sessionPath);
-			return sessions;
+			return (Array.isArray(listed?.sessions) ? listed.sessions : []).map((session) => {
+				if (typeof session.sessionId !== "string") return session;
+				const sessionId = this.known(gen.endpoint.slot, session.sessionId);
+				this.remember(gen.endpoint.slot, sessionId, session.sessionPath);
+				return sessionId === session.sessionId ? session : { ...session, sessionId };
+			});
 		}));
 		return { sessions: lists.flat() };
 	}
@@ -334,8 +363,9 @@ export class GenerationRouter implements OmoRpc {
 		const ids = new Set<string>();
 		for (const session of Array.isArray(listed?.sessions) ? listed.sessions : []) {
 			if (typeof session.sessionId !== "string") continue;
-			ids.add(session.sessionId);
-			this.remember(slot, session.sessionId, session.sessionPath);
+			const sessionId = this.known(slot, session.sessionId);
+			ids.add(sessionId);
+			this.remember(slot, sessionId, session.sessionPath);
 		}
 		const gone = [...this.owner].filter(([id, owner]) => owner === slot && !ids.has(id)).map(([id]) => id);
 		for (const sessionId of gone) {
@@ -364,11 +394,11 @@ export class GenerationRouter implements OmoRpc {
 
 	private onEvent(gen: Generation, event: OmoEvent): void {
 		const slot = gen.endpoint.slot;
-		const sessionId = typeof event.sessionId === "string" ? event.sessionId : undefined;
+		const sessionId = typeof event.sessionId === "string" ? this.known(slot, event.sessionId) : undefined;
 		const ends = event.type === "session_closed" || event.type === "session_parked";
 		if (sessionId !== undefined && ends) this.forget(sessionId);
 		else if (sessionId !== undefined && !this.owner.has(sessionId)) this.owner.set(sessionId, slot);
-		this.handlers.onEvent(event);
+		this.handlers.onEvent(sessionId === undefined || sessionId === event.sessionId ? event : { ...event, sessionId });
 		if (ends && slot !== this.active) this.handlers.onReleased?.(slot);
 	}
 

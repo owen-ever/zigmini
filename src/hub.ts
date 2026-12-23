@@ -4,6 +4,7 @@ import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
+import { entryNotFound, readHistory } from "./omo/session-entries.ts";
 import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type Trust } from "./protocol.ts";
 import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -4805,7 +4806,8 @@ export class Hub {
 		if (ledger?.sessionPath === sessionPath && ledger.durableId === durableId && ledger.lastEntryId !== null) {
 			const since = ledger.lastEntryId;
 			try {
-				const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId, since });
+				const result = await readHistory<SessionEntry>(this.requireOmo(), sessionId, since, current);
+				if (result === null) throw new LedgerReadDiscarded();
 				logLedgerRead(conv, "since", result);
 				if (!current()) throw new LedgerReadDiscarded();
 				const entries = ledgerEntries(result.entries);
@@ -4814,15 +4816,17 @@ export class Hub {
 				this.store.appendLedger(conv, { sessionPath, durableId, lastEntryId: since }, entries, result.leafId);
 				return;
 			} catch (error) {
-				if (!(error instanceof OmoCommandError) || !error.code.startsWith("Entry not found")) throw error;
-				console.error(`omo history cursor lost (${conv}, ${since}); rebuilding from one full read`);
+				if (!entryNotFound(error)) throw error;
+				console.error(`omo history cursor lost (${conv}, ${since}); rebuilding from a full read`);
 			}
 		}
-		// A full read is the one unbounded response the ledger asks for: one at a time across conversations.
+		// Bug 714: both reads walk pages (readHistory), so a history over the engine's one-answer bound still reads, and the
+		// gateway serves other requests between pages. A full read is the long one: one at a time across conversations.
 		const rebuild = this.ledgerRebuilds.then(async () => {
 			if (!current()) throw new LedgerReadDiscarded();
 			const rebuildReplyRevision = this.options.replies?.revision();
-			const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId });
+			const result = await readHistory<SessionEntry>(this.requireOmo(), sessionId, null, current);
+			if (result === null) throw new LedgerReadDiscarded();
 			logLedgerRead(conv, "full", result);
 			if (!current()) throw new LedgerReadDiscarded();
 			const entries = ledgerEntries(result.entries);

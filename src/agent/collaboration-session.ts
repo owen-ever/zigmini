@@ -4,6 +4,7 @@ import type { Hub } from "../hub.ts";
 import type { Store } from "../store.ts";
 import type { ArtifactSecurityHold } from "../security-allow.ts";
 import { OmoCommandError } from "../omo/client.ts";
+import { readBackward } from "../omo/session-entries.ts";
 import { CollaborationStoreError, collaborationDigest, type CollaborationBinding, type AgentRequest, type CollaborationGate, type CollaborationPermissionOutcome, type AgentActivation } from "./collaboration-types.ts";
 import { parseManagedCallIdentity, sameManagedCallIdentity, verifyManagedCall,
 	type ManagedCallIdentity, type ManagedCallRequest } from "./managed-call.ts";
@@ -44,6 +45,32 @@ type Session = {
 };
 
 const reject: (code: string) => never = code => { throw new CollaborationStoreError(code, 403); };
+
+/**
+ * Bug 714: the entries from the newest page's leaf back to the last user message on its branch, read in pages from the end.
+ * A call check needs only that stretch, so a history over the engine's one-answer bound is never asked for whole. Null when
+ * the lease ended during the read or the session reported no leaf.
+ */
+export async function collaborationBranch(lease: Pick<Session["lease"], "rpc" | "sessionId" | "current">): Promise<{ leafId: string; entries: Map<string, Record<string, unknown>> } | null> {
+	const entries = new Map<string, Record<string, unknown>>();
+	let leafId: string | null | undefined;
+	const read = await readBackward<unknown>({ command: <T>(type: string, params?: Record<string, unknown>) => lease.rpc(type, params) as Promise<T> },
+		lease.sessionId, (page, leaf) => {
+			if (leafId === undefined) leafId = leaf;
+			for (const entry of page) if (collaborationRecord(entry) && collaborationText(entry.id)) entries.set(entry.id, entry);
+			// A parent that is not read yet is on an older page; the walk is whole once it meets a user message or the first entry.
+			const seen = new Set<string>();
+			for (let cursor: unknown = leafId; collaborationText(cursor) && !seen.has(cursor);) {
+				seen.add(cursor);
+				const entry = entries.get(cursor);
+				if (!entry) return false;
+				if (entry.type === "message" && collaborationRecord(entry.message) && entry.message.role === "user") return true;
+				cursor = entry.parentId;
+			}
+			return true;
+		}, lease.current, Number.MAX_SAFE_INTEGER);
+	return read === null || !collaborationText(leafId) ? null : { leafId, entries };
+}
 
 /** Gateway-owned secrets and nonce claims share the same lifetime as the actual Hub session lease. */
 export class CollaborationSessions {
@@ -139,7 +166,7 @@ export class CollaborationSessions {
 		const [listed, native, state, transcript] = await Promise.all([
 			session.lease.rpc("list_sessions", { include_all: true, include_workers: true }),
 			session.lease.rpc("extension_request", { name: "zgw.agent_collaboration_identity" }),
-			session.lease.rpc("get_state"), session.lease.rpc("get_entries"),
+			session.lease.rpc("get_state"), collaborationBranch(session.lease),
 		]);
 		this.assertCurrent(session);
 		if (!this.listed(listed, session.lease) || !collaborationRecord(native) ||
@@ -147,8 +174,8 @@ export class CollaborationSessions {
 			!collaborationRecord(state) || state.sessionId !== session.identity.durableSessionId ||
 			state.sessionFile !== session.identity.sessionPath) return reject("native_binding_mismatch");
 		// Follow the actual active branch to the last consumed input. Tool names/ordinals come from native entries.
-		if (!collaborationRecord(transcript) || !Array.isArray(transcript.entries) || !collaborationText(transcript.leafId)) return reject("native_invocation_missing");
-		const entries = new Map(transcript.entries.filter(collaborationRecord).filter(e => collaborationText(e.id)).map(e => [e.id, e]));
+		if (!transcript) return reject("native_invocation_missing");
+		const entries = transcript.entries;
 		const seen = new Set<string>();
 		let cursor: unknown = transcript.leafId, logical: string | undefined, anchored = false;
 		while (collaborationText(cursor) && !seen.has(cursor)) {

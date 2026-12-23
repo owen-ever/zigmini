@@ -7,6 +7,7 @@ import { DecisionService } from "../../src/decisions.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
 import { type OmoClient, OmoCommandError } from "../../src/omo/client.ts";
+import { PAGE_BYTES } from "../../src/omo/session-entries.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { type LedgerEntryInput, Store } from "../../src/store.ts";
 
@@ -101,6 +102,16 @@ class LedgerOmo {
 	gate: Promise<void> | null = null;
 	durableId = "native-1";
 	promptDisposition = "started";
+	/** The most bytes one answer carries (the engine's bound is 48 MiB). */
+	budget = Number.POSITIVE_INFINITY;
+	/** Runs once an answer is built, before it returns (for example to append an entry while pages are read). */
+	afterRead: (() => void) | null = null;
+	private readonly sizes = new Map<unknown, number>();
+	private size(item: Record<string, unknown>): number {
+		let bytes = this.sizes.get(item.id);
+		if (bytes === undefined) { bytes = Buffer.byteLength(JSON.stringify(item)) + 1; this.sizes.set(item.id, bytes); }
+		return bytes;
+	}
 	private readonly reads: (() => void)[] = [];
 	nextRead(): Promise<void> {
 		return new Promise((resolve) => this.reads.push(resolve));
@@ -118,10 +129,24 @@ class LedgerOmo {
 			if (this.gate) await this.gate;
 			const linked: Record<string, unknown>[] = this.entries.map((item, index) => ({ parentId: index === 0 ? null : this.entries[index - 1]?.id ?? null, ...item }));
 			const leafId = (linked.at(-1)?.id as string | undefined) ?? null;
-			if (params.since === undefined) return { entries: linked, leafId };
-			const at = linked.findIndex((item) => item.id === params.since);
-			if (at < 0) throw new OmoCommandError("get_entries", `Entry not found: ${String(params.since)}`);
-			return { entries: linked.slice(at + 1), leafId };
+			const at = params.since === undefined ? -1 : linked.findIndex((item) => item.id === params.since);
+			if (params.since !== undefined && at < 0) throw new OmoCommandError("get_entries", `Entry not found: ${String(params.since)}`);
+			// Bug 714: as engine 5.1.79 answers (get-entries-command.js): a page of at most maxBytes, and no unpaged answer over the bound.
+			const rest = linked.slice(at + 1);
+			const paged = params.maxBytes !== undefined;
+			const cap = Math.min(paged ? Number(params.maxBytes) : this.budget, this.budget);
+			const page: Record<string, unknown>[] = [];
+			let bytes = 0;
+			for (const item of rest) {
+				const size = this.size(item);
+				if (page.length > 0 && bytes + size > cap) break;
+				page.push(item);
+				bytes += size;
+			}
+			const hasMore = page.length < rest.length;
+			if (!paged && hasMore) throw new OmoCommandError("get_entries", `The session history is larger than one answer can carry (${this.budget} bytes). Read it in pages: pass limit or maxBytes, then since: nextSince until hasMore is false.`);
+			this.afterRead?.();
+			return { entries: page, leafId, ...(paged ? { hasMore } : {}), ...(hasMore ? { nextSince: page.at(-1)?.id } : {}) };
 		}
 		if (type === "prompt") {
 			this.entries.push({ type: "message", id: `user-${this.calls.length}`, message: { role: "user", content: params.message } });
@@ -182,7 +207,7 @@ test("reconciliations at one boundary share one history read; the first read is 
 	release.resolve();
 	await both;
 	omo.gate = null;
-	expect(omo.historyReads().map((call) => call.params)).toEqual([{ sessionId: "rpc-1" }]);
+	expect(omo.historyReads().map((call) => call.params)).toEqual([{ sessionId: "rpc-1", maxBytes: PAGE_BYTES }]);
 	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "e2", leafId: "e2", durableId: "native-1" });
 	await hub.reconcileDecisionMain("main");
 	expect(omo.historyReads().map((call) => call.params.since)).toEqual([undefined, "e2"]);
@@ -199,6 +224,59 @@ test("a lost cursor rebuilds the evidence from one full read instead of keeping 
 	expect(store.ledgerEntry(PATH, "e1")).toBeNull();
 	expect(store.ledgerEntry(PATH, "x1")).toMatchObject({ ord: 1, text: "rewritten" });
 	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "x2", lastOrd: 2 });
+});
+
+const MIB = 1024 * 1024;
+const FILL = "x".repeat(MIB - 256);
+/** `count` one-MiB entries that hold no ledger text, with ids `${prefix}-0` …. */
+const filler = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => ({ type: "custom", id: `${prefix}-${i}`, customType: "public-fixture", data: FILL }));
+
+test("bug 714: a lost cursor on a history over the engine's one-answer bound rebuilds in pages", async () => {
+	const omo = new LedgerOmo();
+	omo.budget = 48 * MIB;
+	omo.entries = [message("e1", "user", "hi"), message("e2", "assistant", "hello", "stop")];
+	const { hub, store } = await hubWith(omo);
+	await hub.reconcileDecisionMain("main");
+	omo.entries = [...filler("big", 50), message("x1", "user", "rewritten"), message("x2", "assistant", "again", "stop")];
+	await hub.reconcileDecisionMain("main");
+	const reads = omo.historyReads().slice(1);
+	expect(reads[0]?.params.since).toBe("e2");
+	expect(reads.length).toBeGreaterThan(12);
+	expect(reads.every((call) => call.params.maxBytes === PAGE_BYTES)).toBe(true);
+	expect(store.ledgerEntry(PATH, "e1")).toBeNull();
+	expect(store.ledgerEntry(PATH, "x1")).toMatchObject({ ord: 51, text: "rewritten" });
+	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "x2", lastOrd: 52, leafId: "x2" });
+});
+
+test("bug 714: an entry appended while the pages of a rebuild are read is stored once, after the others", async () => {
+	const omo = new LedgerOmo();
+	omo.budget = 48 * MIB;
+	omo.entries = [...filler("big", 50), message("x1", "user", "hi"), message("x2", "assistant", "hello", "stop")];
+	const { hub, store } = await hubWith(omo);
+	omo.afterRead = () => {
+		omo.afterRead = null;
+		omo.entries.push(message("late", "assistant", "late", "stop"));
+	};
+	await hub.reconcileDecisionMain("main");
+	expect(omo.historyReads().length).toBeGreaterThan(12);
+	expect(store.ledgerEntry(PATH, "x2")).toMatchObject({ ord: 52 });
+	expect(store.ledgerEntry(PATH, "late")).toMatchObject({ ord: 53, text: "late" });
+	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "late", lastOrd: 53, leafId: "late" });
+});
+
+test("bug 714: a since read whose new entries are over the bound reads in pages and does not rebuild", async () => {
+	const omo = new LedgerOmo();
+	omo.budget = 48 * MIB;
+	omo.entries = [message("e1", "user", "hi"), message("e2", "assistant", "hello", "stop")];
+	const { hub, store } = await hubWith(omo);
+	await hub.reconcileDecisionMain("main");
+	omo.entries.push(...filler("big", 50), message("e3", "assistant", "more", "stop"));
+	await hub.reconcileDecisionMain("main");
+	const reads = omo.historyReads().slice(1);
+	expect(reads.length).toBeGreaterThan(12);
+	expect(reads.every((call) => typeof call.params.since === "string" && call.params.maxBytes === PAGE_BYTES)).toBe(true);
+	expect(store.ledgerEntry(PATH, "e1")).toMatchObject({ ord: 1 });
+	expect(store.getLedger("main")).toMatchObject({ lastEntryId: "e3", lastOrd: 53, leafId: "e3" });
 });
 
 test("a read that returns after the connection changed is discarded, not stored", async () => {
