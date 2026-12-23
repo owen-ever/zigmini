@@ -280,7 +280,7 @@ export const workWorktree: Collector<WorkWorktreeDeps> = {
 
 async function output(argv: readonly string[], env?: Record<string, string | undefined>): Promise<{ code: number; out: string }> {
 	try {
-		const child = Bun.spawn([...argv], { env, stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+		const child = Bun.spawn([...argv], { env, stdin: "ignore", stdout: "pipe", stderr: "ignore", windowsHide: true });
 		const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 		return { code, out };
 	} catch {

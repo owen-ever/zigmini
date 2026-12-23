@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
 	chmodSync, closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync,
-	mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, type Stats,
+	mkdirSync, openSync, readFileSync, rmSync, writeFileSync, type Stats,
 } from "node:fs";
 import { win32 } from "node:path";
 import { isWindows } from "../runtime/platform.ts";
 import { securityBaselinePaths, type Env, type RuntimePaths } from "../runtime/paths.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { machineTerms } from "./terms.ts";
 
 export const SCHEMA_VERSION = 1;
@@ -174,7 +175,7 @@ export function writeBaselineAtomic(path: string, file: BaselineFile, platform: 
 				writeFileSync(fd, `${JSON.stringify(file)}\n`, "utf8");
 				fsyncSync(fd);
 			} finally { closeSync(fd); }
-			renameSync(temporary, path);
+			replaceFile(temporary, path);
 		} finally { rmSync(temporary, { force: true }); }
 		return { ok: true };
 	} catch (error) {

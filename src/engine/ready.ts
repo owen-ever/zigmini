@@ -2,9 +2,9 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { agentDir } from "../model-accounts.ts";
-import { isWindows, unsupportedFeature } from "../runtime/platform.ts";
-import { endTree } from "../runtime/windows-process.ts";
-import type { Text } from "../server-text.ts";
+import { isWindows } from "../runtime/platform.ts";
+import { say, type Text } from "../server-text.ts";
+import type { WindowsEngineStop } from "./windows-stop.ts";
 
 /**
  * Improvement 700: how the bridge starts and reaches its engine host on each platform. host/omo-bridge/bridge.ts runs on
@@ -76,37 +76,36 @@ export type EngineStop = "drain" | "terminate";
 
 export interface EngineSignals {
 	readonly kill: (pid: number, signal: NodeJS.Signals) => void;
-	readonly endTree: (pid: number) => void;
 }
 
 const SIGNALS: EngineSignals = {
 	// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
 	kill: (pid, signal) => process.kill(pid, signal),
-	endTree,
 };
 
+const DRAIN_FAILED: Text = { en: "Could not ask the engine to finish its work and exit: {reason}", ko: "엔진에 하던 일을 끝내고 종료하라고 요청하지 못했습니다: {reason}" };
+
 /**
- * Asks this slot's engine host (`socketPath` is the slot's logical socket) to drain or to end, for /internal/generation.
- * Nothing is sent to a host that has already exited. Returns the refusal the bridge reports, or null once the host was
- * asked; on a refusal the bridge must not enter its draining state.
+ * Asks this bridge's engine host to drain or to end, for /internal/generation. `windows` is the host's own stopper on Windows
+ * (src/engine/windows-stop.ts) and null on a Mac. Nothing is sent to a host that has already exited. Returns the refusal the
+ * bridge reports, or null once the host was asked; on a refusal the bridge must not stay in its draining state.
  */
-export function askEngine(action: EngineStop, host: RunningEngine, socketPath: string, signals: EngineSignals = SIGNALS,
-	platform: string = process.platform): Text | null {
-	const running = host.exitCode === null;
-	if (!isWindows(platform)) {
+export async function askEngine(action: EngineStop, host: RunningEngine, windows: Pick<WindowsEngineStop, EngineStop> | null,
+	signals: EngineSignals = SIGNALS): Promise<string | null> {
+	if (host.exitCode !== null) return null;
+	if (windows === null) {
 		// SIGUSR1 is the native handoff drain: the host parks each session at its own safe point and exits when empty.
-		if (running) signals.kill(host.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
+		signals.kill(host.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
 		return null;
 	}
-	if (action === "drain") {
-		// WINDOWS DRAIN (improvement 700), not connected yet: a win32 host takes no SIGUSR1 and drains on its relay file
-		// instead (senpi dist/modes/rpc/multi-session-host.js:543-547, host-stop-intent.js:224-230). That file comes from
-		// SENPI_RPC_HOST_DAEMON_DIR and SENPI_RPC_HOST_INSTANCE_ID, which the bridge then gives this host at spawn
-		// (host/omo-bridge/bridge.ts engineEnv). Writing it for `host` at `socketPath` goes here; until then the drain is
-		// refused and the engine keeps running.
-		return unsupportedFeature("update", platform);
+	if (action === "terminate") {
+		void windows.terminate();
+		return null;
 	}
-	// A Windows signal ends one process only and there are no process groups; the workers the host started must end too.
-	if (running) signals.endTree(host.pid);
-	return null;
+	try {
+		await windows.drain();
+		return null;
+	} catch (error) {
+		return say(DRAIN_FAILED, { reason: error instanceof Error ? error.message : String(error) });
+	}
 }

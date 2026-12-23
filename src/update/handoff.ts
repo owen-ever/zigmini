@@ -1,5 +1,6 @@
 import { win32 } from "node:path";
 import type { RuntimeSlot } from "../runtime/paths.ts";
+import { ENGINE_TERMINATE_MS } from "../engine/windows-stop.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { activeRecord, otherSlot, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { say, type Text } from "../server-text.ts";
@@ -63,6 +64,14 @@ export const RELOAD_WAIT_MS = 60_000;
 export const TERMINATE_WAIT_MS = 60_000;
 export const DRAIN_TICK_MS = 60_000;
 export const POLL_MS = 1000;
+
+/**
+ * Improvement 700: how long the old engine gets to end after `terminate`. A Windows bridge ends it by force only after
+ * ENGINE_TERMINATE_MS, so the update waits past that, with room for the forced end itself.
+ */
+export function terminateWaitMs(platform: string = process.platform): number {
+	return isWindows(platform) ? ENGINE_TERMINATE_MS + 30_000 : TERMINATE_WAIT_MS;
+}
 
 export type HandoffResult = "promoted" | "untouched_failure" | "failure";
 
@@ -196,7 +205,7 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 			terminated = true;
 			deps.log(`최대 겹침 마감이 지나 슬롯 ${old.slot}을 끝냅니다`);
 			await deps.generation(draining, "terminate");
-			await until(deps, TERMINATE_WAIT_MS, async () => (await deps.generation(draining, "status"))?.omo !== "running");
+			await until(deps, terminateWaitMs(), async () => (await deps.generation(draining, "status"))?.omo !== "running");
 			break;
 		}
 		await deps.sleep(DRAIN_TICK_MS);

@@ -5482,6 +5482,8 @@ async function loadAccess() {
 		return;
 	}
 	renderAccess(body);
+	// Improvement 700: saving a choice opens a Windows administrator prompt; the gateway's sentence says why before that.
+	if (body.notice) showAccessMessage(body.notice, false);
 }
 
 // The 60 s the plan allows the restart, checked once a second. The old process can still answer at first, so the wait ends
@@ -5525,7 +5527,7 @@ accessEls.form.onsubmit = async (ev) => {
 				return;
 			}
 		} else await loadAccess();
-		showAccessMessage(t("settings.access.changed"), false);
+		showAccessMessage(body.warning ?? t("settings.access.changed"), body.warning !== undefined);
 		void enrollment.renew();
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);

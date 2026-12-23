@@ -424,7 +424,7 @@ export function scanPrivateFiles(root: string, files: readonly string[], set: Pr
 
 /** Findings in every file git tracks in a checkout (the working copy; deleted files and symbolic links are skipped). */
 export function scanTracked(root: string, set: PrivateSet, pass?: ScanPass): PrivateFinding[] {
-	const files = execFileSync("git", ["-C", root, "ls-files", "-z"], { maxBuffer: GIT_OUTPUT_LIMIT }).toString().split("\0").filter((file) => file !== "");
+	const files = execFileSync("git", ["-C", root, "ls-files", "-z"], { maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true }).toString().split("\0").filter((file) => file !== "");
 	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set, pass);
 }
 
@@ -433,7 +433,7 @@ export interface BlobEntry { readonly path: string; readonly oid: string }
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 function gitText(root: string, args: readonly string[], env: NodeJS.ProcessEnv): string {
-	return execFileSync("git", ["-C", root, ...args], { env, maxBuffer: GIT_OUTPUT_LIMIT, stdio: ["pipe", "pipe", "pipe"] }).toString();
+	return execFileSync("git", ["-C", root, ...args], { env, maxBuffer: GIT_OUTPUT_LIMIT, stdio: ["pipe", "pipe", "pipe"], windowsHide: true }).toString();
 }
 
 /** `git diff --raw -z` records of added, changed, renamed or retyped files (rename detection off): the new blob per path. */
@@ -516,7 +516,7 @@ export function scanBlobs(root: string, entries: readonly BlobEntry[], set: Priv
 	progress?.(0, entries.length);
 	const findings: PrivateFinding[] = [];
 	entries.forEach((entry, index) => {
-		const body = execFileSync("git", ["-C", root, "cat-file", "blob", entry.oid], { env, maxBuffer: GIT_OUTPUT_LIMIT });
+		const body = execFileSync("git", ["-C", root, "cat-file", "blob", entry.oid], { env, maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true });
 		const found = scanBytes(entry.path, body, set);
 		const text = excerpts && found.some((hit) => hit.line !== undefined) ? new TextDecoder().decode(body) : null;
 		findings.push(...(text === null ? found : found.map((hit) => {
@@ -534,7 +534,7 @@ export const SCOPE_REF = /^refs\/(?:heads\/dev|remotes\/origin\/dev|tags\/.+)$/;
 
 /** The exact positive traversal inputs, also available to the security evidence command without reading object contents. */
 export function gitObjectScope(gitDir: string) {
-	const git = (args: string[]) => execFileSync("git", ["--git-dir", gitDir, ...args], { maxBuffer: GIT_OUTPUT_LIMIT }).toString();
+	const git = (args: string[]) => execFileSync("git", ["--git-dir", gitDir, ...args], { maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true }).toString();
 	const included: { readonly ref: string; readonly oid: string }[] = [];
 	const excluded: { readonly ref: string; readonly oid: string }[] = [];
 	for (const line of git(["for-each-ref", "--sort=refname", "--format=%(objectname) %(refname)"]).split("\n")) {
@@ -569,7 +569,7 @@ function openObjectCache(cache: GitObjectCache, set: PrivateSet) {
 export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: ReadonlySet<string> = new Set(), batchBytes = GIT_BATCH_BYTES,
 	cache?: GitObjectCache, pass?: ScanPass): PrivateFinding[] {
 	if ([...exceptions].some((oid) => !/^[0-9a-f]{40}$/.test(oid))) throw new RepoScanError("private_scan_exceptions_invalid");
-	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
+	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true });
 	const scope = gitObjectScope(gitDir);
 	const names = new Map<string, string>();
 	for (const line of git(["rev-list", "--objects", "--stdin"], `${scope.roots.join("\n")}\n`).toString().split("\n")) {

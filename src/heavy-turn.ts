@@ -103,7 +103,7 @@ export type GitRunner = (cwd: string, args: readonly string[]) => Promise<{ read
 
 /** git in `cwd`; a call still running after GIT_LIMIT_MS is killed. */
 export const runGit: GitRunner = async (cwd, args) => {
-	const child = Bun.spawn(["git", ...args], { cwd, stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: GIT_LIMIT_MS, killSignal: "SIGKILL" });
+	const child = Bun.spawn(["git", ...args], { cwd, stdin: "ignore", stdout: "pipe", stderr: "ignore", timeout: GIT_LIMIT_MS, killSignal: "SIGKILL", windowsHide: true });
 	const [code, stdout] = await Promise.all([child.exited, new Response(child.stdout).text()]);
 	return { code, stdout };
 };

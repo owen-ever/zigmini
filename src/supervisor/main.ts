@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { badPort, ConfigEnvError, type LaunchdContext, parseConfigEnv, systemContext } from "../cli/launchd.ts";
 import { isWindows } from "../runtime/platform.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { requestShutdown, shutdownUrl } from "../runtime/shutdown-request.ts";
 import { endTree } from "../runtime/windows-process.ts";
 import { applyRequest, type ControlRecord, type ControlRequest, readControl, serveControl, SUPERVISOR_PROTOCOL, supervisorRequest } from "./control.ts";
@@ -11,9 +12,8 @@ import { acquireLock, createSupervisor, type LockFiles, parseSpec, processStartC
 import { firstServices } from "./services.ts";
 
 /**
- * Improvement 700: the Windows supervisor. `zigmini setup` will compile it with `bun build --compile --windows-hide-console`
- * and start it from the Run key; until then it runs as `bun src/supervisor/main.ts` in the foreground. A compiled file's
- * process.execPath and import.meta.dir are the executable's, not Bun's and the package's, so `--bun` and `--package` say them.
+ * Improvement 700: the Windows supervisor. `zigmini start` runs it as `bun src/supervisor/main.ts` without a window
+ * (src/supervisor/commands.ts); a sign-in runs `zigmini start` (src/supervisor/account.ts).
  * `--take-over` asks a running supervisor of the same home to hand its services over (S13) instead of refusing to start.
  *
  * Ending: Ctrl+C (SIGINT) is an explicit stop and ends every service. SIGTERM, SIGHUP (a closed SSH session) and a handover end
@@ -22,12 +22,12 @@ import { firstServices } from "./services.ts";
 
 const HANDOVER_WAIT_MS = 10_000;
 
-function argument(args: readonly string[], name: string): string | undefined {
-	const at = args.indexOf(name);
-	return at < 0 ? undefined : args[at + 1];
-}
+/** The supervisor's own files in <home>/run. */
+export const LOCK_FILE = "supervisor.lock";
+export const CONTROL_FILE = "supervisor.json";
+export const STORE_FILE = "supervisor-services.json";
 
-function alive(pid: number): boolean {
+export function alive(pid: number): boolean {
 	try {
 		process.kill(pid, 0);
 		return true;
@@ -69,7 +69,7 @@ const files: LockFiles = {
 /** A whole file or none: written beside and renamed over, so a supervisor killed mid-write leaves the old records. */
 function writeWhole(path: string, text: string): void {
 	writeFileSync(`${path}.tmp`, text, { mode: 0o600 });
-	renameSync(`${path}.tmp`, path);
+	replaceFile(`${path}.tmp`, path);
 }
 
 /** <home>/run/supervisor-services.json, the saved services (S2). A file that does not parse stops the start: guessing could run a second copy. */
@@ -149,9 +149,27 @@ async function takeOver(controlFile: string, holder: number): Promise<boolean> {
 	return !alive(holder);
 }
 
-export async function main(args: readonly string[], platform: string = process.platform): Promise<number> {
-	const base = systemContext();
-	const ctx: LaunchdContext = { ...base, packageRoot: argument(args, "--package") ?? base.packageRoot, bunPath: argument(args, "--bun") ?? base.bunPath };
+/**
+ * `zigmini stop` when the supervisor is gone but its services run on (S9): takes them over, ends them and starts nothing. The
+ * lock keeps a supervisor that starts at the same moment from starting them again. Returns the names of the services it ended.
+ */
+export async function endLeftServices(ctx: LaunchdContext, platform: string = process.platform): Promise<string[]> {
+	const { home, omoTokenFile, run } = ctx.paths;
+	if (files.read(join(run, STORE_FILE)) === null) return [];
+	const lockFile = join(run, LOCK_FILE);
+	const lock = acquireLock(files, alive, lockFile, process.pid);
+	if (lock.kind === "running") throw new Error(`supervisor_not_answering:pid ${lock.pid}`);
+	try {
+		const supervisor = createSupervisor(systemDeps(omoTokenFile, platform), fileStore(join(run, STORE_FILE), home));
+		const names = await supervisor.adopt();
+		await supervisor.stopAll();
+		return names;
+	} finally {
+		releaseLock(files, lockFile, process.pid);
+	}
+}
+
+export async function main(args: readonly string[], platform: string = process.platform, ctx: LaunchdContext = systemContext()): Promise<number> {
 	let config: Record<string, string>;
 	try {
 		config = configOf(ctx);
@@ -163,8 +181,8 @@ export async function main(args: readonly string[], platform: string = process.p
 	const { home, logs, run } = ctx.paths;
 	mkdirSync(logs, { recursive: true });
 	mkdirSync(run, { recursive: true });
-	const lockFile = join(run, "supervisor.lock");
-	const controlFile = join(run, "supervisor.json");
+	const lockFile = join(run, LOCK_FILE);
+	const controlFile = join(run, CONTROL_FILE);
 	let lock = acquireLock(files, alive, lockFile, process.pid);
 	if (lock.kind === "running" && args.includes("--take-over") && await takeOver(controlFile, lock.pid)) lock = acquireLock(files, alive, lockFile, process.pid);
 	if (lock.kind === "running") {
@@ -173,7 +191,7 @@ export async function main(args: readonly string[], platform: string = process.p
 	}
 	const deps = systemDeps(ctx.paths.omoTokenFile, platform);
 	if (lock.tookOver !== null) deps.log(`took over the lock of supervisor pid ${lock.tookOver}, which is gone`);
-	const supervisor = createSupervisor(deps, fileStore(join(run, "supervisor-services.json"), home));
+	const supervisor = createSupervisor(deps, fileStore(join(run, STORE_FILE), home));
 	// A home without saved services starts the bridge, then the gateway, as `zigmini start` does on a Mac.
 	await supervisor.boot(firstServices(ctx, config, process.env, new Date(), platform));
 

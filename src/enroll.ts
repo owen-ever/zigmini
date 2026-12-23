@@ -1,11 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { networkInterfaces, type NetworkInterfaceInfo } from "node:os";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { APP_DEVICE_NAME, hashSecret, identifyRequestDevice, isAppUserAgent, newDeviceCredentials } from "./devices.ts";
 import type { DeviceRecord, Store } from "./store.ts";
-import { unsupportedFeature } from "./runtime/platform.ts";
-import { say } from "./server-text.ts";
+import { isWindows } from "./runtime/platform.ts";
 
 /**
  * QR device enrollment (improvement 89, plan Todo 14). The web port (127.0.0.1) makes one-time tokens; the app port
@@ -63,16 +62,31 @@ export interface Network {
 }
 
 /**
- * macOS: the interface of the default route, from `route -n get default`; null when there is no default route. Windows has no
- * /sbin/route (improvement 700): the route is unknown there, and creating a token answers with the phone sentence.
+ * The interface of the default route; null when there is none. macOS names it (`route -n get default`). Windows (improvement 700)
+ * prints a table of numbers: destination, mask, gateway, the interface's own address, and the metric with the interface's metric
+ * added. The lowest metric wins. A route without a gateway address ("On-link", in the display language) is a VPN's, and a phone at
+ * home reaches only a private address, so neither a tunnel nor a virtual adapter, which has no default route, is chosen.
  */
-export function defaultRouteInterface(platform: string = process.platform, route: () => string = defaultRoute): string | null {
-	if (unsupportedFeature("phone", platform) !== null) return null;
-	return /^\s*interface: (\S+)$/m.exec(route())?.[1] ?? null;
+export function defaultRouteInterface(platform: string = process.platform, route: () => string = () => defaultRoute(platform),
+	interfaces: Network["interfaces"] = networkInterfaces): string | null {
+	if (!isWindows(platform)) return /^\s*interface: (\S+)$/m.exec(route())?.[1] ?? null;
+	const routes = [...route().matchAll(/^[ \t]*0\.0\.0\.0[ \t]+0\.0\.0\.0[ \t]+[\d.]+[ \t]+(\d+\.\d+\.\d+\.\d+)[ \t]+(\d+)\s*$/gm)]
+		.sort((a, b) => Number(a[2]) - Number(b[2]));
+	const adapters = Object.entries(interfaces());
+	for (const [, address] of routes) {
+		const name = adapters.find(([, list]) => list?.some((i) => i.address === address && isPrivateIPv4(i.address)))?.[0];
+		if (name !== undefined) return name;
+	}
+	return null;
 }
 
-function defaultRoute(): string {
-	return Bun.spawnSync(["/sbin/route", "-n", "get", "default"], { stdout: "pipe", stderr: "pipe" }).stdout.toString();
+/** route.exe and not Get-NetRoute: that one asks WMI, which Windows refuses in an SSH session of a normal account. */
+export function routeCommand(platform: string = process.platform, systemRoot = process.env.SystemRoot ?? "C:\\Windows"): string[] {
+	return isWindows(platform) ? [win32.join(systemRoot, "System32", "route.exe"), "print", "-4"] : ["/sbin/route", "-n", "get", "default"];
+}
+
+function defaultRoute(platform: string): string {
+	return Bun.spawnSync(routeCommand(platform), { stdout: "pipe", stderr: "pipe", windowsHide: true }).stdout.toString();
 }
 
 export const SYSTEM_NETWORK: Network = { defaultInterface: () => defaultRouteInterface(), interfaces: networkInterfaces };
@@ -113,11 +127,10 @@ export interface TokenDeps {
 
 /** `POST /api/enroll/tokens`, web port only. The response is the only place the token appears. */
 export async function createEnrollToken(req: Request, deps: TokenDeps, platform: string = process.platform): Promise<Response> {
-	const noPhone = unsupportedFeature("phone", platform);
-	if (noPhone !== null) return Response.json({ error: "unsupported_platform", message: say(noPhone) }, { status: 501 });
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const url = deps.accessUrl();
-	if (!url) return Response.json({ error: "access_url_unknown" }, { status: 503 });
+	// `windows`: the page then says PC where its text says Mac.
+	if (!url) return Response.json({ error: "access_url_unknown", ...(isWindows(platform) ? { windows: true } : {}) }, { status: 503 });
 	const body = (await req.json().catch(() => null)) as { createdBy?: unknown } | null;
 	const createdBy = typeof body?.createdBy === "string" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : "web";
 	const token = randomBytes(32).toString("base64url");

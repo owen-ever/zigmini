@@ -1,5 +1,6 @@
 import { win32 } from "node:path";
 import { isWindows } from "../runtime/platform.ts";
+import { envValue as read } from "../runtime/windows-process.ts";
 
 /**
  * Improvement 700: the engine runs agent shell commands with Git Bash on Windows, but looks for it only in Program Files and
@@ -9,12 +10,6 @@ import { isWindows } from "../runtime/platform.ts";
 export const GIT_BASH_PATH_ENV = "SENPI_GIT_BASH_PATH";
 
 type Env = Readonly<Record<string, string | undefined>>;
-
-/** Windows variable names ignore case; a copied environment keeps whatever case it had (Path, PATH). */
-function read(env: Env, name: string): string | undefined {
-	const key = Object.keys(env).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
-	return key === undefined ? undefined : env[key] || undefined;
-}
 
 /** WSL's bash runs commands in Linux, not in this Windows: the engine would see other files and other tools. */
 function wslBash(path: string): boolean {

@@ -17,7 +17,6 @@ test("windows unsupported guards kill a fresh seeded sample", async () => {
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		{ name: "real-launchctl-on-windows", pattern: /windows === null \? exec\(\["launchctl"/g, replace: () => 'true ? exec(["launchctl"' },
 		{ name: "text-schedule-refused", pattern: /contentKind === "script" \? unsupportedFeature/g, replace: () => "true ? unsupportedFeature" },
-		{ name: "route-runs-on-windows", pattern: /if \(unsupportedFeature\("phone", platform\) !== null\) return null;/g, replace: () => "" },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	const first = sample[0];

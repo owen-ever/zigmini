@@ -90,12 +90,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(setup.pinnedEngineReady(home, "../not a version", "darwin"), false);
 		} finally { rmSync(home, { recursive: true, force: true }); }
 	} },
-	{ name: "the setup page gets the gateway address on a Mac and none on Windows, where nothing serves it", run: async ({ setup }) => {
+	{ name: "the setup page gets the gateway address on both, and says on Windows that it is Windows", run: async ({ setup }) => {
 		for (const platform of [MAC, WIN]) {
 			await withSandbox({ platform }, async (box) => {
-				const seen: (string | null)[] = [];
-				await setup.runSetup({ ...BASE, nonInteractive: false }, { ...box.deps, onboarding: (spec) => { seen.push(spec.webUrl); return { busy: 1 }; } });
-				deepStrictEqual(seen, [platform === MAC ? setup.setupPageUrl(box.deps.paths.ports.web) : null]);
+				const seen: unknown[] = [];
+				await setup.runSetup({ ...BASE, nonInteractive: false }, { ...box.deps, onboarding: (spec) => { seen.push(spec.webUrl, spec.windows); return { busy: 1 }; } });
+				deepStrictEqual(seen, [setup.setupPageUrl(box.deps.paths.ports.web), platform === WIN]);
 			});
 		}
 	} },
@@ -115,37 +115,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(setup.openCommand(URL, "linux"), ["open", URL]);
 		deepStrictEqual(setup.openCommand(URL, "win32"), ["rundll32", "url.dll,FileProtocolHandler", URL]);
 	} },
-	{ name: "setup on Windows never starts services, says so and exits 0; the Mac still starts them", run: async ({ setup }) => {
-		const services = unsupportedFeature("services", "win32")!;
-		const phone = unsupportedFeature("phone", "win32")!;
-		await withSandbox({ platform: WIN }, async (box) => {
-			strictEqual(await setup.runSetup(BASE, box.deps), 0);
-			strictEqual(box.calls.start, 0);
-			const out = box.out.join("");
-			ok(out.includes(services.ko) && out.includes(phone.ko), out);
-			ok(!out.includes("설치를 마쳤습니다") && !out.includes("zigmini stop") && !out.includes("QR"), out);
-			ok(out.includes("엔진"), out);
-		});
-		await withSandbox({ platform: WIN }, async (box) => {
-			strictEqual(await setup.runSetup({ ...BASE, lang: "en" }, box.deps), 0);
-			ok(box.out.join("").includes(services.en));
-		});
-		await withSandbox({}, async (box) => {
-			strictEqual(await setup.runSetup(BASE, box.deps), 0);
-			strictEqual(box.calls.start, 1);
-			const out = box.out.join("");
-			ok(out.includes("설치를 마쳤습니다") && out.includes("QR") && !out.includes(services.ko), out);
-		});
+	{ name: "setup starts the services on Windows as on a Mac and points at the web page; a failed start is its result", run: async ({ setup }) => {
+		for (const platform of [WIN, MAC]) {
+			await withSandbox({ platform }, async (box) => {
+				strictEqual(await setup.runSetup(BASE, box.deps), 0);
+				strictEqual(box.calls.start, 1, platform.platform);
+				const out = box.out.join("");
+				ok(out.includes("설치를 마쳤습니다") && out.includes("zigmini stop") && out.includes("QR"), out);
+			});
+			await withSandbox({ platform }, async (box) => {
+				strictEqual(await setup.runSetup(BASE, { ...box.deps, start: async () => 1 }), 1);
+				ok(!box.out.join("").includes("설치를 마쳤습니다"));
+			});
+		}
 	} },
-	{ name: "a ready Windows home does not open the gateway page that no service serves; a ready Mac home opens it", run: async ({ setup }) => {
-		for (const [platform, opened] of [[WIN, 0], [MAC, 1]] as const) {
+	{ name: "a ready home starts and opens the gateway page, on Windows as on a Mac", run: async ({ setup }) => {
+		for (const platform of [WIN, MAC]) {
 			await withSandbox({ platform }, async (box) => {
 				const bin = join(box.home, "omo", "current", "node_modules", ".bin");
 				mkdirSync(bin, { recursive: true });
 				writeFileSync(join(bin, "omo"), "");
 				strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false }, box.deps), 0);
-				strictEqual(box.calls.opened.length, opened, platform.platform);
-				strictEqual(box.calls.start, opened, platform.platform);
+				deepStrictEqual([box.calls.opened.length, box.calls.start], [1, 1], platform.platform);
 			});
 		}
 	} },
@@ -158,11 +149,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function pinnedEngineReady(" },
 	{ file: "src/cli/setup.ts", anchor: "export function openCommand(" },
-	// The Windows lines only: onboarding-server.guards.ts (browserSetup) and cli-setup.guards.ts (finishSetup, phoneStep) watch the whole functions.
-	{ file: "src/cli/setup.ts", anchor: "if (code === 0 && unsupportedFeature(\"services\"", lines: 1 },
-	{ file: "src/cli/setup.ts", anchor: "webUrl: unsupportedFeature(\"services\"", lines: 1 },
-	{ file: "src/cli/setup.ts", anchor: "const services = unsupportedFeature(\"services\"", lines: 6 },
-	{ file: "src/cli/setup.ts", anchor: "const phone = unsupportedFeature(\"phone\"", lines: 5 },
 ];
 
 export const load = async (src: string): Promise<Modules> => ({

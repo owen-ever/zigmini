@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
+import { enumerateMutants, importClosure, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT } from "../unit/private-strings.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -17,6 +17,10 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	"src/security/repo-scan.ts#boolean-flip#0#const files = execFileSync(\"git\", [\"-C\", root, \"ls-files\", \"-z\"], { maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true }).toString().split(\"\\0\").filter((file) => file !== \"\");":
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
+	"src/security/repo-scan.ts#boolean-flip#0#const git = (args: string[], input?: string) => execFileSync(\"git\", [\"--git-dir\", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT, windowsHide: true });":
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
 	"src/security/repo-scan.ts#statement-deletion#0#if (hits.length === 0) return [];":
 		"When findPrivate returns no hits, the remaining code only builds an unreturned local positions map and returns hits.map over an empty array. RULES and findPrivate's scanLine use the same patterns, captures, entropy and allow predicates, so no accepted RULES capture can call canonicalSecurityValue in this branch. Binary-only PATTERNS may populate the local map but cannot affect the returned empty array. matchAll does not mutate the shared regexes, and the other helpers are pure. Removing the shortcut changes only work and allocation, not findings, exceptions or external state for valid scanner inputs.",
 	"src/security/repo-scan.ts#relational-flip#0#index < lines.indexOf(\"\") && /^(?:author|committer|tagger) /.test(line) ? \" \".repeat(line.length) : line).join(\"\\n\")) : body;":
@@ -41,8 +45,9 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		const lines = readFileSync(join(ROOT, mutant.file), "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
-		for (const helper of ["src/security/repo-scan.ts", "src/security/scan-cache.ts", "src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts",
-			"src/runtime/paths.ts", "src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"]) {
+		const helpers = ["src/security/repo-scan.ts", "src/security/scan-cache.ts", "src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts",
+			"src/runtime/paths.ts", "src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"];
+		for (const helper of [...helpers, ...importClosure(ROOT, helpers)]) {
 			mkdirSync(join(dir, helper, ".."), { recursive: true });
 			copyFileSync(join(ROOT, helper), join(dir, helper));
 		}

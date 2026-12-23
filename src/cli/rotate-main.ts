@@ -474,7 +474,7 @@ export function systemRotateDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Rot
 		stop: () => stopCommand(quiet, ctx, false),
 		start: () => startCommand(quiet, ctx),
 		processes: () => {
-			const ps = Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="]);
+			const ps = Bun.spawnSync(["ps", "-axww", "-o", "pid=,command="], { windowsHide: true });
 			return leftoverProcesses(ps.stdout.toString(), ctx, [process.pid, process.ppid]);
 		},
 		parkedMain: () => parkedMainSessions(agentDir({ ...ctx.env, ...config() })),
@@ -487,7 +487,7 @@ export function launchDetached(ctx: LaunchdContext, options: RotateOptions): num
 	const child = spawn(ctx.bunPath, [join(ctx.packageRoot, "src/cli/main.ts"), ...runnerArgs(options)], {
 		detached: true,
 		stdio: "ignore",
-		env: { ...ctx.env },
+		env: { ...ctx.env }, windowsHide: true,
 	});
 	child.unref();
 	if (child.pid === undefined) throw new Error("rotate_runner_spawn_failed");

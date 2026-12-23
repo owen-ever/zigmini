@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { hashSecret } from "./devices.ts";
+import { isWindows } from "./runtime/platform.ts";
 
 /**
  * The gateway serves the Android app it ships (plan Todo 20, improvement 88). The package carries
@@ -113,12 +114,13 @@ export function versionBody(info: ApkInfo | { readonly off: ApkOff }): Record<st
 }
 
 /** `POST /api/app/download-link`: a new link token as `path` (and `url` when the address is known). */
-export function createDownloadLink(req: Request, deps: LinkDeps): Response {
+export function createDownloadLink(req: Request, deps: LinkDeps, platform: string = process.platform): Response {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const info = deps.source.info();
 	if ("off" in info) return Response.json({ error: "apk_unavailable", reason: info.off }, { status: 404 });
 	const base = deps.baseUrl();
-	if (base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 });
+	// `windows`: the page then says PC where its text says Mac.
+	if (base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown", ...(isWindows(platform) ? { windows: true } : {}) }, { status: 503 });
 	const { token, expiresAt } = deps.links.mint();
 	const path = `${APK_PATH}?t=${token}`;
 	return Response.json({

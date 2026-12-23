@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import { installKind } from "../runtime/install-kind.ts";
 import { isWindows, platformPath } from "../runtime/platform.ts";
 import type { EngineAdapter, EngineLaunch, EngineLaunchArgs } from "./adapter.ts";
@@ -42,6 +42,18 @@ export function engineSearchPath(bin: string, path: string | undefined, packageB
 export function daemonPattern(omoRoot: string): RegExp {
 	const escaped = omoRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	return new RegExp(`(?:^|\\s)${escaped}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
+}
+
+/**
+ * The engine folder name in the command line of a Windows engine host, or null for any other process. Windows runs no detached
+ * daemons, so a host is the engine script itself (engineExecutable) or the core it started, in RPC mode. Windows paths may be
+ * quoted, use either separator and differ in case.
+ */
+export function windowsHostFolder(command: string, omoRoot: string): string | null {
+	if (!/\s--mode rpc(?=\s|$)/.test(command)) return null;
+	const root = win32.normalize(omoRoot).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const script = "node_modules\\\\(?:omo-ai\\\\bin\\\\omo\\.js|@code-yeongyu\\\\senpi\\\\dist\\\\)";
+	return new RegExp(`(?:^|[\\s"])${root}\\\\([^\\\\"]+)\\\\${script}`, "i").exec(command.replaceAll("/", "\\"))?.[1] ?? null;
 }
 
 /** The file that starts the engine of an engine folder. Windows has no .bin links (Bun writes .exe shims), so there it is the script behind the link. */
@@ -96,7 +108,7 @@ export const omoAi: EngineAdapter = {
 			: [binPath(home, "", platform)];
 		const proc = Bun.spawn([...command, "--version"], {
 			env: { ...process.env, HOME: home, ...this.env(join(home, "agent")) },
-			stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(10_000),
+			stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(10_000), windowsHide: true,
 		});
 		const [code, out] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
 		if (code !== 0 || !/^omo\s+\S+\s+\(engine:\s*senpi\s+[^)\s]+\)/.test(out.trim())) {

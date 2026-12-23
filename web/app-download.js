@@ -47,7 +47,7 @@ export function formatLeft(seconds) {
 }
 
 export function errorLine(error) {
-	return t(({ apk_unavailable: "appDownload.apkUnavailable", access_url_unknown: "appDownload.accessUrlUnknown", qr_unavailable: "appDownload.qrUnavailable", network: "appDownload.network" })[error] ?? "appDownload.error", { error });
+	return t(({ apk_unavailable: "appDownload.apkUnavailable", access_url_unknown: "appDownload.accessUrlUnknown", access_url_unknown_windows: "appDownload.accessUrlUnknownWindows", qr_unavailable: "appDownload.qrUnavailable", network: "appDownload.network" })[error] ?? "appDownload.error", { error });
 }
 
 /**
@@ -107,7 +107,7 @@ export function createAppDownload(deps) {
 		const link = status === 200 ? parseDownloadLink(body) : null;
 		if (link === null) {
 			s.status = "error";
-			s.error = status === 0 ? "network" : typeof body?.error === "string" ? body.error : `http_${status}`;
+			s.error = status === 0 ? "network" : typeof body?.error === "string" ? `${body.error}${body.windows === true ? "_windows" : ""}` : `http_${status}`;
 			paint();
 			return;
 		}

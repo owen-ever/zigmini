@@ -13,14 +13,16 @@
  *   - the unit's lead process has parent PID 1 (detached; a live parent is an owner),
  *   - no unix socket of the unit is connected to a socket that a process outside the unit holds (lsof).
  * A peer socket that no process holds is not a client (main saw such unresolved peers on the 5.1.10 daemons). When lsof or omo/current cannot be read, nothing is stopped.
+ * Windows (improvement 700) has no way to see who is connected, so there both modes only list the older engine hosts.
  * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
  */
 import { join, relative, resolve, sep } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { readEngineLink } from "../../src/runtime/engine-link.ts";
-import { unsupportedFeature } from "../../src/runtime/platform.ts";
-import { say } from "../../src/server-text.ts";
-import { daemonPattern } from "../../src/engine/index.ts";
+import { isWindows } from "../../src/runtime/platform.ts";
+import { powershellCommand } from "../../src/runtime/windows-process.ts";
+import { say, type Text } from "../../src/server-text.ts";
+import { daemonPattern, windowsHostFolder } from "../../src/engine/index.ts";
 import { readRegistry } from "../../src/runtime/slots.ts";
 
 export type Role = "host" | "child";
@@ -28,7 +30,7 @@ export interface Proc { readonly pid: number; readonly ppid: number; readonly rs
 export interface Daemon extends Proc { readonly version: string; readonly role: Role }
 export interface Unit { readonly version: string; readonly lead: Daemon; readonly members: readonly Daemon[] }
 export interface UnixSocket { readonly pid: number; readonly addr: string; readonly peer: string | null }
-export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown";
+export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown" | "report-only";
 export interface Decision { readonly unit: Unit; readonly verdict: Verdict; readonly clients: readonly number[] }
 
 const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js"]);
@@ -137,8 +139,10 @@ export function currentVersion(omoRoot: string, platform: string = process.platf
 	return version;
 }
 
-function run(command: string[]): { readonly exitCode: number; readonly out: string } {
-	const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "ignore" });
+type Run = (command: string[]) => { readonly exitCode: number; readonly out: string };
+
+function run(command: string[]): ReturnType<Run> {
+	const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "ignore", windowsHide: true });
 	return { exitCode: result.exitCode, out: result.stdout.toString() };
 }
 
@@ -147,6 +151,42 @@ function scan(omoRoot: string): Unit[] {
 	if (ps.exitCode !== 0) throw new Error(`ps failed with exit code ${ps.exitCode}`);
 	const daemons = parsePs(ps.out).map((proc) => daemonOf(proc, omoRoot)).filter((daemon) => daemon !== null);
 	return groupUnits(daemons);
+}
+
+const CANNOT_LIST: Text = { en: "Windows did not give the list of running engines. Nothing was stopped.", ko: "윈도우가 실행 중인 엔진 목록을 주지 않았습니다. 아무것도 끄지 않았습니다." };
+
+/**
+ * One line per process in RPC mode: pid, parent, memory in KiB, age in seconds and the command line in base64, because the
+ * output is not UTF-8 there. Only CIM knows a command line, and it refuses a network logon (an SSH session).
+ */
+const WINDOWS_HOSTS = `$ErrorActionPreference = 'Stop'; $now = Get-Date
+Get-CimInstance Win32_Process -OperationTimeoutSec 20 | Where-Object { $_.CommandLine -like '*--mode rpc*' } | ForEach-Object {
+	'{0} {1} {2} {3} {4}' -f $_.ProcessId, $_.ParentProcessId, [long][Math]::Floor($_.WorkingSetSize / 1024), [long][Math]::Max(0, [Math]::Floor(($now - $_.CreationDate).TotalSeconds)),
+		[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($_.CommandLine)) }
+exit 0`;
+
+/** Seconds in the form of the ps etime column, which describeUnit prints and etimeMs reads. */
+function etimeOf(seconds: number): string {
+	const two = (value: number) => String(value % 60).padStart(2, "0");
+	const hours = Math.floor(seconds / 3600);
+	return `${hours >= 24 ? `${Math.floor(hours / 24)}-` : ""}${String(hours % 24).padStart(2, "0")}:${two(Math.floor(seconds / 60))}:${two(seconds)}`;
+}
+
+/** The engine hosts of this home in the output of WINDOWS_HOSTS. */
+export function windowsUnits(text: string, omoRoot: string): Unit[] {
+	const hosts = [...text.matchAll(/^(\d+) (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)\r?$/gm)].flatMap((row) => {
+		const command = Buffer.from(row[5]!, "base64").toString("utf8");
+		const version = windowsHostFolder(command, omoRoot);
+		return version === null ? [] : [{ pid: Number(row[1]), ppid: Number(row[2]), rssKb: Number(row[3]), etime: etimeOf(Number(row[4])), command, version }];
+	});
+	const pids = new Set(hosts.map((host) => host.pid));
+	return groupUnits(hosts.map((host): Daemon => ({ ...host, role: pids.has(host.ppid) ? "child" : "host" })));
+}
+
+/** Never "stop": src/housekeeping ends whatever carries that verdict. A host started through omo/current names no version and is left out. */
+export function decideWindows(units: readonly Unit[], current: string | null, live: ReadonlySet<string>): Decision[] {
+	return decide(units, current, null, new Set([...live, "current"])).map((decision) =>
+		decision.verdict === "current-version" || decision.verdict === "current-unknown" ? decision : { ...decision, verdict: "report-only" });
 }
 
 function unixSockets(): UnixSocket[] | null {
@@ -215,6 +255,7 @@ const LABEL: Record<Verdict, (decision: Decision) => string> = {
 	"current-unknown": () => "omo/current 를 읽지 못해 정리 안 함",
 	"parent-alive": (decision) => `부모 pid ${decision.unit.lead.ppid} 실행 중, 정리 안 함`,
 	"live-client": (decision) => `연결된 클라이언트 pid ${decision.clients.join(",")}, 정리 안 함`,
+	"report-only": () => "구버전, 윈도우에서는 끄지 않고 알리기만 함",
 	"client-unknown": () => "lsof 로 클라이언트를 확인하지 못해 정리 안 함",
 };
 
@@ -241,13 +282,7 @@ export async function stopUnits(decisions: readonly Decision[], omoRoot: string,
 	}
 }
 
-export async function main(args: readonly string[], platform: string = process.platform): Promise<number> {
-	// Improvement 700: the daemons are found with ps and lsof, which Windows does not have. Callers read the exit code as "unknown", so nothing is stopped.
-	const unsupported = unsupportedFeature("doctor", platform);
-	if (unsupported !== null) {
-		console.error(say(unsupported));
-		return 1;
-	}
+export async function main(args: readonly string[], platform: string = process.platform, runWindows: Run = run): Promise<number> {
 	const mode = args[0];
 	if (mode !== "list" && mode !== "stop") {
 		console.error("사용법: rpc-host-gc.ts list [--json] | stop [--wait-ms N]");
@@ -257,10 +292,17 @@ export async function main(args: readonly string[], platform: string = process.p
 	const waitMs = waitIndex === -1 ? 10_000 : Number(args[waitIndex + 1]);
 	const omoRoot = runtimePaths().omo;
 	const live = liveEngines(runtimePaths().slotsFile);
-	const current = live === null ? null : currentVersion(omoRoot);
-	const units = scan(omoRoot);
-	const needsSockets = units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);
-	const decisions = decide(units, current, needsSockets ? unixSockets() : null, live ?? new Set());
+	const current = live === null ? null : currentVersion(omoRoot, platform);
+	const windows = isWindows(platform) ? runWindows(powershellCommand(WINDOWS_HOSTS)) : null;
+	if (windows !== null && windows.exitCode !== 0) {
+		// Callers read this exit code as "unknown".
+		console.error(say(CANNOT_LIST));
+		return 1;
+	}
+	const units = windows === null ? scan(omoRoot) : windowsUnits(windows.out, omoRoot);
+	const needsSockets = windows === null && units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);
+	const decisions = windows === null ? decide(units, current, needsSockets ? unixSockets() : null, live ?? new Set())
+		: decideWindows(units, current, live ?? new Set());
 	const log = (line: string) => console.log(line);
 	const old = decisions.filter((decision) => decision.verdict !== "current-version");
 	if (mode === "list" && args.includes("--json")) {

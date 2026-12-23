@@ -66,6 +66,8 @@ class FakeClock {
 }
 
 const HOME = "/h";
+/** The folder of the zigmini command of this home, which leads every Windows service's PATH. */
+const COMMAND_FOLDER = "\\h\\bin";
 
 function spec(name: string, extra: Partial<Core.ServiceSpec> = {}): Core.ServiceSpec {
 	return { name, args: ["bun", `${name}.ts`], workingDirectory: HOME, env: {}, log: `${HOME}/logs/${name}.log`, ...extra };
@@ -230,6 +232,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			h.live.delete(54);
 			await h.clock.advance(m.core.ADOPTED_POLL_MS);
 			deepStrictEqual([h.events, h.supervisor.status().map((service) => service.state)], [["spawn bridge-b"], ["running", "running", "running", "ended"]]);
+		},
+	},
+	{
+		name: "a-one-shot-job-that-was-cut-off-runs-again-and-one-that-ended-does-not",
+		run: async (m) => {
+			// The PC went off during an update: the job's process is in the record and gone. launchd runs it again at the next sign-in too.
+			const cut = harness(m, { records: [record("updater", 54, "t54", { oneShot: true })] });
+			await cut.supervisor.boot([]);
+			deepStrictEqual(cut.events, ["spawn updater"]);
+			cut.last("updater").exit(1);
+			await cut.clock.advance(60_000);
+			deepStrictEqual([cut.events, cut.saved()[0]!.process], [["spawn updater"], null]);
+			const next = harness(m, { records: cut.saved() });
+			await next.supervisor.boot([]);
+			deepStrictEqual([next.events, next.supervisor.status()[0]!.state], [[], "ended"]);
+		},
+	},
+	{
+		name: "adopting-ends-what-a-dead-supervisor-left-and-starts-nothing",
+		run: async (m) => {
+			const h = harness(m, { records: [record("bridge", 60, "t60"), record("gateway", 61, "t61"), { ...record("bridge-b", 62, "t62"), stopped: true, process: null }], live: [[61, "t61"]] });
+			deepStrictEqual(await h.supervisor.adopt(), ["gateway"]);
+			deepStrictEqual(h.supervisor.status().map((service) => [service.name, service.state]), [["bridge", "ended"], ["gateway", "running"], ["bridge-b", "stopped"]]);
+			// An adopted process has no exit event; its end is seen at the next check.
+			const stopped = h.supervisor.stopAll();
+			await h.clock.advance(m.core.ADOPTED_POLL_MS);
+			await stopped;
+			deepStrictEqual([h.events, h.live.size], [["ask gateway"], 0]);
+			// The next start runs the bridge and the gateway again, and leaves the slot that was stopped by request.
+			deepStrictEqual(h.saved().map((entry) => [entry.spec.name, entry.stopped]), [["bridge", false], ["gateway", false], ["bridge-b", true]]);
 		},
 	},
 	{
@@ -450,8 +482,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const ctx = context(m);
 			const agent = m.launchd.agentSpec(ctx, "gateway", {});
 			const windows = m.core.serviceSpec("gateway", agent, "C:\\Users\\u\\.bun\\bin\\bun.exe", {}, { Path: "C:\\Windows\\System32", SystemRoot: "C:\\Windows" }, "win32");
-			deepStrictEqual([windows.env.PATH, windows.env.Path, windows.env.SystemRoot, windows.env.ZIGMINI_HOME], ["C:\\Users\\u\\.bun\\bin;C:\\Windows\\System32", undefined, "C:\\Windows", HOME]);
-			strictEqual(m.core.serviceSpec("gateway", m.launchd.agentSpec(ctx, "gateway", { PATH: "D:\\t" }), "C:\\b\\bun.exe", { PATH: "D:\\t" }, {}, "win32").env.PATH, "D:\\t");
+			deepStrictEqual([windows.env.PATH, windows.env.Path, windows.env.SystemRoot, windows.env.ZIGMINI_HOME], [`${COMMAND_FOLDER};C:\\Users\\u\\.bun\\bin;C:\\Windows\\System32`, undefined, "C:\\Windows", HOME]);
+			for (const saved of ["D:\\t", `D:\\t;${COMMAND_FOLDER.toLowerCase()}`]) {
+				strictEqual(m.core.serviceSpec("gateway", m.launchd.agentSpec(ctx, "gateway", { PATH: saved }), "C:\\b\\bun.exe", { PATH: saved }, {}, "win32").env.PATH, `${COMMAND_FOLDER};D:\\t`);
+			}
 			for (const name of m.launchd.RUN_SERVICES) {
 				const plist = m.launchd.agentSpec(ctx, name, { A: "1" });
 				deepStrictEqual(m.core.serviceSpec(name, plist, ctx.bunPath, { A: "1" }, { SystemRoot: "C:\\Windows" }, "darwin"),

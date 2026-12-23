@@ -1,9 +1,10 @@
 // Improvement 60: the agent's (Zig's) custom profile icon. One image file in the gateway data directory (gateway-data in
 // production, never the repo); the web sends a square PNG/JPEG/WebP and every client shows it instead of the default icon.
 // GET works on both ports; PUT and DELETE only on the trusted web port. A change is published as `profile.updated`.
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Envelope, PROTOCOL_VERSION } from "./protocol.ts";
+import { replaceFile } from "./runtime/replace-file.ts";
 
 export const PROFILE_ICON_PATH = "/api/profile/icon";
 export const ICON_MAX_BYTES = 1024 * 1024;
@@ -61,7 +62,7 @@ export class ProfileIcon {
 		if ("error" in checked) return checked;
 		const temp = `${this.file}.tmp`;
 		writeFileSync(temp, bytes);
-		renameSync(temp, this.file);
+		replaceFile(temp, this.file);
 		this.cached = { bytes, type: checked.type, version: iconVersion(bytes) };
 		return { version: this.cached.version };
 	}

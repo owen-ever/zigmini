@@ -29,7 +29,7 @@ interface Modules {
 /** Records what askEngine asked for, without signalling or starting anything. */
 function signalLog(): { calls: unknown[][]; signals: Ready.EngineSignals } {
 	const calls: unknown[][] = [];
-	return { calls, signals: { kill: (pid, signal) => { calls.push(["kill", pid, signal]); }, endTree: (pid) => { calls.push(["endTree", pid]); } } };
+	return { calls, signals: { kill: (pid, signal) => { calls.push(["kill", pid, signal]); } } };
 }
 
 const WIN_CLIENT = `
@@ -277,23 +277,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
-		name: "a-mac-signals-the-engine-as-before-and-windows-refuses-the-drain-and-taskkills-on-terminate",
-		run: (m) => {
+		name: "a-mac-signals-the-engine-as-before-and-windows-asks-its-own-stopper",
+		run: async (m) => {
 			const running = (pid: number) => ({ pid, exitCode: null });
 			const exited = { pid: 43, exitCode: 0 };
 			const mac = signalLog();
-			strictEqual(m.ready.askEngine("drain", running(41), "/z/run/omo-rpc.sock", mac.signals, "darwin"), null);
-			strictEqual(m.ready.askEngine("terminate", running(42), "/z/run/omo-rpc.sock", mac.signals, "darwin"), null);
-			strictEqual(m.ready.askEngine("drain", exited, "/z/run/omo-rpc.sock", mac.signals, "darwin"), null);
-			strictEqual(m.ready.askEngine("terminate", exited, "/z/run/omo-rpc.sock", mac.signals, "darwin"), null);
+			strictEqual(await m.ready.askEngine("drain", running(41), null, mac.signals), null);
+			strictEqual(await m.ready.askEngine("terminate", running(42), null, mac.signals), null);
+			strictEqual(await m.ready.askEngine("drain", exited, null, mac.signals), null);
+			strictEqual(await m.ready.askEngine("terminate", exited, null, mac.signals), null);
 			deepStrictEqual(mac.calls, [["kill", 41, "SIGUSR1"], ["kill", 42, "SIGTERM"]]);
 			const win = signalLog();
-			const socket = "C:\\z\\run\\omo-rpc-b.sock";
-			deepStrictEqual(m.ready.askEngine("drain", running(41), socket, win.signals, "win32"), m.platform.unsupportedFeature("update", "win32"));
-			deepStrictEqual(m.ready.askEngine("drain", exited, socket, win.signals, "win32"), m.platform.unsupportedFeature("update", "win32"));
-			strictEqual(m.ready.askEngine("terminate", running(42), socket, win.signals, "win32"), null);
-			strictEqual(m.ready.askEngine("terminate", exited, socket, win.signals, "win32"), null);
-			deepStrictEqual(win.calls, [["endTree", 42]]);
+			// A terminate runs for up to a minute: the bridge must answer before it is over.
+			const stopper = { drain: async () => { win.calls.push(["drain"]); }, terminate: () => { win.calls.push(["terminate"]); return new Promise<void>(() => {}); } };
+			strictEqual(await m.ready.askEngine("drain", running(41), stopper, win.signals), null);
+			strictEqual(await m.ready.askEngine("terminate", running(42), stopper, win.signals), null);
+			strictEqual(await m.ready.askEngine("drain", exited, stopper, win.signals), null);
+			strictEqual(await m.ready.askEngine("terminate", exited, stopper, win.signals), null);
+			deepStrictEqual(win.calls, [["drain"], ["terminate"]]);
+			const refusal = await m.ready.askEngine("drain", running(41), { ...stopper, drain: async () => { throw new Error("disk"); } }, win.signals);
+			strictEqual(refusal?.endsWith(": disk"), true);
 		},
 	},
 	{
@@ -331,7 +334,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/omo-ai.ts", anchor: "const rules = platformPath(platform);", lines: 6 },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function engineExecutable(" },
 	{ file: "src/engine/ready.ts", anchor: "export function bridgeAgentDir(" },
-	{ file: "src/engine/ready.ts", anchor: "export function askEngine(" },
+	{ file: "src/engine/ready.ts", anchor: "export async function askEngine(" },
 	{ file: "src/engine/git-bash.ts", anchor: "export function findGitBash(" },
 ];
 

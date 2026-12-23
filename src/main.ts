@@ -89,7 +89,8 @@ import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
-import { insideFolder, unsupportedFeature } from "./runtime/platform.ts";
+import { systemFirewallDeps } from "./cli/firewall.ts";
+import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
 import { shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
@@ -1024,11 +1025,14 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === ACCESS_PATH) {
 			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
 			if (denied) return denied;
+			// The answer waits for the Windows administrator prompt, which outlives Bun's 10 s idle limit.
+			if (isWindows() && req.method === "POST") srv.timeout(req, 200);
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
 				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
+				firewall: systemFirewallDeps(),
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.

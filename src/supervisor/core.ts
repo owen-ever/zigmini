@@ -1,7 +1,7 @@
-import { win32 } from "node:path";
 import { type AgentSpec, KILL_WAIT_MS, STOP_WAIT_MS, THROTTLE_SECONDS } from "../cli/launchd.ts";
 import { isWindows, platformPath } from "../runtime/platform.ts";
-import { childEnv } from "../runtime/windows-process.ts";
+import { childEnv, powershellCommand } from "../runtime/windows-process.ts";
+import { commandFolder } from "./account.ts";
 
 /**
  * Improvement 700: the Windows supervisor does for each service what launchd does for each plist on a Mac (src/cli/launchd.ts
@@ -119,7 +119,8 @@ export function releaseLock(files: LockFiles, path: string, pid: number): void {
 /**
  * A launchd agent spec as a supervisor service. A Mac keeps exactly the plist environment. Windows keeps the supervisor's own
  * variables (programs there need SystemRoot, TEMP, USERPROFILE), and its PATH is Bun's folder in front of the inherited one:
- * serviceEnvironment writes a Mac path list. A PATH in config.env still wins, as on a Mac.
+ * serviceEnvironment writes a Mac path list. A PATH in config.env still wins, as on a Mac. The folder of the `zigmini` command
+ * comes first in either case: agents run it, and setup saved a PATH from before that folder existed.
  */
 export function serviceSpec(name: string, agent: AgentSpec, bunPath: string, config: Readonly<Record<string, string>>,
 	base: Readonly<Record<string, string | undefined>>, platform: string = process.platform): ServiceSpec {
@@ -127,7 +128,9 @@ export function serviceSpec(name: string, agent: AgentSpec, bunPath: string, con
 	if (!isWindows(platform)) return { ...spec, env: agent.env };
 	const path = platformPath(platform);
 	const inherited = Object.entries(base).find(([key]) => key.toUpperCase() === "PATH")?.[1];
-	const searchPath = config.PATH ?? [path.dirname(bunPath), ...(inherited ? [inherited] : [])].join(path.delimiter);
+	const folders = config.PATH ?? [path.dirname(bunPath), ...(inherited ? [inherited] : [])].join(path.delimiter);
+	const command = commandFolder(agent.workingDirectory);
+	const searchPath = [command, ...folders.split(path.delimiter).filter((folder) => folder.toLowerCase() !== command.toLowerCase())].join(path.delimiter);
 	return { ...spec, env: childEnv(base, { ...agent.env, PATH: searchPath }, platform) };
 }
 
@@ -137,8 +140,7 @@ export function serviceSpec(name: string, agent: AgentSpec, bunPath: string, con
  */
 export function processStartCommand(pid: number, platform: string = process.platform, systemRoot = process.env.SystemRoot ?? "C:\\Windows"): string[] {
 	if (!isWindows(platform)) return ["ps", "-o", "lstart=", "-p", String(pid)];
-	return [win32.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command",
-		`(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`];
+	return powershellCommand(`(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`, systemRoot);
 }
 
 export interface ServiceStatus {
@@ -153,6 +155,8 @@ export interface ServiceStatus {
 export interface Supervisor {
 	/** Takes over the services of the saved records that still run (S10) and starts the others; `defaults` fill an empty store. */
 	readonly boot: (defaults: readonly ServiceSpec[]) => Promise<void>;
+	/** Takes over the saved services that still run and starts nothing, so that stopAll can end what a dead supervisor left; their names. */
+	readonly adopt: () => Promise<string[]>;
 	readonly start: (spec: ServiceSpec) => Promise<void>;
 	readonly stop: (name: string) => Promise<void>;
 	readonly remove: (name: string) => Promise<void>;
@@ -314,26 +318,50 @@ export function createSupervisor(deps: SupervisorDeps, store: ServiceStore): Sup
 
 	const running = (slot: Slot | undefined) => slot !== undefined && (slot.proc !== null || slot.state === "waiting");
 
+	const load = (records: readonly ServiceRecord[]) => {
+		for (const record of records) slots.set(record.spec.name, { ...fresh(record.spec), stopped: record.stopped, lastExit: record.lastExit });
+	};
+
+	const takeOver = async (slot: Slot, ref: ProcessRef | null): Promise<boolean> => {
+		if (ref === null) return false;
+		const { name } = slot.spec;
+		if (!await same(ref)) {
+			if (deps.alive(ref.pid)) deps.log(`${name}: pid ${ref.pid} now belongs to another program; left alone`);
+			return false;
+		}
+		// It started before this supervisor did, so an end it has now does not wait for the throttle.
+		slot.lastStart = Number.NEGATIVE_INFINITY;
+		track(slot, adopted(ref));
+		deps.log(`${name} taken over (pid ${ref.pid})`);
+		return true;
+	};
+
 	return {
 		boot: async (defaults) => {
 			const saved = store.read();
 			const records = saved.length > 0 ? saved : defaults.map((spec) => ({ spec, process: null, stopped: false, lastExit: null }));
-			for (const record of records) slots.set(record.spec.name, { ...fresh(record.spec), stopped: record.stopped, lastExit: record.lastExit });
+			load(records);
 			for (const record of records) {
 				const slot = slots.get(record.spec.name)!;
-				if (record.process !== null && await same(record.process)) {
-					// It started before this supervisor did, so an end it has now does not wait for the throttle.
-					slot.lastStart = Number.NEGATIVE_INFINITY;
-					track(slot, adopted(record.process));
-					deps.log(`${record.spec.name} taken over (pid ${record.process.pid})`);
-					continue;
-				}
-				if (record.process !== null && deps.alive(record.process.pid)) deps.log(`${record.spec.name}: pid ${record.process.pid} now belongs to another program; left alone`);
+				if (await takeOver(slot, record.process)) continue;
 				if (record.stopped) slot.state = "stopped";
-				else if (record.spec.oneShot) slot.state = "ended";
+				// A one-shot job whose end was seen is over. One that was cut off (the PC went off during an update) runs again, as launchd runs it.
+				else if (record.spec.oneShot && record.process === null) slot.state = "ended";
 				else await launch(slot);
 			}
 			save();
+		},
+		adopt: async () => {
+			const records = store.read();
+			load(records);
+			const names: string[] = [];
+			for (const { spec, process, stopped } of records) {
+				const slot = slots.get(spec.name)!;
+				if (await takeOver(slot, process)) names.push(spec.name);
+				else slot.state = stopped ? "stopped" : "ended";
+			}
+			save();
+			return names;
 		},
 		start: (spec) => serial(spec.name, async () => {
 			const previous = slots.get(spec.name);

@@ -132,7 +132,7 @@ export function parseLaunchctlPid(text: string): number | null {
 export type Run = (argv: readonly string[]) => Promise<{ code: number; out: string }>;
 
 async function spawnRun(argv: readonly string[]): Promise<{ code: number; out: string }> {
-	const child = Bun.spawn([...argv], { stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+	const child = Bun.spawn([...argv], { stdin: "ignore", stdout: "pipe", stderr: "ignore", windowsHide: true });
 	const out = await new Response(child.stdout).text();
 	return { code: await child.exited, out };
 }

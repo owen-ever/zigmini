@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { importClosure, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
 
 // Bug 455: each change is a real source regression of the bounded scan; the guard named before "#" must kill it.
@@ -86,7 +86,7 @@ async function killEveryChange(group: string, changes: readonly Change[]) {
 			try {
 				const changed = [...lines];
 				changed[candidate.line - 1] = candidate.after;
-				for (const helper of HELPERS) {
+				for (const helper of [...HELPERS, ...importClosure(ROOT, HELPERS)]) {
 					mkdirSync(join(dir, helper, ".."), { recursive: true });
 					copyFileSync(join(ROOT, helper), join(dir, helper));
 				}

@@ -15,6 +15,10 @@ import { agentDir } from "../model-accounts.ts";
 import { attemptRefusal, readGuardState, readStoreSchema, storeIncompatibility } from "../engine/schema-guard.ts";
 import { supportedSchema } from "../engine/thread-schema.ts";
 import { engineFolderName } from "../runtime/engine-link.ts";
+import { isWindows } from "../runtime/platform.ts";
+
+/** Improvement 700: a slot bridge and the gateway restart go through the Windows supervisor instead of launchctl. */
+const windowsCommands = () => import("../supervisor/commands.ts");
 
 const OVERLAP_REASONS: Readonly<Record<string, Text>> = {
 	critical_pressure: { en: "The memory pressure level is critical", ko: "메모리 압박 단계가 위험입니다" },
@@ -124,7 +128,7 @@ export interface SystemHandoffOptions {
 export type SlotControl = Pick<HandoffDeps, "readRegistry" | "writeRegistry" | "generation" | "stopBridge">;
 
 /** The runtime slot registry, a generation's status and a slot bridge's stop, shared by the handoff and `zigmini doctor`. */
-export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: string): SlotControl {
+export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: string, platform: string = process.platform): SlotControl {
 	const { paths } = ctx;
 	return {
 		readRegistry: () => readRegistry(paths.slotsFile),
@@ -135,6 +139,11 @@ export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: st
 			return { omo: answer.body.omo, draining: answer.body.draining === true, pid: typeof answer.body.pid === "number" ? answer.body.pid : null };
 		},
 		stopBridge: async (slot) => {
+			if (isWindows(platform)) {
+				const error = await (await windowsCommands()).removeSlot(launchd, ctx, slot);
+				if (error !== null) throw new Error(error);
+				return;
+			}
 			const label = slotLabel(paths.launchdPrefix, slot);
 			if (registeredElsewhere(launchd, ctx, [label]) === null) launchd.launchctl(["bootout", `gui/${ctx.uid}/${label}`]);
 			launchd.remove(plistPath(ctx.userHome, label));
@@ -142,13 +151,13 @@ export function slotControl(launchd: LaunchdDeps, ctx: LaunchdContext, token: st
 	};
 }
 
-export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, options: SystemHandoffOptions): HandoffDeps {
+export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, options: SystemHandoffOptions, platform: string = process.platform): HandoffDeps {
 	const { paths } = ctx;
 	const token = readFileSync(paths.omoTokenFile, "utf8").trim();
 	const domain = `gui/${ctx.uid}`;
 	const web = `http://127.0.0.1:${paths.ports.web}`;
 	const version = installedVersion(ctx.packageRoot) ?? "unknown";
-	const slots = slotControl(launchd, ctx, token);
+	const slots = slotControl(launchd, ctx, token, platform);
 	return {
 		...slots,
 		version,
@@ -181,6 +190,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			} catch (error) {
 				return (error as ConfigEnvError).message;
 			}
+			if (isWindows(platform)) return await (await windowsCommands()).startSlot(launchd, ctx, record, config);
 			const spec = slotBridgeSpec(ctx, record, config);
 			const path = plistPath(ctx.userHome, spec.label);
 			const elsewhere = registeredElsewhere(launchd, ctx, [spec.label]);
@@ -193,6 +203,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		},
 		healthCheck: (record) => generationHealth(record, token, paths.sessions, ctx.userHome),
 		restartGateway: async () => {
+			if (isWindows(platform)) return await (await windowsCommands()).restartService(launchd, ctx, "gateway");
 			const label = agentLabel(paths.launchdPrefix, "gateway");
 			const elsewhere = registeredElsewhere(launchd, ctx, [label]);
 			if (elsewhere !== null) return elsewhere;
@@ -242,7 +253,7 @@ export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, 
 	deps = systemHandoffDeps(launchd, ctx, {
 		overlap: resourceOverlap(pids, log),
 		cleanupDaemons: async () => {
-			const gc = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "stop"], { env: { ...process.env }, stdout: "pipe", stderr: "pipe" });
+			const gc = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "stop"], { env: { ...process.env }, stdout: "pipe", stderr: "pipe", windowsHide: true });
 			const [code, stdout, stderr] = await Promise.all([gc.exited, new Response(gc.stdout).text(), new Response(gc.stderr).text()]);
 			log(`rpc-host-gc stop -> ${code}: ${(stdout + stderr).trim().split("\n").join(" | ")}`);
 		},

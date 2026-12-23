@@ -4,6 +4,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { homedir, tmpdir } from "node:os";
 import { basename, isAbsolute, join, resolve, win32 } from "node:path";
 import { isWindows, platformPath } from "../runtime/platform.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { taskkillCommand } from "../runtime/windows-process.ts";
 import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
 
@@ -113,8 +114,8 @@ export function runGuardScan(command: readonly string[], run: ScanRun, platform:
 	return new Promise((done) => {
 		let stdout = "", pending = "", settled = false, limit: string | null = null;
 		// A detached child on Windows gets its own console window; there taskkill ends the tree instead of a process group.
-		const group = isWindows(platform) ? { windowsHide: true } : { detached: true };
-		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], ...group });
+		const group = isWindows(platform) ? {} : { detached: true };
+		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, ...group });
 		const kill = (reason: string) => {
 			if (limit !== null) return;
 			limit = reason;
@@ -217,7 +218,7 @@ export class GuardState {
 		mkdirSync(join(this.dir, kind), { recursive: true, mode: 0o700 });
 		const temporary = this.path(kind, `.${randomUUID()}.tmp`);
 		writeFileSync(temporary, text, { mode: 0o600 });
-		renameSync(temporary, this.path(kind, name));
+		replaceFile(temporary, this.path(kind, name));
 	}
 	recordPass(key: string): void { this.put("pass", key, `${this.now()}\n`); }
 	hasPass(key: string): boolean {
@@ -899,7 +900,7 @@ export function commitPlans(command: string, cwd: string, platform: string = pro
 }
 
 function git(repo: string, args: readonly string[], env: NodeJS.ProcessEnv): string {
-	return execFileSync("git", ["-C", repo, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+	return execFileSync("git", ["-C", repo, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true }).trim();
 }
 
 export interface GuardTarget { readonly repo: string; readonly commonDir: string; readonly entries: readonly BlobEntry[]; readonly key: string; readonly env: NodeJS.ProcessEnv }
@@ -1088,7 +1089,7 @@ export interface HookDeps {
 
 function runOriginalHook(file: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string): Promise<number> {
 	return new Promise((done) => {
-		const child = spawn(file, [...args], { cwd, env, stdio: ["pipe", "inherit", "inherit"] });
+		const child = spawn(file, [...args], { cwd, env, stdio: ["pipe", "inherit", "inherit"], windowsHide: true });
 		child.once("error", () => done(1));
 		child.once("close", (code) => done(code ?? 1));
 		child.stdin!.end(input);

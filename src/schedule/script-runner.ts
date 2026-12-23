@@ -157,7 +157,7 @@ async function runScript(input: ContentInput, deps: ScriptDeps): Promise<Content
 			await writeFile(script, input.content, { mode: 0o700 });
 			const cmd = input.content.startsWith("#!") ? [script] : ["/bin/sh", script];
 			if (stopping) return { kind: "failed", reason: END_REASON.stopped };
-			proc = spawn(cmd, { cwd: input.cwd, env: scriptEnv(dir, input.schedule), stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+			proc = spawn(cmd, { cwd: input.cwd, env: scriptEnv(dir, input.schedule), stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true, windowsHide: true });
 		} catch (error) {
 			return { kind: "failed", reason: `script_spawn:${errorCode(error)}` };
 		}

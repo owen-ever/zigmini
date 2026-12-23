@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { replaceFile } from "../runtime/replace-file.ts";
 import { DAY_MS } from "./collectors/shared.ts";
 import type { CleanResult } from "./engine.ts";
 
@@ -80,7 +81,7 @@ export function writeAutoClean(file: string, setting: AutoCleanSetting): void {
 	mkdirSync(dirname(file), { recursive: true });
 	const tmp = `${file}.tmp`;
 	writeFileSync(tmp, `${JSON.stringify(setting, null, 2)}\n`, { mode: 0o600 });
-	renameSync(tmp, file);
+	replaceFile(tmp, file);
 }
 
 export function nextRunAt(setting: AutoCleanSetting): number | null {

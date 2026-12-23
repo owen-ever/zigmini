@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { replaceFile } from "./runtime/replace-file.ts";
 
 // Improvement 71: one on/off setting for the three voice servers, kept in a one-line file that the host scripts
 // (voice.sh, watch.sh, start.sh, doctor.sh) also read while the gateway is down. Contract:
@@ -25,7 +26,7 @@ export function writeVoiceSetting(file: string, enabled: boolean): void {
 	const temp = join(dir, `.${basename(file)}.${process.pid}.${crypto.randomUUID()}.tmp`);
 	try {
 		writeFileSync(temp, enabled ? "on\n" : "off\n");
-		renameSync(temp, file);
+		replaceFile(temp, file);
 	} catch (error) {
 		rmSync(temp, { force: true });
 		throw error;

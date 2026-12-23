@@ -34,13 +34,9 @@ export function insideFolder(folder: string, path: string, platform: string = pr
 
 /** What the Windows version does not do yet, with the sentence the user reads. Removing a line turns the feature on there. */
 const WINDOWS_UNSUPPORTED = {
-	services: { en: "Starting, stopping and automatic start by command are not supported on Windows yet.", ko: "윈도우에서는 명령으로 켜기, 끄기와 자동 시작을 아직 지원하지 않습니다." },
-	update: { en: "Updating from zigmini is not supported on Windows yet.", ko: "윈도우에서는 zigmini 안에서 업데이트하기를 아직 지원하지 않습니다." },
 	migrate: { en: "Moving an old installation is a Mac feature. Windows has no old installation.", ko: "옛 설치를 옮기는 기능은 맥 전용입니다. 윈도우에는 옛 설치가 없습니다." },
 	voice: { en: "Voice is not supported on Windows yet.", ko: "윈도우에서는 음성을 아직 지원하지 않습니다." },
 	scheduleScript: { en: "Scheduled scripts are not supported on Windows yet. A written instruction works.", ko: "윈도우에서는 스크립트 예약을 아직 지원하지 않습니다. 글로 쓴 지시문은 예약할 수 있습니다." },
-	phone: { en: "Connecting a phone is not supported on Windows yet.", ko: "윈도우에서는 폰 연결을 아직 지원하지 않습니다." },
-	trash: { en: "Moving files to the Recycle Bin is not supported on Windows yet. Nothing was deleted.", ko: "윈도우에서는 휴지통으로 옮기기를 아직 지원하지 않습니다. 아무것도 지우지 않았습니다." },
 	doctor: { en: "The check command (doctor) is not supported on Windows yet.", ko: "윈도우에서는 점검 명령(doctor)을 아직 지원하지 않습니다." },
 	rotate: { en: "Replacing the main session by command is not supported on Windows yet.", ko: "윈도우에서는 명령으로 main 세션 바꾸기를 아직 지원하지 않습니다." },
 	heavy: { en: "The heavy command queue is a developer tool for the Mac. It does not run on Windows.", ko: "무거운 명령 순서 기능은 맥에서 쓰는 개발 도구입니다. 윈도우에서는 돌지 않습니다." },

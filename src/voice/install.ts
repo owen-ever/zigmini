@@ -344,13 +344,13 @@ export function systemInstallDeps(log: string, rest: Pick<InstallDeps, "progress
 			return new Uint8Array(await response.arrayBuffer());
 		},
 		extract: async (archive, dest) => {
-			const code = await Bun.spawn(["/usr/bin/tar", "-xzf", archive, "-C", dest], { stdout: "ignore", stderr: "ignore" }).exited;
+			const code = await Bun.spawn(["/usr/bin/tar", "-xzf", archive, "-C", dest], { stdout: "ignore", stderr: "ignore", windowsHide: true }).exited;
 			if (code !== 0) throw new VoiceInstallError("uv_archive_invalid", say(UNPACK_FAILED, { code }));
 		},
 		run: async (args, env, onLine) => {
 			mkdirSync(dirname(log), { recursive: true });
 			appendFileSync(log, `$ ${args.join(" ")}\n`);
-			const child = Bun.spawn([...args], { env: { HOME: process.env.HOME ?? "", ...env }, stdout: "pipe", stderr: "pipe" });
+			const child = Bun.spawn([...args], { env: { HOME: process.env.HOME ?? "", ...env }, stdout: "pipe", stderr: "pipe", windowsHide: true });
 			await Promise.all([readLines(child.stdout, onLine, log), readLines(child.stderr, () => {}, log)]);
 			return await child.exited;
 		},

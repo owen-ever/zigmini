@@ -23,6 +23,7 @@ import {
 	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
+import { type FirewallDeps, firewallStep, systemFirewallDeps } from "./firewall.ts";
 
 export { ACCESS_CHOICES, type AccessChoice };
 
@@ -83,6 +84,8 @@ export interface SetupDeps {
 	readonly prompt: (question: string) => Promise<string | null>;
 	readonly network: Network;
 	readonly tailscale: () => TailscaleRun;
+	/** Improvement 700: the Windows firewall in front of the app port. */
+	readonly firewall?: FirewallDeps;
 	readonly ping: (url: string) => Promise<PingResult>;
 	readonly isDir: (path: string) => boolean;
 	readonly randomToken: () => string;
@@ -249,13 +252,14 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 		deps.out(message(lang, "accessSaved", { ...saved }));
 		return saved;
 	}
-	const resolved = resolveAccess(choice, options.domain, deps.paths.ports.app, deps, lang);
+	const resolved = resolveAccess(choice, options.domain, deps.paths.ports.app, deps, lang, deps.platform.platform);
 	if (!resolved.ok) {
 		deps.err(message(lang, "accessFailed", { error: resolved.message }));
 		return EXIT_FAILED;
 	}
 	writeAccess(deps.paths.home, resolved.record);
 	deps.out(message(lang, "accessDone", { ...resolved.record, port: deps.paths.ports.app }));
+	if (deps.firewall !== undefined) await firewallStep(deps.paths.ports.app, deps.firewall, lang, deps);
 	return resolved.record;
 }
 
@@ -268,7 +272,7 @@ async function domainCheckStep(access: AccessRecord | null, deps: SetupDeps): Pr
 		deps.out(message(lang, "domainOk", { url: access.url }));
 		return;
 	}
-	deps.err(message(lang, "domainWarning", { url: access.url, detail: result.detail, guide: proxyGuide(access.url, deps.paths.ports.app, lang) }));
+	deps.err(message(lang, "domainWarning", { url: access.url, detail: result.detail, guide: proxyGuide(access.url, deps.paths.ports.app, lang, deps.platform.platform) }));
 }
 
 export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<number> {
@@ -350,8 +354,7 @@ async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<num
 	};
 	if (!consentNeeded && !licenseNeeded && deps.engineReady(paths.home)) {
 		const code = await finish(lang);
-		// Improvement 700: no service runs on Windows yet, so no page answers at the gateway address.
-		if (code === 0 && unsupportedFeature("services", deps.platform.platform) === null) await showPage(options, deps, webUrl, paths.ports.web, message(lang, "setupPage", { url: webUrl }));
+		if (code === 0) await showPage(options, deps, webUrl, paths.ports.web, message(lang, "setupPage", { url: webUrl }));
 		return code;
 	}
 	const page = deps.onboarding({
@@ -364,7 +367,8 @@ async function browserSetup(options: SetupOptions, deps: SetupDeps): Promise<num
 		install: async (request) => await deps.installEngine({ home: paths.home, agentDir: engineAgentDir(options, deps), acceptLicense: options.acceptLicense || request.acceptLicense,
 			engineOnly: false, onPhase: request.onPhase, signal: request.signal }),
 		finish,
-		webUrl: unsupportedFeature("services", deps.platform.platform) === null ? webUrl : null,
+		webUrl,
+		windows: isWindows(deps.platform.platform),
 		randomToken: deps.randomToken,
 		lock: { dir: deps.tempDir, pid: process.pid, alive: pidAlive },
 	});
@@ -429,13 +433,6 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);
 	deps.out(message(lang, "voice", { state: message(lang, readFileSync(paths.voiceSettingFile, "utf8").trim() === "off" ? "off" : "on") }));
 
-	// Improvement 700: Windows has no launchd. Everything setup can do there is done, and nothing claims a running gateway.
-	const services = unsupportedFeature("services", deps.platform.platform);
-	if (services !== null) {
-		deps.out(`${services[lang]}\n`);
-		phoneStep(access, deps);
-		return 0;
-	}
 	const started = await deps.start();
 	if (started !== 0) {
 		deps.err(message(lang, "startFailed", { path: paths.logs }));
@@ -452,11 +449,6 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
  */
 function phoneStep(access: AccessRecord | null, deps: SetupDeps): void {
 	const lang = deps.lang ?? "en";
-	const phone = unsupportedFeature("phone", deps.platform.platform);
-	if (phone !== null) {
-		deps.out(`${phone[lang]}\n`);
-		return;
-	}
 	if (access === null) deps.out(`${message(lang, "setupAccessGuidance")}\n`);
 	deps.out(message(lang, "webQrGuide", { port: deps.paths.ports.web }));
 }
@@ -537,7 +529,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		onboarding: startOnboarding,
 		openUrl: async (url) => {
 			try {
-				return await Bun.spawn(openCommand(url), { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited === 0;
+				return await Bun.spawn(openCommand(url), { stdin: "ignore", stdout: "ignore", stderr: "ignore", windowsHide: true }).exited === 0;
 			} catch {
 				return false;
 			}
@@ -560,6 +552,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		prompt: stdinPrompt(),
 		network: SYSTEM_NETWORK,
 		tailscale: systemTailscale,
+		firewall: systemFirewallDeps(),
 		ping: (url) => pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, env)),
 		isDir: (path) => {
 			try {

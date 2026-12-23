@@ -17,6 +17,8 @@ const ONLY_LISTS = "withoutVersion runs only when every changed line is a `\"ver
 const DIFF_FAILS = "git diff -U0 between two tree-ishes fails only when one is missing; then blob() is null for it too and versionOnly " +
 	"returns false before it reads the lines.";
 const EQUIVALENT: Readonly<Record<string, string>> = {
+	"src/merge/classify.ts#boolean-flip#0#env: { ...process.env, GIT_TERMINAL_PROMPT: \"0\" }, windowsHide: true });":
+		"windowsHide only keeps a console window from showing on Windows; the program that runs, its output and its exit code are the same, and a Mac ignores the option (test/unit/windows-hide.test.ts requires it at every site)",
 	[NOT_AN_OBJECT.replace("%s", "statement-deletion")]: ONLY_LISTS,
 	[NOT_AN_OBJECT.replace("%s", "logical-flip")]: ONLY_LISTS,
 	[NOT_AN_OBJECT.replace("%s#0", "logical-flip#1")]: ONLY_LISTS,

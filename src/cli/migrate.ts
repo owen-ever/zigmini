@@ -531,7 +531,7 @@ async function runOnce(options: MigrateRunOptions, deps: MigrateRunDeps): Promis
 
 function run(command: readonly string[], cwd?: string): { code: number; stdout: string } {
 	try {
-		const result = Bun.spawnSync([...command], { cwd, stdout: "pipe", stderr: "pipe" });
+		const result = Bun.spawnSync([...command], { cwd, stdout: "pipe", stderr: "pipe", windowsHide: true });
 		return { code: result.exitCode, stdout: result.stdout.toString() };
 	} catch {
 		return { code: 127, stdout: "" };
@@ -539,7 +539,7 @@ function run(command: readonly string[], cwd?: string): { code: number; stdout: 
 }
 
 async function inherit(command: readonly string[], cwd: string): Promise<number> {
-	const child = Bun.spawn([...command], { cwd, stdout: "inherit", stderr: "inherit", stdin: "ignore" });
+	const child = Bun.spawn([...command], { cwd, stdout: "inherit", stderr: "inherit", stdin: "ignore", windowsHide: true });
 	return await child.exited;
 }
 

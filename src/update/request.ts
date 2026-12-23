@@ -7,7 +7,6 @@ import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, up
 import { TargetError, type TargetInfo } from "./target.ts";
 import { engineBuildId } from "../engine/build-id.ts";
 import { say, type Text } from "../server-text.ts";
-import { unsupportedFeature } from "../runtime/platform.ts";
 
 /**
  * POST /api/update and POST /api/update/consent in the gateway (plan Todo 23). The pre-check refuses with 409 and a
@@ -161,19 +160,11 @@ export interface UpdateApiDeps {
 
 export interface ApiAnswer { readonly status: number; readonly body: unknown }
 
-/** Improvement 700: Windows has no update helper job yet; the web and the app read the refusal's message as they do for a checkout. */
-function windowsRefusal(platform: string): ApiAnswer | null {
-	const unsupported = unsupportedFeature("update", platform);
-	return unsupported === null ? null : { status: 409, body: refuse("not_updatable", say(unsupported)) };
-}
-
 function stamp(now: Date): string {
 	return now.toISOString().replaceAll(":", "").replace(".", "-");
 }
 
-export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateApiDeps, platform: string = process.platform): Promise<ApiAnswer> {
-	const windows = windowsRefusal(platform);
-	if (windows !== null) return windows;
+export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateApiDeps): Promise<ApiAnswer> {
 	const body = parseUpdateBody(raw);
 	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: say(BAD_UPDATE_BODY) } };
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
@@ -214,9 +205,7 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 }
 
 /** The web window's (or the terminal's) `동의` for the target's new notice, kept as consent.pending.json until the helper promotes it. */
-export async function acceptUpdateConsent(raw: unknown, deps: Pick<UpdateApiDeps, "kind" | "home" | "resolve" | "now">, platform: string = process.platform): Promise<ApiAnswer> {
-	const windows = windowsRefusal(platform);
-	if (windows !== null) return windows;
+export async function acceptUpdateConsent(raw: unknown, deps: Pick<UpdateApiDeps, "kind" | "home" | "resolve" | "now">): Promise<ApiAnswer> {
 	const { version, noticeVersion, answer } = (raw ?? {}) as Record<string, unknown>;
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", say(CHECKOUT_MESSAGE)) };
 	if (typeof version !== "string" || typeof noticeVersion !== "number" || typeof answer !== "string") {

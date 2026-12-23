@@ -184,7 +184,7 @@ function keychainAccount(): string {
  */
 function readKeychain(service: string): Promise<string | null> {
 	return new Promise((resolve) => {
-		execFile("/usr/bin/security", ["find-generic-password", "-a", keychainAccount(), "-w", "-s", service], { encoding: "utf8", timeout: 5_000 },
+		execFile("/usr/bin/security", ["find-generic-password", "-a", keychainAccount(), "-w", "-s", service], { encoding: "utf8", timeout: 5_000, windowsHide: true },
 			(error, stdout) => resolve(error ? null : stdout.trim() || null));
 	});
 }

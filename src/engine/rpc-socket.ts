@@ -10,9 +10,14 @@ export interface EngineSocketOptions {
 	readonly agentDir: string;
 }
 
+/** The node_modules folder of the engine that `binary` starts. */
+export function engineModules(binary: string): string {
+	return dirname(dirname(dirname(realpathSync(binary))));
+}
+
 /** Use the selected engine's key-record validation and challenge-response implementation. */
 export async function connectEngineSocket(options: EngineSocketOptions, platform: string = process.platform): Promise<Socket> {
-	const modules = dirname(dirname(dirname(realpathSync(options.binary))));
+	const modules = engineModules(options.binary);
 	// Improvement 700: a Windows host listens on a named pipe derived from the socket path and its "<socket>.secret" file.
 	// The engine's own client derives the same pipe and sends the secret first; no raw connection to the path can work there.
 	if (isWindows(platform)) {

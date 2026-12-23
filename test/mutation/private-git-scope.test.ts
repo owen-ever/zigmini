@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { importClosure, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
 
 // Each regression executes a different normal guard on a real changed source copy.
@@ -60,8 +60,9 @@ test("private Git scope guards kill every fresh-seed source regression", async (
 			try {
 				const changed = [...lines];
 				changed[candidate.line - 1] = candidate.after;
-				for (const helper of ["src/security/repo-scan.ts", "src/security/scan-cache.ts", "src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts",
-					"src/runtime/paths.ts", "src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"]) {
+				const helpers = ["src/security/repo-scan.ts", "src/security/scan-cache.ts", "src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts",
+					"src/runtime/paths.ts", "src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"];
+				for (const helper of [...helpers, ...importClosure(ROOT, helpers)]) {
 					mkdirSync(join(dir, helper, ".."), { recursive: true });
 					copyFileSync(join(ROOT, helper), join(dir, helper));
 				}

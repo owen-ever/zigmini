@@ -255,7 +255,7 @@ export function nestedLine(outer: Kind, kind: Kind, command: readonly string[], 
  * test/mutation/. A project with only test/, an empty test/mutation/ or one without test code has no mutation tests.
  */
 export function projectUsesMutation(cwd: string): boolean {
-	const top = Bun.spawnSync(["git", "-C", cwd, "rev-parse", "--show-toplevel"], { stdout: "pipe", stderr: "ignore" });
+	const top = Bun.spawnSync(["git", "-C", cwd, "rev-parse", "--show-toplevel"], { stdout: "pipe", stderr: "ignore", windowsHide: true });
 	const root = top.exitCode === 0 ? top.stdout.toString().trim() : cwd;
 	try {
 		return readdirSync(join(root, "test", "mutation"), { withFileTypes: true })
@@ -962,7 +962,7 @@ export async function runUnslotted(kind: Kind, command: readonly string[], optio
  */
 async function supervise(command: readonly string[], env: Env, limitMs: number | null, graceMs: number, onLimit: () => void,
 	bind: (stop: (signal: StopSignal) => void) => void): Promise<Outcome> {
-	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: true });
+	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", detached: true, windowsHide: true });
 	let stopped = null as Omit<Outcome, "exitCode"> | null;
 	let stopping: Promise<void> = Promise.resolve();
 	const stop = (outcome: Omit<Outcome, "exitCode">) => {
@@ -1062,7 +1062,7 @@ function writeEnd(dir: string, pid: number, record: HeavyEndRecord): void {
 }
 
 async function spawnAndWait(command: readonly string[], env: Env): Promise<number> {
-	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
+	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit", windowsHide: true });
 	await child.exited;
 	return exitStatus(child.exitCode, child.signalCode);
 }

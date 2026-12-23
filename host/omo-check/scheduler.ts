@@ -74,7 +74,7 @@ export async function main(args: readonly string[] = Bun.argv.slice(2)): Promise
 	}
 	const { stdout } = await execute("npm", ["view", "omo-ai@latest", "version"], {
 		timeout: 60_000,
-		maxBuffer: 64 * 1024,
+		maxBuffer: 64 * 1024, windowsHide: true,
 	});
 	const version = stdout.trim();
 	if (!OMO_CHECK_VERSION.test(version)) throw new Error("Malformed npm OMO version");

@@ -21,7 +21,7 @@ export let NO_DEVICES_LINE = t("enroll.devices.empty");
 export let NO_CONTACT_LINE = t("enroll.contact.none");
 export const ERROR_LINES = Object.freeze({
 	access_url_unknown: "enroll.error.access_url_unknown",
-	unsupported_platform: "enroll.error.unsupported_platform",
+	access_url_unknown_windows: "enroll.error.access_url_unknown_windows",
 	qr_unavailable: "enroll.error.qr_unavailable",
 	network: "enroll.error.network",
 });
@@ -175,7 +175,7 @@ export function createEnrollment(deps) {
 		const enrollment = status === 200 ? parseEnrollment(body) : null;
 		if (enrollment === null) {
 			s.status = "error";
-			s.error = status === 0 ? "network" : typeof body?.error === "string" ? body.error : `http_${status}`;
+			s.error = status === 0 ? "network" : typeof body?.error === "string" ? `${body.error}${body.windows === true ? "_windows" : ""}` : `http_${status}`;
 			paint();
 			return;
 		}

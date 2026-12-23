@@ -11,9 +11,10 @@ import { engine, engineExecutable, engineSearchPath } from "../../src/engine/ind
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
+import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop, writeEngineDrainRequest } from "../../src/engine/windows-stop.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
 import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
-import { childEnv } from "../../src/runtime/windows-process.ts";
+import { childEnv, endTree } from "../../src/runtime/windows-process.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
@@ -87,6 +88,8 @@ let nativeBinary = "";
 let maintenance: BridgeMaintenance | undefined;
 // Set by /internal/generation drain or terminate: the OMO child is not restarted after it exits.
 let draining = false;
+// Improvement 700: drains and ends the running engine on Windows; a Mac signals it (src/engine/ready.ts askEngine).
+let windowsStop: WindowsEngineStop | null = null;
 
 function logBridgeError(message: string): void {
 	console.error(`${new Date().toISOString()} ${message}`);
@@ -97,11 +100,10 @@ function logBridgeError(message: string): void {
  * (improvement 398: the engine's memory store is not checked) and this gateway's web port (bug 499: a scan from a task
  * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
-function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
+function engineEnv(omoPath: string | undefined, drainEnv: DrainFolder["env"] | undefined): Record<string, string | undefined> {
 	// childEnv: on Windows the inherited Path must not reach the engine beside this PATH. The one place for Windows-only engine
-	// variables is `windows` (empty on a Mac); the later Windows drain adds SENPI_RPC_HOST_DAEMON_DIR and
-	// SENPI_RPC_HOST_INSTANCE_ID there, per spawn (src/engine/ready.ts askEngine).
-	const windows = { ...gitBash };
+	// variables is `windows` (empty on a Mac): Git Bash, and where this one engine finds its drain request.
+	const windows = { ...gitBash, ...drainEnv };
 	const env = childEnv(process.env, { PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ...windows, ...engine.env(agentDir), ...THINKING_SCOPE_ENV });
 	return childEnv(env, guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web));
 }
@@ -113,6 +115,7 @@ function spawnOmo(): Subprocess {
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);
 	if (existsSync(socketPath)) rmSync(socketPath);
+	const drainFolder = isWindows() ? createDrainFolder(paths.run, paths.slot, nativeGeneration) : null;
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
 		// Improvement 474: the agent authority guard comes first, so a call it refuses reaches no other extension's tool_call hook.
@@ -122,12 +125,20 @@ function spawnOmo(): Subprocess {
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: engineCwd(process.env, home),
-		env: engineEnv(omoPath),
+		env: engineEnv(omoPath, drainFolder?.env),
 		stdout: "inherit",
 		stderr: "inherit",
+		windowsHide: true,
+	});
+	const binary = nativeBinary;
+	windowsStop = drainFolder === null ? null : new WindowsEngineStop(child, {
+		connect: () => connectEngineSocket({ socketPath, binary, agentDir }),
+		request: () => writeEngineDrainRequest(binary, drainFolder.env),
+		endTree, sleep: Bun.sleep, log: logBridgeError,
 	});
 	const startedAt = Date.now();
 	void child.exited.then(async (code) => {
+		if (drainFolder !== null) removeDrainFolder(drainFolder.dir, logBridgeError);
 		if (draining) logBridgeError(`omo rpc host exited with ${code} after a generation drain; not restarting`);
 		if (shuttingDown || maintenance?.held || draining) return;
 		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
@@ -157,6 +168,7 @@ async function pruneCompileCacheLogged(): Promise<void> {
 
 let omo = spawnOmo();
 await waitForSocket(omo);
+if (isWindows()) clearDrainFolders(paths.run, paths.slot, nativeGeneration, logBridgeError);
 void pruneCompileCacheLogged();
 setInterval(() => void pruneCompileCacheLogged(), COMPILE_CACHE_PRUNE_EVERY_MS).unref();
 
@@ -491,14 +503,14 @@ const server = Bun.serve<Link>({
 			if (ending !== null) return ending;
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
-				// src/engine/ready.ts askEngine: the signal (Mac) or taskkill (Windows terminate); a refused Windows drain leaves the bridge as it was.
+				// src/engine/ready.ts askEngine: the signal (Mac) or the engine's drain request (Windows); a failed Windows drain leaves the bridge as it was.
 				// Marked before the engine is asked, so its exit never looks like a crash, not even when the signal finds it gone.
 				const marked = draining;
 				draining = true;
-				const refusal = askEngine(action, omo, socketPath);
+				const refusal = await askEngine(action, omo, windowsStop);
 				if (refusal !== null) {
 					draining = marked;
-					return Response.json({ error: "generation_drain_unsupported", message: refusal }, { status: 501 });
+					return Response.json({ error: "generation_drain_failed", message: refusal }, { status: 500 });
 				}
 			} else if (action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
 			return Response.json(generationStatus());
@@ -748,7 +760,7 @@ function shutdown(code: number): void {
 	server.stop(true);
 	if (isWindows()) {
 		// A kill ends only the engine itself there. taskkill ends its whole tree, as a process of its own, so this one waits for it.
-		askEngine("terminate", omo, socketPath);
+		if (omo.exitCode === null) endTree(omo.pid);
 		void Promise.race([omo.exited, Bun.sleep(ENGINE_END_MS)]).then(() => finishShutdown(code));
 		return;
 	}

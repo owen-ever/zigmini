@@ -426,7 +426,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			}
 		},
 		rpcDaemons: () => {
-			const run = Bun.spawnSync([ctx.bunPath, `${ctx.packageRoot}/host/omo-bridge/rpc-host-gc.ts`, "list"], { stdout: "pipe", stderr: "ignore", env: { ...ctx.env } as Record<string, string> });
+			const run = Bun.spawnSync([ctx.bunPath, `${ctx.packageRoot}/host/omo-bridge/rpc-host-gc.ts`, "list"], { stdout: "pipe", stderr: "ignore", env: { ...ctx.env } as Record<string, string>, windowsHide: true });
 			if (run.exitCode !== 0) return null;
 			const lines = run.stdout.toString().split("\n").map((line) => line.trim()).filter((line) => line !== "");
 			return lines.length === 1 && lines[0] === "없음" ? [] : lines;

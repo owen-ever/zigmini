@@ -1,0 +1,69 @@
+import { dlopen, FFIType, ptr } from "bun:ffi";
+import { closeSync, openSync } from "node:fs";
+import { join } from "node:path";
+import { type LaunchdContext, serviceEnvironment, systemContext } from "../cli/launchd.ts";
+import type { Env } from "../runtime/paths.ts";
+import { childEnv } from "../runtime/windows-process.ts";
+
+/**
+ * Improvement 700: starts the Windows supervisor so that it outlives the command that started it. Windows keeps the programs of
+ * an SSH session (and of some tools that run commands for an agent) in one job and ends them all with it, detached or not, so
+ * `zigmini start` first starts this file outside the job, and this file starts the supervisor. launchd does the same for a Mac.
+ */
+
+const CREATE_BREAKAWAY_FROM_JOB = 0x0100_0000;
+const CREATE_NO_WINDOW = 0x0800_0000;
+/** Sizes of STARTUPINFOW and PROCESS_INFORMATION on 64-bit Windows. */
+const STARTUP_BYTES = 104;
+const PROCESS_BYTES = 24;
+
+/** The command line as Windows programs split it again; the paths here hold no quote, and none ends in a backslash. */
+export function commandLine(command: readonly string[]): string {
+	return command.map((part) => `"${part}"`).join(" ");
+}
+
+/** False when Windows refused: the job lets no program out. No handle is inherited, so an SSH session does not wait for it. */
+function createOutsideJob(command: readonly string[], cwd: string): boolean {
+	const wide = (text: string) => Buffer.from(`${text}\0`, "utf16le");
+	const kernel = dlopen("kernel32.dll", {
+		CreateProcessW: { args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.i32, FFIType.u32, FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr], returns: FFIType.i32 },
+		CloseHandle: { args: [FFIType.u64], returns: FFIType.i32 },
+	});
+	try {
+		const line = wide(commandLine(command));
+		const folder = wide(cwd);
+		const startup = new Uint8Array(STARTUP_BYTES);
+		new DataView(startup.buffer).setUint32(0, STARTUP_BYTES, true);
+		const started = new BigUint64Array(PROCESS_BYTES / 8);
+		if (kernel.symbols.CreateProcessW(null, ptr(line), null, null, 0, CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW, null, ptr(folder), ptr(startup), ptr(started)) === 0) return false;
+		for (const handle of started.subarray(0, 2)) kernel.symbols.CloseHandle(handle);
+		return true;
+	} finally {
+		kernel.close();
+	}
+}
+
+/**
+ * A launchd service sees nothing of the shell that ran `zigmini start`. A Windows program needs the system's variables, so only
+ * the ones that would steer zigmini or the engine go: `zigmini restart` typed by an agent must not hand its session's settings on.
+ */
+export function serviceBase(env: Env): Env {
+	return Object.fromEntries(Object.entries(env).filter(([key]) => !/^(ZGW|ZIGMINI|SENPI|OMO|PI)_/i.test(key)));
+}
+
+function startSupervisor(ctx: LaunchdContext, args: readonly string[]): void {
+	const { PATH: _macPath, ...own } = serviceEnvironment(ctx, {});
+	const log = openSync(join(ctx.paths.logs, "supervisor.log"), "a");
+	try {
+		Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "main.ts"), ...args], { cwd: ctx.paths.home, env: childEnv(serviceBase(ctx.env), own),
+			stdin: "ignore", stdout: log, stderr: log, detached: true, windowsHide: true }).unref();
+	} finally {
+		closeSync(log);
+	}
+}
+
+export function launchSupervisor(ctx: LaunchdContext, args: readonly string[]): void {
+	if (!createOutsideJob([ctx.bunPath, join(ctx.packageRoot, "src", "supervisor", "launch.ts"), ...args], ctx.paths.home)) startSupervisor(ctx, args);
+}
+
+if (import.meta.main) startSupervisor(systemContext(), process.argv.slice(2));

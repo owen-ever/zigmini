@@ -24,7 +24,7 @@ test("baseline guards kill a fresh seeded sample including schema and permission
 		RELATIONAL_FLIP,
 		{ name: "permission-change", pattern: /0o600|0o700/g, replace: (value) => value === "0o600" ? "0o644" : "0o755" },
 		{ name: "flush-removal", pattern: /fsyncSync\(fd\);/g, replace: () => "" },
-		{ name: "rename-removal", pattern: /renameSync\(temporary, path\);/g, replace: () => "" },
+		{ name: "rename-removal", pattern: /replaceFile\(temporary, path\);/g, replace: () => "" },
 		{ name: "cleanup-removal", pattern: /rmSync\(temporary, \{ force: true \}\);/g, replace: () => "" },
 		{ name: "default-scopes-change", pattern: /\?\? \["transport"\]/g, replace: () => '?? ["repo"]' },
 		{ name: "revision-step-change", pattern: /\brevision \+ 1|revision\+\+/g, replace: (value) => value === "revision++" ? "revision += 2" : "revision + 2" },

@@ -4,6 +4,7 @@ import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdC
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, readState, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
+import { isWindows } from "../runtime/platform.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { slotLabel } from "../cli/launchd.ts";
 import { chooseStrategy, externalHandoff, HANDOFF_COMMAND, type HandoffProcess, type RestartTarget } from "./strategy.ts";
@@ -146,7 +147,7 @@ export async function probe(webPort: number): Promise<Probe | null> {
 }
 
 export async function runCommand(args: readonly string[], cwd: string, env: Readonly<Record<string, string>>): Promise<CommandOutput> {
-	const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...env }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([...args], { cwd, env: { ...process.env, ...env }, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true });
 	const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
 	return { code: await child.exited, stdout, stderr };
 }
@@ -155,7 +156,7 @@ export async function runCommand(args: readonly string[], cwd: string, env: Read
 export function spawnHandoff(ctx: LaunchdContext): (requestId: string) => HandoffProcess {
 	return (requestId) => {
 		const child = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "src/cli/main.ts"), HANDOFF_COMMAND, requestId], {
-			cwd: ctx.paths.home, env: { ...process.env }, stdin: "ignore", stdout: "pipe", stderr: "inherit",
+			cwd: ctx.paths.home, env: { ...process.env }, stdin: "ignore", stdout: "pipe", stderr: "inherit", windowsHide: true,
 		});
 		const queue: string[] = [];
 		const waiter: { wake: (() => void) | null } = { wake: null };
@@ -193,7 +194,21 @@ export function spawnHandoff(ctx: LaunchdContext): (requestId: string) => Handof
 	};
 }
 
-export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext): HelperDeps {
+/** Improvement 700: the same three steps through the Windows supervisor. A stop that failed is an error there: the DB file cannot be put back while the gateway holds it. */
+function windowsServices(launchd: LaunchdDeps, ctx: LaunchdContext): Pick<HelperDeps, "restart" | "stop" | "start"> {
+	const commands = () => import("../supervisor/commands.ts");
+	const restart = async (target: RestartTarget) => await (await commands()).restartService(launchd, ctx, target);
+	return {
+		restart,
+		start: restart,
+		stop: async (target) => {
+			const error = await (await commands()).stopService(launchd, ctx, target);
+			if (error !== null) throw new Error(error);
+		},
+	};
+}
+
+export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): HelperDeps {
 	// Improvement 77: after a generation handoff the running bridge may be slot b's agent.
 	const label = (target: RestartTarget) => {
 		if (target === "gateway") return agentLabel(ctx.paths.launchdPrefix, target);
@@ -230,6 +245,7 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Hel
 			const booted = await bootstrap(launchd, ctx, plistPath(ctx.userHome, label(target)));
 			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 		},
+		...(isWindows(platform) ? windowsServices(launchd, ctx) : {}),
 		probe: () => probe(ctx.paths.ports.web),
 		strategy: chooseStrategy(ctx.packageRoot, () => externalHandoff(spawnHandoff(ctx))),
 		sleep: (ms) => Bun.sleep(ms),
@@ -256,5 +272,10 @@ export async function helperCommand(launchd: LaunchdDeps, ctx: LaunchdContext): 
 	}
 	const result = await runHelper(request, systemHelperDeps(launchd, ctx));
 	launchd.out(`${result.message}\n`);
+	if (result.ok && isWindows()) {
+		// Last, because this job runs under the supervisor that is replaced; the new one takes the job over with the services.
+		const error = await (await import("../supervisor/commands.ts")).renewSupervisor(launchd, ctx);
+		if (error !== null) launchd.err(`${error}\n`);
+	}
 	return result.ok ? 0 : EXIT_FAILED;
 }

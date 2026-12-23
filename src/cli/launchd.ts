@@ -7,8 +7,8 @@ import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
 import { message, resolveLanguage } from "./messages.ts";
-import { unsupportedFeature } from "../runtime/platform.ts";
-import { say } from "../server-text.ts";
+import { isWindows } from "../runtime/platform.ts";
+import type { WindowsDeps } from "../supervisor/commands.ts";
 
 /**
  * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
@@ -68,22 +68,14 @@ export interface LaunchdDeps {
 	readonly err: (text: string) => void;
 	/** Bug 73 guard before the bridge starts; `env` is the process environment overlaid with config.env. */
 	readonly schemaGuard?: (env: Env, paths: RuntimePaths) => GuardResult;
+	/** Windows only (improvement 700): the supervisor and the account settings, which stand in for launchctl and the plists. */
+	readonly windows?: (ctx: LaunchdContext) => Promise<WindowsDeps>;
 }
 
 export class ConfigEnvError extends Error {}
 
-/** Improvement 700: Windows has no launchd. Every entry point answers with this sentence before it touches the system. */
-function servicesRefusal(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, platform: string): string | null {
-	return unsupportedFeature("services", platform)?.[resolveLanguage(ctx.paths.home, ctx.env, deps.readText)] ?? null;
-}
-
-/** A command's answer on Windows: the sentence and exit 2, like a command the CLI does not know. */
-function refuseOnWindows(deps: LaunchdDeps, ctx: LaunchdContext, platform: string): number | null {
-	const refusal = servicesRefusal(deps, ctx, platform);
-	if (refusal === null) return null;
-	deps.err(`${refusal}\n`);
-	return 2;
-}
+/** Improvement 700: every command that would call launchctl goes here on Windows instead. Loaded there only, because src/supervisor/ imports this file. */
+const windowsCommands = () => import("../supervisor/commands.ts");
 
 export function agentLabel(prefix: string, name: ServiceName): string {
 	return `${prefix}.${name}`;
@@ -130,8 +122,8 @@ export function plistPath(userHome: string, label: string): string {
 }
 
 /** Bun's install root: the folder above install/global when this package is a global install, else BUN_INSTALL, else the bun binary's grandparent. */
-export function bunInstallRoot(packageRoot: string, bunPath: string, env: Env): string {
-	const global = /^(.+)\/install\/global\/node_modules\/zigmini$/.exec(packageRoot);
+export function bunInstallRoot(packageRoot: string, bunPath: string, env: Env, platform: string = process.platform): string {
+	const global = (isWindows(platform) ? /^(.+)[\\/]install[\\/]global[\\/]node_modules[\\/]zigmini$/ : /^(.+)\/install\/global\/node_modules\/zigmini$/).exec(packageRoot);
 	if (global) return global[1]!;
 	return env.BUN_INSTALL || dirname(dirname(bunPath));
 }
@@ -399,7 +391,7 @@ export function healthUrl(ctx: LaunchdContext): string {
 	return `http://127.0.0.1:${ctx.paths.ports.web}/api/health`;
 }
 
-export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
+export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<boolean> {
 	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	const started = deps.now();
 	const deadline = started + HEALTH_WAIT_MS;
@@ -415,8 +407,10 @@ export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise
 		else disconnectedSince = null;
 		if (now >= diagnose) {
 			if (health === null) {
-				const state = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "gateway"));
-				deps.out(message(lang, "launchState", { state: message(lang, state.pid !== null ? "running" : state.loaded ? "stopped" : "unloaded"), pid: state.pid ?? "-", exit: state.lastExit ?? "?" }));
+				if (!isWindows(platform)) {
+					const state = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "gateway"));
+					deps.out(message(lang, "launchState", { state: message(lang, state.pid !== null ? "running" : state.loaded ? "stopped" : "unloaded"), pid: state.pid ?? "-", exit: state.lastExit ?? "?" }));
+				}
 				deps.out(message(lang, "logLine", { service: "gateway", line: lastLogLine(deps, join(ctx.paths.logs, "gateway.log"), lang) }));
 			} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {
 				const bridge = bridgeAgents(deps, ctx)[0];
@@ -439,10 +433,10 @@ function lastLogLine(deps: LaunchdDeps, path: string, lang: import("./messages.t
 	return text ? text.slice(text.lastIndexOf("\n") + 1) : message(lang, "noLog");
 }
 
-async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	deps.out(message(lang, "readyWait", { seconds: HEALTH_WAIT_MS / 1000, url: healthUrl(ctx) }));
-	if (await waitReady(deps, ctx)) {
+	if (await waitReady(deps, ctx, platform)) {
 		deps.out(message(lang, "readyDone", { port: ctx.paths.ports.web }));
 		return 0;
 	}
@@ -465,10 +459,17 @@ export function schemaRefused(deps: LaunchdDeps, ctx: LaunchdContext): number {
 }
 
 export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
-	const windows = refuseOnWindows(deps, ctx, platform);
-	if (windows !== null) return windows;
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
+	if (isWindows(platform)) {
+		const guard = deps.schemaGuard?.({ ...ctx.env, ...config }, ctx.paths);
+		reportSchema(deps, guard);
+		deps.mkdir(ctx.paths.logs);
+		const code = await (await windowsCommands()).startServices(deps, ctx, config);
+		if (code !== 0) return code;
+		// A refused bridge ends by itself with exit 0 (the same guard runs in it), so the supervisor leaves it off.
+		return guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx, platform);
+	}
 	const refused = foreignAgents(deps, ctx, RUN_SERVICES);
 	if (refused.length > 0) return refuse(deps, refused);
 	if (heldElsewhere(deps, ctx, RUN_SERVICES)) return 1;
@@ -539,8 +540,7 @@ async function waitGone(deps: LaunchdDeps, targets: readonly StopTarget[], ms: n
 }
 
 export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean, platform: string = process.platform): Promise<number> {
-	const windows = refuseOnWindows(deps, ctx, platform);
-	if (windows !== null) return windows;
+	if (isWindows(platform)) return await (await windowsCommands()).stopServices(deps, ctx, uninstall);
 	// The watch goes right after the gateway: a gateway that has just started registers the watch (ensureWatchAgent), so a watch
 	// booted out before it could come back and undo the stop. Its 10-second second look keeps it from acting in between.
 	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "watch", "bridge"];
@@ -581,15 +581,17 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 }
 
 export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined, platform: string = process.platform): Promise<number> {
-	const windows = refuseOnWindows(deps, ctx, platform);
-	if (windows !== null) return windows;
 	if (target !== undefined && target !== "gateway" && target !== "bridge") {
 		deps.err(`알 수 없는 대상: ${target} (gateway 또는 bridge)\n`);
 		return 2;
 	}
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
-	const names: readonly ServiceName[] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
+	const names: readonly (typeof RUN_SERVICES)[number][] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
+	if (isWindows(platform)) {
+		const code = await (await windowsCommands()).restartServices(deps, ctx, names);
+		return code === 0 ? await finishReady(deps, ctx, platform) : code;
+	}
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
 	const labels = names.map((name) => serviceLabels(deps, ctx, name)[0]!);
@@ -642,8 +644,22 @@ async function launchOneShot(deps: LaunchdDeps, ctx: LaunchdContext, name: "upda
 	return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 }
 
+/** The Windows counterpart of launchOneShot: the supervisor runs the job once, beside the services. */
+async function windowsJob(deps: LaunchdDeps, ctx: LaunchdContext, name: "updater" | "restarter",
+	specOf: (ctx: LaunchdContext, config: Readonly<Record<string, string>>) => AgentSpec): Promise<string | null> {
+	const text = deps.readText(join(ctx.paths.home, "config.env"));
+	let config: Record<string, string>;
+	try {
+		config = text === null ? {} : parseConfigEnv(text);
+	} catch (error) {
+		return (error as ConfigEnvError).message;
+	}
+	return await (await windowsCommands()).runJob(deps, ctx, name, specOf(ctx, config), config);
+}
+
 export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<string | null> {
-	return servicesRefusal(deps, ctx, platform) ?? registeredElsewhere(deps, ctx, RUN_SERVICES.flatMap((name) => serviceLabels(deps, ctx, name)))
+	if (isWindows(platform)) return await windowsJob(deps, ctx, "updater", updaterSpec);
+	return registeredElsewhere(deps, ctx, RUN_SERVICES.flatMap((name) => serviceLabels(deps, ctx, name)))
 		?? await launchOneShot(deps, ctx, "updater", updaterSpec);
 }
 
@@ -665,8 +681,7 @@ export async function ensureWatchAgent(deps: LaunchdDeps, ctx: LaunchdContext, p
  * gateway that this package's launchd agent runs may do so; a test or checkout gateway never touches another install's agents.
  */
 export async function launchGatewayRestart(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<string | null> {
-	const windows = servicesRefusal(deps, ctx, platform);
-	if (windows !== null) return windows;
+	if (isWindows(platform)) return await windowsJob(deps, ctx, "restarter", restarterSpec);
 	const gateway = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, "gateway"));
 	const error = ownership(deps.readAgent(gateway), ctx, "gateway") !== "ours"
 		? message(resolveLanguage(ctx.paths.home, ctx.env, deps.readText), "restartNoAgent", { path: gateway })
@@ -700,10 +715,13 @@ function syncBridgePlist(deps: LaunchdDeps, ctx: LaunchdContext, config: Readonl
  * the same app-port keys (syncBridgePlist) so a later `zigmini start` does not reload it either.
  */
 export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
-	const windows = refuseOnWindows(deps, ctx, platform);
-	if (windows !== null) return windows;
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
+	if (isWindows(platform)) {
+		const error = await (await windowsCommands()).restartGateway(deps, ctx, config);
+		if (error !== null) deps.err(`${error}\n`);
+		return error === null ? 0 : 1;
+	}
 	const refused = foreignAgents(deps, ctx, ["gateway"]);
 	if (refused.length > 0) return refuse(deps, refused);
 	if (heldElsewhere(deps, ctx, ["gateway"])) return 1;
@@ -724,8 +742,7 @@ export async function restartGatewayJob(deps: LaunchdDeps, ctx: LaunchdContext, 
 }
 
 export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
-	const windows = refuseOnWindows(deps, ctx, platform);
-	if (windows !== null) return windows;
+	if (isWindows(platform)) return await reportHealth(deps, ctx, await (await windowsCommands()).reportServices(deps, ctx));
 	let healthy = true;
 	for (const name of ["gateway", "bridge"] as const) {
 		const label = serviceLabels(deps, ctx, name)[0]!;
@@ -741,6 +758,10 @@ export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext, plat
 		else deps.out(`${label}: 멈춤${state.lastExit === null ? "" : ` (마지막 종료 코드 ${state.lastExit})`}\n`);
 		if (state.pid === null) healthy = false;
 	}
+	return await reportHealth(deps, ctx, healthy);
+}
+
+async function reportHealth(deps: LaunchdDeps, ctx: LaunchdContext, healthy: boolean): Promise<number> {
 	const health = await deps.health(healthUrl(ctx));
 	if (health === null) {
 		deps.out(`health: 응답 없음 (${healthUrl(ctx)})\n`);
@@ -751,20 +772,21 @@ export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext, plat
 }
 
 function run(command: readonly string[]): CommandOutput {
-	const result = Bun.spawnSync([...command], { stdout: "pipe", stderr: "pipe" });
+	const result = Bun.spawnSync([...command], { stdout: "pipe", stderr: "pipe", windowsHide: true });
 	return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
 /**
  * Improvement 700: on Windows no launchctl, plutil, ps or pgrep exists. The gateway still hands these deps to code it does
- * not guard itself (the voice agents), so launchctl fails with the services sentence, no plist is found and no process is seen.
+ * not guard itself (the voice agents), so launchctl fails there, no plist is found and no process is seen; `windows` has what
+ * the commands use instead.
  */
 export function systemDeps(platform: string = process.platform, exec: typeof run = run): LaunchdDeps {
-	const windows = unsupportedFeature("services", platform);
+	const windows = isWindows(platform);
 	return {
-		launchctl: (args) => windows === null ? exec(["launchctl", ...args]) : { code: 1, stdout: "", stderr: say(windows) },
+		launchctl: (args) => windows ? { code: 1, stdout: "", stderr: "launchctl is a Mac program" } : exec(["launchctl", ...args]),
 		readAgent: (plist) => {
-			if (windows !== null || !existsSync(plist)) return { kind: "missing" };
+			if (windows || !existsSync(plist)) return { kind: "missing" };
 			const out = exec(["plutil", "-extract", "ProgramArguments", "json", "-o", "-", plist]);
 			if (out.code !== 0) return { kind: "present", args: null };
 			const args: unknown = JSON.parse(out.stdout);
@@ -783,9 +805,9 @@ export function systemDeps(platform: string = process.platform, exec: typeof run
 				return null;
 			}
 		},
-		children: (pid) => windows !== null ? [] : exec(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
+		children: (pid) => windows ? [] : exec(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
 		command: (pid) => {
-			if (windows !== null) return null;
+			if (windows) return null;
 			const out = exec(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
 			return out.code === 0 && out.stdout.trim() !== "" ? out.stdout.trim() : null;
 		},
@@ -810,6 +832,7 @@ export function systemDeps(platform: string = process.platform, exec: typeof run
 		err: (text) => { process.stderr.write(text); },
 		schemaGuard: (env, paths) => guardStart({ agentDir: agentDir(env), run: paths.run, mode: guardMode(env),
 			supported: () => engine.supportedThreadSchema(paths.home), bunInstall: bunInstallDir(env), now: () => new Date() }),
+		...(windows ? { windows: async (ctx) => (await windowsCommands()).systemWindowsDeps(ctx) } : {}),
 	};
 }
 

@@ -310,16 +310,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await client.post("/api/setup/language", { lang: "ko" })).status, 409);
 		});
 	}) },
-	{ name: "improvement 700: without a gateway page the setup page says so and gets no address; with one the state is unchanged", run: async (m) => withBox(async (box) => {
-		for (const webUrl of [null, "http://127.0.0.1:18200/setup"]) {
-			const { page, installSettled } = bare(m, box, { consent: null, licenseNeeded: false, webUrl });
+	{ name: "improvement 700: only a Windows setup tells its page so", run: async (m) => withBox(async (box) => {
+		for (const windows of [undefined, false, true]) {
+			const { page } = bare(m, box, { consent: null, licenseNeeded: false, windows });
 			await closing(page, async () => {
 				const client = await openPage(page.url);
 				const state = await json(client.post("/api/setup/language", { lang: "en" }));
-				deepStrictEqual("gatewayPage" in state ? state.gatewayPage : "absent", webUrl === null ? false : "absent");
-				await client.post("/api/setup/install", {});
-				await installSettled();
-				deepStrictEqual(await json(client.post("/api/setup/start", {})), { ok: true, code: 0, url: webUrl });
+				strictEqual("windows" in state ? state.windows : "absent", windows === true ? true : "absent");
 			});
 		}
 	}) },

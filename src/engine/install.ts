@@ -169,7 +169,7 @@ function writeModifiedNotice(candidate: string, manifest: PatchManifest): void {
 async function command(args: string[], cwd: string, abort?: AbortSignal): Promise<string> {
 	const timeout = AbortSignal.timeout(120_000);
 	const signal = abort === undefined ? timeout : AbortSignal.any([abort, timeout]);
-	const proc = Bun.spawn(args, { cwd, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", signal });
+	const proc = Bun.spawn(args, { cwd, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", signal, windowsHide: true });
 	const [out, , code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
 	if (code !== 0) throw new Error(`engine_command_failed:${code}`);
 	return out;
@@ -317,19 +317,25 @@ export function smokeEnv(scratch: string, base: Readonly<Record<string, string |
 	return env;
 }
 
+/**
+ * The first start of a new engine folder on Windows reads some 3,000 module files that the virus scanner has not seen yet: more
+ * than 30 s on a real Windows 10 PC, 6 s afterwards. Only a hanging engine waits this long; one that ends fails at once.
+ */
+const WINDOWS_SMOKE_MS = 180_000;
+
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
 export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[]; readonly signal?: AbortSignal } = {}): Promise<void> {
 	options.signal?.throwIfAborted();
 	const { signal } = options;
 	const scratch = mkdtempSync(join(home, "omo/.smoke-"));
 	const socket = join(scratch, "rpc.sock");
-	const timeout = options.timeoutMs ?? 30_000;
+	const timeout = options.timeoutMs ?? (isWindows() ? WINDOWS_SMOKE_MS : 30_000);
 	const extension = join(scratch, "smoke.ts");
 	writeFileSync(extension, 'export default function(pi) { pi.registerTool({ name: "zigmini_install_probe", label: "probe", description: "Installer probe", parameters: {type:"object",properties:{}}, execute: async () => ({content:[{type:"text",text:"ok"}],details:{}}) }); pi.rpc.handle("zigmini.install.probe", () => pi.getAllTools().map(tool => tool.name)); }\n');
 	const env = smokeEnv(scratch);
 	const proc = Bun.spawn([process.execPath, join(candidate, "node_modules/omo-ai/bin/omo.js"), "--mode", "rpc", "--listen", `unix://${socket}`, "--session-dir", join(scratch, "sessions"), "-e", extension], {
 		cwd: scratch, env,
-		stdin: "ignore", stdout: "pipe", stderr: "pipe",
+		stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true,
 	});
 	const ready = Promise.withResolvers<void>();
 	const drain = async (stream: ReadableStream<Uint8Array>) => {

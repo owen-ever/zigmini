@@ -102,7 +102,7 @@ export function verdictExit(verdict: MergeVerdict): number {
 
 async function git(repo: string, args: readonly string[], timeout?: number): Promise<{ code: number; text: string; lines: string[]; stderr: string }> {
 	const child = Bun.spawn(["git", "-C", repo, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout,
-		env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+		env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, windowsHide: true });
 	const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 	return { code, text: stdout, lines: stdout.split("\n").map((line) => line.trim()).filter((line) => line !== ""), stderr: stderr.trim() };
 }

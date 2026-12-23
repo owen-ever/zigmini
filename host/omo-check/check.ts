@@ -184,7 +184,7 @@ function log(line: string): void {
 // (a version, a path, a uid) reads `stdout` only, because tools such as npm print warnings on stderr.
 function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; stdout: string; out: string; signal: string | null } {
 	const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);
-	const p = Bun.spawnSync(cmd, { cwd, env: Object.fromEntries(merged), stdout: "pipe", stderr: "pipe" });
+	const p = Bun.spawnSync(cmd, { cwd, env: Object.fromEntries(merged), stdout: "pipe", stderr: "pipe", windowsHide: true });
 	const stdout = p.stdout.toString();
 	return { code: p.exitCode ?? 1, stdout, out: stdout + p.stderr.toString(), signal: p.signalCode ?? null };
 }

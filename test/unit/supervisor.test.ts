@@ -23,7 +23,12 @@ for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`superviso
 // The real entry on this Mac with fake services. These prove the Mac branches of main.ts (detached children that outlive the
 // supervisor, ps start times, process-group force) and the request path; the Windows branches are pinned by the guards above.
 
-const ENTRY = join(import.meta.dir, "../../src/supervisor/main.ts");
+const SRC = join(import.meta.dir, "../../src");
+/** Runs the supervisor for the package of the rig instead of this checkout. */
+const entry = (pkg: string) => `import { systemContext } from ${JSON.stringify(join(SRC, "cli/launchd.ts"))};
+import { main } from ${JSON.stringify(join(SRC, "supervisor/main.ts"))};
+void main(process.argv.slice(2), process.platform, { ...systemContext(), packageRoot: ${JSON.stringify(pkg)} }).then((code) => process.exit(code));
+`;
 /** Bounds each wait; the verdict is an event (a line, a file, an exit), never a fixed wait. */
 const WAIT_MS = 15_000;
 
@@ -75,6 +80,7 @@ async function withRig(body: (rig: Rig) => Promise<void>): Promise<void> {
 		writeFileSync(join(pkg, script), FAKE(name));
 	}
 	writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "zigmini", version: "9.9.9" }));
+	writeFileSync(join(root, "entry.ts"), entry(pkg));
 	for (const name of ["bridge-b", "updater"]) writeFileSync(join(pkg, `${name}.ts`), FAKE(name));
 	const ups = () => {
 		const found: Record<string, number[]> = {};
@@ -87,8 +93,8 @@ async function withRig(body: (rig: Rig) => Promise<void>): Promise<void> {
 	const rig: Rig = {
 		root, home, pkg, ups,
 		run: (...args) => {
-			const child = Bun.spawn([process.execPath, ENTRY, "--package", pkg, "--bun", process.execPath, ...args], {
-				// Ports nobody serves and a launchd prefix of its own: even a run that lost its --package could not meet an installed gateway.
+			const child = Bun.spawn([process.execPath, join(root, "entry.ts"), ...args], {
+				// Ports nobody serves and a launchd prefix of its own: even a run that lost its package could not meet an installed gateway.
 				env: { HOME: root, PATH: process.env.PATH, TMPDIR: process.env.TMPDIR, ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "test.zigmini.supervisor",
 					ZGW_PORT: "1", ZGW_LAN_PORT: "2", ZGW_OMO_PORT: "3", ZGW_STT_PORT: "4", ZGW_TTS_PORT: "5" }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
 			supervisors.push(child);

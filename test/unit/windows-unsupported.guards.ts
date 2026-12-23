@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as CliMain from "../../src/cli/main.ts";
 import type * as Launchd from "../../src/cli/launchd.ts";
-import type * as Enroll from "../../src/enroll.ts";
-import type * as Trash from "../../src/housekeeping/trash.ts";
 import type * as Platform from "../../src/runtime/platform.ts";
 import type * as Paths from "../../src/runtime/paths.ts";
 import type * as ScheduleApi from "../../src/schedule/api.ts";
@@ -24,8 +22,6 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly cli: typeof CliMain;
 	readonly launchd: typeof Launchd;
-	readonly enroll: typeof Enroll;
-	readonly trash: typeof Trash;
 	readonly platform: typeof Platform;
 	readonly paths: typeof Paths;
 	readonly scheduleApi: typeof ScheduleApi;
@@ -39,8 +35,6 @@ export interface Modules {
 export const load = async (src: string, root: string): Promise<Modules> => ({
 	cli: await import(join(src, "cli/main.ts")),
 	launchd: await import(join(src, "cli/launchd.ts")),
-	enroll: await import(join(src, "enroll.ts")),
-	trash: await import(join(src, "housekeeping/trash.ts")),
 	platform: await import(join(src, "runtime/platform.ts")),
 	paths: await import(join(src, "runtime/paths.ts")),
 	scheduleApi: await import(join(src, "schedule/api.ts")),
@@ -76,10 +70,9 @@ async function withDir<T>(run: (dir: string) => Promise<T> | T): Promise<T> {
 }
 
 const REFUSED_COMMANDS: readonly (readonly [readonly string[], Platform.PlatformFeature])[] = [
-	[["start"], "services"], [["stop"], "services"], [["stop", "--uninstall"], "services"], [["restart"], "services"], [["restart", "gateway"], "services"],
-	[["status"], "services"], [["update"], "update"], [["_update-helper"], "update"], [["_update-handoff"], "update"], [["migrate"], "migrate"],
+	[["migrate"], "migrate"],
 	[["migrate-run"], "migrate"], [["doctor"], "doctor"], [["doctor", "--fix"], "doctor"], [["rotate-main"], "rotate"], [["_rotate-main-run"], "rotate"],
-	[["heavy", "test", "--", "true"], "heavy"], [["pair"], "phone"],
+	[["heavy", "test", "--", "true"], "heavy"],
 ];
 
 /** Every system call of the fake deps throws, so a guard that lets a call through fails with the call's name. */
@@ -140,7 +133,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual({ argv, platform, code, seen }, { argv, platform, code: null, seen: [argv] });
 			};
 			for (const [argv] of REFUSED_COMMANDS) await enter(argv, "darwin");
-			for (const argv of [["setup", "--lang", "ko"], ["scan"], ["consent"], ["--version"], []]) await enter(argv, "win32");
+			for (const argv of [["setup", "--lang", "ko"], ["pair"], ["pair", "--apk"], ["scan"], ["consent"], ["--version"], []]) await enter(argv, "win32");
 		},
 	},
 	{
@@ -160,17 +153,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
-		name: "windows-launchd-entry-points-answer-before-any-system-call",
+		// A Mac process has no Windows dependencies, so an entry point that is told "win32" by mistake stops instead of starting a supervisor.
+		name: "windows-launchd-entry-points-never-reach-launchd-and-need-the-windows-dependencies",
 		run: (m) => withDir(async (dir) => {
-			const sentence = m.platform.unsupportedFeature("services", "win32")!;
 			for (const [name, entry] of LAUNCHD_ENTRIES) {
-				for (const [lang, text] of [["en_US.UTF-8", sentence.en], ["ko_KR.UTF-8", sentence.ko]] as const) {
-					const fake = systemFree();
-					const answer = await entry(m, fake.deps, context(m, dir, lang), "win32");
-					// Commands print the sentence and exit 2; the gateway's one-shot jobs return it as their error text.
-					if (typeof answer === "number") deepStrictEqual({ name, answer, err: fake.err, out: fake.out }, { name, answer: 2, err: [`${text}\n`], out: [] });
-					else deepStrictEqual({ name, answer }, { name, answer: text });
-				}
+				const fake = systemFree();
+				await rejects(Promise.resolve().then(() => entry(m, { ...fake.deps, mkdir: () => {} }, context(m, dir), "win32")), /^Error: windows_dependencies_missing$/, name);
+				deepStrictEqual([fake.out, fake.err], [[], []], name);
 			}
 		}),
 	},
@@ -189,9 +178,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const file = join(dir, "agent.plist");
 			writeFileSync(file, "a plist");
 			const printed = deps.launchctl(["print", "job"]);
-			const sentence = m.platform.unsupportedFeature("services", "win32")!;
-			strictEqual(printed.code, 1);
-			ok(printed.stderr === sentence.en || printed.stderr === sentence.ko, printed.stderr);
+			deepStrictEqual([printed.code, printed.stdout, printed.stderr === ""], [1, "", false]);
+			strictEqual(typeof deps.windows, "function");
+			strictEqual(m.launchd.systemDeps("darwin", () => { throw new Error("reached"); }).windows, undefined);
 			deepStrictEqual([deps.readAgent(file), deps.children(7), deps.command(7)], [{ kind: "missing" }, [], null]);
 		}),
 	},
@@ -209,27 +198,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				["42\n", { kind: "present", args: ["bun", "main.ts"] }, [42], "42"]);
 			deepStrictEqual(ran, [["launchctl", "print", "job"], ["plutil", "-extract", "ProgramArguments", "json", "-o", "-", file], ["pgrep", "-P", "7"], ["ps", "-ww", "-o", "command=", "-p", "7"]]);
 		}),
-	},
-	{
-		name: "windows-web-update-request-and-consent-are-refused-with-the-update-sentence",
-		run: async (m) => {
-			const sentence = m.platform.unsupportedFeature("update", "win32")!;
-			const deps = new Proxy({}, { get: (_t, key) => { throw new Error(`reached:${String(key)}`); } }) as UpdateRequest.UpdateApiDeps;
-			for (const answer of [await m.updateRequest.requestUpdate({}, "web", deps, "win32"), await m.updateRequest.acceptUpdateConsent({}, deps, "win32")]) {
-				strictEqual(answer.status, 409);
-				const body = answer.body as { ok: boolean; code: string; message: string };
-				deepStrictEqual({ ok: body.ok, code: body.code }, { ok: false, code: "not_updatable" });
-				ok(body.message === sentence.en || body.message === sentence.ko, body.message);
-			}
-		},
-	},
-	{
-		name: "mac-web-update-request-still-reads-its-deps",
-		run: async (m) => {
-			const deps = new Proxy({}, { get: (_t, key) => { throw new Error(`reached:${String(key)}`); } }) as UpdateRequest.UpdateApiDeps;
-			await rejects(m.updateRequest.requestUpdate({}, "web", deps, "darwin"), /reached:kind/);
-			await rejects(m.updateRequest.acceptUpdateConsent({}, deps, "darwin"), /reached:kind/);
-		},
 	},
 	{
 		name: "windows-voice-install-is-refused-before-any-step",
@@ -282,55 +250,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await m.scriptRunner.runScheduleContent(input("script"), { spawn }, "darwin"), { kind: "failed", reason: "script_spawn:SPAWNED" });
 		}),
 	},
-	{
-		name: "windows-enroll-token-is-refused-with-the-phone-sentence",
-		run: async (m) => {
-			const deps = new Proxy({}, { get: (_t, key) => { throw new Error(`reached:${String(key)}`); } }) as Enroll.TokenDeps;
-			const sentence = m.platform.unsupportedFeature("phone", "win32")!;
-			const res = await m.enroll.createEnrollToken(new Request("http://127.0.0.1/api/enroll/tokens", { method: "POST" }), deps, "win32");
-			strictEqual(res.status, 501);
-			const body = await res.json() as { error: string; message: string };
-			strictEqual(body.error, "unsupported_platform");
-			ok(body.message === sentence.en || body.message === sentence.ko, body.message);
-			await rejects(m.enroll.createEnrollToken(new Request("http://127.0.0.1/api/enroll/tokens", { method: "POST" }), deps, "darwin"), /reached:accessUrl/);
-		},
-	},
-	{
-		name: "windows-default-route-is-unknown-without-running-route",
-		run: (m) => {
-			strictEqual(m.enroll.defaultRouteInterface("win32", () => { throw new Error("reached:route"); }), null);
-			strictEqual(m.enroll.defaultRouteInterface("darwin", () => "   route to: default\n  interface: en7\n"), "en7");
-			strictEqual(m.enroll.defaultRouteInterface("darwin", () => ""), null);
-		},
-	},
-	{
-		name: "windows-trash-deletes-nothing-and-says-so",
-		run: (m) => withDir(async (dir) => {
-			const file = join(dir, "backup.sqlite");
-			writeFileSync(file, "x");
-			// No Trash command: a Mac deletes a db-backup for good, so this is the case where a missed guard would delete.
-			const tools = { env: {}, exists: () => false, run: () => { throw new Error("reached:run"); } };
-			const sentence = m.platform.unsupportedFeature("trash", "win32")!;
-			const refused = await m.trash.moveToTrash(file, "db-backup", tools, "win32");
-			ok(!refused.ok && refused.method === "trash" && (refused.error === sentence.en || refused.error === sentence.ko), JSON.stringify(refused));
-			strictEqual(existsSync(file), true);
-			deepStrictEqual(await m.trash.moveToTrash(file, "db-backup", tools, "darwin"), { ok: true, method: "deleted", why: "no_macos_trash" });
-			strictEqual(existsSync(file), false);
-		}),
-	},
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/main.ts", anchor: "export function unsupportedCommand(", lines: 4 },
 	{ file: "src/cli/main.ts", anchor: "export async function runEntry(" },
-	{ file: "src/cli/launchd.ts", anchor: "function servicesRefusal(", lines: 3 },
-	{ file: "src/cli/launchd.ts", anchor: "function refuseOnWindows(", lines: 6 },
 	{ file: "src/cli/launchd.ts", anchor: "export function systemDeps(", lines: 4 },
-	{ file: "src/update/request.ts", anchor: "function windowsRefusal(", lines: 4 },
 	{ file: "src/voice/install.ts", anchor: 'unsupportedFeature("voice", platform)', lines: 2 },
 	{ file: "src/schedule/api.ts", anchor: 'unsupportedFeature("scheduleScript", platform)', lines: 2 },
 	{ file: "src/schedule/script-runner.ts", anchor: 'unsupportedFeature("scheduleScript", platform)', lines: 2 },
-	{ file: "src/enroll.ts", anchor: 'const noPhone = unsupportedFeature("phone", platform)', lines: 2 },
-	{ file: "src/enroll.ts", anchor: "export function defaultRouteInterface(", lines: 2 },
-	{ file: "src/housekeeping/trash.ts", anchor: 'unsupportedFeature("trash", platform)', lines: 2 },
 ];

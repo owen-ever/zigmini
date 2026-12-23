@@ -1,9 +1,10 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { isWindows } from "../runtime/platform.ts";
 import { message } from "../cli/messages.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
 
 /**
  * The full-access permission notice and the consent record (plan Todo 38). An npm install does nothing and starts
@@ -88,7 +89,7 @@ function writeRecord(path: string, text: string): void {
 	const tmp = `${path}.tmp`;
 	writeFileSync(tmp, text, { mode: 0o600 });
 	chmodSync(tmp, 0o600);
-	renameSync(tmp, path);
+	replaceFile(tmp, path);
 }
 
 function recordText(record: ConsentRecord): string {
@@ -131,7 +132,7 @@ export function promotePending(home: string): boolean {
 	const current = join(home, CONSENT_FILE);
 	const before = readRecord(current);
 	writeRecord(join(home, PREV_FILE), before === null ? "null\n" : recordText(before));
-	renameSync(pending, current);
+	replaceFile(pending, current);
 	return true;
 }
 
