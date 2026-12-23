@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/forced-takeover.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/forced-takeover.guards.ts"), copy: ["src", "host/omo-bridge"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"host/omo-bridge/continuity-control.ts#statement-deletion#0#if (!record(snapshot)) return null;":
+		"childKind: without the line, an absent or null snapshot throws at snapshot.execution_mode, inside the try whose catch returns null; any other value that is no record (text, number, list) has no execution_mode, and the next line returns null. The line is only there for the type.",
+};
 
 test("work 6f7ef2d9 guard tests kill a seeded sample of code mutants of the forced takeover rotation and the new rotation limits", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
