@@ -1,0 +1,409 @@
+{
+	"commit": "f76daae48e0b519ead7b8080d7f66db610fe79ae",
+	"passed": true,
+	"passedOnlyInARerun": [
+		"test/unit/private-strings.test.ts",
+		"test/contract/agent-subtask-inheritance.contract.test.ts",
+		"test/contract/agent-terminal-handles.contract.test.ts",
+		"test/contract/attachment-engine.contract.test.ts",
+		"test/contract/attachment-flow.contract.test.ts"
+	],
+	"first": [
+		{
+			"name": "private-strings",
+			"file": "test/unit/private-strings.test.ts",
+			"tests": [
+				"every commit, tag and file reachable",
+				"the files npm would pack"
+			],
+			"kind": "시간 초과",
+			"first": "기록 전체 검사 380초(한도 300초), npm 파일 검사 223초(한도 120초)",
+			"proof": "this test timed out after (300000|120000)ms",
+			"log": "unit"
+		},
+		{
+			"name": "agent-subtask-inheritance",
+			"file": "test/contract/agent-subtask-inheritance.contract.test.ts",
+			"tests": [
+				"(unnamed)"
+			],
+			"kind": "시간 초과",
+			"first": "엔진의 세션 열기가 60초를 넘음",
+			"proof": "terminal_engine_timeout:open_session",
+			"log": "contract"
+		},
+		{
+			"name": "agent-terminal-handles",
+			"file": "test/contract/agent-terminal-handles.contract.test.ts",
+			"tests": [
+				"(unnamed)"
+			],
+			"kind": "시간 초과",
+			"first": "엔진의 세션 열기가 60초를 넘음",
+			"proof": "terminal_engine_timeout:open_session",
+			"log": "contract"
+		},
+		{
+			"name": "attachment-engine",
+			"file": "test/contract/attachment-engine.contract.test.ts",
+			"tests": [
+				"F16 real RPC host falls back to the page reader",
+				"attachment-engine.contract.inproc.ts passes in its own bun test process"
+			],
+			"kind": "버그 729",
+			"first": "Swift 빌드가 90초를 넘어 강제로 끝남(종료 코드 137). 바깥 시험은 이 실패를 받아 함께 실패",
+			"proof": "actual: 137,[\\s\\S]{0,400}native-harness.ts:59",
+			"log": "contract"
+		},
+		{
+			"name": "attachment-flow",
+			"file": "test/contract/attachment-flow.contract.test.ts",
+			"tests": [
+				"J01-traversal holds on a real isolated gateway"
+			],
+			"kind": "버그 456",
+			"first": "시험 게이트웨이에 보낸 첫 요청이 끊김. 요청 /api/commands?conv=main, 위치 inbox-server.ts:499, 오류 ECONNRESET이 버그 456의 기록과 같음",
+			"proof": "socket connection was closed unexpectedly[\\s\\S]{0,200}/api/commands\\?conv=main[\\s\\S]{0,120}ECONNRESET[\\s\\S]{0,300}inbox-server\\.ts:499",
+			"log": "contract"
+		}
+	],
+	"checks": [
+		{
+			"name": "contract ended on the commit",
+			"ok": true,
+			"seen": "CONTRACT 1 f76daae48e0b519ead7b8080d7f66db610fe79ae 23:59:34"
+		},
+		{
+			"name": "contract saw no change of the tree",
+			"ok": true,
+			"seen": "TREE_CHECK changed: 0"
+		},
+		{
+			"name": "contract: every planned file ran",
+			"ok": true,
+			"seen": "119 planned, missing none"
+		},
+		{
+			"name": "contract: only the files that ran again failed",
+			"ok": true,
+			"seen": "test/contract/agent-subtask-inheritance.contract.test.ts: (unnamed) [94331.15ms] | test/contract/agent-terminal-handles.contract.test.ts: (unnamed) [110340.01ms] | test/contract/attachment-engine.contract.test.ts: F16 real RPC host falls back to the page reader before dispatch when the native document does not fit [90018.46ms]; attachment-engine.contract.inproc.ts passes in its own bun test process [285436.76ms] | test/contract/attachment-flow.contract.test.ts: J01-traversal holds on a real isolated gateway [54900.53ms]"
+		},
+		{
+			"name": "contract: no error between tests",
+			"ok": true,
+			"seen": "0"
+		},
+		{
+			"name": "contract: every other file that runs alone passed",
+			"ok": true,
+			"seen": "all"
+		},
+		{
+			"name": "contract: the run came to its end",
+			"ok": true,
+			"seen": "TEST_SPLIT shared files=116 exit=1 / TEST_SPLIT result shared=116 alone=3 failed=shared"
+		},
+		{
+			"name": "unit ended on the commit",
+			"ok": true,
+			"seen": "UNIT 1 f76daae48e0b519ead7b8080d7f66db610fe79ae 23:17:05"
+		},
+		{
+			"name": "unit saw no change of the tree",
+			"ok": true,
+			"seen": "TREE_CHECK changed: 0"
+		},
+		{
+			"name": "unit: every planned file ran",
+			"ok": true,
+			"seen": "480 planned, missing none"
+		},
+		{
+			"name": "unit: only the files that ran again failed",
+			"ok": true,
+			"seen": "test/unit/private-strings.test.ts: every commit, tag and file reachable from the refs has no private string, home folder path or user name [379870.97ms]; the files npm would pack and the APK sources have no private string [222823.13ms]"
+		},
+		{
+			"name": "unit: no error between tests",
+			"ok": true,
+			"seen": "0"
+		},
+		{
+			"name": "unit: every other file that runs alone passed",
+			"ok": true,
+			"seen": "all"
+		},
+		{
+			"name": "unit: the shared run passed",
+			"ok": true,
+			"seen": "TEST_SPLIT shared files=475 exit=0"
+		},
+		{
+			"name": "test/contract/agent-subtask-inheritance.contract.test.ts: first failure is 시간 초과",
+			"ok": true,
+			"seen": "엔진의 세션 열기가 60초를 넘음"
+		},
+		{
+			"name": "test/contract/agent-terminal-handles.contract.test.ts: first failure is 시간 초과",
+			"ok": true,
+			"seen": "엔진의 세션 열기가 60초를 넘음"
+		},
+		{
+			"name": "test/contract/attachment-engine.contract.test.ts: first failure is 버그 729",
+			"ok": true,
+			"seen": "Swift 빌드가 90초를 넘어 강제로 끝남(종료 코드 137). 바깥 시험은 이 실패를 받아 함께 실패"
+		},
+		{
+			"name": "test/contract/attachment-flow.contract.test.ts: first failure is 버그 456",
+			"ok": true,
+			"seen": "시험 게이트웨이에 보낸 첫 요청이 끊김. 요청 /api/commands?conv=main, 위치 inbox-server.ts:499, 오류 ECONNRESET이 버그 456의 기록과 같음"
+		},
+		{
+			"name": "test/unit/private-strings.test.ts: first failure is 시간 초과",
+			"ok": true,
+			"seen": "기록 전체 검사 380초(한도 300초), npm 파일 검사 223초(한도 120초)"
+		},
+		{
+			"name": "private-strings passed again",
+			"ok": true,
+			"seen": "RERUN private-strings-quiet 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:10:56"
+		},
+		{
+			"name": "agent-subtask-inheritance passed again",
+			"ok": true,
+			"seen": "RERUN agent-subtask-inheritance 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:01:07"
+		},
+		{
+			"name": "agent-terminal-handles passed again",
+			"ok": true,
+			"seen": "RERUN agent-terminal-handles 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:01:54"
+		},
+		{
+			"name": "attachment-engine passed again",
+			"ok": true,
+			"seen": "RERUN attachment-engine 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:04:36"
+		},
+		{
+			"name": "attachment-flow passed again",
+			"ok": true,
+			"seen": "RERUN attachment-flow 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:07:10"
+		}
+	],
+	"parts": {
+		"contract": {
+			"state": "CONTRACT 1 f76daae48e0b519ead7b8080d7f66db610fe79ae 23:59:34",
+			"planned": 119,
+			"parked": 41,
+			"pass": 393,
+			"skip": 1,
+			"fail": 4,
+			"skipped": [
+				"(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes"
+			],
+			"failed": {
+				"test/contract/agent-subtask-inheritance.contract.test.ts": [
+					"(unnamed) [94331.15ms]"
+				],
+				"test/contract/agent-terminal-handles.contract.test.ts": [
+					"(unnamed) [110340.01ms]"
+				],
+				"test/contract/attachment-engine.contract.test.ts": [
+					"F16 real RPC host falls back to the page reader before dispatch when the native document does not fit [90018.46ms]",
+					"attachment-engine.contract.inproc.ts passes in its own bun test process [285436.76ms]"
+				],
+				"test/contract/attachment-flow.contract.test.ts": [
+					"J01-traversal holds on a real isolated gateway [54900.53ms]"
+				]
+			},
+			"split": [
+				"TEST_SPLIT shared files=116 exit=1",
+				"TEST_SPLIT result shared=116 alone=3 failed=shared"
+			],
+			"ran": [
+				"Ran 4 tests across 1 file. [18.17s]",
+				"Ran 22 tests across 1 file. [69.10s]",
+				"Ran 9 tests across 1 file. [16.34s]",
+				"Ran 11 tests across 1 file. [38.64s]",
+				"Ran 8 tests across 1 file. [20.23s]",
+				"Ran 9 tests across 1 file. [23.89s]",
+				"Ran 27 tests across 1 file. [282.80s]",
+				"Ran 5 tests across 1 file. [13.09s]",
+				"Ran 381 tests across 116 files. [3929.89s]",
+				"Ran 2 tests across 1 file. [38.45s]",
+				"Ran 2 tests across 1 file. [33.08s]",
+				"Ran 13 tests across 1 file. [90.76s]"
+			]
+		},
+		"unit": {
+			"state": "UNIT 1 f76daae48e0b519ead7b8080d7f66db610fe79ae 23:17:05",
+			"planned": 480,
+			"parked": 0,
+			"pass": 8017,
+			"skip": 0,
+			"fail": 2,
+			"skipped": [],
+			"failed": {
+				"test/unit/private-strings.test.ts": [
+					"every commit, tag and file reachable from the refs has no private string, home folder path or user name [379870.97ms]",
+					"the files npm would pack and the APK sources have no private string [222823.13ms]"
+				]
+			},
+			"split": [
+				"TEST_SPLIT shared files=475 exit=0",
+				"TEST_SPLIT result shared=475 alone=5 failed=test/unit/private-strings.test.ts"
+			],
+			"ran": [
+				"Ran 33 tests across 1 file. [24.96s]",
+				"Ran 14 tests across 1 file. [14.91s]",
+				"Ran 7915 tests across 475 files. [787.10s]",
+				"Ran 8 tests across 1 file. [3.95s]",
+				"Ran 35 tests across 1 file. [19.31s]",
+				"Ran 12 tests across 1 file. [997.00ms]",
+				"Ran 28 tests across 1 file. [639.21s]",
+				"Ran 21 tests across 1 file. [69.84s]"
+			]
+		}
+	},
+	"rerun": {
+		"private-strings": {
+			"file": "test/unit/private-strings.test.ts",
+			"state": "RERUN private-strings-quiet 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:10:56",
+			"pass": 28,
+			"fail": 0,
+			"availableGiB": "7.6",
+			"seconds": "224",
+			"peakResidentMB": 1074,
+			"peakFootprintMB": 831,
+			"slowest": [
+				[
+					186791.95,
+					"every commit, tag and file reachable from the refs has no private string, home fold"
+				],
+				[
+					33392.2,
+					"every file git tracks has no private string, home folder path or user name of this "
+				],
+				[
+					3004.71,
+					"the files npm would pack and the APK sources have no private string [3004.71ms]"
+				],
+				[
+					343.31,
+					"f2-fix2 actual repository gate rejects colliding archive duplicate [343.31ms]"
+				]
+			]
+		},
+		"agent-subtask-inheritance": {
+			"file": "test/contract/agent-subtask-inheritance.contract.test.ts",
+			"state": "RERUN agent-subtask-inheritance 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:01:07",
+			"pass": 18,
+			"fail": 0,
+			"availableGiB": "9.3",
+			"seconds": "87",
+			"peakResidentMB": 742,
+			"peakFootprintMB": 111,
+			"slowest": [
+				[
+					20223,
+					"T15-F member end: a team member whose team was deleted while it waited starts nothi"
+				],
+				[
+					20203.1,
+					"T15-F cancel: a workflow cancelled while its node waits starts nothing more in that"
+				],
+				[
+					4441.97,
+					"T15-H task: a second task consumes the first one's result and the first resumes, bo"
+				],
+				[
+					3515.01,
+					"T15-A main/work: an ungoverned session's team member and workpool worker are unchan"
+				]
+			]
+		},
+		"agent-terminal-handles": {
+			"file": "test/contract/agent-terminal-handles.contract.test.ts",
+			"state": "RERUN agent-terminal-handles 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:01:54",
+			"pass": 8,
+			"fail": 0,
+			"availableGiB": "8.1",
+			"seconds": "43",
+			"peakResidentMB": 850,
+			"peakFootprintMB": 119,
+			"slowest": [
+				[
+					9239.57,
+					"QA-T13-F abort: a session closed before the Hub activated its binding starts no wat"
+				],
+				[
+					6435.2,
+					"QA-T13-H restore: after a restart only the current authority's watches come back, a"
+				],
+				[
+					4510.6,
+					"QA-T13-A path swap: a watched folder replaced by a link outside the agent's paths i"
+				],
+				[
+					4160.77,
+					"QA-T13-H monitors: the agent's command, file and RPC watches deliver their own even"
+				]
+			]
+		},
+		"attachment-engine": {
+			"file": "test/contract/attachment-engine.contract.test.ts",
+			"state": "RERUN attachment-engine 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:04:36",
+			"pass": 28,
+			"fail": 0,
+			"availableGiB": "7.4",
+			"seconds": "154",
+			"peakResidentMB": 1595,
+			"peakFootprintMB": 15,
+			"slowest": [
+				[
+					153328.93,
+					"attachment-engine.contract.inproc.ts passes in its own bun test process [153328.93m"
+				],
+				[
+					54116.7,
+					"F16 real RPC host falls back to the page reader before dispatch when the native doc"
+				],
+				[
+					50093.71,
+					"F16 real RPC host delivers grant-bound native bytes at request time, keeps referenc"
+				],
+				[
+					20445.93,
+					"T21-F: an authority, digest, binding or selection change at the release barrier, or"
+				]
+			]
+		},
+		"attachment-flow": {
+			"file": "test/contract/attachment-flow.contract.test.ts",
+			"state": "RERUN attachment-flow 0 f76daae48e0b519ead7b8080d7f66db610fe79ae 00:07:10",
+			"pass": 10,
+			"fail": 0,
+			"availableGiB": "7.6",
+			"seconds": "149",
+			"peakResidentMB": 1341,
+			"peakFootprintMB": 138,
+			"slowest": [
+				[
+					29369.01,
+					"Q01 holds on a real isolated gateway [29369.01ms]"
+				],
+				[
+					24739.1,
+					"Q06 holds on a real isolated gateway [24739.10ms]"
+				],
+				[
+					15792.88,
+					"T21-authority holds on a real isolated gateway [15792.88ms]"
+				],
+				[
+					15245.06,
+					"J01-traversal holds on a real isolated gateway [15245.06ms]"
+				]
+			]
+		}
+	}
+}
