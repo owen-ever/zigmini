@@ -7,6 +7,8 @@ import type * as AccessModule from "../../src/cli/access.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import type { Network } from "../../src/enroll.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 import { BASE, treeHashes, withSandbox } from "./cli-setup.guards.ts";
 import { message } from "../../src/cli/messages.ts";
 import * as server from "../../src/cli/onboarding-server.ts";
@@ -335,6 +337,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(setup.parseSetupArgs(["--access", "domain", "--domain", "https://localhost:18546"]),
 			{ nonInteractive: false, acceptLicense: false, engineOnly: false, access: "domain", domain: "https://localhost:18546" });
 	} },
+	...borrowed(windowsPhone, ({ access, setup }: Modules) => ({ access, setup }),
+		"setup asks only for a new --access choice on Windows, and a declined prompt keeps setup and the choice",
+		"the web shows the sentence while the rule is missing and prompts only when a choice is saved",
+		"a declined prompt in the web keeps the choice and adds the warning, with the app port on or off",
+		"the texts that name the Mac have a Windows wording there, and a Mac keeps its own"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

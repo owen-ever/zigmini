@@ -5,6 +5,8 @@ import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsUnsupported from "./windows-unsupported.guards.ts";
 
 /**
  * Improvement 477 todo 12: mutation guards for scheduled runs. test/mutation/scheduled-runs.test.ts mutates the regions
@@ -355,6 +357,8 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(await script('cat "$PWD/fifo"\n', 0.2, { kill: probeRefused, limits }), { kind: "failed", reason: "script_kill:group_alive" });
 		}, m);
 	} },
+	...borrowed(windowsUnsupported, ({ script }: Modules) => ({ scriptRunner: script }),
+		"windows-saved-script-schedule-fails-with-the-sentence"),
 ];
 
 type StoreModule = Modules["store"];
@@ -1148,6 +1152,9 @@ export const API_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([a.contents.length, a.calls], [2, { runNow: 0, reserve: 3, release: 2 }]);
 		});
 	} },
+	...borrowed(windowsUnsupported, ({ api }: Modules) => ({ scheduleApi: api }),
+		"windows-script-schedule-is-refused-and-a-written-instruction-is-not",
+		"windows-web-schedule-create-answers-with-the-sentence"),
 ];
 
 // Part b: main's proposals through the real WorkRouter tool surface, the real DecisionService card answer with the real

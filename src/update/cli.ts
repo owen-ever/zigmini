@@ -259,7 +259,7 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext, plat
  * every login. A request that has its result (updated, or failed and rolled back) is over, so nothing is installed or
  * restarted again. A request without a result was cut off and runs again.
  */
-export async function helperCommand(launchd: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+export async function helperCommand(launchd: LaunchdDeps, ctx: LaunchdContext, platform: string = process.platform): Promise<number> {
 	const request = parseRequest(readJson(join(updateDir(ctx.paths.home), REQUEST_FILE)));
 	if (request === null) {
 		launchd.err(`업데이트 요청 파일이 없거나 올바르지 않습니다: ${join(updateDir(ctx.paths.home), REQUEST_FILE)}\n`);
@@ -272,7 +272,7 @@ export async function helperCommand(launchd: LaunchdDeps, ctx: LaunchdContext): 
 	}
 	const result = await runHelper(request, systemHelperDeps(launchd, ctx));
 	launchd.out(`${result.message}\n`);
-	if (result.ok && isWindows()) {
+	if (result.ok && isWindows(platform)) {
 		// Last, because this job runs under the supervisor that is replaced; the new one takes the job over with the services.
 		const error = await (await import("../supervisor/commands.ts")).renewSupervisor(launchd, ctx);
 		if (error !== null) launchd.err(`${error}\n`);

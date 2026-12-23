@@ -8,6 +8,8 @@ import type * as DevicesModule from "../../src/devices.ts";
 import type * as EnrollModule from "../../src/enroll.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 
 // Mutation guard tests for QR enrollment (plan Todo 14, improvement 89). They take the modules as a parameter so the
 // mutation run can execute them against a mutated copy of src/. node:assert is used so a killed mutant does not fail
@@ -321,6 +323,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		store.setSetting("gateway.id", "kept");
 		strictEqual(m.enroll.gatewayId(store), "kept");
 	}) },
+	...borrowed(windowsPhone, ({ enroll }: Modules) => ({ enroll }),
+		"an unknown address is marked as a Windows PC's only on Windows, so the page does not say Mac"),
 ];
 
 

@@ -7,6 +7,8 @@ import type * as GuardModule from "../../src/security/git-guard.ts";
 import type * as ScanModule from "../../src/cli/scan.ts";
 import type * as RepoScanModule from "../../src/security/repo-scan.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsSecurity from "./windows-security.guards.ts";
 
 // Mutation guard tests of the git security guard (work 4e1eada5): the ways around the guard, the commits the extension
 // scans itself, the scan result classification, the session git environment, push input, the shared state and the card.
@@ -578,6 +580,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(typeof scan.parseScanArgs(argv, "/r"), "string", argv.join(" "));
 		}
 	} },
+	...borrowed(windowsSecurity, ({ guard }: Modules) => ({ guard }),
+		"git-in-cmd-powershell-or-wsl-is-refused-on-windows-and-a-mac-does-not-change",
+		"the-guard-folders-are-protected-in-every-windows-form-and-a-mac-keeps-its-forms",
+		"a-windows-write-path-is-compared-in-any-case-and-separator-and-a-mac-path-as-before",
+		"a-windows-commit-folder-is-resolved-by-windows-rules-and-a-root-path-is-left-to-the-hook",
+		"the-windows-engine-memory-root-comes-from-the-profile-folder-and-a-mac-root-from-home"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

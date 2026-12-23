@@ -8,6 +8,7 @@ import type * as CliModule from "../../src/update/cli.ts";
 import type * as StateModule from "../../src/update/state.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, QA_ENV } from "./cli-launchd.guards.ts";
+import { load as loadServices, world } from "./windows-services.guards.ts";
 
 // Bug 706: the update helper's plist stays in LaunchAgents with RunAtLoad, so launchd runs the helper again at every login.
 // Each guard replays logins against one install in a temp folder. launchctl is the in-memory fake of cli-launchd.guards.ts,
@@ -46,7 +47,7 @@ interface Install {
 	readonly home: string;
 	readonly fake: ReturnType<typeof fakeSystem>;
 	/** One start of the helper job, as launchd does it for an update request and at every login. */
-	readonly run: () => Promise<number>;
+	readonly run: (platform?: string, windows?: LaunchdModule.LaunchdDeps["windows"]) => Promise<number>;
 	/** One look of the service watch, which launchd starts every minute. */
 	readonly watch: () => Promise<number>;
 	/** The `bun` commands since the last call. */
@@ -88,7 +89,7 @@ esac
 		strictEqual(m.launchd.ownership(fake.deps.readAgent(UPDATER_PLIST), ctx, "updater"), "ours");
 		await body({
 			home, fake,
-			run: () => m.cli.helperCommand(fake.deps, ctx),
+			run: (platform, windows) => m.cli.helperCommand({ ...fake.deps, windows }, ctx, platform),
 			watch: () => m.watch.watchServices({ ...fake.deps, readText }, ctx),
 			bunCalls: () => {
 				const lines = readFileSync(calls, "utf8").split("\n").filter(Boolean);
@@ -176,6 +177,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await install.watch(), 0);
 		deepStrictEqual(install.restarts(), [], "the helper left nothing to repair");
 	}) },
+	{ name: "on Windows a finished update puts the new version's supervisor in place, and says so when it doesn't come up", run: async (m) => {
+		const modules = await loadServices(join(import.meta.dir, "../../src"));
+		for (const comesUp of [true, false]) {
+			await withInstall(m, async (install) => {
+				const pc = world(modules, { up: true, comesUp });
+				install.request("u1");
+				strictEqual(await install.run("win32", pc.deps.windows), 0, install.fake.stderr);
+				deepStrictEqual([pc.launched, install.fake.stderr.includes("supervisor.log"), install.fake.stderr === ""], [[["--take-over"]], !comesUp, comesUp]);
+			});
+		}
+	} },
 	{ name: "without a readable request the helper changes nothing and answers a usage error", run: (m) => withInstall(m, async (install) => {
 		strictEqual(await install.run(), 2);
 		mkdirSync(join(install.home, "update"));

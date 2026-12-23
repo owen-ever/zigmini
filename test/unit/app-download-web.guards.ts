@@ -118,6 +118,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[() => { throw new Error("down"); }, m.ERROR_LINES.network!, true],
 			[() => json(404, { error: "apk_unavailable" }), m.ERROR_LINES.apk_unavailable!, false],
 			[() => json(503, { error: "access_url_unknown" }), m.ERROR_LINES.access_url_unknown!, true],
+			[() => json(503, { error: "access_url_unknown", windows: true }), m.errorLine("access_url_unknown_windows"), true],
 			[() => json(500, null), m.errorLine("http_500"), true],
 			[() => json(201, GOOD), m.errorLine("http_201"), true],
 			[() => json(200, { error: "x" }), m.errorLine("x"), true],

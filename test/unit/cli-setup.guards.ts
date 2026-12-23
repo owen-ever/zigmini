@@ -7,6 +7,8 @@ import type * as AccountsModule from "../../src/model-accounts.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsSetup from "./windows-setup.guards.ts";
 import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
 import { acceptEngineLicense, ENGINE_PHASES, engineLicenseAccepted } from "../../src/engine/install.ts";
 import { startOnboarding } from "../../src/cli/onboarding-server.ts";
@@ -579,6 +581,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await input.send(bytes.slice(4));
 		strictEqual(await answer, "동의");
 	} },
+	...borrowed(windowsSetup, ({ setup }: Modules) => ({ setup }),
+		"platform check: Windows x64 passes, Windows ARM has its own sentence, Intel Mac and Linux keep today's",
+		"a Windows PC without Git Bash is told what to install before setup changes anything",
+		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
+		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

@@ -70,6 +70,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(terms.tildeHome(`/srv/${NAME}/a /srv/${NAME}x`, `/srv/${NAME}`, MAC), `~/a ~x`);
 		strictEqual(terms.tildeHome(`/srv/${NAME}/a`, `/srv/${NAME}`, WIN), "~/a");
 		strictEqual(terms.tildeHome("C:\\a", "C", WIN), "C:\\a");
+		// Every JSON layer around a text doubles its backslashes: a log line inside a report has four.
+		const nested = JSON.stringify(JSON.stringify(`${home}\\a`));
+		strictEqual(terms.tildeHome(nested, home, WIN), nested.replace(nested.slice(nested.indexOf("C:"), nested.indexOf(NAME) + NAME.length), "~"));
+		strictEqual(terms.homePaths(nested.slice(nested.indexOf("C:")), WIN).length, 1);
 	} },
 	{ name: "a-windows-baseline-needs-a-regular-file-not-a-posix-mode-and-a-mac-keeps-0600", run: ({ baseline }) => withDir((dir) => {
 		const file = join(dir, "baseline.json");

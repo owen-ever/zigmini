@@ -6,6 +6,8 @@ import type * as Targets from "../../src/agent/aside-targets.ts";
 import type * as Access from "../../src/cli/access.ts";
 import type * as Hosts from "../../src/gateway-hosts.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Mutation guards for agent isolation todo 20 (V20-1): the Host check the gateway listeners and the owner APIs share
@@ -24,6 +26,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "export function gatewayPortList(" },
 	{ file: "src/cli/access.ts", anchor: "const TAILSCALE_LOCATIONS = ", lines: 1 },
 	{ file: "src/cli/access.ts", anchor: "function tailscaleBin(" },
+	{ file: "src/cli/access.ts", anchor: "export function endHelper(" },
 	{ file: "src/cli/access.ts", anchor: "export async function systemTailscaleAsync(" },
 ];
 export async function load(_src: string, root: string): Promise<Modules> {
@@ -170,6 +173,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.tailscaleName(hung), null);
 		strictEqual(process.env.PATH, path);
 	} },
+	{ name: "a helper past its limit is ended with its tree on Windows, and one that has ended is left alone, because its number may be another program's", run: ({ access }) => {
+		// Numbers no process can have, so a mutant that signals them reaches nothing.
+		const ended: number[] = [];
+		const end = (pid: number) => { ended.push(pid); };
+		access.endHelper({ pid: 2 ** 30, exitCode: null }, "win32", end);
+		access.endHelper({ pid: 2 ** 30 + 1, exitCode: 0 }, "win32", end);
+		deepStrictEqual(ended, [2 ** 30]);
+	} },
 	{ name: "V20-1 Tailscale: the running node's DNS name is a machine name; no CLI, a failed run or no name names nothing; a failed refresh clears it", run: async (m) => {
 		const name = ["box", crypto.randomUUID().slice(0, 6), "ts", "net"].join(".");
 		const status = (state: string, dns: unknown) => JSON.stringify({ BackendState: state, Self: { DNSName: dns, TailscaleIPs: [] } });
@@ -264,4 +275,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const refused = m.forbiddenHost();
 		deepStrictEqual([refused.status, await refused.json()], [403, { error: "forbidden_host" }]);
 	} },
+	...borrowed(windowsPhone, ({ access }: Modules) => ({ access }),
+		"Tailscale is found on PATH or in Program Files on Windows, and a test root keeps the lookup inside"),
 ];

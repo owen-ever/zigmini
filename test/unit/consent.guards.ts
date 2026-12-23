@@ -6,6 +6,8 @@ import type * as ConsentModule from "../../src/consent/consent.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import type * as InstallKindModule from "../../src/runtime/install-kind.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsSetup from "./windows-setup.guards.ts";
 import { sandbox } from "./cli-setup.guards.ts";
 
 // Mutation guard tests for plan Todo 38 (src/consent/consent.ts and the consent step of src/cli/setup.ts). They take
@@ -277,6 +279,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(blocker, "");
 		await rejects(consent.consentCommand(context(consent, join(blocker, "home")), io(["동의"]).io, async () => 0));
 	}) },
+	...borrowed(windowsSetup, ({ consent }: Modules) => ({ consent }),
+		"the start gate names a Windows terminal on Windows and keeps the Mac sentence elsewhere"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

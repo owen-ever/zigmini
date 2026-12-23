@@ -5,6 +5,9 @@ import { join } from "node:path";
 import type * as AccessModule from "../../src/cli/access.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
+import * as windowsServices from "./windows-services.guards.ts";
 import { APP_PORT, network, TS_RUNNING, WEB_PORT } from "./cli-access.guards.ts";
 import { BRIDGE_PLIST, checked, context, EXPECTED_GATEWAY_PLIST, fakeSystem, GATEWAY_PLIST, LAUNCH_AGENTS, legacyPlist, PKG, QA_ENV } from "./cli-launchd.guards.ts";
 
@@ -229,6 +232,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.restartGatewayJob(taken.deps, context()), 1);
 		deepStrictEqual([failed.removed, taken.removed], [[], []]);
 	} },
+	...borrowed(windowsServices, ({ launchd }: Modules) => ({ launchd }),
+		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again",
+		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
+	...borrowed(windowsPhone, ({ access }: Modules) => ({ access }),
+		"the web shows the sentence while the rule is missing and prompts only when a choice is saved",
+		"a declined prompt in the web keeps the choice and adds the warning, with the app port on or off"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

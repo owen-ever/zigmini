@@ -214,6 +214,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const cases: [() => Response | Promise<Response>, string][] = [
 			[() => { throw new Error("offline"); }, "게이트웨이에 연결하지 못했습니다. 잠시 후 새로 만드세요."],
 			[() => json(503, { error: "access_url_unknown" }), "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요."],
+			[() => json(503, { error: "access_url_unknown", windows: true }), "접속 주소를 알 수 없습니다. PC가 Wi-Fi나 공유기에 연결되어 있는지 확인한 뒤 새로 만드세요."],
 			[() => json(503, "not json"), "QR을 만들지 못했습니다 (http_503). 새로 만들기를 누르세요."],
 			[() => json(500, { error: 7 }), "QR을 만들지 못했습니다 (http_500). 새로 만들기를 누르세요."],
 			[() => json(200, { payload: PAYLOAD }), "QR을 만들지 못했습니다 (http_200). 새로 만들기를 누르세요."],

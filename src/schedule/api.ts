@@ -62,8 +62,7 @@ function contentError(kind: unknown, content: unknown): ScheduleInputError | nul
  * Parses an untrusted schedule (web form or main's tool, todo 8). An empty `cwd` means `config.omoCwd`. The content is
  * scanned for secrets before anything is saved; a finding answers kinds and counts, never the value.
  */
-export function validateScheduleInput(input: unknown, now: number, timeZone: string, config: { readonly omoCwd: string },
-	platform: string = process.platform): ScheduleCheck {
+export function validateScheduleInput(input: unknown, now: number, timeZone: string, config: { readonly omoCwd: string }, platform: string = process.platform): ScheduleCheck {
 	if (typeof input !== "object" || input === null || Array.isArray(input)) return { ok: false, code: "invalid_body" };
 	const rawName = field(input, "name");
 	const name = typeof rawName === "string" ? rawName.trim() : "";

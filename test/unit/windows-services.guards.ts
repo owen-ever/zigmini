@@ -426,8 +426,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await m.launchd.restartGatewayJob(w.deps, w.ctx, "win32"), 0);
 			const [request] = w.requests;
 			ok(w.requests.length === 1 && request?.action === "restart" && request.name === "gateway" && request.spec?.env.ZGW_LAN_PORT === "9", JSON.stringify(request));
+			deepStrictEqual(w.err, []);
 			const failing = world(m, { up: true, answers: (asked) => { if (asked.action === "restart") throw new Error("no"); return undefined; } });
 			strictEqual(await m.launchd.restartGatewayJob(failing.deps, failing.ctx, "win32"), 1);
+			deepStrictEqual(failing.err, ["no\n"]);
 		},
 	},
 	{

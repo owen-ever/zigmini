@@ -227,6 +227,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const state = pc(true);
 			const ask = m.messages.message("en", "firewallAsk", { port: PORT });
 			deepStrictEqual((await api(m, apiDeps(home, state.deps))).json, { access: null, invalid: false, appPort: 0, notice: ask });
+			deepStrictEqual((await api(m, apiDeps(home, state.deps, { appPort: 1 }))).json, { access: null, invalid: false, appPort: 1, notice: m.messages.message("en", "firewallAsk", { port: 1 }) });
 			for (const body of [{ choice: "wifi" }, { choice: "tailscale" }, { choice: "domain", domain: "http://gw.example.com" }]) ok((await api(m, apiDeps(home, state.deps), body)).status >= 400);
 			deepStrictEqual(state.elevated(), [], "a refused choice asks nothing");
 			const order: string[] = [];

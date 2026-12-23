@@ -7,6 +7,8 @@ import type * as Engine from "../../src/engine/index.ts";
 import * as schema from "../../host/omo-check/thread-gateway-schema.ts";
 import { GUARDS as SCHEMA_GUARDS } from "./thread-gateway-schema.guards.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsConnect from "./windows-connect.guards.ts";
 
 export type Modules = typeof Engine;
 
@@ -119,6 +121,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(join(dir, "gateway-store-worker.mjs"), "var Le=[1,2];if(t>Le.length)throw new Ne(t,Le.length)");
 		strictEqual(m.engine.supportedThreadSchema(home), 2);
 	}) },
+	...borrowed(windowsConnect, ({ engine, engineExecutable }: Modules) => ({ omo: { omoAi: engine, engineExecutable } as never }),
+		"windows-always-starts-bun-with-the-engine-script-unless-a-candidate-is-explicit"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

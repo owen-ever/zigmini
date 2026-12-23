@@ -28,6 +28,8 @@ export const PATTERNS: readonly { readonly id: string; readonly regex: RegExp }[
 /** A home folder path where a path starts (line start, space, quote, bracket, = , : | < > or file://), not a "home" folder
  * inside another path such as ${dir}/home/x; group 1 is the user name. */
 export const HOME_PATH = /(?<=^|[\s"'`(\[{<>=,:|]|file:\/\/)\/(?:Users|home)\/([A-Za-z0-9_][A-Za-z0-9._-]*)/g;
+/** Between two parts of a Windows path. Every JSON layer around a text doubles its backslashes. */
+const WINDOWS_SEPARATOR = String.raw`(?:\\+|/)`;
 /** A character of one Windows path part: none of the separators, quotes, brackets and characters a Windows name cannot hold. */
 const WINDOWS_PATH_PART = String.raw`[^\\/\s"'\`<>|:*?;,=()[\]{}]`;
 /**
@@ -35,7 +37,7 @@ const WINDOWS_PATH_PART = String.raw`[^\\/\s"'\`<>|:*?;,=()[\]{}]`;
  * and Git Bash's /c/Users/<name>, in any letter case; group 1 is the user name. A check on a Mac does not use it, so a Mac
  * finds what it found before.
  */
-const WINDOWS_HOME_PATH = new RegExp(String.raw`(?<=^|[\s"'\`(\[{<>=,:;|]|file:///?)(?:[A-Za-z]:(?:\\{1,2}|/)|/[A-Za-z]/)Users(?:\\{1,2}|/)(${WINDOWS_PATH_PART}+)`, "gi");
+const WINDOWS_HOME_PATH = new RegExp(String.raw`(?<=^|[\s"'\`(\[{<>=,:;|]|file:///?)(?:[A-Za-z]:${WINDOWS_SEPARATOR}|/[A-Za-z]/)Users${WINDOWS_SEPARATOR}(${WINDOWS_PATH_PART}+)`, "gi");
 /** A loopback address names no person or machine, so a list value that is one is ignored (ws://127.0.0.1:18990 is the default bridge). */
 const LOOPBACK = /^(?:(?:wss?|https?):\/\/)?(?:127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost|\[::1\]|::1)(?::\d+)?\/?$/;
 /** User names that are not a person: the shared macOS folder, the Docker image user, the Emscripten virtual user of the
@@ -65,11 +67,10 @@ export function tildeHome(text: string, home = homedir(), platform: string = pro
 	if (home.length <= 1) return text;
 	const drive = isWindows(platform) ? /^([A-Za-z]):[\\/]+(.+?)[\\/]*$/.exec(home) : null;
 	if (drive === null) return text.split(home).join("~");
-	// Improvement 700: text names a Windows home with either separator, doubled in JSON, as /c/... in Git Bash and in any letter
-	// case. A longer name that starts with the home's name is another folder.
-	const separator = String.raw`(?:\\{1,2}|/)`;
-	const rest = drive[2]!.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(separator);
-	return text.replace(new RegExp(`(?:${drive[1]}:${separator}|/${drive[1]}/)${rest}(?!${WINDOWS_PATH_PART})`, "gi"), "~");
+	// Improvement 700: text names a Windows home with either separator, as /c/... in Git Bash and in any letter case. A longer name
+	// that starts with the home's name is another folder.
+	const rest = drive[2]!.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(WINDOWS_SEPARATOR);
+	return text.replace(new RegExp(`(?:${drive[1]}:${WINDOWS_SEPARATOR}|/${drive[1]}/)${rest}(?!${WINDOWS_PATH_PART})`, "gi"), "~");
 }
 
 export function normalizeTerm(value: string): string {

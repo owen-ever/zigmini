@@ -278,27 +278,31 @@ export function systemTailscale(): TailscaleRun {
 	return { code: run.exitCode ?? 1, stdout: run.stdout.toString() };
 }
 
+/**
+ * Ends a helper program and everything it started. A Mac ends its process group. Windows has no groups, so the tree is ended there, and
+ * only while the program runs: afterwards its number may belong to another program.
+ */
+export function endHelper(child: { readonly pid: number; readonly exitCode: number | null }, platform: string = process.platform, end: (pid: number) => void = endTree): void {
+	if (isWindows(platform)) {
+		if (child.exitCode === null) end(child.pid);
+		return;
+	}
+	try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group has already exited */ }
+}
+
 /** The same `tailscale status --json` without blocking (the gateway's Host guard): null when no CLI was found. */
 export async function systemTailscaleAsync(timeoutMs = 3_000, env: Record<string, string | undefined> = process.env): Promise<TailscaleRun> {
 	const bin = tailscaleBin(env);
 	if (bin === null) return null;
 	// Its own process group: a CLI wrapper script keeps stdout open through its child, so the limit stops the whole group.
-	// Windows has no groups, and a detached child there gets a console window; the limit ends the tree instead.
-	const windows = isWindows();
-	const child = Bun.spawn([bin, "status", "--json"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", detached: !windows, env, windowsHide: true });
-	const stop = () => {
-		if (windows) {
-			if (child.exitCode === null) endTree(child.pid);
-			return;
-		}
-		try { process.kill(-child.pid, "SIGKILL"); } catch { /* the group has already exited */ }
-	};
-	const timer = setTimeout(stop, timeoutMs);
+	// A detached child on Windows gets a console window.
+	const child = Bun.spawn([bin, "status", "--json"], { stdin: "ignore", stdout: "pipe", stderr: "ignore", detached: !isWindows(), env, windowsHide: true });
+	const timer = setTimeout(() => endHelper(child), timeoutMs);
 	try {
 		const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 		return { code, stdout };
 	} finally {
 		clearTimeout(timer);
-		stop();
+		endHelper(child);
 	}
 }

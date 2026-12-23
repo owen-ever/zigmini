@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type * as Rpc from "../../src/engine/rpc-socket.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsConnect from "./windows-connect.guards.ts";
 
 type Modules = typeof Rpc;
 
@@ -105,6 +107,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		},
 	},
+	...borrowed(windowsConnect, (rpc: Modules) => ({ rpc }),
+		"windows-connects-through-the-engine-client-with-the-agent-key-root",
+		"windows-refuses-a-missing-or-invalid-engine-client-without-a-raw-connection"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
