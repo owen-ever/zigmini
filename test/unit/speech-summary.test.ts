@@ -1,14 +1,17 @@
 import { expect, test } from "bun:test";
-import type { OmoClient } from "../../src/omo/client.ts";
+import { type OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import { parseSummaryModels, SpeechSummarizer } from "../../src/speech-summary.ts";
 
 class FakeOmo {
 	readonly calls: { type: string; params: Record<string, unknown> }[] = [];
 	reply: (sessionId: string) => void = () => {};
+	/** Sessions that have ended: a prompt for one is refused, as the engine or the generation router refuses it. */
+	readonly ended = new Set<string>();
 
 	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		this.calls.push({ type, params });
 		if (type === "open_session") return { sessionId: `sum${this.calls.filter((c) => c.type === "open_session").length}` };
+		if (type === "prompt" && this.ended.has(String(params.sessionId))) throw new OmoCommandError("prompt", "unknown_session");
 		if (type === "prompt") queueMicrotask(() => this.reply(String(params.sessionId)));
 		return {};
 	}
@@ -69,4 +72,16 @@ test("unbound, work, and retired summary events cannot select a provider or supp
 	expect(await summarizer.summarize("next")).toBe("요약입니다.");
 	expect(omo.calls.filter((call) => call.type === "open_session").map((call) => call.params.provider))
 		.toEqual(["chatgpt-subscription", "chatgpt-subscription"]);
+});
+
+test("bug 714: a worker session that an update ended is forgotten and the summary is asked once on a fresh one", async () => {
+	const { omo, summarizer } = setup();
+	expect(await summarizer.summarize("첫 답변")).toBe("요약입니다.");
+	omo.ended.add("sum1");
+	expect(await summarizer.summarize("둘째 답변")).toBe("요약입니다.");
+	expect(omo.calls.filter((c) => c.type === "prompt").map((c) => c.params.sessionId)).toEqual(["sum1", "sum1", "sum2"]);
+	expect(omo.calls.filter((c) => c.type === "open_session")).toHaveLength(2);
+	expect(await summarizer.summarize("셋째 답변")).toBe("요약입니다.");
+	expect(omo.calls.filter((c) => c.type === "open_session")).toHaveLength(2);
+	expect(omo.calls.filter((c) => c.type === "prompt").at(-1)?.params.sessionId).toBe("sum2");
 });

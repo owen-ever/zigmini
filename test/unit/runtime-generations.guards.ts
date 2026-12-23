@@ -38,6 +38,8 @@ class FakeClient {
 	/** Bug 118: each open_session takes the next refusal first; `always` refuses every open. */
 	openErrors: Error[] = [];
 	always: Error | null = null;
+	/** Bug 714: the next open_session answers without a session id. */
+	noId = false;
 	private next = 1;
 	constructor(readonly slot: string, private readonly handlers: OmoClientHandlers) {
 		this.protocolInfo = { slot };
@@ -48,7 +50,9 @@ class FakeClient {
 		if (type === "open_session") {
 			const refusal = this.always ?? this.openErrors.shift();
 			if (refusal) return Promise.reject(refusal);
-			const sessionId = `${this.slot}${this.next++}`;
+			if (this.noId) { this.noId = false; return Promise.resolve({ note: "no id" } as T); }
+			// Bug 714: numbered as each engine host numbers its own sessions, so two generations report the same ids.
+			const sessionId = `rpc-${this.next++}`;
 			this.sessions.push({ sessionId, sessionPath: String(params.sessionPath) });
 			return Promise.resolve({ sessionId } as T);
 		}
@@ -256,11 +260,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		h.b().status("ready");
 		deepStrictEqual(h.statuses, []);
 		strictEqual(h.r.currentStatus, "disconnected");
-		h.a().sessions = [{ sessionId: "a1", sessionPath: "/s/main.jsonl" }];
+		h.a().sessions = [{ sessionId: "rpc-1", sessionPath: "/s/main.jsonl" }];
 		h.a().status("ready");
 		await flush();
 		deepStrictEqual(h.statuses, ["ready"]);
-		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(h.r.ownerOf("rpc-1"), "a");
 		strictEqual(h.a().resumed, 1);
 		const down = harness(router, ["a", "b"], "a");
 		down.a().status("ready");
@@ -277,7 +281,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		h.a().status("ready");
 		await flush();
 		const opened = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" });
-		strictEqual(opened.sessionId, "a1");
+		strictEqual(opened.sessionId, "rpc-1");
 		h.b().status("disconnected");
 		await rejects(h.r.promote("b"));
 		strictEqual(h.r.activeSlot, "a");
@@ -286,16 +290,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.promote("b");
 		strictEqual(h.r.activeSlot, "b");
 		deepStrictEqual(h.logs, ["runtime: active generation is now slot b"]);
-		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" })).sessionId, "b1");
-		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "a2");
-		await h.r.command("prompt", { sessionId: "a1" });
-		h.r.send({ type: "extension_ui_response", sessionId: "a1", id: "q" });
-		h.r.send({ type: "extension_ui_response", sessionId: "b1", id: "q" });
-		deepStrictEqual(h.a().commands.at(-1), ["prompt", { sessionId: "a1" }]);
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" })).sessionId, "rpc-1@b");
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-2");
+		await h.r.command("prompt", { sessionId: "rpc-1" });
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1", id: "q" });
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1@b", id: "q" });
+		deepStrictEqual(h.a().commands.at(-1), ["prompt", { sessionId: "rpc-1" }]);
 		deepStrictEqual([h.a().sent.length, h.b().sent.length], [1, 1]);
 		deepStrictEqual(h.r.protocolInfo, { slot: "b" });
 		const listed = await h.r.command<{ sessions: Listed[] }>("list_sessions", { include_workers: true });
-		deepStrictEqual(listed.sessions.map((session) => session.sessionId).sort(), ["a1", "a2", "b1"]);
+		deepStrictEqual(listed.sessions.map((session) => session.sessionId).sort(), ["rpc-1", "rpc-1@b", "rpc-2"]);
 		deepStrictEqual(h.statuses, ["ready"]);
 	} },
 	{ name: "a-park-on-the-old-generation-releases-the-file-to-the-active-one", run: async ({ router }) => {
@@ -306,18 +310,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
 		h.b().status("ready");
 		await h.r.promote("b");
-		h.a().event({ type: "session_parked", sessionId: "a1", reason: "handoff_parked" });
+		h.a().event({ type: "session_parked", sessionId: "rpc-1", reason: "handoff_parked" });
 		deepStrictEqual(h.events.map((event) => event.type), ["session_parked"]);
 		deepStrictEqual(h.released, ["a"]);
-		strictEqual(h.r.ownerOf("a1"), undefined);
-		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "b1");
-		h.b().event({ type: "session_parked", sessionId: "b1" });
+		strictEqual(h.r.ownerOf("rpc-1"), undefined);
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-1@b");
+		h.b().event({ type: "session_parked", sessionId: "rpc-1" });
 		deepStrictEqual(h.released, ["a"]);
-		h.a().event({ type: "agent_start", sessionId: "a9" });
-		strictEqual(h.r.ownerOf("a9"), "a");
+		h.a().event({ type: "agent_start", sessionId: "rpc-9" });
+		strictEqual(h.r.ownerOf("rpc-9"), "a");
 		deepStrictEqual(h.released, ["a"]);
-		await h.r.command("get_state", { sessionId: "a9" });
-		deepStrictEqual(h.a().commands.at(-1), ["get_state", { sessionId: "a9" }]);
+		await h.r.command("get_state", { sessionId: "rpc-9" });
+		deepStrictEqual(h.a().commands.at(-1), ["get_state", { sessionId: "rpc-9" }]);
 	} },
 	{ name: "an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
@@ -329,7 +333,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		throws(() => h.r.removeSlot("b"));
 		h.r.removeSlot("a");
 		ok(h.a().stopped);
-		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true }]);
+		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "rpc-1", reason: "generation_ended", synthetic: true }]);
 		deepStrictEqual(h.released, ["a"]);
 		deepStrictEqual(h.r.slots().map((view) => view.slot), ["b"]);
 		h.r.removeSlot("a");
@@ -342,20 +346,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await flush();
 		await h.r.command("open_session", { sessionPath: "/s/1.jsonl" });
 		await h.r.command("open_session", { sessionPath: "/s/2.jsonl" });
-		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(h.r.ownerOf("rpc-1"), "a");
 		await h.r.promote("b");
 		strictEqual(h.r.slots().find((view) => view.slot === "a")?.seeded, true);
 		h.a().status("disconnected");
 		await flush();
 		strictEqual(h.r.slots().find((view) => view.slot === "a")?.seeded, false);
 		deepStrictEqual(h.events, []);
-		strictEqual(h.r.ownerOf("a1"), "a");
-		h.a().sessions = h.a().sessions.filter((session) => session.sessionId === "a2");
+		strictEqual(h.r.ownerOf("rpc-1"), "a");
+		h.a().sessions = h.a().sessions.filter((session) => session.sessionId === "rpc-2");
 		h.a().status("ready");
 		await flush();
-		deepStrictEqual(h.events, [{ type: "session_parked", sessionId: "a1", reason: "handoff_parked", synthetic: true }]);
-		strictEqual(h.r.ownerOf("a1"), undefined);
-		strictEqual(h.r.ownerOf("a2"), "a");
+		deepStrictEqual(h.events, [{ type: "session_parked", sessionId: "rpc-1", reason: "handoff_parked", synthetic: true }]);
+		strictEqual(h.r.ownerOf("rpc-1"), undefined);
+		strictEqual(h.r.ownerOf("rpc-2"), "a");
 		deepStrictEqual(h.released, ["a"]);
 		strictEqual(h.a().resumed, 1);
 		deepStrictEqual(h.statuses, ["ready"]);
@@ -372,10 +376,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		o.a().status("ready");
 		await flush();
 		await o.r.command("open_session", { sessionPath: "/s/1.jsonl" });
-		o.b().event({ type: "agent_start", sessionId: "a1" });
+		o.b().event({ type: "agent_start", sessionId: "rpc-1" });
 		o.b().event({ type: "agent_start" });
-		strictEqual(o.r.ownerOf("a1"), "a");
-		deepStrictEqual(o.r.slots().map((view) => view.sessions), [1, 0]);
+		strictEqual(o.r.ownerOf("rpc-1"), "a");
+		deepStrictEqual(o.r.slots().map((view) => view.sessions), [1, 1]);
+		// Bug 714: the same id from another generation is that generation's own session, known by an alias.
+		strictEqual(o.r.ownerOf("rpc-1@b"), "b");
 	} },
 	{ name: "removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");
@@ -404,7 +410,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			h.a().status("disconnected");
 			await flush();
 			deepStrictEqual(h.events.map((event) => event.type), expected);
-			strictEqual(h.r.ownerOf("a1"), liveness === "exited" ? undefined : "a");
+			strictEqual(h.r.ownerOf("rpc-1"), liveness === "exited" ? undefined : "a");
 			strictEqual(h.logs.some((line) => line.includes("slot a OMO has exited")), liveness === "exited");
 		}
 	} },
@@ -417,8 +423,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.command("open_session", { sessionPath: "/s/1.jsonl" });
 		await h.r.promote("b");
 		h.a().status("disconnected");
-		await rejects(h.r.command("get_state", { sessionId: "a1" }), (error) => error instanceof router.GenerationUnavailableError);
-		h.a().event({ type: "session_closed", sessionId: "a1", reason: "handoff_parked" });
+		await rejects(h.r.command("get_state", { sessionId: "rpc-1" }), (error) => error instanceof router.GenerationUnavailableError);
+		h.a().event({ type: "session_closed", sessionId: "rpc-1", reason: "handoff_parked" });
 		deepStrictEqual(h.released, ["a"]);
 		answer.resolve("exited");
 		await flush();
@@ -481,10 +487,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const h = harness(router, ["a"], "a");
 		h.a().openErrors = [pathInUse({ retry_after_ms: 2000 }), pathInUse({ retry_after_ms: 1500 })];
 		const opened = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" });
-		strictEqual(opened.sessionId, "a1");
+		strictEqual(opened.sessionId, "rpc-1");
 		deepStrictEqual(h.clock.waits, [2000, 1500]);
 		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, 3);
-		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(h.r.ownerOf("rpc-1"), "a");
 		strictEqual(h.logs.length, 2);
 	} },
 	{ name: "bug118-open-gives-up-at-the-wait-limit-with-the-refusal", run: async ({ router }) => {
@@ -505,7 +511,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		h.clock.now = router.SESSION_PATH_WAIT_MS - 1;
 		wait.release();
 		const opened = await opening;
-		strictEqual(opened.sessionId, "a1");
+		strictEqual(opened.sessionId, "rpc-1");
 		deepStrictEqual(h.clock.waits, [10, 1]);
 		strictEqual(h.clock.now, router.SESSION_PATH_WAIT_MS);
 		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, 3);
@@ -552,9 +558,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const h = harness(router, ["a"], "a");
 		h.a().openErrors = [held(), held()];
 		const opened = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" });
-		strictEqual(opened.sessionId, "a1");
+		strictEqual(opened.sessionId, "rpc-1");
 		deepStrictEqual(h.clock.waits, [router.SESSION_PATH_RETRY_MS, router.SESSION_PATH_RETRY_MS]);
-		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(h.r.ownerOf("rpc-1"), "a");
 		strictEqual(router.sessionPathRetryMs(held()), router.SESSION_PATH_RETRY_MS);
 	} },
 	{ name: "bug134-a-held-session-is-never-taken-and-fails-at-the-wait-limit", run: async ({ router }) => {
@@ -566,6 +572,126 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(h.clock.waits.length, router.SESSION_PATH_WAIT_MS / router.SESSION_PATH_RETRY_MS);
 		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, h.clock.waits.length + 1);
 		strictEqual(h.a().commands.some(([type]) => type !== "open_session"), false);
+	} },
+	{ name: "bug714-the-same-host-id-on-two-generations-stays-two-sessions", run: async ({ router }) => {
+		// 2026-12-23: the old engine held main as rpc-22 and the new engine gave rpc-22 to a work session.
+		const h = harness(router, ["a", "b"], "b");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		const main = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" });
+		await h.r.promote("a");
+		const work = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" });
+		deepStrictEqual([main.sessionId, work.sessionId], ["rpc-1", "rpc-1@a"]);
+		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@a")], ["b", "a"]);
+		// Each command and frame reaches the generation that holds its session, under the id that host knows.
+		await h.r.command("get_entries", { sessionId: "rpc-1", since: "e1" });
+		await h.r.command("prompt", { sessionId: "rpc-1@a", message: "w" });
+		deepStrictEqual(h.b().commands.at(-1), ["get_entries", { sessionId: "rpc-1", since: "e1" }]);
+		deepStrictEqual(h.a().commands.at(-1), ["prompt", { sessionId: "rpc-1", message: "w" }]);
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1@a", id: "qa" });
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1", id: "qb" });
+		deepStrictEqual([h.a().sent, h.b().sent], [[{ type: "extension_ui_response", sessionId: "rpc-1", id: "qa" }], [{ type: "extension_ui_response", sessionId: "rpc-1", id: "qb" }]]);
+		// A session list names both and moves neither, whichever generation answers first.
+		for (let i = 0; i < 2; i++) {
+			const listed = await h.r.command<{ sessions: Listed[] }>("list_sessions", { include_workers: true });
+			deepStrictEqual(listed.sessions.map((session) => [session.sessionId, session.sessionPath]).sort(), [["rpc-1", "/s/main.jsonl"], ["rpc-1@a", "/s/work.jsonl"]]);
+			deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@a")], ["b", "a"]);
+		}
+		// The main file still belongs to the old generation: opening it again goes there, not to the active one.
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-2");
+		strictEqual(h.r.ownerOf("rpc-2"), "b");
+		// Events carry the gateway's id, and the end of one session leaves the other.
+		h.a().event({ type: "agent_end", sessionId: "rpc-1" });
+		h.b().event({ type: "agent_end", sessionId: "rpc-1" });
+		h.a().event({ type: "session_closed", sessionId: "rpc-1" });
+		deepStrictEqual(h.events.map((event) => [event.type, event.sessionId]), [["agent_end", "rpc-1@a"], ["agent_end", "rpc-1"], ["session_closed", "rpc-1@a"]]);
+		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@a")], ["b", undefined]);
+		await h.r.command("abort", { sessionId: "rpc-1" });
+		deepStrictEqual(h.b().commands.at(-1), ["abort", { sessionId: "rpc-1" }]);
+		// An event of a session that keeps its id, and an event of no session, are passed on as they came.
+		const kept = { type: "agent_start", sessionId: "rpc-1" }, bare = { type: "auth_accounts_changed" };
+		h.b().event(kept);
+		h.b().event(bare);
+		ok(h.events.at(-2) === kept && h.events.at(-1) === bare);
+	} },
+	{ name: "bug714-a-listed-id-the-active-generation-already-uses-is-another-session", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.a().status("ready");
+		await h.r.command("open_session", { sessionPath: "/s/new.jsonl" });
+		h.b().sessions = [{ sessionId: "rpc-1", sessionPath: "/s/old.jsonl" }];
+		h.b().status("ready");
+		await flush();
+		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@b")], ["a", "b"]);
+		deepStrictEqual(h.r.slots().map((view) => view.sessions), [1, 1]);
+		await h.r.command("get_state", { sessionId: "rpc-1@b" });
+		deepStrictEqual(h.b().commands.at(-1), ["get_state", { sessionId: "rpc-1" }]);
+		strictEqual(h.a().commands.some(([type]) => type === "get_state"), false);
+		// A second list of the old generation parks nothing and keeps both ids.
+		h.b().status("ready");
+		await flush();
+		deepStrictEqual(h.events, []);
+		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@b")], ["a", "b"]);
+		// The old generation ends: only its own session is reported closed, and its alias is gone.
+		h.r.removeSlot("b");
+		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "rpc-1@b", reason: "generation_ended", synthetic: true }]);
+		deepStrictEqual([h.r.ownerOf("rpc-1"), h.r.ownerOf("rpc-1@b")], ["a", undefined]);
+		const sent = h.a().commands.length;
+		await rejects(h.r.command("get_state", { sessionId: "rpc-1@b" }), (error) => (error as { code?: unknown }).code === "unknown_session");
+		strictEqual(h.a().commands.length, sent);
+	} },
+	{ name: "bug714-an-open-answer-without-a-session-id-is-passed-on-and-names-no-session", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		h.a().noId = true;
+		deepStrictEqual(await h.r.command("open_session", { sessionPath: "/s/odd.jsonl" }), { note: "no id" });
+		deepStrictEqual(h.r.slots().map((view) => view.sessions), [0, 0]);
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "rpc-1");
+		deepStrictEqual(h.r.slots().map((view) => view.sessions), [1, 0]);
+	} },
+	{ name: "bug714-a-late-command-for-an-ended-session-never-reaches-the-other-generations-session", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "b");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		await h.r.promote("a");
+		// The old engine closes its rpc-1, then the new engine gives rpc-1 to another session.
+		h.b().event({ type: "session_closed", sessionId: "rpc-1" });
+		strictEqual(h.r.ownerOf("rpc-1"), undefined);
+		const work = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" });
+		strictEqual(work.sessionId, "rpc-1@a");
+		const reached = h.a().commands.length;
+		// A late prompt, abort and extension request for the old id go to the old engine, which refuses them itself.
+		for (const type of ["prompt", "abort", "extension_request"]) {
+			await h.r.command(type, { sessionId: "rpc-1" });
+			deepStrictEqual(h.b().commands.at(-1), [type, { sessionId: "rpc-1" }]);
+		}
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1", id: "late" });
+		deepStrictEqual([h.a().commands.length, h.a().sent.length, h.b().sent.length], [reached, 0, 1]);
+		// Once the old generation ended, its id names nothing: the command is refused and the frame dropped, not sent on.
+		h.r.removeSlot("b");
+		for (const type of ["prompt", "abort", "extension_request"]) {
+			await rejects(h.r.command(type, { sessionId: "rpc-1" }), (error) => (error as { code?: unknown }).code === "unknown_session");
+		}
+		h.r.send({ type: "extension_ui_response", sessionId: "rpc-1", id: "late" });
+		deepStrictEqual([h.a().commands.length, h.a().sent.length], [reached, 0]);
+		ok(h.logs.some((line) => line.includes("dropped a extension_ui_response frame")));
+		// An id no generation reported is refused too; the new session answers by its alias, and a command without a session goes on.
+		await rejects(h.r.command("prompt", { sessionId: "rpc-99" }), (error) => (error as { code?: unknown }).code === "unknown_session");
+		await h.r.command("prompt", { sessionId: "rpc-1@a", message: "w" });
+		deepStrictEqual(h.a().commands.at(-1), ["prompt", { sessionId: "rpc-1", message: "w" }]);
+		await h.r.command("get_protocol_info");
+		deepStrictEqual(h.a().commands.at(-1), ["get_protocol_info", {}]);
+		// The same slot added again is another generation: its rpc-1 is a third session, not the old main.
+		h.r.addSlot({ slot: "b", url: "ws://127.0.0.1:18991" });
+		h.b().sessions = [{ sessionId: "rpc-1", sessionPath: "/s/third.jsonl" }];
+		h.b().status("ready");
+		await flush();
+		strictEqual(h.r.ownerOf("rpc-1@b2"), "b");
+		await rejects(h.r.command("prompt", { sessionId: "rpc-1" }), (error) => (error as { code?: unknown }).code === "unknown_session");
 	} },
 ];
 
@@ -580,7 +706,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "export async function bridgeLiveness(" },
 	{ file: "src/omo/generations.ts", anchor: "\tremoveSlot(slot: RuntimeSlot): void {" },
 	{ file: "src/omo/generations.ts", anchor: "\tasync promote(slot: RuntimeSlot): Promise<void> {" },
-	{ file: "src/omo/generations.ts", anchor: "\tprivate route(sessionId: unknown): RuntimeSlot {" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate target(record: Record<string, unknown>)" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate known(gen: Generation, hostId: string): string {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },
 	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },
