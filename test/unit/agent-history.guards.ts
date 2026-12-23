@@ -65,6 +65,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((await store.searchAgentHistory("alpha", "", 10)).length, 0);
 		strictEqual((await store.searchAgentHistory("alpha", "hidden", 10)).length, 0);
 	}) },
+	{ name: "history search goes on past its first page and returns each match once", run: m => withStore(m, async store => {
+		// Given: 230 messages; the ones on both sides of the end of the first page (200 messages) match.
+		const matching: number[] = [];
+		for (let i = 0; i < 230; i++) {
+			const match = i >= 20 && i < 40, { seq } = store.appendEvent("c-a", "message.user", { text: match ? "needle" : "other" });
+			if (match) matching.unshift(seq);
+		}
+		// When/Then: none is missed and none comes twice.
+		deepStrictEqual((await store.searchAgentHistory("alpha", "needle", 50)).map(hit => hit.seq), matching);
+	}) },
 	{ name: "research rule is in the system prompt only when web is enabled", run: m => withAgent(m.control, async f => {
 		// Given: web off (default).
 		strictEqual(promptOf(await f.api.emit("before_agent_start", promptEvent())).includes(m.control.RESEARCH_RULES), false);

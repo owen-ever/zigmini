@@ -59,9 +59,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const asked = runs.filter((run) => ["attempted", "acknowledged", "consumed"].includes(run.state) && !run.quiesced && execution(run)?.state === "cancel_requested");
 		ok(asked.length > 0);
 		deepStrictEqual(store.cancelRequestedExecutions().map((each) => each.activationId).sort(), asked.map((run) => run.id).sort());
+		const set = (table: string, id: string, change: object) => db.query(`UPDATE ${table} SET data = json_patch(data, ?) WHERE id = ?`).run(JSON.stringify(change), id);
+		// One input in each state: only a running one is asked to stop, not one that waits, is over or whose state nobody knows.
+		const one = asked[0]!;
+		for (const state of ["queued", "attempted", "acknowledged", "consumed", "rejected", "unknown"]) {
+			set("agent_activations", one.id, { state, quiesced: state === "rejected" });
+			strictEqual(store.cancelRequestedExecutions().some((each) => each.activationId === one.id), ["attempted", "acknowledged", "consumed"].includes(state), state);
+		}
+		set("agent_activations", one.id, { state: one.state, quiesced: one.quiesced });
 		// One open record of each kind keeps the conversation busy.
 		const quiet = requests.find((request) => request.requesterConv === "quiet")!;
-		const set = (table: string, id: string, change: object) => db.query(`UPDATE ${table} SET data = json_patch(data, ?) WHERE id = ?`).run(JSON.stringify(change), id);
 		for (const state of OPEN) for (const change of [{ requesterConv: "quiet", targetConv: "main" }, { requesterConv: "main", targetConv: "quiet" }]) {
 			set("agent_requests", quiet.id, { state, ...change });
 			strictEqual(store.agentCollaborationBusy("quiet"), true, state);
