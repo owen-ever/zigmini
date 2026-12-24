@@ -1,0 +1,131 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 257341615,
+  "candidates": 62,
+  "excluded": {},
+  "ms": 34311,
+  "results": [
+    {
+      "id": "src/work.ts#boolean-flip#0#binding.holdRefused = true;",
+      "file": "src/work.ts",
+      "line": 1198,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tbinding.holdRefused = true;",
+      "after": "\t\t\t\tbinding.holdRefused = false;",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 563
+    },
+    {
+      "id": "src/work.ts#call-dropped#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1807,
+      "operator": "call-dropped",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) ;",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const lift = ownerInstruct(command) ? stopped || endHeld : command.kind === \"cancel\" && endHeld && !stopped;",
+      "file": "src/work.ts",
+      "line": 1114,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst lift = ownerInstruct(command) ? stopped || endHeld : command.kind === \"cancel\" && endHeld && !stopped;",
+      "after": "\t\t\tconst lift = ownerInstruct(command) ? stopped || endHeld : command.kind !== \"cancel\" && endHeld && !stopped;",
+      "killedBy": "a status request does not release the hold; main's next instruction after it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 369
+    },
+    {
+      "id": "src/work.ts#due-kept#0#this.holdsDue.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1188,
+      "operator": "due-kept",
+      "before": "\t\tthis.holdsDue.delete(workId);",
+      "after": "\t\t",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10040
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1677,
+      "operator": "equality-flip",
+      "before": "\t\tif (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "after": "\t\tif (state.isStreaming === false && this.work(workId).latestCommandSeq !== work.latestCommandSeq) this.endTurnOver(workId);",
+      "killedBy": "holds the work session when the report is first read after its turn ended: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#return true;",
+      "file": "src/work.ts",
+      "line": 1203,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "an instruction waits until the engine answered the hold, then the release and the instruction follow: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 494
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (lift === null || this.bindings.get(workId)?.holdRefused) return;",
+      "file": "src/work.ts",
+      "line": 1180,
+      "operator": "logical-flip",
+      "before": "\t\tif (lift === null || this.bindings.get(workId)?.holdRefused) return;",
+      "after": "\t\tif (lift === null && this.bindings.get(workId)?.holdRefused) return;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1190,
+      "operator": "logical-flip",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "\t\tif (!binding && this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: report_conflict",
+      "verdict": "killed",
+      "ms": 192
+    },
+    {
+      "id": "src/work.ts#continue-dropped#0#if (await this.holdEnded(workId)) continue;",
+      "file": "src/work.ts",
+      "line": 1079,
+      "operator": "continue-dropped",
+      "before": "\t\t\t\tif (await this.holdEnded(workId)) continue;",
+      "after": "\t\t\t\tif (await this.holdEnded(workId)) return;",
+      "killedBy": "an instruction waits until the engine answered the hold, then the release and the instruction follow: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 490
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.holdsDue.delete(workId);",
+      "file": "src/work.ts",
+      "line": 1188,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.holdsDue.delete(workId);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10041
+    },
+    {
+      "id": "src/work.ts#bound-dropped#0#await answered(held, `hold of work ${workId}`, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS).catch((error) => this.fail(error));",
+      "file": "src/work.ts",
+      "line": 1202,
+      "operator": "bound-dropped",
+      "before": "\t\tawait answered(held, `hold of work ${workId}`, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS).catch((error) => this.fail(error));",
+      "after": "\t\tawait held.catch((error) => this.fail(error));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10041
+    }
+  ],
+  "survivors": []
+}

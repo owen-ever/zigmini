@@ -91,7 +91,7 @@ function bridge(m: Modules, tools: Record<string, (params: Record<string, unknow
 	});
 	const wake = (data: Record<string, unknown>) => events.get("wake_source_state")!(data);
 	const takeover = async () => await rpc.get("zgw.continuity_readiness_takeover")!() as Takeover;
-	const ready = () => rpc.get("zgw.continuity_readiness")!() as { status: string; reason: string | null };
+	const ready = async () => await rpc.get("zgw.continuity_readiness")!() as { status: string; reason: string | null };
 	const reattach = async (data: unknown) => await rpc.get("zgw.continuity_reattach")!(data) as { version: number; results: { id: string; outcome: string; text: string }[] };
 	const call = (id: string, name: string, args: unknown) => entries.push({ id: `${id}-call`, type: "message",
 		message: { role: "assistant", content: [{ type: "toolCall", id, name, arguments: args }] } });
@@ -334,7 +334,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			b.goal("active");
 			b.todo([{ content: "write tests", status: "completed" }, { content: "fix hub", status: "in_progress" }, { content: "docs", status: "pending" },
 				{ content: "old idea", status: "abandoned" }]);
-			strictEqual(b.ready().reason, "unfinished_goal", "the plain readiness still refuses");
+			strictEqual((await b.ready()).reason, "unfinished_goal", "the plain readiness still refuses");
 			const answer = await b.takeover();
 			strictEqual(answer.status, "ready");
 			deepStrictEqual(answer.waiting, []);

@@ -1,0 +1,21 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/init-deep-work.contract.test.ts ./test/contract/init-deep-run-claim.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E {"child":"done","card":{"status":"delivered","reason":"dialog_receipt"},"followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused [11115.72ms]
+
+test/contract/init-deep-run-claim.contract.test.ts:
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"hold","late":"handover"}
+INIT_DEEP_RUN_CLAIM_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: an explicit init-deep run that starts while another explicit run holds the repository waits and takes its result [11839.61ms]
+INIT_DEEP_RUN_CLAIM_E2E {"holder":"idle","late":"handover"}
+INIT_DEEP_RUN_CLAIM_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: an explicit init-deep run that starts while the advisor's Run now run holds the repository waits and takes its result [11038.32ms]
+
+ 3 pass
+ 0 fail
+ 9 expect() calls
+Ran 3 tests across 2 files. [34.04s]
+EXIT 0

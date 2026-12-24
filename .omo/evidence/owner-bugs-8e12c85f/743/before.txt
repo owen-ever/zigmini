@@ -1,0 +1,782 @@
+# command: perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy test --clean-env -- bun test ./test/unit/decision-rotation.test.ts ./test/unit/report-refused-once.test.ts
+# commit: a12e735cc (no change under src/ or host/)
+# engine this tree pins: OMO 5.1.188 / senpi 2026.12.23-4. These tests run the gateway code; the engine side is a fake.
+# finished: 2026-12-24 19:15:10 KST
+# One run covers bugs 739, 743 and 387, so the 739 and 743 folders hold the same output. Only the home folder was replaced by ~.
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/decision-rotation.test.ts ./test/unit/report-refused-once.test.ts
+헤비슬롯 대기: test 7번째 (사용 중 2/3, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-rotation.test.ts:
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: size [28.46ms]
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: compactions [16.11ms]
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: age [16.20ms]
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: manual [14.97ms]
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: manual_force [14.12ms]
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: compaction_failed [13.67ms]
+177 | 			const asked = t.ask();
+178 | 			deepStrictEqual([t.view(asked.id).status, t.view(asked.id).allowedActions, listed(t, asked.id)], ["pending", ["resume", "recheck"], true]);
+179 | 			await t.rotate(kind);
+180 | 			t.decisions.refresh();
+181 | 			const inChat = listed(t, asked.id);
+182 | 			deepStrictEqual({ inChat, ...await answered(t, asked.id, { answers }) }, { inChat: true, ...reaches({ answers }) });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   inChat: false,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   inChat: true,
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  inChat: false,
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  inChat: true,
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:182:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: main's required question takes its answer in the new session after a replacement: lost_close [14.82ms]
+185 | 	{ name: "a chat message as the first event after the replacement leaves the question answerable", run: (m) => withRig(m, async (t) => {
+186 | 		const asked = t.ask();
+187 | 		await t.rotate("size");
+188 | 		await t.hub.sendText("main", "hello", src, "owner");
+189 | 		await t.omo.prompt(({ message }) => message.includes("hello"));
+190 | 		deepStrictEqual(await answered(t, asked.id, { answers }), reaches({ answers }));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:190:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: a chat message as the first event after the replacement leaves the question answerable [16.93ms]
+192 | 	{ name: "a question main did not wait for takes its answer in the new session", run: (m) => withRig(m, async (t) => {
+193 | 		const asked = t.ask({ waitForAnswer: false, deadlineAtMs: Date.now() + 600_000 });
+194 | 		strictEqual(t.view(asked.id).bindingState, "live");
+195 | 		await t.rotate("size");
+196 | 		t.decisions.refresh();
+197 | 		deepStrictEqual(await answered(t, asked.id, { answers }), reaches({ answers }));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       answers: {
+-         deploy: {
+-           selected: [
+-             'Ship'
+-           ]
+-         }
+-       }
+-     },
+-     session: 'new'
+-   },
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:197:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: a question main did not wait for takes its answer in the new session [14.77ms]
+198 | 	}) },
+199 | 	{ name: "a selection card of main takes its answer in the new session", run: (m) => withRig(m, async (t) => {
+200 | 		const asked = t.card({ method: "select", payload: { title: "Which plan?", options: ["A", "B"] } });
+201 | 		await t.rotate("size");
+202 | 		t.decisions.refresh();
+203 | 		deepStrictEqual(await answered(t, asked.id, { value: "B" }), reaches({ value: "B" }));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
+-     'resume',
+      'recheck'
+    ],
++   delivered: null,
++   outcome: 'decision_conflict',
++   status: 'needs_review'
+-   delivered: {
+-     card: true,
+-     operation: 'answer',
+-     response: {
+-       value: 'B'
+-     },
+-     session: 'new'
+-   },
+-   outcome: 'accepted',
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  allowedActions: [ "recheck" ],
+  outcome: "decision_conflict",
+  delivered: null,
+},
+   expected: {
+  status: "pending",
+  allowedActions: [ "resume", "recheck" ],
+  outcome: "accepted",
+  delivered: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:203:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: a selection card of main takes its answer in the new session [16.26ms]
+(pass) bug 739: a permission card of the replaced session takes no answer [14.16ms]
+(pass) bug 739: a git guard card of the replaced session is closed and takes no answer [14.20ms]
+
+test/unit/report-refused-once.test.ts:
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+250 | 		for (let turn = 0; turn < 3; turn++) await t.turnEnds();
+251 | 		const open = { handled: t.counts.handled, refusals: t.refusals(), left: t.left() };
+252 | 		await t.prompts(() => { t.decisions.dismiss(old.id, { expectedRevision: t.store.getDecision(old.id)!.revision }); });
+253 | 		strictEqual(t.store.getDecision(old.id)!.status, "closed");
+254 | 		for (let turn = 0; turn < 3; turn++) await t.turnEnds();
+255 | 		deepStrictEqual({ open, closed: { handled: t.counts.handled, refusals: t.refusals(), left: t.left() } },
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    closed: {
++     handled: 6,
++     left: 1,
++     refusals: 6
+-     handled: 1,
+-     left: 0,
+-     refusals: 1
+    },
+    open: {
++     handled: 3,
++     left: 1,
++     refusals: 3
+-     handled: 1,
+-     left: 0,
+-     refusals: 1
+    }
+  }
+
+ generatedMessage: true,
+     actual: {
+  open: [Object ...],
+  closed: [Object ...],
+},
+   expected: {
+  open: [Object ...],
+  closed: [Object ...],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:255:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:137:9
+      at quiet (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:41:14)
+(fail) bug 743: a report refused by rule is handled once over many turn ends, with its card open and after it closed [25.52ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+263 | 		catch (error) { if (!(error instanceof m.store.DecisionStoreError)) throw error; code = error.code; }
+264 | 		strictEqual(code, "invalid_decision");
+265 | 		for (let turn = 0; turn < 3; turn++) await t.turnEnds();
+266 | 		// The first call above is the live request.
+267 | 		const atTurnEnds = t.counts.handled - 1;
+268 | 		deepStrictEqual({ atMostOnce: atTurnEnds <= 1, left: t.left() }, { atMostOnce: true, left: 0 }, `handled at ${atTurnEnds} turn ends`);
+        ^
+AssertionError: handled at 3 turn ends
++ actual - expected
+
+  {
++   atMostOnce: false,
++   left: 1
+-   atMostOnce: true,
+-   left: 0
+  }
+
+ generatedMessage: false,
+     actual: {
+  atMostOnce: false,
+  left: 1,
+},
+   expected: {
+  atMostOnce: true,
+  left: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:268:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:137:9
+      at quiet (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:41:14)
+(fail) bug 743: a report the live request already refused is handled at most once more [19.47ms]
+268 | 		deepStrictEqual({ atMostOnce: atTurnEnds <= 1, left: t.left() }, { atMostOnce: true, left: 0 }, `handled at ${atTurnEnds} turn ends`);
+269 | 	}) },
+270 | 	{ name: "387: a work's reports after a refused one are applied, and the refused one is read once", run: (m) => withWork(m, async (t) => {
+271 | 		await workReports(t, true);
+272 | 		for (let turn = 0; turn < 3; turn++) await t.turnEnds();
+273 | 		deepStrictEqual({ refusedReads: t.handled.get(t.key("refused")), later: t.store.workUpdateBySource(t.work.id, t.key("later"))?.kind ?? null, readTo: t.store.workEntryCursor(t.work.id) },
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   later: null,
++   readTo: null,
++   refusedReads: 3
+-   later: 'progress',
+-   readTo: 'later',
+-   refusedReads: 1
+  }
+
+ generatedMessage: true,
+     actual: {
+  refusedReads: 3,
+  later: null,
+  readTo: null,
+},
+   expected: {
+  refusedReads: 1,
+  later: "progress",
+  readTo: "later",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:273:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:216:31
+      at quiet (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:41:14)
+(fail) bug 387: a work's reports after a refused one are applied, and the refused one is read once [18.15ms]
+272 | 		for (let turn = 0; turn < 3; turn++) await t.turnEnds();
+273 | 		deepStrictEqual({ refusedReads: t.handled.get(t.key("refused")), later: t.store.workUpdateBySource(t.work.id, t.key("later"))?.kind ?? null, readTo: t.store.workEntryCursor(t.work.id) },
+274 | 			{ refusedReads: 1, later: "progress", readTo: "later" });
+275 | 	}) },
+276 | 	{ name: "387: commands a work received are not called unreached because an old report was refused", run: (m) => withWork(m, async (t) => {
+277 | 		deepStrictEqual(await commandsAfterStart(t, true), { deliveries: ["accepted", "accepted"], unreached: [] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    deliveries: [
+      'accepted',
+      'accepted'
+    ],
++   unreached: [
++     4,
++     5,
++     6
++   ]
+-   unreached: []
+  }
+
+ generatedMessage: true,
+     actual: {
+  deliveries: [ "accepted", "accepted" ],
+  unreached: [ 4, 5, 6 ],
+},
+   expected: {
+  deliveries: [ "accepted", "accepted" ],
+  unreached: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:277:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:216:31
+      at quiet (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/report-refused-once.guards.ts:41:14)
+(fail) bug 387: commands a work received are not called unreached because an old report was refused [16.74ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a report that met a database error is tried again and then applied [17.61ms]
+(pass) bug 387: a work's report that met a database error is tried again and then applied [15.47ms]
+(pass) bug 387: without a refused report the same commands raise no alert [15.63ms]
+
+ 5 pass
+ 14 fail
+Ran 19 tests across 2 files. [351.00ms]
+error: script "heavy" exited with code 1

@@ -1,0 +1,120 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 257341615,
+  "candidates": 62,
+  "excluded": {},
+  "ms": 4857,
+  "results": [
+    {
+      "id": "src/work.ts#recover-dropped#0#if (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "file": "src/work.ts",
+      "line": 1904,
+      "operator": "recover-dropped",
+      "before": "\t\t\tif (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "after": "\t\t\tif (open.has(work.sessionPath) && this.unheldEnd(work) !== null) ;",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 254
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (lift === null || this.bindings.get(workId)?.holdRefused) return;",
+      "file": "src/work.ts",
+      "line": 1180,
+      "operator": "equality-flip",
+      "before": "\t\tif (lift === null || this.bindings.get(workId)?.holdRefused) return;",
+      "after": "\t\tif (lift !== null || this.bindings.get(workId)?.holdRefused) return;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/work.ts#hold-not-sent-now#0#void this.dispatch(workId).catch((error) => this.fail(error));",
+      "file": "src/work.ts",
+      "line": 1182,
+      "operator": "hold-not-sent-now",
+      "before": "\t\tvoid this.dispatch(workId).catch((error) => this.fail(error));",
+      "after": "\t\t",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1677,
+      "operator": "equality-flip",
+      "before": "\t\tif (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "after": "\t\tif (state.isStreaming !== false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "killedBy": "holds the work session when the report is first read after its turn ended: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 248
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!TERMINAL_WORK.has(work.status)) return null;",
+      "file": "src/work.ts",
+      "line": 1169,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!TERMINAL_WORK.has(work.status)) return null;",
+      "after": "",
+      "killedBy": "does not hold a work that took a new instruction before the reporting turn ended: the hold met an instruction that was already sent",
+      "verdict": "killed",
+      "ms": 282
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#return store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && !userStop(c))) &&",
+      "file": "src/work.ts",
+      "line": 89,
+      "operator": "negation-removal",
+      "before": "\treturn store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && !userStop(c))) &&",
+      "after": "\treturn store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && userStop(c))) &&",
+      "killedBy": "a second end report on a later cancel is held after its own turn, too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 369
+    },
+    {
+      "id": "src/engine/owned-execution.ts#statement-deletion#0#if (!modeRefused(error)) throw error;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!modeRefused(error)) throw error;",
+      "after": "",
+      "killedBy": "a hold that failed is reported and sent again at the next end of a turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 538
+    },
+    {
+      "id": "src/work.ts#any-session-open#0#const open = new Set(sessions.filter((session) => session.status === \"open\").map((session) => session.sessionPath));",
+      "file": "src/work.ts",
+      "line": 1901,
+      "operator": "any-session-open",
+      "before": "\t\tconst open = new Set(sessions.filter((session) => session.status === \"open\").map((session) => session.sessionPath));",
+      "after": "\t\tconst open = new Set(sessions.map((session) => session.sessionPath));",
+      "killedBy": "a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed: a closed session cannot go on by itself",
+      "verdict": "killed",
+      "ms": 587
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1677,
+      "operator": "logical-flip",
+      "before": "\t\tif (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "after": "\t\tif (state.isStreaming === false || this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);",
+      "killedBy": "an engine state read before a cancel went out does not hold the turn of that cancel: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 460
+    },
+    {
+      "id": "src/engine/owned-execution.ts#statement-deletion#0#return false;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 517
+    }
+  ],
+  "survivors": []
+}

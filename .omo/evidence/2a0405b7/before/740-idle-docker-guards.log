@@ -1,0 +1,37 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before2.uLM6Wn1Xku/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before2.uLM6Wn1Xku/home" bun test test/unit/android-docker-preflight.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/android-docker-preflight.test.ts:
+(pass) bug 568: an unreachable docker daemon is reported as such, not as a missing image [235.68ms]
+(pass) bug 568: a reachable daemon without the toolchain image points to setup.sh [72.40ms]
+(pass) bug 568: a reachable daemon with the image runs the container as before [91.92ms]
+44 | 	/** The docker subcommands that would have touched an image or a container, in order. */
+45 | 	readonly ran: readonly string[];
+46 | }
+47 | 
+48 | function expectEqual(actual: unknown, expected: unknown, what: string) {
+49 | 	if (actual !== expected) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                                         ^
+error: image message in "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.\n": expected false, got true
+      at expectEqual (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/android-docker-preflight.guards.ts:49:37)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/android-docker-preflight.guards.ts:107:4)
+(fail) bug 568: an idle docker desktop that has the image starts the container instead of pointing to setup.sh [65.46ms]
+44 | 	/** The docker subcommands that would have touched an image or a container, in order. */
+45 | 	readonly ran: readonly string[];
+46 | }
+47 | 
+48 | function expectEqual(actual: unknown, expected: unknown, what: string) {
+49 | 	if (actual !== expected) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+                                         ^
+error: docker commands of an idle scan: expected "run", got ""
+      at expectEqual (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/android-docker-preflight.guards.ts:49:37)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/android-docker-preflight.guards.ts:115:4)
+(fail) bug 568: scan builds its image only when it is missing, also on an idle docker desktop [70.84ms]
+(pass) bug 568: the real docker client against a missing daemon socket gets the daemon message [706.79ms]
+
+ 4 pass
+ 2 fail
+ 3 expect() calls
+Ran 6 tests across 1 file. [1259.00ms]
+error: script "heavy" exited with code 1
+EXIT 1

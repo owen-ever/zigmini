@@ -19,7 +19,6 @@ const SPEC: GuardSpec = {
  * listed here fails the run. "Valid" means source that tsc accepts; test:all type-checks every test module.
  */
 const ID = (operator: string, code: string, occurrence = 0) => `scripts/mutation-select.ts#${operator}#${occurrence}#${code}`;
-const NON_CALL = "a value followed by `(` that is not a CALLS name is a call this reader does not work out, so it gives undefined and adds no path";
 const MAP_SHAPE = "in valid source `[...].map((name)` followed by `({` has `=>` between them, and the token before `(name)` is the call's `(`";
 const CAST_NEVER_ZERO = "castAt only counts a token after the first (i > 0), and an `as` first in a value is the plain name `as`; both users compare the result with > 0, so 0 never occurs";
 const EQUIVALENT: Record<string, string> = {
@@ -53,10 +52,8 @@ const EQUIVALENT: Record<string, string> = {
 		"a value never starts with `?`, so question is never 0",
 	[ID("relational-flip", "while (at < source.length && source[at] !== \"\\n\" && (inClass || source[at] !== \"/\")) {")]:
 		"past the end source[at] is undefined and matches no case in the loop; the extra step only moves at past the end, where every later loop stops",
-	[ID("logical-flip", "else if (token.kind === \"name\" && CALLS.has(token.text) && isPunct(tokens[i + 1], \"(\")) {")]: NON_CALL,
 	[ID("logical-flip", "if (!isPunct(tokens[at], \">\") || !isPunct(tokens[at - 1], \"=\")) return undefined;")]: MAP_SHAPE,
 	// Seed 4 (exhaustive in three slices).
-	[ID("logical-flip", "else if (token.kind === \"name\" && CALLS.has(token.text) && isPunct(tokens[i + 1], \"(\")) {", 1)]: NON_CALL,
 	[ID("relational-flip", "advance((end < 0 ? source.length : end) - at);")]: "source[at] is the `/` of the comment, so the newline after it is at index at + 1 or later, never 0",
 	[ID("relational-flip", "const branches = question > 0 && colon > question ? [tokens.slice(question + 1, colon), tokens.slice(colon + 1)] : [tokens];", 1)]:
 		"colon equals question only when no `:` follows the `?`; then both the whole value and its empty first part are unreadable, so fileValues returns null either way",

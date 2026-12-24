@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 1654608755,
+  "count": 16,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 1627,
+  "results": [
+    {
+      "id": "web/enroll.js#statement-deletion#0#return { start, stop: slot.stop, renew: slot.create, copy, setAddress: slot.setAddress, revoke, setDevices, paint, view: () => view(slot.state()) };",
+      "file": "web/enroll.js",
+      "line": 180,
+      "operator": "statement-deletion",
+      "before": "\treturn { start, stop: slot.stop, renew: slot.create, copy, setAddress: slot.setAddress, revoke, setDevices, paint, view: () => view(slot.state()) };",
+      "after": "",
+      "killedBy": "opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open: undefined is not an object (evaluating 'm.createEnrollment(h.deps()).start')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`enroll.${state.status}`) };",
+      "file": "web/enroll.js",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`enroll.${state.status}`) };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "file": "web/enroll.js",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/enroll.js#number-shift#1#if (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "file": "web/enroll.js",
+      "line": 79,
+      "operator": "number-shift",
+      "before": "\tif (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "after": "\tif (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 61) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#relational-flip#0#if (seconds < 60) return t(\"enroll.contact.now\");",
+      "file": "web/enroll.js",
+      "line": 78,
+      "operator": "relational-flip",
+      "before": "\tif (seconds < 60) return t(\"enroll.contact.now\");",
+      "after": "\tif (seconds <= 60) return t(\"enroll.contact.now\");",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return \"armed\";",
+      "file": "web/enroll.js",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn \"armed\";",
+      "after": "",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return s.armed === null ? null : s.armed.id;",
+      "file": "web/enroll.js",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\t\treturn s.armed === null ? null : s.armed.id;",
+      "after": "",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#const none = { qr: false, countdown: null, renew: false, error: false };",
+      "file": "web/enroll.js",
+      "line": 58,
+      "operator": "boolean-flip",
+      "before": "\tconst none = { qr: false, countdown: null, renew: false, error: false };",
+      "after": "\tconst none = { qr: false, countdown: null, renew: true, error: false };",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (made === null) return;",
+      "file": "web/enroll.js",
+      "line": 135,
+      "operator": "equality-flip",
+      "before": "\t\tif (made === null) return;",
+      "after": "\t\tif (made !== null) return;",
+      "killedBy": "bug 760: 등록 글 복사 puts the text of the shown QR on the clipboard, says how that ended until the QR goes, and does nothing without a QR: null is not an object (evaluating 'made.text')",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/enroll.js#logical-flip#1#if (s.approved !== null && slot.state().status === \"ready\" && approved.some((id) => !s.approved.includes(id))) slot.drop(\"used\");",
+      "file": "web/enroll.js",
+      "line": 144,
+      "operator": "logical-flip",
+      "before": "\t\tif (s.approved !== null && slot.state().status === \"ready\" && approved.some((id) => !s.approved.includes(id))) slot.drop(\"used\");",
+      "after": "\t\tif (s.approved !== null && slot.state().status === \"ready\" || approved.some((id) => !s.approved.includes(id))) slot.drop(\"used\");",
+      "killedBy": "opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open: null is not an object (evaluating 's.approved.includes')",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#if (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "file": "web/enroll.js",
+      "line": 79,
+      "operator": "number-shift",
+      "before": "\tif (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "after": "\tif (seconds < 3601) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return { text: payload, expiresAt: at };",
+      "file": "web/enroll.js",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\treturn { text: payload, expiresAt: at };",
+      "after": "",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#relational-flip#0#if (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "file": "web/enroll.js",
+      "line": 79,
+      "operator": "relational-flip",
+      "before": "\tif (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "after": "\tif (seconds <= 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/enroll.js#logical-flip#0#if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "file": "web/enroll.js",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\t\tif (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "after": "\t\tif (s.armed !== null || now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "killedBy": "opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open: null is not an object (evaluating 's.armed.at')",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#return-change#0#if (!Number.isFinite(at)) return null;",
+      "file": "web/enroll.js",
+      "line": 44,
+      "operator": "return-change",
+      "before": "\tif (!Number.isFinite(at)) return null;",
+      "after": "\tif (!Number.isFinite(at)) return \"context_changed\";",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: {\"payload\":\"zigmini://enroll?v=1&u=http%3A%2F%2F192.0.2.10%3A18301&t=Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig1Zig&g=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&n=%EC%A7%80%EA%B7%B8\"}",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/enroll.js#equality-flip#1#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/enroll.js",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body === \"object\") return null;",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

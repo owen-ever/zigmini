@@ -2,15 +2,15 @@ import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, 
 import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { GenerationUnavailableError, type OmoRpc, sessionPathRetryMs } from "./omo/generations.ts";
 import { entryNotFound, readHistory } from "./omo/session-entries.ts";
 import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type TextReceipt, type Trust } from "./protocol.ts";
 import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { DecisionStoreError, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -33,6 +33,8 @@ import { legacyToolScopes } from "./agent/definition.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { AGENTS_LOCKED } from "./agent/lock.ts";
+import { INSTRUCTIONS_MISSING } from "./agent-request-rules.ts";
+import { settingsRefusalFiles } from "./settings-refusal.ts";
 import { AGENT_MODEL_LANE_UNSUPPORTED, AgentModelLaneError, agentModelLaneIn, agentModelLaneMessage, type RegisteredModel } from "./agent/model-lanes.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { COLLABORATION_DEFINITE_REFUSALS, CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
@@ -46,7 +48,7 @@ import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding
 import type { PolicyApplication } from "./agent/tool-permission-types.ts";
 import { policyExclusion } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
-import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
+import { messageReceiptId, originalInput, originalInputProtected, SUMMARY_DAMAGED } from "./engine/original-input.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
@@ -270,11 +272,6 @@ export const REQUIRED_COMPACTION_REFUSALS: ReadonlySet<string> = new Set([
 	"Context remains above the compaction threshold because compaction did not complete",
 ]);
 /**
- * Bug 720: the engine's exact refusal of a prompt that arrives while it summarizes the conversation. It refuses before it queues the
- * prompt or starts a turn, also after it already said it took the command in, so nothing of the message ran.
- */
-export const COMPACTION_RUNNING_REFUSAL = "Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.";
-/**
  * Bug 718: how long the line waits for the engine's answer to a written message before it asks what became of the message. Of 959
  * measured answers the slowest took 522 ms; an account at its limit first asks for its usage over the network, so there is room.
  */
@@ -427,8 +424,20 @@ const COMPACTION_REQUIRED_MESSAGE: Text = {
 /** Improvement 253: fixed hub text people read in the chat (notices, errors, cancel reasons, labels), chosen by say() when made. */
 export const HUB_TEXT = {
 	newConversation: { en: "New conversation", ko: "새 대화" },
+	instructionsMissing: { en: "This answer was stopped because your assistant's role, rules and memory could not be loaded. Send your message again.", ko: "역할, 규칙, 기억을 넣지 못해 이번 답을 멈췄습니다. 글을 다시 보내 주세요." },
+	/** Work 0d5f1d7d: the engine sends no request with a stored summary whose copy of the user's words does not check out. */
+	summaryDamaged: { en: "This conversation cannot go on because its saved summary is damaged. Your messages stay in the history. Press 'New session' to continue.",
+		ko: "이 대화에 저장된 요약이 손상되어 이어 갈 수 없습니다. 지금까지의 글은 기록에 그대로 있습니다. '새 세션'을 눌러 이어서 이야기해 주세요." },
+	/** Bug 749: the engine refused the open until the gateway stopped waiting for it (src/omo/generations.ts). `recover` sends the kept message. */
+	notOpened: { en: "This conversation did not open in time, so your message has not been delivered. It stays here and is sent when the gateway connects to the engine again.",
+		ko: "대화가 제때 열리지 않아 글을 전하지 못했습니다. 글은 여기에 남아 있고, 게이트웨이가 엔진에 다시 연결되면 보냅니다." },
 	/** Web onboarding todo 8: replaces the engine's terminal command ("Run /login ...") in a sign-in turn error. */
 	signInAgain: { en: "A model account needs a new sign-in. Sign in again in Settings > Model accounts.", ko: "모델 계정에 다시 로그인해야 합니다. 설정 > 모델 계정에서 다시 로그인해 주세요." },
+	/** Work 0d5f1d7d: the engine refuses every tool call while a settings file does not load (src/settings-refusal.ts). */
+	settingsRefused: { en: "Tools are blocked in this conversation: the settings file {file} could not be read. Until it is fixed, the assistant cannot read or change files or run commands. Correct the file or move it out of its folder. The conversation then usually picks up the change by itself; if tools are still blocked, press 'New session'.",
+		ko: "설정 파일 {file}을 읽지 못해 이 대화의 도구가 모두 막혔습니다. 고칠 때까지 파일을 읽거나 바꾸거나 명령을 실행할 수 없습니다. 파일을 바로잡거나 다른 폴더로 옮겨 주세요. 그러면 대화가 보통 스스로 바뀐 파일을 다시 읽습니다. 그래도 도구가 막혀 있으면 '새 세션'을 눌러 주세요." },
+	workSettingsRefused: { en: "The work \"{work}\" cannot use any tool, so it cannot report either: the settings file {file} could not be read. Correct the file or move it out of its folder. The work's session then usually picks up the change by itself and goes on at its next instruction.",
+		ko: "설정 파일 {file}을 읽지 못해 '{work}' 작업이 도구를 하나도 쓸 수 없고, 보고도 할 수 없습니다. 파일을 바로잡거나 다른 폴더로 옮겨 주세요. 그러면 작업 세션이 보통 스스로 바뀐 파일을 다시 읽고 다음 지시부터 이어서 합니다." },
 	engineDisconnected: { en: "The engine connection was lost.", ko: "엔진 연결이 끊겼습니다." },
 	recoveryFailed: { en: "Could not recover the previous work: {error}", ko: "이전 작업 복구 실패: {error}" },
 	closeChecking: { en: "Checking whether the session closed. The message will be delivered after the check.", ko: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." },
@@ -691,6 +700,8 @@ interface ConvRuntime {
 	/** Bug 357: the session's state reported originalInputProtectionVersion 1, so prompts may carry `originalInput`. */
 	originalInputProtection: boolean;
 	atomicQueuedResume: boolean;
+	/** Bug 719: the engine takes `interruptResponse`: the owner's message ends the answer being written and is read at once. */
+	responseInterrupt: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
 	/** BC1/BC2: the Hub's binding of this agent session's current open; its engine policy commands carry it (null until bound). */
@@ -924,6 +935,8 @@ export class Hub {
 	private readonly uiSessionScopes = new Map<string, string>();
 	/** ask_user_question calls whose card has not reached this connection yet, by tool call id. */
 	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
+	/** Work 0d5f1d7d: per chat (a conversation, or `work:<id>`), the broken settings files it was told about. */
+	private readonly settingsRefused = new Map<string, Set<string>>();
 	/** Main questions whose native wait the gateway ended; their resolution event is not a user answer. */
 	private readonly releasedQuestions = new Set<string>();
 	/** Bug 368: main questions already returned once with the list of open work questions (conv + question text). */
@@ -1439,7 +1452,15 @@ export class Hub {
 					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
 					for (const event of this.store.eventsOf(convId, ["action.request", "action.resolved"], before)) this.publishStored(event);
 				} catch (error) {
-					console.error("main question report reconciliation:", error);
+					if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {
+						console.error("main question report reconciliation:", error);
+						continue;
+					}
+					// Bug 743: a refusal by rule never changes, so the report is finished. The note is a message.user, which would lift an
+					// agent's Stop, so a stopped agent is not told; its card stays open for the owner.
+					const notice = this.store.refuseMainDecisionReport(convId, entry, error, !this.ownerStopStands(convId));
+					console.error(`main question report refused: ${error.code} ${String((entry.data as { report_id?: unknown } | null)?.report_id)}`);
+					if (notice) void this.dispatchDecisionMain(notice).catch((failure) => console.error("main question report notice:", failure));
 				}
 				continue;
 			}
@@ -2369,8 +2390,12 @@ export class Hub {
 			details: source.input_ref,
 			content: JSON.stringify({
 				...source.input_ref, handoff, works: this.workSummary(convId),
-				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary })),
-				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text.",
+				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary,
+					...(instructionDone(update) ? { instruction_done: true } : {}) })),
+				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text." +
+					// Bug 767: such a work stays open until main goes on with it or closes it.
+					(updates.some(instructionDone) ? " An update with instruction_done finished its instruction only: that work is still open and waits. " +
+						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : ""),
 			}),
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
@@ -3699,7 +3724,10 @@ export class Hub {
 		}
 	}
 
-	/** Bug 720: the engine refuses messages of this session until its summary ends, so the line stops until then. */
+	/**
+	 * Bug 720: the engine refuses messages of this session until its summary ends, so the line stops until then. An engine that hands the
+	 * session over refuses them too: the close of the session ends the wait, or a look at its state a second later asks again.
+	 */
 	private noteSummary(convId: string, sessionId: string): void {
 		const rt = this.rt(convId);
 		if (rt.summary?.sessionId === sessionId) return;
@@ -3799,6 +3827,8 @@ export class Hub {
 				...(!authored ? { sessionTitlePrompt: body } : {}),
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 				...(originalReceipt ? { originalInput: originalReceipt } : {}),
+				// Only the owner's messages have a line; a notice, a registered agent's request or a recovery interrupts nothing.
+				...(line && rt.responseInterrupt ? { interruptResponse: true } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
 			// Mac documents and their read binding belong to the owner's own input only; authored peer inputs never carry them.
@@ -3893,11 +3923,11 @@ export class Hub {
 			this.decisions?.refresh();
 		} catch (error) {
 			// Bug 720: nothing of this message ran, whatever became of the session meanwhile. It takes its place in the line again, under the
-			// same message and input id, and goes once the summary ended.
-			if (line && input && messageSeq !== undefined && this.omoStatus === "ready" && error instanceof OmoCommandError &&
-				error.command === "prompt" && error.code === COMPACTION_RUNNING_REFUSAL) {
-				this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: "compaction_in_progress" });
-				this.store.reopenMainUser(convId, messageSeq);
+			// same message and input id, and goes once the summary ended, or once the next engine has the session.
+			const again = goesAgain(error);
+			if (line && input && messageSeq !== undefined && this.omoStatus === "ready" && again !== null) {
+				this.emit(convId, "main.input.handled", { input_seq: input.seq, reason: again });
+				this.store.reopenMainUser(convId, messageSeq, again);
 				line.returned();
 				if (rt.stopAdmissions.delete(releaseAdmission)) rt.stopMessages.add(messageSeq); // A Stop pressed meanwhile is for its turn.
 				if (sessionId !== null) this.noteSummary(convId, sessionId);
@@ -3952,7 +3982,9 @@ export class Hub {
 			}
 			if (error instanceof AgentSessionError) return; // The definition failure was already persisted and broadcast.
 			const message = errorMessage(error);
-			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.turnError(message));
+			const notOpened = error instanceof OmoCommandError && error.command === "open_session" && sessionPathRetryMs(error) !== null;
+			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) }
+				: notOpened ? { message: say(HUB_TEXT.notOpened) } : this.turnError(message));
 		} finally {
 			releaseAdmission();
 			if (input) this.inputAnswered(convId, input);
@@ -3966,9 +3998,35 @@ export class Hub {
 	 * sign-in-again.js) ends with a terminal command; the chat shows where to sign in instead, with the re-login action.
 	 */
 	private turnError(message: string): { message: string; kind?: "continuity-protected" | "sign-in-required"; action?: "login" } {
+		if (message.includes(INSTRUCTIONS_MISSING)) return { message: say(HUB_TEXT.instructionsMissing) };
+		if (message.includes(SUMMARY_DAMAGED)) return { message: say(HUB_TEXT.summaryDamaged) };
 		if (!message.includes(ENGINE_SIGN_IN_ERROR)) return this.continuityError(message);
 		this.refreshAttention();
 		return { kind: "sign-in-required", action: "login", message: say(HUB_TEXT.signInAgain) };
+	}
+
+	/**
+	 * Work 0d5f1d7d: one error notice in `conv` per broken settings file and chat (`key`). A tool call that ran proves the
+	 * engine loaded its settings again, so a later break of the same file is told again. Other refusals tell nothing.
+	 */
+	private settingsRefusal(key: string, conv: string, event: OmoEvent, work?: string): void {
+		if (!event.isError) {
+			this.settingsRefused.delete(key);
+			return;
+		}
+		const told = this.settingsRefused.get(key) ?? new Set<string>();
+		for (const file of settingsRefusalFiles(event.result)) {
+			if (told.has(file)) continue;
+			told.add(file);
+			const message = work === undefined ? say(HUB_TEXT.settingsRefused, { file }) : say(HUB_TEXT.workSettingsRefused, { file, work });
+			this.emit(conv, "notice", { kind: "settings-refused", level: "error", message });
+		}
+		if (told.size > 0) this.settingsRefused.set(key, told);
+	}
+
+	/** Work 0d5f1d7d: a work session's event (main.ts onWorkEvent); its settings refusal is told in the owner's chat. */
+	workToolResult(work: { readonly id: string; readonly ownerConv: string; readonly title: string }, event: OmoEvent): void {
+		if (event.type === "tool_execution_end") this.settingsRefusal(`work:${work.id}`, work.ownerConv, event, work.title);
 	}
 
 	private continuityError(message: string): { message: string; kind?: "continuity-protected" } {
@@ -4412,6 +4470,7 @@ export class Hub {
 					status: event.isError ? "failed" : "completed",
 					output: output.slice(0, 2000),
 				});
+				this.settingsRefusal(conv, conv, event);
 				return;
 			}
 			case "compaction_start": {
@@ -4519,6 +4578,7 @@ export class Hub {
 				rt.wake?.release?.();
 				rt.wake = null;
 				rt.notified.clear();
+				this.endSummary(conv); // Nobody summarizes a session that is gone, so a refused message goes to the next one now.
 				return;
 			default:
 				return;
@@ -5307,7 +5367,7 @@ export class Hub {
 		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
-			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
+			clientInputIdentity?: boolean; atomicQueuedResume?: boolean; responseInterrupt?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
 			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
@@ -5443,6 +5503,7 @@ export class Hub {
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.originalInputProtection = originalInputProtected(data.state);
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
+				rt.responseInterrupt = data.state?.responseInterrupt === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
@@ -5558,7 +5619,7 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
+				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,

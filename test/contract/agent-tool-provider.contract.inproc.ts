@@ -16,6 +16,7 @@ import { agentToolKey, CATALOG } from "../../src/agent/tool-catalog.ts";
 import { boundEngineCommand, engineCommands, pushSessionPolicy } from "../../src/agent/tool-delivery.ts";
 import { guardedFetch, object, OWNER, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
 import { nativeEntries, PNG_BYTES, startProviderCapture, type ProviderCapture } from "../fixtures/provider-capture.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
 const AGENT = "agent-t09";
 const CONV = "conv-t09";
@@ -93,7 +94,7 @@ async function open(tools: readonly string[], model: { provider: string; id: str
 async function turn(text = "hello"): Promise<{ readonly sent: Json[]; readonly reply: Json }> {
 	const before = capture.requests.length;
 	await h.turn(text, `t09-input-${++inputs}`);
-	const messages = h.manager.buildSessionContext().messages as Json[];
+	const messages = (await h.manager.buildSessionContext()).messages as Json[];
 	return { sent: capture.requests.slice(before).map((request) => request.body), reply: object(messages.filter((message) => message.role === "assistant").at(-1)) };
 }
 /** A payload hook after every other one (appended to the last loaded extension), removed again by the returned function. */
@@ -119,8 +120,8 @@ const P09_SECTION = "The native bash tool is available in this session";
 const bashSchemas = (body: Json) => nativeEntries(body).filter((type) => type.startsWith("bash_"));
 const systemText = (body: Json) => JSON.stringify(body.system ?? "");
 /** The text of the tool result answering the model's call `id`. */
-function resultText(id: string): string {
-	const entry = h.toolResults().map(object).find((result: Json) => result.toolCallId === id);
+async function resultText(id: string): Promise<string> {
+	const entry = (await h.toolResults()).map(object).find((result: Json) => result.toolCallId === id);
 	return Array.isArray(entry?.content) ? entry.content.map(object).map((part: Json) => String(part.text ?? "")).join("\n") : "";
 }
 const envNames = (text: string) => (/p09-env=\[([^\]]*)\]/.exec(text)?.[1] ?? "").trim().split(/\s+/).filter(Boolean);
@@ -130,8 +131,7 @@ const replyText = (reply: Json) => (Array.isArray(reply.content) ? reply.content
 const retried = (reply: Json) => ({ retry: h.session._isRetryableError(reply), fallback: h.session._isHardErrorFallbackEligible(reply) });
 
 beforeAll(async () => {
-	h = await startAgentToolEngine("agent-tool-provider-", { registered: { agentId: AGENT, convId: CONV },
-		patchDir: process.env.T09_PATCH_DIR, candidateManifest: process.env.T09_CANDIDATE_MANIFEST });
+	h = await startAgentToolEngine("agent-tool-provider-", { registered: { agentId: AGENT, convId: CONV } });
 	h.store.createConversation(CONV, "agent", AGENT);
 	h.store.toolPermissions.startManaged(AGENT);
 	capture = startProviderCapture();
@@ -165,7 +165,7 @@ test("QA-T09-H OpenAI Responses: granted web_search and generate_image reach the
 	expect(readFileSync(knowledge("outputs/generated-images/ig_t09_h.png")).equals(PNG_BYTES)).toBe(true);
 	expect(existsSync(knowledge("generated-images"))).toBe(false);
 	expect(replyText(reply)).toContain("Generated image: outputs/generated-images/ig_t09_h.png");
-	expect(JSON.stringify(h.manager.getEntries())).not.toContain(PNG_BYTES.toString("base64"));
+	expect(JSON.stringify(await h.manager.getEntries())).not.toContain(PNG_BYTES.toString("base64"));
 	evidence.push({ id: "QA-T09-H/P01-P08", wireRequests: 2, native: ["web_search_preview", "image_generation"], published: event.published, root: "trashed" });
 }, 180_000);
 
@@ -209,7 +209,7 @@ test("QA-T09-F native image: no write grant, or generate_image revoked before th
 	expect(replyText(revoked.reply)).toContain(`Generated image could not be saved: ${DENIED}:P08:generate_image`);
 	expect(existsSync(knowledge("outputs/generated-images/ig_t09_revoked.png"))).toBe(false);
 	expect(existsSync(knowledge("generated-images"))).toBe(false);
-	expect(JSON.stringify(h.manager.getEntries())).not.toContain(PNG_BYTES.toString("base64"));
+	expect(JSON.stringify(await h.manager.getEntries())).not.toContain(PNG_BYTES.toString("base64"));
 	evidence.push({ id: "QA-T09-F/P08-save", published: 0, transcriptBytes: 0 });
 }, 180_000);
 
@@ -262,7 +262,7 @@ test("QA-T07/P09 codemode agent: under the bash grant no native bash schema is s
 		// A model that calls native bash anyway (as it would with the schema): the engine answers it with the eval hint and runs nothing.
 		capture.toolUse({ id: "toolu_p09_native", name: "bash", input: { command: P09_COMMAND } });
 		const native = await turn("run the command");
-		const answer = resultText("toolu_p09_native");
+		const answer = await resultText("toolu_p09_native");
 		evidence.push({ id: "QA-T07/P09-codemode-native", schema: bashSchemas(native.sent[0]!), section: systemText(native.sent[0]!).includes(P09_SECTION),
 			answer: answer.slice(0, 160) });
 		expect(native.sent).toHaveLength(2);
@@ -276,7 +276,7 @@ test("QA-T07/P09 codemode agent: under the bash grant no native bash schema is s
 		let ran: Awaited<ReturnType<typeof turn>>;
 		let event: Json;
 		try { ran = await turn("run it in eval"); event = object((await exec.promise).data); } finally { exec.cancel(); }
-		const text = resultText("toolu_p09_eval");
+		const text = await resultText("toolu_p09_eval");
 		const names = envNames(text);
 		for (const body of ran.sent) expect(bashSchemas(body)).toEqual([]);
 		expect([event.kind, event.phase]).toEqual(["bash", "released"]);
@@ -289,7 +289,7 @@ test("QA-T07/P09 codemode agent: under the bash grant no native bash schema is s
 		capture.toolUse({ id: "toolu_p09_eval_ungranted", name: "eval", input: { language: "js", summary: "p09 shell",
 			code: `try { await tools.bash({ command: ${JSON.stringify(P09_COMMAND)} }); print("p09-ran"); } catch (e) { print("p09-refused " + String(e && e.message || e)); }` } });
 		const ungranted = await turn("run it again");
-		const refused = resultText("toolu_p09_eval_ungranted");
+		const refused = await resultText("toolu_p09_eval_ungranted");
 		expect(bashSchemas(ungranted.sent[0]!)).toEqual([]);
 		expect(refused).toContain("p09-refused");
 		expect(refused).not.toMatch(/p09-home=\[\/|p09-ran/);
@@ -308,7 +308,7 @@ test("QA-T07/P09 agent without codemode: the bash grant sends the native schema 
 		let granted: Awaited<ReturnType<typeof turn>>;
 		let event: Json;
 		try { granted = await turn("run the command"); event = object((await exec.promise).data); } finally { exec.cancel(); }
-		const text = resultText("toolu_p09_direct");
+		const text = await resultText("toolu_p09_direct");
 		const names = envNames(text);
 		expect(granted.sent).toHaveLength(2);
 		expect([bashSchemas(granted.sent[0]!), systemText(granted.sent[0]!).includes(P09_SECTION)]).toEqual([["bash_20250124"], true]);
@@ -319,7 +319,7 @@ test("QA-T07/P09 agent without codemode: the bash grant sends the native schema 
 		await open([], MESSAGES);
 		capture.toolUse({ id: "toolu_p09_direct_ungranted", name: "bash", input: { command: P09_COMMAND } });
 		const ungranted = await turn("run it again");
-		const held = resultText("toolu_p09_direct_ungranted");
+		const held = await resultText("toolu_p09_direct_ungranted");
 		expect([bashSchemas(ungranted.sent[0]!), systemText(ungranted.sent[0]!).includes(P09_SECTION)]).toEqual([[], false]);
 		expect(held).not.toMatch(/p09-home=\[\//);
 		evidence.push({ id: "QA-T07/P09-direct", granted: { kind: event.kind, phase: event.phase, envNames: names.length }, ungranted: held.slice(0, 160) });
@@ -337,7 +337,7 @@ test("QA-P09 main and work stay stock: an ungoverned codemode session still gets
 			const id = `toolu_p09_${role}`;
 			capture.toolUse({ id, name: "bash", input: { command: P09_COMMAND } });
 			const stock = await turn("run the command");
-			const answer = resultText(id);
+			const answer = await resultText(id);
 			evidence.push({ id: `QA-P09/${role}-stock`, schema: bashSchemas(stock.sent[0]!), section: systemText(stock.sent[0]!).includes(P09_SECTION),
 				answer: answer.slice(0, 160) });
 			expect([bashSchemas(stock.sent[0]!), systemText(stock.sent[0]!).includes(P09_SECTION)]).toEqual([["bash_20250124"], true]);
@@ -386,9 +386,8 @@ test("QA-T09-E2 late Claude SDK name tools are refused for a registered agent bu
 		const { AssistantMessageEventStream } = await import(join(h.engine, "node_modules/@earendil-works/pi-ai/dist/utils/event-stream.js"));
 		// The engine's own Claude SDK option builder and tools module (the instances its last check uses), as anthropic-subscription/stream.js
 		// builds a query: permission mode, the denying canUseTool, the engine's deny hooks and the custom-tools server.
-		const lane = join(h.engine, "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription");
-		const { buildAnthropicSubscriptionQueryOptions } = await import(join(lane, "options.js"));
-		const sdkTools = await import(join(lane, "tools.js"));
+		const { buildAnthropicSubscriptionQueryOptions, ...sdkTools } =
+			await engineExports(join(h.engine, "node_modules/@code-yeongyu/senpi/dist"), "buildAnthropicSubscriptionQueryOptions", "CUSTOM_TOOLS_MCP_SERVER_NAME");
 		const stream = (model: Json, context: Json, options: { onPayload?: (payload: unknown, model: Json) => unknown }) => {
 			const events = new AssistantMessageEventStream();
 			void (async () => {

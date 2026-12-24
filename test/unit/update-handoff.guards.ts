@@ -35,6 +35,10 @@ interface Script {
 	readonly preflight?: string;
 	/** The current attempt's startup refusal, seen from this start-wait poll on (1 = the first poll). */
 	readonly refusalAtPoll?: number;
+	/** The engine store copy (engine-store.ts): why it cannot be made, what putting it back reports, and a put-back that was cut off. */
+	readonly copyError?: string;
+	readonly putBack?: { readonly note: string | null; readonly full: boolean; readonly bridgeStopped?: true };
+	readonly putBackCut?: boolean;
 	/** Bug 704: what the gateway answers about main, in order; the last answer repeats. Default: an engine without the step boundary. */
 	readonly main?: readonly (MainMove | null)[];
 	/** The gateway refuses to go back to the old generation after main's check failed. */
@@ -60,11 +64,20 @@ function fake(m: Modules, script: Script = {}) {
 	let mainPolls = 0;
 	let resourceChecks = 0;
 	const preflights: string[] = [];
+	/** Each store call with the number of other calls made before it. */
+	const stores: string[] = [];
 	const deps: HandoffModule.HandoffDeps = {
 		preflight: (record) => { preflights.push(`${record.slot}:${record.engine}:${record.state}`); return script.preflight ?? null; },
 		startRefusal: (record) => {
 			refusalPolls++;
 			return script.refusalAtPoll !== undefined && refusalPolls >= script.refusalAtPoll ? `refused ${record.slot}:${record.engine}: schema 10 > 7` : null;
+		},
+		store: {
+			interrupted: () => script.putBackCut === true,
+			copy: async (old, engine) => { stores.push(`copy ${old.slot} ${engine} after ${calls.at(-1)}`); return script.copyError ?? null; },
+			checked: () => { stores.push(`checked, signals ${signals.length}`); },
+			promoted: () => { stores.push(`promoted after ${calls.at(-1)}, signals ${signals.length}`); },
+			putBack: async (old, engine, restart) => { stores.push(`put back ${old.slot} ${engine} ${restart} after ${calls.at(-1)}, signals ${signals.length}`); return script.putBack ?? { note: null, full: false }; },
 		},
 		version: "0.8.1",
 		legacyPort: 18990,
@@ -126,7 +139,7 @@ function fake(m: Modules, script: Script = {}) {
 			now += ms;
 		},
 	};
-	return { deps, calls, registries, signals, notices, logs, preflights, registry: () => registry, now: () => now, resourceChecks: () => resourceChecks };
+	return { deps, calls, registries, signals, notices, logs, preflights, stores, registry: () => registry, now: () => now, resourceChecks: () => resourceChecks };
 }
 
 const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
@@ -249,6 +262,44 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		const late = fake(m, { reloadFailures: 3 });
 		strictEqual(await m.handoff.runHandoff(late.deps), "promoted");
 	} },
+	{ name: "the-engine-store-is-copied-before-the-new-engine-starts-and-released-at-the-promotion", run: async (m) => {
+		const f = fake(m);
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		deepStrictEqual(f.stores, ["copy a 5.1.30-zgw.2 after snapshot", "checked, signals 0", "promoted after reload, signals 0"]);
+		const refused = fake(m, { copyError: "no space" });
+		strictEqual(await m.handoff.runHandoff(refused.deps), "untouched_failure");
+		deepStrictEqual([refused.calls, refused.registries], [["snapshot"], []]);
+		deepStrictEqual(JSON.parse(refused.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)), { untouched: true, message: "no space" });
+	} },
+	{ name: "every-failure-after-the-copy-puts-the-store-back-once-the-new-engine-is-stopped-and-before-the-helper-hears-of-it", run: async (m) => {
+		const failure = (f: ReturnType<typeof fake>) => JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)) as { untouched: boolean; message: string; bridgeStopped?: boolean };
+		for (const script of [{ startError: "bootstrap 5" }, { unhealthy: "open_session failed" }] satisfies Script[]) {
+			const f = fake(m, { ...script, putBack: { note: "store is back", full: false, bridgeStopped: true } });
+			strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+			// What the new engine wrote is remembered as soon as it opened a session, before anything goes back.
+			deepStrictEqual(f.stores.slice(1), [...("unhealthy" in script ? ["checked, signals 0"] : []), "put back a 5.1.30-zgw.2 true after stop b, signals 0"]);
+			deepStrictEqual([failure(f).untouched, failure(f).message.endsWith(". store is back"), failure(f).bridgeStopped], [true, true, true]);
+			const kept = fake(m, script);
+			strictEqual(await m.handoff.runHandoff(kept.deps), "untouched_failure");
+			strictEqual("bridgeStopped" in failure(kept), false, "the store was not raised, so the bridge went on");
+		}
+		// Without a package copy and engine of its own only the helper can start the old bridge again, after it reinstalled the old package.
+		const legacy = fake(m, { unhealthy: "x", putBack: { note: "store is back", full: true } });
+		strictEqual(await m.handoff.runHandoff(legacy.deps), "failure");
+		strictEqual(failure(legacy).untouched, false);
+		for (const script of [{ gatewayError: "kickstart 3" }, { reloadFailures: 1_000 }] satisfies Script[]) {
+			const f = fake(m, script);
+			strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+			deepStrictEqual(f.stores.slice(1), ["checked, signals 0", "put back a 5.1.30-zgw.2 false after stop b, signals 0"]);
+			strictEqual(failure(f).message.endsWith("null"), false);
+		}
+	} },
+	{ name: "a-put-back-that-was-cut-off-is-finished-before-anything-else", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, putBackCut: true });
+		strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+		deepStrictEqual([f.calls, f.stores, f.preflights], [["snapshot", "stop b"], ["put back a 5.1.30-zgw.2 true after stop b, signals 0"], []]);
+		deepStrictEqual(f.registry(), { schema: 1, slots: [A_ACTIVE] });
+	} },
 	{ name: "the-overlap-deadline-terminates-the-old-generation-and-says-so", run: async (m) => {
 		const f = fake(m, { runningPolls: Infinity, deadlineMs: 3_600_000, drainFails: true });
 		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
@@ -275,6 +326,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await m.handoff.runHandoff({ ...f.deps, signal: (line) => { signalled.push(f.calls.length); signal(line); } }), "promoted");
 		deepStrictEqual(f.calls.slice(f.calls.indexOf("reload"), f.calls.indexOf("reload") + 4), ["reload", "main moved", "drain a", "status a"]);
 		deepStrictEqual([signalled, f.signals], [[f.calls.indexOf("main moved") + 1], [m.strategy.HANDOFF_PROMOTED]]);
+		strictEqual(f.stores.at(-1), "promoted after main moved, signals 0", "until main is checked, the store can still go back");
 		const polls = f.calls.slice(0, f.calls.indexOf("terminate a")).filter((call) => call === "status a").length;
 		ok(polls >= 180 && polls <= 182, `status polls ${polls}`);
 		ok(f.resourceChecks() >= 15 && f.resourceChecks() <= 16, `resource checks ${f.resourceChecks()}`);
@@ -303,6 +355,17 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await m.handoff.runHandoff(lost.deps), "failure");
 		const failure = JSON.parse(lost.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
 		deepStrictEqual([failure.untouched, failure.served, failure.engineKept, lost.calls.filter((call) => call.startsWith("main ")).length], [false, true, false, 1]);
+	} },
+	{ name: "when-main-fails-after-the-new-engine-raised-the-shared-store-the-copy-comes-back-and-the-old-engine-does-not-count-as-kept", run: async (m) => {
+		const failed = async (putBack?: Script["putBack"]) => {
+			const f = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, main: [{ state: "failed", reason: "x" }], putBack });
+			strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+			deepStrictEqual(f.stores.slice(1), ["checked, signals 0", "put back a 5.1.30-zgw.2 false after stop b, signals 0"]);
+			const { served, engineKept, message } = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)) as Record<string, unknown>;
+			return [served, engineKept, String(message).endsWith(". store is back")];
+		};
+		deepStrictEqual(await failed({ note: "store is back", full: false, bridgeStopped: true }), [true, false, true]);
+		deepStrictEqual(await failed(), [true, true, false], "the store was not raised, so the old engine goes on with its work");
 	} },
 	{ name: "the-helper-picks-the-handoff-only-when-the-installed-package-lists-it", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-handoff-guard-"));
@@ -351,6 +414,8 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(news, 2, "each word of the waiting handoff reaches the helper");
 		const untouched = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":true,"message":"bad b"}`]);
 		deepStrictEqual(await m.strategy.externalHandoff(() => untouched.proc).run(ctx), { untouched: true, message: "bad b" });
+		const stopped = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":true,"message":"bad b","bridgeStopped":true}`]);
+		deepStrictEqual(await m.strategy.externalHandoff(() => stopped.proc).run(ctx), { untouched: true, message: "bad b", bridgeStopped: true });
 		const full = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":false,"message":"gw"}`]);
 		strictEqual(await m.strategy.externalHandoff(() => full.proc).run(ctx), "gw");
 		const kept = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":false,"served":true,"engineKept":true,"message":"main"}`]);

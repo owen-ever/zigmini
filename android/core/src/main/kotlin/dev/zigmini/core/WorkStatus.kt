@@ -33,6 +33,8 @@ data class WorkStatusItem(
     val currentModel: WorkModel? = null,
     val childModels: List<ChildWorkModel> = emptyList(),
     val heavy: HeavyWorkStatus? = null,
+    /** Bug 765: true only on an unresponsive work of which nothing runs any more; it stopped before it finished. */
+    val stopped: Boolean = false,
 )
 
 data class HeavyWorkStatus(val holding: List<HeavyUse>, val waiting: List<HeavyUse>)
@@ -178,6 +180,12 @@ private val WORK_STATES = mapOf(
     "unresponsive" to WorkItemState.Unresponsive, "broken" to WorkItemState.Broken,
 )
 
+/**
+ * What a waiting work can wait for (gateway `waitingFor`): its sub-works, or its next instruction (bug 767: it finished the last
+ * one and is still open). Any other value, as a newer gateway may send, is dropped, so that work shows as a plain wait.
+ */
+private val WAITING_FOR = setOf("children", "instruction")
+
 private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
     val o = element as? JsonObject ?: return null
     val (kind, states) = when (o.str("kind")) {
@@ -191,8 +199,10 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
         (o["reported"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: 0
     } else 0
     val waitingFor = if (kind == WorkItemKind.Work && state == WorkItemState.Waiting) {
-        (o["waitingFor"] as? JsonPrimitive)?.takeIf { it.isString && it.content == "children" }?.content
+        (o["waitingFor"] as? JsonPrimitive)?.takeIf { it.isString && it.content in WAITING_FOR }?.content
     } else null
+    val stopped = kind == WorkItemKind.Work && state == WorkItemState.Unresponsive &&
+        (o["stopped"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull == true
     val note = if (kind == WorkItemKind.Work) {
         (o["note"] as? JsonPrimitive)?.takeIf { it.isString }?.content
     } else null
@@ -201,7 +211,7 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
         workModelOf(o["currentModel"])?.takeUnless { it.copy(at = model?.at ?: it.at) == model }
     } else null
     val childModels = if (kind == WorkItemKind.Work) childModelsOf(o["childModels"]) else emptyList()
-    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model, currentModel, childModels, heavyWorkStatusOf(o["heavy"]))
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note, model, currentModel, childModels, heavyWorkStatusOf(o["heavy"]), stopped)
 }
 
 /** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */

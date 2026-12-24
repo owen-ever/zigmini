@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build, cleanup, sharedBuild } from "../fixtures/attachments/documents/native-harness.ts";
+import { requireTargets } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const native = process.platform === "darwin" && process.arch === "arm64";
@@ -27,6 +28,9 @@ const rules: readonly Rule[] = [
 	{ file: HUB, before: "const e = this.withAttachmentState(stored);", changes: ["const e = stored;", "const e = { ...stored };"], watcher: "history marks only the revoked grant of a shared file" },
 	{ file: SERVICE, before: " revokedGrantIds: this.o.store.attachments.revokedGrantIds(id),", changes: ["", " revokedGrantIds: [],"], watcher: "revoke event names the revoked grants for connected clients" },
 ];
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+// Outside the test, which other platforms skip.
+requireTargets(rules.map(({ file, before }) => ({ file, before })));
 
 test.skipIf(!native)("fresh seed selects real source mutants of read OCR limits and grant state", async () => {
 	// Given: a fresh or replayed seed and generated copies of the real source tree.
@@ -42,7 +46,6 @@ test.skipIf(!native)("fresh seed selects real source mutants of read OCR limits 
 			const after = rule.changes[(seed >>> index) & 1];
 			assert(after !== undefined);
 			const text = readFileSync(join(repo, rule.file), "utf8");
-			assert.equal(text.split(rule.before).length, 2, `stale mutation anchor: ${rule.before}`);
 			const destination = join(root, `candidate-${index}`);
 			mkdirSync(destination, { recursive: true });
 			cpSync(join(repo, "src"), join(destination, "src"), { recursive: true });

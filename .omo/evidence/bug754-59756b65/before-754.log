@@ -1,0 +1,18 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "40" -- env "TMPDIR=<tmp>" bun test test/contract/update-step-handoff.contract.test.ts -t "lets go of only later"
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/contract/update-step-handoff.contract.test.ts:
+BG704_ENV {"HOME":"<tmp>/zgw-contract-IOe4XI/home","ZIGMINI_HOME":"<tmp>/zgw-contract-IOe4XI/gateway-home","prefix":"zgw-test-704","ports":[64836,64837,64839],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.0.2-beta-82cde4045f7f/bin/zigmini"}
+BG704 T+6835ms main: {"state":"moved"}
+BG704 T+6836ms slot a drains
+BG754 {"isStreaming":false,"at":9,"before":0,"moved":"yes","went":"yes","state":"running"}
+BG704 T+10229ms update promoted
+(pass) a work whose session the old engine lets go of only later opens on the new engine and goes on [15999.74ms]
+
+ 1 pass
+ 11 filtered out
+ 0 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [16.03s]

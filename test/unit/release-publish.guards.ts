@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Publish from "../../scripts/release-publish.ts";
@@ -167,6 +167,8 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		deepStrictEqual(parseArgs(["--publish", "--otp", "12345678"]), { publish: true, otp: "12345678", verifyPublished: false });
 		ok(typeof parseArgs(["--publish", "--otp"]) === "string");
 		ok(typeof parseArgs(["--dry"]) === "string");
+		deepStrictEqual(parseArgs(["--engine", "--publish", "--otp", "123456"]), { publish: true, otp: "123456", verifyPublished: false, engine: true });
+		deepStrictEqual(parseArgs(["--verify-published", "--engine"]), { publish: false, otp: null, verifyPublished: true, engine: true });
 	},
 }, {
 	name: "a-clean-manifest-passes-and-each-location-field-is-reported-by-path",
@@ -377,6 +379,38 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		}
 	},
 }, {
+	name: "the-engine-package-is-published-by-its-own-record-without-the-install-gate-of-the-gateway",
+	run: async ({ releasePublish }) => {
+		const NAME = "zigmini-engine", OWN = "9.9.9-zgw.2", stated = { ...manifest(), name: NAME, version: OWN };
+		const document = { ...doc(), name: NAME, "dist-tags": { latest: OWN }, versions: { [OWN]: stated } };
+		const f = fake({ captured: document, registry: stated });
+		const names: string[] = [], read = f.deps.fetchVersion, deps: Publish.Deps = { ...f.deps, fetchVersion: (name, version) => { names.push(`${name}@${version}`); return read(name, version); } };
+		const evidence = join(f.root, `.omo/evidence/release/${NAME}-${OWN}`), pin = (artifact: object) => writeFileSync(join(f.root, "host/omo-check/patches/omo-9.9.9-gateway-port.manifest.json"),
+			JSON.stringify({ revision: 2, upstream: { omo: "9.9.9", senpi: "2026.1.1-1" }, ...artifact }));
+		try {
+			for (const folder of ["src/engine", "host/omo-check/patches"]) mkdirSync(join(f.root, folder), { recursive: true });
+			writeFileSync(join(f.root, "src/engine/compat.json"), JSON.stringify({ omo: "9.9.9" }));
+			pin({});
+			strictEqual(await releasePublish(deps, { publish: false, otp: null, verifyPublished: false, engine: true }), 1);
+			ok(f.errs.at(-1)!.startsWith("release-publish: engine_not_built_by_zigmini"));
+			pin({ artifact: { sha256: "a".repeat(64), size: 1, urls: [] } });
+			strictEqual(await releasePublish(deps, { publish: false, otp: null, verifyPublished: false, engine: true }), 1);
+			ok(f.errs.at(-1)!.includes(`pack_missing: .omo/evidence/release/${NAME}-${OWN}/pack.json (bun scripts/engine-pack.ts`));
+			deepStrictEqual(f.calls, []);
+			mkdirSync(evidence, { recursive: true });
+			writeFileSync(join(f.root, `dist/release/${NAME}-${OWN}.tgz`), TGZ);
+			writeFileSync(join(evidence, "pack.json"), JSON.stringify({ ok: true, version: OWN, tarball: { sha256: TGZ_SHA } }));
+			strictEqual(await releasePublish(deps, { publish: false, otp: null, verifyPublished: false, engine: true }), 0);
+			strictEqual(f.outs.at(-1), "발행: bun scripts/release-publish.ts --engine --publish --otp <코드>");
+			strictEqual(await releasePublish(deps, { publish: true, otp: "654321", verifyPublished: false, engine: true }), 0);
+			deepStrictEqual([f.calls.filter((call) => call[0] === "gate"), names, f.outs.at(-1)], [[], [`${NAME}@${OWN}`], `release-publish: ${NAME}@${OWN} 발행, 레지스트리 메타데이터 검사 통과`]);
+			const { package: name, version, published } = JSON.parse(readFileSync(join(evidence, "publish.json"), "utf8"));
+			deepStrictEqual([name, version, published, existsSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`))], [NAME, OWN, true, false]);
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
 	name: "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries",
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc(), statuses: [404, 404, 200] });
@@ -524,6 +558,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/release-publish.ts", anchor: "export function manifestProblems(", lines: 10 },
 	{ file: "scripts/release-publish.ts", anchor: "export function publishDocumentProblems(", lines: 19 },
 	{ file: "scripts/release-publish.ts", anchor: "export async function checkRegistry(" },
+	{ file: "scripts/release-publish.ts", anchor: "function subjectOf(" },
 	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(" },
 	{ file: "scripts/release-publish.ts", anchor: "export async function defaultExec(", lines: 5 },
 	{ file: "scripts/release-publish.ts", anchor: "export function defaultDeps(" },

@@ -1,6 +1,7 @@
+import { Database } from "bun:sqlite";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as GuardModule from "../../src/engine/schema-guard.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
@@ -16,11 +17,11 @@ export interface Modules { readonly guard: typeof GuardModule; readonly launchd:
 
 export const GUARD_FILE = "src/engine/schema-guard.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export function readStoreSchema(", "export function guardMode(", "export function bunInstallDir(",
+	...["function readerFloor(", "export function opensStore(", "export function readStoreSchema(", "export function guardMode(", "export function bunInstallDir(",
 		"export function globalEngineVersion(", "export function compareVersions(", "export function tooNewMessage(",
 		"export function checkSchema(", "export function guardStart(", "export function readGuardState(",
 		"export function healthOmo(", "export function pendingNotice(", "export function globalEngineWarning(",
-		"export function updateSchemaNotice(", "export function storeIncompatibility(", "export function attemptRefusal("].map((anchor) => ({ file: GUARD_FILE, anchor })),
+		"export function updateSchemaNotice(", "export function storeIncompatibility(", "export function attemptRefusal(", "export function unreadableReason("].map((anchor) => ({ file: GUARD_FILE, anchor })),
 	...["export function servicesToStart(", "export function reportSchema(", "export function schemaRefused("]
 		.map((anchor) => ({ file: "src/cli/launchd.ts", anchor })),
 ];
@@ -31,6 +32,12 @@ const now = () => new Date(AT);
 export function message(schema: number, global: string): string {
 	return `The shared folder schema is ${schema}, which this gateway engine cannot read (global OMO installed now: ${global}; who raised the schema was not checked). ` +
 		"Get a matching version with `zigmini update`, or use an agent folder only for this gateway (`zigmini setup --agent-dir`)";
+}
+
+/** Bug 724: the message of a refusal because the engine's support cannot be read. */
+export function unknownMessage(reason: string): string {
+	return `Could not read which shared folder schema this gateway engine supports (${reason}), so it is unknown whether the engine can read the shared folder. ` +
+		"Get another version with `zigmini update`, or run `zigmini setup` if the engine is not installed";
 }
 
 export function globalOmo(dir: string, version: unknown): string {
@@ -198,16 +205,52 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "an unreadable engine or store starts without the check and says why",
+		name: "bug 724: enforce mode refuses an engine whose support cannot be read, and the record, health, notice and update name the cause",
 		run: (m) => withTemp((dir) => {
 			makeStore(join(dir, "agent"), 8);
-			const result = m.guard.guardStart(input(m, dir, "enforce", () => { throw new Error("schema_check_not_found:x"); }));
-			deepStrictEqual([result.refuse, result.check.state], [false, "unknown"]);
-			strictEqual(result.log, "schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(schema_check_not_found:x)");
-			strictEqual(existsSync(join(dir, "run", "schema-guard.json")), false);
+			const unknown = () => { throw new Error(`ENOENT: ${join(homedir(), "omo/current")}`); };
+			const reason = "ENOENT: ~/omo/current";
+			const origin = { slot: "b", engine: "5.1.164-zgw" };
+			const result = m.guard.guardStart({ ...input(m, dir, "enforce", unknown), origin });
+			deepStrictEqual([result.refuse, result.check.state], [true, "unknown"]);
+			strictEqual(result.log, `schema guard: 엔진이 지원하는 스키마를 읽지 못해 브리지를 띄우지 않습니다. ${unknownMessage(reason)}`);
+			const record = m.guard.readGuardState(join(dir, "run"));
+			deepStrictEqual(record, saved("unknown", "enforce", { ...origin, supported: null, message: unknownMessage(reason) }));
+			strictEqual(m.guard.healthOmo("disconnected", record), "schema_too_new", "the one refusal value every client knows");
+			deepStrictEqual(m.guard.pendingNotice(record, "disconnected", null),
+				{ key: AT, title: "Engine check failed: the bridge was stopped", note: unknownMessage(reason) });
+			strictEqual(m.guard.pendingNotice(record, "disconnected", AT), null);
+			strictEqual(m.guard.attemptRefusal(record, { ...origin, since: AT }), `The bridge refused to start with engine 5.1.164-zgw. ${unknownMessage(reason)}`);
+			mkdirSync(join(dir, "bad", "gateway"), { recursive: true });
+			writeFileSync(join(dir, "bad", "gateway", "gateway.sqlite"), "not a database ".repeat(300));
+			strictEqual(m.guard.guardStart({ ...input(m, dir, "enforce", unknown), agentDir: join(dir, "bad") }).refuse, true, "a store that cannot be read exists too");
+		}),
+	},
+	{
+		name: "bug 724: an engine whose support cannot be read starts in warn mode, with an override and without a store",
+		run: (m) => withTemp((dir) => {
+			makeStore(join(dir, "agent"), 8);
+			const unknown = () => { throw new Error("schema_check_not_found:x"); };
+			for (const allowed of [input(m, dir, "warn", unknown), { ...input(m, dir, "enforce", unknown), override: true }]) {
+				mkdirSync(join(dir, "run"), { recursive: true });
+				writeFileSync(join(dir, "run", "schema-guard.json"), JSON.stringify(saved("too_new", "enforce")));
+				const result = m.guard.guardStart(allowed);
+				deepStrictEqual([result.refuse, result.check.state, result.check.message], [false, "unknown", null]);
+				strictEqual(result.log, "schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(schema_check_not_found:x)");
+				strictEqual(existsSync(join(dir, "run", "schema-guard.json")), false);
+			}
+			const missing = m.guard.guardStart({ ...input(m, dir, "enforce", unknown), agentDir: join(dir, "none") });
+			deepStrictEqual([missing.refuse, missing.log, missing.check.state], [false, null, "missing"]);
+			strictEqual(m.guard.guardStart({ ...input(m, dir, "enforce", () => 7), override: true }).refuse, true, "an override does not lift a known conflict");
+		}),
+	},
+	{
+		name: "an unreadable store starts without the check and says why",
+		run: (m) => withTemp((dir) => {
 			mkdirSync(join(dir, "bad", "gateway"), { recursive: true });
 			writeFileSync(join(dir, "bad", "gateway", "gateway.sqlite"), "not a database ".repeat(300));
 			const bad = m.guard.guardStart({ ...input(m, dir, "enforce", () => 7), agentDir: join(dir, "bad") });
+			strictEqual(bad.refuse, false);
 			ok(bad.log !== null && /^schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다\(.*not a database.*\)$/.test(bad.log), String(bad.log));
 		}),
 	},
@@ -269,6 +312,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(notice({ store: { state: "ok", version: 7 }, next: 8, other: null }), { confirm: true, lines: ["이 업데이트는 공유 스키마를 7→8로 올립니다."] });
 			deepStrictEqual(notice({ store: { state: "ok", version: 8 }, next: 8, other: null }), { confirm: false, lines: [] });
 			deepStrictEqual(notice({ store: { state: "missing" }, next: 8, other: null }), { confirm: false, lines: [] });
+		},
+	},
+	{
+		name: "the reader floor of a store is read by the engine's rule: only a plain positive integer in gateway_meta counts",
+		run: (m) => withTemp((dir) => {
+			const read = (name: string, sql: string) => {
+				const agent = join(dir, name);
+				makeStore(agent, 24);
+				const db = new Database(join(agent, m.guard.STORE));
+				try { db.run(sql); } finally { db.close(); }
+				return m.guard.readStoreSchema(agent);
+			};
+			const meta = (value: string) => `CREATE TABLE gateway_meta (key TEXT PRIMARY KEY, value); INSERT INTO gateway_meta VALUES ('reader_floor', ${value})`;
+			deepStrictEqual(read("text", meta("'14'")), { state: "ok", version: 24, floor: 14 });
+			deepStrictEqual(read("number", meta("22")), { state: "ok", version: 24, floor: 22 });
+			for (const [name, value] of [["empty", "''"], ["space", "' 14'"], ["negative", "-1"], ["zero", "'0'"], ["exponent", "'1e1'"], ["null", "NULL"]] as const) {
+				deepStrictEqual(read(name, meta(value)), { state: "ok", version: 24 }, name);
+			}
+			deepStrictEqual(read("no-row", "CREATE TABLE gateway_meta (key TEXT PRIMARY KEY, value)"), { state: "ok", version: 24 });
+			deepStrictEqual(read("other-table", "CREATE TABLE other (key TEXT)"), { state: "ok", version: 24 });
+		}),
+	},
+	{
+		name: "a newer store whose floor the engine meets is opened, and engines up to schema 14 do not read the floor",
+		run: (m) => {
+			const store = (version: number, floor?: number) => ({ state: "ok" as const, version, ...(floor === undefined ? {} : { floor }) });
+			for (const [reading, supported, opens] of [
+				[store(24, 14), 22, true], [store(24, 22), 22, true], [store(16, 15), 15, true], [store(22), 22, true],
+				[store(24, 23), 22, false], [store(24), 22, false], [store(22, 14), 14, false], [store(15, 1), 14, false],
+			] as const) {
+				const label = JSON.stringify([reading, supported]);
+				strictEqual(m.guard.opensStore(reading, supported), opens, label);
+				strictEqual(m.guard.storeIncompatibility(reading, supported) === null, opens, label);
+				strictEqual(m.guard.checkSchema(reading, supported, null).state, opens ? "ok" : "too_new", label);
+			}
 		},
 	},
 	{

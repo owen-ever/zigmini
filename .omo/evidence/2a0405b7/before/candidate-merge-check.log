@@ -1,0 +1,9 @@
+64acd865e 2026-12-23 00:09:12 +0900 test(heavy-slots): drop the comment of an exception that is gone (improvement 514)
+
+ test/mutation/heavy-slot.test.ts | 1 -
+ 1 file changed, 1 deletion(-)
+merge: git fetch origin 64acd865e^ failed with exit 128: fatal: invalid refspec '+refs/heads/64acd865e^:refs/remotes/origin/64acd865e^'; using the existing refs/remotes/origin/64acd865e^ if present
+MERGE_CHECK_SUMMARY {"verdict":"code","files":1,"docs":0,"code":["test/mutation/heavy-slot.test.ts"],"versions":[],"docTests":[],"tests":[]}
+코드가 바뀌었습니다. 최종 시험을 다시 돌립니다.
+  test/mutation/heavy-slot.test.ts
+EXIT 1

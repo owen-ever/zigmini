@@ -1,0 +1,164 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 2004381945,
+  "candidates": 97,
+  "excluded": {},
+  "ms": 7663,
+  "results": [
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!TERMINAL_WORK.has(work.status)) return null;",
+      "file": "src/work.ts",
+      "line": 1194,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!TERMINAL_WORK.has(work.status)) return null;",
+      "after": "",
+      "killedBy": "does not hold a work that took a new instruction before the reporting turn ended: the hold met an instruction that was already sent",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1206,
+      "operator": "equality-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift !== null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 232
+    },
+    {
+      "id": "src/engine/owned-execution.ts#boolean-flip#0#return false;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 653
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#.catch(async (error) => { if (!(await this.closedOnTheWay(workId, error))) this.fail(error); });",
+      "file": "src/work.ts",
+      "line": 1241,
+      "operator": "negation-removal",
+      "before": "\t\t\t.catch(async (error) => { if (!(await this.closedOnTheWay(workId, error))) this.fail(error); });",
+      "after": "\t\t\t.catch(async (error) => { if ((await this.closedOnTheWay(workId, error))) this.fail(error); });",
+      "killedBy": "a hold that failed is reported and sent again at the next end of a turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 710
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && !userStop(c))) &&",
+      "file": "src/work.ts",
+      "line": 89,
+      "operator": "logical-flip",
+      "before": "\treturn store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && !userStop(c))) &&",
+      "after": "\treturn store.lastWorkCommand(workId, (c) => (ownerInstruct(c) && (c.kind === \"cancel\" && !userStop(c))) &&",
+      "killedBy": "an instruction the work took is followed by another without a second release, and a new end report holds again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 371
+    },
+    {
+      "id": "src/work.ts#call-dropped#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1850,
+      "operator": "call-dropped",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) ;",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 287
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#return noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "file": "src/work.ts",
+      "line": 108,
+      "operator": "negation-removal",
+      "before": "\treturn noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "after": "\treturn noted(ENDED_HOLD_SENT_KEY, hold) && noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 294
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (event.type === \"message_end\" && record(event.message) && event.message.clientInputId === binding.unread) binding.unread = undefined;",
+      "file": "src/work.ts",
+      "line": 1848,
+      "operator": "logical-flip",
+      "before": "\t\tif (event.type === \"message_end\" && record(event.message) && event.message.clientInputId === binding.unread) binding.unread = undefined;",
+      "after": "\t\tif (event.type === \"message_end\" && record(event.message) || event.message.clientInputId === binding.unread) binding.unread = undefined;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: undefined is not an object (evaluating 'event.message.clientInputId')",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const lift = ownerInstruct(command) ? stopped || hold !== null",
+      "file": "src/work.ts",
+      "line": 1133,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst lift = ownerInstruct(command) ? stopped || hold !== null",
+      "after": "\t\t\tconst lift = ownerInstruct(command) ? stopped && hold !== null",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1206,
+      "operator": "logical-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift === null && holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 217
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return open !== null && !open.has(this.work(workId).sessionPath);",
+      "file": "src/work.ts",
+      "line": 1220,
+      "operator": "statement-deletion",
+      "before": "\t\treturn open !== null && !open.has(this.work(workId).sessionPath);",
+      "after": "",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open false, list null",
+      "verdict": "killed",
+      "ms": 933
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1228,
+      "operator": "negation-removal",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "\t\tif (binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 495
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (event.type === \"message_end\" && record(event.message) && event.message.clientInputId === binding.unread) binding.unread = undefined;",
+      "file": "src/work.ts",
+      "line": 1848,
+      "operator": "equality-flip",
+      "before": "\t\tif (event.type === \"message_end\" && record(event.message) && event.message.clientInputId === binding.unread) binding.unread = undefined;",
+      "after": "\t\tif (event.type === \"message_end\" && record(event.message) && event.message.clientInputId !== binding.unread) binding.unread = undefined;",
+      "killedBy": "a second end report on a later cancel is held after its own turn, too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 531
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return true;",
+      "file": "src/work.ts",
+      "line": 1242,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "an instruction waits until the engine answered the hold, then the release and the instruction follow: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 555
+    }
+  ],
+  "survivors": []
+}

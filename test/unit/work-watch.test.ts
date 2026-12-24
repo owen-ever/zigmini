@@ -8,6 +8,7 @@ import { Store } from "../../src/store.ts";
 import { setServerLanguage } from "../../src/server-text.ts";
 import { DEFAULT_WATCH, isWatchAlert, judge, newLive, RECONCILE_CONFIRM_SUMMARIES, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
 import { WATCH_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
+import { SUMMARY_DAMAGED } from "../../src/engine/original-input.ts";
 
 for (const guard of WATCH_GUARDS) test(`compaction watcher guard: ${guard.name}`, async () =>
 	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));
@@ -278,7 +279,7 @@ test("an open tool call stretches the silence allowed before unresponsive", () =
 	advance(DEFAULT_WATCH.unresponsiveMs + 5 * MIN);
 	expect(t.verdict(id).state).toBe("running");
 	advance(DEFAULT_WATCH.toolQuietMs);
-	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "No activity for over 60 min while a tool (bash) was running" });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "Using a tool (bash), but no record for 75 min" });
 	t.event(id, "tool_execution_end", { toolCallId: "call-1", toolName: "bash" });
 	expect(t.verdict(id).state).toBe("running");
 });
@@ -291,7 +292,7 @@ test("a session stuck with isStreaming=true goes unresponsive, then broken with 
 	expect(t.verdict(id).state).toBe("running");
 	advance(2000);
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "No activity for over 10 min" });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "Running, but no record for 10 min" });
 	expect(t.calls.alerts).toBe(0);
 	advance(DEFAULT_WATCH.brokenAfterMs);
 	t.watcher.evaluate();
@@ -309,6 +310,19 @@ test("a session stuck with isStreaming=true goes unresponsive, then broken with 
 	expect(t.verdict(id).state).toBe("broken");
 	expect(t.calls.alerts).toBe(1);
 	expect(t.calls.requests).toHaveLength(0);
+});
+
+test("a work whose saved summary is damaged says so in plain words", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "error", errorMessage: `${SUMMARY_DAMAGED}cp-1)` } });
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	const { note } = t.verdict(id);
+	expect(note).toStartWith("Model error: ");
+	expect(note).not.toContain(SUMMARY_DAMAGED);
+	expect(t.calls.alerts).toBe(1);
 });
 
 test("a turn that ends on a model error, or on a second failed compaction in a row, is broken, and a new run reverts it", () => {
@@ -525,7 +539,7 @@ test("signals collected while works are reconciled survive into judging; an unob
 	expect(t.verdict(unseen)).toMatchObject({ state: "running", reason: "runtime_unknown" });
 	advance(DEFAULT_WATCH.toolQuietMs - DEFAULT_WATCH.unresponsiveMs - DEFAULT_WATCH.brokenAfterMs);
 	t.watcher.evaluate();
-	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "No activity for over 60 min" });
+	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "Running, but no record for 61 min" });
 	advance(10 * DEFAULT_WATCH.reportRequestMs);
 	t.watcher.evaluate();
 	expect(t.verdict(unseen).reason).toBe("runtime_unknown");

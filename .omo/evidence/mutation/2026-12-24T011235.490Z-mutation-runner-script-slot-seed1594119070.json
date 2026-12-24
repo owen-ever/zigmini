@@ -1,0 +1,38 @@
+{
+  "target": "bug 121 mutation runner (script-slot)",
+  "seed": 1594119070,
+  "count": 2,
+  "candidates": 4,
+  "excluded": {
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 17619,
+  "results": [
+    {
+      "id": "scripts/mutation-run.ts#statement-deletion#0#return code;#copy2",
+      "file": "scripts/mutation-run.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\treturn code;",
+      "after": "",
+      "killedBy": "run-script-runs-in-a-mutation-slot-and-releases-it-after-a-failing-suite: bun test v1.4.2 (744846f84)",
+      "verdict": "killed",
+      "ms": 1305
+    },
+    {
+      "id": "scripts/mutation-run.ts#equality-flip#0#if (process.ppid !== parent) interrupt(\"SIGHUP\");",
+      "file": "scripts/mutation-run.ts",
+      "line": 159,
+      "operator": "equality-flip",
+      "before": "\t\tif (process.ppid !== parent) interrupt(\"SIGHUP\");",
+      "after": "\t\tif (process.ppid === parent) interrupt(\"SIGHUP\");",
+      "killedBy": "run-script-limits-a-spinning-suite-and-keeps-going: bun test v1.4.2 (744846f84)",
+      "verdict": "killed",
+      "ms": 2050
+    }
+  ],
+  "survivors": []
+}

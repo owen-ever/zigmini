@@ -59,11 +59,11 @@ const killPid = (pid: number, signal: NodeJS.Signals = "SIGKILL") => {
 };
 
 /**
- * One world: its folders, the candidate engine clone (E2 + the candidate manifest's patches), a real Store, the Hub's bindings and the
+ * One world: its folders, the clone of the engine, a real Store, the Hub's bindings and the
  * fixture gateway. `startHost()` starts (or restarts, after `stopHost()`) the engine host; sessions and the session files survive.
  */
 export async function startTerminalWorld(agentId: string, convId: string, options: { readonly model?: (body: Record<string, unknown>, headers: Headers) => Response | Promise<Response>; readonly extraModels?: readonly string[];
-	readonly candidateManifest?: string; readonly env?: Readonly<Record<string, string>>; readonly definition?: string | (() => string);
+	readonly env?: Readonly<Record<string, string>>; readonly definition?: string | (() => string);
 	/** Todo 16: the engine's thread tools use this host as their shared host (OMO_RPC_SOCKET); without it they find none. */
 	readonly threadHost?: boolean;
 	/** Todo 16: the fixture client offers moving its sessions (session_relocation) and answers the host's requests itself (send). */
@@ -84,7 +84,7 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 	let store: Store | undefined;
 	let engineRoot = "";
 	try {
-		engineRoot = options.candidateManifest === undefined ? buildEngineClone(temp) : buildEngineClone(temp, undefined, undefined, options.candidateManifest);
+		engineRoot = buildEngineClone(temp);
 		store = new Store(dirs.store);
 	} catch (error) {
 		store?.close();
@@ -263,21 +263,6 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		return pushSessionPolicy({ ledger: store!.toolPermissions, engine: engineCommands(boundEngineCommand(sessionCommand(sessionId), binding)) },
 			{ agentId, durableSessionId: binding.durableSessionId });
 	}
-	/**
-	 * Todo 16: the engine's own `omo thread <args> --json` CLI on this world (the operator's binding commands), with the host's environment and
-	 * the running host as its thread host. Returns the parsed JSON result; throws on a non-zero exit.
-	 */
-	async function cli(args: readonly string[]): Promise<Record<string, unknown>> {
-		if (!host) throw new Error("terminal_engine_not_running");
-		const proc = Bun.spawn([process.execPath, join(engineRoot, "node_modules/omo-ai/bin/omo.js"), "thread", ...args, "--json"], {
-			cwd: temp, stdin: "ignore", stdout: "pipe", stderr: "pipe",
-			env: { PATH: process.env.PATH, HOME: dirs.home, TMPDIR: dirs.tmp, LANG: "en_US.UTF-8", DO_NOT_TRACK: "1", OMO_CODING_AGENT_DIR: dirs.agentDir,
-				SENPI_CODING_AGENT_DIR: dirs.agentDir, OMO_OFFLINE: "1", SENPI_OFFLINE: "1", OMO_RPC_SOCKET: host.socketPath },
-		});
-		const [code, out, err] = await bounded(Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]), `cli ${args[0]}`);
-		if (code !== 0) throw new Error(`terminal_engine_cli:${args[0]}:${code}:${(out + err).replaceAll(temp, "<world>").slice(-600)}`);
-		return JSON.parse(out) as Record<string, unknown>;
-	}
 	/** Todo 16: one raw frame to the host (a host_response to a request the host sent this client). */
 	function send(frame: Frame): void {
 		if (!host) throw new Error("terminal_engine_not_running");
@@ -314,6 +299,6 @@ export async function startTerminalWorld(agentId: string, convId: string, option
 		return { processesLeft: left.length };
 	}
 
-	return { temp, dirs, knowledge, engineRoot, frames, get store() { return store!; }, startHost, stopHost, open, identity, bind, push, exec, grant, revoke, command, send, cli, waitFrame, dispose };
+	return { temp, dirs, knowledge, engineRoot, frames, get store() { return store!; }, startHost, stopHost, open, identity, bind, push, exec, grant, revoke, command, send, waitFrame, dispose };
 }
 export type TerminalWorld = Awaited<ReturnType<typeof startTerminalWorld>>;

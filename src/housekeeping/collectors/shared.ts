@@ -50,6 +50,8 @@ export interface GcRoots {
 export type MaybeAsync<T> = T | Promise<T>;
 export interface GcDeps {
 	readonly now: () => number;
+	/** omo version of the running package's compat.json; the next engine build starts from the stock folder omo/<version> (bug 722). */
+	readonly pinnedOmo: string;
 	/** Entries of a folder, or null when it cannot be read. */
 	readonly list: (dir: string) => GcEntry[] | null;
 	readonly size: (path: string) => MaybeAsync<number | null>;

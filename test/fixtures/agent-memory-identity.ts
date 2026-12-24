@@ -344,11 +344,13 @@ export async function startMemoryEngine(world: MemoryWorld, engineRoot: string):
 		},
 		exec: async (sessionId, name, args) => await command("extension_request", { sessionId, name: "t11.exec", data: { name, args } }) as unknown as Exec,
 		tools: async (sessionId) => (await command("extension_request", { sessionId, name: "t11.tools", data: {} })) as unknown as string[],
+		// agent_settled comes once the extensions finished their work after the turn (memory queues its facts there; our settle-order patch).
+		// From 5.1.188 on a prompt sent earlier no longer waits for that work (senpi#4420).
 		async prompt(sessionId, text) {
-			const end = until((event) => event.type === "agent_end" && (event.sessionId === undefined || event.sessionId === sessionId));
+			const end = until((event) => event.type === "agent_settled" && (event.sessionId === undefined || event.sessionId === sessionId));
 			try {
 				await command("prompt", { sessionId, message: text });
-				await bounded(end.done, "agent_end");
+				await bounded(end.done, "agent_settled");
 			} finally { end.stop(); }
 		},
 		async slash(sessionId, text, notice) {

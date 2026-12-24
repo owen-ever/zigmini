@@ -31,10 +31,16 @@ export interface WorkStatusItem {
 	readonly reported?: number;
 	/**
 	 * Works only, with state "waiting": "children" while the work sits between turns waiting on its sub-tasks. Clients
-	 * label it 하위 작업 대기; older clients still read a plain "waiting".
+	 * label it 하위 작업 대기; older clients still read a plain "waiting". "instruction" (bug 767) after the work finished its last
+	 * instruction and stays open for the next one; clients that do not know it also read a plain "waiting".
 	 */
-	readonly waitingFor?: "children";
-	/** Works only: the work watcher's short reason (Korean, one line), shown with the full name on hover or long press. */
+	readonly waitingFor?: "children" | "instruction";
+	/**
+	 * Bug 765, works only, with state "unresponsive": nothing of the work runs, it stopped before it finished. Clients label it 멈춤
+	 * (Stopped); a new state would make older apps drop the card, so they still read a plain "unresponsive".
+	 */
+	readonly stopped?: true;
+	/** Works only: the work watcher's short reason (one line, in the gateway's language), shown with the full name on hover or long press. */
 	readonly note?: string;
 	/**
 	 * Works only (improvement 349, work 3b1ff69b): the model the work was assigned with, the first model the engine applied
@@ -311,6 +317,7 @@ function toItem(work: WorkItem, verdict: Verdict, childModels: readonly ChildMod
 		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, reported: p.store.publishedReportSeq(work.id),
 		state: verdict.state, updatedAt: new Date(verdict.since).toISOString(),
 		...(verdict.waitingFor ? { waitingFor: verdict.waitingFor } : {}),
+		...(verdict.stopped ? { stopped: true } : {}),
 		...(verdict.note ? { note: verdict.note } : {}),
 		...(span ? { model: workModelView(span.assigned) } : {}),
 		...(span && !sameModel(span.assigned, span.current) ? { currentModel: workModelView(span.current) } : {}),

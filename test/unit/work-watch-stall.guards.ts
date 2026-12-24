@@ -13,14 +13,14 @@ export interface Modules {
 	readonly store: typeof StoreModule;
 }
 
-const T0 = Date.parse("2026-12-19T00:00:00.000Z");
+export const T0 = Date.parse("2026-12-19T00:00:00.000Z");
 const MIN = 60_000;
-const iso = (ms: number) => new Date(ms).toISOString();
+export const iso = (ms: number) => new Date(ms).toISOString();
 const SESSION = "zgw-work-stall.jsonl";
 const PATH = `/sessions/${SESSION}`;
-const RECORD = T0 + 2_000;
+export const RECORD = T0 + 2_000;
 
-type Lifecycle = "running" | "waiting_background" | "waiting_children" | "waiting_human" | "paused" | null;
+type Lifecycle = "running" | "waiting_background" | "waiting_children" | "waiting_human" | "paused" | "done" | null;
 interface Case {
 	readonly now: number;
 	readonly lifecycle?: Lifecycle;
@@ -37,13 +37,15 @@ interface Case {
 	readonly reportSeq?: number;
 	/** The judge input has no stall facts at all. */
 	readonly noFacts?: boolean;
+	/** The merge queue's last answer (bug 765); without the key, there is no merge queue. */
+	readonly merge?: unknown;
 }
 
 const ACTIVE = new Set(["running", "waiting_background", "waiting_children"]);
-const instruct = (seq: number, payload: Record<string, unknown> = { instructions: "go" }) => ({ id: `c${seq}`, workId: "w", seq, kind: "instruct",
+export const instruct = (seq: number, payload: Record<string, unknown> = { instructions: "go" }) => ({ id: `c${seq}`, workId: "w", seq, kind: "instruct",
 	delivery: "accepted", error: null, createdAt: iso(T0 + seq), acceptedAt: iso(T0 + seq), payload });
 
-function judge(m: Modules, c: Case) {
+export function judge(m: Pick<Modules, "watch">, c: Case) {
 	const { watch } = m;
 	const lifecycle = c.lifecycle ?? null;
 	const live = {
@@ -59,7 +61,7 @@ function judge(m: Modules, c: Case) {
 		work: { id: "w", status: "running", statusReason: null, createdAt: iso(T0), updatedAt: iso(T0), latestCommandSeq: 1, sessionPath: PATH },
 		commands: c.commands ?? [instruct(1)], updates, openDecisions: 0, live, ready: true, now: c.now,
 		...(c.noFacts ? {} : { stall: { recordAt: c.recordAt === undefined ? RECORD : c.recordAt, mine: { holding, waiting: c.waiting ?? [], ended: c.ended ?? [] },
-			holders: c.holders ?? holding } }),
+			holders: c.holders ?? holding, ...("merge" in c ? { merge: c.merge } : {}) } }),
 	} as never, watch.DEFAULT_WATCH);
 }
 
@@ -69,7 +71,7 @@ const other = (kind: string, deadline: number) => ({ ...holder(kind, deadline), 
 const wait = (kind: string) => ({ pid: 13, kind, command: "bun run test:all", startedAt: iso(T0), session: SESSION, root: null });
 const end = (endedAt: number, exitCode: number | null = 0) => ({ pid: 14, kind: "test", command: "bun run test:all", startedAt: iso(T0), session: SESSION,
 	root: null, endedAt: iso(endedAt), exitCode, signal: null, timedOut: false, limitMs: 150 * MIN });
-const short = (v: { state: string; reason: string; action?: string; next: number }) => [v.state, v.reason, v.action ?? null, v.next];
+export const short = (v: { state: string; reason: string; action?: string; next: number }) => [v.state, v.reason, v.action ?? null, v.next];
 
 /** One session line: time, type (or custom type) and its data; a message's data is its role. */
 type Line = readonly [at: string, kind: string, data?: unknown];
@@ -283,6 +285,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// An unread lifecycle keeps the old rule: a reported work just waits.
 		deepStrictEqual(short(judge(m, { now: RECORD + 5 * stall, lifecycle: null, report: "progress" })), ["waiting", "reported_progress", null, Infinity]);
 	} },
+	{ name: "bug 765: a work that reported waiting keeps its waiting card past the outside-slot limit, and main is still told", run: (m) => {
+		const limit = m.watch.DEFAULT_WATCH.outsideSlotMs;
+		const background = { lifecycle: "waiting_background", report: "waiting" } as const;
+		deepStrictEqual(short(judge(m, { now: RECORD + limit - 1, ...background })), ["waiting", "reported_waiting", null, RECORD + limit]);
+		deepStrictEqual(short(judge(m, { now: RECORD + limit, ...background })).slice(0, 3), ["waiting", "reported_waiting", "wake_main"]);
+		const children = judge(m, { now: RECORD + limit, children: 2, lifecycle: "waiting_children", report: "waiting" });
+		deepStrictEqual([children.state, children.waitingFor, children.reason, children.action], ["waiting", "children", "children_running", "wake_main"]);
+		// Without that report the engine alone says the work goes on, and nothing shows that it does.
+		const quiet = judge(m, { now: RECORD + limit, lifecycle: "waiting_background", report: "progress" });
+		deepStrictEqual(short(quiet).slice(0, 3), ["unresponsive", "stall_outside_slot", "wake_main"]);
+	} },
 	{ name: "a stopped work with no report and no slot run still gets the status request after the report window", run: (m) => {
 		const window = m.watch.DEFAULT_WATCH.reportRequestMs;
 		const v = judge(m, { now: T0 + 1_000 + window, lifecycle: "waiting_human" });
@@ -407,7 +420,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WATCH, anchor: "const latestReport = reports.filter(", lines: 1 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a heavy slot run of the work, or its wait for a slot,", lines: 4 },
 	{ file: WATCH, anchor: "// Work 567c0b80: a child task wait is the engine's run going on", lines: 3 },
-	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 12 },
+	{ file: WATCH, anchor: "// Bug 765: the engine's quiet wait is no stall of a work that reported that it waits.", lines: 3 },
+	{ file: WATCH, anchor: "// Work 567c0b80: the engine lifecycle and the work's heavy slot runs judge", lines: 14 },
 	{ file: WATCH, anchor: "private setLifecycle(workId: string, live: Live" },
 	{ file: WATCH, anchor: "private wakeMain(work: WorkItem" },
 	{ file: WATCH, anchor: "if (verdict.action === \"wake_main\")", lines: 1 },

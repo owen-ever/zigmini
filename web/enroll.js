@@ -3,20 +3,16 @@
 // exists only inside the QR payload: nothing here turns it into text for the screen or the console.
 import strings from "./i18n/enroll.js";
 import { onLanguageChange, registerStrings, t } from "./i18n.js";
+import { createQrSlot, formatLeft } from "./qr-slot.js";
 
 registerStrings(strings);
 
 export const ENROLL_TOKENS_PATH = "/api/enroll/tokens";
 export const DEVICES_PATH = "/api/devices";
 export const PAYLOAD_PREFIX = "zigmini://enroll?";
-export const QR_MARGIN = 4;
 export const REVOKE_ARM_MS = 5000;
-export let RENEW_LABEL = t("enroll.button.renew");
 export let REVOKE_LABEL = t("enroll.button.revoke");
 export let REVOKE_ARMED_LABEL = t("enroll.button.revoke.armed");
-export let HINT_LINE = t("enroll.hint");
-export let LOADING_LINE = t("enroll.loading");
-export let EXPIRED_LINE = t("enroll.expired");
 export let NO_DEVICES_LINE = t("enroll.devices.empty");
 export let NO_CONTACT_LINE = t("enroll.contact.none");
 export const ERROR_LINES = Object.freeze({
@@ -32,34 +28,21 @@ function deviceStatus() {
 
 // The exported texts follow the UI language (app.js reads them at render time).
 onLanguageChange(() => {
-	RENEW_LABEL = t("enroll.button.renew");
 	REVOKE_LABEL = t("enroll.button.revoke");
 	REVOKE_ARMED_LABEL = t("enroll.button.revoke.armed");
-	HINT_LINE = t("enroll.hint");
-	LOADING_LINE = t("enroll.loading");
-	EXPIRED_LINE = t("enroll.expired");
 	NO_DEVICES_LINE = t("enroll.devices.empty");
 	NO_CONTACT_LINE = t("enroll.contact.none");
 	DEVICE_STATUS = deviceStatus();
 });
 
-/** A token response as the screen needs it: the payload and the expiry as a time number. Null for any other shape. */
+/** A token response as the screen needs it: the text of the QR code and the expiry as a time number. Null for any other shape. */
 export function parseEnrollment(body) {
 	if (body === null || typeof body !== "object") return null;
 	const { payload, expiresAt } = body;
 	if (typeof payload !== "string" || !payload.startsWith(PAYLOAD_PREFIX)) return null;
 	const at = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN;
 	if (!Number.isFinite(at)) return null;
-	return { payload, expiresAt: at };
-}
-
-/** Whole seconds until the expiry, never negative. */
-export function secondsLeft(expiresAt, now) {
-	return Math.max(0, Math.ceil((expiresAt - now) / 1000));
-}
-
-export function formatLeft(seconds) {
-	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+	return { text: payload, expiresAt: at };
 }
 
 export function errorLine(error) {
@@ -67,24 +50,17 @@ export function errorLine(error) {
 }
 
 /**
- * What the 기기 등록 area shows for one state: `qr` shows the drawing, `countdown` the remaining time, `renew` the
- * 새로 만들기 button. The QR and the button never show together, and an expired or failed token leaves only the button.
+ * What the 기기 등록 area shows for one state of its QR slot: `qr` the drawing with the 등록 글 복사 button beside it, `countdown`
+ * the remaining time, `renew` the 생성 button. The QR and the 생성 button never show together: without a QR only that button can
+ * bring one. `copied` is how the last copy of the shown QR's text ended (null before one).
  */
-export function enrollView(state, now) {
-	if (state.status === "loading") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: t("enroll.loading") };
-	if (state.status === "error") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };
-	if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: t("enroll.hint") };
-	const left = secondsLeft(state.enrollment.expiresAt, now);
-	if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: t("enroll.expired") };
-	return { qr: true, countdown: t("enroll.countdown", { time: formatLeft(left) }), renew: false, expired: false, error: false, message: t("enroll.hint") };
-}
-
-/** The payload as a scalable SVG from the vendored qrcode-generator: black modules on white with a quiet zone. */
-export function enrollQrSvg(qrcode, payload) {
-	const qr = qrcode(0, "M");
-	qr.addData(payload);
-	qr.make();
-	return qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });
+export function enrollView(state, copied) {
+	const none = { qr: false, countdown: null, renew: false, error: false };
+	if (state.status === "unset") return { ...none, message: t("qrSlot.unset") };
+	if (state.status === "error") return { ...none, renew: true, error: true, message: errorLine(state.error) };
+	if (state.status !== "ready") return { ...none, renew: state.status !== "loading", message: t(`enroll.${state.status}`) };
+	const message = copied === null ? "enroll.hint" : copied ? "enroll.copied" : "enroll.copyFailed";
+	return { ...none, qr: true, countdown: t("enroll.countdown", { time: formatLeft(state.left) }), error: copied === false, message: t(message) };
 }
 
 export function tokenRequest() {
@@ -133,66 +109,40 @@ export function deviceRows(devices, now) {
  * `svg` is null whenever the view shows no QR. The clock, the timer and fetch come in through `deps` for the tests.
  */
 export function createEnrollment(deps) {
-	const s = { status: "idle", error: "", enrollment: null, svg: null, devices: [], timer: null, armed: null };
+	const s = { devices: [], approved: null, armed: null, copy: null };
+	const slot = createQrSlot({ request: tokenRequest, parse: parseEnrollment, paint }, deps);
 
 	function armedId(now) {
 		if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;
 		return s.armed === null ? null : s.armed.id;
 	}
 
+	/** A copy belongs to the QR it was taken from: with the next one the line starts over. */
+	function view(state) {
+		if (s.copy?.made !== state.made) s.copy = null;
+		return enrollView(state, s.copy === null ? null : s.copy.ok);
+	}
+
 	function paint() {
 		const now = deps.now();
-		const view = enrollView(s, now);
-		if (!view.qr) s.svg = null;
-		deps.render(view, s.svg, deviceRows(s.devices, now), armedId(now));
+		const state = slot.state();
+		deps.render(view(state), state.svg, deviceRows(s.devices, now), armedId(now));
 	}
 
-	function stopTimer() {
-		if (s.timer === null) return;
-		deps.clearInterval(s.timer);
-		s.timer = null;
-	}
-
-	function startTimer() {
-		stopTimer();
-		s.timer = deps.setInterval(() => paint(), 1000);
-	}
-
-	async function renew() {
-		if (s.status === "loading") return;
-		s.status = "loading";
-		s.svg = null;
-		paint();
-		let status = 0;
-		let body = null;
-		try {
-			const { path, init } = tokenRequest();
-			const res = await deps.fetch(path, init);
-			status = res.status;
-			body = await res.json().catch(() => null);
-		} catch {}
-		const enrollment = status === 200 ? parseEnrollment(body) : null;
-		if (enrollment === null) {
-			s.status = "error";
-			s.error = status === 0 ? "network" : typeof body?.error === "string" ? body.error : `http_${status}`;
-			paint();
-			return;
-		}
-		if (typeof deps.qrcode !== "function") {
-			s.status = "error";
-			s.error = "qr_unavailable";
-			paint();
-			return;
-		}
-		s.enrollment = enrollment;
-		s.svg = enrollQrSvg(deps.qrcode, enrollment.payload);
-		s.status = "ready";
-		s.error = "";
+	/** Bug 760: for a phone that cannot scan, the text of the shown QR goes to the clipboard, with the same token and time. */
+	async function copy() {
+		const { made } = slot.state();
+		if (made === null) return;
+		s.copy = { made, ok: await deps.copy(made.text) };
 		paint();
 	}
 
+	/** The token of a QR works once, so a device the last list did not have as approved ends the shown QR. */
 	function setDevices(list) {
 		s.devices = Array.isArray(list) ? list : [];
+		const approved = s.devices.filter((device) => device.status === "approved").map((device) => device.id);
+		if (s.approved !== null && slot.state().status === "ready" && approved.some((id) => !s.approved.includes(id))) slot.drop("used");
+		if (Array.isArray(list)) s.approved = approved;
 		paint();
 	}
 
@@ -201,14 +151,10 @@ export function createEnrollment(deps) {
 		if (res?.ok) setDevices(await res.json().catch(() => null));
 	}
 
-	/** Opening the panel: the first time mints a QR; later it shows what is there (an expired QR leaves only 새로 만들기). */
+	/** Opening the panel shows what is there: a QR made before with the time it has left, else the 생성 button. */
 	async function start() {
-		startTimer();
-		await Promise.all([loadDevices(), s.status === "idle" ? renew() : Promise.resolve(paint())]);
-	}
-
-	function stop() {
-		stopTimer();
+		slot.start();
+		await loadDevices();
 	}
 
 	/** The first press on a device arms it for REVOKE_ARM_MS; a second press within that time sends the DELETE. */
@@ -231,5 +177,5 @@ export function createEnrollment(deps) {
 		return "revoked";
 	}
 
-	return { start, stop, renew, revoke, setDevices, paint, view: () => enrollView(s, deps.now()) };
+	return { start, stop: slot.stop, renew: slot.create, copy, setAddress: slot.setAddress, revoke, setDevices, paint, view: () => view(slot.state()) };
 }

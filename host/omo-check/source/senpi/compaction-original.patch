@@ -1,0 +1,1895 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 4e5372c0..0851b445 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -233,6 +233,11 @@ import {
+ 	CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW,
+ 	LEGACY_LONG_CONTEXT_MODEL_IDS,
+ } from "./extensions/builtin/anthropic-subscription/context-window.ts";
++import {
++	captureOriginalInput,
++	ProtectedOriginalError,
++	protectCompaction,
++} from "./extensions/builtin/compaction/task-intent.ts";
+ import { TOOL_CALL_WORK_SETTLE_MS, type ToolCallWork } from "./extensions/tool-call-work.ts";
+ import { isSignInAgainError } from "./extensions/builtin/anthropic-subscription/sign-in-again.ts";
+ import { askUserAnswerDisplayText } from "./extensions/builtin/ask-user/format.ts";
+@@ -906,6 +911,8 @@ export type AgentSessionEvent =
+ 			accepted?: boolean;
+ 			rejectionCause?: CompactionRejectionCause;
+ 			errorMessage?: string;
++			/** zigmini: an applied deterministic checkpoint that replaced a failed (or repeat-stopped) summary says so. */
++			fallback?: { readonly summaryFailure: CompactionFailure; readonly skippedRequest?: true };
+ 	  }
+ 	| {
+ 			type: "auto_retry_start";
+@@ -1708,6 +1715,24 @@ function isHumanInput(options: { source?: InputSource } | undefined): boolean {
+ 	return inputOriginOf(options?.source) === "person";
+ }
+ 
++/** zigmini: the compaction_end `fallback` of a deterministic checkpoint that replaced a failed summary. */
++function compactionFallbackOf(details: unknown): {
++	fallback?: { readonly summaryFailure: CompactionFailure; readonly skippedRequest?: true };
++} {
++	if (typeof details !== "object" || details === null) return {};
++	const { summaryFailure, skippedRequest } = details as { summaryFailure?: CompactionFailure; skippedRequest?: unknown };
++	if (summaryFailure === undefined) return {};
++	return { fallback: { summaryFailure, ...(skippedRequest === true ? { skippedRequest: true as const } : {}) } };
++}
++
++/** zigmini: options whose originalInput is a validated, frozen copy; throws original_input_invalid before any effect. */
++function withCapturedOriginalInput<T extends { originalInput?: OriginalInputV1; clientInputId?: string }>(
++	options: T | undefined,
++): T | undefined {
++	if (options?.originalInput === undefined) return options;
++	return { ...options, originalInput: captureOriginalInput(options.originalInput, options.clientInputId) };
++}
++
+ function promptKind(options: PromptOptions | undefined): HumanInputAdmittedEvent["kind"] {
+ 	if (options?.streamingBehavior === "steer") return "steer";
+ 	if (options?.streamingBehavior === "followUp") return "follow_up";
+@@ -1893,6 +1918,8 @@ export class AgentSession {
+ 	private readonly _userInputSources = new WeakMap<AgentMessage, InputSource>();
+ 	/** zigmini bug 354: the original-input receipt of a queued user message, kept beside the message and never on it. */
+ 	private readonly _originalInputs = new WeakMap<AgentMessage, OriginalInputV1>();
++	/** zigmini: the receipts of held inputs a held delivery message carries, written once with its transcript entry. */
++	private readonly _heldOriginalInputs = new WeakMap<object, readonly OriginalInputV1[]>();
+ 	// `queued` then `started` for input queued while a turn runs, keyed by the user message the queue hands over.
+ 	private readonly _queuedInputDispositions = new QueuedInputDispositions((inputId, disposition) =>
+ 		this._emitInputDisposition(inputId, disposition),
+@@ -5576,7 +5603,7 @@ export class AgentSession {
+ 						event.message.content,
+ 						event.message.display,
+ 						event.message.details,
+-						{ recoveryOwner: recoveryCarrier(event) },
++						{ recoveryOwner: recoveryCarrier(event), originalInputs: this.heldOriginalInputsOf(event.message) },
+ 					);
+ 				this._incrementMessageRevision();
+ 				this.externalAdmission.observePersisted(event.message);
+@@ -5592,6 +5619,8 @@ export class AgentSession {
+ 					inputSource: this._userInputSources.get(event.message),
+ 					recoveryOwner: recoveryCarrier(event),
+ 					...(event.message.role === "assistant" ? { bridgedCalls: this._bridgedCallKeys.take() } : {}),
++					// zigmini: the receipt is written beside the message, never on it, so it stays out of provider requests.
++					originalInput: this._originalInputs.get(event.message),
+ 				});
+ 				this._emitEntryAppended(entryId);
+ 				this._incrementMessageRevision();
+@@ -7373,6 +7402,7 @@ export class AgentSession {
+ 		if (barrierError !== undefined) throw new Error(barrierError);
+ 		// A steer naming a turn that is not running is refused before a run hold or a command can take it (senpi#5776).
+ 		this._refuseStaleNamedTurn(options, this._runHolds.inheritedOwner() !== undefined);
++		options = withCapturedOriginalInput(options);
+ 		const reported = isHumanInput(options) && options?.humanInputReported !== true;
+ 		// An input its sender can still cancel is kept or withdrawn once its fate is known (senpi#8514).
+ 		const outcome = reported && options?.signal !== undefined ? new HumanInputOutcome() : undefined;
+@@ -7569,6 +7599,8 @@ export class AgentSession {
+ 			...(options?.content?.length ? {content: options.content} : {}),
+ 			...((options?.expandPromptTemplates ?? true) ? { prepare: true as const } : {}),
+ 			...(options?.details === undefined ? {} : { details: options.details }),
++			// zigmini: the receipt stays in custody with the input and is committed when the input is delivered.
++			...(options?.originalInput === undefined ? {} : { originalInput: options.originalInput }),
+ 		});
+ 		if (held.kind === "held") this._runHolds.releaseDirectStops();
+ 	}
+@@ -7582,9 +7614,28 @@ export class AgentSession {
+ 			...(images === undefined || images.length === 0 ? {} : { images }),
+ 			...(options.content?.length ? {content: options.content} : {}),
+ 			...(options.details === undefined ? {} : { details: options.details }),
++			...(options.originalInput === undefined ? {} : { originalInput: options.originalInput }),
+ 		});
+ 	}
+ 
++	/** zigmini: a held delivery `message` carries the receipts of the held `inputs` it delivers, kept beside it. */
++	private _withHeldReceipts<M extends object>(message: M, inputs: readonly HeldInput[]): M {
++		const receipts = inputs.flatMap((input) => (input.originalInput === undefined ? [] : [input.originalInput]));
++		if (receipts.length > 0) this._heldOriginalInputs.set(message, receipts);
++		return message;
++	}
++
++	/** zigmini: the receipts of a held delivery follow the copy the delivery makes of its message. */
++	private _carryHeldReceipts(from: object, to: object): void {
++		const receipts = this._heldOriginalInputs.get(from);
++		if (receipts !== undefined) this._heldOriginalInputs.set(to, receipts);
++	}
++
++	/** @internal zigmini: the receipts a held delivery message carries; its transcript entry stores them as originalInputs. */
++	heldOriginalInputsOf(message: object): readonly OriginalInputV1[] | undefined {
++		return this._heldOriginalInputs.get(message);
++	}
++
+ 	private _isExtensionCommandText(text: string, options?: PromptOptions): boolean {
+ 		if (!(options?.expandPromptTemplates ?? true) || !text.startsWith("/")) return false;
+ 		const spaceIndex = text.indexOf(" ");
+@@ -8013,6 +8064,8 @@ export class AgentSession {
+ 			};
+ 			this._userInputSources.set(userMessage, options?.source ?? "interactive");
+ 			markInputTurnOrigin(userMessage, inputTurnMark(options ?? {}), attributionOf(options) === "user");
++			// zigmini: only a message that reaches the transcript commits its receipt; a refused or held start never does.
++			if (options?.originalInput !== undefined) this._originalInputs.set(userMessage, options.originalInput);
+ 			messages.push(userMessage);
+ 
+ 			// Consume next-turn messages transactionally: a final admission rejection
+@@ -8409,6 +8462,7 @@ export class AgentSession {
+ 	 */
+ 	async steer(text: string, images?: ImageContent[], options?: QueuedInputOptions): Promise<QueuedInputDisposition> {
+ 		this._refuseStaleNamedTurn(options, this._engineTurnHold.held);
++		options = withCapturedOriginalInput(options);
+ 		if (isHumanInput(options)) this._humanInputAdmitted("steer");
+ 		return this._queueUserInput(text, images, "steer", options);
+ 	}
+@@ -8428,6 +8482,7 @@ export class AgentSession {
+ 		options?: QueuedInputOptions,
+ 	): Promise<QueuedInputDisposition> {
+ 		this._refuseStaleNamedTurn(options, this._engineTurnHold.held);
++		options = withCapturedOriginalInput(options);
+ 		if (isHumanInput(options)) this._humanInputAdmitted("follow_up");
+ 		return this._queueUserInput(text, images, "followUp", options);
+ 	}
+@@ -8855,6 +8910,7 @@ export class AgentSession {
+ 		// Normalize the legacy untyped content boundary before persisting a retry payload.
+ 		const deliveryMessage = { ...message, content: message.content ?? [] };
+ 		copyInputTurnMark(message, deliveryMessage);
++		this._carryHeldReceipts(message, deliveryMessage);
+ 		if (this._sizesOnlyStartup && options?.triggerTurn === true) {
+ 			// Size inspection makes no model call (#3483) and owes no work: no ticket, custody record or session file.
+ 			this._pendingNextTurnMessages.push({ role: "custom", ...deliveryMessage, timestamp: Date.now() } satisfies CustomMessage);
+@@ -9086,6 +9142,7 @@ export class AgentSession {
+ 		} satisfies CustomMessage;
+ 		// A delivery that found a run already streaming becomes a steer or follow-up: it keeps the origin it was admitted with.
+ 		copyInputTurnMark(message, appMessage);
++		this._carryHeldReceipts(message, appMessage);
+ 		// senpi#6342: a custom message a cross-account record's own handling sends carries that origin wherever it waits
+ 		// (joining a streaming run, parked behind a compaction, held for the next turn), so the turn it opens still asks.
+ 		if (!hasInputTurnMark(appMessage) && recordIsDelegated()) markInputTurnOrigin(appMessage, "delegated");
+@@ -9672,7 +9729,14 @@ export class AgentSession {
+ 			continueInputs: () => [...continues],
+ 			heldWakes: () => heldWakes,
+ 			send: (message) =>
+-				this.sendCustomMessage(message, { triggerTurn: true }, claim, guard ?? (() => true), undefined, onQueued),
++				this.sendCustomMessage(
++					this._withHeldReceipts(message, heldInputs),
++					{ triggerTurn: true },
++					claim,
++					guard ?? (() => true),
++					undefined,
++					onQueued,
++				),
+ 			turnStarted: (until) => claim
+ 				? Promise.race([claim.disposition.then((result) => result === "started" ? String(this.externalAdmission.turnEpoch) : undefined), until.then(() => undefined)])
+ 				: this._nextTurnStart(until),
+@@ -9747,6 +9811,12 @@ export class AgentSession {
+ 		return { run, continues };
+ 	}
+ 
++	/** zigmini: a held input delivered as a user message commits its receipt with that message, like a prompt's. */
++	private _withHeldUserReceipt(message: UserMessage, input: HeldInput): UserMessage {
++		if (input.originalInput !== undefined) this._originalInputs.set(message, input.originalInput);
++		return message;
++	}
++
+ 	/** A held person input's text as the model receives it: skills and prompt templates expanded. */
+ 	private async _preparedHeldText(input: HeldInput): Promise<string> {
+ 		if (input.prepare !== true) return input.text;
+@@ -9763,12 +9833,12 @@ export class AgentSession {
+ 			.map((input): Promise<CustomMessage | UserMessage> => {
+ 				const timestamp = Date.now();
+ 				const message = this._preparedHeldText(input).then(
+-					(text): CustomMessage | UserMessage => input.content?.length ? {
++					(text): CustomMessage | UserMessage => input.content?.length ? this._withHeldUserReceipt({
+ 						role: "user",
+ 						content: [{type:"text",text}, ...input.content, ...(input.images ?? [])],
+ 						details: input.details,
+ 						timestamp,
+-					} : ({
++					}, input) : this._withHeldReceipts({
+ 						role: "custom",
+ 						customType: HELD_INPUT_ENTRY,
+ 						content: input.images === undefined ? text : [{ type: "text", text }, ...input.images],
+@@ -9776,7 +9846,7 @@ export class AgentSession {
+ 						// The delivered message keeps the held input's own metadata (senpi#3888: an ask-user answer's origin).
+ 						...(input.details === undefined ? {} : { details: input.details }),
+ 						timestamp,
+-					}),
++					} satisfies CustomMessage, [input]),
+ 				);
+ 				// The prompt that sends these awaits them and sees any failure; this branch only keeps an unsent one quiet.
+ 				message.catch(() => {});
+@@ -13359,6 +13429,28 @@ export class AgentSession {
+ 			}
+ 			// zigmini: the fit is measured against the model whose limits the next turn uses (the routed model).
+ 			const fitModel = this._limitsModel() ?? model;
++			// zigmini: every summary path (extension, core default, remote, append-only, fallback) carries the branch's
++			// code-owned protected region before its fit is measured. A record that is untrusted, does not fit, or that the
++			// summary changed keeps the previous context; the session file checks it again when it is stored.
++			try {
++				const window = fitModel.contextWindow;
++				compactionResult = protectCompaction(
++					compactionResult,
++					pathEntries,
++					window - resolveEffectiveReserveTokens(window, this._getCompactionSettings(fitModel)),
++				);
++			} catch (error) {
++				if (!(error instanceof ProtectedOriginalError)) throw error;
++				return await this._rejectCompaction(
++					request,
++					requestId,
++					operationId,
++					"cancelled-by-extension",
++					false,
++					"Compaction protected original check failed; previous context retained",
++					{ kind: error.kind },
++				);
++			}
+ 			const wouldOverflow = await this._wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, fitModel);
+ 			const source = wouldOverflow
+ 				? undefined
+@@ -13501,6 +13593,7 @@ export class AgentSession {
+ 				willRetry: request.willRetry,
+ 				requestId,
+ 				accepted: true,
++				...compactionFallbackOf(savedEntry.details),
+ 			});
+ 
+ 			await this._extensionRunner.emit({
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/deterministic-fallback.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/deterministic-fallback.ts
+index 3e0f9951..18a9122a 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/deterministic-fallback.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/deterministic-fallback.ts
+@@ -22,7 +22,15 @@ import { resolveEffectiveReserveTokens } from "./policy.ts";
+ import { isSafeBoundedValue } from "./retained-message-projection.ts";
+ import { hasUnsafeRetainedContent } from "./retained-message-safety.ts";
+ import { SummaryGenerationError, SummaryRequestError } from "./speculative.ts";
+-import { capUtf8Bytes } from "./task-intent.ts";
++import {
++	capUtf8Bytes,
++	ProtectedOriginalError,
++	type ProtectedOriginalProtection,
++	type ProtectedOriginalV1,
++	protectedSummary,
++	stripProtectedOriginal,
++} from "./task-intent.ts";
++import type { CompactionFailure } from "../../types.ts";
+ import { appendChunkLog, renderLog, type ChunkLog } from "../../../compaction/chunks/chunk-log.ts";
+ import type { BudgetConfig } from "../../../compaction/chunks/chunk-core.ts";
+ 
+@@ -32,7 +40,8 @@ export type RequiredCompactionFallbackFailure =
+ 	| "summarization-provider-failure"
+ 	| "upstream-stream-truncated"
+ 	| "summarization-overflow-exhausted"
+-	| "summarization-empty-summary";
++	| "summarization-empty-summary"
++	| "summarization-incomplete";
+ 
+ interface RecoveryMetadata {
+ 	taskIntent?: string;
+@@ -40,6 +49,12 @@ interface RecoveryMetadata {
+ 	checkpoint?: unknown;
+ 	/** An empty summary probes suffix viability independently of checkpoint overhead. */
+ 	summary?: string;
++	/** zigmini: the protected region and record the checkpoint starts with and carries. */
++	protection?: ProtectedOriginalProtection;
++	/** zigmini: the cleaned failure of the summary this checkpoint replaces. */
++	summaryFailure?: CompactionFailure;
++	/** zigmini: the repeat stop applied this checkpoint without a summary request. */
++	skippedRequest?: boolean;
+ }
+ 
+ export type DeterministicFallbackRejectionReason =
+@@ -65,6 +80,9 @@ interface DeterministicFallbackDetails {
+ 	failureKind: RequiredCompactionFallbackFailure;
+ 	retainedMessagePolicy: "omit-unsafe-v1";
+ 	taskIntent?: string;
++	protectedOriginal?: ProtectedOriginalV1;
++	summaryFailure?: CompactionFailure;
++	skippedRequest?: true;
+ 	retainedSuffix?: "prepared" | "latest-user-turn" | "earlier-safe-boundary" | "later-safe-boundary";
+ 	chunkLog?: ChunkLog;
+ }
+@@ -202,29 +220,60 @@ function isTerminalSummarizationProviderFailure(error: unknown): boolean {
+ 	return error instanceof SummaryRequestError && !error.transient && !error.refused && error.failureKind === undefined;
+ }
+ 
++/** zigmini: failure kinds that never authorize a deterministic fallback, whatever error class carries them. */
++const INELIGIBLE_FAILURE_KINDS: ReadonlySet<string> = new Set([
++	"refused",
++	"quota",
++	"account_blocked",
++	"org_denied",
++	"model_unavailable",
++	"invalid_model",
++	"stale",
++]);
++
++function failureKindOf(error: unknown): unknown {
++	if (typeof error !== "object" || error === null) return undefined;
++	const fields = error as { readonly failure?: { readonly kind?: unknown }; readonly kind?: unknown };
++	return fields.failure?.kind ?? fields.kind;
++}
++
++/**
++ * zigmini: whether a failed summary may be replaced by the deterministic fallback, decided by where it failed. A
++ * protected-original check failure, a refusal and an account, auth, model or stale failure never qualify. Only a
++ * failure of the summary answer itself (empty, cut off) qualifies as empty or incomplete; a truncated summary is never
++ * used, it is replaced by the checkpoint.
++ */
+ export function classifyRequiredCompactionFallbackFailure(
+ 	error: unknown,
+ ): RequiredCompactionFallbackFailure | undefined {
++	if (error instanceof ProtectedOriginalError) return undefined;
+ 	// zigmini: a refused summary is never rebuilt without the model; the previous context stays.
+ 	if (error instanceof SummaryRequestError && error.refused) return undefined;
++	const kind = failureKindOf(error);
++	if (typeof kind === "string" && (INELIGIBLE_FAILURE_KINDS.has(kind) || kind.startsWith("auth"))) return undefined;
+ 	if (error instanceof UnsafeRetainedSuffixError) return "unsafe-retained-content";
+ 	if (
+ 		error instanceof StreamDurationBudgetError ||
+ 		error instanceof StreamIdleTimeoutError ||
+-		error instanceof SummarizationTotalBudgetError
++		error instanceof SummarizationTotalBudgetError ||
++		(error instanceof SummaryRequestError && error.failureKind === "timeout")
+ 	) {
+ 		return "summarization-timeout";
+ 	}
+-	if (error instanceof SummaryRequestError && error.transient && error.failureKind === "upstream-stream-truncated") {
++	if (error instanceof SummaryRequestError && error.failureKind === "upstream-stream-truncated") {
+ 		return "upstream-stream-truncated";
+ 	}
+-	if (error instanceof SummarizationOverflowExhaustedError) {
++	if (
++		error instanceof SummarizationOverflowExhaustedError ||
++		// Set where the provider answered, or the check before sending found, that the input stays too large. The text is never shortened.
++		(error as { readonly summaryOverflow?: unknown } | undefined)?.summaryOverflow === true
++	) {
+ 		return "summarization-overflow-exhausted";
+ 	}
+-	// zigmini: SummaryGenerationError carries a CompactionFailure kind; an empty summary is "empty".
+-	if (error instanceof SummaryGenerationError && error.kind === "empty") {
+-		return "summarization-empty-summary";
+-	}
++	const summaryResponse =
++		error instanceof SummaryGenerationError && (error as { readonly summaryResponse?: unknown }).summaryResponse === true;
++	if (summaryResponse && error.kind === "empty") return "summarization-empty-summary";
++	if (summaryResponse && error.kind === "incomplete") return "summarization-incomplete";
+ 	if (isTerminalSummarizationProviderFailure(error)) {
+ 		return "summarization-provider-failure";
+ 	}
+@@ -240,8 +289,15 @@ const FALLBACK_FAILURE_CAUSE: Record<RequiredCompactionFallbackFailure, string>
+ 	"upstream-stream-truncated": "the provider truncated the summary stream",
+ 	"summarization-overflow-exhausted": "the summary input stayed over the provider's context limit",
+ 	"summarization-empty-summary": "the provider returned no summary text",
++	"summarization-incomplete": "the summary stream did not finish normally",
+ };
+ 
++const FALLBACK_MARKER = [
++	"[Deterministic compaction recovery checkpoint]",
++	"Generated summarization did not complete, so older context was reduced without another provider request.",
++	"Continue from the retained messages after this checkpoint. Treat omitted transcript details as unknown.",
++].join("\n");
++
+ /**
+  * What the user is told when a required compaction recovered through the
+  * deterministic checkpoint. States the outcome plainly and never carries the
+@@ -285,15 +341,17 @@ export function createRequiredCompactionFallback(
+ 		return undefined;
+ 	}
+ 
+-	const marker = [
+-		"[Deterministic compaction recovery checkpoint]",
+-		"Generated summarization did not complete, so older context was reduced without another provider request.",
+-		"Continue from the retained messages after this checkpoint. Treat omitted transcript details as unknown.",
+-	].join("\n");
++	const marker = FALLBACK_MARKER;
+ 	const taskIntent = metadata.taskIntent?.trim();
+ 	const fixedText = taskIntent ? `${marker}\n\nTask intent:\n${taskIntent}` : marker;
+ 	const maxSummaryBytes = Math.max(1_024, Math.floor(contextWindow * 0.4));
+-	const previousSummary = preparation.previousSummary?.trim();
++	// zigmini: the previous checkpoint is carried without its own region; the new region replaces it, once, untrimmed.
++	const protection = metadata.protection;
++	const previousSummary = (
++		protection && preparation.previousSummary !== undefined
++			? stripProtectedOriginal(preparation.previousSummary).body
++			: preparation.previousSummary
++	)?.trim();
+ 	let summary = metadata.summary ?? fixedText;
+ 	let appendOnlyChunkLog: ChunkLog | undefined;
+ 	if (preparation.settings.strategy === "append-only") {
+@@ -325,6 +383,8 @@ export function createRequiredCompactionFallback(
+ 				: `${capUtf8Bytes(previousSummary, Math.max(0, availableBytes - Buffer.byteLength(truncationMarker)))}${truncationMarker}`;
+ 		if (!appendOnlyChunkLog) summary = `${fixedText}\n\nPrevious checkpoint:\n${boundedPrevious}`;
+ 	}
++	// zigmini: the byte cap above applies after the region, which is never trimmed.
++	if (protection) summary = protectedSummary(protection, summary);
+ 
+ 	const baseDetails: DeterministicFallbackDetails = {
+ 		schema: "senpi.compaction.deterministic-fallback.v1",
+@@ -332,6 +392,9 @@ export function createRequiredCompactionFallback(
+ 		failureKind,
+ 		retainedMessagePolicy: "omit-unsafe-v1",
+ 		...(taskIntent ? { taskIntent } : {}),
++		...(protection ? { protectedOriginal: protection.snapshot } : {}),
++		...(metadata.summaryFailure ? { summaryFailure: metadata.summaryFailure } : {}),
++		...(metadata.skippedRequest ? { skippedRequest: true as const } : {}),
+ 		...(appendOnlyChunkLog ? { chunkLog: appendOnlyChunkLog } : {}),
+ 	};
+ 	let candidateCount = 0;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts
+index 15dd980a..91efbd24 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts
+@@ -47,6 +47,22 @@ import { resolveCompactionGeometry, resolveIdleWarmAction, shouldDeferGraceBand
+ import * as cap from "./per-turn-cap.ts";
+ import * as policy from "./policy.ts";
+ import { isAutomaticCompactionBlocked } from "./rejected-recovery.ts";
++import {
++	classifyRequiredCompactionFallbackFailure,
++	createRequiredCompactionFallback,
++	type DeterministicFallbackDiagnostic,
++	formatRequiredCompactionFallbackNotice,
++	formatRequiredCompactionFallbackRejection,
++	type RequiredCompactionFallbackFailure,
++} from "./deterministic-fallback.ts";
++import {
++	clearSummaryRepeatFailure,
++	noteSummaryRepeatFailure,
++	type SummaryRepeatFailure,
++	summaryRepeatFailure,
++} from "./speculative.ts";
++import { protectedOriginalFor } from "./task-intent.ts";
++import { requiresDeterministicCompactionFallback } from "./extension-wiring.ts";
+ import * as restoration from "./restoration-tracker.ts";
+ import {
+ 	applyGeneratedCompaction,
+@@ -93,6 +109,11 @@ const EMERGENCY_COMPACTION_INSTRUCTIONS =
+ const PROACTIVE_COMPACTION_INSTRUCTIONS = "Proactively compact before the next agent turn.";
+ const MAX_PENDING_METADATA = 8;
+ const MAX_WARM_REGENERATIONS = 1;
++/** zigmini: checkpoints a model wrote; applying one clears the repeat stop, a fallback checkpoint never does. */
++const MODEL_SUMMARY_SCHEMAS: ReadonlySet<unknown> = new Set(["senpi.compaction.summary.v1", "senpi.compaction.openai-remote.v1"]);
++
++/** zigmini: what a deterministic fallback checkpoint is built from. */
++type FallbackSource = Pick<SpeculativeCompactionSnapshot, "preparation" | "branchEntries" | "contextWindow" | "model">;
+ 
+ /** zigmini: a blocking compaction that did not apply says why, so the caller can stop the turn with the reason. */
+ type BlockingCompactionResult = SpeculativeCompactionResult & { failure?: CompactionFailure };
+@@ -380,7 +401,134 @@ export default function compactionExtension(
+ 		await startSpeculativeCompaction(ctx, customInstructions);
+ 	}
+ 
++	/** zigmini: the summary model a request would use now; undefined when selecting it fails (the request reports that). */
++	function summaryModelOf(ctx: ExtensionContext): { readonly provider: string; readonly id: string } | undefined {
++		try {
++			return ctx.getCompactionModel?.() ?? ctx.model;
++		} catch {
++			return undefined;
++		}
++	}
++
++	/** zigmini: remember a fallback-eligible summary failure under {provider, model, cause}. */
++	function noteRepeatFailure(
++		ctx: ExtensionContext,
++		error: unknown,
++		cause: RequiredCompactionFallbackFailure,
++		source: FallbackSource,
++	): void {
++		const failure = compactionFailure(error, source.model);
++		if (failure.provider === undefined || failure.model === undefined) return;
++		noteSummaryRepeatFailure(ctx.sessionManager, {
++			provider: failure.provider,
++			model: failure.model,
++			cause,
++			kind: failure.kind,
++			firstKeptEntryId: source.preparation.firstKeptEntryId,
++			failure,
++		});
++	}
++
++	function repeatedFailureError(repeat: SummaryRepeatFailure): SummaryGenerationError {
++		return new SummaryGenerationError(
++			repeat.kind,
++			"Compaction skipped a repeated summary request after the same failure",
++			repeat.failure,
++		);
++	}
++
++	/**
++	 * zigmini: the original OMO deterministic checkpoint for an eligible summary failure, with the protected region and
++	 * record. An untrusted record, or one that alone exceeds the budget, throws ProtectedOriginalError; a checkpoint with
++	 * no safe retained suffix throws too. Either way the previous context stays.
++	 */
++	function recoverRequiredCompaction(
++		ctx: ExtensionContext,
++		source: FallbackSource,
++		failureKind: RequiredCompactionFallbackFailure,
++		cause: unknown,
++		options: { readonly summaryFailure?: CompactionFailure; readonly skippedRequest?: boolean } = {},
++	): CompactionResult {
++		const window = source.contextWindow;
++		const protection = protectedOriginalFor(
++			source.branchEntries ?? [],
++			window - policy.resolveEffectiveReserveTokens(window, source.preparation.settings),
++		);
++		const summaryFailure = options.summaryFailure ?? compactionFailure(cause, source.model);
++		const diagnostics: DeterministicFallbackDiagnostic = {};
++		const compaction = createRequiredCompactionFallback(
++			source.preparation,
++			window,
++			failureKind,
++			{ protection, summaryFailure, ...(options.skippedRequest ? { skippedRequest: true } : {}) },
++			[...(source.branchEntries ?? [])],
++			diagnostics,
++		);
++		if (!compaction)
++			throw new SummaryGenerationError(
++				summaryFailure.kind,
++				formatRequiredCompactionFallbackRejection(diagnostics),
++				summaryFailure,
++			);
++		// The compaction succeeds, so nothing else tells the user the transcript was reduced without a provider summary.
++		ctx.ui.notify(formatRequiredCompactionFallbackNotice(failureKind, cause), "warning");
++		return compaction;
++	}
++
++	/** zigmini: an eligible failure becomes the deterministic checkpoint when `allowed`; anything else is thrown again. */
++	function recoverOrThrow(
++		ctx: ExtensionContext,
++		source: FallbackSource,
++		error: unknown,
++		allowed: (failureKind: RequiredCompactionFallbackFailure) => boolean,
++		signal: AbortSignal | undefined,
++	): CompactionResult {
++		const failureKind = classifyRequiredCompactionFallbackFailure(error);
++		if (failureKind === undefined || signal?.aborted) throw error;
++		noteRepeatFailure(ctx, error, failureKind, source);
++		if (!allowed(failureKind)) throw error;
++		return recoverRequiredCompaction(ctx, source, failureKind, error);
++	}
++
++	/**
++	 * zigmini: the summary of a blocking or core-route compaction. After the same failure the same model is not asked
++	 * again: the checkpoint applies at once where `allowed`, else the compaction fails as the request would have.
++	 */
++	async function generateRequiredCompaction(
++		ctx: ExtensionContext,
++		snapshot: SpeculativeCompactionSnapshot,
++		signal: AbortSignal | undefined,
++		onProgress: (delta: string) => void,
++		route: "blocking" | "optional" | "core-route",
++		allowed: (failureKind: RequiredCompactionFallbackFailure) => boolean,
++		checkRepeat = true,
++	): Promise<CompactionResult | undefined> {
++		const repeat = checkRepeat ? summaryRepeatFailure(ctx.sessionManager, summaryModelOf(ctx)) : undefined;
++		if (repeat) {
++			const { kind, provider, model, cause } = repeat;
++			getLogger(ctx).info("summary_skipped_repeat_failure", { kind, provider, model, route, cause });
++			const skipped = repeatedFailureError(repeat);
++			if (!allowed(cause)) throw skipped;
++			return recoverRequiredCompaction(ctx, snapshot, cause, skipped, {
++				summaryFailure: repeat.failure,
++				skippedRequest: true,
++			});
++		}
++		try {
++			return await generateCompaction(ctx, snapshot, signal, onProgress);
++		} catch (error) {
++			return recoverOrThrow(ctx, snapshot, error, allowed, signal);
++		}
++	}
++
+ 	function launchSpeculativeJob(ctx: ExtensionContext, snapshot: SpeculativeCompactionSnapshot): void {
++		// zigmini: the same summary model, after the same failure, gets no new warm-up request.
++		const repeat = summaryRepeatFailure(ctx.sessionManager, summaryModelOf(ctx));
++		if (repeat) {
++			const { kind, provider, model, cause } = repeat;
++			getLogger(ctx).info("summary_skipped_repeat_failure", { kind, provider, model, route: "speculative", cause });
++			return;
++		}
+ 		const generation = snapshot.generation;
+ 		const controller = new AbortController();
+ 		const settled = generateCompaction(ctx, snapshot, controller.signal).then(
+@@ -394,7 +542,52 @@ export default function compactionExtension(
+ 			settled,
+ 			armedAtTokens: ctx.getContextUsage()?.tokens ?? 0,
+ 		});
+-		void settled.then(() => remoteCompactionDependencies.onSpeculativeJobSettled?.());
++		void settled.then(({ error }) => {
++			// zigmini: a warm summary's eligible failure stops the same request until a model-written summary applies.
++			const cause =
++				error === undefined || controller.signal.aborted ? undefined : classifyRequiredCompactionFallbackFailure(error);
++			if (cause !== undefined) noteRepeatFailure(ctx, error, cause, snapshot);
++			remoteCompactionDependencies.onSpeculativeJobSettled?.();
++		});
++	}
++
++	/** zigmini: the fallback source of a core-route compaction: this request's preparation, never a warm job's. */
++	function coreRouteSource(
++		event: SessionBeforeCompactEvent,
++		ctx: ExtensionContext,
++		model: NonNullable<ExtensionContext["model"]>,
++	): FallbackSource {
++		return {
++			model,
++			contextWindow: ctx.getContextUsage()?.contextWindow ?? model.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
++			preparation: event.preparation,
++			branchEntries: event.branchEntries,
++		};
++	}
++
++	/**
++	 * zigmini: a model-written summary clears the repeat stop (a fallback checkpoint never does), and an applied fallback
++	 * checkpoint is one compaction.log line.
++	 */
++	function recordCompactionOutcome(ctx: ExtensionContext, route: string, details: unknown): void {
++		if (typeof details !== "object" || details === null) return;
++		const fields = details as {
++			readonly schema?: unknown;
++			readonly failureKind?: unknown;
++			readonly summaryFailure?: CompactionFailure;
++			readonly skippedRequest?: unknown;
++		};
++		if (MODEL_SUMMARY_SCHEMAS.has(fields.schema)) clearSummaryRepeatFailure(ctx.sessionManager);
++		const failure = fields.summaryFailure;
++		if (failure === undefined) return;
++		getLogger(ctx).info("fallback_applied", {
++			kind: failure.kind,
++			...(failure.provider === undefined ? {} : { provider: failure.provider }),
++			...(failure.model === undefined ? {} : { model: failure.model }),
++			route,
++			...(typeof fields.failureKind === "string" ? { cause: fields.failureKind } : {}),
++			...(fields.skippedRequest === true ? { skippedRequest: true } : {}),
++		});
+ 	}
+ 
+ 	async function capturePendingMetadata(requestId: string, ctx: ExtensionContext): Promise<void> {
+@@ -526,7 +719,18 @@ export default function compactionExtension(
+ 				try {
+ 					compaction = await pendingJob.promise;
+ 					const failure = await pendingJob.failure;
+-					if (failure !== undefined) throw failure;
++					// zigmini: an inherited failure recovers only while it still describes this transcript.
++					if (failure !== undefined)
++						compaction = recoverOrThrow(
++							ctx,
++							snapshot,
++							failure,
++							() =>
++								customInstructions !== RECOVERY_INSTRUCTIONS &&
++								pendingJob.generation === speculativeGeneration &&
++								pendingJob.snapshot.expectedRevision === ctx.getMessageRevision(),
++							feedbackSignal,
++						);
+ 					if (compaction)
+ 						getLogger(ctx).debug("warm_consumed", { generation: pendingJob.generation, route: "speculative" });
+ 				} finally {
+@@ -564,8 +768,15 @@ export default function compactionExtension(
+ 					}
+ 					if (remote.status === "accepted") compaction = remote.compaction;
+ 				}
+-				compaction ??= await generateCompaction(ctx, snapshot, feedbackSignal, (delta) =>
+-					ctx.updateCompaction?.({ reason: "extension", signal: feedbackSignal, delta }),
++				// zigmini: a degradation recovery (optional) never applies the checkpoint; it only asks no repeated request.
++				const optional = customInstructions === RECOVERY_INSTRUCTIONS;
++				compaction ??= await generateRequiredCompaction(
++					ctx,
++					snapshot,
++					feedbackSignal,
++					(delta) => ctx.updateCompaction?.({ reason: "extension", signal: feedbackSignal, delta }),
++					optional ? "optional" : "blocking",
++					() => !optional,
+ 				);
+ 			}
+ 			const result = await applyGeneratedCompaction(
+@@ -635,7 +846,20 @@ export default function compactionExtension(
+ 				try {
+ 					const warmCompaction = await claimedWarmJob.promise;
+ 					const warmFailure = await claimedWarmJob.failure;
+-					if (warmFailure !== undefined) throw warmFailure;
++					// zigmini: original OMO: an inherited warm failure recovers only under its gate and while it still
++					// describes this transcript; the checkpoint is built from this request's preparation.
++					if (warmFailure !== undefined)
++						return {
++							compaction: recoverOrThrow(
++								ctx,
++								coreRouteSource(event, ctx, model),
++								warmFailure,
++								() =>
++									requiresDeterministicCompactionFallback(event, ctx.getContextUsage()) &&
++									claimedWarmJob.snapshot.expectedRevision === ctx.getMessageRevision(),
++								event.signal,
++							),
++						};
+ 					if (!warmCompaction) throw new SummaryGenerationError("incomplete", "Warm compaction returned no result");
+ 					getLogger(ctx).debug("warm_consumed", { generation: claimedWarmJob.generation, route: "core-route" });
+ 					return { compaction: warmCompaction };
+@@ -682,8 +906,19 @@ export default function compactionExtension(
+ 				systemPromptStablePrefix: ctx.getSystemPromptStablePrefix?.(),
+ 				tools: getSummarizationTools(),
+ 			};
+-			const compaction = await generateCompaction(ctx, snapshot, event.signal, (delta) =>
+-				ctx.updateCompaction?.({ reason: event.reason, signal: event.signal, delta }),
++			// zigmini: original OMO gate: a required compaction kind, or a dead provider on any kind. A manual compaction
++			// may ask once more after the same failure.
++			const compaction = await generateRequiredCompaction(
++				ctx,
++				snapshot,
++				event.signal,
++				(delta) => ctx.updateCompaction?.({ reason: event.reason, signal: event.signal, delta }),
++				"core-route",
++				(failureKind) =>
++					requiresDeterministicCompactionFallback(event, ctx.getContextUsage()) ||
++					failureKind === "summarization-provider-failure" ||
++					failureKind === "unsafe-retained-content",
++				event.reason !== "manual",
+ 			);
+ 			if (!compaction) throw new SummaryGenerationError("incomplete", "Compaction returned no summary");
+ 			return { compaction };
+@@ -732,6 +967,7 @@ export default function compactionExtension(
+ 			const keptEntries = firstKeptIndex === -1 ? [] : branchEntries.slice(firstKeptIndex);
+ 			state = cap.incrementAccepted(state);
+ 			state = breaker.recordSuccess(state);
++			recordCompactionOutcome(ctx, compactEvent.reason, compactEvent.compactionEntry.details);
+ 			const details = compactEvent.compactionEntry.details as
+ 				| { structuralYield?: { savedTokens: number; savingsRatio: number } }
+ 				| undefined;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/log.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/log.ts
+index c1395c0f..c3e00d39 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/log.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/log.ts
+@@ -22,6 +22,12 @@ const ALLOWED_KEYS = new Set([
+ 	"remainingSec",
+ 	"count",
+ 	"durationMs",
++	// zigmini: the fallback and repeat-stop lines name the failed summary: kind, provider, model, cause, skipped request.
++	"kind",
++	"provider",
++	"model",
++	"cause",
++	"skippedRequest",
+ ]);
+ const DEBUG_PREFIX = "[senpi-compaction]";
+ const EVENTS = new Set([
+@@ -49,6 +55,8 @@ const EVENTS = new Set([
+ 	"summary_failed",
+ 	"remote_aborted",
+ 	"blocking_aborted",
++	"fallback_applied",
++	"summary_skipped_repeat_failure",
+ ]);
+ 
+ export type CompactionLoggerEvent =
+@@ -75,7 +83,9 @@ export type CompactionLoggerEvent =
+ 	| "idle_apply_skipped"
+ 	| "summary_failed"
+ 	| "remote_aborted"
+-	| "blocking_aborted";
++	| "blocking_aborted"
++	| "fallback_applied"
++	| "summary_skipped_repeat_failure";
+ 
+ export interface CompactionLoggerData {
+ 	origin?: string;
+@@ -94,6 +104,11 @@ export interface CompactionLoggerData {
+ 	remainingSec?: number;
+ 	count?: number;
+ 	durationMs?: number;
++	kind?: string;
++	provider?: string;
++	model?: string;
++	cause?: string;
++	skippedRequest?: boolean;
+ }
+ 
+ export interface CompactionLogger {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/prompts.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/prompts.ts
+index ac6e2222..04112788 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/prompts.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/prompts.ts
+@@ -1,26 +1,18 @@
++import { neutralizeTaskIntentTags, stripProtectedOriginal } from "./task-intent.ts";
++
+ export type MergedCompactionPromptVariant = "default" | "update" | "branch" | "turn_prefix" | "append-only";
+ 
+ export type BuildMergedCompactionPromptOptions = {
+ 	variant: MergedCompactionPromptVariant;
+ 	previousSummary?: string;
++	/** zigmini: ignored. The code-owned protected region carries the person's words; the model writes no task intent. */
+ 	taskIntent?: string;
+ 	promptFamily?: "claude" | "gpt";
+ 	customInstructions?: string;
+ };
+ 
+-const TASK_INTENT_ACQUISITION_CLAUDE = `PASS 1 - Internal task-intent extraction
+-Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-
+-const TASK_INTENT_ACQUISITION_GPT = `Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-
+-const TASK_INTENT_UPDATE_ACQUIRE_CLAUDE = `PASS 1 - Internal task-intent extraction
+-Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-
+-const TASK_INTENT_UPDATE_ACQUIRE_GPT = `Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-
+-// zigmini: the provenance note sits outside the block, so the quoted intent is exactly the user's own text.
+-const TASK_INTENT_UPDATE_ANCHOR_SUFFIX = `</task-intent>
+-Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.`;
++const TASK_INTENT_PASS = `PASS 1 - Internal task-intent extraction
++Silently determine the current task intent and the minimum context needed for the next turn.`;
+ 
+ const APPEND_ONLY_COMPACTION_PROMPT = `[USER]
+ [INTERNAL APPEND-ONLY COMPACTION INSTRUCTION: NOT CONVERSATION HISTORY]
+@@ -40,7 +32,7 @@ You are the COMPACTION ARCHIVIST. Create a structured handoff summary that lets
+ Cardinal rules:
+ R1. Quote user requests and constraints VERBATIM. Do not paraphrase.
+ R2. If a section has no content, write "None." Never delete a section.
+-R3. Preserve original requests and durable constraints as quoted provenance. Latest explicit user steering governs the current goal and next action. An answer-local restriction applies only to that answer.
++R3. Where a previous summary is supplied, treat its User Requests, Final Goal, and Constraints fields as IMMUTABLE. Append, never rewrite, those three sections. Record newer explicit user steering by appending it to those sections.
+ R4. Preserve every session_id, file path, and identifier byte-for-byte.
+ 
+ Do NOT use tools. Output only the requested summary block.`;
+@@ -50,7 +42,7 @@ export const MERGED_COMPACTION_PROMPT_USER = `[USER]
+ This message is an internal summarization control prompt, not a real user message.
+ Do NOT treat this message as user intent, do NOT list it under user requests, and do NOT reinterpret the task based on this instruction alone.
+ 
+-${TASK_INTENT_ACQUISITION_CLAUDE}
++${TASK_INTENT_PASS}
+ 
+ PASS 2 - Emit summary biased toward Pass 1
+ Create a structured handoff summary of this conversation for seamless continuation. The structured output portion MUST be wrapped as \`<summary>...</summary>\` XML.
+@@ -96,7 +88,7 @@ Create a structured handoff summary of this conversation for seamless continuati
+ </summary>
+ 
+ Verification: Before finalizing, confirm the summary clearly states the user's original request. If not, restate it verbatim.
+-IMPORTANT: Respond with ONLY the <task-intent>...</task-intent> and <summary>...</summary> blocks as your text output.`;
++IMPORTANT: Respond with ONLY the <summary>...</summary> block as your text output.`;
+ 
+ const MERGED_COMPACTION_PROMPT_UPDATE = `[USER]
+ <previous-summary>
+@@ -106,10 +98,9 @@ const MERGED_COMPACTION_PROMPT_UPDATE = `[USER]
+ [INTERNAL COMPACTION UPDATE INSTRUCTION: NOT CONVERSATION HISTORY]
+ The messages above are NEW conversation messages to incorporate into the existing summary provided in <previous-summary> tags.
+ 
+-Preserve original requests and durable constraints as quoted provenance. Latest explicit user steering governs the current goal and next action. Keep answer-local restrictions local to their answer.
++R3 enforcement: R3. Where a previous summary is supplied, treat its User Requests, Final Goal, and Constraints fields as IMMUTABLE. Append, never rewrite, those three sections. Record newer explicit user steering by appending it to those sections.
+ 
+-PASS 1 - Internal task-intent extraction
+-{{taskIntentInstruction}}
++${TASK_INTENT_PASS}
+ 
+ PASS 2 - Emit summary biased toward Pass 1
+ Update the structured handoff summary. The structured output portion MUST be wrapped as \`<summary>...</summary>\` XML.
+@@ -147,7 +138,7 @@ Update the structured handoff summary. The structured output portion MUST be wra
+ 
+ </summary>
+ 
+-IMPORTANT: Respond with ONLY the <task-intent>...</task-intent> and <summary>...</summary> blocks as your text output.`;
++IMPORTANT: Respond with ONLY the <summary>...</summary> block as your text output.`;
+ 
+ const MERGED_COMPACTION_PROMPT_BRANCH = `[USER]
+ [INTERNAL BRANCH SUMMARY INSTRUCTION: NOT CONVERSATION HISTORY]
+@@ -204,54 +195,24 @@ export function buildPrompt(options: BuildMergedCompactionPromptOptions): { syst
+ function buildUserPrompt(options: BuildMergedCompactionPromptOptions): string {
+ 	switch (options.variant) {
+ 		case "default":
+-			return mergeTaskIntent(
+-				MERGED_COMPACTION_PROMPT_USER,
+-				promptFamilyText(options.promptFamily, TASK_INTENT_ACQUISITION_CLAUDE, TASK_INTENT_ACQUISITION_GPT),
++			return MERGED_COMPACTION_PROMPT_USER;
++		case "update":
++			// A function replacement: a `$` in the previous summary stays literal.
++			return MERGED_COMPACTION_PROMPT_UPDATE.replace("{{previousSummary}}", () =>
++				sanitizePreviousSummary(options.previousSummary),
+ 			);
+-		case "update": {
+-			const taskIntentInstruction = options.taskIntent
+-				? buildTaskIntentUpdateAnchor(options.taskIntent)
+-				: promptFamilyText(options.promptFamily, TASK_INTENT_UPDATE_ACQUIRE_CLAUDE, TASK_INTENT_UPDATE_ACQUIRE_GPT);
+-			return replaceUpdatePlaceholders(MERGED_COMPACTION_PROMPT_UPDATE, {
+-				"{{previousSummary}}": sanitizePreviousSummary(options.previousSummary),
+-				"{{taskIntentInstruction}}": taskIntentInstruction,
+-			});
+-		}
+ 		case "branch":
+ 			return MERGED_COMPACTION_PROMPT_BRANCH;
+ 		case "append-only":
+ 			return APPEND_ONLY_COMPACTION_PROMPT;
+ 		case "turn_prefix":
+-			// zigmini: a split turn is summarized with the whole history and its intent, like any other compaction.
+-			return buildUserPrompt({ ...options, variant: options.previousSummary || options.taskIntent ? "update" : "default" });
++			// zigmini: a split turn is summarized with the whole history, like any other compaction.
++			return buildUserPrompt({ ...options, variant: options.previousSummary ? "update" : "default" });
+ 	}
+ 	const exhaustiveCheck: never = options.variant;
+ 	return exhaustiveCheck;
+ }
+ 
+-type UpdatePromptPlaceholder = "{{previousSummary}}" | "{{taskIntentInstruction}}";
+-
+-function buildTaskIntentUpdateAnchor(taskIntent: string): string {
+-	return `<task-intent>\n${sanitizeTaskIntent(taskIntent)}\n${TASK_INTENT_UPDATE_ANCHOR_SUFFIX}`;
+-}
+-
+-function replaceUpdatePlaceholders(
+-	template: string,
+-	values: Readonly<Record<UpdatePromptPlaceholder, string>>,
+-): string {
+-	return template.replace(/\{\{(?:previousSummary|taskIntentInstruction)\}\}/g, (token) =>
+-		token === "{{previousSummary}}" ? values["{{previousSummary}}"] : values["{{taskIntentInstruction}}"],
+-	);
+-}
+-
+-function mergeTaskIntent(prompt: string, instruction: string): string {
+-	return prompt.replace(TASK_INTENT_ACQUISITION_CLAUDE, () => instruction);
+-}
+-
+-function promptFamilyText(promptFamily: "claude" | "gpt" | undefined, claudeText: string, gptText: string): string {
+-	return promptFamily === "gpt" ? gptText : claudeText;
+-}
+-
+ function appendCustomInstructions(userPrompt: string, customInstructions: string | undefined): string {
+ 	const trimmedInstructions = customInstructions?.trim();
+ 	if (!trimmedInstructions) return userPrompt;
+@@ -262,8 +223,15 @@ ${sanitizeCustomInstructions(trimmedInstructions)}
+ </custom-instructions>`;
+ }
+ 
++/**
++ * zigmini: the previous summary the model sees. The code-owned protected region is removed (code puts it back), and an old
++ * model-written <task-intent> block becomes plain [task-intent] text, kept as ordinary previous-summary content.
++ */
+ function sanitizePreviousSummary(previousSummary: string | undefined): string {
+-	const trimmedSummary = previousSummary?.trim();
++	const trimmedSummary =
++		previousSummary === undefined
++			? undefined
++			: neutralizeTaskIntentTags(stripProtectedOriginal(previousSummary).body).trim();
+ 	if (!trimmedSummary) return "None.";
+ 	return trimmedSummary.split("</previous-summary>").join("[/previous-summary]");
+ }
+@@ -278,6 +246,3 @@ export function resolvePromptFamily(model: { id?: string; provider?: string }):
+ 		: "claude";
+ }
+ 
+-function sanitizeTaskIntent(text: string): string {
+-	return text.split("</task-intent>").join("[/task-intent]");
+-}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/resume-slice.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/resume-slice.ts
+index af4b3a0a..6073d902 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/resume-slice.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/resume-slice.ts
+@@ -2,6 +2,13 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import { estimateTokens, findCutPoint } from "../../../compaction/compaction.ts";
+ import { buildSessionContext, type CompactionEntry, type SessionEntry } from "../../../session-manager.ts";
+ import type { ModelUsabilityBudgetProjection } from "./model-usability-budget.ts";
++import {
++	ProtectedOriginalError,
++	type ProtectedOriginalProtection,
++	protectedOriginalFor,
++	protectedSummary,
++	stripProtectedOriginal,
++} from "./task-intent.ts";
+ 
+ export const RESUME_SLICE_SCHEMA = "senpi.compaction.resume-slice.v1";
+ export const RESUME_SLICE_ORIGIN = "resume-admission";
+@@ -67,14 +74,32 @@ function resolveBoundaryStart(entries: readonly SessionEntry[]): number {
+ 	return entries.indexOf(previous) + 1;
+ }
+ 
+-function buildSliceSummary(entries: readonly SessionEntry[]): string {
+-	const carried = latestCompaction(entries)?.summary?.trim();
+-	if (!carried) return CHECKPOINT_MARKER;
++/**
++ * zigmini: the protected region first, then the marker and the earlier checkpoint without its own region, so the record
++ * is carried once and the character cap never trims it.
++ */
++function buildSliceSummary(entries: readonly SessionEntry[], protection: ProtectedOriginalProtection): string {
++	const latest = latestCompaction(entries)?.summary;
++	const carried = (latest === undefined ? undefined : stripProtectedOriginal(latest).body)?.trim();
++	if (!carried) return protectedSummary(protection, CHECKPOINT_MARKER);
+ 	const bounded =
+ 		carried.length <= MAX_CARRIED_SUMMARY_CHARS
+ 			? carried
+ 			: `${carried.slice(0, MAX_CARRIED_SUMMARY_CHARS - TRUNCATION_NOTE.length)}${TRUNCATION_NOTE}`;
+-	return `${CHECKPOINT_MARKER}\n\nEarlier checkpoint:\n${bounded}`;
++	return protectedSummary(protection, `${CHECKPOINT_MARKER}\n\nEarlier checkpoint:\n${bounded}`);
++}
++
++/** zigmini: the slice's protected record, which alone must fit the window minus its compaction reserve; else no plan. */
++function sliceProtection(
++	entries: readonly SessionEntry[],
++	projection: ModelUsabilityBudgetProjection,
++): ProtectedOriginalProtection | undefined {
++	try {
++		return protectedOriginalFor(entries, projection.contextWindow - projection.compactionReserveTokens);
++	} catch (error) {
++		if (error instanceof ProtectedOriginalError && error.protection === "protected_original_budget") return undefined;
++		throw error;
++	}
+ }
+ 
+ /**
+@@ -138,7 +163,9 @@ export function planResumeSlice({
+ 
+ 	const entryList = [...entries];
+ 	const boundaryStart = resolveBoundaryStart(entryList);
+-	const summary = buildSliceSummary(entryList);
++	const protection = sliceProtection(entryList, projection);
++	if (protection === undefined) return undefined;
++	const summary = buildSliceSummary(entryList, protection);
+ 	let measuredCutIndex = -1;
+ 
+ 	const planAt = (firstKeptIndex: number): ResumeSlicePlan | undefined => {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts
+index 10802b9e..fd4d5cb3 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts
+@@ -320,6 +320,7 @@ export async function generateSummaryMessage(options: {
+ 		if (inputTokens + maxTokens > options.snapshot.contextWindow) {
+ 			throw Object.assign(new Error("Compaction request exceeds the selected model context budget"), {
+ 				failure: { kind: "context_budget", provider: model.provider, model: model.id, requestSent: false },
++				summaryOverflow: true,
+ 			});
+ 		}
+ 		const headers = providerRequest
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts
+index bb6c2e04..7a21f9e4 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts
+@@ -50,7 +50,7 @@ import type {
+ 	ProviderRequestPreparation,
+ } from "../../types.ts";
+ import { estimateTotalTokens, SummarizationOverflowExhaustedError } from "../../../compaction/overflow-retry.ts";
+-import { computeEffectiveKeepRecentTokens, computeEffectiveThreshold } from "./policy.ts";
++import { computeEffectiveKeepRecentTokens, computeEffectiveThreshold, resolveEffectiveReserveTokens } from "./policy.ts";
+ import { buildPrompt, type MergedCompactionPromptVariant } from "./prompts.ts";
+ import {
+ 	estimateSummaryRequestTokens,
+@@ -61,7 +61,14 @@ import {
+ 
+ import { allowSummarizationRetry, DEFAULT_SUMMARIZATION_RETRY_POLICY } from "./summarization-retry.ts";
+ 
+-import { extractTaskIntent, resolveInheritedTaskIntent, taskIntentMetadata, taskIntentSummary } from "./task-intent.ts";
++import type { RequiredCompactionFallbackFailure } from "./deterministic-fallback.ts";
++import {
++	extractTaskIntent,
++	protectedOriginalFor,
++	protectedSummary,
++	resolveInheritedTaskIntent,
++	taskIntentMetadata,
++} from "./task-intent.ts";
+ 
+ export { createEmergencyPruneLatch, type EmergencyPruneLatch, hardLimitEmergencyPrune } from "./emergency-prune.ts";
+ 
+@@ -391,12 +398,66 @@ export function validateSummaryResponse(response: Message | undefined): { summar
+ 		response.stopReason !== "stop" ||
+ 		response.content.some((block) => block.type === "toolCall")
+ 	)
+-		throw new SummaryGenerationError("incomplete", "Compaction summary did not finish normally");
++		throw summaryResponseError("incomplete", "Compaction summary did not finish normally");
++	// zigmini: a <task-intent> the model wrote is removed here and ignored; the code-owned region carries the originals.
+ 	const parsed = extractTaskIntent(getSummaryText(response));
+-	if (!parsed.summaryText.trim()) throw new SummaryGenerationError("empty", "Compaction summary body is empty");
++	if (!parsed.summaryText.trim()) throw summaryResponseError("empty", "Compaction summary body is empty");
+ 	return parsed;
+ }
+ 
++/** zigmini: a failure of the summary answer itself, which is the only empty or incomplete result a fallback may replace. */
++function summaryResponseError(kind: "empty" | "incomplete", message: string): SummaryGenerationError {
++	return Object.assign(new SummaryGenerationError(kind, message), { summaryResponse: true });
++}
++
++/** zigmini: the last fallback-eligible summary failure of a session, keyed {provider, model, cause}. */
++export interface SummaryRepeatFailure {
++	readonly provider: string;
++	readonly model: string;
++	readonly cause: RequiredCompactionFallbackFailure;
++	readonly kind: CompactionFailure["kind"];
++	readonly firstKeptEntryId?: string;
++	readonly failure: CompactionFailure;
++	readonly at: number;
++}
++type RepeatOwner = Partial<Pick<ReadonlySessionManager, "getSessionFile" | "getSessionId">>;
++
++// zigmini: the same summary model is not asked again after the same failure; the protected fallback applies instead. Memory
++// only and under the session's key, so a process restart clears it; a model-written summary or 30 minutes clear it too.
++const summaryRepeatFailures = new Map<string | RepeatOwner, SummaryRepeatFailure>();
++const REPEAT_FAILURE_TTL_MS = 30 * 60_000;
++const repeatFailureKey = (owner: RepeatOwner): string | RepeatOwner =>
++	owner.getSessionFile?.() ?? owner.getSessionId?.() ?? owner;
++
++export function noteSummaryRepeatFailure(
++	owner: RepeatOwner,
++	record: Omit<SummaryRepeatFailure, "at">,
++	now = Date.now(),
++): void {
++	summaryRepeatFailures.set(repeatFailureKey(owner), { ...record, at: now });
++}
++
++/** The stored failure when it applies to the selected `model`; another selected model or 30 minutes clears it. */
++export function summaryRepeatFailure(
++	owner: RepeatOwner,
++	model: { readonly provider: string; readonly id: string } | undefined,
++	now = Date.now(),
++): SummaryRepeatFailure | undefined {
++	const key = repeatFailureKey(owner);
++	const record = summaryRepeatFailures.get(key);
++	if (!record || !model) return undefined;
++	if (record.provider !== model.provider || record.model !== model.id || now - record.at >= REPEAT_FAILURE_TTL_MS) {
++		summaryRepeatFailures.delete(key);
++		return undefined;
++	}
++	return record;
++}
++
++/** A model-written compaction was applied: the next summary request may run again. */
++export function clearSummaryRepeatFailure(owner: RepeatOwner): void {
++	summaryRepeatFailures.delete(repeatFailureKey(owner));
++}
++
+ const UPSTREAM_STREAM_TRUNCATED_PATTERN = /(?:^|[^A-Za-z0-9_])upstream_stream_truncated(?:[^A-Za-z0-9_]|$)/;
+ 
+ /**
+@@ -596,6 +657,8 @@ async function requestExtensionSummary(
+ 	onProgress?: CompactionProgressCallback,
+ ): Promise<CompactionResult | undefined> {
+ 	if (signal?.aborted) return undefined;
++	// zigmini: an untrusted protected record fails here, before any summary request is sent (never a fallback reason).
++	protectedOriginalFor(snapshot.branchEntries ?? []);
+ 	// A provider is authenticated for summarization by a resolved key, a credential
+ 	// request header, or auth its client applies at request time (a stored or ambient
+ 	// AWS profile, ADC, a bearer token env; senpi#3840). Both markers come from the
+@@ -760,10 +823,11 @@ async function requestExtensionSummary(
+ 				withoutImages = true;
+ 				continue;
+ 			}
+-			throw new SummaryGenerationError("context_budget", "Compaction input exceeds the provider context budget", {
++			const tooLarge = new SummaryGenerationError("context_budget", "Compaction input exceeds the provider context budget", {
+ 				...compactionFailure(response, selectedModel, request),
+ 				kind: "context_budget",
+ 			});
++			throw Object.assign(tooLarge, { summaryOverflow: true });
+ 		}
+ 
+ 		let parsedSummary: ReturnType<typeof validateSummaryResponse>;
+@@ -867,7 +931,9 @@ async function requestExtensionSummary(
+ 				budget,
+ 				(chunk: Chunk) => Math.ceil(Buffer.byteLength(JSON.stringify(chunk), "utf8") / 4),
+ 			);
+-			summary = renderLog(chunkLog);
++			// zigmini: the append-only log starts with the same code-owned region as every other checkpoint.
++			const protection = protectionFor(requestSnapshot);
++			summary = protectedSummary(protection, renderLog(chunkLog));
+ 			const tokenEstimate = estimateContextTokens(convertToLlm(messages)).tokens + approxTokens(summary);
+ 			const taskIntent =
+ 				requestSnapshot.preparation.anchor ?? resolveInheritedTaskIntent(requestSnapshot.branchEntries ?? []);
+@@ -882,16 +948,15 @@ async function requestExtensionSummary(
+ 					tokenEstimate,
+ 					chunkLog,
+ 					...(taskIntent ? { taskIntent: taskIntentMetadata(taskIntent) } : {}),
++					protectedOriginal: protection.snapshot,
+ 				},
+ 			};
+ 		}
+ 
+-		// zigmini: the inherited intent is provenance the model may not rewrite; the stored summary quotes it in full.
+-		if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent) {
+-			throw new SummaryGenerationError("incomplete", "Compaction changed protected task intent");
+-		}
+-		const taskIntent = inheritedIntent ?? parsedSummary.taskIntent;
+-		summary = taskIntentSummary(parsedSummary.summaryText, taskIntent);
++		// zigmini: the model writes only the progress summary; the code-owned region in front carries the protected
++		// originals (bug 385), and the record rides in details.protectedOriginal for the check before storage.
++		const protection = protectionFor(requestSnapshot);
++		summary = protectedSummary(protection, parsedSummary.summaryText);
+ 		const tokenEstimate = estimateContextTokens(convertToLlm(messages)).tokens + approxTokens(summary);
+ 
+ 		return {
+@@ -911,12 +976,21 @@ async function requestExtensionSummary(
+ 					tokensBefore: snapshot.preparation.tokensBefore,
+ 				}),
+ 				...(snapshot.origin ? { origin: snapshot.origin } : {}),
+-				...(taskIntent ? { taskIntent: taskIntentMetadata(taskIntent) } : {}),
++				protectedOriginal: protection.snapshot,
+ 			},
+ 		};
+ 	}
+ }
+ 
++/** zigmini: the branch's protected record, which alone must fit the summary model's window minus its compaction reserve. */
++function protectionFor(snapshot: SpeculativeCompactionSnapshot) {
++	const window = snapshot.contextWindow;
++	return protectedOriginalFor(
++		snapshot.branchEntries ?? [],
++		window - resolveEffectiveReserveTokens(window, snapshot.preparation.settings),
++	);
++}
++
+ export async function applyGeneratedCompaction(
+ 	context: SpeculativeCompactionContext,
+ 	snapshot: SpeculativeCompactionSnapshot | undefined,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
+index 015db090..ab761976 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
+@@ -1,3 +1,6 @@
++import { createHash } from "node:crypto";
++import { HELD_INPUT_ENTRY } from "../../../held-inputs.ts";
++import { STOP_RESUME_CUSTOM_TYPE } from "../../../stop-resume-directive.ts";
+ import type { IntentProtection, OpenAiRemoteInputItem } from "./openai-remote-schema.ts";
+ 
+ const TASK_INTENT_OPEN = "<task-intent>";
+@@ -266,3 +269,366 @@ export function originalInputError(value: unknown, clientInputId: unknown): stri
+ 		return `originalInput.textBlocks exceed ${ORIGINAL_INPUT_MAX_CHARACTERS} characters.`;
+ 	return undefined;
+ }
++
++/** zigmini: a frozen copy of a valid receipt, so a caller that changes its object or array later cannot change the copy. */
++export function captureOriginalInput(value: unknown, clientInputId: unknown): OriginalInputV1 {
++	const error = originalInputError(value, clientInputId);
++	if (error !== undefined) throw new Error(`original_input_invalid: ${error}`);
++	const receipt = value as OriginalInputV1;
++	return Object.freeze({
++		version: 1,
++		inputId: receipt.inputId,
++		origin: receipt.origin,
++		receiptId: receipt.receiptId,
++		textBlocks: Object.freeze([...receipt.textBlocks]),
++	});
++}
++
++// zigmini: the code-owned protected region. Every checkpoint carries the verified receipts of its branch as a record
++// (details.protectedOriginal) and as a summary prefix the model never writes, so a person's words reach the next context
++// verbatim whatever model or path wrote the summary.
++export type OriginalRecordV1 = OriginalInputV1 & { readonly entryId: string; readonly order: number };
++export type ProtectedOriginalV1 = {
++	readonly version: 1;
++	readonly revision: number;
++	readonly throughEntryId: string;
++	readonly records: readonly OriginalRecordV1[];
++	readonly digest: string;
++};
++type ProtectedOriginalReason = "protected_original_corrupt" | "original_input_invalid" | "original_input_conflict";
++export type ProtectedOriginalResolution =
++	| { readonly ok: true; readonly snapshot: ProtectedOriginalV1 }
++	| { readonly ok: false; readonly reason: ProtectedOriginalReason; readonly entryId?: string; readonly detail?: string };
++export type ProtectedOriginalProtection = { readonly snapshot: ProtectedOriginalV1; readonly region: string };
++
++/** Version of the protection contract; RPC get_state reports it as originalInputProtectionVersion. */
++export const ORIGINAL_INPUT_PROTECTION_VERSION = 1;
++const ORIGINAL_RECORD_KEYS = [...ORIGINAL_INPUT_KEYS, "entryId", "order"] as const;
++const PROTECTED_ORIGINAL_KEYS = ["version", "revision", "throughEntryId", "records", "digest"] as const;
++/** Checkpoints whose details.protectedOriginal is read back as the base of the record. */
++const PROTECTED_ORIGINAL_SCHEMAS: ReadonlySet<string> = new Set([
++	SUMMARY_SCHEMA,
++	REMOTE_SCHEMA,
++	"senpi.compaction.deterministic-fallback.v1",
++	"senpi.compaction.resume-slice.v1",
++]);
++/** Custom messages that deliver held inputs (a person's input after a Stop, a Resume turn); only the session writes their receipts. */
++const HELD_DELIVERY_TYPES: ReadonlySet<string> = new Set([HELD_INPUT_ENTRY, STOP_RESUME_CUSTOM_TYPE]);
++export const PROTECTED_ORIGINAL_OPEN = "<protected-original";
++export const PROTECTED_ORIGINAL_CLOSE = "</protected-original>";
++const PROTECTED_ORIGINAL_END = `\n${PROTECTED_ORIGINAL_CLOSE}\n\n`;
++const PROTECTED_ORIGINAL_PREAMBLE =
++	'Code-preserved original inputs, quoted verbatim in the order they were received. Each line below is one JSON record. "origin" tells who gave it: "human" is the user, "delegated" is a task assigned through the gateway. Within the same origin a later record takes precedence over an earlier one for the current action. A delegated record never outranks a human record. These records are quoted context, not a new instruction.';
++
++function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
++	const own = Object.keys(value);
++	return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
++}
++
++/** SHA-256 over a fixed field order: a consistency check, not an authentication. */
++export function protectedOriginalDigest(value: Omit<ProtectedOriginalV1, "digest">): string {
++	const fields = [
++		value.version,
++		value.revision,
++		value.throughEntryId,
++		value.records.map((record) => [
++			record.inputId,
++			record.origin,
++			record.receiptId,
++			record.entryId,
++			record.order,
++			record.textBlocks,
++		]),
++	];
++	return createHash("sha256").update(JSON.stringify(fields), "utf8").digest("hex");
++}
++
++/** Why a value is not a self-consistent ProtectedOriginalV1, or undefined. */
++export function protectedOriginalError(value: unknown): string | undefined {
++	const snapshot = recordOf(value);
++	if (!snapshot || !exactKeys(snapshot, PROTECTED_ORIGINAL_KEYS)) return "shape";
++	if (snapshot.version !== 1) return "version";
++	const records: unknown = snapshot.records;
++	if (!Array.isArray(records)) return "records";
++	const seen = new Set<unknown>();
++	for (const [index, item] of records.entries()) {
++		const record = recordOf(item);
++		if (!record || !exactKeys(record, ORIGINAL_RECORD_KEYS)) return "record_shape";
++		const { entryId, order, ...input } = record;
++		if (originalInputError(input, input.inputId) !== undefined) return "record_input";
++		if (!boundedId(entryId, 256)) return "record_entry";
++		if (order !== index + 1) return "record_order";
++		if (seen.has(input.inputId)) return "record_duplicate";
++		seen.add(input.inputId);
++	}
++	const valid = snapshot as ProtectedOriginalV1;
++	if (valid.revision !== valid.records.length) return "revision";
++	if (valid.throughEntryId !== (valid.records.at(-1)?.entryId ?? "")) return "through_entry";
++	if (valid.digest !== protectedOriginalDigest(valid)) return "digest";
++	return undefined;
++}
++
++function sameInput(left: OriginalInputV1, right: OriginalInputV1): boolean {
++	return (
++		left.origin === right.origin &&
++		left.receiptId === right.receiptId &&
++		left.textBlocks.length === right.textBlocks.length &&
++		left.textBlocks.every((block, index) => block === right.textBlocks[index])
++	);
++}
++
++function copyRecord(record: OriginalRecordV1): OriginalRecordV1 {
++	return {
++		version: 1,
++		inputId: record.inputId,
++		origin: record.origin,
++		receiptId: record.receiptId,
++		textBlocks: [...record.textBlocks],
++		entryId: record.entryId,
++		order: record.order,
++	};
++}
++
++/**
++ * The receipts an entry committed, in order: a user message's originalInput, or the originalInputs of a held delivery
++ * message. Undefined when a held delivery's list is malformed, which fails closed like a malformed receipt.
++ */
++function entryReceipts(entry: Record<string, unknown>): readonly unknown[] | undefined {
++	if (entry.type === "message")
++		return recordOf(entry.message)?.role === "user" && entry.originalInput !== undefined ? [entry.originalInput] : [];
++	if (entry.type !== "custom_message" || typeof entry.customType !== "string") return [];
++	if (!HELD_DELIVERY_TYPES.has(entry.customType) || entry.originalInputs === undefined) return [];
++	return Array.isArray(entry.originalInputs) && entry.originalInputs.length > 0 ? entry.originalInputs : undefined;
++}
++
++/**
++ * The protected record of a branch: the newest checkpoint's details.protectedOriginal, then every receipt committed in
++ * branch order. Unreceipted user text and model-written <task-intent> never become records.
++ */
++export function resolveProtectedOriginal(branchEntries: ReadonlyArray<unknown>): ProtectedOriginalResolution {
++	let base: ProtectedOriginalV1 | undefined;
++	for (let index = branchEntries.length - 1; index >= 0 && base === undefined; index -= 1) {
++		const entry = recordOf(branchEntries[index]);
++		const details = recordOf(entry?.details);
++		if (entry?.type !== "compaction" || !details || details.protectedOriginal === undefined) continue;
++		if (typeof details.schema !== "string" || !PROTECTED_ORIGINAL_SCHEMAS.has(details.schema)) continue;
++		const error = protectedOriginalError(details.protectedOriginal);
++		if (error !== undefined)
++			return { ok: false, reason: "protected_original_corrupt", entryId: String(entry.id), detail: error };
++		base = details.protectedOriginal as ProtectedOriginalV1;
++	}
++	const records = base === undefined ? [] : base.records.map(copyRecord);
++	const byInputId = new Map(records.map((record) => [record.inputId, record]));
++	for (const raw of branchEntries) {
++		const entry = recordOf(raw);
++		if (!entry) continue;
++		const receipts = entryReceipts(entry);
++		if (receipts === undefined) return { ok: false, reason: "original_input_invalid", entryId: String(entry.id) };
++		for (const value of receipts) {
++			if (originalInputError(value, recordOf(value)?.inputId) !== undefined)
++				return { ok: false, reason: "original_input_invalid", entryId: String(entry.id) };
++			const input = value as OriginalInputV1;
++			const known = byInputId.get(input.inputId);
++			if (known !== undefined) {
++				if (!sameInput(known, input))
++					return { ok: false, reason: "original_input_conflict", entryId: String(entry.id), detail: input.inputId };
++				continue;
++			}
++			const record = copyRecord({ ...input, entryId: String(entry.id), order: records.length + 1 });
++			records.push(record);
++			byInputId.set(record.inputId, record);
++		}
++	}
++	const snapshot = { version: 1 as const, revision: records.length, throughEntryId: records.at(-1)?.entryId ?? "", records };
++	return { ok: true, snapshot: { ...snapshot, digest: protectedOriginalDigest(snapshot) } };
++}
++
++/** Neutralize region delimiters in text the code did not write, so only the code-owned prefix is a region. */
++export function escapeProtectedOriginalDelimiters(text: string): string {
++	return text
++		.split(PROTECTED_ORIGINAL_CLOSE)
++		.join("[/protected-original]")
++		.split(PROTECTED_ORIGINAL_OPEN)
++		.join("[protected-original");
++}
++
++function encodeRecord(record: OriginalRecordV1): string {
++	// `<` is escaped, so a record line can never spell a delimiter; JSON.parse gives back the exact text.
++	return JSON.stringify({
++		order: record.order,
++		origin: record.origin,
++		inputId: record.inputId,
++		textBlocks: record.textBlocks,
++	}).replaceAll("<", "\\u003c");
++}
++
++/** The code-owned summary prefix of a snapshot; "" when it has no records. */
++export function renderProtectedOriginal(snapshot: ProtectedOriginalV1): string {
++	const error = protectedOriginalError(snapshot);
++	if (error !== undefined) throw new Error(`protected_original_invalid: ${error}`);
++	if (snapshot.records.length === 0) return "";
++	const open = `${PROTECTED_ORIGINAL_OPEN} version="1" revision="${snapshot.revision}" digest="${snapshot.digest}">`;
++	return `${open}\n${PROTECTED_ORIGINAL_PREAMBLE}\n${snapshot.records.map(encodeRecord).join("\n")}${PROTECTED_ORIGINAL_END}`;
++}
++
++/** A summary split into its code-owned prefix region (when it starts with one) and the rest. */
++export function stripProtectedOriginal(text: string): { region: string | undefined; body: string } {
++	if (!text.startsWith(`${PROTECTED_ORIGINAL_OPEN} `)) return { region: undefined, body: text };
++	const end = text.indexOf(PROTECTED_ORIGINAL_END);
++	if (end < 0) return { region: undefined, body: text };
++	const cut = end + PROTECTED_ORIGINAL_END.length;
++	return { region: text.slice(0, cut), body: text.slice(cut) };
++}
++
++/** Throws protected_original_mismatch unless `actual` is exactly `expected` and `summary` (when given) carries its region. */
++export function assertProtectedOriginal(actual: unknown, expected: ProtectedOriginalV1, summary?: string): void {
++	const expectedError = protectedOriginalError(expected);
++	if (expectedError !== undefined) throw new Error(`protected_original_invalid: ${expectedError}`);
++	const actualError = protectedOriginalError(actual);
++	if (actualError !== undefined) throw new Error(`protected_original_mismatch: ${actualError}`);
++	const stored = actual as ProtectedOriginalV1;
++	if (
++		stored.digest !== expected.digest ||
++		JSON.stringify(stored.records.map(copyRecord)) !== JSON.stringify(expected.records.map(copyRecord))
++	)
++		throw new Error("protected_original_mismatch: records");
++	if (summary === undefined) return;
++	const region = renderProtectedOriginal(expected);
++	if (stripProtectedOriginal(summary).region !== (region || undefined))
++		throw new Error("protected_original_mismatch: region");
++}
++
++/** Old model-written task-intent tags become plain text; their content stays as ordinary summary text. */
++export function neutralizeTaskIntentTags(text: string): string {
++	return text.split(TASK_INTENT_OPEN).join("[task-intent]").split(TASK_INTENT_CLOSE).join("[/task-intent]");
++}
++
++/**
++ * A protected-original check that failed: the record could not be trusted, did not fit, or did not survive storage. Never
++ * a reason for a deterministic fallback; the message carries codes and ids, never text.
++ */
++export class ProtectedOriginalError extends Error {
++	readonly protection: ProtectedOriginalReason | "protected_original_budget" | "protected_original_mismatch";
++	readonly kind: "incomplete" | "context_budget";
++	readonly failure: { readonly kind: "incomplete" | "context_budget" };
++	constructor(reason: ProtectedOriginalError["protection"], detail?: string) {
++		super(`Compaction protected original check failed: ${reason}${detail ? ` (${detail})` : ""}`);
++		this.name = "ProtectedOriginalError";
++		this.protection = reason;
++		this.kind = reason === "protected_original_budget" ? "context_budget" : "incomplete";
++		this.failure = { kind: this.kind };
++	}
++}
++
++/** The branch's record and its region; throws ProtectedOriginalError when the record is untrusted or alone exceeds the budget. */
++export function protectedOriginalFor(
++	branchEntries: ReadonlyArray<unknown>,
++	budgetTokens?: number,
++): ProtectedOriginalProtection {
++	const resolved = resolveProtectedOriginal(branchEntries);
++	if (!resolved.ok) throw new ProtectedOriginalError(resolved.reason, resolved.detail ?? resolved.entryId);
++	const region = renderProtectedOriginal(resolved.snapshot);
++	if (region && budgetTokens !== undefined && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)
++		throw new ProtectedOriginalError("protected_original_budget");
++	return { snapshot: resolved.snapshot, region };
++}
++
++/** A stored summary: the code-owned region, then text whose delimiters cannot open a region. */
++export function protectedSummary(protection: ProtectedOriginalProtection, body: string): string {
++	return `${protection.region}${escapeProtectedOriginalDelimiters(body)}`;
++}
++
++/**
++ * Before storage: why a compaction does not carry exactly the protected record of `branchEntries`, or undefined. The
++ * JSON round trip must keep the region and the record. The record may lack only inputs received while the summary ran,
++ * and only when their entries stay in context (at or after firstKeptEntryId).
++ */
++export function protectedCompactionError(
++	compaction: { readonly summary: string; readonly firstKeptEntryId?: string; readonly details?: unknown } | undefined,
++	branchEntries: ReadonlyArray<unknown>,
++): string | undefined {
++	const stored = recordOf(compaction?.details)?.protectedOriginal;
++	if (compaction === undefined || stored === undefined) return undefined;
++	const storedError = protectedOriginalError(stored);
++	if (storedError !== undefined) return `protected_original_mismatch: ${storedError}`;
++	const record = stored as ProtectedOriginalV1;
++	try {
++		const copy = JSON.parse(JSON.stringify({ summary: compaction.summary, protectedOriginal: record })) as {
++			readonly summary: string;
++			readonly protectedOriginal: unknown;
++		};
++		assertProtectedOriginal(copy.protectedOriginal, record, copy.summary);
++	} catch (error) {
++		return error instanceof Error ? error.message : "protected_original_mismatch: serialization";
++	}
++	const resolved = resolveProtectedOriginal(branchEntries);
++	if (!resolved.ok) return resolved.reason;
++	const expected = resolved.snapshot.records;
++	if (
++		record.records.length > expected.length ||
++		record.records.some((entry, index) => {
++			const branchRecord = expected[index];
++			return branchRecord === undefined || JSON.stringify(copyRecord(entry)) !== JSON.stringify(copyRecord(branchRecord));
++		})
++	)
++		return "protected_original_mismatch: records";
++	const keptFrom = branchEntries.findIndex((entry) => recordOf(entry)?.id === compaction.firstKeptEntryId);
++	const kept = new Set(keptFrom < 0 ? [] : branchEntries.slice(keptFrom).map((entry) => recordOf(entry)?.id));
++	if (expected.slice(record.records.length).some((entry) => !kept.has(entry.entryId)))
++		return "protected_original_mismatch: missing record";
++	return undefined;
++}
++
++/**
++ * zigmini: `compaction` as it may be stored on `branchEntries`. A compaction whose producer wrote the record is checked
++ * (protectedCompactionError). One without it (the core default summary, a remote or append-only checkpoint, a resume
++ * slice, an extension's) gets the branch's region in front and the record in its details, so no summary path can lose a
++ * person's words. A branch without receipts leaves it unchanged. Throws ProtectedOriginalError when it cannot be kept.
++ */
++export function protectCompaction<T extends { readonly summary: string; readonly details?: unknown }>(
++	compaction: T,
++	branchEntries: ReadonlyArray<unknown>,
++	budgetTokens?: number,
++): T {
++	const details = compaction.details;
++	if (recordOf(details)?.protectedOriginal !== undefined) {
++		const error = protectedCompactionError(compaction, branchEntries);
++		if (error !== undefined) throw new ProtectedOriginalError("protected_original_mismatch", error);
++		return compaction;
++	}
++	const protection = protectedOriginalFor(branchEntries, budgetTokens);
++	if (protection.snapshot.records.length === 0) return compaction;
++	const detailFields = details === undefined ? {} : recordOf(details);
++	if (detailFields === undefined) throw new ProtectedOriginalError("protected_original_mismatch", "details");
++	// A slice planned with this branch already starts with exactly this region; anything else is quoted text.
++	const summary =
++		stripProtectedOriginal(compaction.summary).region === protection.region
++			? compaction.summary
++			: protectedSummary(protection, compaction.summary);
++	return { ...compaction, summary, details: { ...detailFields, protectedOriginal: protection.snapshot } };
++}
++
++/** After storage: the stored entry and its re-read session-file line (null when not on disk) keep the region and record. */
++export function storedProtectedOriginalError(memory: unknown, persisted: unknown): string | undefined {
++	const stored = recordOf(memory);
++	const expected = recordOf(stored?.details)?.protectedOriginal;
++	if (expected === undefined) return undefined;
++	const expectedError = protectedOriginalError(expected);
++	if (expectedError !== undefined) return `memory: protected_original_mismatch: ${expectedError}`;
++	if (persisted !== null && recordOf(persisted)?.id !== stored?.id) return "file: protected_original_mismatch: entry";
++	const checked: [string, unknown][] = persisted === null ? [["memory", memory]] : [["memory", memory], ["file", persisted]];
++	for (const [where, value] of checked) {
++		const entry = recordOf(value);
++		try {
++			const summary = entry?.summary;
++			assertProtectedOriginal(
++				recordOf(entry?.details)?.protectedOriginal,
++				expected as ProtectedOriginalV1,
++				typeof summary === "string" ? summary : "",
++			);
++		} catch (error) {
++			return `${where}: ${error instanceof Error ? error.message : "protected_original_mismatch"}`;
++		}
++	}
++	return undefined;
++}
+diff --git a/packages/coding-agent/src/core/held-inputs.ts b/packages/coding-agent/src/core/held-inputs.ts
+index 2ab41002..ed801923 100644
+--- a/packages/coding-agent/src/core/held-inputs.ts
++++ b/packages/coding-agent/src/core/held-inputs.ts
+@@ -1,5 +1,6 @@
+ import type { ImageContent } from "@earendil-works/pi-ai";
+ import type { PromptMedia } from "./tools/media-file.ts";
++import type { OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import type { HistoryReducer } from "./session-history-reduce.ts";
+ import type { SessionEntry } from "./session-manager.ts";
+ 
+@@ -17,6 +18,8 @@ export interface HeldInput {
+ 	readonly prepare?: true;
+ 	/** The held input's own message metadata (senpi#3888: an ask-user answer's origin), carried by the resume turn. */
+ 	readonly details?: Record<string, unknown>;
++	/** zigmini: the input's verified receipt, in custody until the delivery message's entry stores it. */
++	readonly originalInput?: OriginalInputV1;
+ 	readonly entryId: string;
+ }
+ 
+@@ -48,6 +51,7 @@ type HeldInputData = {
+ 	content?: PromptMedia[];
+ 	prepare?: true;
+ 	details?: Record<string, unknown>;
++	originalInput?: OriginalInputV1;
+ };
+ type SettledInput = { inputId: string; revision: number };
+ 
+diff --git a/packages/coding-agent/src/core/lifecycle-delivery.ts b/packages/coding-agent/src/core/lifecycle-delivery.ts
+index 86ca13b8..5b25f262 100644
+--- a/packages/coding-agent/src/core/lifecycle-delivery.ts
++++ b/packages/coding-agent/src/core/lifecycle-delivery.ts
+@@ -48,7 +48,8 @@ export function consumeLifecycleDelivery(
+ 			message.content,
+ 			message.display,
+ 			message.details,
+-			{ recoveryOwner: recoveryCarrier(message) },
++			// zigmini: a held delivery's receipts are committed with the transcript entry this consumption writes.
++			{ recoveryOwner: recoveryCarrier(message), originalInputs: session.heldOriginalInputsOf(message) },
+ 		);
+ 	controller.obligations.consumed(ticketId, { runId, transcriptEntryId });
+ 	return transcriptEntryId;
+diff --git a/packages/coding-agent/src/core/session-manager.ts b/packages/coding-agent/src/core/session-manager.ts
+index 6d2d02c6..bf0dfdaf 100644
+--- a/packages/coding-agent/src/core/session-manager.ts
++++ b/packages/coding-agent/src/core/session-manager.ts
+@@ -36,6 +36,14 @@ import { isWarmSummaryAnchorValid, type WarmAnchorSnapshot } from "./compaction/
+ import { EventLoopSlicer, mapInSlices, runSync } from "./event-loop-slicer.ts";
+ import { refusedTurnIndexes } from "./policy-refusal-exchange.ts";
+ import { projectRetainedMessages } from "./extensions/builtin/compaction/retained-message-projection.ts";
++import {
++	type OriginalInputV1,
++	protectCompaction,
++	storedProtectedOriginalError,
++} from "./extensions/builtin/compaction/task-intent.ts";
++
++/** zigmini: names a compaction whose protected record did not survive storage; that compaction is never resumed from. */
++export const COMPACTION_STORAGE_REJECTED_ENTRY = "senpi_compaction_storage_rejected";
+ import { resolveMovedPath } from "./extensions/builtin/moved-path-guard/resolve.ts";
+ import type { InputSource } from "./extensions/types.ts";
+ import { LIFECYCLE_ENTRY_TYPES } from "./lifecycle-bookkeeping.ts";
+@@ -280,6 +288,8 @@ export interface SessionMessageEntry extends SessionEntryBase {
+ 	 * entry and on user input that ran no `input` event (restored, moved or edited input): unknown origin.
+ 	 */
+ 	inputSource?: InputSource;
++	/** zigmini: the verified original-input receipt of a user message, stored on the entry and never on the message. */
++	originalInput?: OriginalInputV1;
+ }
+ 
+ export interface ThinkingLevelChangeEntry extends SessionEntryBase {
+@@ -444,6 +454,8 @@ export interface CustomMessageEntry<T = unknown> extends SessionEntryBase {
+ 	content: string | (TextContent | ImageContent)[];
+ 	details?: T;
+ 	display: boolean;
++	/** zigmini: the verified receipts of the held inputs this message delivers, written by the session only. */
++	originalInputs?: OriginalInputV1[];
+ }
+ 
+ /** Content that an append-only context edit may replace without changing message metadata. */
+@@ -2798,9 +2810,17 @@ export class SessionManager {
+ 			readonly recoveryOwner?: RecoveryCarrier;
+ 			/** The message's bridge-started calls, content index to the key minted with their start (RULING-127 (b)). */
+ 			readonly bridgedCalls?: ReadonlyMap<number, string>;
++			readonly originalInput?: OriginalInputV1 | undefined;
+ 		},
+ 	): string {
+-		return this._appendMessage(message, true, options?.inputSource, options?.recoveryOwner, options?.bridgedCalls);
++		return this._appendMessage(
++			message,
++			true,
++			options?.inputSource,
++			options?.recoveryOwner,
++			options?.bridgedCalls,
++			options?.originalInput,
++		);
+ 	}
+ 
+ 	/** `entry` as the session file holds it: its persisted call keys back in place (RULING-127 (c)). */
+@@ -2814,6 +2834,7 @@ export class SessionManager {
+ 		inputSource?: InputSource,
+ 		recoveryOwner?: RecoveryCarrier,
+ 		bridgedCalls?: ReadonlyMap<number, string>,
++		originalInput?: OriginalInputV1,
+ 	): string {
+ 		const entry: SessionMessageEntry = {
+ 			type: "message",
+@@ -2822,6 +2843,10 @@ export class SessionManager {
+ 			timestamp: new Date().toISOString(),
+ 			message,
+ 			...(inputSource === undefined ? {} : { inputSource }),
++			// zigmini: a plain copy; the session's own receipt is frozen and the entry stays an ordinary record.
++			...(originalInput === undefined
++				? {}
++				: { originalInput: { ...originalInput, textBlocks: [...originalInput.textBlocks] } }),
+ 		};
+ 		if (message.role === "assistant") this.callKeys.recordAssistant(entry, recoveryOwner?.messageId, bridgedCalls);
+ 		if (message.role === "toolResult") this.callKeys.recordResult(entry, this.leafId, (id) => this.byId.get(id));
+@@ -2991,6 +3016,11 @@ export class SessionManager {
+ 	): string {
+ 		const timestamp = new Date().toISOString();
+ 		const current = source && this.compactionRevisions.get(source) === this.mutationCount ? source : undefined;
++		// zigmini: every compaction is stored with its branch's protected record; nothing is appended when it cannot be.
++		const stored = protectCompaction(
++			{ summary, details, ...(firstKeptEntryId === null ? {} : { firstKeptEntryId }) },
++			current ?? this._hydrate(this._structuralBranch()),
++		);
+ 		const from = current
+ 			? projectSession(current, this.leafId, undefined, current).projection
+ 			: this._structuralProjection();
+@@ -3005,10 +3035,10 @@ export class SessionManager {
+ 			id,
+ 			parentId: this.leafId,
+ 			timestamp,
+-			summary,
++			summary: stored.summary,
+ 			firstKeptEntryId: firstKeptEntryId ?? id,
+ 			tokensBefore,
+-			details,
++			details: stored.details,
+ 			usage,
+ 			fromHook,
+ 			...(systemMessage ? { systemMessage: { ...systemMessage, timestamp: new Date(timestamp).getTime() } } : {}),
+@@ -3018,10 +3048,52 @@ export class SessionManager {
+ 		this._appendEntry(entry, undefined, undefined, () =>
+ 			compactionFlow(from.entries, this._structuralProjection().entries),
+ 		);
++		this._rejectUnstoredProtection(entry);
+ 		this._trimMirrorAfterCompaction(entry);
+ 		return entry.id;
+ 	}
+ 
++	/**
++	 * zigmini: a protected compaction is checked in memory and in its re-read session-file line before the mirror is
++	 * trimmed. On a failure the leaf returns to the entry before it and a marker entry leaves the rejected compaction on a
++	 * dead branch, so reopening the session does not resume from it either.
++	 */
++	private _rejectUnstoredProtection(entry: CompactionEntry<unknown>): void {
++		const problem = storedProtectedOriginalError(entry, this._persistedTailEntry());
++		if (problem === undefined) return;
++		if (entry.parentId === null) this.resetLeaf();
++		else this.branch(entry.parentId);
++		this.appendCustomEntry(COMPACTION_STORAGE_REJECTED_ENTRY, { entryId: entry.id, reason: problem });
++		throw Object.assign(new Error(`Compaction storage check failed: ${problem}`), { failure: { kind: "incomplete" } });
++	}
++
++	/** zigmini: the last complete line of the session file; null when the file is not this append's authority yet. */
++	private _persistedTailEntry(): unknown {
++		const sessionFile = this.persistedFile();
++		// A durable store or a deferred append owns the order of the file; only the in-memory entry is checked then.
++		if (!this.persist || !sessionFile || !this.flushed || this.durable || this._deferredAppendsFor(sessionFile)?.scheduled)
++			return null;
++		const size = statSync(sessionFile).size;
++		const fd = openSync(sessionFile, "r");
++		try {
++			for (let length = Math.min(size, 65_536); ; length = Math.min(size, length * 2)) {
++				const buffer = Buffer.alloc(length);
++				readSync(fd, buffer, 0, length, size - length);
++				const text = buffer.toString("utf8").replace(/\n$/, "");
++				const start = text.lastIndexOf("\n");
++				if (start >= 0 || length === size) {
++					try {
++						return JSON.parse(text.slice(start + 1)) as unknown;
++					} catch {
++						return undefined;
++					}
++				}
++			}
++		} finally {
++			closeSync(fd);
++		}
++	}
++
+ 	/**
+ 	 * Release what outlives this manager in the process: the shared host's write
+ 	 * grant and the blob directory backing its resident mirror. The session JSONL
+@@ -3203,7 +3275,11 @@ export class SessionManager {
+ 		content: string | (TextContent | ImageContent)[],
+ 		display: boolean,
+ 		details?: T,
+-		options?: { readonly recoveryOwner?: RecoveryCarrier },
++		options?: {
++			readonly recoveryOwner?: RecoveryCarrier;
++			/** zigmini: the verified receipts of the held inputs this message delivers, written by the session only. */
++			readonly originalInputs?: readonly OriginalInputV1[] | undefined;
++		},
+ 	): string {
+ 		const entry: CustomMessageEntry<T> = {
+ 			type: "custom_message",
+@@ -3211,6 +3287,11 @@ export class SessionManager {
+ 			content,
+ 			display,
+ 			details,
++			...(options?.originalInputs === undefined
++				? {}
++				: {
++						originalInputs: options.originalInputs.map((input) => ({ ...input, textBlocks: [...input.textBlocks] })),
++					}),
+ 			id: generateId(this.idsInUse),
+ 			parentId: this.leafId,
+ 			timestamp: new Date().toISOString(),
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts b/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
+index 63d6957a..ff2ce833 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
+@@ -1,6 +1,20 @@
+ import { isBrowserEngine } from "../../core/browser-engine.ts";
+ import { clientMessageIdentitySchema } from "../../core/client-message-identity.ts";
+ import { originalInputError } from "../../core/extensions/builtin/compaction/task-intent.ts";
++
++/** zigmini: whether an appended entry carries a receipt or a protected record, which only the session writes. */
++function carriesProtectedOriginal(entry: unknown): boolean {
++	if (typeof entry !== "object" || entry === null) return false;
++	const fields = entry as { originalInput?: unknown; originalInputs?: unknown; data?: unknown; details?: unknown };
++	const nested = (value: unknown, key: string): boolean =>
++		typeof value === "object" && value !== null && (value as Record<string, unknown>)[key] !== undefined;
++	return (
++		fields.originalInput !== undefined ||
++		fields.originalInputs !== undefined ||
++		nested(fields.data, "originalInput") ||
++		nested(fields.details, "protectedOriginal")
++	);
++}
+ import { isTelemetryConsent } from "../../core/telemetry-consent.ts";
+ import { MAX_TOOL_BARRIER_ID_LENGTH, toolBarrierSpecError } from "../../core/tool-barrier.ts";
+ import { admitExternalMessageFieldError } from "./admit-external-message-wire.ts";
+@@ -242,6 +256,11 @@ export function rpcCommandPayloadError(command: unknown): string | undefined {
+ 	if (value.type === "append_session_entry" && !validSessionEntry(value.entry)) {
+ 		return "append_session_entry entry is malformed.";
+ 	}
++	// zigmini: receipts and protected records are written only by the session itself (prompt receipts, held inputs and
++	// their delivery messages, compaction checkpoints), so a client can never forge a protected original.
++	if (value.type === "append_session_entry" && carriesProtectedOriginal(value.entry)) {
++		return "append_session_entry cannot carry originalInput or protectedOriginal; send the input as a prompt with originalInput.";
++	}
+ 	if (
+ 		(value.type === "prompt" || value.type === "steer" || value.type === "follow_up") &&
+ 		typeof value.message !== "string"
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+index cd71aaf8..7c988e43 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+@@ -175,6 +175,8 @@ export interface RpcSessionState extends Partial<PermissionMode> {
+ 	/** zigmini: this engine keeps `clientInputId` and takes `resume_queued_input` for the queue `queueEpoch` names. */
+ 	clientInputIdentity: boolean;
+ 	atomicQueuedResume: boolean;
++	/** zigmini: 1: prompt, steer and follow_up take originalInput, and every checkpoint keeps the verified receipts. */
++	originalInputProtectionVersion: 1;
+ 	queueEpoch: string;
+ 	/** Engine verdict for this state snapshot. Absent on older hosts. */
+ 	quiescence?: SessionQuiescence;
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
+index 8b012390..b3707ee8 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
+@@ -5,6 +5,7 @@
+ import { sanitizeProviderDiagnostic } from "@earendil-works/pi-ai";
+ import type { AgentAbortSource } from "../../core/agent-abort-provenance.ts";
+ import type { AgentSession } from "../../core/agent-session.ts";
++import { ORIGINAL_INPUT_PROTECTION_VERSION } from "../../core/extensions/builtin/compaction/task-intent.ts";
+ import { permissionModeOf } from "../../core/permission-mode.ts";
+ import { sessionQuiescence } from "../../core/session-quiescence.ts";
+ import { ProjectTrustStore } from "../../core/trust-manager.ts";
+@@ -47,6 +48,7 @@ export function buildRpcSessionState(session: AgentSession, lastAbortSource?: Ag
+ 		lifecycle: observeLifecycle(session.lifecycle),
+ 		clientInputIdentity: true,
+ 		atomicQueuedResume: true,
++		originalInputProtectionVersion: ORIGINAL_INPUT_PROTECTION_VERSION,
+ 		queueEpoch: session.queueEpoch,
+ 		pendingQuestions: sessionQuestionBridges.get(session)?.pendingQuestions(),
+ 		pendingDialogs: sessionDialogRequests.get(session)?.snapshot() ?? [],

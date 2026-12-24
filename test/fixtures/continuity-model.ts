@@ -131,7 +131,6 @@ Bun.serve({
 			if (!results.has("continuity_child")) {
 				return tool("continuity_child", "task", {
 					subagent_type: "explore",
-					model: "fake/fake-1",
 					run_in_background: true,
 					prompt: `CONTINUITY_CHILD ${setup[1]}`,
 					description: "Fixture child preservation",

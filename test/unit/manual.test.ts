@@ -4,6 +4,7 @@ import { join } from "node:path";
 import * as manual from "../../src/manual.ts";
 import * as i18n from "../../web/i18n.js";
 import * as web from "../../web/manual.js";
+import { TOUR_STEPS } from "../../web/tour.js";
 import { GUARDS } from "./manual.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -16,6 +17,28 @@ test("both manuals exist where the route reads them and link each other on the f
 	for (const file of ["manual.md", "manual.ko.md"]) expect(existsSync(join(manual.MANUAL_DIR, file))).toBe(true);
 	expect(web.manualLinkLang(/\]\(([^)]+)\)/.exec(read("docs/manual.md").split("\n")[0]!)?.[1])).toBe("ko");
 	expect(web.manualLinkLang(/\]\(([^)]+)\)/.exec(read("docs/manual.ko.md").split("\n")[0]!)?.[1])).toBe("en");
+});
+
+/** The anchor of every heading of a manual, as app.js manualSection reads it from the drawn heading. */
+const anchors = (file: string) => read(file).split("\n").filter((line) => /^#{1,6} /.test(line))
+	.map((line) => line.replace(/^#+ /, "").trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-"));
+
+test("every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections", () => {
+	const sections = (file: string) => {
+		const headings = anchors(file);
+		const links = [...read(file).matchAll(/\]\(#([^)]*)\)/g)].map((link) => link[1]!);
+		expect(links.length).toBeGreaterThan(0);
+		expect(links.filter((link) => headings.filter((heading) => heading === link).length !== 1)).toEqual([]);
+		return links.map((link) => headings.indexOf(link));
+	};
+	expect(sections("docs/manual.ko.md")).toEqual(sections("docs/manual.md"));
+});
+
+test("every manual section the first-run tour links to is a heading of the manual in that language", () => {
+	const headings = { en: anchors("docs/manual.md"), ko: anchors("docs/manual.ko.md") };
+	const links = TOUR_STEPS.flatMap((step) => step.link ? [step.link] : []);
+	expect(links.length).toBeGreaterThan(0);
+	for (const link of links) for (const lang of ["en", "ko"] as const) expect(headings[lang]).toContain(link[lang]);
 });
 
 test("the npm package ships both manuals", () => {

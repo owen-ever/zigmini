@@ -1,0 +1,307 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 1ff657bb..7aed0686 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -8065,7 +8065,9 @@ export class AgentSession {
+ 				...(options?.details === undefined ? {} : { details: options.details }),
+ 			};
+ 			this._userInputSources.set(userMessage, options?.source ?? "interactive");
+-			markInputTurnOrigin(userMessage, inputTurnMark(options ?? {}), attributionOf(options) === "user");
++			// zigmini bug 678: the Claude account pool's one recheck per person's turn (limit-recheck.ts) takes the same inputs as
++			// the account-hold recheck (bug 354): a gateway original input counts too. Its attribution stays the agent's.
++			markInputTurnOrigin(userMessage, inputTurnMark(options ?? {}), rechecksHeldAccount(options));
+ 			// zigmini: only a message that reaches the transcript commits its receipt; a refused or held start never does.
+ 			if (options?.originalInput !== undefined) this._originalInputs.set(userMessage, options.originalInput);
+ 			messages.push(userMessage);
+@@ -8700,8 +8702,9 @@ export class AgentSession {
+ 		if (input.source !== undefined) this._userInputSources.set(message, input.source);
+ 		if (input.originalInput !== undefined) this._originalInputs.set(message, input.originalInput);
+ 		// Restored input with no source keeps no mark: an unmarked turn is engine work, never a trusted origin.
++		// zigmini bug 678: a queued gateway original input opens a person's turn for the account pool's recheck too.
+ 		if (input.source !== undefined)
+-			markInputTurnOrigin(message, inputTurnMark(input), attributionOf(input) === "user");
++			markInputTurnOrigin(message, inputTurnMark(input), rechecksHeldAccount(input));
+ 		else if (recordIsDelegated()) markInputTurnOrigin(message, "delegated");
+ 		if (input.inputId !== undefined) this._queuedInputDispositions.track(message, input.inputId);
+ 		this._queuedMessages.set(queuedId, message);
+diff --git a/packages/coding-agent/src/core/subscription-limits/limit-store.ts b/packages/coding-agent/src/core/subscription-limits/limit-store.ts
+index 50d17ca6..e1580c6d 100644
+--- a/packages/coding-agent/src/core/subscription-limits/limit-store.ts
++++ b/packages/coding-agent/src/core/subscription-limits/limit-store.ts
+@@ -5,7 +5,7 @@
+  * for a single credential - never by key material. Nothing reported yet means the account is absent.
+  */
+ import type { StreamOptions } from "@earendil-works/pi-ai";
+-import type { UsageReading } from "./usage-endpoints.ts";
++import type { ExtraUsageState, UsageReading } from "./usage-endpoints.ts";
+ import type { LimitWindow } from "./limit-windows.ts";
+ import { claudeWindowsFromHeaders, codexWindowsFromHeaders, isAccountWindow } from "./limit-windows.ts";
+ 
+@@ -22,6 +22,8 @@ export interface AccountLimits {
+ 	readonly plan?: string;
+ 	/** Only the usage poll can attest to plan capacity; a turn header must not refresh it. */
+ 	readonly codexPlanAllowed?: true;
++	/** zigmini bug 678: the Claude extra-usage state of the last usage poll that named one. */
++	readonly extraUsage?: ExtraUsageState;
+ 	/**
+ 	 * Why the last usage poll for this account failed (`sign-in needed`, `rate limited`, ...). The windows
+ 	 * beside it are the last ones reported; the next successful report clears it (senpi#3684).
+@@ -46,7 +48,7 @@ export interface MirroredLimits extends AccountLimits {
+ 
+ /** What one usage-endpoint poll learned about an account: its full window set, or why it could not ask. */
+ export type PollReport =
+-	| (UsageReading & { readonly reportedAt: Date })
++	| (UsageReading & { readonly extraUsage?: ExtraUsageState; readonly reportedAt: Date })
+ 	| { readonly error: string; readonly reportedAt: Date };
+ 
+ type Listener = (limits: AccountLimits) => void;
+@@ -80,6 +82,8 @@ export class SubscriptionLimitStore {
+ 				reportedAt: modelOnly && previous?.windows.some(isAccountWindow) ? previous.reportedAt : changedAt,
+ 				...(modelOnly && previous?.error !== undefined ? { error: previous.error } : {}),
+ 				...(previous?.plan === undefined ? {} : { plan: previous.plan }),
++				// zigmini bug 678: a turn's headers carry no extra-usage state; the last poll's stays.
++				...(previous?.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),
+ 			},
+ 			changedAt,
+ 		);
+@@ -125,6 +129,7 @@ export class SubscriptionLimitStore {
+ 			...(report.codexPlanAllowed ? { codexPlanAllowed: true as const } : {}),
+ 			reportedAt,
+ 			...(report.plan === undefined ? {} : { plan: report.plan }),
++			...(report.extraUsage === undefined ? {} : { extraUsage: report.extraUsage }),
+ 		});
+ 	}
+ 
+@@ -300,6 +305,7 @@ function combineConcurrent(a: MirroredLimits, b: MirroredLimits): MirroredLimits
+ 			later(a.error, b.error),
+ 			newer.reportedAt,
+ 			newer.codexPlanAllowed,
++			newer.extraUsage,
+ 		);
+ 	}
+ 	const windows = new Map(a.windows.map((window) => [window.id, window]));
+@@ -311,6 +317,7 @@ function combineConcurrent(a: MirroredLimits, b: MirroredLimits): MirroredLimits
+ 		later(a.error, b.error),
+ 		a.reportedAt,
+ 		a.codexPlanAllowed && b.codexPlanAllowed,
++		later(a.extraUsage, b.extraUsage),
+ 	);
+ }
+ 
+@@ -321,7 +328,8 @@ function concurrentRecord(
+ 	plan: string | undefined,
+ 	error: string | undefined,
+ 	reportedAt: string,
+-	codexPlanAllowed?: true,
++	codexPlanAllowed: true | undefined,
++	extraUsage: ExtraUsageState | undefined,
+ ): MirroredLimits {
+ 	const updatedAt = changedAtOf(a);
+ 	return {
+@@ -331,6 +339,7 @@ function concurrentRecord(
+ 		reportedAt,
+ 		...(codexPlanAllowed ? { codexPlanAllowed: true as const } : {}),
+ 		...(plan === undefined ? {} : { plan }),
++		...(extraUsage === undefined ? {} : { extraUsage }),
+ 		...(error === undefined ? {} : { error }),
+ 		...(updatedAt === reportedAt ? {} : { updatedAt }),
+ 		...(a.revision === undefined || a.revision === 0 ? {} : { revision: a.revision }),
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-cache.ts b/packages/coding-agent/src/core/subscription-limits/usage-cache.ts
+index 9d5924dc..a6d80e82 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-cache.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-cache.ts
+@@ -6,7 +6,7 @@
+  */
+ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+ import { dirname } from "node:path";
+-import type { UsageReading } from "./usage-endpoints.ts";
++import type { ExtraUsageState, UsageReading } from "./usage-endpoints.ts";
+ import type { LimitWindow } from "./limit-windows.ts";
+ 
+ export interface CachedReading extends UsageReading {
+@@ -33,6 +33,7 @@ export interface CachedReading extends UsageReading {
+ 	 * hold back the look after a turn.
+ 	 */
+ 	readonly tokenExpiredAt?: number;
++	readonly extraUsage?: ExtraUsageState;
+ }
+ 
+ interface FetchClaim {
+@@ -98,7 +99,13 @@ export function withResults(
+ 		const previous = accounts[key];
+ 		accounts[key] =
+ 			reading.error !== undefined && previous !== undefined
+-				? { ...reading, windows: previous.windows, plan: reading.plan ?? previous.plan }
++				? {
++						...reading,
++						windows: previous.windows,
++						plan: reading.plan ?? previous.plan,
++						// zigmini bug 678: a failed poll keeps when extra usage took its state, so the next success does not restart it.
++						...(previous.extraUsage === undefined ? {} : { extraUsage: previous.extraUsage }),
++					}
+ 				: reading;
+ 	}
+ 	return { accounts, fetching };
+@@ -158,6 +165,14 @@ function sanitizeWindow(value: unknown): LimitWindow[] {
+ 	];
+ }
+ 
++/** zigmini bug 678: an extra-usage state and the ISO time it took that state; anything else is dropped. */
++function sanitizeExtraUsage(value: unknown): ExtraUsageState | undefined {
++	const extra = object(value);
++	const since = text(extra?.since);
++	if (typeof extra?.enabled !== "boolean" || since === undefined || !Number.isFinite(Date.parse(since))) return undefined;
++	return { enabled: extra.enabled, since };
++}
++
+ /** Shared with other processes and other versions, so what comes off disk is checked, field by field. */
+ function sanitize(value: unknown): UsageCacheFile {
+ 	const file = object(value);
+@@ -170,6 +185,7 @@ function sanitize(value: unknown): UsageCacheFile {
+ 		const plan = text(reading?.plan);
+ 		const error = text(reading?.error);
+ 		const tokenExpiredAt = finite(reading?.tokenExpiredAt);
++		const extraUsage = sanitizeExtraUsage(reading?.extraUsage);
+ 		accounts[key] = {
+ 			windows: (Array.isArray(reading?.windows) ? reading.windows : []).flatMap(sanitizeWindow),
+ 			updatedAt,
+@@ -180,6 +196,7 @@ function sanitize(value: unknown): UsageCacheFile {
+ 			...(reading?.pending === true ? { pending: true as const } : {}),
+ 			...(reading?.keychainUnreadable === true ? { keychainUnreadable: true as const } : {}),
+ 			...(tokenExpiredAt === undefined ? {} : { tokenExpiredAt }),
++			...(extraUsage === undefined ? {} : { extraUsage }),
+ 		};
+ 	}
+ 	const fetching: Record<string, FetchClaim> = {};
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-capacity.ts b/packages/coding-agent/src/core/subscription-limits/usage-capacity.ts
+index 0aa5dbed..8c9c8894 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-capacity.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-capacity.ts
+@@ -14,7 +14,17 @@ export function accountWindowsSince(limits: AccountLimits, since: number): reado
+ 		: [];
+ }
+ 
++/**
++ * zigmini bug 678: extra usage that began to cover sends after `since` (a usage-limit block or hold) lets the account serve though
++ * its windows stay spent. Extra usage that was already on at `since` did not prevent that limit, so it lifts nothing.
++ */
++function extraUsageOpenedSince(limits: AccountLimits, since: number): boolean {
++	const extra = limits.extraUsage;
++	return extra?.enabled === true && Date.parse(extra.since) > since;
++}
++
+ export function usageShowsCapacity(limits: AccountLimits, since: number, now: number): boolean {
++	if (extraUsageOpenedSince(limits, since)) return true;
+ 	const windows = accountWindowsSince(limits, since);
+ 	return (
+ 		windows.length > 0 &&
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-endpoints.ts b/packages/coding-agent/src/core/subscription-limits/usage-endpoints.ts
+index 80a57de2..42ef937b 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-endpoints.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-endpoints.ts
+@@ -13,11 +13,19 @@ const CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
+ 
+ export type UsageProvider = "anthropic-subscription" | "chatgpt-subscription";
+ 
++/** zigmini bug 678: whether an account's extra usage can cover sends, and the ISO time it took that state. */
++export interface ExtraUsageState {
++	readonly enabled: boolean;
++	readonly since: string;
++}
++
+ export interface UsageReading {
+ 	/** A full plan meter need not prevent the next request (#9180). */
+ 	readonly codexPlanAllowed?: true;
+ 	readonly windows: readonly LimitWindow[];
+ 	readonly plan?: string;
++	/** zigmini bug 678: Claude only; absent when the answer says nothing about extra usage. */
++	readonly extraUsage?: Pick<ExtraUsageState, "enabled">;
+ }
+ 
+ /** A refused usage request: the status and how long the endpoint asked to be left alone. */
+@@ -61,7 +69,8 @@ export async function readUsage(provider: UsageProvider, access: string, fetchJs
+ 			Authorization: `Bearer ${access}`,
+ 			Accept: "application/json",
+ 		});
+-		return { windows: claudeWindowsFromUsage(payload) };
++		const extraUsage = claudeExtraUsage(payload);
++		return { windows: claudeWindowsFromUsage(payload), ...(extraUsage === undefined ? {} : { extraUsage }) };
+ 	}
+ 	const accountId = codexAccountId(access);
+ 	const payload = await fetchJson(CODEX_USAGE_URL, {
+@@ -132,6 +141,15 @@ export function claudeWindowsFromUsage(payload: unknown): LimitWindow[] {
+ 	return windows;
+ }
+ 
++/**
++ * zigmini bug 678: whether the account's extra usage can cover sends now. The usage body's `extra_usage.is_enabled` is false
++ * while extra usage cannot cover sends (Claude Agent SDK usage type); a body without that boolean says nothing about it.
++ */
++function claudeExtraUsage(payload: unknown): UsageReading["extraUsage"] {
++	const enabled = record(record(payload)?.extra_usage)?.is_enabled;
++	return typeof enabled === "boolean" ? { enabled } : undefined;
++}
++
+ function amount(value: unknown): number | undefined {
+ 	return finite(typeof value === "string" && value.trim() !== "" ? Number(value) : value);
+ }
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+index ab83a0b8..4cded4cf 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+@@ -24,7 +24,14 @@ import {
+ 	withResults,
+ 	writeUsageCache,
+ } from "./usage-cache.ts";
+-import { fetchUsageJson, readUsage, type UsageFetch, UsageHttpError, type UsageProvider } from "./usage-endpoints.ts";
++import {
++	fetchUsageJson,
++	readUsage,
++	type UsageFetch,
++	UsageHttpError,
++	type UsageProvider,
++	type UsageReading,
++} from "./usage-endpoints.ts";
+ 
+ /** Claude's numbers move in five-hour blocks and its endpoint is the stricter one, so it is read half as often. */
+ const POLL_INTERVAL_MS: Readonly<Record<UsageProvider, number>> = {
+@@ -144,6 +151,7 @@ export class UsagePoller {
+ 								windows: reading.windows,
+ 								...(reading.codexPlanAllowed ? { codexPlanAllowed: true as const } : {}),
+ 								...(reading.plan === undefined ? {} : { plan: reading.plan }),
++								...(reading.extraUsage === undefined ? {} : { extraUsage: reading.extraUsage }),
+ 								reportedAt,
+ 							},
+ 				);
+@@ -179,7 +187,7 @@ export class UsagePoller {
+ 		}
+ 		try {
+ 			const reading = await readUsage(account.provider, credential.access, this.#deps.fetch);
+-			return { ...reading, updatedAt: now, nextAt: now + interval };
++			return { ...withExtraUsageSince(reading, previous, now), updatedAt: now, nextAt: now + interval };
+ 		} catch (error) {
+ 			const failure = describeFailure(error, interval);
+ 			return {
+@@ -192,6 +200,22 @@ export class UsagePoller {
+ 	}
+ }
+ 
++/**
++ * zigmini bug 678: when the account's extra usage took its current state. A reading in the same state keeps the earlier time,
++ * so a usage-limit block stored after extra usage opened is told apart from one extra usage was already there for.
++ */
++function withExtraUsageSince(
++	reading: UsageReading,
++	previous: CachedReading | undefined,
++	now: number,
++): Omit<CachedReading, "updatedAt" | "nextAt"> {
++	const { extraUsage, ...rest } = reading;
++	if (extraUsage === undefined) return rest;
++	const kept = previous?.extraUsage;
++	const since = kept?.enabled === extraUsage.enabled ? kept.since : new Date(now).toISOString();
++	return { ...rest, extraUsage: { enabled: extraUsage.enabled, since } };
++}
++
+ /**
+  * An account without current windows, last looked at long enough ago, and not one that would raise a Keychain prompt.
+  * An empty reading, or one older than an interval, whose next look is still ahead was postponed without asking, for

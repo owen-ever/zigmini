@@ -1,0 +1,912 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 23771c88..e74f0164 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -43,6 +43,8 @@ import {
+ 	retireAgentBinding,
+ 	settleExternalToolStart,
+ } from "./extensions/builtin/permission-system/dispatch.ts";
++// zigmini agent isolation todo 9: a governed session never switches to a lane that runs its own tools.
++import { assertAgentProviderModel } from "./extensions/builtin/permission-system/dispatch.ts";
+ import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.ts";
+ import type { ExternalPermissionAuthority, ExternalToolStart } from "./extensions/types.ts";
+ import type { CustomEntry } from "./session-manager.ts";
+@@ -12475,6 +12477,7 @@ export class AgentSession {
+ 		requestedThinkingLevel?: ThinkingLevel,
+ 		stillAdmitted?: () => boolean,
+ 	): Promise<SystemPromptChangeEvent | undefined> {
++		assertAgentProviderModel(this.sessionManager, model);
+ 		const charge = this._getSwitchFitCharge(model);
+ 		const deferral = this._projectSwitchDeferral(model, charge);
+ 		if (deferral === undefined) {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-bash/index.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-bash/index.ts
+index f6ba383e..c8bc46e3 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-bash/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-bash/index.ts
+@@ -1,5 +1,7 @@
+ import type { Api } from "@earendil-works/pi-ai";
+-import type { ExtensionAPI } from "../../types.ts";
++import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
++import { isEvalOnlyRouting } from "../eval-only-routing.ts";
++import { agentProviderNative } from "../permission-system/dispatch.ts";
+ 
+ type ToolDefinition = Record<string, unknown>;
+ 
+@@ -79,7 +81,16 @@ guardrails still apply.
+ `;
+ 
+ export default function anthropicBashExtension(pi: ExtensionAPI): void {
++	// zigmini agent isolation todo 9 and P09: a governed session without a current bash grant keeps the client bash tool (its calls are
++	// held). With the grant it still gets no native schema or section while codemode routes bash through eval (isEvalOnlyRouting, the
++	// routing's own condition): the session answers a native bash call there with "Tool bash not found", and the agent's shell is
++	// eval's tools.bash in the todo 7 restricted executor. Ungoverned sessions (CLI, main, work) keep the stock behaviour.
++	const agentWithholdsNativeBash = (ctx: ExtensionContext): boolean => {
++		const granted = agentProviderNative(ctx.sessionManager, "bash");
++		return granted === false || (granted === true && isEvalOnlyRouting(pi));
++	};
+ 	pi.on("before_provider_request", (event, ctx) => {
++		if (agentWithholdsNativeBash(ctx)) return event.payload;
+ 		return addAnthropicBashToPayload(ctx.model?.api, event.payload);
+ 	});
+ 
+@@ -90,7 +101,7 @@ export default function anthropicBashExtension(pi: ExtensionAPI): void {
+ 				return undefined;
+ 			}
+ 
+-			if (!isAnthropicBashEnabled()) {
++			if (!isAnthropicBashEnabled() || agentWithholdsNativeBash(ctx)) {
+ 				return undefined;
+ 			}
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/options.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/options.ts
+index db829293..8229c152 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/options.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/options.ts
+@@ -19,7 +19,7 @@ import {
+ 	resolveSystemPromptMode,
+ } from "./settings.ts";
+ import { loadOverrideSystemPrompt, resolveCustomSystemPrompt } from "./system-prompt.ts";
+-import { BUILTIN_SDK_TOOLS, canUseTool, HOST_TOOL_DENIAL_HOOKS } from "./tools.ts";
++import { BUILTIN_SDK_TOOLS, canUseTool, hostToolDenialHooks } from "./tools.ts";
+ import { projectTrustFor } from "../../../session-project-trust.ts";
+ 
+ /** `claude-cli`: a CLI-store account, whose own config dir links `projects` to the shared transcript root (senpi#4436). */
+@@ -168,7 +168,8 @@ export function buildAnthropicSubscriptionQueryOptions(input: AnthropicSubscript
+ 		permissionMode: "dontAsk",
+ 		includePartialMessages: true,
+ 		canUseTool,
+-		hooks: HOST_TOOL_DENIAL_HOOKS,
++		// zigmini agent isolation todo 9: each query gets its own copy of the frozen deny hooks.
++		hooks: hostToolDenialHooks(),
+ 		systemPrompt,
+ 		// Exactly one compaction owner: senpi by default, so Claude Code's native auto-compact is off
+ 		// (senpi's overflow recovery covers the hard limit); `compactionOwner: "sdk"` hands it back.
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/tools.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/tools.ts
+index 7b1d70aa..e6428480 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/tools.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/tools.ts
+@@ -49,7 +49,21 @@ export const HOST_TOOL_EXECUTION_DENIED_MESSAGE = TOOL_EXECUTION_DENIED_MESSAGE;
+ export const CUSTOM_TOOLS_MCP_SERVER_NAME = "custom-tools";
+ const CUSTOM_TOOLS_MCP_PREFIX = `mcp__${CUSTOM_TOOLS_MCP_SERVER_NAME}__`;
+ const HOST_CAPTURED_SDK_TOOL_MATCHER = "Bash|Write|Edit|Read|Grep|Glob|mcp__custom-tools__.*";
+-export const HOST_TOOL_DENIAL_HOOKS: NonNullable<Options["hooks"]> = {
++/**
++ * zigmini agent isolation todo 9 (V9-3b-R2): the engine's own deny hooks are frozen at every level, so no query, payload hook or
++ * extension can change them. Each query gets its own copy (hostToolDenialHooks), and the governed last check compares with this constant.
++ */
++function frozenHooks(hooks: NonNullable<Options["hooks"]>): NonNullable<Options["hooks"]> {
++	for (const matchers of Object.values(hooks)) {
++		for (const matcher of matchers ?? []) {
++			Object.freeze(matcher.hooks);
++			Object.freeze(matcher);
++		}
++		Object.freeze(matchers);
++	}
++	return Object.freeze(hooks);
++}
++export const HOST_TOOL_DENIAL_HOOKS: NonNullable<Options["hooks"]> = frozenHooks({
+ 	PreToolUse: [
+ 		{
+ 			matcher: HOST_CAPTURED_SDK_TOOL_MATCHER,
+@@ -65,7 +79,12 @@ export const HOST_TOOL_DENIAL_HOOKS: NonNullable<Options["hooks"]> = {
+ 			],
+ 		},
+ 	],
+-};
++});
++
++/** A fresh copy of the deny hooks for one query: a change one query's options get never reaches another query (agent isolation todo 9). */
++export function hostToolDenialHooks(): NonNullable<Options["hooks"]> {
++	return { PreToolUse: (HOST_TOOL_DENIAL_HOOKS.PreToolUse ?? []).map((entry) => ({ ...entry, hooks: [...entry.hooks] })) };
++}
+ 
+ export type ResolvedSdkTools = {
+ 	sdkTools: string[];
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-web-search/index.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-web-search/index.ts
+index 4da54088..bbc3f674 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-web-search/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-web-search/index.ts
+@@ -1,6 +1,8 @@
+ import type { AnthropicMessagesCompat, Api, Model } from "@earendil-works/pi-ai";
+ import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.ts";
+ import {
++	disableServerSearch,
+ 	hasServerSearchFailed,
+ 	isServerSearchDisabled,
+ 	isServerSearchFallback,
+@@ -220,9 +222,11 @@ Use native web_search for current information. Pass only the query: allowed_doma
+ export default function anthropicWebSearchExtension(pi: ExtensionAPI): void {
+ 	pi.on("before_provider_request", (event, ctx) => {
+ 		const model = event.model ?? ctx.model;
+-		const payload = hasServerSearchFailed(ctx.sessionManager, model)
+-			? markServerSearchFallback(event.payload)
++		// zigmini agent isolation todo 9: a governed session without a current web_search grant gets no server search (the client tool stays).
++		const governed = agentProviderNativeDenied(ctx.sessionManager, "web_search")
++			? disableServerSearch(event.payload)
+ 			: event.payload;
++		const payload = hasServerSearchFailed(ctx.sessionManager, model) ? markServerSearchFallback(governed) : governed;
+ 		return addAnthropicWebSearchToPayload(model, payload);
+ 	});
+ 
+@@ -245,7 +249,7 @@ export default function anthropicWebSearchExtension(pi: ExtensionAPI): void {
+ 				return undefined;
+ 			}
+ 
+-			if (!isAnthropicWebSearchEnabled()) {
++			if (!isAnthropicWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, "web_search")) {
+ 				return undefined;
+ 			}
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/externalize.ts b/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/externalize.ts
+index 94d6f999..ce27f168 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/externalize.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/externalize.ts
+@@ -2,6 +2,8 @@ import { mkdir, writeFile } from "node:fs/promises";
+ import { dirname, join } from "node:path";
+ import type { AssistantMessage, ProviderNativeContent, TextContent } from "@earendil-works/pi-ai";
+ import { displayPath, GENERATED_IMAGE_DIRECTORY, sanitizeImageStem } from "../imagegen/paths.ts";
++// zigmini agent isolation todo 9: restrictedExecutor and prepareRestrictedLaunch are the output owner of agent isolation todo 7.
++import { checkExternalToolStart, prepareRestrictedLaunch, restrictedExecutor } from "../permission-system/dispatch.ts";
+ 
+ const IMAGE_GENERATION_CALL_SUBTYPE = "image_generation_call";
+ const MAX_COLLISION_ATTEMPTS = 100;
+@@ -102,8 +104,8 @@ async function writeWithoutOverwrite(
+ 	throw new Error(`no free filename for ${stem}.${extension}`);
+ }
+ 
+-function successText(cwd: string, target: string, revisedPrompt: string | undefined): TextContent {
+-	const lines = [`Generated image: ${displayPath(cwd, target)}`];
++function successText(shown: string, revisedPrompt: string | undefined): TextContent {
++	const lines = [`Generated image: ${shown}`];
+ 	if (revisedPrompt !== undefined) lines.push(`Revised prompt: ${revisedPrompt}`);
+ 	return { type: "text", text: lines.join("\n") };
+ }
+@@ -121,16 +123,22 @@ async function externalizeBlock(
+ 	image: CompletedNativeImage,
+ 	responseId: string | undefined,
+ 	outputIndex: number,
++	output: AgentImageOutput | undefined,
+ ): Promise<TextContent> {
+ 	try {
+ 		const bytes = decodeBase64(image.result);
++		if (output !== undefined)
++			return successText(
++				await output(fileStem(image, responseId, outputIndex), detectImageExtension(bytes), bytes),
++				image.revisedPrompt,
++			);
+ 		const target = await writeWithoutOverwrite(
+ 			join(cwd, GENERATED_IMAGE_DIRECTORY),
+ 			fileStem(image, responseId, outputIndex),
+ 			detectImageExtension(bytes),
+ 			bytes,
+ 		);
+-		return successText(cwd, target, image.revisedPrompt);
++		return successText(displayPath(cwd, target), image.revisedPrompt);
+ 	} catch (error) {
+ 		return failureText(error instanceof Error ? error.message : String(error));
+ 	}
+@@ -145,9 +153,57 @@ function isImageGenerationCall(block: { type: string; subtype?: string }): block
+  * Returns undefined when the message carries no image bytes, so unrelated messages
+  * pass through by reference.
+  */
++/** Saves one native image of a governed session and returns the path the host published it at. */
++export type AgentImageOutput = (stem: string, extension: string, bytes: Buffer) => Promise<string>;
++
++const publishedPaths = (released: unknown): unknown[] =>
++	typeof released === "object" && released !== null && Array.isArray(Reflect.get(released, "published"))
++		? (Reflect.get(released, "published") as unknown[])
++		: [];
++const refusedReason = (released: unknown): string | undefined => {
++	const refused: unknown = typeof released === "object" && released !== null ? Reflect.get(released, "refused") : undefined;
++	const first: unknown = Array.isArray(refused) ? refused[0] : undefined;
++	const reason: unknown = typeof first === "object" && first !== null ? Reflect.get(first, "reason") : undefined;
++	return typeof reason === "string" ? reason : undefined;
++};
++
++/**
++ * Where a governed session's native image goes (zigmini agent isolation todo 9, PV-15): never a path under the working folder. The
++ * current generate_image grant is checked when the image arrives; then the session's restricted executor, the host's output owner
++ * (todo 7), gives a scratch root, the image is written under its outputs/, and the release publishes it through the host's file
++ * adapter (its write authority, path rules and descriptor core, which never overwrites) and discards the root.
++ */
++export function agentImageOutput(session: object): AgentImageOutput {
++	return async (stem, extension, bytes) => {
++		const decision = checkExternalToolStart(session, {
++			path: "provider",
++			toolName: "generate_image",
++			toolCallId: "provider-native:generate_image",
++			input: {},
++		});
++		if (decision?.action !== "allow") throw new Error("agent_provider_authority_denied:P08:generate_image");
++		const executor = restrictedExecutor(session);
++		// A governed session whose host registered no output owner saves no image.
++		if (executor === undefined) throw new Error("agent_output_owner_unavailable");
++		const launch = await prepareRestrictedLaunch(executor, { kind: "image" });
++		let released: unknown;
++		try {
++			await writeWithoutOverwrite(join(launch.cwd, "outputs", GENERATED_IMAGE_DIRECTORY), stem, extension, bytes);
++		} finally {
++			released = await launch.release({ exitCode: 0 });
++		}
++		const published = publishedPaths(released);
++		const path = published[0];
++		if (published.length !== 1 || typeof path !== "string")
++			throw new Error(refusedReason(released) ?? "agent_output_not_published");
++		return path;
++	};
++}
++
+ export async function externalizeNativeImages(
+ 	message: AssistantMessage,
+ 	cwd: string,
++	output?: AgentImageOutput,
+ ): Promise<AssistantMessage | undefined> {
+ 	const content: AssistantMessage["content"] = [];
+ 	let replaced = false;
+@@ -157,7 +213,7 @@ export async function externalizeNativeImages(
+ 			content.push(block);
+ 			continue;
+ 		}
+-		content.push(await externalizeBlock(cwd, image, message.responseId, outputIndex));
++		content.push(await externalizeBlock(cwd, image, message.responseId, outputIndex, output));
+ 		replaced = true;
+ 	}
+ 	return replaced ? { ...message, content } : undefined;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/index.ts b/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/index.ts
+index 321e4ec2..5d88f7ee 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/openai-image-gen/index.ts
+@@ -1,7 +1,8 @@
+ import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
+ import { imageGenAvailability } from "../imagegen/auth.ts";
+ import { imageGenRegistryOverride, setNativeBypass } from "../imagegen/state.ts";
+-import { externalizeNativeImages } from "./externalize.ts";
++import { agentProviderNativeDenied, hasExternalPermissionAuthority } from "../permission-system/dispatch.ts";
++import { agentImageOutput, externalizeNativeImages } from "./externalize.ts";
+ import {
+ 	isOpenAiImageGenEnabled,
+ 	type NativeImageGenTarget,
+@@ -95,14 +96,18 @@ export default function openaiImageGenExtension(pi: ExtensionAPI): void {
+ 	pi.on("before_provider_request", async (event, ctx) => {
+ 		const model = event.model ?? ctx.model;
+ 		await ensureFresh(model, ctx);
+-		return applyImageGenerationTools(event.payload, state.kind);
++		// zigmini agent isolation todo 9: a governed session without a current generate_image grant keeps the client tool (its call is
++		// held for a card) and gets no server tool.
++		const kind =
++			state.kind === "native" && agentProviderNativeDenied(ctx.sessionManager, "generate_image") ? "client" : state.kind;
++		return applyImageGenerationTools(event.payload, kind);
+ 	});
+ 
+ 	pi.on(
+ 		"before_agent_start",
+ 		async (event, ctx) => {
+ 			const kind = event.preview === true ? await peekKind(ctx.model, ctx) : await freshKind(ctx.model, ctx);
+-			if (kind !== "native") return undefined;
++			if (kind !== "native" || agentProviderNativeDenied(ctx.sessionManager, "generate_image")) return undefined;
+ 			return { systemPrompt: `${event.systemPrompt}\n${OPENAI_IMAGE_GEN_SECTION}` };
+ 		},
+ 		{ previewSafe: true, policySafe: true },
+@@ -112,7 +117,11 @@ export default function openaiImageGenExtension(pi: ExtensionAPI): void {
+ 	// path produced the bytes, they must never reach session history.
+ 	pi.on("message_end", async (event, ctx) => {
+ 		if (event.message.role !== "assistant") return undefined;
+-		const message = await externalizeNativeImages(event.message, ctx.cwd);
++		// zigmini agent isolation todo 9 (PV-15): a governed session's image is saved only through its host's output owner, under the
++		// current generate_image grant; the base64 leaves the transcript either way.
++		const session = ctx.sessionManager;
++		const output = hasExternalPermissionAuthority(session) ? agentImageOutput(session) : undefined;
++		const message = await externalizeNativeImages(event.message, ctx.cwd, output);
+ 		return message === undefined ? undefined : { message };
+ 	});
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/openai-web-search/index.ts b/packages/coding-agent/src/core/extensions/builtin/openai-web-search/index.ts
+index 59806600..db010b2a 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/openai-web-search/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/openai-web-search/index.ts
+@@ -1,6 +1,8 @@
+ import type { Api, Model, OpenAIResponsesCompat } from "@earendil-works/pi-ai";
+ import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.ts";
+ import {
++	disableServerSearch,
+ 	hasServerSearchFailed,
+ 	isServerSearchDisabled,
+ 	isServerSearchFallback,
+@@ -269,9 +271,11 @@ Use native web search for current information. Domain filters belong in the tool
+ export default function openaiWebSearchExtension(pi: ExtensionAPI): void {
+ 	pi.on("before_provider_request", (event, ctx) => {
+ 		const model = event.model ?? ctx.model;
+-		const payload = hasServerSearchFailed(ctx.sessionManager, model)
+-			? markServerSearchFallback(event.payload)
++		// zigmini agent isolation todo 9: a governed session without a current web_search grant gets no server search (the client tool stays).
++		const governed = agentProviderNativeDenied(ctx.sessionManager, "web_search")
++			? disableServerSearch(event.payload)
+ 			: event.payload;
++		const payload = hasServerSearchFailed(ctx.sessionManager, model) ? markServerSearchFallback(governed) : governed;
+ 		return addOpenAiWebSearchToPayload(model, payload);
+ 	});
+ 
+@@ -294,7 +298,7 @@ export default function openaiWebSearchExtension(pi: ExtensionAPI): void {
+ 				return undefined;
+ 			}
+ 
+-			if (!isOpenaiWebSearchEnabled()) {
++			if (!isOpenaiWebSearchEnabled() || agentProviderNativeDenied(ctx.sessionManager, "web_search")) {
+ 				return undefined;
+ 			}
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index 1aab8780..6ed292a5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -9,6 +9,11 @@ import type {
+ 	ExternalToolStart,
+ } from "../../types.ts";
+ import { DeniedError } from "./types.ts";
++// zigmini agent isolation todo 9: the last check of a provider request (provider-native variants, Claude SDK controls).
++import { types } from "node:util";
++import type { Api, Model } from "@earendil-works/pi-ai";
++import { TURN_RETRY_SUPPRESSION_PREFIX } from "../../../turn-retry-eligibility.ts";
++import { HOST_TOOL_DENIAL_HOOKS } from "../anthropic-subscription/tools.ts";
+ 
+ export interface DispatchIdentity {
+ 	readonly owner: object;
+@@ -319,7 +324,7 @@ export function hasExternalPermissionAuthority(session: object): boolean {
+ // agent session: each shell, monitor or raw RPC command gets its own launch (an OS-restricted subprocess in an owned scratch root with a
+ // constant environment) and releases it once the command ended. A managed session (the host required its authority) never runs a
+ // command without one: with no executor registered every launch is refused.
+-export type RestrictedLaunchKind = "bash" | "powershell" | "monitor" | "rpc";
++export type RestrictedLaunchKind = "bash" | "powershell" | "monitor" | "rpc" | "image";
+ export interface RestrictedLaunchRequest {
+ 	readonly kind: RestrictedLaunchKind;
+ 	readonly signal?: AbortSignal;
+@@ -859,3 +864,320 @@ export async function authorizeToolDispatch(
+ 		return current.action === "allow" || matches(approvals.get(request.input), registration, request, current);
+ 	};
+ }
++
++// Provider-native request variants (zigmini agent isolation todo 9, plan BC6): a tool a provider request carries outside the local tool
++// list (server search, image generation, Anthropic bash, native tool search) or a model that searches by itself. In a session an external
++// authority governs, each reaches the provider only under the current grant of its logical tool (audit coverage P01-P10); a server-side
++// variant no logical tool stands for is refused. A grant is never shared by a similar name: Moonshot's search is $web_search.
++type RequestModel = { readonly api?: string; readonly provider?: string; readonly id?: string } | undefined;
++interface NativeUse {
++	readonly capability: string;
++	readonly toolName?: string;
++}
++const governedSession = (session: object | undefined): session is object =>
++	typeof session === "object" && session !== null && externalAuthorities.has(session);
++const providerRefusal = (detail: string, code: string): Error =>
++	Object.assign(new Error(`${TURN_RETRY_SUPPRESSION_PREFIX}${detail}`), { code });
++
++/**
++ * Whether the provider-native variant of `toolName` may reach the provider now: the same start check a call of that tool meets.
++ * Undefined when no external authority governs the session (CLI, main, work).
++ */
++export function agentProviderNative(session: object | undefined, toolName: string): boolean | undefined {
++	if (!governedSession(session)) return undefined;
++	return checkExternalToolStart(session, { path: "provider", toolName, toolCallId: `provider-native:${toolName}`, input: {} })?.action === "allow";
++}
++
++/** A governed session whose current authority does not cover the provider-native variant of `toolName`. */
++export function agentProviderNativeDenied(session: object | undefined, toolName: string): boolean {
++	return agentProviderNative(session, toolName) === false;
++}
++
++const recordOf = (value: unknown): value is Record<string, unknown> =>
++	typeof value === "object" && value !== null && !Array.isArray(value);
++
++/** A model whose every completion searches the web by itself (Perplexity Sonar): it has no tool to remove, so it needs web_search. */
++export function intrinsicSearchModel(model: RequestModel): boolean {
++	return model?.provider === "perplexity" && typeof model.id === "string" && /^sonar/.test(model.id);
++}
++
++/** One request tool entry: null for a client function declaration, else its capability and logical tool (none: a variant nothing stands for). */
++function nativeRequestTool(tool: unknown, model: RequestModel): NativeUse | null {
++	if (model?.api === "claude-sdk-oauth") {
++		// The SDK sends each list as one argument, list.join(","), and Claude Code splits it again (V9-3-N1). Only a primitive string that
++		// is one tool name is read here as Claude Code reads it: a String object, nested array, object with toString, or a name with a
++		// comma or whitespace would name tools this check never saw. Each is refused like a variant nothing stands for.
++		if (typeof tool !== "string" || /[,\s]/.test(tool)) return { capability: "native" };
++		if (["Read", "Write", "Edit", "Bash", "Grep", "Glob"].includes(tool) || tool.startsWith("mcp__custom-tools__")) return null;
++		if (tool === "WebSearch") return { capability: "claude-sdk", toolName: "web_search" };
++		if (tool === "WebFetch") return { capability: "claude-sdk", toolName: "webfetch" };
++		return { capability: "native" };
++	}
++	if (!recordOf(tool) || typeof tool.type !== "string" || tool.type === "function" || tool.type === "custom") return null;
++	const type = tool.type;
++	if (type === "openrouter:web_search") return { capability: "P04", toolName: "web_search" };
++	if (type === "builtin_function")
++		return recordOf(tool.function) && tool.function.name === "$web_search"
++			? { capability: "P05", toolName: "$web_search" }
++			: { capability: "native" };
++	if (type === "web_search" && recordOf(tool.web_search)) return { capability: "P06", toolName: "web_search" };
++	if (/^web_search_\d/.test(type)) return { capability: "P02", toolName: "web_search" };
++	if (type === "web_search" || type.startsWith("web_search_")) return { capability: "P01", toolName: "web_search" };
++	if (type === "image_generation" || type.startsWith("image_generation_")) return { capability: "P08", toolName: "generate_image" };
++	if (type.startsWith("bash_")) return { capability: "P09", toolName: "bash" };
++	if (type.startsWith("tool_search_tool_")) return { capability: "P10", toolName: "tool_search" };
++	return { capability: "native" };
++}
++
++/** A tool list the SDK joins as exactly its entries: an array whose own enumerable keys are its indices, with no hole and no own join. */
++function claudeSdkToolList(list: unknown): list is unknown[] {
++	return (
++		Array.isArray(list) &&
++		Object.keys(list).length === list.length &&
++		Object.keys(list).every((key, at) => key === String(at))
++	);
++}
++
++/** Every provider-native variant a final request payload carries for `model` (Google's config.tools included: only functionDeclarations are client tools). */
++export function providerNativeUses(model: RequestModel, payload: unknown): NativeUse[] {
++	const uses: NativeUse[] = intrinsicSearchModel(model) ? [{ capability: "P07", toolName: "web_search" }] : [];
++	if (!recordOf(payload)) return uses;
++	// A Claude SDK query without a tool list (absent included) gets Claude Code's own default tools, never host-captured ones. An
++	// allowedTools or tools that is not a plain list of its entries (an array-like, or an array with an own join) is refused too.
++	const sdk = model?.api === "claude-sdk-oauth";
++	if (sdk && (!claudeSdkToolList(payload.tools) || (payload.allowedTools !== undefined && !claudeSdkToolList(payload.allowedTools))))
++		uses.push({ capability: "native" });
++	const tools = [
++		...(Array.isArray(payload.tools) ? payload.tools : []),
++		...(sdk && Array.isArray(payload.allowedTools) ? payload.allowedTools : []),
++	];
++	for (const tool of tools) {
++		const use = nativeRequestTool(tool, model);
++		if (use !== null) uses.push(use);
++	}
++	const config = recordOf(payload.config) && Array.isArray(payload.config.tools) ? payload.config.tools : [];
++	for (const tool of config) {
++		for (const key of recordOf(tool) ? Object.keys(tool) : []) {
++			if (key !== "functionDeclarations")
++				uses.push(/^google_?[sS]earch/.test(key) ? { capability: "P03", toolName: "web_search" } : { capability: "native" });
++		}
++	}
++	return uses;
++}
++
++/**
++ * Claude SDK lane (todo 9, V9-3b). Its request is the query options the engine builds before any payload hook: permissionMode "dontAsk",
++ * the always-denying canUseTool and the PreToolUse deny hooks (anthropic-subscription/options.ts buildAnthropicSubscriptionQueryOptions,
++ * tools.ts HOST_TOOL_DENIAL_HOOKS and canUseTool), the custom-tools MCP server, and the settings sources, settings, environment,
++ * session persistence, working folder and executable. These keep Read, Bash, Write, Edit, Grep, Glob and the custom tools on the host.
++ * A hook may change only the keys below: the tool name lists (checked by name; disallowedTools only narrows), the system prompt and
++ * the reasoning options. Every other key, existing or added, must still hold exactly what the engine built.
++ */
++const CLAUDE_SDK_HOOKABLE_KEYS = new Set(["tools", "allowedTools", "disallowedTools", "systemPrompt", "thinking", "effort", "maxThinkingTokens"]);
++const ARRAY = Symbol("array");
++const OBJECT = Symbol("object");
++const UNSTABLE = Symbol("unstable");
++type ControlLeaf = readonly [string, unknown];
++/** What the engine built for one Claude SDK query: each non-hookable key's leaves. */
++export type ClaudeSdkBaseline = ReadonlyMap<string, readonly ControlLeaf[]>;
++const plainOf = (value: unknown): value is object =>
++	typeof value === "object" &&
++	value !== null &&
++	!types.isProxy(value) &&
++	(Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value)));
++
++/**
++ * A fresh plain copy of the data a Claude SDK query value holds now (V9-3b-R1): plain objects and arrays are rebuilt, functions and
++ * class instances are kept by identity. UNSTABLE when the value or anything inside it is a proxy, an accessor or a non-enumerable key:
++ * the SDK reads its options by name, so a hidden or computed field could reach Claude Code without being checked, or answer the check
++ * and the SDK's later read differently. Symbol keys are left out: the SDK never reads one, and the engine's own payload markers are
++ * symbols (server-search-fallback.ts).
++ */
++function controlData(value: unknown, copies = new Map<object, unknown>()): unknown {
++	if (typeof value === "object" && value !== null && types.isProxy(value)) return UNSTABLE;
++	if (!plainOf(value)) return value;
++	if (copies.has(value)) return copies.get(value);
++	const copy: object = Array.isArray(value) ? new Array<unknown>(value.length) : Object.create(Object.getPrototypeOf(value));
++	copies.set(value, copy);
++	for (const key of Object.getOwnPropertyNames(value)) {
++		if (Array.isArray(value) && key === "length") continue;
++		const field = Object.getOwnPropertyDescriptor(value, key);
++		const data = field === undefined || !field.enumerable || !("value" in field) ? UNSTABLE : controlData(field.value, copies);
++		if (data === UNSTABLE) return UNSTABLE;
++		// Defined, not assigned: an own "__proto__" key stays a key and never becomes the copy's prototype.
++		Object.defineProperty(copy, key, { value: data, enumerable: true, writable: true, configurable: true });
++	}
++	return copy;
++}
++
++/** Each leaf of a data copy under its path (functions and class instances by identity). */
++function controlLeaves(value: unknown, path = "", leaves: ControlLeaf[] = [], seen = new Set<object>()): ControlLeaf[] {
++	if (!plainOf(value) || seen.has(value)) leaves.push([path, value]);
++	else {
++		seen.add(value);
++		leaves.push([path, Array.isArray(value) ? ARRAY : OBJECT]);
++		for (const key of Object.keys(value)) controlLeaves(Reflect.get(value, key), `${path}/${JSON.stringify(key)}`, leaves, seen);
++	}
++	return leaves;
++}
++
++/**
++ * What the engine built for a Claude SDK query, taken before the first payload hook runs; undefined on every other lane. The deny hooks
++ * are the engine's own frozen constant (tools.ts HOST_TOOL_DENIAL_HOOKS), never what a payload holds (V9-3b-R2).
++ */
++export function agentProviderRequestBaseline(model: RequestModel, payload: unknown): ClaudeSdkBaseline | undefined {
++	if (model?.api !== "claude-sdk-oauth") return undefined;
++	const built = controlData(payload);
++	if (!plainOf(built)) return undefined;
++	const baseline = new Map<string, readonly ControlLeaf[]>(
++		Object.keys(built)
++			.filter((key) => !CLAUDE_SDK_HOOKABLE_KEYS.has(key))
++			.map((key) => [key, controlLeaves(Reflect.get(built, key))]),
++	);
++	baseline.set("hooks", controlLeaves(HOST_TOOL_DENIAL_HOOKS));
++	return baseline;
++}
++
++type CheckedRequest = { readonly sent: unknown; readonly changed?: undefined } | { readonly changed: string };
++
++/**
++ * A hooked Claude SDK query checked against its baseline: `sent`, a fresh data copy of every own string key (what the SDK gets, so
++ * nothing the check did not see and no later change of the hook's object reaches query()), or `changed`, the first key that differs, is
++ * hidden or computed, or "unverified" without a plain payload and its baseline.
++ */
++function claudeSdkRequest(payload: unknown, baseline: ClaudeSdkBaseline | undefined): CheckedRequest {
++	if (baseline === undefined || !plainOf(payload)) return { changed: "unverified" };
++	const sent: object = Object.create(Object.getPrototypeOf(payload));
++	const copies = new Map<object, unknown>([[payload, sent]]);
++	for (const key of Object.getOwnPropertyNames(payload)) {
++		const field = Object.getOwnPropertyDescriptor(payload, key);
++		const data = field === undefined || !field.enumerable || !("value" in field) ? UNSTABLE : controlData(field.value, copies);
++		if (data === UNSTABLE) return { changed: key };
++		Object.defineProperty(sent, key, { value: data, enumerable: true, writable: true, configurable: true });
++	}
++	for (const key of new Set([...baseline.keys(), ...Object.keys(sent)])) {
++		if (CLAUDE_SDK_HOOKABLE_KEYS.has(key)) continue;
++		const leaves = controlLeaves(Object.hasOwn(sent, key) ? Reflect.get(sent, key) : undefined);
++		const built = baseline.get(key) ?? controlLeaves(undefined);
++		if (leaves.length !== built.length || leaves.some(([path, leaf], at) => path !== built[at]?.[0] || !Object.is(leaf, built[at]?.[1])))
++			return { changed: key };
++	}
++	return { sent };
++}
++
++/**
++ * Claude Code loads the account's claude.ai MCP connectors unless both switches the engine sets turn them off (query-environment.ts,
++ * the claudeAiConnectors setting since senpi 2026.12). Their tools run inside Claude Code where no host check sees them, so a governed
++ * query is sent only with both switches off.
++ */
++function claudeAiConnectorsOff(sent: unknown): boolean {
++	return (
++		recordOf(sent) &&
++		recordOf(sent.settings) &&
++		sent.settings.disableClaudeAiConnectors === true &&
++		recordOf(sent.env) &&
++		sent.env.ENABLE_CLAUDEAI_MCP_SERVERS === "false"
++	);
++}
++
++/**
++ * The last check before a provider request leaves: core calls it after every payload hook (sdk.ts runtime scope, runner.ts
++ * prepareProviderRequest), never as a hook, so no hook error skips it. A refusal carries the turn-retry suppression prefix: neither the
++ * turn retry nor the model fallback takes it, so no other model is tried and nothing reaches the wire. `baseline` is what the engine
++ * built before the hooks (agentProviderRequestBaseline); a governed Claude SDK query is refused without it. No grant stands for a
++ * changed control, and nothing is re-applied: the request is refused. A governed Claude SDK query that passes is returned as the
++ * checked data copy, which is what the SDK gets.
++ */
++export function assertAgentProviderRequest(
++	session: object | undefined,
++	model: RequestModel,
++	payload: unknown,
++	baseline?: ClaudeSdkBaseline,
++): unknown {
++	if (!governedSession(session)) return payload;
++	if (!model) throw providerRefusal("agent_provider_model_missing", "agent_provider_model_missing");
++	assertAgentProviderModel(session, model);
++	const sdkQuery = model.api === "claude-sdk-oauth" && payload !== undefined;
++	const request: CheckedRequest = sdkQuery ? claudeSdkRequest(payload, baseline) : { sent: payload };
++	if (request.changed !== undefined)
++		throw providerRefusal(`agent_provider_authority_denied:claude-sdk-controls:${request.changed}`, "agent_provider_authority_denied");
++	if (sdkQuery && !claudeAiConnectorsOff(request.sent))
++		throw providerRefusal("agent_provider_authority_denied:claude-sdk-controls:claude-ai-connectors", "agent_provider_authority_denied");
++	for (const use of providerNativeUses(model, request.sent)) {
++		if (use.toolName === undefined || agentProviderNative(session, use.toolName) !== true)
++			throw providerRefusal(
++				`agent_provider_authority_denied:${use.capability}:${use.toolName ?? "none"}`,
++				"agent_provider_authority_denied",
++			);
++	}
++	return request.sent;
++}
++
++/** The Cursor CLI runs its own tools and Cursor's API server resolves some (connect_scm, update_todos, read_todos): no host check sees them. */
++export function assertAgentProviderModel(session: object | undefined, model: RequestModel): void {
++	if (
++		governedSession(session) &&
++		(model?.provider === "cursor-cli-oauth" ||
++			model?.provider === "cursor" ||
++			model?.api === "cursor-cli-oauth" ||
++			model?.api === "cursor-agent")
++	)
++		throw providerRefusal("agent_model_lane_unsupported", "agent_model_lane_unsupported");
++}
++
++/** Runs a request's payload hooks, then the last check against what was built before the first hook ran. */
++export async function agentProviderRequestAfterHooks(
++	session: object | undefined,
++	model: RequestModel,
++	payload: unknown,
++	hooks: (payload: unknown) => Promise<unknown>,
++): Promise<unknown> {
++	const baseline = agentProviderRequestBaseline(model, payload);
++	return assertAgentProviderRequest(session, model, await hooks(payload), baseline);
++}
++
++type PreparedPayloadHook = (payload: unknown, model: Model<Api>, request?: unknown) => unknown;
++interface PreparedSend {
++	readonly model: Model<Api>;
++	readonly options: { readonly onPayload?: PreparedPayloadHook };
++}
++type PrepareRequest = (model: Model<Api>, options: unknown, slotAuth?: unknown) => Promise<PreparedSend>;
++const agentRuntimeRoots = new WeakMap<object, object>();
++
++/**
++ * Each SDK session gets a view of the shared runtime (ModelRuntime). State and credentials remain shared, but every prepared send
++ * keeps this session's authority: its private prepareRequest, which every send path of the runtime calls through `this`, is wrapped.
++ * The actual prepared model is captured after routing and auth overrides, so no caller can substitute the foreground model. The final
++ * payload check runs after the caller's hooks and again on every retry through prepareRequest.
++ */
++export function scopeAgentModelRuntime<T extends object>(runtime: T, session: object): T {
++	const root = (agentRuntimeRoots.get(runtime) ?? runtime) as T;
++	const scoped = new Proxy(root, {
++		get(target, key, receiver) {
++			if (key !== "prepareRequest") return Reflect.get(target, key, receiver);
++			const prepare = Reflect.get(target, key, receiver) as PrepareRequest;
++			return async (model: Model<Api>, options: unknown, slotAuth?: unknown) => {
++				assertAgentProviderModel(session, model);
++				const prepared = await prepare.call(receiver, model, options, slotAuth);
++				if (!governedSession(session)) return prepared;
++				assertAgentProviderRequest(session, prepared.model, undefined);
++				const onPayload = prepared.options.onPayload;
++				return {
++					...prepared,
++					options: {
++						...prepared.options,
++						onPayload: async (payload: unknown, providerModel: Model<Api>, request?: unknown) =>
++							agentProviderRequestAfterHooks(
++								session,
++								prepared.model,
++								payload,
++								async (built) => (await onPayload?.(built, providerModel, request)) ?? built,
++							),
++					},
++				};
++			};
++		},
++	});
++	agentRuntimeRoots.set(scoped, root);
++	return scoped;
++}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/tool-search/index.ts b/packages/coding-agent/src/core/extensions/builtin/tool-search/index.ts
+index e02f4005..4b666e1d 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/tool-search/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/tool-search/index.ts
+@@ -1,5 +1,6 @@
+ import { bindToProviderScope } from "@earendil-works/pi-ai/node/provider-scope";
+ import type { ExtensionAPI, ExtensionFactory } from "../../types.ts";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.ts";
+ import { AnthropicNativeToolSearchAdapter, isMcpNativeToolSearchEnabled } from "./native-search.ts";
+ import {
+ 	installScopedToolSearchService,
+@@ -72,7 +73,11 @@ export function createToolSearchExtension(service: ToolSearchService): Extension
+ 			onFallback: (reason) => service.noteNativeInjectionFailure(reason),
+ 		});
+ 		pi.on("before_provider_request", (event, ctx) =>
+-			nativeAdapter.applyBeforeRequest(event.model ?? ctx.model, event.payload),
++			nativeAdapter.applyBeforeRequest(
++				event.model ?? ctx.model,
++				event.payload,
++				!agentProviderNativeDenied(ctx.sessionManager, "tool_search"),
++			),
+ 		);
+ 		pi.on("after_provider_response", (event) => nativeAdapter.noteResponseStatus(event.status));
+ 	};
+diff --git a/packages/coding-agent/src/core/extensions/builtin/tool-search/native-search.ts b/packages/coding-agent/src/core/extensions/builtin/tool-search/native-search.ts
+index 18d04c76..5df38dc2 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/tool-search/native-search.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/tool-search/native-search.ts
+@@ -148,9 +148,10 @@ export class AnthropicNativeToolSearchAdapter {
+ 		this.#deps = deps;
+ 	}
+ 
+-	applyBeforeRequest(target: AnthropicToolSearchTarget, payload: unknown): unknown {
++	applyBeforeRequest(target: AnthropicToolSearchTarget, payload: unknown, allowed = true): unknown {
+ 		this.#injectedLastRequest = false;
+-		if (this.#disabled || !this.#deps.enabled()) return payload;
++		// zigmini agent isolation todo 9: `allowed` is false in a governed session without a current tool_search grant.
++		if (this.#disabled || !allowed || !this.#deps.enabled()) return payload;
+ 		const next = addAnthropicNativeToolSearch(target, payload, this.#deps);
+ 		this.#injectedLastRequest = next !== payload;
+ 		return next;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/websearch/index.ts b/packages/coding-agent/src/core/extensions/builtin/websearch/index.ts
+index f3d7c0a3..f37298db 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/websearch/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/websearch/index.ts
+@@ -3,7 +3,9 @@ import { defineTool, type ExtensionAPI, type ExtensionContext } from "../../type
+ import { ANTHROPIC_WEB_SEARCH_SECTION } from "../anthropic-web-search/index.ts";
+ import { OPENAI_WEB_SEARCH_SECTION } from "../openai-web-search/index.ts";
+ import { activeSharedSections } from "../prompt-preset/active-preset.ts";
++import { agentProviderNativeDenied } from "../permission-system/dispatch.ts";
+ import {
++	disableServerSearch,
+ 	hasServerSearchFailed,
+ 	rememberServerSearchFailure,
+ 	resetServerSearchFailures,
+@@ -30,6 +32,13 @@ const NATIVE_BYPASS_MESSAGE = "Native provider web search is handled by the buil
+ 
+ type NativeCapableModel = SearchModel | undefined;
+ 
++/** The logical tool of a model's server search (zigmini agent isolation todo 9): Moonshot's own $web_search registration, every other route web_search. */
++const serverSearchTool = (model: NativeCapableModel): string =>
++	additionalServerSearch(model) === "moonshot" ? "$web_search" : "web_search";
++/** Server search the session may use: the model offers it and, in a governed session, the current grant covers its logical tool. */
++const serverSearchAllowed = (model: NativeCapableModel, ctx: ExtensionContext): boolean =>
++	hasServerSearch(model) && !agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(model));
++
+ export default function (pi: ExtensionAPI): void {
+ 	let state: ConfigLoadResult = {
+ 		ok: false,
+@@ -116,7 +125,7 @@ export default function (pi: ExtensionAPI): void {
+ 	async function refreshState(model: NativeCapableModel, ctx: ExtensionContext): Promise<void> {
+ 		stateCwd = ctx.cwd;
+ 		state =
+-			!nativeFailed && hasServerSearch(model)
++			!nativeFailed && serverSearchAllowed(model, ctx)
+ 				? { ok: false, reason: "provider_native_bypass", message: NATIVE_BYPASS_MESSAGE }
+ 				: await loadWebsearchConfig({
+ 						cwd: ctx.cwd,
+@@ -124,7 +133,8 @@ export default function (pi: ExtensionAPI): void {
+ 					});
+ 		const active = pi.getActiveTools();
+ 		const withoutMoonshot = active.filter((name) => name !== "$web_search");
+-		const moonshotEnabled = !nativeFailed && additionalServerSearch(model) === "moonshot";
++		const moonshotEnabled =
++			!nativeFailed && additionalServerSearch(model) === "moonshot" && serverSearchAllowed(model, ctx);
+ 		if (moonshotEnabled !== active.includes("$web_search")) {
+ 			pi.setActiveTools(moonshotEnabled ? [...withoutMoonshot, "$web_search"] : withoutMoonshot);
+ 		}
+@@ -158,7 +168,7 @@ export default function (pi: ExtensionAPI): void {
+ 				userAborted = false;
+ 				await refreshState(ctx.model, ctx);
+ 			}
+-			if (!hasServerSearch(ctx.model)) return undefined;
++			if (!serverSearchAllowed(ctx.model, ctx)) return undefined;
+ 			const failed = hasServerSearchFailed(ctx.sessionManager, ctx.model);
+ 			const full = activeSharedSections(ctx) === "full";
+ 			const withoutSections = event.systemPrompt
+@@ -187,7 +197,15 @@ export default function (pi: ExtensionAPI): void {
+ 
+ 	pi.on("before_provider_request", (event, ctx) => {
+ 		requestModel = event.model ?? ctx.model;
+-		return serverSearchPayload(requestModel, event.payload, hasServerSearchFailed(ctx.sessionManager, requestModel));
++		// zigmini agent isolation todo 9: Claude SDK query options are not a wire body. Server search never applies to their tool names,
++		// and the wire strip below deletes an empty tool list, which hands the SDK Claude Code's default tools; their WebSearch meets the
++		// last check.
++		if (requestModel?.api === "claude-sdk-oauth") return event.payload;
++		// Without a current grant of its logical tool a governed session's request gets no server search.
++		const payload = agentProviderNativeDenied(ctx.sessionManager, serverSearchTool(requestModel))
++			? disableServerSearch(event.payload)
++			: event.payload;
++		return serverSearchPayload(requestModel, payload, hasServerSearchFailed(ctx.sessionManager, requestModel));
+ 	});
+ 
+ 	pi.on("message_end", async (event, ctx) => {
+diff --git a/packages/coding-agent/src/core/extensions/runner.ts b/packages/coding-agent/src/core/extensions/runner.ts
+index f996392c..29ecd8a3 100644
+--- a/packages/coding-agent/src/core/extensions/runner.ts
++++ b/packages/coding-agent/src/core/extensions/runner.ts
+@@ -46,6 +46,7 @@ import type { BuildSystemPromptOptions } from "../system-prompt.ts";
+ import type { VirtualModelDefinition } from "../virtual-models.ts";
+ import { goalFilePath } from "./builtin/goal/persistence.ts";
+ import { goalStoreRef } from "./builtin/goal/store-ref.ts";
++import { agentProviderRequestAfterHooks } from "./builtin/permission-system/dispatch.ts";
+ import { disableServerSearch } from "./builtin/server-search-fallback.ts";
+ import { dispatchContextMessages } from "./context-dispatch.ts";
+ import { EXTENSION_EVENT_PLACEMENT } from "./event-placement.ts";
+@@ -3093,11 +3094,15 @@ export class ExtensionRunner {
+ 		const transformedMessages = await this.emitContext(messages, excludeExtensionPath, "projection");
+ 		return {
+ 			messages: transformedMessages,
++			// zigmini agent isolation todo 9 (BC6): an extension's own request meets the same last check as a turn's, after its payload
++			// hooks; a governed session's request without its explicit target is refused there.
+ 			transformPayload: async (payload, model) =>
+-				await this.emitBeforeProviderRequest(
+-					options?.allowServerSearch ? payload : disableServerSearch(payload),
+-					excludeExtensionPath,
+-					model === undefined ? undefined : { model },
++				agentProviderRequestAfterHooks(this.sessionManager, model, payload, async (built) =>
++					await this.emitBeforeProviderRequest(
++						options?.allowServerSearch ? built : disableServerSearch(built),
++						excludeExtensionPath,
++						model === undefined ? undefined : { model },
++					),
+ 				),
+ 			transformHeaders: async (headers) => await this.emitBeforeProviderHeaders(headers),
+ 		};
+diff --git a/packages/coding-agent/src/core/extensions/types.ts b/packages/coding-agent/src/core/extensions/types.ts
+index 49d99c37..eef988bf 100644
+--- a/packages/coding-agent/src/core/extensions/types.ts
++++ b/packages/coding-agent/src/core/extensions/types.ts
+@@ -4596,8 +4596,8 @@ export class DeviceMachineConflictError extends Error {
+ 
+ /** One tool start as the registered-agent authority sees it (zigmini 294). */
+ export interface ExternalToolStart {
+-	/** zigmini agent isolation todo 8: "resource" and "network" ask about a resource or a network hop of a started call. */
+-	path: "direct" | "nested" | "operation" | "mcp" | "rpc" | "resource" | "network";
++	/** zigmini agent isolation todo 8: "resource" and "network" ask about a resource or a network hop of a started call; todo 9: "provider" a tool the provider runs. */
++	path: "direct" | "nested" | "operation" | "mcp" | "rpc" | "resource" | "network" | "provider";
+ 	toolName: string;
+ 	toolCallId: string;
+ 	operationId?: string;
+diff --git a/packages/coding-agent/src/core/sdk.ts b/packages/coding-agent/src/core/sdk.ts
+index e275420d..f8791672 100644
+--- a/packages/coding-agent/src/core/sdk.ts
++++ b/packages/coding-agent/src/core/sdk.ts
+@@ -41,6 +41,7 @@ import {
+ 	resolveStoredModelReference,
+ } from "./model-resolver.ts";
+ import { ModelRuntime } from "./model-runtime.ts";
++import { assertAgentProviderModel, scopeAgentModelRuntime } from "./extensions/builtin/permission-system/dispatch.ts";
+ import { mergeProviderAttributionHeaders } from "./provider-attribution.ts";
+ import { sessionAffinityStreamOptions } from "./session-affinity-key.ts";
+ import type { ResourceLoader } from "./resource-loader.ts";
+@@ -358,15 +359,19 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
+ 	const authPath = options.agentDir ? join(agentDir, "auth.json") : undefined;
+ 	const modelsPath = options.agentDir ? join(agentDir, "models.json") : undefined;
+ 	const authStorage = options.authStorage ?? options.modelRegistry?.authStorage ?? AuthStorage.create(authPath);
+-	const modelRuntime =
++	// zigmini agent isolation todo 9: the session's view of the shared runtime checks every prepared send of a governed session, so
++	// the registry is built over that view too (a passed registry would hand extensions the unscoped runtime).
++	const sessionManager = options.sessionManager ?? SessionManager.create(cwd, getDefaultSessionDir(cwd, agentDir));
++	const modelRuntime = scopeAgentModelRuntime(
+ 		options.modelRuntime ??
+-		options.modelRegistry?.modelRuntime ??
+-		(await ModelRuntime.create({ credentials: authStorage, modelsPath, agentDir }));
+-	const modelRegistry = options.modelRegistry ?? new ModelRegistry(modelRuntime, authStorage);
++			options.modelRegistry?.modelRuntime ??
++			(await ModelRuntime.create({ credentials: authStorage, modelsPath, agentDir })),
++		sessionManager,
++	);
++	const modelRegistry = new ModelRegistry(modelRuntime, authStorage);
+ 
+ 	const settingsManager = options.settingsManager ?? SettingsManager.create(cwd, agentDir);
+ 	modelRuntime.setSettingsManager(settingsManager);
+-	const sessionManager = options.sessionManager ?? SessionManager.create(cwd, getDefaultSessionDir(cwd, agentDir));
+ 	const scopedModels =
+ 		options.scopedModels ??
+ 		(await resolveModelScope(
+@@ -455,6 +460,8 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
+ 			modelFallbackMessage += `. Using ${model.provider}/${model.id}`;
+ 		}
+ 	}
++	// zigmini agent isolation todo 9: a governed session never starts on a lane that runs its own tools.
++	assertAgentProviderModel(sessionManager, model);
+ 
+ 	let thinkingLevel = options.thinkingLevel ?? initialResolvedThinkingLevel;
+ 	let thinkingSelection =

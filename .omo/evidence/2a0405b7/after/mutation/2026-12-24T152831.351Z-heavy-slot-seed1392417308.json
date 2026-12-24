@@ -1,0 +1,192 @@
+{
+  "target": "improvement 40 src/heavy-slot.ts",
+  "seed": 1392417308,
+  "count": 16,
+  "candidates": 489,
+  "excluded": {
+    "src/heavy-slot.ts#statement-deletion#0#return false;#copy2": "isLeftover's catch: without it the function returns undefined, and both callers in reap() use the result only as a condition (`!isLeftover(...)` and `owner !== null || isLeftover(...)`), where undefined acts as false",
+    "src/heavy-slot.ts#number-shift#0#const outcome = await supervise(command, childEnv, limitMs, options.graceMs ?? KILL_GRACE_MS, () => notice(limitLine(kind, limitMs ?? 0, lang)), (bound) => {": "runUnslotted's onLimit callback is called only by supervise's limit timer, which exists only when limitMs !== null, and limitMs is a constant of the run; so `limitMs ?? 0` always takes limitMs and the fallback is only there for the type",
+    "src/heavy-slot.ts#number-shift#0#const first = owners.get(\"total-1\");": "exclusiveHolder: holdsAlone is true only when one pid owns both total-1 and total-2, and then owners.get(\"total-1\") and owners.get(\"total-2\") are that same pid; for every other owner map (one of them missing, or two different owners) both lookups lead to false. The map is built by liveOwners, so no content of the shared folder can make the two lookups differ in the result",
+    "src/heavy-slot.ts#boolean-flip#0#let restart = false;": "acquire's first restart value is read by turn() only while freeSince is still null: both are local variables that only the same branch sets (freeSince from turn(), restart right after it), so no file in the shared slot folder can set one without the other, and turn() takes `now` for a null freeSince either way, so true and false give the same claim decision"
+  },
+  "ms": 92338,
+  "results": [
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (own === undefined) return yield* giveUp(\"busy\");",
+      "file": "src/heavy-slot.ts",
+      "line": 584,
+      "operator": "equality-flip",
+      "before": "\tif (own === undefined) return yield* giveUp(\"busy\");",
+      "after": "\tif (own !== undefined) return yield* giveUp(\"busy\");",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#order: { v: 1, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },",
+      "file": "src/heavy-slot.ts",
+      "line": 789,
+      "operator": "number-shift",
+      "before": "\t\t\t\t\t\torder: { v: 1, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },",
+      "after": "\t\t\t\t\t\torder: { v: 2, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },",
+      "killedBy": "514 B: through the acquire loop a 4-minute command claims before an earlier 60-minute one and publishes its record: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1169
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (args[0] !== \"run\") return { error: usage };",
+      "file": "src/heavy-slot.ts",
+      "line": 868,
+      "operator": "equality-flip",
+      "before": "\tif (args[0] !== \"run\") return { error: usage };",
+      "after": "\tif (args[0] === \"run\") return { error: usage };",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 93
+    },
+    {
+      "id": "src/heavy-slot.ts#equality-flip#0#if (first.signal === null) {",
+      "file": "src/heavy-slot.ts",
+      "line": 1019,
+      "operator": "equality-flip",
+      "before": "\t\tif (first.signal === null) {",
+      "after": "\t\tif (first.signal !== null) {",
+      "killedBy": "sigterm-sigint-and-sighup-stop-the-command-group-record-the-end-and-release-the-slot: SIGTERM left a slot",
+      "verdict": "killed",
+      "ms": 727
+    },
+    {
+      "id": "src/heavy-slot.ts#boolean-flip#1#rmSync(gone, { recursive: true, force: true });",
+      "file": "src/heavy-slot.ts",
+      "line": 359,
+      "operator": "boolean-flip",
+      "before": "\trmSync(gone, { recursive: true, force: true });",
+      "after": "\trmSync(gone, { recursive: true, force: false });",
+      "killedBy": "publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-fPc77a/zgw-heavy-slot-izYKs5/.gone-total-1-941'",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/heavy-slots.ts#number-shift#1#return slots.includes(\"total-1\") && slots.includes(\"total-2\");",
+      "file": "src/heavy-slots.ts",
+      "line": 238,
+      "operator": "number-shift",
+      "before": "\treturn slots.includes(\"total-1\") && slots.includes(\"total-2\");",
+      "after": "\treturn slots.includes(\"total-1\") && slots.includes(\"total-3\");",
+      "killedBy": "514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 5125
+    },
+    {
+      "id": "src/heavy-slot.ts#boolean-flip#0#if (end[2] === \"tmp\" ? !alive(Number(end[1])) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: true });",
+      "file": "src/heavy-slot.ts",
+      "line": 418,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (end[2] === \"tmp\" ? !alive(Number(end[1])) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: true });",
+      "after": "\t\t\tif (end[2] === \"tmp\" ? !alive(Number(end[1])) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: false });",
+      "killedBy": "reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-fPc77a/zgw-heavy-slot-fnlSSY/.end-1-17.tmp'",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/heavy-slot.ts#relational-flip#0#return at !== undefined && now - at > END_KEEP_MS;",
+      "file": "src/heavy-slot.ts",
+      "line": 386,
+      "operator": "relational-flip",
+      "before": "\treturn at !== undefined && now - at > END_KEEP_MS;",
+      "after": "\treturn at !== undefined && now - at >= END_KEEP_MS;",
+      "killedBy": "reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/heavy-slot.ts#statement-deletion#0#return outcome.status;#copy2",
+      "file": "src/heavy-slot.ts",
+      "line": 1150,
+      "operator": "statement-deletion",
+      "before": "\t\treturn outcome.status;",
+      "after": "",
+      "killedBy": "bypass-runs-without-touching-the-slot-dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 518
+    },
+    {
+      "id": "src/heavy-slot.ts#statement-deletion#0#return false;",
+      "file": "src/heavy-slot.ts",
+      "line": 346,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn false;",
+      "after": "",
+      "killedBy": "claim-is-exclusive-and-leaves-no-temp: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#if (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "file": "src/heavy-slot.ts",
+      "line": 865,
+      "operator": "number-shift",
+      "before": "\t\tif (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "after": "\t\tif (more.length === 1 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };",
+      "killedBy": "514: the cancel word of the repository entry goes to the cancel command, not to a run: cancel takes one pid (a whole number above 0): 123",
+      "verdict": "killed",
+      "ms": 7341
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#2#const wait = /^\\.(?:wait-([1-9]\\d*)\\.(?:json|tmp|order\\.json|order\\.tmp)|cancel-([1-9]\\d*))$/.exec(name);",
+      "file": "src/heavy-slot.ts",
+      "line": 405,
+      "operator": "number-shift",
+      "before": "\t\tconst wait = /^\\.(?:wait-([1-9]\\d*)\\.(?:json|tmp|order\\.json|order\\.tmp)|cancel-([1-9]\\d*))$/.exec(name);",
+      "after": "\t\tconst wait = /^\\.(?:wait-([1-9]\\d*)\\.(?:json|tmp|order\\.json|order\\.tmp)|cancel-([2-9]\\d*))$/.exec(name);",
+      "killedBy": "514: reap removes wait markers, sidecars and cancel files of a dead pid whose number starts with 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7675
+    },
+    {
+      "id": "src/heavy-input.ts#equality-flip#0#if (!active || state === null) return;",
+      "file": "src/heavy-input.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!active || state === null) return;",
+      "after": "\t\t\tif (!active || state !== null) return;",
+      "killedBy": "514 A: the input watcher writes input-changed.json once at the first change and a failing check is skipped: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-fPc77a/zgw-heavy-cancel-93NADg/input-changed.json'",
+      "verdict": "killed",
+      "ms": 848
+    },
+    {
+      "id": "src/heavy-cancel.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return false;",
+      "file": "src/heavy-cancel.ts",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return false;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") return false;",
+      "killedBy": "the-limit-stops-the-whole-command-group-records-a-timeout-and-releases-the-slot: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3433
+    },
+    {
+      "id": "src/heavy-slot.ts#number-shift#0#return command.length === 0 ? { error: `${text(lang, \"noCommand\")}\\n${usage}` } : { check: command };",
+      "file": "src/heavy-slot.ts",
+      "line": 858,
+      "operator": "number-shift",
+      "before": "\t\treturn command.length === 0 ? { error: `${text(lang, \"noCommand\")}\\n${usage}` } : { check: command };",
+      "after": "\t\treturn command.length === 1 ? { error: `${text(lang, \"noCommand\")}\\n${usage}` } : { check: command };",
+      "killedBy": "741: check takes a command after any of its forms and refuses an empty one: {\"check\":[]}",
+      "verdict": "killed",
+      "ms": 7765
+    },
+    {
+      "id": "src/heavy-slot.ts#logical-flip#0#if (failed || bytes <= written * USE_STEP) return;",
+      "file": "src/heavy-slot.ts",
+      "line": 969,
+      "operator": "logical-flip",
+      "before": "\t\tif (failed || bytes <= written * USE_STEP) return;",
+      "after": "\t\tif (failed && bytes <= written * USE_STEP) return;",
+      "killedBy": "741: the use file gets a value that grew by more than a twentieth, and a file that cannot be written is told once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 8015
+    }
+  ],
+  "survivors": []
+}

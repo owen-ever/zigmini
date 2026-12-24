@@ -1,0 +1,791 @@
+{
+ "ko-desktop": {
+  "size": [
+   1280,
+   860
+  ],
+  "tab": [
+   1440,
+   900,
+   1
+  ],
+  "tabClosed": true,
+  "words": {
+   "waiting": "대기 중",
+   "children": "하위 작업 대기",
+   "running": "진행 중",
+   "waitLine": "다음 지시를 기다립니다"
+  },
+  "caption": "로그인 화면 리팩터링 · 진행 중 · 1분 전",
+  "region": {
+   "left": 0,
+   "top": 323,
+   "right": 512,
+   "bottom": 808
+  },
+  "magnified": {
+   "scale": 1.85,
+   "focus": {
+    "left": 0,
+    "top": 323,
+    "right": 512,
+    "bottom": 808
+   }
+  },
+  "saved": [
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)"
+  ],
+  "cards": [
+   {
+    "slot": 0,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "결제 화면 고치기, 대기 중 (다음 지시를 기다립니다), 5분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 1,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "앱 링크 정리, 대기 중 (다음 지시를 기다립니다 · 보고: 1단계를 끝냈습니다), 9분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 2,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "투어 문구 다듬기, 대기 중 (맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음), 12분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 3,
+    "label": "하위 작업 대기",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "통합 작업, 하위 작업 대기 (하위 작업 2개 실행 중), 20분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 4,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "백업 검증, 대기 중 (보고: 1단계를 끝냈습니다), 30분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 5,
+    "label": "진행 중",
+    "cls": "ws-node ws-running",
+    "color": "rgb(79, 209, 139)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "로그인 화면 리팩터링, 진행 중, 1분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   }
+  ],
+  "tips": [
+   {
+    "slot": 0,
+    "lines": [
+     "결제 화면 고치기",
+     "다음 지시를 기다립니다",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 363.7,
+     "right": 192,
+     "bottom": 421.3
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 1,
+    "lines": [
+     "앱 링크 정리",
+     "다음 지시를 기다립니다 · 보고: 1단계를 끝냈습니다",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 269,
+     "top": 363.7,
+     "right": 508.1,
+     "bottom": 421.3
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 2,
+    "lines": [
+     "투어 문구 다듬기",
+     "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 465.2,
+     "right": 396.5,
+     "bottom": 522.8
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 4,
+    "lines": [
+     "백업 검증",
+     "보고: 1단계를 끝냈습니다",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 596.7,
+     "right": 192,
+     "bottom": 654.3
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   }
+  ],
+  "list": [
+   "세션 main: 쉬는 중, 방금",
+   "작업 결제 화면 고치기: 대기 중 (다음 지시를 기다립니다), 5분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 앱 링크 정리: 대기 중 (다음 지시를 기다립니다 · 보고: 1단계를 끝냈습니다), 9분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 투어 문구 다듬기: 대기 중 (맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음), 12분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 통합 작업: 하위 작업 대기 (하위 작업 2개 실행 중), 20분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 백업 검증: 대기 중 (보고: 1단계를 끝냈습니다), 30분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 로그인 화면 리팩터링: 진행 중, 1분 전 (c2), 맡긴 모델: claude-opus-5-5 · high"
+  ],
+  "pictures": [
+   "ko-desktop-screen.png",
+   "ko-desktop-board.png",
+   "ko-desktop-tip-0.png",
+   "ko-desktop-tip-1.png",
+   "ko-desktop-tip-2.png",
+   "ko-desktop-tip-4.png"
+  ]
+ },
+ "ko-phone": {
+  "size": [
+   390,
+   844
+  ],
+  "tab": [
+   1440,
+   900,
+   1
+  ],
+  "tabClosed": true,
+  "words": {
+   "waiting": "대기 중",
+   "children": "하위 작업 대기",
+   "running": "진행 중",
+   "waitLine": "다음 지시를 기다립니다"
+  },
+  "caption": "로그인 화면 리팩터링 · 진행 중 · 1분 전",
+  "region": {
+   "left": 0,
+   "top": 0,
+   "right": 390,
+   "bottom": 844
+  },
+  "magnified": {
+   "scale": 2.25,
+   "focus": {
+    "left": 0,
+    "top": 0,
+    "right": 390,
+    "bottom": 395.9
+   }
+  },
+  "saved": [
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)"
+  ],
+  "cards": [
+   {
+    "slot": 0,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "결제 화면 고치기, 대기 중 (다음 지시를 기다립니다), 5분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 1,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "앱 링크 정리, 대기 중 (다음 지시를 기다립니다 · 보고: 1단계를 끝냈습니다), 9분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 2,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "투어 문구 다듬기, 대기 중 (맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음), 12분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 3,
+    "label": "하위 작업 대기",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "통합 작업, 하위 작업 대기 (하위 작업 2개 실행 중), 20분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 4,
+    "label": "대기 중",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "백업 검증, 대기 중 (보고: 1단계를 끝냈습니다), 30분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 5,
+    "label": "진행 중",
+    "cls": "ws-node ws-running",
+    "color": "rgb(79, 209, 139)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "로그인 화면 리팩터링, 진행 중, 1분 전, 맡긴 모델: claude-opus-5-5 · high",
+    "outside": []
+   }
+  ],
+  "tips": [
+   {
+    "slot": 0,
+    "lines": [
+     "결제 화면 고치기",
+     "다음 지시를 기다립니다",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 32.1,
+     "right": 192,
+     "bottom": 89.7
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 1,
+    "lines": [
+     "앱 링크 정리",
+     "다음 지시를 기다립니다 · 보고: 1단계를 끝냈습니다",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 147,
+     "top": 32.1,
+     "right": 386.1,
+     "bottom": 89.7
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 2,
+    "lines": [
+     "투어 문구 다듬기",
+     "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 100.7,
+     "right": 386,
+     "bottom": 173.6
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 4,
+    "lines": [
+     "백업 검증",
+     "보고: 1단계를 끝냈습니다",
+     "맡긴 모델: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 199.2,
+     "right": 192,
+     "bottom": 256.8
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   }
+  ],
+  "list": [
+   "세션 main: 쉬는 중, 방금",
+   "작업 결제 화면 고치기: 대기 중 (다음 지시를 기다립니다), 5분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 앱 링크 정리: 대기 중 (다음 지시를 기다립니다 · 보고: 1단계를 끝냈습니다), 9분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 투어 문구 다듬기: 대기 중 (맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음), 12분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 통합 작업: 하위 작업 대기 (하위 작업 2개 실행 중), 20분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 백업 검증: 대기 중 (보고: 1단계를 끝냈습니다), 30분 전 (c2), 맡긴 모델: claude-opus-5-5 · high",
+   "작업 로그인 화면 리팩터링: 진행 중, 1분 전 (c2), 맡긴 모델: claude-opus-5-5 · high"
+  ],
+  "pictures": [
+   "ko-phone-screen.png",
+   "ko-phone-board.png",
+   "ko-phone-tip-0.png",
+   "ko-phone-tip-1.png",
+   "ko-phone-tip-2.png",
+   "ko-phone-tip-4.png"
+  ]
+ },
+ "en-desktop": {
+  "size": [
+   1280,
+   860
+  ],
+  "tab": [
+   1440,
+   900,
+   1
+  ],
+  "tabClosed": true,
+  "words": {
+   "waiting": "Waiting",
+   "children": "Waiting for child tasks",
+   "running": "Running",
+   "waitLine": "Waiting for the next instruction"
+  },
+  "caption": "Refactor the login screen · Running · 1 min ago",
+  "region": {
+   "left": 0,
+   "top": 324,
+   "right": 512,
+   "bottom": 808
+  },
+  "magnified": {
+   "scale": 1.85,
+   "focus": {
+    "left": 0,
+    "top": 324,
+    "right": 512,
+    "bottom": 808
+   }
+  },
+  "saved": [
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)"
+  ],
+  "cards": [
+   {
+    "slot": 0,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Fix the payment screen, Waiting (Waiting for the next instruction), 5 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 1,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Tidy the app links, Waiting (Waiting for the next instruction · Report: finished step 1), 9 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 2,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Polish the tour text, Waiting (Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle), 12 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 3,
+    "label": "Waiting for child tasks",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "8px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Integration work, Waiting for child tasks (Running child tasks: 2), 20 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 4,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Check the backup, Waiting (Report: finished step 1), 30 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 5,
+    "label": "Running",
+    "cls": "ws-node ws-running",
+    "color": "rgb(79, 209, 139)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Refactor the login screen, Running, 1 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   }
+  ],
+  "tips": [
+   {
+    "slot": 0,
+    "lines": [
+     "Fix the payment screen",
+     "Waiting for the next instruction",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 364.7,
+     "right": 234.2,
+     "bottom": 422.3
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 1,
+    "lines": [
+     "Tidy the app links",
+     "Waiting for the next instruction · Report: finished step 1",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 201,
+     "top": 364.7,
+     "right": 508.3,
+     "bottom": 422.3
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 2,
+    "lines": [
+     "Polish the tour text",
+     "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 466.2,
+     "right": 508,
+     "bottom": 539.2
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 4,
+    "lines": [
+     "Check the backup",
+     "Report: finished step 1",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 597.7,
+     "right": 234.2,
+     "bottom": 655.3
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   }
+  ],
+  "list": [
+   "Session main: Idle, Just now",
+   "Work Fix the payment screen: Waiting (Waiting for the next instruction), 5 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Tidy the app links: Waiting (Waiting for the next instruction · Report: finished step 1), 9 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Polish the tour text: Waiting (Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle), 12 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Integration work: Waiting for child tasks (Running child tasks: 2), 20 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Check the backup: Waiting (Report: finished step 1), 30 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Refactor the login screen: Running, 1 min ago (c2), Assigned model: claude-opus-5-5 · high"
+  ],
+  "pictures": [
+   "en-desktop-screen.png",
+   "en-desktop-board.png",
+   "en-desktop-tip-0.png",
+   "en-desktop-tip-1.png",
+   "en-desktop-tip-2.png",
+   "en-desktop-tip-4.png"
+  ]
+ },
+ "en-phone": {
+  "size": [
+   390,
+   844
+  ],
+  "tab": [
+   1440,
+   900,
+   1
+  ],
+  "tabClosed": true,
+  "words": {
+   "waiting": "Waiting",
+   "children": "Waiting for child tasks",
+   "running": "Running",
+   "waitLine": "Waiting for the next instruction"
+  },
+  "caption": "Refactor the login screen · Running · 1 min ago",
+  "region": {
+   "left": 0,
+   "top": 0,
+   "right": 390,
+   "bottom": 844
+  },
+  "magnified": {
+   "scale": 2.25,
+   "focus": {
+    "left": 0,
+    "top": 0,
+    "right": 390,
+    "bottom": 394.9
+   }
+  },
+  "saved": [
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)",
+   "stdout (the REPL writes only under its own temporary folder)"
+  ],
+  "cards": [
+   {
+    "slot": 0,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Fix the payment screen, Waiting (Waiting for the next instruction), 5 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 1,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Tidy the app links, Waiting (Waiting for the next instruction · Report: finished step 1), 9 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 2,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Polish the tour text, Waiting (Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle), 12 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 3,
+    "label": "Waiting for child tasks",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "8px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Integration work, Waiting for child tasks (Running child tasks: 2), 20 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 4,
+    "label": "Waiting",
+    "cls": "ws-node ws-waiting",
+    "color": "rgb(148, 155, 164)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Check the backup, Waiting (Report: finished step 1), 30 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   },
+   {
+    "slot": 5,
+    "label": "Running",
+    "cls": "ws-node ws-running",
+    "color": "rgb(79, 209, 139)",
+    "fontSize": "10px",
+    "inView": true,
+    "stateInside": true,
+    "spoken": "Refactor the login screen, Running, 1 min ago, Assigned model: claude-opus-5-5 · high",
+    "outside": []
+   }
+  ],
+  "tips": [
+   {
+    "slot": 0,
+    "lines": [
+     "Fix the payment screen",
+     "Waiting for the next instruction",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 32.1,
+     "right": 234.2,
+     "bottom": 89.7
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 1,
+    "lines": [
+     "Tidy the app links",
+     "Waiting for the next instruction · Report: finished step 1",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 79,
+     "top": 32.1,
+     "right": 386.3,
+     "bottom": 89.7
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 2,
+    "lines": [
+     "Polish the tour text",
+     "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 100.7,
+     "right": 386,
+     "bottom": 173.6
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   },
+   {
+    "slot": 4,
+    "lines": [
+     "Check the backup",
+     "Report: finished step 1",
+     "Assigned model: claude-opus-5-5 · high"
+    ],
+    "box": {
+     "left": 4,
+     "top": 199.2,
+     "right": 234.2,
+     "bottom": 256.8
+    },
+    "inFrame": true,
+    "inRegion": true,
+    "cutOff": false
+   }
+  ],
+  "list": [
+   "Session main: Idle, Just now",
+   "Work Fix the payment screen: Waiting (Waiting for the next instruction), 5 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Tidy the app links: Waiting (Waiting for the next instruction · Report: finished step 1), 9 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Polish the tour text: Waiting (Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle), 12 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Integration work: Waiting for child tasks (Running child tasks: 2), 20 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Check the backup: Waiting (Report: finished step 1), 30 min ago (c2), Assigned model: claude-opus-5-5 · high",
+   "Work Refactor the login screen: Running, 1 min ago (c2), Assigned model: claude-opus-5-5 · high"
+  ],
+  "pictures": [
+   "en-phone-screen.png",
+   "en-phone-board.png",
+   "en-phone-tip-0.png",
+   "en-phone-tip-1.png",
+   "en-phone-tip-2.png",
+   "en-phone-tip-4.png"
+  ]
+ },
+ "tabs": "TABS {\"leftOpen\":0,\"afterClosing\":0}"
+}

@@ -37,6 +37,10 @@ const USAGE_TEXT = {
 	unknown: { en: "Unknown", ko: "알 수 없음" },
 	expired: { en: "Token expired (the engine will refresh it on next use)", ko: "토큰 만료 (엔진이 다음 사용 때 갱신)" },
 	unsupported: { en: "Usage API unavailable", ko: "사용량 API 없음" },
+	notShared: {
+		en: "This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage",
+		ko: "이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage",
+	},
 	noToken: { en: "No token", ko: "토큰 없음" },
 	http: { en: "HTTP {status}", ko: "HTTP {status}" },
 	noUsage: { en: "No usage in response", ko: "응답에 사용량 없음" },
@@ -77,8 +81,11 @@ export interface UsageRow {
 	readonly provider: string;
 	readonly slot: string;
 	readonly pinned: boolean;
-	/** limited: HTTP 429; the windows are the last ones seen for this slot, as omo-usage keeps them. */
-	readonly status: "ok" | "limited" | "failed" | "expired" | "unsupported";
+	/**
+	 * limited: HTTP 429; the windows are the last ones seen for this slot's account, as omo-usage keeps them.
+	 * notShared: the provider gives this kind of sign-in no usage, so nothing was asked (bug 763).
+	 */
+	readonly status: "ok" | "limited" | "failed" | "expired" | "unsupported" | "notShared";
 	/** Why a lookup failed: an HTTP status or a fixed phrase, never a provider server message. */
 	readonly detail?: string;
 	readonly windows: readonly UsageWindow[];
@@ -100,6 +107,8 @@ interface Account {
 	/** The auth.json token, or the Claude CLI config dir whose credential store holds it. */
 	readonly credential: Credential | { readonly cliDir: string };
 	readonly accountId: string | null;
+	/** Signed in with "Continue with ChatGPT" (auth.json `route`); chatgpt.com refuses the usage request of its token. */
+	readonly siwc: boolean;
 }
 
 type Json = Record<string, unknown>;
@@ -121,14 +130,31 @@ function epoch(value: unknown): number | null {
 	return Number.isFinite(parsed) ? parsed : null;
 }
 
+function jwtClaims(token: string): Json | null {
+	try {
+		return record(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")));
+	} catch {
+		return null;
+	}
+}
+
 /** Prefer the account ID in a JWT; a missing claim or non-JWT uses the configured ID. */
 function jwtAccountId(token: string, fallback: string | null): string | null {
-	try {
-		const claims = record(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")));
-		return text(record(claims?.["https://api.openai.com/auth"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;
-	} catch {
-		return fallback;
-	}
+	const claims = jwtClaims(token);
+	return text(record(claims?.["https://api.openai.com/auth"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;
+}
+
+/**
+ * Bug 763: whose windows a lookup returned, for the remembered ones only. A slot name outlives its account. The members of a
+ * ChatGPT Team workspace share its account ID, so the member goes with it, as the engine tells saved accounts apart. The token
+ * of an xAI or Kimi account names nobody here, so its windows still belong to the slot.
+ */
+function ownerOf({ credential, accountId }: Account): string {
+	if ("cliDir" in credential) return credential.cliDir;
+	const token = credential.access ?? "";
+	const auth = record(jwtClaims(token)?.["https://api.openai.com/auth"]);
+	const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);
+	return `${member}/${jwtAccountId(token, accountId)}`;
 }
 
 /** The engine keeps a Claude CLI account in `<agent dir>/anthropic-subscription-claude/<dirId>` and refuses any other id shape. */
@@ -156,6 +182,7 @@ function readAccounts(auth: unknown, agentDir: string | undefined): Account[] {
 				kind,
 				credential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },
 				accountId: text(entry.accountId),
+				siwc: account.route === "siwc",
 			});
 		});
 	}
@@ -350,6 +377,8 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 	const base = { provider: account.provider, slot: account.slot, pinned: account.pinned, windows: [] };
 	if (account.kind === null) return { ...base, status: "unsupported" };
 	const { access, expires } = "cliDir" in account.credential ? await cliCredential(account.credential.cliDir, deps) : account.credential;
+	// Bug 763: before the expiry, because a renewed token would not bring the limit either.
+	if (account.siwc && access !== null) return { ...base, status: "notShared" };
 	if (expires !== null && expires <= now) return { ...base, status: "expired" };
 	if (access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
 	try {
@@ -367,15 +396,16 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 	}
 }
 
-/** `last` holds each slot's newest windows (key provider/name); a 429 shows them, and without them the slot failed. */
+/** `last` holds the newest windows of each account in its slot (key provider/name/owner); a 429 shows them, and without them the slot failed. */
 export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, readonly UsageWindow[]>()): Promise<UsageRow[]> {
 	const used = lastUsed(poolState);
 	return Promise.all(readAccounts(auth, deps.dir).map(async (account) => {
 		const key = `${account.provider}/${account.name}`;
+		const owned = `${key}/${ownerOf(account)}`;
 		let row = await lookup(account, now, deps);
-		if (row.status === "ok") last.set(key, row.windows);
+		if (row.status === "ok") last.set(owned, row.windows);
 		if (row.status === "limited") {
-			const windows = last.get(key);
+			const windows = last.get(owned);
 			row = windows ? { ...row, windows } : { ...row, status: "failed" };
 		}
 		const at = used.get(key);

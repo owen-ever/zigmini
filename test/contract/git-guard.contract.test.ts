@@ -29,7 +29,7 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 	writeFileSync(baseline, JSON.stringify({ schemaVersion: 1, baselineId: "e2e", revision: 1, terms: [TERM], home: "/var/empty/fixture-owner",
 		user: "fixture-owner", allow: [], exportedAt: new Date(0).toISOString(), gatewayVersion: "0.0.0" }), { mode: 0o600 });
 	chmodSync(baseline, 0o600);
-	const closedPort = String(freePort());
+	const closedPort = freePort();
 	const gitEnv = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid",
 		GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
 	const repo = (name: string, content: string, dir = join(temp, name)) => {
@@ -47,7 +47,8 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 	const clean = repo("clean", "clean\n");
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/git-guard-model.ts"),
-		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: closedPort },
+		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline },
+		gatewayPort: closedPort,
 	});
 	const sockets: InboxSocket[] = [];
 	const evidence: Record<string, unknown> = {};
@@ -104,7 +105,7 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		await delivered;
 		const { hooks, state } = guardDirs(server.harness.home);
 		const hookEnv: NodeJS.ProcessEnv = { ...process.env, ...gitEnv, ...guardEnv({}, hooks, state, ROOT), ZIGMINI_HOME: server.harness.home, ZGW_HOME: server.harness.home,
-			ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: closedPort };
+			ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: String(closedPort) };
 		delete hookEnv.PI_SESSION_FILE;
 		// The engine's bash tool and eval kernels give their git the calling session's file as PI_SESSION_FILE.
 		const mainFile = join(server.harness.sessionDir, "zgw-main.jsonl");

@@ -1,0 +1,4 @@
+seed=293461380176
+candidates=1 excluded=0
+workStatusItemOf#583:currentModel->mutant_3122154661 killed: AssertionError
+survivors=0

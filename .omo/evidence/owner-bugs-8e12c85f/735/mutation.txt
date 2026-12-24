@@ -1,0 +1,226 @@
+command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- sh <temp>/mut.sh
+mut.sh: export ZIGMINI_HOME=<temp>/home ZGW_HOME=<temp>/home ZGW_PORT=18799; ZGW_MUTATION_ID='#const bridgePort' ZGW_MUTATION_EVIDENCE_DIR=<temp>/evidence bun run test:mutation doctor-active-slot cli-doctor
+commit: c129defc5 (branch fix/owner-bugs-8e12c85f-735), with uncommitted fix
+engine: OMO 5.1.188 / senpi 2026.12.23-4
+scope: every mutant of the changed code line of src/cli/doctor.ts (line 161); the other added line is a comment, the import line has no operator
+result: seed 1980359538 (doctor-active-slot) killed 5/5; seed 1753422532 (cli-doctor) killed 1/1; survivors 0; equivalent 0
+saved: 2026-12-24 20:00:09 KST
+---
+$ bun host/heavy-slot.ts run mutation --clean-env -- sh "/tmp/zgw-735.dKbe1l/mut.sh"
+헤비슬롯 대기: mutation 9번째 (사용 중 2/3, 정상, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 0/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 3/4, 정상, 예상 시작 20:05)
+헤비슬롯 대기: mutation 2번째 (사용 중 3/4, 정상, 예상 시작 20:05)
+헤비슬롯 대기: mutation 2번째 (사용 중 3/4, 정상, 예상 시작 20:05)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 시작 20:05)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 시작 20:05)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 시작 20:05)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 예상 시작 19:59)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 3/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+$ bun scripts/mutation-run.ts doctor-active-slot cli-doctor
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/cli-doctor.test.ts:
+MUTATION_ID_FILTER pattern=#const bridgePort kept=1 of=169
+MUTATION_SEED seed=1753422532 slice=none sample=1 candidates=169 excluded=0
+MUTATION_CONTROL ms=301 limit=10000 base=10000
+MUTANT {"file":"src/cli/doctor.ts","line":161,"operator":"number-shift","before":"const bridgePort = bridgeAgents(deps, ctx)[0]?.record?.port ?? ctx.paths.ports.bridge;","after":"const bridgePort = bridgeAgents(deps, ctx)[1]?.record?.port ?? ctx.paths.ports.bridge;","killedBy":"bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1753422532 killed=1/1 ms=1346
+MUTATION_EVIDENCE /tmp/zgw-735.dKbe1l/evidence/2026-12-24T105952.373Z-cli-doctor-seed1753422532.json
+(pass) plan todo 11 guard tests kill a seeded sample of code mutants of zigmini doctor [1350.53ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1449.00ms]
+bun test v1.4.2 (744846f84)
+
+test/mutation/doctor-active-slot.test.ts:
+MUTATION_ID_FILTER pattern=#const bridgePort kept=5 of=5
+MUTATION_SEED seed=1980359538 sample=5 candidates=5
+MUTATION_CONTROL ms=339 limit=10000 base=10000
+MUTANT {"line":161,"operator":"fallback-port-lost","after":"const bridgePort = bridgeAgents(deps, ctx)[0]?.record?.port ?? 0;","killedBy":"bug-735-without-a-slot-record-the-configured-bridge-port-is-checked: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"nullish-to-and","after":"const bridgePort = bridgeAgents(deps, ctx)[0]?.record?.port && ctx.paths.ports.bridge;","killedBy":"bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"slot-record-ignored","after":"const bridgePort = ctx.paths.ports.bridge;","killedBy":"bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"last-slot-record","after":"const bridgePort = bridgeAgents(deps, ctx).at(-1)?.record?.port ?? ctx.paths.ports.bridge;","killedBy":"bug-735-a-draining-slot-a-that-still-listens-does-not-hide-a-dead-active-slot-b: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"number-shift","after":"const bridgePort = bridgeAgents(deps, ctx)[1]?.record?.port ?? ctx.paths.ports.bridge;","killedBy":"bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1980359538 killed=5/5
+(pass) bug 735 guard tests kill every code mutant of the bridge port zigmini doctor checks [2810.22ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.94s]
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=5
+EXIT mutation=0
+PIPE=done

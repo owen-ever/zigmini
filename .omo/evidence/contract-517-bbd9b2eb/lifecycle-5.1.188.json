@@ -1,0 +1,376 @@
+{
+	"work": "bbd9b2eb, improvement 517",
+	"question": "Does the fast stop leave a process or a folder behind in tests that restart, update, hand over or start subtasks?",
+	"tree": "origin/dev a12e735cc with the fast stop; the harness of this run also counts processes (never committed)",
+	"engine": "5.1.188-zgw; the update tests also got the 5.1.79-zgw.24 engine, so none was skipped",
+	"count": "before each stop every process that descends from the harness, holds a file of its folder or carries the folder in its environment; after the stop the same processes by id and start time, and a new look for others. A shell started by macOS hides its environment, so it is found only by descent or by an open file.",
+	"result": {
+		"startedAt": "2026-12-24T12:24:47.557Z",
+		"exit": 0,
+		"total_s": 1199.9,
+		"files": 31,
+		"pass": 110,
+		"fail": 0,
+		"skip": 0,
+		"stops": 74,
+		"seenBefore": 412,
+		"mostAtOnce": 25,
+		"stopsWithAProcessLeft": 0,
+		"foldersLeft": "2, both made on purpose by harness-cleanup"
+	},
+	"files": {
+		"engine-rpc-auth.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 6,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.29
+		},
+		"housekeeping.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 8,
+			"mostAtOnce": 4,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.82
+		},
+		"maintenance-native.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 4,
+			"mostAtOnce": 4,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.03
+		},
+		"update-command-keeper.contract.test.ts": {
+			"stops": 4,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 15,
+			"mostAtOnce": 5,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.76
+		},
+		"diagrams.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 6,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.63
+		},
+		"fixtures/diagram-server.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 3,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.48
+		},
+		"required-question-restart.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 3,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.59
+		},
+		"work-question-handoff.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 11,
+			"mostAtOnce": 11,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 3.04
+		},
+		"reopened-question.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 6,
+			"mostAtOnce": 6,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 2.15
+		},
+		"required-question-handoff.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 5,
+			"mostAtOnce": 5,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.27
+		},
+		"harness-cleanup.contract.test.ts": {
+			"stops": 5,
+			"how": [
+				"--kill",
+				"--wait 30"
+			],
+			"seenBefore": 14,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 2.28
+		},
+		"resume-release-barrier.contract.test.ts": {
+			"stops": 6,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 41,
+			"mostAtOnce": 7,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.49
+		},
+		"accounts-attention-gateway.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 4,
+			"mostAtOnce": 4,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.03
+		},
+		"generation-handoff.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 7,
+			"mostAtOnce": 7,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.18
+		},
+		"update-restart-continuity.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 2,
+			"mostAtOnce": 1,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.88
+		},
+		"update-step-handoff.contract.test.ts": {
+			"stops": 11,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 46,
+			"mostAtOnce": 7,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.26
+		},
+		"handoff-paused-child.contract.test.ts": {
+			"stops": 6,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 48,
+			"mostAtOnce": 9,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 2.38
+		},
+		"reopened-rotation.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 14,
+			"mostAtOnce": 10,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.67
+		},
+		"session-controls.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 3,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.86
+		},
+		"startup-generations.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 4,
+			"mostAtOnce": 4,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.88
+		},
+		"update-background.contract.test.ts": {
+			"stops": 3,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 19,
+			"mostAtOnce": 8,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.9
+		},
+		"harness-isolation.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 3,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.84
+		},
+		"engine-handoff-chain.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 21,
+			"mostAtOnce": 11,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.4
+		},
+		"engine-store-raise-works.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 18,
+			"mostAtOnce": 18,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.16
+		},
+		"engine-store-rollback.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 12,
+			"mostAtOnce": 12,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.16
+		},
+		"held-queued-input.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 3,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.92
+		},
+		"slow-command.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 9,
+			"mostAtOnce": 9,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.93
+		},
+		"stop-session.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 8,
+			"mostAtOnce": 8,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.92
+		},
+		"work-refusal.contract.test.ts": {
+			"stops": 1,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 3,
+			"mostAtOnce": 3,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.85
+		},
+		"sub-task-rules.contract.test.ts": {
+			"stops": 3,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 33,
+			"mostAtOnce": 25,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 0.94
+		},
+		"work-routing.contract.test.ts": {
+			"stops": 5,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 20,
+			"mostAtOnce": 8,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.11
+		},
+		"git-guard-subagent.contract.test.ts": {
+			"stops": 2,
+			"how": [
+				"--kill"
+			],
+			"seenBefore": 13,
+			"mostAtOnce": 9,
+			"missedByScript": 0,
+			"startedLater": 0,
+			"longestStop_s": 1.06
+		}
+	}
+}

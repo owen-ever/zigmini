@@ -76,10 +76,12 @@ test("slash pin updates shared selection without changing credentials or session
 	const settings = readFileSync(join(h.agentDir, "settings.json"), "utf8");
 	type State = {
 		readonly lifecycle: { readonly since: string; readonly humanInputRevision: number; readonly observedAt: string; readonly [key: string]: unknown };
+		readonly quiescence: Readonly<Record<string, unknown>>;
+		readonly entries?: readonly { readonly id: string }[];
 		readonly [key: string]: unknown;
 	};
 	const state = await h.omo.command<State>("get_state", { sessionId: second });
-	const entries = await h.omo.command<Record<string, unknown>>("get_entries", { sessionId: second });
+	const entries = await h.omo.command<{ readonly entries: readonly { readonly id: string }[] }>("get_entries", { sessionId: second });
 	const legacy = readFileSync(join(h.legacyAgentDir, "auth.json"), "utf8");
 	expect((await slash("/gpt-account pin login-2")).notifyType).toBe("info");
 	expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
@@ -91,9 +93,15 @@ test("slash pin updates shared selection without changing credentials or session
 	expect(readFileSync(join(h.agentDir, "settings.json"), "utf8")).toBe(settings);
 	expect(readFileSync(join(h.legacyAgentDir, "auth.json"), "utf8")).toBe(legacy);
 	const after = await h.omo.command<State>("get_state", { sessionId: second });
-	const { lifecycle: beforeLifecycle, ...beforeConfiguration } = state;
-	const { lifecycle: afterLifecycle, ...afterConfiguration } = after;
+	const { lifecycle: beforeLifecycle, quiescence: beforeQuiescence, entries: beforeUnwritten = [], ...beforeConfiguration } = state;
+	const { lifecycle: afterLifecycle, quiescence: afterQuiescence, entries: afterUnwritten = [], ...afterConfiguration } = after;
 	expect(afterConfiguration).toEqual(beforeConfiguration);
+	// Engine 5.1.188 adds the records it has not written to the session file yet, and that write may come between the two reads.
+	// They are no configuration, but none of them may be missing from the conversation, which has to stay the same (last line).
+	const recorded = entries.entries.map((entry) => entry.id);
+	expect([...beforeUnwritten, ...afterUnwritten].map((entry) => entry.id).filter((id) => !recorded.includes(id))).toEqual([]);
+	// Engine 5.1.188 tells the lifecycle's count of human input here, too.
+	expect(afterQuiescence).toEqual({ ...beforeQuiescence, humanInputRevision: afterLifecycle.humanInputRevision });
 	// observedAt is the engine's delivery time of each snapshot (senpi 2026.10.27-2, lifecycle-delivery.js), not session state.
 	const { since: beforeSince, humanInputRevision: beforeRevision, observedAt: beforeObserved, ...beforeLifecycleState } = beforeLifecycle;
 	const { since: afterSince, humanInputRevision: afterRevision, observedAt: afterObserved, ...afterLifecycleState } = afterLifecycle;
@@ -103,7 +111,7 @@ test("slash pin updates shared selection without changing credentials or session
 	expect(typeof afterSince).toBe("string");
 	expect(typeof beforeObserved).toBe("string");
 	expect(typeof afterObserved).toBe("string");
-	expect(await h.omo.command<Record<string, unknown>>("get_entries", { sessionId: second })).toEqual(entries);
+	expect(await h.omo.command<typeof entries>("get_entries", { sessionId: second })).toEqual(entries);
 });
 
 test("nonexistent account rejection preserves the shared credential file", async () => {

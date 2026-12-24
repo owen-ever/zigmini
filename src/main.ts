@@ -351,6 +351,7 @@ const watcher = new WorkWatcher(store, {
 	},
 	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
 	heavySlots: () => heavySlots.snapshot(),
+	mergeWait: (workId, since) => work.mergeWait(workId, since),
 }, watchConfigFromEnv());
 const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();
@@ -483,6 +484,8 @@ const accountsApi = new AccountsApi({
 	busy: accountsBusy,
 	ready: () => omo.currentStatus === "ready",
 	log: (line) => console.log(line),
+	// Loaded on use: only the terminal help of a sign-in needs the setup code.
+	loginCommand: async () => (await import("./cli/setup.ts")).loginCommand(agentDir(), runtimeHome(), process.execPath, process.env),
 });
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,
@@ -511,8 +514,10 @@ function releaseRecovery(): void {
 		} while (releaseAgain);
 	})().finally(() => { releaseRunning = null; });
 }
+const watcherHooks = watcher.routerHooks();
 const work = new WorkRouter(store, omo, {
 	replies: replyNotifications,
+	moving: (sessionId) => ![undefined, omo.activeSlot].includes(omo.ownerOf(sessionId)),
 	// Improvement 477 todo 8: main's schedule tools read the settings API's own list and only propose changes.
 	schedules: new ScheduleProposals({
 		store, timeZone: config.timeZone, defaultCwd: config.omoCwd, clock: Date.now,
@@ -551,7 +556,14 @@ const work = new WorkRouter(store, omo, {
 		decisions.settled(owner.scope);
 	},
 	// Bug 636: every watcher hook comes from the watcher itself, so the state read after a Stop receipt (onLifecycle) reaches it.
-	...watcher.routerHooks(),
+	...watcherHooks,
+	// Work 0d5f1d7d: a work whose tools the engine refuses for a broken settings file is told in its owner's chat.
+	onWorkEvent(workId, event) {
+		watcherHooks.onWorkEvent(workId, event);
+		if (event.type !== "tool_execution_end") return;
+		const item = store.getWork(workId);
+		if (item) hub.workToolResult(item, event);
+	},
 	audit: housekeepingAudit,
 	onReconciled: () => housekeepingScan("work_event"),
 	onWorkEnded: () => housekeepingScan("work_event"),

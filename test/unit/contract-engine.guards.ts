@@ -1,6 +1,10 @@
 import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
-import type { PatchManifest } from "../../src/engine/install.ts";
+import { spyOn } from "bun:test";
+import * as fs from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { installArtifact } from "../../src/engine/artifact-install.ts";
+import { candidateExecutable, relocateSymlinks, type PatchManifest } from "../../src/engine/install.ts";
+import { type EngineArtifact, engineArtifact, fakeRun, prebuilt } from "../fixtures/engine-artifact-install.ts";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type * as EngineModule from "../fixtures/contract-engine.ts";
@@ -30,12 +34,16 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "async function buildGeneration" },
 	{ file: ENGINE, anchor: "function publish" },
 	{ file: ENGINE, anchor: "function retire" },
+	{ file: ENGINE, anchor: "function unlessGone" },
 	{ file: ENGINE, anchor: "function idleMs" },
 	{ file: ENGINE, anchor: "function builderAlive" },
 	{ file: ENGINE, anchor: "export function pruneContractEngines" },
 	{ file: ENGINE, anchor: "function pruneCache" },
-	{ file: ENGINE, anchor: "export function isolationBaseManifest" },
-	{ file: ENGINE, anchor: "export function isolationBaseRoot" },
+	{ file: ENGINE, anchor: "export function artifactPin" },
+	{ file: ENGINE, anchor: "export function isArtifactTree" },
+	{ file: ENGINE, anchor: "export function verifyPinnedEngine" },
+	{ file: ENGINE, anchor: "export function keptArtifact" },
+	{ file: ENGINE, anchor: "export async function installContractArtifact" },
 ];
 
 export interface Modules {
@@ -127,61 +135,119 @@ function generation(root: string, name: string, marks: Record<string, number>): 
 	return folder;
 }
 
-// Agent isolation todo 30: the base of a shipped manifest that carries the agent isolation patches, from in-memory fixtures.
-const ISO_BASE = { upstream: { omo: "2.0.0" }, revision: 4, patchRoot: "node_modules", patches: ["a.patch", "b.patch"],
-	files: [{ path: "node_modules/x.js", originalSha256: sha("x0"), patchedSha256: sha("x1") }] };
-const ISO_CANDIDATE = { revision: 5, patchRoot: "node_modules", patches: ["c.patch"],
-	files: [{ path: "node_modules/x.js", originalSha256: sha("x1"), patchedSha256: sha("x2") }, { path: "node_modules/y.js", originalSha256: sha("y0"), patchedSha256: sha("y1") }] };
-const ISO_SHIPPED = { revision: 5, patchRoot: "node_modules", patches: ["a.patch", "b.patch", "c.patch"],
-	files: [{ path: "node_modules/x.js", originalSha256: sha("x0"), patchedSha256: sha("x2") }, { path: "node_modules/y.js", originalSha256: sha("y0"), patchedSha256: sha("y1") }] };
-const isoRead = (base: unknown = ISO_BASE, candidate: unknown = ISO_CANDIDATE) =>
-	(path: string) => JSON.stringify(path.endsWith("agent-isolation-baseline.manifest.json") ? base : candidate);
+// Bug 775: the guard plays the other run or the disk cleaner: it acts once, around the first `call` on `path`, so no guard depends on timing.
+interface Step {
+	readonly call: "readdirSync" | "existsSync" | "readFileSync" | "statSync" | "readlinkSync";
+	readonly path: string;
+	readonly after?: boolean;
+	readonly act: () => void;
+}
+
+function interpose(step: Step, run: () => void): void {
+	const real = fs[step.call] as (...args: unknown[]) => unknown;
+	let acted = false;
+	const spy = spyOn(fs, step.call).mockImplementation(((...args: unknown[]) => {
+		const due = !acted && args[0] === step.path;
+		if (due) acted = true;
+		if (due && !step.after) step.act();
+		const result = real(...args);
+		if (due && step.after) step.act();
+		return result;
+	}) as never);
+	try {
+		run();
+		strictEqual(acted, true);
+	} finally {
+		spy.mockRestore();
+	}
+}
+
+const gone = (path: string) => () => rmSync(path, { recursive: true });
+
 const SHIPPED_TEXT = readFileSync(join(import.meta.dir, "../../host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json"), "utf8");
 
+// The pinned engine as an artifact zigmini builds itself: a tiny artifact of test/fixtures/engine-artifact-install.ts, no network.
+const ADDRESS = "https://example.com/engine.tar.gz";
+const artifactManifest = (artifact: EngineArtifact): PatchManifest => ({ revision: artifact.info.revision, patchRoot: "", patches: [], files: [], artifact: artifact.source() });
+const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "todo 30: a shipped manifest that is exactly the isolation base patches then the candidate patches gets that base; any other gets none", run: (m) => {
-		const shipped = ISO_SHIPPED as unknown as PatchManifest;
-		deepStrictEqual(m.engine.isolationBaseManifest("2.0.0", shipped, isoRead()), ISO_BASE);
-		strictEqual(m.engine.isolationBaseManifest("2.0.1", shipped, isoRead()), null);
-		strictEqual(m.engine.isolationBaseManifest("2.0.0", null, isoRead()), null);
-		for (const patches of [["a.patch", "b.patch"], ["a.patch", "c.patch", "b.patch"], ["a.patch", "b.patch", "c.patch", "d.patch"]]) {
-			strictEqual(m.engine.isolationBaseManifest("2.0.0", { ...shipped, patches }, isoRead()), null, patches.join(","));
-		}
-	} },
-	{ name: "todo 30: the same patch list with other hashes, other files or the base's own revision is refused by name", run: (m) => {
-		const shipped = ISO_SHIPPED as unknown as PatchManifest;
-		const refused = (manifest: unknown, label: string, read = isoRead()) =>
-			throws(() => m.engine.isolationBaseManifest("2.0.0", manifest as PatchManifest, read), /^Error: contract_engine_isolation_base_mismatch:/, label);
-		const [x, y] = ISO_SHIPPED.files;
-		refused({ ...shipped, files: [{ ...x, patchedSha256: sha("x1") }, y] }, "patched hash of a candidate file");
-		refused({ ...shipped, files: [{ ...x, originalSha256: sha("x9") }, y] }, "original hash of a base file");
-		refused({ ...shipped, files: [x] }, "a missing file");
-		refused({ ...shipped, files: [x, y, { path: "node_modules/z.js", originalSha256: sha("z0"), patchedSha256: sha("z1") }] }, "an extra file");
-		refused({ ...shipped, revision: 4 }, "the base revision");
-		refused(shipped, "a candidate whose original is not the base's patched", isoRead(ISO_BASE, { ...ISO_CANDIDATE, files: [{ ...ISO_CANDIDATE.files[0]!, originalSha256: sha("x0") }, ISO_CANDIDATE.files[1]] }));
-		deepStrictEqual(m.engine.isolationBaseManifest("2.0.0", shipped, isoRead())?.revision, 4);
-	} },
-	{ name: "todo 30: the isolation base root is AGENT_TOOL_ENGINE_SOURCE, else the base built next to the engine under test, else that engine", run: (m) => {
-		const omo = "/engines/omo/5.1.79-zgw.15/node_modules/.bin/omo";
-		const shipped = { version: "5.1.79", manifestText: SHIPPED_TEXT };
-		const revision = (JSON.parse(readFileSync(join(import.meta.dir, "../fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { revision: number }).revision;
-		const base = `/engines/omo/5.1.79-zgw.${revision}`;
-		strictEqual(m.engine.isolationBaseRoot({ AGENT_TOOL_ENGINE_SOURCE: "/own", ZGW_OMO_BIN: omo }, shipped, () => false), "/own");
-		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, shipped, (path) => path === `${base}/node_modules`), base);
-		throws(() => m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, shipped, () => false), /^Error: isolation_base_engine_missing: /);
-		strictEqual(m.engine.isolationBaseRoot({ ZGW_OMO_BIN: omo }, { version: "5.1.79", manifestText: null }, () => true), "/engines/omo/5.1.79-zgw.15");
-	} },
-	{ name: "todo 30: a cache with an isolation base is finished only when the base build keeps the base's patched hashes too", run: (m) => withCache(async (c) => {
-		const base = { revision: 3, patchRoot: "node_modules", patches: ["p0.patch"], files: [{ path: FILE, originalSha256: sha("old\n"), patchedSha256: sha("base\n") }] };
-		await m.engine.ensureContractEngine(c.dir, "1.0.0", MANIFEST, c.build);
-		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, null), true);
-		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, base), false);
-		mkdirSync(dirname(join(c.dir, "omo/1.0.0-zgw.3", FILE)), { recursive: true });
-		writeFileSync(join(c.dir, "omo/1.0.0-zgw.3", FILE), "base\n");
-		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, base), true);
-		writeFileSync(join(c.dir, "omo/1.0.0-zgw.3", FILE), "changed\n");
-		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", MANIFEST, base), false);
+	{ name: "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact", run: (m) => withCache(async (c) => {
+		const artifact = engineArtifact({ revision: 2 });
+		const manifest = artifactManifest(artifact);
+		let builds = 0;
+		const build = async (omoDir: string) => { builds += 1; await prebuilt(omoDir, artifact); };
+		await Promise.all([1, 2].map(() => m.engine.ensureContractEngine(c.dir, "1.0.0", manifest, build, turn)));
+		await m.engine.ensureContractEngine(c.dir, "1.0.0", manifest, build, turn);
+		strictEqual(builds, 1);
+		const tree = join(c.dir, "omo/1.0.0-zgw.2");
+		// The launcher may prepare its packages at the first start.
+		writeFileSync(join(tree, "node_modules/omo-ai/index.js"), "// prepared\n");
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", manifest), true);
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", artifactManifest(engineArtifact({ revision: 2, note: "other" }))), false);
+		writeFileSync(join(tree, "engine.json"), "{}");
+		strictEqual(m.engine.contractEngineReady(c.dir, "1.0.0", manifest), false);
 	}) },
+	{ name: "artifact: a tree without its receipt or without engine.json is not the artifact", run: (m) => withCache(async (c) => {
+		const artifact = engineArtifact({ revision: 2 });
+		const omoDir = join(c.root, "omo"), tree = join(omoDir, "1.0.0-zgw.2");
+		await prebuilt(omoDir, artifact);
+		strictEqual(m.engine.isArtifactTree(tree, artifact.source()), true);
+		const engineJson = readFileSync(join(tree, "engine.json"));
+		rmSync(join(tree, "engine.json"));
+		strictEqual(m.engine.isArtifactTree(tree, artifact.source()), false);
+		writeFileSync(join(tree, "engine.json"), engineJson);
+		rmSync(join(tree, "zigmini-artifact.json"));
+		strictEqual(m.engine.isArtifactTree(tree, artifact.source()), false);
+	}) },
+	{ name: "artifact: the pinned engine is checked by its patched hashes or by its receipt, and a missing manifest is an error", run: (m) => withCache(async (c) => {
+		await c.build(join(c.root, "npm"));
+		m.engine.verifyPinnedEngine(join(c.root, "npm/1.0.0-zgw.2"), MANIFEST);
+		throws(() => m.engine.verifyPinnedEngine(join(c.root, "npm/1.0.0"), MANIFEST), /^Error: engine_hash_mismatch:/);
+		const artifact = engineArtifact({ revision: 2 });
+		await prebuilt(join(c.root, "own"), artifact);
+		m.engine.verifyPinnedEngine(join(c.root, "own/1.0.0-zgw.2"), artifactManifest(artifact));
+		throws(() => m.engine.verifyPinnedEngine(join(c.root, "npm/1.0.0-zgw.2"), artifactManifest(artifact)), /^Error: contract_engine_not_the_pinned_artifact$/);
+		throws(() => m.engine.verifyPinnedEngine(c.root, null), /^Error: contract_engine_manifest_missing$/);
+	}) },
+	{ name: "artifact: the file comes from ZIGMINI_ENGINE_ARTIFACT, then the kept build, then the addresses of the manifest", run: (m) => withCache(async (c) => {
+		const source = engineArtifact({ revision: 2 }).source(ADDRESS);
+		const kept = join(c.root, "zgw-engine-artifact", `${source.sha256}.tar.gz`);
+		strictEqual(m.engine.keptArtifact(source, c.root), kept);
+		strictEqual(m.engine.keptArtifact(source), join(m.engine.defaultCacheRoot(), "zgw-engine-artifact", `${source.sha256}.tar.gz`));
+		const base = { version: "1.0.0", revision: 2, omoDir: join(c.root, "omo") };
+		const asked = async (env: Record<string, string>) => {
+			const requests: unknown[] = [];
+			await m.engine.installContractArtifact({ ...base, source }, env, async (request) => { requests.push(request); }, c.root);
+			return requests;
+		};
+		deepStrictEqual(await asked({}), [{ ...base, override: "", source: { ...source, urls: [ADDRESS] } }]);
+		mkdirSync(dirname(kept));
+		writeFileSync(kept, "x");
+		deepStrictEqual(await asked({ ZIGMINI_ENGINE_ARTIFACT: "/given.tar.gz" }), [{ ...base, override: "/given.tar.gz", source: { ...source, urls: [kept, ADDRESS] } }]);
+	}) },
+	{ name: "artifact: the kept build is installed; without any file one error names the build command, and other failures keep their own", run: (m) => withCache(async (c) => {
+		const artifact = engineArtifact({ revision: 2 });
+		const source = artifact.source();
+		const request = { version: "1.0.0", revision: 2, omoDir: join(c.root, "omo"), source };
+		const install: Parameters<typeof m.engine.installContractArtifact>[2] = (asked) => installArtifact(asked, { run: fakeRun, relocate: relocateSymlinks, executable: candidateExecutable });
+		const missing = /^Error: contract_engine_artifact_missing: .*bun host\/omo-check\/source\/build\.ts --revision 2 /;
+		await rejects(m.engine.installContractArtifact(request, {}, install, c.root), missing);
+		await rejects(m.engine.installContractArtifact(request, { ZIGMINI_ENGINE_ARTIFACT: join(c.root, "gone") }, install, c.root), missing);
+		await rejects(m.engine.installContractArtifact(request, {}, async () => { throw new Error("engine_version_mismatch"); }, c.root), /^Error: engine_version_mismatch$/);
+		const kept = m.engine.keptArtifact(source, c.root);
+		mkdirSync(dirname(kept));
+		writeFileSync(kept, artifact.bytes);
+		await m.engine.installContractArtifact(request, { ZIGMINI_ENGINE_ARTIFACT: join(c.root, "gone") }, install, c.root);
+		strictEqual(m.engine.isArtifactTree(join(request.omoDir, "1.0.0-zgw.2"), source), true);
+	}) },
+	{ name: "artifact: only an artifact manifest is an artifact pin", run: (m) => {
+		const source = engineArtifact({ revision: 1 }).source(ADDRESS);
+		const inputs = { version: "5.1.79", manifestText: JSON.stringify({ revision: 1, artifact: source }) };
+		deepStrictEqual(m.engine.artifactPin(inputs), source);
+		strictEqual(m.engine.artifactPin({ version: "5.1.79", manifestText: SHIPPED_TEXT }), null);
+		strictEqual(m.engine.artifactPin({ version: "5.1.79", manifestText: null }), null);
+	} },
 	{ name: "reads the compat version and its manifest text", run: (m) => {
 		deepStrictEqual(inputs(m, "9.8.7", "abc"), { version: "9.8.7", manifestText: "abc" });
 		deepStrictEqual(inputs(m, "9.8.7", null), { version: "9.8.7", manifestText: null });
@@ -417,5 +483,70 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(readdirSync(c.root).sort(), [...held, "4.0.0-recent", "4.0.0-recent.gen-z"].sort());
 		m.engine.pruneContractEngines(c.root, Date.now() + 2 * DAY);
 		deepStrictEqual(readdirSync(c.root).sort(), held);
+	}) },
+	// Bug 775: two runs on one cache root listed it, then one removed what the other was about to look at.
+	{ name: "bug 775: entries another run removes right after the first listing do not end the pruning", run: (m) => withCache((c) => {
+		const abandoned = generation(c.root, "1.0.0-k.gen-a", {});
+		const unused = generation(c.root, "2.0.0-old.gen-x", { "inventory.json": 10 * DAY });
+		symlinkSync("2.0.0-old.gen-x", join(c.root, "2.0.0-old"));
+		interpose({ call: "readdirSync", path: c.root, after: true, act: () => {
+			gone(abandoned)();
+			gone(unused)();
+			unlinkSync(join(c.root, "2.0.0-old"));
+		} }, () => m.engine.pruneContractEngines(c.root));
+		deepStrictEqual(readdirSync(c.root), []);
+	}) },
+	{ name: "bug 775: a cache is listed again once its lock is held", run: (m) => withCache((c) => {
+		generation(c.root, "1.0.0-k.gen-a", {});
+		interpose({ call: "readdirSync", path: c.root, after: true, act: () => void generation(c.root, "1.0.0-k.gen-b", {}) },
+			() => m.engine.pruneContractEngines(c.root));
+		deepStrictEqual(readdirSync(c.root), []);
+	}) },
+	{ name: "bug 775: a generation removed outside the lock while it is examined counts as removed", run: (m) => withCache((c) => {
+		const cases = [
+			{ marks: {}, call: "existsSync", file: "inventory.json", after: false },
+			{ marks: { "inventory.json": 10 * DAY }, call: "existsSync", file: "inventory.json", after: true },
+			{ marks: { builder: 0 }, call: "readFileSync", file: "builder", after: false },
+		] as const;
+		for (const { marks, call, file, after } of cases) {
+			const folder = generation(c.root, "1.0.0-k.gen-a", marks);
+			if (call === "readFileSync") writeFileSync(join(folder, "builder"), String(process.pid));
+			interpose({ call, path: join(folder, file), after, act: gone(folder) }, () => m.engine.pruneContractEngines(c.root));
+			deepStrictEqual(readdirSync(c.root), []);
+		}
+	}) },
+	{ name: "bug 775: a cache link or lock removed outside the lock does not end the pruning", run: (m) => withCache((c) => {
+		const link = join(c.root, "2.0.0-old");
+		const cases = [
+			{ lastUsed: 4 * DAY, call: "statSync", path: join(link, "last-used"), removed: link, left: [] },
+			{ lastUsed: DAY, call: "readlinkSync", path: link, removed: link, left: ["2.0.0-old.gen-x"] },
+			{ lastUsed: DAY, call: "readlinkSync", path: link, removed: `${link}.lock`, left: ["2.0.0-old", "2.0.0-old.gen-x"] },
+		] as const;
+		for (const { lastUsed, call, path, removed, left } of cases) {
+			generation(c.root, "2.0.0-old.gen-x", { "inventory.json": 10 * DAY, "last-used": lastUsed });
+			symlinkSync("2.0.0-old.gen-x", link);
+			interpose({ call, path, act: () => unlinkSync(removed) }, () => m.engine.pruneContractEngines(c.root));
+			deepStrictEqual(readdirSync(c.root).sort(), left);
+			rmSync(link, { force: true });
+			rmSync(join(c.root, "2.0.0-old.gen-x"), { recursive: true, force: true });
+		}
+	}) },
+	{ name: "bug 775: pruning still fails on an error that is not a vanished entry, and frees the lock", run: (m) => withCache((c) => {
+		const folder = generation(c.root, "1.0.0-k.gen-a", {});
+		mkdirSync(join(folder, "builder"));
+		throws(() => m.engine.pruneContractEngines(c.root), { code: "EISDIR" });
+		rmSync(join(folder, "builder"), { recursive: true });
+		writeFileSync(join(folder, "omo/kept"), "x");
+		fs.chmodSync(join(folder, "omo"), 0o500);
+		try {
+			throws(() => m.engine.pruneContractEngines(c.root), /ENOTEMPTY|EACCES|EPERM/);
+		} finally {
+			fs.chmodSync(join(folder, "omo"), 0o700);
+		}
+		symlinkSync("1.0.0-k.gen-a", c.dir);
+		writeFileSync(join(folder, "last-used"), "x");
+		const denied = () => { throw Object.assign(new Error("denied"), { code: "EACCES" }); };
+		interpose({ call: "readlinkSync", path: c.dir, act: denied }, () => throws(() => m.engine.pruneContractEngines(c.root), { code: "EACCES" }));
+		deepStrictEqual(readdirSync(c.root).sort(), ["1.0.0-k", "1.0.0-k.gen-a"]);
 	}) },
 ];

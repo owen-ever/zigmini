@@ -1,4 +1,5 @@
 import { FACTS } from "./compaction-policy.ts";
+import { isSummaryRequest } from "./summary-request.ts";
 
 type Message = { readonly role: string; readonly content?: unknown };
 const requests: { readonly summary: boolean; readonly messages: readonly Message[]; readonly model: string; readonly streamKind?: string }[] = [];
@@ -63,9 +64,8 @@ Bun.serve({
 		if (path.endsWith("/models")) return Response.json({ object: "list", data: [{ id: "fake-1" }] });
 		const body: { readonly model: string; readonly messages: readonly Message[]; readonly tool_choice?: unknown;
 			readonly zgw_fixture_stream_kind?: string } = await request.json();
-		// Summary requests retain tool schemas but explicitly forbid tool calls.
-		// Projection-only hooks predate dispatch metadata; use the actual wire tool choice there.
-		const summary = body.zgw_fixture_stream_kind === "auxiliary" || body.tool_choice === "none";
+		// An extension's own request (a summary made in the background) reaches the hooks without a stream kind.
+		const summary = body.zgw_fixture_stream_kind === "auxiliary" || isSummaryRequest(body.tool_choice, body.messages);
 		const streamKind = summary ? "auxiliary" : body.zgw_fixture_stream_kind;
 		requests.push({ summary, model: body.model, messages: body.messages, streamKind });
 		if (streamKind !== "auxiliary" && streamKind !== "main") {

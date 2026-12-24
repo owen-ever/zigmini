@@ -1,0 +1,2 @@
+RACE results=800 failures=90 leftover=0 {"ok":710,"ENOENT lstat":90}
+race-before exit 1

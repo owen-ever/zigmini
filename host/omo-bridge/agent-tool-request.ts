@@ -69,8 +69,9 @@ type TreeEntry = { readonly id?: unknown; readonly parentId?: unknown; readonly 
  * (t03 _agentToolOrigin): the one assistant message that made the call, then its nearest user ancestor's clientInputId. Null when the
  * call is not in the tree, more than one message made it, the chain is broken or that input carried no native id.
  */
-export function callInputId(manager: { getEntries?(): readonly unknown[] }, toolCallId: string): string | null {
-	const entries = (manager.getEntries?.() ?? []) as readonly TreeEntry[];
+export async function callInputId(manager: { getEntries?(): readonly unknown[] | Promise<readonly unknown[]> }, toolCallId: string): Promise<string | null> {
+	// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d).
+	const entries = (await manager.getEntries?.() ?? []) as readonly TreeEntry[];
 	const makers = entries.filter((entry) => entry.type === "message" && entry.message?.role === "assistant" && Array.isArray(entry.message.content) &&
 		(entry.message.content as readonly { type?: unknown; id?: unknown }[]).some((part) => part?.type === "toolCall" && part.id === toolCallId));
 	if (makers.length !== 1) return null;
@@ -87,11 +88,13 @@ export function callInputId(manager: { getEntries?(): readonly unknown[] }, tool
 /** The input id signed when the call's turn input has no native id; the Hub maps it to no owner input, so it makes no card. */
 const unnamedInput = (toolCallId: string) => `agent-tool-input:${toolCallId}`;
 /** The signed /internal/agent-tools context of one tool call: its identity names the native input of the call's turn (BC10). */
-export function signedToolContext(binding: Pick<ReturnType<typeof installAgentToolBinding>, "context">, toolCallId: string, activationId: string | null) {
+export async function signedToolContext(binding: Pick<ReturnType<typeof installAgentToolBinding>, "context">, toolCallId: string, activationId: string | null) {
 	const unnamed = binding.context(toolCallId, unnamedInput(toolCallId), activationId);
 	if (!unnamed) return null;
-	const inputId = callInputId(unnamed.nativeInstance as { getEntries?(): readonly unknown[] }, toolCallId);
-	return inputId === null ? unnamed : binding.context(toolCallId, inputId, activationId);
+	const inputId = await callInputId(unnamed.nativeInstance as { getEntries?(): readonly unknown[] | Promise<readonly unknown[]> }, toolCallId);
+	// The read awaits: a rebind or a new session meanwhile signs nothing with a tree it did not read.
+	const context = binding.context(toolCallId, inputId ?? unnamedInput(toolCallId), activationId);
+	return context?.nativeInstance === unnamed.nativeInstance ? context : null;
 }
 
 type Gateway = (route: "policy" | "request", toolCallId: string, body: unknown) => Promise<unknown>;

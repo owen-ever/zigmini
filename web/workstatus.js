@@ -28,18 +28,26 @@ const STATES = ["running", "waiting_input", "waiting", "unresponsive", "broken",
 export let STATE_LABELS = stateLabels();
 /** A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`). */
 export let CHILD_WAIT_LABEL = t("workstatus.state.children");
+/** Bug 765: an unresponsive work of which nothing runs any more; it stopped before it finished (gateway `stopped: true`). */
+let STOPPED_LABEL = t("workstatus.state.stopped");
 
 function stateLabels() {
 	return Object.fromEntries(STATES.map((state) => [state, t(`workstatus.state.${state}`)]));
 }
 
-// The exported labels follow the UI language.
+// The labels follow the UI language.
 onLanguageChange(() => {
 	STATE_LABELS = stateLabels();
 	CHILD_WAIT_LABEL = t("workstatus.state.children");
+	STOPPED_LABEL = t("workstatus.state.stopped");
 });
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
+/**
+ * What a waiting work can wait for (gateway `waitingFor`): its sub-tasks, or its next instruction (bug 767: it finished the last
+ * one and is still open). Any other value, as a newer gateway may send, is dropped, so that work reads as a plain wait.
+ */
+const WAITING_FOR = new Set(["children", "instruction"]);
 /**
  * Completed and cancelled works are the only ones the user can clear from their slot. A broken card stays (bug 597): the
  * gateway asks the operator what to do through its inbox card, and the card leaves when the work moves on. A failed card stays
@@ -170,7 +178,8 @@ function parseItem(value) {
 	const childModels = parseChildModels(value.childModels);
 	if (childModels) item.childModels = childModels;
 	if (heavy) item.heavy = heavy;
-	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
+	if (state === "unresponsive" && value.stopped === true) item.stopped = true;
+	return state === "waiting" && WAITING_FOR.has(value.waitingFor) ? { ...item, waitingFor: value.waitingFor } : item;
 }
 
 /**
@@ -296,6 +305,16 @@ function capacityLine(capacity) {
 }
 
 /**
+ * Bug 767: a work's reason line, or null. A work that finished its last instruction and is still open (gateway `waitingFor:
+ * "instruction"`) keeps the plain waiting word and says here, in the page's language, that it waits for the next one; the
+ * watcher's reason line follows.
+ */
+function reasonLine(item) {
+	if (item.waitingFor !== "instruction") return item.note ?? null;
+	return [t("workstatus.waitingFor.instruction"), item.note].filter(Boolean).join(" · ");
+}
+
+/**
  * What to show: "unavailable" before this connection's baseline (or from an older gateway), "empty" when the gateway
  * knows nothing. The main session is the fixed publisher; the [SLOT_COUNT] work slots are the gateway's, by position
  * (null is an empty slot), and `queued` counts started works waiting for one. `caption` is the most recently changed
@@ -316,13 +335,13 @@ export function workStatusView(status, conversationTitles, now) {
 		kindLabel: t(KIND_LABELS[item.kind]),
 		title: item.title,
 		state: item.state,
-		stateLabel: item.waitingFor === "children" ? CHILD_WAIT_LABEL : STATE_LABELS[item.state],
+		stateLabel: item.waitingFor === "children" ? CHILD_WAIT_LABEL : item.stopped ? STOPPED_LABEL : STATE_LABELS[item.state],
 		owner: item.kind === "work" ? conversationTitles.get(item.conv) ?? item.conv : null,
 		updatedAt: item.updatedAt,
 		when: relativeTime(item.updatedAt, now),
 		clearable: CLEARABLE.has(item.state),
 		reported: item.reported ?? 0,
-		note: item.note ?? null,
+		note: reasonLine(item),
 		model: item.model ?? null,
 		modelText: item.kind === "work" ? modelLabel(item.model ?? null) : null,
 		modelExtra: item.kind === "work" ? modelExtra(item) : null,

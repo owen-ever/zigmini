@@ -1,0 +1,50 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before.KGqdcYlDbN/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before.KGqdcYlDbN/home" "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/.omo/evidence/2a0405b7/before" "ZGW_MUTATION_SEED=780418952" bun test test/mutation/voice-install.test.ts
+bun test v1.4.2 (744846f84)
+
+test/mutation/voice-install.test.ts:
+MUTATION_SEED seed=780418952 slice=none sample=16 candidates=149 excluded=1
+MUTATION_CONTROL ms=416 limit=30000 base=30000
+MUTANT {"file":"src/voice/install.ts","line":374,"operator":"statement-deletion","before":"if (this.running !== null) return null;","after":"","killedBy":"the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: a second start while running is refused"}
+MUTANT {"file":"src/voice/install.ts","line":127,"operator":"statement-deletion","before":"return { version, asset, url, sha256 };","after":"","killedBy":"the-uv-lock-must-be-a-pinned-github-uv-release: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/install.ts","line":290,"operator":"equality-flip","before":"else if (step === \"servers\") copyServers(ctx);","after":"else if (step !== \"servers\") copyServers(ctx);","killedBy":"a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/install.ts","line":208,"operator":"equality-flip","before":"return readInstalledMarker(layout.installed) !== null && INSTALL_STEPS.every((step) => stepPresent(layout, step));","after":"return readInstalledMarker(layout.installed) === null && INSTALL_STEPS.every((step) => stepPresent(layout, step));","killedBy":"the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: Expected values to be strictly equal:"}
+MUTANT {"file":"src/voice/install.ts","line":224,"operator":"statement-deletion","before":"if (!existsSync(unpacked)) throw new VoiceInstallError(\"uv_archive_invalid\", say(UV_ARCHIVE_NO_UV));","after":"","killedBy":"an-archive-without-uv-fails-the-uv-step: Expected values to be strictly equal:"}
+MUTANT {"file":"src/voice/install.ts","line":369,"operator":"number-shift","before":"return { installable: true, installed: this.installed(), estimateBytes: ESTIMATED_GB * 1024 ** 3, progress: this.last };","after":"return { installable: true, installed: this.installed(), estimateBytes: ESTIMATED_GB * 1024 ** 4, progress: this.last };","killedBy":"the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/launchd.ts","line":303,"operator":"equality-flip","before":"const voice = name === \"stt\" || name === \"tts\" ? `${ctx.paths.voice}/` : null;","after":"const voice = name !== \"stt\" || name === \"tts\" ? `${ctx.paths.voice}/` : null;","killedBy":"voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/agents.ts","line":49,"operator":"equality-flip","before":"if (deps.readText(path) !== null) deps.remove(path);","after":"if (deps.readText(path) === null) deps.remove(path);","killedBy":"voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/agents.ts","line":20,"operator":"equality-flip","before":"const server = name === \"stt\" ? layout.sttServer : layout.ttsServer;","after":"const server = name !== \"stt\" ? layout.sttServer : layout.ttsServer;","killedBy":"the-voice-agents-run-the-installed-uv-with-the-voice-folder-paths-and-ports: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice-api.ts","line":64,"operator":"number-shift","before":"if (installer === null) return Response.json({ error: \"not_installable\" }, { status: 409 });","after":"if (installer === null) return Response.json({ error: \"not_installable\" }, { status: 410 });","killedBy":"the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/install.ts","line":219,"operator":"boolean-flip","before":"mkdirSync(layout.download, { recursive: true });","after":"mkdirSync(layout.download, { recursive: false });","killedBy":"a-full-install-runs-every-step-in-order-and-writes-installed-json-last: ENOENT: no such file or directory, mkdir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-WgzuNM/zgw-voice-install-Z0upQr/home/voice/.download'"}
+MUTANT {"file":"src/voice/install.ts","line":268,"operator":"number-shift","before":"if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));","after":"if (code !== 1) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));","killedBy":"a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Downloading the voice models failed (exit code 0)"}
+MUTANT {"file":"src/voice/install.ts","line":182,"operator":"statement-deletion","before":"return null;","after":"","killedBy":null}
+MUTANT {"file":"src/voice/install.ts","line":300,"operator":"logical-flip","before":"if (existsSync(layout.installed) && readInstalledMarker(layout.installed) === null && !existsSync(layout.migratePlan)) {","after":"if (existsSync(layout.installed) && readInstalledMarker(layout.installed) === null || !existsSync(layout.migratePlan)) {","killedBy":"a-full-install-runs-every-step-in-order-and-writes-installed-json-last: ENOENT: no such file or directory, rename '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-YNoiRI/zgw-voice-install-M8Vq3O/home/voice/installed.json' -> '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-YNoiRI/zgw-voice-install-M8Vq3O/home/voice/migrate-plan.json'"}
+MUTANT {"file":"src/cli/doctor.ts","line":175,"operator":"equality-flip","before":"if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {","after":"if (voiceInstall === null && voiceInstall.on && !voiceInstall.installed) {","killedBy":"doctor-warns-only-when-voice-is-on-but-not-installed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/voice/install.ts","line":255,"operator":"statement-deletion","before":"if (typeof model !== \"string\") return null;","after":"","killedBy":"model-lines-become-progress-messages-and-other-lines-are-ignored: {\"model\":3,\"state\":\"done\"}"}
+MUTATION_RESULT seed=780418952 killed=15/16 ms=5374
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/.omo/evidence/2a0405b7/before/2026-12-24T100632.936Z-voice-install-seed780418952.json
+50 | 	mkdirSync(dir, { recursive: true });
+51 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-voice-install-seed${seed}.json`);
+52 | 	writeFileSync(file, `${JSON.stringify({ target: "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+53 | 		seed, count, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+54 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+55 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/voice/install.ts#statement-deletion#0#return null;",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/test/mutation/voice-install.test.ts:55:51)
+(fail) Todo 26 guard tests kill a seeded sample of code mutants of the voice install [5377.00ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.50s]
+error: script "heavy" exited with code 1
+EXIT 1

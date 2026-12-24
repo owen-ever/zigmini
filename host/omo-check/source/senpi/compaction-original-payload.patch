@@ -1,0 +1,610 @@
+diff --git a/packages/ai/src/types.ts b/packages/ai/src/types.ts
+index 7b26a826..e2d60a38 100644
+--- a/packages/ai/src/types.ts
++++ b/packages/ai/src/types.ts
+@@ -472,6 +472,11 @@ export type AnthropicRefusalFallback = "default" | readonly { model: string }[];
+ 
+ // Unified options with reasoning passed to streamSimple() and completeSimple()
+ export interface SimpleStreamOptions extends StreamOptions {
++	/**
++	 * zigmini: the code-owned protected region the request must carry, frozen when the session dispatches it. A provider
++	 * that builds its own prompt (the Claude subscription lane) checks its final prompt against it.
++	 */
++	protectedOriginal?: Readonly<{ revision: number; digest: string; region: string }>;
+ 	/** Provider-neutral tool selection for simple requests. When omitted, adapters use provider-specific behavior. */
+ 	toolChoice?: ToolChoice;
+ 	reasoning?: ThinkingLevel;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-stream.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-stream.ts
+index 498b9bdc..4e165cd2 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-stream.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-stream.ts
+@@ -1,5 +1,9 @@
+ import { rmSync } from "node:fs";
+ import type { Api, Context, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
++import {
++	assertProtectedOriginalPayload,
++	type ProtectedOriginalExpectation,
++} from "../compaction/openai-remote-convert.ts";
+ import { initializationOrAbort } from "./auth-attempt.ts";
+ import { type AuthenticatedAttemptInput, queryWithAuthLane } from "./auth-lane.ts";
+ import {
+@@ -86,6 +90,54 @@ export type ResidentSessionStreamInput = {
+ /** The seeded transcript the latest attempt of a turn wrote, so a rejected seed can be cleaned up. */
+ type FramesDispatch = { transcriptPath?: string };
+ 
++/**
++ * zigmini: the final prompt blocks, checked for the protected region of the dispatch's checkpoint: exactly once in a full
++ * prompt, never in a resident delta. Undefined outside a session dispatch, where there is nothing to check.
++ */
++export function protectedPromptBlocks<T>(
++	blocks: T[],
++	protectedOriginal: ProtectedOriginalExpectation | undefined,
++	delta = false,
++): T[] {
++	if (protectedOriginal !== undefined)
++		assertProtectedOriginalPayload({ role: "user", content: blocks }, protectedOriginal, delta);
++	return blocks;
++}
++
++/**
++ * zigmini: the protected digest each resident entry delivered in a turn that succeeded, and the SDK lineage it reached. A
++ * delta or resume needs the current checkpoint's digest there; anything else cold-seeds the full region. Memory only:
++ * after a restart the lineage cannot be proven, so a checkpoint with a region cold-seeds once.
++ */
++const deliveredProtection = new WeakMap<AnthropicSubscriptionSessionEntry, { digest: string; sdkSessionId: string }>();
++
++function continuesProtection(
++	entry: AnthropicSubscriptionSessionEntry | undefined,
++	protectedOriginal: ProtectedOriginalExpectation,
++): boolean {
++	const delivered = entry === undefined ? undefined : deliveredProtection.get(entry);
++	const digest = delivered !== undefined && delivered.sdkSessionId === entry?.sdkSessionId ? delivered.digest : "";
++	return digest === protectedOriginal.digest;
++}
++
++/** zigmini: the attempt, recording its digest only when the turn succeeded (the attempt recorded its synced stream). */
++function recordingDeliveredProtection<A extends { messages: AsyncGenerator<SDKMessage> }>(
++	attempt: A,
++	entry: AnthropicSubscriptionSessionEntry,
++	protectedOriginal: ProtectedOriginalExpectation,
++): A {
++	const before = sentHashesForEntry(entry);
++	const messages = attempt.messages;
++	return {
++		...attempt,
++		messages: (async function* (): AsyncGenerator<SDKMessage> {
++			yield* messages;
++			if (sentHashesForEntry(entry) !== before)
++				deliveredProtection.set(entry, { digest: protectedOriginal.digest, sdkSessionId: entry.sdkSessionId });
++		})(),
++	};
++}
++
+ function userMessage(content: SDKUserMessage["message"]["content"]): SDKUserMessage["message"] {
+ 	return { role: "user", content } as SDKUserMessage["message"];
+ }
+@@ -142,7 +194,8 @@ async function createResidentAttempt(
+ 		seat: seatDigest(auth.accountName),
+ 		...(lineageSeat === undefined ? {} : { seatChanged: lineageSeat !== auth.accountName }),
+ 	};
+-	const decision = decideNativeContinuity({
++	const protectedOriginal = input.streamOptions.protectedOriginal;
++	let decision = decideNativeContinuity({
+ 		entry: existing ? entrySnapshot(existing, residentHashes) : undefined,
+ 		binding,
+ 		currentHashes: hashes,
+@@ -156,6 +209,14 @@ async function createResidentAttempt(
+ 		invalidationReason: bindingInvalidationReason(sessionId),
+ 		credentialDigest: auth.credentialDigest,
+ 	});
++	// zigmini: a lineage that never answered a turn carrying this checkpoint's region takes no delta and no resume.
++	if (
++		protectedOriginal !== undefined &&
++		decision.kind !== "flatten" &&
++		decision.kind !== "bootstrap" &&
++		!continuesProtection(existing, protectedOriginal)
++	)
++		decision = { kind: "flatten", reason: "tainted_compaction" };
+ 	const firstTurn =
+ 		existing === undefined && getBinding(sessionId) === undefined && !contextHasPriorAssistantMessage(input.context);
+ 	let observedReason =
+@@ -237,6 +298,8 @@ async function createResidentAttempt(
+ 		flatten && framesSeed === undefined
+ 			? dedupeUltraworkBlocks(buildPromptBlocks(input.context, input.customToolNameToSdk, input.toolWatchNote))
+ 			: undefined;
++	// zigmini: a cold seed (frames or flat) is checked before anything is written or spawned for it.
++	if (flatten) protectedPromptBlocks(framesSeed?.estimateBlocks ?? flattenResult?.blocks ?? [], protectedOriginal);
+ 	const estimatedTokens = framesSeed
+ 		? estimateColdSeedTokens(input.context, framesSeed.estimateBlocks)
+ 		: flattenResult
+@@ -290,7 +353,7 @@ async function createResidentAttempt(
+ 		? framesSeed.prompt
+ 		: flattenResult
+ 			? flattenResult.blocks
+-			: buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk);
++			: protectedPromptBlocks(buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk), protectedOriginal, true);
+ 	const payloadBytes = framesSeed
+ 		? framesSeed.payloadBytes
+ 		: flattenResult
+@@ -322,7 +385,7 @@ async function createResidentAttempt(
+ 		// cause pending for the next admission.
+ 		() => consumePendingCloseCause(sessionId),
+ 	);
+-	return createSessionTurnAttempt(
++	const attempt = createSessionTurnAttempt(
+ 		entry,
+ 		userMessage(blocks),
+ 		hashes,
+@@ -330,6 +393,7 @@ async function createResidentAttempt(
+ 		staged,
+ 		servedLineage,
+ 	);
++	return protectedOriginal === undefined ? attempt : recordingDeliveredProtection(attempt, entry, protectedOriginal);
+ }
+ 
+ export async function* residentSessionMessages(input: ResidentSessionStreamInput): AsyncGenerator<SDKMessage> {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts
+index f85bd175..a3ffbd1a 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts
+@@ -40,7 +40,7 @@ import { forgetBinding, getBinding } from "./session-reattach.ts";
+ import { closeSession, getSession } from "./session-registry.ts";
+ import { anthropicSubscriptionDiagnostic } from "./provider-diagnostic.ts";
+ import { requireAnthropicSubscriptionCwd } from "./session-cwd.ts";
+-import { residentSessionMessages } from "./session-stream.ts";
++import { protectedPromptBlocks, residentSessionMessages } from "./session-stream.ts";
+ import {
+ 	loadAnthropicSubscriptionProviderSettingsFromDisk,
+ 	resolveColdSeedReplay,
+@@ -249,6 +249,17 @@ export function streamAnthropicSubscription(
+ 					),
+ 				];
+ 			};
++			// zigmini: what an attempt sends in full: the seeded frames and their prompt, or the flat prompt blocks.
++			const oneShotFullBlocks = () =>
++				oneShotFrames?.estimateBlocks ??
++				dedupeUltraworkBlocks(
++					buildPromptBlocks(
++						context,
++						resolvedTools.customToolNameToSdk,
++						toolWatchNote,
++						oneShotCacheTtl === undefined || !oneShotBreakpointEnabled ? {} : { cacheBreakpoint: oneShotCacheTtl },
++					),
++				).blocks;
+ 			const oneShotMessages = (): AsyncIterable<SDKMessage> =>
+ 				queryWithAuthLane({
+ 					prompt: buildDeferredPromptStream(
+@@ -265,7 +276,12 @@ export function streamAnthropicSubscription(
+ 								),
+ 							).blocks,
+ 					),
+-					query: getSdkBoundary().query,
++					// zigmini: each attempt checks the protected region of what it sends (after the ultrawork dedupe, for the lane
++					// and frames the attempt resolved) before its SDK query starts.
++					query: (queryInput) => {
++						protectedPromptBlocks(oneShotFullBlocks(), options?.protectedOriginal);
++						return getSdkBoundary().query(queryInput);
++					},
+ 					onAttemptStart,
+ 					providerSettings,
+ 					env: options?.env,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-convert.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-convert.ts
+index a8bd4d32..eaff41d3 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-convert.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-convert.ts
+@@ -13,6 +13,8 @@ import type {
+ import { elisionPlaceholderText, replaceImageRuns } from "../../../image-elision-placeholder.ts";
+ import {
+ 	BLOCKED_IMAGE_PLACEHOLDER,
++	COMPACTION_SUMMARY_PREFIX,
++	COMPACTION_SUMMARY_SUFFIX,
+ 	convertToLlm,
+ 	selectImagesToElide,
+ 	type TransportConvertOptions,
+@@ -24,10 +26,17 @@ import {
+ 	type SessionEntry,
+ 	sessionEntryToContextMessages,
+ } from "../../../session-manager.ts";
+-import { protectedRemoteInput } from "./task-intent.ts";
++import {
++	PROTECTED_ORIGINAL_OPEN,
++	type ProtectedOriginalV1,
++	protectedRemoteInput,
++	renderProtectedOriginal,
++	stripProtectedOriginal,
++} from "./task-intent.ts";
+ import {
+ 	getOpenAiRemoteCompactionDetails,
+ 	isRecord,
++	type OpenAiRemoteCompactionDetails,
+ 	type OpenAiAssistantMessageItem,
+ 	type OpenAiFunctionCallItem,
+ 	type OpenAiInputContent,
+@@ -312,8 +321,8 @@ export function convertBranchEntries(entries: SessionEntry[], model: Model<Api>)
+ 			const details = getOpenAiRemoteCompactionDetails(entry.details);
+ 			if (details) {
+ 				flush();
+-				// zigmini: a protected checkpoint replays the user's words and intent beside its envelope.
+-				items.push(...protectedRemoteInput(details.replacementInput, details.intentProtection));
++				// zigmini: a protected checkpoint replays its region beside its envelope.
++				items.push(...remoteCheckpointInput(details, protectedOriginalOf(entry.details)));
+ 				continue;
+ 			}
+ 		}
+@@ -322,3 +331,94 @@ export function convertBranchEntries(entries: SessionEntry[], model: Model<Api>)
+ 	flush();
+ 	return items;
+ }
++
++/**
++ * zigmini: the protected region is the code-owned prefix of the compaction summary message. It is found by structure
++ * only: a user text that starts with the summary prefix and the region's opening line. Model text is escaped before it
++ * is stored, so a copy inside it never sits there and is never counted.
++ */
++export const PROTECTED_ORIGINAL_MESSAGE_START = `${COMPACTION_SUMMARY_PREFIX}${PROTECTED_ORIGINAL_OPEN}`;
++
++/** What the final provider input must carry: the latest checkpoint's region ("" when it stores none), frozen at dispatch. */
++export type ProtectedOriginalExpectation = Readonly<{ revision: number; digest: string; region: string }>;
++
++/** The details.protectedOriginal of a checkpoint, or undefined. */
++export function protectedOriginalOf(details: unknown): ProtectedOriginalV1 | undefined {
++	return isRecord(details) && details.protectedOriginal !== undefined
++		? (details.protectedOriginal as ProtectedOriginalV1)
++		: undefined;
++}
++
++/** zigmini: the region the next request must carry; a corrupt stored record throws before any request is built. */
++export function protectedOriginalExpectation(branchEntries: ReadonlyArray<unknown>): ProtectedOriginalExpectation {
++	const latest = branchEntries.findLast((entry) => isRecord(entry) && entry.type === "compaction");
++	const stored = isRecord(latest) ? protectedOriginalOf(latest.details) : undefined;
++	const region = stored === undefined ? "" : renderProtectedOriginal(stored);
++	return Object.freeze({
++		revision: region && stored ? stored.revision : 0,
++		digest: region && stored ? stored.digest : "",
++		region,
++	});
++}
++
++/** A remote checkpoint's region as its own user input item, outside every opaque item, in the summary message form. */
++export function protectedOriginalItem(region: string): OpenAiRemoteInputItem {
++	return {
++		type: "message",
++		role: "user",
++		content: [{ type: "input_text", text: `${COMPACTION_SUMMARY_PREFIX}${region}${COMPACTION_SUMMARY_SUFFIX}` }],
++	};
++}
++
++/** zigmini: replay input of a remote checkpoint: its items, then its region. One without a record keeps its legacy quoting. */
++export function remoteCheckpointInput(
++	details: OpenAiRemoteCompactionDetails,
++	protectedOriginal: ProtectedOriginalV1 | undefined,
++): OpenAiRemoteInputItem[] {
++	if (protectedOriginal === undefined) return protectedRemoteInput(details.replacementInput, details.intentProtection);
++	const region = renderProtectedOriginal(protectedOriginal);
++	return region ? [...details.replacementInput, protectedOriginalItem(region)] : [...details.replacementInput];
++}
++
++function collectUserTexts(value: unknown, texts: string[], seen: WeakSet<object>): void {
++	if (value === null || typeof value !== "object" || seen.has(value)) return;
++	seen.add(value);
++	if (!Array.isArray(value) && (value as Record<string, unknown>).role === "user") {
++		const record = value as Record<string, unknown>;
++		const parts = Array.isArray(record.content) ? record.content : Array.isArray(record.parts) ? record.parts : [record.content];
++		for (const part of parts) {
++			if (typeof part === "string") texts.push(part);
++			else if (
++				isRecord(part) &&
++				typeof part.text === "string" &&
++				(part.type === undefined || part.type === "text" || part.type === "input_text")
++			)
++				texts.push(part.text);
++		}
++	}
++	for (const child of Object.values(value)) collectUserTexts(child, texts, seen);
++}
++
++/**
++ * zigmini: throws protected_original_payload_mismatch unless the structural region of `payload` is exactly
++ * `expectation.region`: once and byte for byte when the checkpoint stores one, zero times otherwise. A resident `delta`
++ * (its lineage already answered a turn carrying this region) expects zero. The message carries counts, never text.
++ */
++export function assertProtectedOriginalPayload(
++	payload: unknown,
++	expectation: ProtectedOriginalExpectation,
++	delta = false,
++): void {
++	const texts: string[] = [];
++	collectUserTexts(payload, texts, new WeakSet());
++	const found = texts
++		.filter((text) => text.startsWith(PROTECTED_ORIGINAL_MESSAGE_START))
++		.map((text) => stripProtectedOriginal(text.slice(COMPACTION_SUMMARY_PREFIX.length)).region);
++	const expected = expectation.region && !delta ? 1 : 0;
++	if (found.length !== expected)
++		throw new Error(
++			`protected_original_payload_mismatch: ${found.length} regions, expected ${expected} (revision ${expectation.revision})`,
++		);
++	if (expected === 1 && found[0] !== expectation.region)
++		throw new Error(`protected_original_payload_mismatch: region differs (revision ${expectation.revision})`);
++}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-replay.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-replay.ts
+index 81e42b56..c8fe673e 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-replay.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-replay.ts
+@@ -19,8 +19,14 @@ import {
+ } from "../../../session-manager.ts";
+ import type { EmitCompactionEvent } from "./openai-remote.ts";
+ import type { OpenAiRemoteCompactionDetails, OpenAiRemoteInputItem } from "./openai-remote-convert.ts";
+-import { getOpenAiRemoteCompactionDetails, isRecord, providerNativeItem } from "./openai-remote-convert.ts";
+-import { protectedRemoteInput } from "./task-intent.ts";
++import {
++	getOpenAiRemoteCompactionDetails,
++	isRecord,
++	protectedOriginalOf,
++	providerNativeItem,
++	remoteCheckpointInput,
++} from "./openai-remote-convert.ts";
++import type { ProtectedOriginalV1 } from "./task-intent.ts";
+ import {
+ 	isOpenAiRemoteCompactionModel,
+ 	matchesOpenAiRemoteCompactionIdentity,
+@@ -35,12 +41,19 @@ const OPENAI_RESPONSES_TOOL_CALL_PROVIDERS = new Set(["openai", "chatgpt-subscri
+ 
+ function latestRemoteCompaction(
+ 	entries: SessionEntry[],
+-): { entryId: string; index: number; firstKeptEntryId: string; details: OpenAiRemoteCompactionDetails } | undefined {
++): RemoteCompactionCheckpoint | undefined {
+ 	for (let index = entries.length - 1; index >= 0; index--) {
+ 		const entry = entries[index];
+ 		if (entry?.type !== "compaction") continue;
+ 		const details = getOpenAiRemoteCompactionDetails(entry.details);
+-		if (details) return { entryId: entry.id, index, firstKeptEntryId: entry.firstKeptEntryId, details };
++		if (details)
++			return {
++				entryId: entry.id,
++				index,
++				firstKeptEntryId: entry.firstKeptEntryId,
++				details,
++				protectedOriginal: protectedOriginalOf(entry.details),
++			};
+ 		return undefined;
+ 	}
+ 	return undefined;
+@@ -61,6 +74,8 @@ type RemoteCompactionCheckpoint = {
+ 	index: number;
+ 	firstKeptEntryId: string;
+ 	details: OpenAiRemoteCompactionDetails;
++	/** zigmini: the checkpoint's protected record, replayed as its own region item. */
++	protectedOriginal?: ProtectedOriginalV1;
+ };
+ 
+ function checkpointContextEntries(entries: SessionEntry[], remote: RemoteCompactionCheckpoint): SessionEntry[] {
+@@ -300,11 +315,8 @@ export function rewriteOpenAiPayloadWithRemoteCompaction(
+ 	const leading = payloadInput.slice(0, checkpointStart).filter(isRecord);
+ 	const input = [
+ 		...leading,
+-		// zigmini: the replay carries the protected intent and source records; the quoting input never equals a pinned copy.
+-		...withoutExplicitCopies(
+-			protectedRemoteInput(remote.details.replacementInput, remote.details.intentProtection),
+-			leading.slice(promptEnd),
+-		),
++		// zigmini: the replay carries the checkpoint's protected region as its own item; it never equals a pinned copy.
++		...withoutExplicitCopies(remoteCheckpointInput(remote.details, remote.protectedOriginal), leading.slice(promptEnd)),
+ 		...payloadInput.slice(checkpointStart + expectedOrdinals.length).filter(isRecord),
+ 	];
+ 	emit?.({
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-schema.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-schema.ts
+index fcc1e156..c2914dc0 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-schema.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-schema.ts
+@@ -4,6 +4,7 @@ import {
+ 	type OpenAiRemoteCompactionOrigin,
+ 	parseOpenAiRemoteCompactionIdentity,
+ } from "./openai-remote-model.ts";
++import type { ProtectedOriginalV1 } from "./task-intent.ts";
+ 
+ export const OPENAI_REMOTE_COMPACTION_SCHEMA = "senpi.compaction.openai-remote.v1";
+ 
+@@ -93,6 +94,8 @@ export type OpenAiRemoteCompactionDetails = OpenAiRemoteCompactionIdentity & {
+ 	usage?: Record<string, unknown>;
+ 	/** zigmini: replayed around `replacementInput`, so a remote summary never loses the user's words. */
+ 	intentProtection?: IntentProtection;
++	/** zigmini: the record the summary's protected region is rendered from; it replaces `intentProtection` in new checkpoints. */
++	protectedOriginal?: ProtectedOriginalV1;
+ 	/** zigmini: which model was asked and which one the provider says answered. */
+ 	selectionMode?: "auto" | "explicit";
+ 	requestedProvider?: string;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts
+index 370de028..84904846 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts
+@@ -9,7 +9,7 @@ import {
+ import { deriveOpenAIPromptCacheKey } from "@earendil-works/pi-ai/api/openai-prompt-cache";
+ import { streamSimple } from "@earendil-works/pi-ai/compat";
+ import { type CompactionPreparation, type CompactionResult, estimateTokens } from "../../../compaction/index.ts";
+-import { compactionImageOptions } from "../../../messages.ts";
++import { COMPACTION_SUMMARY_PREFIX, compactionImageOptions } from "../../../messages.ts";
+ import {
+ 	buildSessionContext,
+ 	type SessionEntry,
+@@ -67,12 +67,7 @@ import {
+ import { leadingPromptMessages, MISSING_REMOTE_REPLAY_ORIGIN_REASON } from "./openai-remote-replay.ts";
+ import { resolveEffectiveReserveTokens } from "./policy.ts";
+ import { compactionFailure } from "./speculative.ts";
+-import {
+-	collectIntentProtection,
+-	protectedRemoteInput,
+-	retainedUserText,
+-	taskIntentSummary,
+-} from "./task-intent.ts";
++import { ProtectedOriginalError, protectedOriginalFor, protectedSummary, retainedUserText } from "./task-intent.ts";
+ 
+ export type {
+ 	OpenAiRemoteCompactionDetails,
+@@ -212,11 +207,10 @@ export function createOpenAiRemoteCompactionRequest(options: {
+ 	serviceTier?: ServiceTier;
+ }): OpenAiRemoteCompactionRequest | undefined {
+ 	if (!isOpenAiRemoteCompactionModel(options.model)) return undefined;
+-	const converted = options.messages
++	// zigmini: the converted checkpoints carry their protected region (a summary's prefix, a remote checkpoint's item).
++	const input = options.messages
+ 		? convertPendingMessages(options.messages, options.model)
+ 		: convertBranchEntries(options.branchEntries, options.model);
+-	// zigmini: the request quotes the user's own words and intent once, beside whatever the conversion kept.
+-	const input = protectedRemoteInput(converted, collectIntentProtection(options.branchEntries));
+ 	if (input.length === 0) return undefined;
+ 	return {
+ 		sessionId: options.sessionId,
+@@ -631,40 +625,36 @@ export async function runOpenAiRemoteCompaction(
+ ): Promise<OpenAiRemoteCompactionStatus> {
+ 	const model = ctx.model;
+ 	const settings = ctx.getCompactionSettings?.() ?? event.preparation.settings;
+-	const protection = collectIntentProtection(event.branchEntries);
+-	const protectionTokens = estimateTokens({
+-		role: "user",
+-		content: JSON.stringify(protectedRemoteInput([], protection)),
+-		timestamp: 0,
+-	});
+-	// Before dispatch only: the same model may still summarize as text.
+-	if (model && protectionTokens > model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings))
+-		return { status: "ineligible" };
++	// zigmini: an untrusted or oversized protected record sends no remote request (before dispatch only); the text route
++	// reports the same check.
++	let protection: ReturnType<typeof protectedOriginalFor>;
++	try {
++		protection = protectedOriginalFor(
++			event.branchEntries,
++			model ? model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings) : undefined,
++		);
++	} catch (error) {
++		if (error instanceof ProtectedOriginalError) return { status: "ineligible" };
++		throw error;
++	}
+ 	const attempt = await runOpenAiRemoteCompactionAttempt(ctx, event, emit, dependencies);
+ 	if (attempt.status !== "accepted" || !model) return attempt;
+ 	const result = attempt.compaction;
+-	const checkpointTexts = new Set(
+-		convertPendingMessages(
+-			buildSessionContext(event.branchEntries).messages.filter((message) => message.role === "compactionSummary"),
+-			model,
+-		).map(retainedUserText),
++	// zigmini: the accepted envelope covers every earlier checkpoint, so code-owned summary copies retained from the request
++	// are dropped (user text stays). The region is stored outside the opaque items, in the summary and
++	// details.protectedOriginal, and replayed from there; it is never assumed to be inside the encrypted content.
++	const replacementInput = result.details.replacementInput.filter(
++		(item) => !retainedUserText(item)?.startsWith(COMPACTION_SUMMARY_PREFIX),
+ 	);
+-	const retained = result.details.replacementInput.filter((item) => {
+-		const text = retainedUserText(item);
+-		return text === undefined || !checkpointTexts.has(text);
+-	});
+-	const replacementInput = protectedRemoteInput(retained, protection);
+-	const sources = protection.sources.length
+-		? `\n<source-user-text>\n${JSON.stringify(protection.sources)}\n</source-user-text>`
+-		: "";
++	const { intentProtection: _legacy, ...details } = result.details;
+ 	return {
+ 		status: "accepted",
+ 		compaction: {
+ 			...result,
+-			summary: taskIntentSummary(result.summary, protection.taskIntent) + sources,
++			summary: protectedSummary(protection, result.summary),
+ 			details: {
+-				...result.details,
+-				intentProtection: protection,
++				...details,
++				protectedOriginal: protection.snapshot,
+ 				replacementInput,
+ 				retainedInputItemCount: replacementInput.length,
+ 				selectionMode: settings.model === undefined || settings.model === "auto" ? "auto" : "explicit",
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/rejected-recovery.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/rejected-recovery.ts
+index 4257cad6..91046dfb 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/rejected-recovery.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/rejected-recovery.ts
+@@ -9,10 +9,9 @@ import {
+ 	type CompactionEntry,
+ 	type SessionEntry,
+ } from "../../../session-manager.ts";
+-import { convertPendingMessages } from "./openai-remote-convert.ts";
++import { convertPendingMessages, protectedOriginalOf, remoteCheckpointInput } from "./openai-remote-convert.ts";
+ import { getOpenAiRemoteCompactionDetails } from "./openai-remote-schema.ts";
+ import { resolveEffectiveReserveTokens } from "./policy.ts";
+-import { protectedRemoteInput } from "./task-intent.ts";
+ 
+ export const REJECTED_RECOVERY_ENTRY = "compaction-recovery-rejected";
+ 
+@@ -71,7 +70,8 @@ export function projectCompactedContextTokens(
+ 				{
+ 					role: "user" as const,
+ 					content: JSON.stringify([
+-						...protectedRemoteInput(remote.replacementInput, remote.intentProtection),
++						// zigmini: a checkpoint with a protected record replays its region as its own item, so it counts here.
++						...remoteCheckpointInput(remote, protectedOriginalOf(compactionResult.details)),
+ 						...convertPendingMessages(pendingMessages, model),
+ 					]),
+ 					timestamp: 0,
+diff --git a/packages/coding-agent/src/core/sdk.ts b/packages/coding-agent/src/core/sdk.ts
+index 032f6c1d..cad5aba9 100644
+--- a/packages/coding-agent/src/core/sdk.ts
++++ b/packages/coding-agent/src/core/sdk.ts
+@@ -20,6 +20,12 @@ import { estimateTokens } from "./compaction/compaction.ts";
+ import { createSessionCursorExecBridge } from "./cursor-exec-bridge-session.ts";
+ import { DEFAULT_THINKING_LEVEL } from "./defaults.ts";
+ import type { PromptSurface } from "./dynamic-prompt/types.ts";
++import { CLAUDE_SDK_OAUTH_API_ID } from "./extensions/builtin/anthropic-subscription/api-id.ts";
++import {
++	assertProtectedOriginalPayload,
++	type ProtectedOriginalExpectation,
++	protectedOriginalExpectation,
++} from "./extensions/builtin/compaction/openai-remote-convert.ts";
+ import { ModelUsabilityBudgetError } from "./extensions/builtin/compaction/model-usability-budget.ts";
+ import { planResumeSlice } from "./extensions/builtin/compaction/resume-slice.ts";
+ import { type ServiceTier, supportsServiceTier } from "./extensions/builtin/service-tier.ts";
+@@ -295,6 +301,26 @@ function getDefaultAgentDir(): string {
+  * });
+  * ```
+  */
++/** zigmini: the latest checkpoint's protected region, read off the branch structure and its one materialized entry. */
++async function latestProtectedOriginal(sessionManager: SessionManager): Promise<ProtectedOriginalExpectation> {
++	const latest = sessionManager.getBranchStructure().findLast((entry) => entry.type === "compaction");
++	const entry = latest === undefined ? undefined : await sessionManager.getEntry(latest.id);
++	return protectedOriginalExpectation(entry === undefined ? [] : [entry]);
++}
++
++/** zigmini: the session's payload hook, then the protected-region check of the payload it produced. */
++function checkedPayload(
++	onPayload: SimpleStreamOptions["onPayload"],
++	protectedOriginal: ProtectedOriginalExpectation,
++): NonNullable<SimpleStreamOptions["onPayload"]> {
++	return async (payload, requestModel, request) => {
++		const next = (await onPayload?.(payload, requestModel, request)) ?? payload;
++		if (requestModel.api !== CLAUDE_SDK_OAUTH_API_ID && requestModel.api !== "cursor-agent")
++			assertProtectedOriginalPayload(next, protectedOriginal);
++		return next;
++	};
++}
++
+ export async function createAgentSession(options: CreateAgentSessionOptions = {}): Promise<CreateAgentSessionResult> {
+ 	const cwd = resolvePath(options.cwd ?? options.sessionManager?.getCwd() ?? process.cwd());
+ 	const agentDir = options.agentDir ? resolvePath(options.agentDir) : getDefaultAgentDir();
+@@ -585,9 +611,21 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
+ 				model.provider,
+ 				options?.serviceTier ?? resolveRequestServiceTier(model),
+ 			);
++			// zigmini: a turn's request carries the latest checkpoint's protected region, frozen at dispatch. It is checked after
++			// every extension payload hook, outside them, so a lost or altered region throws before anything is sent. The
++			// Claude subscription lane checks its final prompt itself (its payload hook sees SDK options, not the prompt);
++			// Cursor sends a binary run request that is not checked here. Auxiliary requests (summaries, titles) are not turns.
++			const protectedOriginal =
++				options?.streamKind === "main" ? await latestProtectedOriginal(sessionManager) : undefined;
+ 			return modelRuntime.streamSimple(model, context, {
+ 				...options,
+ 				...sessionAffinityStreamOptions(model, options, settingsManager.getPromptCacheSessionAffinity(), agentDir),
++				...(protectedOriginal === undefined
++					? {}
++					: {
++							protectedOriginal,
++							onPayload: checkedPayload(options?.onPayload, protectedOriginal),
++						}),
+ 				cwd,
+ 				// The session's own policy reaches subprocess-backed providers (the Claude lane, senpi#7944).
+ 				...(sessionGrants === undefined ? {} : { sessionGrants }),

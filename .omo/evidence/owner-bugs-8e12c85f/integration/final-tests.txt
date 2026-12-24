@@ -1,0 +1,93 @@
+Work 8e12c85f, 2026-12-25 KST: the four final tests of the bundle, before the merge into dev.
+
+test                       commit      result
+bun run test:all           4ef5c7ca6   9086 passed, 0 failed
+bun run test:parked        4ef5c7ca6   231 passed, 0 failed
+bun run test:engine-source 88a5ec509   1889 passed, 0 failed; no engine file, engine test or fixture of theirs changed after it
+./android/build.sh test    e81d76a1e   core 250 and app 915 tests, 0 failed, 11 skipped; no file of the app changed after it
+
+Earlier full runs of this bundle and what they found:
+- 88a5ec509: 2 unit tests (bug 788, engine-auth-methods-lookup.txt).
+- 6e85f7629: 1 contract test, a gap in the fix of bug 768 (../768/lost-release.txt). Product code was fixed.
+- 3cc2c0dce: 4 contract tests that expected the order from before bug 719 (contract-order-719.txt). Stopped at the memory limit of fseventsd (fseventsd-memory.txt).
+- c7ad758dd: 1 contract test that didn't wait for the holds of bug 768 (../768/reconnect-measure.txt).
+- 6e726ac0e: 1 contract test; a hold refused by a closing session was reported as an error (../768/closed-on-the-way.txt). Product code was fixed.
+- test:engine-source on e81d76a1e: 1 test that raced on the unpatched engine (bug 787, state-dir-removal-flake.txt).
+
+===== test:all =====
+commit: 4ef5c7ca6
+uncommitted: 
+start: 2026-12-25 07:02:31 KST
+### bun run test:all
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=473 alone=5 failed=none
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=132 alone=3 failed=none
+EXIT 0
+ALL 0
+end: 2026-12-25 07:57:48 KST
+
+===== test:parked =====
+commit: 4ef5c7ca6
+uncommitted: 
+start: 2026-12-25 06:45:58 KST
+### bun run test:parked
+TEST_SPLIT result shared=41 alone=0 failed=none
+EXIT 0
+ALL 0
+end: 2026-12-25 07:02:27 KST
+
+===== test:engine-source =====
+commit: 88a5ec509
+uncommitted: 
+start: 2026-12-25 01:55:42 KST
+### bun run test:engine-source
+TEST_SPLIT result shared=0 alone=96 failed=none
+EXIT 0
+
+===== Android =====
+commit: e81d76a1e
+uncommitted: 
+start: 2026-12-25 01:48:14 KST
+### ./android/build.sh test
+BUILD SUCCESSFUL in 3m 3s
+53 actionable tasks: 21 executed, 32 up-to-date
+EXIT 0
+ALL 0
+end: 2026-12-25 01:51:20 KST
+
+===== Memory of fseventsd while they ran =====
+04:12:30 final-parked4 pass 77 fail 0 files 22 now agent-goal-wake-hub.contract.test.ts last write 04:12:29 | fseventsd 84728 14 MB | free 146 GiB
+04:17:06 final-parked4 pass 145 fail 0 files 30 now agent-skill-registry.contract.test.ts last write 04:17:03 | fseventsd 84728 5 MB | free 146 GiB
+04:22:23 final-parked4 pass 231 fail 0 files 41 now agent-tool-resume.contract.test.ts last write 04:22:15 | fseventsd 84728 9 MB | free 146 GiB
+04:26:35 final-all4 pass 4851 fail 0 files 255 now http-answers.test.ts last write 04:26:30 | fseventsd 84728 10 MB | free 146 GiB
+04:35:45 final-all4 pass 8582 fail 0 files 494 now agent-goal-wake.contract.test.ts last write 04:35:38 | fseventsd 84728 11 MB | free 146 GiB
+04:44:56 final-all4 pass 8664 fail 0 files 507 now agent-thread-ownership.contract.test.ts last write 04:44:52 | fseventsd 84728 11 MB | free 146 GiB
+04:54:04 final-all4 pass 8863 fail 0 files 538 now git-guard-recommit.contract.test.ts last write 04:54:02 | fseventsd 84728 12 MB | free 145 GiB
+05:03:13 final-all4 pass 8939 fail 0 files 571 now required-question-restart.contract.test.ts last write 05:03:09 | fseventsd 84728 12 MB | free 145 GiB
+05:12:23 final-all4 pass 9031 fail 0 files 595 now update-step-handoff.contract.test.ts last write 05:12:07 | fseventsd 84728 11 MB | free 145 GiB
+05:17:17 final-all4 pass 9073 fail 1 files 613 now work-routing.contract.test.ts last write 05:17:15 | fseventsd 84728 11 MB | free 146 GiB
+05:17:48 final-all4 pass 9084 fail 1 files 613 now work-routing.contract.test.ts last write 05:17:37 | fseventsd 84728 11 MB | free 146 GiB
+05:36:59 final-all5 pass 8545 fail 0 files 487 now accounts-service.contract.test.ts last write 05:36:59 | fseventsd 84728 12 MB | free 146 GiB
+05:46:07 final-all5 pass 8594 fail 0 files 501 now agent-process-children.contract.test.ts last write 05:45:59 | fseventsd 84728 12 MB | free 146 GiB
+05:55:15 final-all5 pass 8802 fail 0 files 520 now compaction-policy.contract.test.ts last write 05:55:15 | fseventsd 84728 12 MB | free 145 GiB
+06:04:23 final-all5 pass 8903 fail 0 files 557 now mcp-isolation.contract.test.ts last write 06:04:23 | fseventsd 84728 12 MB | free 145 GiB
+06:09:01 final-all5 pass 8956 fail 0 files 573 now required-question.contract.test.ts last write 06:08:26 | fseventsd 84728 12 MB | free 145 GiB
+06:18:10 final-all5 pass 9033 fail 0 files 595 now update-step-handoff.contract.test.ts last write 06:18:09 | fseventsd 84728 12 MB | free 145 GiB
+06:23:00 final-all5 pass 9084 fail 1 files 613 now work-routing.contract.test.ts last write 06:22:34 | fseventsd 84728 12 MB | free 146 GiB
+06:49:16 final-parked6 pass 45 fail 0 files 14 now agent-collaboration-gaps-restart.contract.test.ts last write 06:49:16 | fseventsd 84728 12 MB | free 146 GiB
+06:59:17 final-parked6 pass 178 fail 0 files 35 now agent-tool-aside-hold.contract.test.ts last write 06:59:13 | fseventsd 84728 9 MB | free 146 GiB
+07:02:30 final-parked6 pass 231 fail 0 files 41 now agent-tool-resume.contract.test.ts last write 07:02:27 | fseventsd 84728 9 MB | free 146 GiB
+07:04:03 final-all6 pass 2421 fail 0 files 143 now cli-launchd.test.ts last write 07:03:56 | fseventsd 84728 10 MB | free 146 GiB
+07:13:21 final-all6 pass 8573 fail 0 files 494 now agent-goal-wake.contract.test.ts last write 07:13:12 | fseventsd 84728 10 MB | free 146 GiB
+07:27:04 final-all6 pass 8734 fail 0 files 509 now agent-tool-provider-process.contract.test.ts last write 07:27:02 | fseventsd 84728 11 MB | free 146 GiB
+07:36:12 final-all6 pass 8875 fail 0 files 544 now handoff-paused-child.contract.test.ts last write 07:36:03 | fseventsd 84728 11 MB | free 145 GiB
+07:45:20 final-all6 pass 8961 fail 0 files 574 now resume-release-barrier.contract.test.ts last write 07:45:11 | fseventsd 84728 11 MB | free 145 GiB
+07:54:28 final-all6 pass 9040 fail 0 files 595 now update-step-handoff.contract.test.ts last write 07:54:23 | fseventsd 84728 10 MB | free 145 GiB
+07:58:00 final-all6 finished | fseventsd 84728 11 MB

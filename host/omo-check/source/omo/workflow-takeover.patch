@@ -1,0 +1,400 @@
+diff --git a/packages/omo-senpi/src/components/task/dag-recovery-sweeps.ts b/packages/omo-senpi/src/components/task/dag-recovery-sweeps.ts
+index e25d6e60..58bbb280 100644
+--- a/packages/omo-senpi/src/components/task/dag-recovery-sweeps.ts
++++ b/packages/omo-senpi/src/components/task/dag-recovery-sweeps.ts
+@@ -16,7 +16,7 @@ export type RecoveryScope = {
+  * The runtime's recovery sweeps and the lease watches that re-run them. A run paused for the
+  * predecessor host's shutdown is often still "held" when this host resumes the session (the old
+  * process is draining while the new one starts); recovery runs once per session_start, so a watch on
+- * the reported holder pid re-runs it once that host is gone.
++ * the reported holder pid re-runs it once that host is gone or let go of the run (zigmini bug 736).
+  *
+  * A claimed run belongs to no scheduler here until its installation is adopted, so a shutdown
+  * `close`s recovery (no new sweep, no new lease watch), drains the sweeps still installing, and only
+@@ -28,6 +28,8 @@ export function createDagRecoverySweeps(ports: {
+   readonly install: (scope: RecoveryScope) => Promise<readonly DagRecoveryOutcome[]>
+   readonly afterSweep: (sessionId: string) => void
+   readonly activeSessionId: () => string | undefined
++  /** Whether the holder rule still names the watched pid for the run; absent, its process alone answers. */
++  readonly heldBy?: (runId: DagRunId, holderPid: number) => boolean
+   readonly onRecovered: () => void
+ }) {
+   const leaseWatch = createDagLeaseWatch(ports.leaseWatch)
+@@ -41,6 +43,15 @@ export function createDagRecoverySweeps(ports: {
+     leaseWatch.dispose()
+   }
+ 
++  // A run file this engine cannot read (a newer engine's schema) says nothing: the process decides.
++  const stillHeld = (runId: DagRunId, holderPid: number): boolean => {
++    try {
++      return ports.heldBy?.(runId, holderPid) ?? true
++    } catch {
++      return true
++    }
++  }
++
+   const watchLiveLease = (scope: RecoveryScope, outcome: DagRecoveryOutcome, holderPid: number): void => {
+     const { runId } = outcome
+     if (!open || leaseWatches.has(runId)) return
+@@ -70,6 +81,7 @@ export function createDagRecoverySweeps(ports: {
+         },
+         // A node child's owner is watched as the holder rule named it: gone once its pid is reused.
+         outcome.holderClaim,
++        () => stillHeld(runId, holderPid),
+       ),
+     )
+   }
+diff --git a/packages/omo-senpi/src/components/task/dag-runtime-shutdown.ts b/packages/omo-senpi/src/components/task/dag-runtime-shutdown.ts
+index 9734cb80..18772309 100644
+--- a/packages/omo-senpi/src/components/task/dag-runtime-shutdown.ts
++++ b/packages/omo-senpi/src/components/task/dag-runtime-shutdown.ts
+@@ -21,7 +21,7 @@ export function createShutdownPause(ports: {
+   sessionRuns(sessionId: string): readonly DagRunId[]
+ }) {
+   const { schedulers } = ports
+-  return async (): Promise<void> => {
++  return async (): Promise<readonly DagRunId[]> => {
+     await ports.sweeps.close()
+     const sessionId = ports.sessionId()
+     const runIds = new Set([...schedulers.keys(), ...(sessionId === undefined ? [] : ports.sessionRuns(sessionId))])
+@@ -33,7 +33,7 @@ export function createShutdownPause(ports: {
+       ),
+     )
+     try {
+-      await retireAndPause(sessionId, held)
++      return await retireAndPause(sessionId, held)
+     } finally {
+       for (const reservation of held.values()) reservation.release()
+     }
+@@ -42,7 +42,7 @@ export function createShutdownPause(ports: {
+   async function retireAndPause(
+     sessionId: string | undefined,
+     held: ReadonlyMap<DagRunId, DagRunReservation>,
+-  ): Promise<void> {
++  ): Promise<readonly DagRunId[]> {
+     // #8020: a committed shutdown RETIRES the schedulers instead of cancelling them (that is what
+     // `detach` does, and doing it here is what used to destroy a run on every session switch).
+     // The frontier loop must have exited before the pause is persisted, otherwise a late admission
+@@ -56,6 +56,32 @@ export function createShutdownPause(ports: {
+     for (const [runId, owned] of retiring) {
+       if (schedulers.get(runId) === owned) schedulers.delete(runId)
+     }
+-    if (sessionId !== undefined) ports.recovery.pauseRunsForShutdown(sessionId, held)
++    return sessionId === undefined ? [] : ports.recovery.pauseRunsForShutdown(sessionId, held)
++  }
++}
++
++/**
++ * zigmini bug 736: lets go of the paused runs once both the pause is written and the runtime is closed,
++ * which is after the session's children were detached. Senpi stops waiting for a shutdown handler after
++ * 10 s, so the pause can be the later one.
++ */
++export function createShutdownRelease(
++  pause: () => Promise<readonly DagRunId[]>,
++  release: (runId: DagRunId) => void,
++): { readonly pause: () => Promise<void>; readonly close: () => void } {
++  let paused: readonly DagRunId[] = []
++  let closed = false
++  const letGo = (): void => {
++    if (closed) paused.forEach(release)
++  }
++  return {
++    pause: async () => {
++      paused = await pause()
++      letGo()
++    },
++    close: () => {
++      closed = true
++      letGo()
++    },
+   }
+ }
+diff --git a/packages/omo-senpi/src/components/task/dag-runtime.ts b/packages/omo-senpi/src/components/task/dag-runtime.ts
+index f0f9f054..e44101fe 100644
+--- a/packages/omo-senpi/src/components/task/dag-runtime.ts
++++ b/packages/omo-senpi/src/components/task/dag-runtime.ts
+@@ -42,11 +42,12 @@ import { createDagSchedulerRegistry, type OwnedScheduler } from "./dag-scheduler
+ import { createDagRecoverySweeps } from "./dag-recovery-sweeps"
+ import { createRuntimeDagRecovery } from "./dag-runtime-recovery"
+ import { createDagRunCancel } from "./dag-run-cancel"
+-import { createShutdownPause } from "./dag-runtime-shutdown"
++import { createShutdownPause, createShutdownRelease } from "./dag-runtime-shutdown"
+ import { registerDagPauseSource } from "./dag-runtime-pause-wiring"
+ import { createDagRunReservations } from "../../../../senpi-task/src/dag/run-acquisition"
+ import type { PausedChildRecoveryPort } from "../../../../senpi-task/src/dag/paused-child-recovery"
+ import type { DagGuidanceDelivery } from "./dag-run-pause-source"
++import { releaseShutdownPause } from "../../../../senpi-task/src/dag/recovery-shutdown"
+ import { ownerLiveness } from "../../../../senpi-task/src/dag/run-lease"
+ import { liveRunChildren } from "../../../../senpi-task/src/dag/run-children-stop"
+ 
+@@ -504,6 +505,7 @@ export function createDagRuntime(deps: DagRuntimeDeps): DagRuntime {
+       for (const run of manager.list(sessionId)) ensureScheduled(run.runId, sessionId)
+     },
+     activeSessionId: () => activeSessionId,
++    heldBy: recovery.heldBy,
+     onRecovered: () => mutationListener(),
+   })
+ 
+@@ -520,6 +522,18 @@ export function createDagRuntime(deps: DagRuntimeDeps): DagRuntime {
+     adoptInstalled,
+     cancelRun,
+   })
++  const shutdown = createShutdownRelease(
++    createShutdownPause({
++      sweeps,
++      reservations,
++      schedulers,
++      recovery,
++      sessionId: () => activeSessionId ?? deps.engine.runtime.sessionId(),
++      sessionRuns: (sessionId) => manager.list(sessionId).map((run) => run.runId),
++    }),
++    (runId) =>
++      releaseShutdownPause({ store: baseStore, taskManager: deps.engine.manager, hostPid: process.pid }, runId),
++  )
+   const runtime: DagRuntime = {
+     cancelNode,
+     manager,
+@@ -581,14 +595,7 @@ export function createDagRuntime(deps: DagRuntimeDeps): DagRuntime {
+       activeSessionId = undefined
+       statusUi.dispose()
+     },
+-    pauseForShutdown: createShutdownPause({
+-      sweeps,
+-      reservations,
+-      schedulers,
+-      recovery,
+-      sessionId: () => activeSessionId ?? deps.engine.runtime.sessionId(),
+-      sessionRuns: (sessionId) => manager.list(sessionId).map((run) => run.runId),
+-    }),
++    pauseForShutdown: shutdown.pause,
+     dispose() {
+       stopRetentionSweep()
+       unregisterPauseSource?.()
+@@ -602,6 +609,7 @@ export function createDagRuntime(deps: DagRuntimeDeps): DagRuntime {
+       clearSubscriptions(recoveryTaskSubscriptions)
+       clearSubscriptions(activityTaskSubscriptions)
+       runListeners.clear()
++      shutdown.close()
+     },
+   }
+   const stopRetentionSweep = scheduleDagRetentionSweep(baseStore, deps)
+diff --git a/packages/senpi-task/src/dag/manager.ts b/packages/senpi-task/src/dag/manager.ts
+index 77e12bcf..aba2cbef 100644
+--- a/packages/senpi-task/src/dag/manager.ts
++++ b/packages/senpi-task/src/dag/manager.ts
+@@ -156,6 +156,9 @@ export type DagRunRecordV1 = DagJournalCheckpoint & {
+   // field on shutdown pause (see recovery.ts). Absent on records written before the lease existed.
+   readonly leaseHolderPid?: number
+   readonly previousLeaseHolderPid?: number
++  // The host that paused the run for its shutdown and then let go of it and of its children (zigmini
++  // bug 736); the next lease drops the field.
++  readonly releasedLeaseHolderPid?: number
+ }
+ 
+ type CachedRunSummary = {
+diff --git a/packages/senpi-task/src/dag/recovery-claim.ts b/packages/senpi-task/src/dag/recovery-claim.ts
+index ead96105..a59eac88 100644
+--- a/packages/senpi-task/src/dag/recovery-claim.ts
++++ b/packages/senpi-task/src/dag/recovery-claim.ts
+@@ -20,7 +20,9 @@ export function claimOrphanedRun(
+   sourceSessionId: string,
+   parentSessionId: string,
+ ): ClaimedRun {
+-  const recordedHolder = (fresh: RecoverableRecord) => fresh.leaseHolderPid ?? fresh.previousLeaseHolderPid
++  // A released run is still its own session's to take while the host that let go of it lives (zigmini bug 736).
++  const recordedHolder = (fresh: RecoverableRecord) =>
++    fresh.leaseHolderPid ?? fresh.previousLeaseHolderPid ?? fresh.releasedLeaseHolderPid
+   const acquired = acquireDagRun<RecoverableRecord>(context.store, runId, {
+     operation: "recovery",
+     probe: context,
+diff --git a/packages/senpi-task/src/dag/recovery-lease-watch.ts b/packages/senpi-task/src/dag/recovery-lease-watch.ts
+index 358d214d..11cfbdc0 100644
+--- a/packages/senpi-task/src/dag/recovery-lease-watch.ts
++++ b/packages/senpi-task/src/dag/recovery-lease-watch.ts
+@@ -20,8 +20,9 @@ export type DagLeaseWatchOptions = {
+ export type DagLeaseWatch = {
+   // Polls the holder until the holder rule would no longer name it, then calls `onExit` once: a bare
+   // pid (a lease) until it exits; a child's owner with its stamped `claim` until that pid exits or now
+-  // belongs to a process whose start contradicts the stamp. Returns the cancel.
+-  readonly watch: (holderPid: number, onExit: () => void, claim?: HostClaim) => () => void
++  // belongs to a process whose start contradicts the stamp. `held` ends the watch of a live holder that
++  // let go (zigmini bug 736); absent, the process alone answers. Returns the cancel.
++  readonly watch: (holderPid: number, onExit: () => void, claim?: HostClaim, held?: () => boolean) => () => void
+   readonly dispose: () => void
+ }
+ 
+@@ -53,12 +54,12 @@ export function createDagLeaseWatch(options: DagLeaseWatchOptions = {}): DagLeas
+   }
+ 
+   return {
+-    watch(holderPid, onExit, claim) {
++    watch(holderPid, onExit, claim, held = () => true) {
+       const key = Symbol("dag-lease-watch")
+       const owner = { host_pid: holderPid, ...(claim === undefined ? {} : { host_claim: claim }) }
+       const decide = (): void => {
+         if (!watching.has(key)) return
+-        if (recordOwnerAlive(isProcessAlive, ownerProcesses, owner)) {
++        if (recordOwnerAlive(isProcessAlive, ownerProcesses, owner) && held()) {
+           pending.set(key, timers.set(poll, intervalMs))
+           return
+         }
+diff --git a/packages/senpi-task/src/dag/recovery-shutdown.ts b/packages/senpi-task/src/dag/recovery-shutdown.ts
+index 06b821b3..4cb0d33e 100644
+--- a/packages/senpi-task/src/dag/recovery-shutdown.ts
++++ b/packages/senpi-task/src/dag/recovery-shutdown.ts
+@@ -1,8 +1,14 @@
+ // The shutdown pause: every live run of the session this host holds (or whose holder is gone) is
+ // paused, and the pause write hands this host's lease over as the previous holder (#15125).
++import { isHostSessionRecord } from "../lifecycle/host-session"
++import type { TaskRecord } from "../state"
+ import { dagRunPausedEvent } from "./events"
++import type { DagRunRecordV1 } from "./manager"
++import { ownedClaimAge } from "./owned-attempt"
+ import { listRunRecords, recoveryJournal, type RecoverableRecord, type RecoveryContext } from "./recovery"
+ import { acquireDagRun, dagRunEligibility, type DagRunReservation } from "./run-acquisition"
++import { liveRunChildren } from "./run-children-stop"
++import { currentNodeTask } from "./run-lease"
+ import type { DagRunId } from "./types"
+ 
+ export function pauseRunsForShutdown(
+@@ -34,3 +40,43 @@ export function pauseRunsForShutdown(
+   }
+   return paused
+ }
++
++/**
++ * zigmini bug 736: the last write of a shutdown, after the pause and after the session's children were
++ * detached. The next host would otherwise wait for this process to end, although nothing here touches the
++ * run any more. The mark stays, and the next host waits, while a child may still be this process's.
++ */
++export function releaseShutdownPause(
++  context: Pick<RecoveryContext, "store" | "taskManager" | "hostPid">,
++  runId: DagRunId,
++): void {
++  context.store.withRunLock(runId, () => {
++    const fresh = context.store.readCheckpoint<RecoverableRecord>(runId)
++    if (fresh?.previousLeaseHolderPid !== context.hostPid || !childrenLetGo(context, fresh)) return
++    const { previousLeaseHolderPid, ...released } = fresh
++    context.store.writeCheckpoint(runId, { ...released, releasedLeaseHolderPid: previousLeaseHolderPid })
++  })
++}
++
++// An active node without a readable child of its current attempt may have one that is just starting.
++function childrenLetGo({ taskManager }: Pick<RecoveryContext, "taskManager">, record: DagRunRecordV1): boolean {
++  return (
++    record.nodes.every((node) => {
++      if (node.state !== "scheduled" && node.state !== "running") return true
++      const task = currentNodeTask(taskManager, record, node)
++      return task !== undefined && ownedClaimAge(task, record) === "current"
++    }) && liveRunChildren(taskManager, record).every(isDetachedHostSession)
++  )
++}
++
++// The one kind of child that is proven to be written by nobody here once it is detached.
++function isDetachedHostSession(task: TaskRecord): boolean {
++  return (
++    task.status === "running" &&
++    isHostSessionRecord(task) &&
++    task.residency_state === "rpc_detached" &&
++    task.host_pid === undefined &&
++    task.owner !== undefined &&
++    task.team_run_id === undefined
++  )
++}
+diff --git a/packages/senpi-task/src/dag/recovery.ts b/packages/senpi-task/src/dag/recovery.ts
+index f62e4c08..ce9474c3 100644
+--- a/packages/senpi-task/src/dag/recovery.ts
++++ b/packages/senpi-task/src/dag/recovery.ts
+@@ -22,6 +22,7 @@ import { readDagNodeResult } from "./results"
+ import {
+   holderProbeOf,
+   leaseAfterEvent,
++  liveForeignHolder,
+   releaseDagRunLease,
+   type DagRunHolder,
+   type DagRunHolderProbe,
+@@ -95,6 +96,8 @@ export type DagRecovery = {
+     credential?: ResumeCredential,
+   ) => Promise<InstalledDagRun | DagRecoveryOutcome>
+   readonly pauseRunsForShutdown: (parentSessionId: string, held?: DagRunHeldReservations) => readonly DagRunId[]
++  // Whether the holder rule still names this pid for the run: what a lease watch waits on (zigmini bug 736).
++  readonly heldBy: (runId: DagRunId, holderPid: number) => boolean
+   readonly resumePausedRuns: (
+     parentSessionId: string,
+     forkSourceSessionId?: string,
+@@ -142,6 +145,7 @@ export function createDagRecovery(options: DagRecoveryOptions): DagRecovery {
+   const context: RecoveryContext = {
+     store: options.store,
+     ...holderProbeOf(options),
++    answersFor: (task) => childBacking(options, task).kind !== "orphaned",
+     taskManager: options.taskManager,
+     ...(options.isRunHeldInProcess === undefined ? {} : { isRunHeldInProcess: options.isRunHeldInProcess }),
+     reservations: options.reservations ?? createDagRunReservations(),
+@@ -171,6 +175,10 @@ export function createDagRecovery(options: DagRecoveryOptions): DagRecovery {
+       }
+     },
+     pauseRunsForShutdown: (parentSessionId, held) => pauseRunsForShutdown(context, parentSessionId, held),
++    heldBy: (runId, holderPid) => {
++      const fresh = context.store.readCheckpoint<RecoverableRecord>(runId)
++      return fresh !== null && liveForeignHolder(context, fresh) === holderPid
++    },
+     resumePausedRuns: (parentSessionId, forkSourceSessionId) =>
+       resumePausedRuns(context, parentSessionId, forkSourceSessionId),
+     installPausedRuns: (parentSessionId, adopt, forkSourceSessionId) =>
+diff --git a/packages/senpi-task/src/dag/run-acquisition.ts b/packages/senpi-task/src/dag/run-acquisition.ts
+index 0ad53a10..4b0e459e 100644
+--- a/packages/senpi-task/src/dag/run-acquisition.ts
++++ b/packages/senpi-task/src/dag/run-acquisition.ts
+@@ -65,7 +65,7 @@ export const dagRunEligibility = {
+       fresh.parentSessionId === sourceSessionId &&
+       fresh.status === "paused" &&
+       !stoppedByUser(fresh) &&
+-      (fresh.leaseHolderPid ?? fresh.previousLeaseHolderPid) !== undefined,
++      (fresh.leaseHolderPid ?? fresh.previousLeaseHolderPid ?? fresh.releasedLeaseHolderPid) !== undefined,
+   /** The user's Resume: of this session, paused by exactly the Stop being resumed, not held here. */
+   userResume:
+     (parentSessionId: string, pauseSeq: number, heldHere: () => boolean | undefined): Eligibility =>
+@@ -218,7 +218,7 @@ function writeLease<T extends LeasedRecord>(
+   if (request.leaseWhen?.(fresh) === false) return { kind: "acquired", record: fresh, reservation, leaseTaken: false }
+   if (claimed === fresh && fresh.leaseHolderPid === request.probe.hostPid)
+     return { kind: "acquired", record: fresh, reservation, leaseTaken: false }
+-  const record = { ...claimed, leaseHolderPid: request.probe.hostPid }
++  const record = { ...claimed, leaseHolderPid: request.probe.hostPid, releasedLeaseHolderPid: undefined }
+   store.writeCheckpoint(runId, record)
+   return { kind: "acquired", record, reservation, leaseTaken: fresh.leaseHolderPid !== request.probe.hostPid }
+ }
+diff --git a/packages/senpi-task/src/dag/run-lease.ts b/packages/senpi-task/src/dag/run-lease.ts
+index 3abcb3a8..5096b859 100644
+--- a/packages/senpi-task/src/dag/run-lease.ts
++++ b/packages/senpi-task/src/dag/run-lease.ts
+@@ -22,6 +22,9 @@ export type DagRunHolderProbe = {
+   // The start evidence a child's owner is judged by (the lifecycle's own `recordOwnerAlive`); absent,
+   // or never observed for the pid, the pid alone answers, as it does for a record with no stamp.
+   readonly ownerProcesses?: OwnerProcessView
++  // Whether this host holds the child or still owes it a revival. Only recovery asks: a take-over fails
++  // the node of any other unfinished child for good (zigmini bug 736).
++  readonly answersFor?: (task: TaskRecord) => boolean
+ }
+ 
+ /** A holder: a lease names a bare pid; a node's child names its owner with that owner's claim. */
+@@ -111,6 +114,8 @@ export function observeChildOwners(probe: DagRunHolderProbe, record: DagRunRecor
+  * may still be draining, else (for a record naming neither) the live owner of an active child. The
+  * claim, the unheld cancel and the shutdown pause all ask this (#15125). The lease and the previous
+  * holder are bare pids on the run record, with no start stamp, so a pid alone answers for them.
++ * A host that let go of the run (`releaseShutdownPause`, zigmini bug 736) holds it only for a recovery
++ * that has no answer for a child yet: that one waits for the pid, as it did before the release.
+  */
+ export function recordedLeaseHolder(record: Pick<LeasedRecord, "leaseHolderPid" | "previousLeaseHolderPid">) {
+   return record.leaseHolderPid ?? record.previousLeaseHolderPid
+@@ -118,7 +123,10 @@ export function recordedLeaseHolder(record: Pick<LeasedRecord, "leaseHolderPid"
+ 
+ function runHolder(probe: DagRunHolderProbe, record: LeasedRecord): DagRunHolder | undefined {
+   const leased = recordedLeaseHolder(record)
+-  return leased === undefined ? liveChildOwner(probe, record) : { pid: leased }
++  if (leased !== undefined) return { pid: leased }
++  const owner = liveChildOwner(probe, record)
++  if (owner !== undefined || record.releasedLeaseHolderPid === undefined || probe.answersFor === undefined) return owner
++  return activeChildren(probe, record).every(probe.answersFor) ? undefined : { pid: record.releasedLeaseHolderPid }
+ }
+ 
+ export function liveForeignHolderOf(probe: DagRunHolderProbe, record: LeasedRecord): DagRunHolder | undefined {

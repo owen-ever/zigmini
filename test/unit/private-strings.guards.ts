@@ -406,6 +406,45 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 	}) },
 ];
 
+/** A history of one commit per entry, written by one git process; an entry gives the whole text of each file it sets. */
+function seedHistory(dir: string, commits: readonly Readonly<Record<string, string>>[]): string {
+	const env = { ...process.env, HOME: dir };
+	const data = (text: string) => `data ${Buffer.byteLength(text)}\n${text}\n`;
+	const input = commits.map((files, n) => `commit refs/heads/main\ncommitter Fixture <fixture@example.com> ${946_684_800 + n} +0000\n${data(`version ${n}`)}`
+		+ Object.entries(files).map(([path, text]) => `M 100644 inline ${path}\n${data(text)}`).join("")).join("");
+	execFileSync("git", ["init", "-q", "-b", "main", dir], { env });
+	execFileSync("git", ["-C", dir, "fast-import", "--quiet"], { env, input });
+	return join(dir, ".git");
+}
+
+/** Bug 770: every version of a file is still compared line by line, but a line the version before already had is checked once. */
+export const VERSION_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-line-that-stays-in-a-file-is-checked-once-over-all-its-versions", run: ({ ps }) => withDir((dir) => {
+		const lines = Array.from({ length: 6 }, (_, n) => `entry stay${n}`);
+		const gitDir = seedHistory(dir, lines.map((_, n) => ({ "log.md": `${lines.slice(0, n + 1).join("\n")}\n` })));
+		const asked = new Map<string, number>();
+		class Counting extends Set<string> {
+			override has(hash: string): boolean {
+				asked.set(hash, (asked.get(hash) ?? 0) + 1);
+				return false;
+			}
+		}
+		deepStrictEqual(ps.scanGitObjects(gitDir, { hashes: new Counting(), terms: [] }), []);
+		deepStrictEqual(lines.map((_, n) => asked.get(ps.hashTerm(`stay${n}`))), [1, 1, 1, 1, 1, 1]);
+	}) },
+	{ name: "every-version-keeps-its-findings-and-a-line-clean-under-one-name-is-checked-under-another", run: ({ ps }) => withDir((dir) => {
+		// The allow list passes this address under .omo/evidence/ and test/ only, so the same line is clean there and a finding in src/.
+		const line = `at ${["8", "8", "8", "8"].join(".")}\n`;
+		const names = [".omo/evidence/a.txt", "src/a.txt", "test/a.txt"];
+		// Each text names its file: Git keeps equal texts as one object, which is checked under its first name only.
+		const at = (more: string) => Object.fromEntries(names.map((name) => [name, `${line}${name}\n${more}`]));
+		const gitDir = seedHistory(dir, [{ "log.md": `ok\nby ${TERM}\n`, ...at("") }, { "log.md": `ok\nnew\nby ${TERM}\n`, ...at("more\n") }]);
+		const hits = ps.scanGitObjects(gitDir, { hashes: new Set([ps.hashTerm(TERM)]), terms: [] });
+		deepStrictEqual(hits.map((hit) => `${hit.rule} ${hit.file.split(" ")[1]}:${hit.line}`).sort(),
+			["ipv4 src/a.txt:1", "ipv4 src/a.txt:1", `private-term log.md:2`, `private-term log.md:3`]);
+	}) },
+];
+
 /** Source-contract and location guards also run against real scanner mutants. */
 export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	...(["duplicate", "nested-delimiter", "nested-duplicate"] as const).map((kind): Guard<Modules> => ({

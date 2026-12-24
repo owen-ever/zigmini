@@ -1,0 +1,20 @@
+== broken targets
+805c805
+< +            if (textBytes > 49152) throw new DocumentInputError("attachment_text_limit");
+---
+> +            if (textBytes > 49153) throw new DocumentInputError("attachment_text_limit");
+41c41
+< body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
+---
+> body { word-break: keep-all; overflow: hidden; }
+134c134
+< 			try { text = new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(original.subarray(skip)); }
+---
+> 			try { text = new TextDecoder(encoding, { fatal: 1 === 1, ignoreBOM: true }).decode(original.subarray(skip)); }
+MUTATION_SELECT base=a12e735cc15e7e70ac4b298cb8f181019c13dd13 changed=115 files=460 selected=113 outside=25 unwatched=322 unknown=65 pathOnly=15
+MUTATION_ANCHORS checked=3654 missing=0 asked=110 unread=3
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-candidate.test.ts=8,attachment-engine.test.ts=0,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=0,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.te
+MUTATION_ANCHORS_UNREAD attachment-engine.test.ts <- error: mutation_anchor_missing:host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch:node_modules/@earendil-works/pi-ai/dist/types.js:"if (textBytes > 49152)" (no anchor)
+MUTATION_ANCHORS_UNREAD chat-overflow-web.test.ts <- error: mutation_anchor_missing:web/style.css:body overflow-wrap (no anchor)
+MUTATION_ANCHORS_UNREAD document-prepare.test.ts <- error: mutation_anchor_missing:src/attachments/prepare.ts:"fatal: true" (no anchor)
+CHECK_EXIT 1

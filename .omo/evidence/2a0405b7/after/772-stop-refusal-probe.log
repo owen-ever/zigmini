@@ -1,0 +1,6 @@
+# Why stop --uninstall exited 1: launchd reports a /tmp plist by its real path, and registeredElsewhere (src/cli/launchd.ts) compares strings.
+bootstrap exit 0
+plist given:    /tmp/zgw-wol11-probe-Ui48aP/com.zigmini.qa-wol11-probe53372.gateway.plist
+launchd path: 	path = /private/tmp/zgw-wol11-probe-Ui48aP/com.zigmini.qa-wol11-probe53372.gateway.plist
+bootout exit 0
+left: 0

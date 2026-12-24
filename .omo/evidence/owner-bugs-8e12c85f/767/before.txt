@@ -1,0 +1,184 @@
+command: perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy test --clean-env -- bun test ./test/unit/work-instruction-done.test.ts
+commit: a12e735cc (branch fix/owner-bugs-8e12c85f, product code unchanged)
+engine: OMO 5.1.188 / senpi 2026.12.23-4 (pinned by this tree; the test runs the gateway code, the engine's far side is a fake)
+started: 2026-12-24 19:12:17 KST   ended: 2026-12-24 19:15:08 KST   exit 1
+The only edit of the output below: the home folder is written as ~.
+----
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-instruction-done.test.ts
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/work-instruction-done.test.ts:
+CARD (a): stored=completed/Step 1 is done connected=completed/reported after_restart=completed
+137 | export const GUARDS: readonly Guard<Modules>[] = [
+138 | 	{ name: "(a) a report that finishes step 1 of 3 leaves the work waiting", run: withRig(async (t) => {
+139 | 		const { work, command } = await t.start("Do step 1 only. Steps 2 and 3 follow in later instructions");
+140 | 		await t.reportingTurn(work, command, "completed", "Step 1 is done");
+141 | 		t.printCard("(a)", work);
+142 | 		strictEqual(t.status(work), "waiting", "status after the report on step 1");
+        ^
+AssertionError: status after the report on step 1
++ actual - expected
+
++ 'completed'
+- 'waiting'
+
+ generatedMessage: false,
+     actual: "completed",
+   expected: "waiting",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:142:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:124:9
+(fail) bug 767: (a) a report that finishes step 1 of 3 leaves the work waiting [44.32ms]
+146 | 		const question = t.store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.sessionPath,
+147 | 			sourceRequestId: "optional", sourceCommandSeq: command.seq, method: "select", required: false, payload: { title: "Step 2", options: ["A", "B"] }, bindingState: "live" });
+148 | 		strictEqual(question.status, "pending", "set-up: the question is open");
+149 | 		await t.reportingTurn(work, command, "completed", "Step 1 is done");
+150 | 		const after = t.store.getDecision(question.id)!;
+151 | 		deepStrictEqual([after.status, after.reason], ["pending", null], "the question after the report on step 1");
+        ^
+AssertionError: the question after the report on step 1
++ actual - expected
+
+  [
++   'closed',
++   'work_completed'
+-   'pending',
+-   null
+  ]
+
+ generatedMessage: false,
+     actual: [ "closed", "work_completed" ],
+   expected: [ "pending", null ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:151:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:124:9
+(fail) bug 767: (b) a report that finishes step 1 of 3 leaves the work's optional question open [14.61ms]
+STATUS (c1) notice stored, turn started, turn ended: submitted, running, unknown
+CARD (c1): stored=unknown/runtime_not_running connected=waiting/reported_waiting after_restart=unknown
+161 | 		steps.push(t.status(work));
+162 | 		await t.turnEnds(work);
+163 | 		steps.push(t.status(work));
+164 | 		console.log(`STATUS (c1) notice stored, turn started, turn ended: ${steps.join(", ")}`);
+165 | 		t.printCard("(c1)", work);
+166 | 		strictEqual(t.status(work), "waiting", "status after the notice's turn");
+        ^
+AssertionError: status after the notice's turn
++ actual - expected
+
++ 'unknown'
+- 'waiting'
+
+ generatedMessage: false,
+     actual: "unknown",
+   expected: "waiting",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:166:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:124:9
+(fail) bug 767: (c1) a waiting work that gets a merge notice waits again after that turn [14.45ms]
+CARD (c2): stored=unknown/runtime_not_running connected=waiting/reported_waiting after_restart=unknown
+168 | 	{ name: "(c2) a waiting work that wakes by itself waits again after that turn", run: withRig(async (t) => {
+169 | 		const work = await waitingWork(t);
+170 | 		t.turnStarts(work);
+171 | 		await t.turnEnds(work);
+172 | 		t.printCard("(c2)", work);
+173 | 		strictEqual(t.status(work), "waiting", "status after a turn without a command or a report");
+        ^
+AssertionError: status after a turn without a command or a report
++ actual - expected
+
++ 'unknown'
+- 'waiting'
+
+ generatedMessage: false,
+     actual: "unknown",
+   expected: "waiting",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:173:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:124:9
+(fail) bug 767: (c2) a waiting work that wakes by itself waits again after that turn [13.79ms]
+CARD (d1): stored=unknown/session_closed connected=waiting/reported_waiting after_restart=unknown
+174 | 	}) },
+175 | 	{ name: "(d1) a waiting work stays waiting when its session closes", run: withRig(async (t) => {
+176 | 		const work = await waitingWork(t);
+177 | 		t.event(work, "session_closed", { reason: "released" });
+178 | 		t.printCard("(d1)", work);
+179 | 		strictEqual(t.status(work), "waiting", "status after the session closed");
+        ^
+AssertionError: status after the session closed
++ actual - expected
+
++ 'unknown'
+- 'waiting'
+
+ generatedMessage: false,
+     actual: "unknown",
+   expected: "waiting",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:179:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:124:9
+(fail) bug 767: (d1) a waiting work stays waiting when its session closes [14.02ms]
+STATUS (d2) engine away, engine back: unknown, unknown
+CARD (d2): stored=unknown/omo_disconnected connected=waiting/reported_waiting after_restart=unknown
+184 | 		const away = t.status(work);
+185 | 		await t.router.onStatus("ready");
+186 | 		await t.router.reconcile(work.id);
+187 | 		console.log(`STATUS (d2) engine away, engine back: ${away}, ${t.status(work)}`);
+188 | 		t.printCard("(d2)", work);
+189 | 		strictEqual(t.status(work), "waiting", "status after the engine came back");
+        ^
+AssertionError: status after the engine came back
++ actual - expected
+
++ 'unknown'
+- 'waiting'
+
+ generatedMessage: false,
+     actual: "unknown",
+   expected: "waiting",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:189:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-instruction-done.guards.ts:124:9
+(fail) bug 767: (d2) a waiting work stays waiting when the engine goes away and comes back [14.75ms]
+(pass) bug 767: (kept) a work that stops without any report is still unknown [13.24ms]
+(pass) bug 767: (kept) a waiting work that got a new instruction and stops without a report is still unknown [14.67ms]
+(pass) bug 767: (kept) a running work whose session closes is still unknown [12.37ms]
+
+ 3 pass
+ 6 fail
+Ran 9 tests across 1 file. [179.00ms]
+error: script "heavy" exited with code 1

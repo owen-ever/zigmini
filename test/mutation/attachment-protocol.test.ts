@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { supervised } from "../fixtures/mutation.ts";
+import { requireTargets, supervised } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 test("native text watchers kill bounded actual Swift source mutations", async () => {
@@ -37,6 +37,8 @@ test("native text watchers kill bounded actual Swift source mutations", async ()
 			after: "remainingBytes < remainingScalars * 4",
 			watcher: "C11 surveillance: feasible multibyte" },
 	];
+	// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+	requireTargets(candidates.map(({ before }) => ({ file: "host/document-reader/Protocol.swift", before })));
 	const shift = seed % candidates.length;
 	const selected = [...candidates.slice(shift), ...candidates.slice(0, shift)];
 	// Control uses the same watcher cases before any actual source is changed.
@@ -55,7 +57,6 @@ test("native text watchers kill bounded actual Swift source mutations", async ()
 	for (const mutant of selected) {
 		const temp = realpathSync(mkdtempSync(join(tmpdir(), "attachment-protocol-mutant-")));
 		try {
-			expect(source.split(mutant.before)).toHaveLength(2);
 			const candidate = join(temp, "Protocol.swift");
 			// When: the compiler receives the mutated real source, not changed input values.
 			writeFileSync(candidate, source.replace(mutant.before, mutant.after));

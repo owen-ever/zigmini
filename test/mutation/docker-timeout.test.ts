@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { requireTargets } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/docker-timeout.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge). DOCKER_TIMEOUT_MUTATION_SEED replays a run.
@@ -27,6 +28,9 @@ async function bounded(run: Promise<void>): Promise<void> {
 	try { await Promise.race([run, limit]); } finally { clearTimeout(timer); }
 }
 
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+requireTargets(SPECS.map(({ before }) => ({ file: SOURCE, before })));
+
 test("bug 324 docker time limit: seeded actual-code mutants are killed", async () => {
 	const seed = process.env.DOCKER_TIMEOUT_MUTATION_SEED === undefined
 		? randomBytes(4).readUInt32LE() : Number(process.env.DOCKER_TIMEOUT_MUTATION_SEED);
@@ -40,7 +44,7 @@ test("bug 324 docker time limit: seeded actual-code mutants are killed", async (
 	try {
 		const prepared = SPECS.map((spec, index) => {
 			const after = spec.after[next() % spec.after.length];
-			if (after === undefined || source.split(spec.before).length !== 2) throw new Error(`mutation_anchor_mismatch:${index}`);
+			if (after === undefined) throw new Error(`mutation_change_missing:${index}`);
 			const path = join(root, `m${index}`, "housekeeping", "collectors", "docker-image.ts");
 			mkdirSync(dirname(path), { recursive: true });
 			writeFileSync(path, source.replace(spec.before, after));

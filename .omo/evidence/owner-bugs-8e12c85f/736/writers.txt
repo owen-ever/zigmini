@@ -1,0 +1,401 @@
+Bug 736: every writer to a workflow run's records in the engine source (OMO 5.1.188, commit c51872786ef6, with the 16 omo patches of host/omo-check/source/series.json applied in order).
+Raw output of the searches below, run in a private copy of the source. Paths are relative to the omo repository. Test files, test helpers, fixtures and scripts/ are left out:
+  X = --include=*.ts --exclude=*.test.ts --exclude=*test-harness.ts --exclude=*test-support.ts --exclude=*fixture*.ts --exclude-dir=__fixtures__ --exclude-dir=__adversarial__ --exclude-dir=test --exclude-dir=tests --exclude-dir=scripts
+
+## S1 the files' own writers: run file, event journal, keys, results, locks (grep -nE in dag/store.ts)
+190:      const fd = fs.openSync(path, "a")
+192:        fs.writeSync(fd, `${JSON.stringify(encodePausedTransition(event))}\n`)
+411:        fs.rmSync(join(paths.root, "skills", `${runId}.json`), { force: true })
+460:    fd = fs.openSync(tmpPath, "wx")
+461:    fs.writeSync(fd, content)
+465:    fs.renameSync(tmpPath, path)
+469:    fs.rmSync(tmpPath, { force: true })
+530:    fs.truncateSync(path, lastCompleteOffset)
+734:    fd = fs.openSync(path, "wx")
+735:    fs.writeSync(fd, content)
+750:    fd = fs.openSync(temporaryPath, "wx")
+751:    fs.writeSync(fd, content)
+755:    fs.linkSync(temporaryPath, path)
+771:    fs.rmSync(temporaryPath, { force: true })
+809:    fd = fs.openSync(successorPath, "wx")
+810:    fs.writeSync(fd, content)
+822:    fs.renameSync(successorPath, path)
+826:    fs.rmSync(successorPath, { force: true })
+891:      fs.rmSync(path, { force: true })
+907:    fs.linkSync(quarantinePath, path)
+911:  fs.rmSync(quarantinePath, { force: true })
+922:      fs.renameSync(path, quarantinePath)
+977:    fs.rmSync(paths.event(runId), { force: true })
+978:    fs.rmSync(join(paths.results, runId), { recursive: true, force: true })
+979:    fs.rmSync(join(paths.root, "skills", `${runId}.json`), { force: true })
+982:      if (readOptionalString(readJsonFile(path), "runId") === runId) fs.rmSync(path, { force: true })
+984:    fs.rmSync(paths.run(runId), { force: true })
+
+## S2 callers of the store's writing methods (grep -rnE '\.(writeCheckpoint|writeResult|writeKey|pruneExpired)\(|store\.appendEvent\(event\)' X DAGS)
+packages/senpi-task/src/dag/manager.ts:495:    context.store.writeCheckpoint(runId, record)
+packages/senpi-task/src/dag/manager.ts:496:    context.store.writeKey({
+packages/senpi-task/src/dag/manager.ts:666:  context.store.writeKey({
+packages/senpi-task/src/dag/run-lease.ts:138:    store.writeCheckpoint(runId, released)
+packages/senpi-task/src/dag/node-send-revive.ts:185:    options.store.writeCheckpoint(runId, released)
+packages/senpi-task/src/dag/journal.ts:111:      options.store.appendEvent(event)
+packages/senpi-task/src/dag/journal.ts:114:      options.store.writeCheckpoint(options.runId, next)
+packages/senpi-task/src/dag/journal.ts:185:  if (replayed) options.store.writeCheckpoint(options.runId, checkpoint)
+packages/senpi-task/src/dag/run-acquisition.ts:222:  store.writeCheckpoint(runId, record)
+packages/omo-senpi/src/components/task/dag-retention-sweep.ts:40:      const pruned = store.pruneExpired(undefined, (runId, error) => {
+packages/omo-senpi/src/components/task/dag-runtime.ts:130:      baseStore.writeCheckpoint(runId, checkpoint)
+
+## S3 journal appends: every event of a run goes through one of these (grep -rnE '\.append\(|appendWhileStopped\(' X DAGS)
+packages/senpi-task/src/dag/manager.ts:511:    journal.append(
+packages/senpi-task/src/dag/manager.ts:665:  journal.append(mutation)
+packages/senpi-task/src/dag/scheduler-frontier.ts:28:    context.journal.append(dagRunStartedEvent({ generation: context.journal.snapshot().generation }))
+packages/senpi-task/src/dag/scheduler-frontier.ts:66:      context.journal.append(dagRunPausedEvent({ reason: DAG_UNATTACHED_NODES_PAUSE_REASON }))
+packages/senpi-task/src/dag/scheduler-frontier.ts:76:    context.journal.append(dagRunFailedEvent({ error, counts: countNodes(snapshot.nodes) }))
+packages/senpi-task/src/dag/scheduler-frontier.ts:78:    context.journal.append(dagRunCompletedEvent({ counts: countNodes(snapshot.nodes) }))
+packages/senpi-task/src/dag/scheduler-frontier.ts:130:    context.journal.append(dagWaveStartedEvent({ waveIndex, nodeIds: groups.get(waveIndex) ?? [] }))
+packages/senpi-task/src/dag/scheduler-frontier.ts:146:    context.journal.append(dagWaveCompletedEvent({ waveIndex: wave.index, nodeIds: wave.nodeIds }))
+packages/senpi-task/src/dag/infrastructure-retry.ts:105:      journal.append({
+packages/senpi-task/src/dag/node-retry.ts:87:  const staged = appendWhileStopped(options, current, {
+packages/senpi-task/src/dag/node-retry.ts:141:    journal.append(
+packages/senpi-task/src/dag/node-retry.ts:152:    journal.append(
+packages/senpi-task/src/dag/recovery-install.ts:63:    journal.append(dagRunResumedEvent({ generation }))
+packages/senpi-task/src/dag/node-send.ts:127:      controlJournal(options, record, undefined, steerRecordRefused(options, nodeId)).append(
+packages/senpi-task/src/dag/node-send.ts:135:      journal.append(dagNodeSteeredEvent({ nodeId, taskId, delivery: "revive" }))
+packages/senpi-task/src/dag/node-send.ts:136:      journal.append(dagNodeTransitionedEvent({ nodeId, from: node.state, to: "running", reason: { kind: "revived" } }))
+packages/senpi-task/src/dag/paused-child-recovery.ts:28:        journal.append({
+packages/senpi-task/src/dag/paused-child-recovery.ts:47:        controlJournal(options, current).append({
+packages/senpi-task/src/dag/scheduler-cancellation.ts:50:    context.journal.append(
+packages/senpi-task/src/dag/paused-controls.ts:37:      appendWhileStopped(options, record, {
+packages/senpi-task/src/dag/paused-controls.ts:56:export function appendWhileStopped(
+packages/senpi-task/src/dag/paused-controls.ts:80:  journal.append(payload)
+packages/senpi-task/src/dag/paused-controls.ts:119:  appendWhileStopped(options, record, { type: "dag.guidance.added", guidance })
+packages/senpi-task/src/dag/paused-controls.ts:140:  appendWhileStopped(options, record, { type: "dag.node.cancel_requested", nodeId })
+packages/senpi-task/src/dag/paused-controls.ts:173:  appendWhileStopped(options, fresh, {
+packages/senpi-task/src/dag/scheduler-task-attachment.ts:25:  context.journal.append(dagNodeTaskAttachedEvent({ nodeId, taskId: result.task_id, attempt }))
+packages/senpi-task/src/dag/scheduler-task-attachment.ts:28:      context.journal.append({
+packages/senpi-task/src/dag/held-trigger.ts:38:    appendWhileStopped({ ...options, initialRecord: run }, run, dagDiagnosticAddedEvent({ diagnostic }))
+packages/senpi-task/src/dag/recovery-shutdown.ts:29:      recoveryJournal(context, acquired.record).append(dagRunPausedEvent({ reason: "session_shutdown" }))
+packages/senpi-task/src/dag/run-reentry.ts:74:  journal.append(dagRunResumedEvent({ generation: current.generation + 1 }))
+packages/senpi-task/src/dag/node-send-revive.ts:173:  controlJournal(options, currentRecord(options, runId), undefined, skip).append(
+packages/senpi-task/src/dag/node-send-revive.ts:209:  controlJournal(options, currentRecord(options, runId), pendingErrors, skip).append(
+packages/senpi-task/src/dag/scheduler-self-resume.ts:121:      port.journal.append({
+packages/senpi-task/src/dag/scheduler-admission.ts:234:        context.journal.append({
+packages/senpi-task/src/dag/scheduler-admission.ts:264:    context.journal.append({ type: "dag.run.paused", reason: "user_stop", pauseSeq: result.pauseSeq })
+packages/senpi-task/src/dag/recovery-completed-node.ts:66:  recovery.journal.append(
+packages/senpi-task/src/dag/recovery-completed-node.ts:78:    recovery.journal.append(dagNodeReusedEvent({ nodeId: node.id, taskId: node.taskId, sourceRunId: runId }))
+packages/senpi-task/src/dag/recovery.ts:312:        journal.append(
+packages/senpi-task/src/dag/recovery.ts:371:        journal.append(
+packages/senpi-task/src/dag/recovery.ts:411:      journal.append(
+packages/senpi-task/src/dag/recovery.ts:439:    journal.append({ type: "dag.run.paused", reason: "user_stop", pauseSeq: result.pauseSeq })
+packages/senpi-task/src/dag/recovery.ts:512:  journal.append(dagNodeTaskAttachedEvent({ nodeId, taskId, attempt: node.attempt + 1 }))
+packages/senpi-task/src/dag/recovery.ts:522:  journal.append(
+packages/senpi-task/src/dag/scheduler-pending-revival.ts:172:  context.journal.append({
+packages/senpi-task/src/dag/scheduler-context.ts:123:  context.journal.append(dagNodeTransitionedEvent({ nodeId, from, to, reason }))
+packages/omo-senpi/src/components/task/dag-scheduler-failure.ts:136:        journal.append(
+packages/omo-senpi/src/components/task/dag-scheduler-failure.ts:140:      journal.append(dagRunPausedEvent({ reason: DAG_SCHEDULER_FAILED_PAUSE_REASON }))
+packages/omo-senpi/src/components/task/job-widget-sources.ts:100:        tap.append(entry)
+packages/omo-senpi/src/components/task/dag-run-pause-source.ts:45:  journal.append({ type: "dag.run.paused", reason: "user_stop", pauseSeq })
+packages/omo-senpi/src/components/task/dag-run-pause-source.ts:106:            appendWhileStopped(options, options.store.readCheckpoint<DagRunRecordV1>(record.runId) ?? record, {
+
+## S4 journals built or re-read: each may rewrite the run file from the journal, journal.ts:185 (grep -rnE 'createDagJournal\(|recoveryJournal\(|\.refresh\(\)' X DAGS)
+packages/senpi-task/src/dag/scheduler.ts:173:      journal.refresh()
+packages/senpi-task/src/dag/scheduler.ts:231:          context.journal.refresh().status === "running"
+packages/senpi-task/src/dag/recovery-shutdown.ts:29:      recoveryJournal(context, acquired.record).append(dagRunPausedEvent({ reason: "session_shutdown" }))
+packages/senpi-task/src/dag/recovery.ts:251:    journal: (record, errors, results) => recoveryJournal(context, record, errors, results),
+packages/senpi-task/src/dag/recovery.ts:471:export function recoveryJournal(
+packages/senpi-task/src/dag/recovery.ts:477:  return createDagJournal({
+
+## S5 lease writes on the run file (grep -rnE 'acquireDagRun[<(]|releaseDagRunLease\(' X DAGS)
+packages/senpi-task/src/dag/recovery-claim.ts:24:  const acquired = acquireDagRun<RecoverableRecord>(context.store, runId, {
+packages/senpi-task/src/dag/recovery-claim.ts:72:  const acquired = acquireDagRun<RecoverableRecord>(context.store, runId, {
+packages/senpi-task/src/dag/run-lease.ts:133:export function releaseDagRunLease(store: LeaseStore, runId: DagRunId, hostPid: number): void {
+packages/senpi-task/src/dag/node-send.ts:55:      releaseDagRunLease(options.store, runId, options.hostPid ?? process.pid)
+packages/senpi-task/src/dag/node-control-context.ts:112:  const acquired = acquireDagRun(options.store, runId, {
+packages/senpi-task/src/dag/node-control-context.ts:123:    abandon: acquired.leaseTaken ? () => releaseDagRunLease(options.store, runId, probe.hostPid) : () => undefined,
+packages/senpi-task/src/dag/recovery-shutdown.ts:18:    const acquired = acquireDagRun<RecoverableRecord>(context.store, observed.runId, {
+packages/senpi-task/src/dag/node-send-revive.ts:40:  const acquired = acquireDagRun<DagRunRecordV1>(options.store, runId, {
+packages/senpi-task/src/dag/recovery.ts:254:    release: () => releaseDagRunLease(context.store, claimed.runId, context.hostPid),
+packages/senpi-task/src/dag/run-acquisition.ts:183:export function acquireDagRun<T extends LeasedRecord>(
+packages/omo-senpi/src/components/task/dag-scheduler-failure.ts:64:    const acquired = acquireDagRun<DagRunRecordV1>(store, runId, {
+packages/omo-senpi/src/components/task/dag-scheduler-failure.ts:145:      if (acquired.leaseTaken) releaseDagRunLease(store, runId, ports.probe.hostPid)
+packages/omo-senpi/src/components/task/dag-run-cancel.ts:46:      const acquired = acquireDagRun<DagRunRecordV1>(ports.store, runId, {
+packages/omo-senpi/src/components/task/dag-scheduler-registry.ts:79:      releaseDagRunLease(store, runId, lease.hostPid)
+packages/omo-senpi/src/components/task/dag-scheduler-registry.ts:92:    const acquired = acquireDagRun<DagRunRecordV1>(store, runId, {
+
+## S6 the child task records' own writers: record file, event log, tombstones, locks (grep -nE in senpi-task/src/store)
+packages/senpi-task/src/store/record-write.ts:51:      writeFileSync(path, payload, { encoding: "utf8", flag: "wx" })
+packages/senpi-task/src/store/record-write.ts:76:    writeFileSync(tmpPath, payload, "utf8")
+packages/senpi-task/src/store/event-log.ts:27:  writeSync(appendFdFor(path, appendFds), line)
+packages/senpi-task/src/store/event-log.ts:46:  const fd = openSync(path, "a")
+packages/senpi-task/src/store/record-store.ts:177:        renameSync(path, tombstonePath(stateDir, parsedTaskId))
+packages/senpi-task/src/store/record-store.ts:189:      rmSync(tombstone, { force: true })
+packages/senpi-task/src/store/record-store.ts:227:  rmSync(join(stateDir, "children", String(taskId)), { recursive: true, force: true })
+packages/senpi-task/src/store/record-store.ts:229:  rmSync(join(stateDir, "completion-results", `${taskId}.txt`), { force: true })
+packages/senpi-task/src/store/record-store.ts:232:  rmSync(logPath, { force: true })
+packages/senpi-task/src/store/record-store.ts:236:  rmSync(recordPath, { force: true })
+packages/senpi-task/src/store/record-store.ts:237:  rmSync(spawnFailurePath(recordPath), { force: true })
+packages/senpi-task/src/store/expunge-owner.ts:19:  writeFileSync(stagingPath(tombstonePath), JSON.stringify(owner))
+packages/senpi-task/src/store/expunge-owner.ts:20:  renameSync(stagingPath(tombstonePath), expungeOwnerPath(tombstonePath))
+packages/senpi-task/src/store/expunge-owner.ts:25:  rmSync(expungeOwnerPath(tombstonePath), { force: true })
+packages/senpi-task/src/store/expunge-owner.ts:26:  rmSync(stagingPath(tombstonePath), { force: true })
+packages/senpi-task/src/store/expunge-owner.ts:64:    renameSync(tombstonePath, recordPath)
+packages/senpi-task/src/store/record-lock.ts:134:    fd = openSync(lockPath, "wx")
+packages/senpi-task/src/store/record-lock.ts:141:    writeSync(fd, formatLockBody(token))
+packages/senpi-task/src/store/record-lock.ts:215:    renameSync(recoveryPath, tombstone)
+packages/senpi-task/src/store/record-lock.ts:231:  rmSync(tombstone, { force: true })
+packages/senpi-task/src/store/record-lock.ts:263:  if (readToken(lockPath) === token) rmSync(lockPath, { force: true })
+packages/senpi-task/src/store/record-lock.ts:287:      rmSync(lockPath, { force: true })
+
+## S7 callers of the task record store's writing methods (grep -rnE S7 X ALL, without dag/), S7 = (store|Store|backing|tasks)\.(save|replace|markSpawnFailed|mutate|transition|appendEvent|remove|tombstoneIfExpired|completeExpunge|restoreExpu
+packages/senpi-task/src/lifecycle/host-session-close.ts:43:        context.store.appendEvent(taskId, {
+packages/senpi-task/src/lifecycle/revive-detached.ts:14:  context.store.mutate(prior.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/host-session-revive.ts:48:    context.store.appendEvent(record.task_id, { type: "suspended", payload: { reason } })
+packages/senpi-task/src/lifecycle/host-session-revive.ts:68:  context.store.appendEvent(taskId, { type: "suspended", payload: { reason: "daemon_unavailable" } })
+packages/senpi-task/src/lifecycle/reconcile.ts:380:  context.store.appendEvent(record.task_id, { type: "reconcile_reattached", payload: { session_path: sessionPath } })
+packages/senpi-task/src/lifecycle/reconcile.ts:409:  const record = context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/reconcile.ts:419:    context.store.appendEvent(taskId, { type: "reconcile_lost", payload: { reason: message } })
+packages/senpi-task/src/lifecycle/host-session-end.ts:171:    context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/reconcile-crashed-resident.ts:10:  context.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/reconcile-crashed-resident.ts:32:  context.store.appendEvent(record.task_id, { type: "reconcile_lost", payload: { reason: message } })
+packages/senpi-task/src/lifecycle/revive-rollback.ts:32:  context.store.appendEvent(record.task_id, { type: "reconcile_terminated", payload: { pid, signal: "SIGTERM" } })
+packages/senpi-task/src/lifecycle/revive-rollback.ts:42:    context.store.appendEvent(record.task_id, { type: "reconcile_terminated", payload: { pid, signal: "SIGKILL" } })
+packages/senpi-task/src/lifecycle/revive-rollback.ts:79:    context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/revive-rollback.ts:101:  context.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/revive-rollback.ts:113:  context.store.appendEvent(record.task_id, { type: "reconcile_lost", payload: { reason: message } })
+packages/senpi-task/src/lifecycle/revive-rollback.ts:120:  context.store.mutate(claim.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/revive-rollback.ts:126:  if (audit !== undefined) context.store.appendEvent(claim.task_id, { type: audit.type, payload: audit })
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:106:      ? context.store.mutate(observed.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:150:    context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:180:        mutate: (taskId, mutation) => context.store.mutate(taskId, mutation),
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:196:  context.store.mutate(record.task_id, (current) => {
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:203:    context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:211:  context.store.transition(record.task_id, {
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:215:  const result = context.store.transition(record.task_id, {
+packages/senpi-task/src/lifecycle/suspended-expiry.ts:225:    context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/pending-cancel.ts:35:  const result = context.store.transition(record.task_id, {
+packages/senpi-task/src/lifecycle/pending-cancel.ts:43:  context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/ttl.ts:72:    if (!context.store.takeOverExpunging(taskId, previous, owner)) continue
+packages/senpi-task/src/lifecycle/ttl.ts:90:        context.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/ttl.ts:113:    const outcome = context.store.tombstoneIfExpired(
+packages/senpi-task/src/lifecycle/ttl.ts:158:    context.store.restoreExpunging(taskId, owner)
+packages/senpi-task/src/lifecycle/ttl.ts:179:      context.store.restoreExpunging(taskId, owner)
+packages/senpi-task/src/lifecycle/ttl.ts:195:  if (!context.store.completeExpunge(taskId, owner)) return false
+packages/senpi-task/src/lifecycle/ttl.ts:212:    context.store.restoreExpunging(taskId, owner)
+packages/senpi-task/src/lifecycle/stopped-owner.ts:79:  const result = context.store.transition(taskId, { type: "cancel", timestamp: nowIso(context), error_message: reason })
+packages/senpi-task/src/lifecycle/stopped-owner.ts:84:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/stopped-owner.ts:91:    context.store.appendEvent(taskId, { type: "steer_dropped", payload: { count: dropped, reason: "cancelled" } })
+packages/senpi-task/src/lifecycle/stopped-owner.ts:92:  context.store.appendEvent(taskId, { type: "cancelled", payload: { previous_status: before.status, reason } })
+packages/senpi-task/src/lifecycle/park-terminal-resident.ts:59:  context.store.transition(record.task_id, {
+packages/senpi-task/src/lifecycle/park-terminal-resident.ts:63:  context.store.appendEvent(record.task_id, { type: "suspended", payload: { reason } })
+packages/senpi-task/src/lifecycle/reconcile-revival.ts:172:    context.store.mutate(observed.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/live-parent-recovery.ts:84:        context.store.mutate(record.task_id, (fresh) =>
+packages/senpi-task/src/lifecycle/live-parent-recovery.ts:105:      context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/live-parent-recovery.ts:119:        const deferred = context.store.mutate(record.task_id, (fresh) =>
+packages/senpi-task/src/lifecycle/live-parent-recovery.ts:143:      context.store.appendEvent(record.task_id, {
+packages/senpi-task/src/lifecycle/live-parent-recovery.ts:194:        context.store.mutate(record.task_id, (fresh) =>
+packages/senpi-task/src/lifecycle/shutdown.ts:71:      context.store.transition(record.task_id, { type: "persist_only", timestamp: nowIso(context) })
+packages/senpi-task/src/lifecycle/shutdown.ts:72:      context.store.appendEvent(record.task_id, { type: "suspended", payload: { reason: input.reason } })
+packages/senpi-task/src/lifecycle/shutdown.ts:133:  context.store.transition(handle.task_id, {
+packages/senpi-task/src/lifecycle/shutdown.ts:137:  context.store.appendEvent(handle.task_id, { type: "suspended", payload: { reason } })
+packages/senpi-task/src/lifecycle/residency.ts:193:  const claimed = context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/reconcile-reclamation.ts:323:  context.store.appendEvent(fresh.task_id, {
+packages/senpi-task/src/lifecycle/host-session-record.ts:11:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/host-session-record.ts:20:  context.store.mutate(taskId, (fresh) =>
+packages/senpi-task/src/lifecycle/host-session-record.ts:27:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/host-session-record.ts:52:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/deferred-revival.ts:158:  context.store.appendEvent(taskId, { type: "revival_retry_exhausted", payload: { reason, attempts } })
+packages/senpi-task/src/lifecycle/deferred-revival.ts:166:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/deferred-revival.ts:185:  context.store.appendEvent(taskId, { type: "reconcile_lost", payload: { reason: message } })
+packages/senpi-task/src/lifecycle/destroy.ts:114:        context.store.transition(taskId, {
+packages/senpi-task/src/lifecycle/destroy.ts:150:  context.store.appendEvent(taskId, { type: "destroyed", payload: { cause: "redispatch" } })
+packages/senpi-task/src/lifecycle/destroy.ts:204:    context.store.appendEvent(taskId, { type: "reconcile_terminated", payload: { pid, signal: "SIGTERM" } })
+packages/senpi-task/src/lifecycle/destroy.ts:208:      context.store.appendEvent(taskId, { type: "reconcile_terminated", payload: { pid, signal: "SIGKILL" } })
+packages/senpi-task/src/lifecycle/destroy.ts:219:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/destroy.ts:235:  context.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/lifecycle/destroy.ts:251:  context.store.transition(taskId, { type, timestamp: nowIso(context) })
+packages/senpi-task/src/lifecycle/destroy.ts:253:  context.store.appendEvent(taskId, { type: eventType, payload: { cause } })
+packages/senpi-task/src/lifecycle/fallback-closing-child.ts:33:    const forget = () => context.store.mutate(record.task_id, (fresh) => forgetClosedChild(fresh, closing))
+packages/senpi-task/src/lifecycle/fallback-closing-child.ts:73:  context.store.mutate(record.task_id, (fresh) => forgetClosedChild(fresh, closing))
+packages/senpi-task/src/lifecycle/fallback-closing-child.ts:100:  context.store.appendEvent(taskId, { type: "reconcile_terminated", payload: { pid, signal: "SIGTERM" } })
+packages/senpi-task/src/lifecycle/fallback-closing-child.ts:104:    context.store.appendEvent(taskId, { type: "reconcile_terminated", payload: { pid, signal: "SIGKILL" } })
+packages/senpi-task/src/lifecycle/reconcile-terminal.ts:48:  context.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/lifecycle/reconcile-terminal.ts:78:  context.store.appendEvent(record.task_id, { type: "reconcile_terminated", payload: { pid, signal: "SIGTERM" } })
+packages/senpi-task/src/lifecycle/reconcile-terminal.ts:88:    context.store.appendEvent(record.task_id, { type: "reconcile_terminated", payload: { pid, signal: "SIGKILL" } })
+packages/senpi-task/src/completion/notifier.ts:296:  store.mutate(taskId, (fresh) =>
+packages/senpi-task/src/completion/notifier.ts:307:  store.mutate(taskId, (fresh) =>
+packages/senpi-task/src/completion/notifier.ts:315:  store.appendEvent(taskId, { type: "notification_failed", payload: { epoch, error: String(error) } })
+packages/senpi-task/src/completion/notifier.ts:316:  store.mutate(taskId, (fresh) =>
+packages/senpi-task/src/completion/notifier.ts:333:  store.appendEvent(entry.task_id, { type: "notification_dropped", payload: { epoch: entry.epoch } })
+packages/senpi-task/src/manager/launch-task.ts:88:    start = ports.store.transition(initial.record.task_id, {
+packages/senpi-task/src/manager/launch-task.ts:162:        ports.store.transition(record.task_id, { type: "pause", timestamp: new Date(ports.now()).toISOString() })
+packages/senpi-task/src/manager/manager.ts:737:      this.#options.store.replace(finalRecord)
+packages/senpi-task/src/manager/manager.ts:1013:    this.#options.store.transition(taskId, { type: "fail", timestamp: nowIso(this.#now), error_message: reason })
+packages/senpi-task/src/manager/manager.ts:1027:    this.#options.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/manager.ts:1188:    this.#options.store.mutate(taskId, (record) => {
+packages/senpi-task/src/manager/manager.ts:1214:      const updated = this.#options.store.mutate(record.task_id, (fresh) =>
+packages/senpi-task/src/manager/manager.ts:1253:              const stamped = this.#options.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/manager/manager.ts:1373:    this.#options.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/manager.ts:1384:      this.#options.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/manager.ts:1518:    this.#options.store.appendEvent(record.task_id, {
+packages/senpi-task/src/manager/manager.ts:1523:      this.#options.store.transition(record.task_id, {
+packages/senpi-task/src/manager/manager.ts:1596:    this.#options.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/manager/manager.ts:1603:    this.#options.store.appendEvent(record.task_id, {
+packages/senpi-task/src/manager/manager.ts:1630:    this.#options.store.mutate(record.task_id, (fresh) =>
+packages/senpi-task/src/manager/manager.ts:1633:    this.#options.store.appendEvent(record.task_id, { type: "task_start_queued", payload: queued })
+packages/senpi-task/src/manager/manager.ts:1720:      this.#options.store.mutate(taskId, (current) => {
+packages/senpi-task/src/manager/manager.ts:1841:      this.#options.store.appendEvent(input.taskId, {
+packages/senpi-task/src/manager/manager.ts:1867:    this.#options.store.mutate(input.taskId, (fresh) => {
+packages/senpi-task/src/manager/manager.ts:1939:    this.#options.store.mutate(input.taskId, (fresh) => forgetClosedChild(fresh, nextRecord.fallback_closing_child))
+packages/senpi-task/src/manager/manager.ts:1941:    this.#options.store.appendEvent(input.taskId, {
+packages/senpi-task/src/manager/manager.ts:2060:    this.#options.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/manager.ts:2069:      this.#options.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/manager.ts:2082:      this.#options.store.transition(taskId, { type: "mark_resident", timestamp: nowIso(this.#now) })
+packages/senpi-task/src/manager/manager.ts:2106:    this.#options.store.mutate(context.record.task_id, (fresh) => {
+packages/senpi-task/src/manager/refused-stops.ts:83:    this.#ports.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/refused-stops.ts:101:    this.#ports.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/spawn-failure.ts:18:  return store.markSpawnFailed(record, message)
+packages/senpi-task/src/manager/spawn-failure.ts:31:    const started = store.transition(record.task_id, { type: "start", timestamp })
+packages/senpi-task/src/manager/spawn-failure.ts:33:    const failed = store.transition(record.task_id, {
+packages/senpi-task/src/manager/model-refusals.ts:149:    store.mutate(taskId, (fresh) => withRefusal(fresh, refusal))
+packages/senpi-task/src/manager/run-pause.ts:86:    ports.store.mutate(taskId, (fresh) => ({
+packages/senpi-task/src/manager/run-pause.ts:137:        !ports.store.transition(taskId, { type: "pause", timestamp: new Date(ports.now()).toISOString() }).applied
+packages/senpi-task/src/manager/run-pause.ts:229:      const unpaused = ports.store.transition(taskId, {
+packages/senpi-task/src/manager/run-pause.ts:235:      ports.store.mutate(taskId, ({ run_pause: _resumed, ...fresh }) => fresh)
+packages/senpi-task/src/manager/run-pause.ts:295:    ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/run-pause.ts:300:    if (!opened || !ports.store.transition(taskId, { type: "pause", timestamp }).applied) {
+packages/senpi-task/src/manager/run-pause.ts:318:    ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/run-pause.ts:332:    ports.store.appendEvent(taskId, { type: ended.audit.type, payload: ended.audit })
+packages/senpi-task/src/manager/observed-model.ts:74:  port.store.replace({ ...current, effective_model: effective, updated_at: nowIso(port.now) })
+packages/senpi-task/src/manager/self-resumed-turn.ts:88:  ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/self-resumed-turn.ts:109:  ports.store.appendEvent(taskId, { type: "task_self_resumed", payload: { run_epoch: epoch } })
+packages/senpi-task/src/manager/self-resumed-turn.ts:136:  ports.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/transcript-log.ts:26:  if (persisted !== undefined) store.appendEvent(taskId, persisted)
+packages/senpi-task/src/manager/workpool-start.ts:49:  if (prior === null) options.store.save(record)
+packages/senpi-task/src/manager/usage-limit-revival.ts:39:    const updated = ports.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/manager/paused-restore.ts:76:  ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/launch-fence.ts:42:  store.mutate(run.taskId, (fresh) => {
+packages/senpi-task/src/manager/launch-fence.ts:55:  if (audit !== undefined) store.appendEvent(run.taskId, { type: audit.type, payload: audit })
+packages/senpi-task/src/manager/isolation-wiring.ts:118:      ports.store.mutate(taskId, (fresh) =>
+packages/senpi-task/src/manager/child-facts.ts:52:      input.store.mutate(taskId, (fresh) => ({
+packages/senpi-task/src/manager/child-facts.ts:62:      input.store.transition(taskId, {
+packages/senpi-task/src/manager/child-facts.ts:68:        input.store.mutate(taskId, (fresh) => ({ ...fresh, stop_reason: "deadline", deadline: notice.deadline }))
+packages/senpi-task/src/manager/child-facts.ts:71:    input.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/child-facts.ts:84:    input.store.appendEvent(taskId, { type: "host_liveness", payload: status })
+packages/senpi-task/src/manager/manager-outcome.ts:142:      const result = ports.store.transition(taskId, transition)
+packages/senpi-task/src/manager/manager-outcome.ts:209:    ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/manager-outcome.ts:213:    ports.store.appendEvent(taskId, { type: "suspended", payload: { reason } })
+packages/senpi-task/src/manager/manager-outcome.ts:226:    ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/manager-outcome.ts:235:    ports.store.appendEvent(taskId, {
+packages/senpi-task/src/manager/manager-outcome.ts:263:    ports.store.mutate(taskId, (fresh) =>
+packages/senpi-task/src/manager/fail-stranded-handoff.ts:20:  store.mutate(input.taskId, (fresh) => {
+packages/senpi-task/src/manager/fail-stranded-handoff.ts:40:  const failed = store.transition(input.taskId, { type: "fail", timestamp, error_message: message })
+packages/senpi-task/src/manager/fail-stranded-handoff.ts:42:    store.appendEvent(input.taskId, {
+packages/senpi-task/src/manager/fail-stranded-handoff.ts:47:    store.appendEvent(input.taskId, {
+packages/senpi-task/src/manager/settle-paused.ts:24:    ports.store.transition(taskId, {
+packages/senpi-task/src/manager/held-admissions.ts:100:      const owned = this.#ports.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/manager/provisional-exit.ts:45:      ports.store.mutate(input.taskId, (fresh) => {
+packages/senpi-task/src/manager/provisional-exit.ts:59:      ports.store.appendEvent(input.taskId, { type: "child_exit_provisional", payload: observed })
+packages/senpi-task/src/manager/manager-reattach.ts:83:        input.store.mutate(fresh.task_id, (current) => ({ ...current, ...identity, ...childSession }))
+packages/senpi-task/src/manager/manager-reattach.ts:119:    input.store.replace(reattached)
+packages/senpi-task/src/manager/runtime-fallback-event.ts:61:  store.replace({
+packages/senpi-task/src/manager/runtime-fallback-event.ts:82:  store.replace({
+packages/senpi-task/src/manager/runtime-fallback-event.ts:104:  store.replace({
+packages/senpi-task/src/team/member-extension/index.ts:57:    store.appendEvent(parsed.taskId, event)
+packages/senpi-task/src/team/member-extension/index.ts:90:      appendEvent: (taskId, event) => store.appendEvent(taskId, event),
+packages/senpi-task/src/workpool/run-pause.ts:30:    ports.store.mutate(poolId, (current) => {
+packages/senpi-task/src/workpool/run-pause.ts:55:    const resumed = ports.store.mutate(poolId, (current) => {
+packages/senpi-task/src/workpool/yield.ts:60:    stores.tasks.appendEvent(turn.task_id, {
+packages/senpi-task/src/workpool/engine.ts:57:    store.mutate(poolId, (pool) =>
+packages/senpi-task/src/workpool/engine.ts:191:    store.mutate(owned.pool_id, (pool) => {
+packages/senpi-task/src/workpool/engine.ts:215:    const closed = store.mutate(owned.pool_id, (pool) =>
+packages/senpi-task/src/workpool/engine.ts:223:    const cancelled = store.mutate(owned.pool_id, (pool) =>
+packages/senpi-task/src/workpool/worker-turn.ts:35:    const record = stores.tasks.mutate(turn.task_id, (task) => {
+packages/senpi-task/src/workpool/worker-turn.ts:122:    stores.tasks.mutate(turn.task_id, (task) =>
+packages/senpi-task/src/workpool/dispatcher.ts:120:          store.mutate(poolId, (latest) => {
+packages/senpi-task/src/workpool/dispatcher.ts:170:            store.mutate(poolId, (latest) =>
+packages/senpi-task/src/workpool/dispatcher.ts:236:        store.mutate(pool.pool_id, (latest) => {
+packages/senpi-task/src/steering/host-session-cancel.ts:47:        ? port.store.mutate(taskId, (current) => {
+packages/senpi-task/src/steering/host-session-cancel.ts:60:      port.store.appendEvent(taskId, {
+packages/senpi-task/src/steering/host-session-cancel.ts:89:        const result = port.store.transition(taskId, {
+packages/senpi-task/src/steering/host-session-cancel.ts:103:        port.store.appendEvent(taskId, {
+packages/senpi-task/src/steering/pending-steering.ts:36:    const updated = port.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/steering/pending-steering.ts:76:    port.store.appendEvent(record.task_id, {
+packages/senpi-task/src/steering/pending-steering.ts:91:    port.store.mutate(taskId, (fresh) => {
+packages/senpi-task/src/steering/pending-steering.ts:107:      port.store.appendEvent(taskId, {
+packages/senpi-task/src/steering/pending-steering.ts:136:        port.store.appendEvent(taskId, { type: "steer_drain_deferred", payload: { passes: MAX_DRAIN_PASSES } })
+packages/senpi-task/src/steering/pending-steering.ts:181:        port.store.appendEvent(taskId, {
+packages/senpi-task/src/steering/pending-steering.ts:194:          port.store.mutate(taskId, (current) => {
+packages/senpi-task/src/steering/engine.ts:237:    port.store.appendEvent(record.task_id, {
+packages/senpi-task/src/steering/engine.ts:273:    if (dropped > 0) port.store.mutate(taskId, (fresh) => endDroppedSteering(fresh, nowIso(), dropped))
+packages/senpi-task/src/steering/revive-running.ts:87:    port.store.appendEvent(record.task_id, {
+packages/senpi-task/src/steering/controls.ts:65:    const result = port.store.transition(record.task_id, { type: "interrupt", timestamp: nowIso() })
+packages/senpi-task/src/steering/controls.ts:78:      port.store.replace({ ...result.record, final_response: partial })
+packages/senpi-task/src/steering/controls.ts:80:    port.store.appendEvent(record.task_id, { type: "interrupted", payload: { previous_status: "running" } })
+packages/senpi-task/src/steering/controls.ts:93:      const result = port.store.transition(record.task_id, {
+packages/senpi-task/src/steering/controls.ts:110:      port.store.appendEvent(record.task_id, {
+packages/senpi-task/src/steering/controls.ts:155:    const result = port.store.transition(record.task_id, {
+packages/senpi-task/src/steering/controls.ts:187:    port.store.appendEvent(record.task_id, {
+packages/senpi-task/src/steering/revive.ts:147:    const updated = port.store.mutate(record.task_id, (current) => {
+packages/senpi-task/src/steering/revive.ts:167:    port.store.appendEvent(record.task_id, { type: "revived", payload: { run_epoch: revived.notification.run_epoch } })
+packages/senpi-task/src/steering/revive.ts:184:      port.store.mutate(record.task_id, (current) => {
+packages/senpi-task/src/steering/revive.ts:248:        port.store.mutate(record.task_id, (fresh) => {
+packages/senpi-task/src/steering/revive.ts:268:        port.store.appendEvent(record.task_id, {
+packages/senpi-task/src/steering/revive.ts:292:    port.store.mutate(terminal.task_id, (fresh) => {
+packages/senpi-task/src/store/rollback-migrate.ts:91:    store.mutate(record.task_id, (current) => {
+packages/senpi-task/src/store/rollback-migrate.ts:121:      store.appendEvent(record.task_id, {
+packages/senpi-task/src/store/claim.ts:34:      store.save(candidate)
+packages/omo-senpi/src/components/task/team-service.ts:77:      store.appendEvent(taskId, event)
+packages/omo-senpi/src/components/task/engine-host-wiring.ts:66:        baseStore.appendEvent(warning.task_id, { type: "config_generation_mismatch", payload: warning })
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:26:      backing.save(record)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:32:      backing.replace(record)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:38:      const failed = backing.markSpawnFailed(record, errorMessage)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:45:      const result = backing.mutate(taskId, mutation)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:52:    appendEvent: (taskId, event) => backing.appendEvent(taskId, event),
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:54:      backing.remove(taskId)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:59:      const result = backing.transition(taskId, transition)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:65:      const result = backing.tombstoneIfExpired(taskId, shouldRetain, owner)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:70:      const deleted = backing.completeExpunge(taskId, owner)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:77:      backing.restoreExpunging(taskId, owner)
+packages/omo-senpi/src/components/task/store-mutation-observer.ts:81:    takeOverExpunging: (taskId, from, to) => backing.takeOverExpunging(taskId, from, to),
+packages/omo-senpi/src/components/task/engine.ts:198:      baseStore.appendEvent(taskId, event)
+packages/omo-senpi/src/components/task/completion-bridge.ts:35:    save: (record) => backing.save(record),
+packages/omo-senpi/src/components/task/completion-bridge.ts:36:    replace: (record) => backing.replace(record),
+packages/omo-senpi/src/components/task/completion-bridge.ts:39:      const failed = backing.markSpawnFailed(record, errorMessage)
+packages/omo-senpi/src/components/task/completion-bridge.ts:57:      const record = backing.mutate(taskId, (fresh) => {
+packages/omo-senpi/src/components/task/completion-bridge.ts:80:    appendEvent: (taskId, event) => backing.appendEvent(taskId, event),
+packages/omo-senpi/src/components/task/completion-bridge.ts:81:    remove: (taskId) => backing.remove(taskId),
+packages/omo-senpi/src/components/task/completion-bridge.ts:83:      const result = backing.transition(taskId, transition)
+packages/omo-senpi/src/components/task/completion-bridge.ts:96:    tombstoneIfExpired: (taskId, shouldRetain, owner) => backing.tombstoneIfExpired(taskId, shouldRetain, owner),
+packages/omo-senpi/src/components/task/completion-bridge.ts:97:    completeExpunge: (taskId, owner) => backing.completeExpunge(taskId, owner),
+packages/omo-senpi/src/components/task/completion-bridge.ts:100:    restoreExpunging: (taskId, owner) => backing.restoreExpunging(taskId, owner),
+packages/omo-senpi/src/components/task/completion-bridge.ts:102:    takeOverExpunging: (taskId, from, to) => backing.takeOverExpunging(taskId, from, to),
+packages/omo-senpi/src/components/task/config-generation-store.ts:26:    save: (record) => backing.save(stamp(record)),
+packages/omo-senpi/src/components/task/config-generation-store.ts:27:    replace: (record) => backing.replace(stamp(record)),
+packages/omo-senpi/src/components/task/engine-liveness.ts:52:        deps.store.mutate(record.task_id, (fresh) => {
+
+## S8 timers that could fire in a process after a session left it (grep -rnE 'setInterval\(|setTimeout\(' X DAGS packages/senpi-task/src/lifecycle packages/senpi-task/src/completion)
+packages/senpi-task/src/dag/infrastructure-retry.ts:131:  const timer = setTimeout(callback, delayMs)
+packages/senpi-task/src/dag/recovery-lease-watch.ts:32:    const handle = setTimeout(callback, ms)
+packages/omo-senpi/src/components/task/dag-status-ui.ts:81:  set: (callback, ms) => setTimeout(callback, ms),
+packages/omo-senpi/src/components/task/engine-run-pause.ts:29:      setTimeout(resolve, ms).unref?.()
+packages/omo-senpi/src/components/task/dag-rpc-bridge.ts:48:  set: (callback, ms) => setTimeout(callback, ms),
+packages/omo-senpi/src/components/task/status-ui.ts:79:  set: (callback, ms) => setTimeout(callback, ms),
+packages/omo-senpi/src/components/task/lead-poller-lifecycle.ts:290:  const timer = setInterval(tick, intervalMs)
+packages/omo-senpi/src/components/task/dag-retention-sweep.ts:20:  const handle = setTimeout(sweep, 0)
+packages/omo-senpi/src/components/task/dag-retention-sweep.ts:26:  const handle = setInterval(sweep, periodMs)
+packages/omo-senpi/src/components/task/task-rpc-bridge.ts:51:    const handle = setTimeout(callback, ms)
+packages/omo-senpi/src/components/task/engine-runners.ts:123:        timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+packages/omo-senpi/src/components/task/member-liveness.ts:233:  const timer = setTimeout(retry, 50)
+packages/senpi-task/src/lifecycle/host-session-close.ts:59:    timer = context.hostCloseScheduler.setInterval(() => resolve("timeout"), Math.max(0, timeoutMs))
+packages/senpi-task/src/lifecycle/admission-lease.ts:226:  const timer = setInterval(() => {
+packages/senpi-task/src/lifecycle/teardown-budget.ts:13:    const timer = setTimeout(resolve, TEARDOWN_STEP_BUDGET_MS)
+packages/senpi-task/src/lifecycle/context.ts:141:  return new Promise((resolve) => setTimeout(resolve, ms))
+packages/senpi-task/src/lifecycle/idle-reclaimer-scheduler.ts:12:    setInterval(callback, delayMs) {
+packages/senpi-task/src/lifecycle/idle-reclaimer-scheduler.ts:25:        current = timers.setTimeout(() => {
+packages/senpi-task/src/lifecycle/idle-reclaimer-scheduler.ts:50:  setTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
+packages/senpi-task/src/lifecycle/admission-lease-wait.ts:26:          timer = setTimeout(retry, retryMs)
+packages/senpi-task/src/lifecycle/live-parent-recovery.ts:227:      timer = context.idleReclaimerScheduler.setInterval(() => inspect(true), RETRY_MS)
+packages/senpi-task/src/lifecycle/host-session.ts:228:      setTimeout(resolve, ms).unref?.()
+packages/senpi-task/src/lifecycle/residency.ts:125:  const timer = context.idleReclaimerScheduler.setInterval(() => {
+packages/senpi-task/src/lifecycle/fallback-closing-child.ts:80:    timer = context.hostCloseScheduler.setInterval(
+packages/senpi-task/src/lifecycle/port.ts:210:  setInterval(callback: () => void, delayMs: number): IdleReclaimerTimer
+packages/senpi-task/src/completion/notifier.ts:236:  const timer = setTimeout(fn, delayMs)

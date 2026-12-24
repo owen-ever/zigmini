@@ -21,7 +21,7 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/continuity-control.ts", anchor: "// Bug 86: only a tool call without its result", lines: 16 },
-	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const readiness = (durable: boolean) => {" },
+	{ file: "host/omo-bridge/continuity-control.ts", anchor: "const readiness = async () => {" },
 	{ file: "src/hub.ts", anchor: "private rotationHoldsFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private rotationHeldFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private rotationHolds(conv: string)" },
@@ -45,9 +45,9 @@ function bridge(m: Modules) {
 		events: { on(name, handler) { events.set(name, handler); return () => {}; } },
 		rpc: { handle(name, handler) { rpc.set(name, handler); } },
 	});
-	const readiness = () => rpc.get("zgw.continuity_readiness")!() as Readiness;
+	const readiness = async () => await rpc.get("zgw.continuity_readiness")!() as Readiness;
 	const beforeStart = readiness();
-	const native = { idle: true, pending: false, compacting: false };
+	const native = { idle: true, pending: false, compacting: false, onRead: () => {} };
 	hooks.get("session_start")!({}, {
 		goalStoreFile: "/nonexistent/zgw-goal.json",
 		isIdle: () => native.idle,
@@ -56,13 +56,13 @@ function bridge(m: Modules) {
 		sessionManager: {
 			getSessionId: () => "native-id",
 			getSessionFile: () => "/sessions/main.jsonl",
-			getEntries: () => entries,
-			getBranch: () => entries,
+			getEntries: () => { native.onRead(); return entries; },
+			getBranch: () => { native.onRead(); return entries; },
 		},
 	});
 	const wake = (source: string, activeCount: number) => events.get("wake_source_state")!({ source, activeCount });
-	const ready = () => {
-		const answer = readiness();
+	const ready = async () => {
+		const answer = await readiness();
 		strictEqual(answer.version, 1);
 		strictEqual(answer.status, answer.reason === null ? "ready" : "unknown", `status of ${answer.reason}`);
 		return answer.reason;
@@ -181,20 +181,20 @@ async function hubRig(m: Modules, logs: string[], options: RigOptions) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result", run: (m) => {
+	{ name: "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result", run: async (m) => {
 		const b = bridge(m);
-		deepStrictEqual(b.beforeStart, { version: 1, status: "unknown", reason: "gateway_main_unavailable", sessionPath: undefined, sessionId: undefined });
+		deepStrictEqual(await b.beforeStart, { version: 1, status: "unknown", reason: "gateway_main_unavailable", sessionPath: undefined, sessionId: undefined });
 		b.wake("senpi-task", 0);
-		strictEqual(b.ready(), null, "an empty session is ready");
+		strictEqual(await b.ready(), null, "an empty session is ready");
 		b.entries.push({ id: "label", type: "label" });
 		b.entries.push({ id: "echo", type: "message", message: { role: "toolResult", toolCallId: "echo-1",
 			content: [{ type: "toolCall", id: "quoted", name: "eval" }] } });
-		strictEqual(b.ready(), null, "only an assistant message makes tool calls; an entry without a message is skipped");
+		strictEqual(await b.ready(), null, "only an assistant message makes tool calls; an entry without a message is skipped");
 		for (const [id, name] of [["e1", "eval"], ["m1", "memory"], ["t1", "task"], ["p1", "apply_patch"], ["w1", "webfetch"]] as const) {
 			b.call(id, name);
-			strictEqual(b.ready(), "tool_result_unresolved", `${name} without its result`);
+			strictEqual(await b.ready(), "tool_result_unresolved", `${name} without its result`);
 			b.result(id);
-			strictEqual(b.ready(), null, `a settled ${name} call leaves nothing behind`);
+			strictEqual(await b.ready(), null, `a settled ${name} call leaves nothing behind`);
 		}
 	} },
 	// Work e8d27219: the same scan names each unresolved call by its id and tool for the forced takeover's list; the plain readiness
@@ -207,24 +207,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual((await b.takeover()).carry.cut.tools.map((tool) => [tool.id, tool.name]), [["c1", "bash"], ["", ""]],
 			"a call without a string id or name is listed with empty ones");
 	} },
-	{ name: "a-live-wake-owner-still-holds-the-main-session", run: (m) => {
+	{ name: "a-live-wake-owner-still-holds-the-main-session", run: async (m) => {
 		const b = bridge(m);
-		strictEqual(b.ready(), "task_registry_uninitialized");
+		strictEqual(await b.ready(), "task_registry_uninitialized");
 		b.wake("senpi-task", 0);
 		b.call("e1", "eval");
 		b.result("e1");
 		for (const source of ["senpi-codemode", "terminal-background-sessions", "senpi-task"]) {
 			b.wake(source, 1);
-			strictEqual(b.ready(), "native_wake_ownership", `a live ${source} owner`);
+			strictEqual(await b.ready(), "native_wake_ownership", `a live ${source} owner`);
 			b.wake(source, 0);
-			strictEqual(b.ready(), null, `${source} settled`);
+			strictEqual(await b.ready(), null, `${source} settled`);
 		}
 		for (const [flag, reason] of [["idle", "native_run"], ["pending", "native_queue"], ["compacting", "native_compaction"]] as const) {
 			b.native[flag] = !b.native[flag];
-			strictEqual(b.ready(), reason);
+			strictEqual(await b.ready(), reason);
 			b.native[flag] = !b.native[flag];
-			strictEqual(b.ready(), null);
+			strictEqual(await b.ready(), null);
 		}
+		// Busy at the start is the answer at once: the history is not read, so a run that ends meanwhile does not make it ready.
+		let reads = 0;
+		b.native.onRead = () => { reads += 1; b.native.idle = true; };
+		b.native.idle = false;
+		deepStrictEqual([await b.ready(), reads], ["native_run", 0]);
 	} },
 	{ name: "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session", run: (m) => withHub(m, async (t) => {
 		const work = t.openWork();

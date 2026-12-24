@@ -1,0 +1,361 @@
+command: perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy test --clean-env -- bun test ./test/unit/work-refused-resend.test.ts
+commit: a12e735cc (branch fix/owner-bugs-8e12c85f); the two new test files are not committed
+engine: OMO 5.1.188 / senpi 2026.12.23-4 is pinned by this tree. The test's engine is a fake that gives the refusals of that version.
+queued at: 2026-12-24 19:13:08 KST
+exit code: exit 1
+The output below is complete. The only change: the home folder is written as ~.
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-refused-resend.test.ts
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/work-refused-resend.test.ts:
+218 | export const GUARDS: readonly Guard<Modules>[] = [
+219 | 	{ name: "(a) an instruction refused during a compaction waits, says why, and goes once when the compaction ends", run: (m) => withRig(m, async (t) => {
+220 | 		const { work, sessionId } = await t.work();
+221 | 		t.engine.compacting.add(sessionId);
+222 | 		const command = await t.instruct(work);
+223 | 		deepStrictEqual(await outcome(t, work, command.id, () => t.endCompaction(sessionId)), WAITED_THEN_TAKEN);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   afterRefusal: 'rejected',
++   now: 'rejected',
+-   afterRefusal: 'pending',
+-   now: 'accepted',
+    saysWhy: true,
+    taken: [
+      false,
+-     true
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  afterRefusal: "rejected",
+  saysWhy: true,
+  taken: [ false ],
+  now: "rejected",
+},
+   expected: {
+  afterRefusal: "pending",
+  saysWhy: true,
+  taken: [ false, true ],
+  now: "accepted",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:223:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (a) an instruction refused during a compaction waits, says why, and goes once when the compaction ends [3056.40ms]
+233 | 		// The compaction ends before the refusal arrives, so the engine takes whatever comes next.
+234 | 		t.endCompaction(sessionId);
+235 | 		gate.resolve();
+236 | 		await t.engine.when(() => t.delivery(first.id) === "accepted" && t.delivery(second.id) === "accepted");
+237 | 		const name = new Map([[first.id, "first"], [second.id, "second"]]);
+238 | 		deepStrictEqual(t.engine.sent.filter((one) => one.taken && name.has(one.id)).map((one) => name.get(one.id)), ["first", "second"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   'first',
+    'second'
+  ]
+
+ generatedMessage: true,
+     actual: [ "second" ],
+   expected: [ "first", "second" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:238:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (a) a later instruction does not overtake one that was refused during a compaction [3027.19ms]
+238 | 		deepStrictEqual(t.engine.sent.filter((one) => one.taken && name.has(one.id)).map((one) => name.get(one.id)), ["first", "second"]);
+239 | 	}) },
+240 | 	{ name: "(b) a merge notice refused during a compaction waits and goes once when the compaction ends", run: (m) => withRig(m, async (t) => {
+241 | 		const { work, sessionId } = await t.work();
+242 | 		const notice = await mergeNotice(t, work, () => t.engine.compacting.add(sessionId));
+243 | 		deepStrictEqual(await outcome(t, work, notice.id, () => t.endCompaction(sessionId)), WAITED_THEN_TAKEN);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   afterRefusal: 'rejected',
++   now: 'rejected',
+-   afterRefusal: 'pending',
+-   now: 'accepted',
+    saysWhy: true,
+    taken: [
+      false,
+-     true
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  afterRefusal: "rejected",
+  saysWhy: true,
+  taken: [ false ],
+  now: "rejected",
+},
+   expected: {
+  afterRefusal: "pending",
+  saysWhy: true,
+  taken: [ false, true ],
+  now: "accepted",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:243:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (b) a merge notice refused during a compaction waits and goes once when the compaction ends [3022.00ms]
+253 | 		t.engine.compacting.add(sessionId);
+254 | 		t.decisions.answer(asked.id, { expectedRevision: t.decisions.get(asked.id).revision, submissionId: crypto.randomUUID(), mode: "resume",
+255 | 			response: { answers: { install: { selected: ["Yes"] } } } });
+256 | 		const command = t.store.latestWorkCommand(work.id)!;
+257 | 		deepStrictEqual((command.payload as { decision_id?: unknown }).decision_id, asked.id, "rig: the answer goes as a command");
+258 | 		deepStrictEqual(await outcome(t, work, command.id, () => t.endCompaction(sessionId)), WAITED_THEN_TAKEN);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   afterRefusal: 'rejected',
++   now: 'rejected',
+-   afterRefusal: 'pending',
+-   now: 'accepted',
+    saysWhy: true,
+    taken: [
+      false,
+-     true
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  afterRefusal: "rejected",
+  saysWhy: true,
+  taken: [ false ],
+  now: "rejected",
+},
+   expected: {
+  afterRefusal: "pending",
+  saysWhy: true,
+  taken: [ false, true ],
+  now: "accepted",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:258:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (b) the operator's answer to a work's question refused during a compaction waits and goes once when the compaction ends [3026.48ms]
+262 | 		t.children.set(work.id, 1);
+263 | 		t.engine.answers.set(sessionId, [t.engine.refusal(COMPACTION_FAILED)]);
+264 | 		const command = await t.instruct(work);
+265 | 		await t.refusedOnce(work, command.id);
+266 | 		await t.engine.when(() => t.engine.told.length > 0);
+267 | 		deepStrictEqual({ delivery: t.delivery(command.id), told: t.toldSeqs() }, { delivery: "rejected", told: [command.seq] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    delivery: 'rejected',
++   told: []
+-   told: [
+-     2
+-   ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  delivery: "rejected",
+  told: [],
+},
+   expected: {
+  delivery: "rejected",
+  told: [ 2 ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:267:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (c) main hears of an instruction refused for good while a sub task of the work still runs [3021.45ms]
+275 | 		deepStrictEqual(await t.engine.when(() => t.sends(lost.id).length === 1), true, "rig: the first one is on its way");
+276 | 		const newer = await t.instruct(work);
+277 | 		gate.resolve();
+278 | 		await t.settled(newer.id);
+279 | 		await t.engine.when(() => t.engine.told.length > 0);
+280 | 		deepStrictEqual({ lost: t.delivery(lost.id), newer: t.delivery(newer.id), told: t.toldSeqs() }, { lost: "rejected", newer: "accepted", told: [lost.seq] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    lost: 'rejected',
+    newer: 'accepted',
++   told: []
+-   told: [
+-     2
+-   ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  lost: "rejected",
+  newer: "accepted",
+  told: [],
+},
+   expected: {
+  lost: "rejected",
+  newer: "accepted",
+  told: [ 2 ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:280:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (c) main hears of an instruction refused for good although a newer one was taken [3024.19ms]
+283 | 		const { work, sessionId } = await t.work();
+284 | 		t.engine.answers.set(sessionId, [t.engine.refusal(COMPACTION_FAILED)]);
+285 | 		const command = await t.instruct(work, { no_report: true });
+286 | 		await t.refusedOnce(work, command.id);
+287 | 		await t.engine.when(() => t.engine.told.length > 0);
+288 | 		deepStrictEqual({ delivery: t.delivery(command.id), told: t.toldSeqs() }, { delivery: "rejected", told: [command.seq] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    delivery: 'rejected',
++   told: []
+-   told: [
+-     2
+-   ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  delivery: "rejected",
+  told: [],
+},
+   expected: {
+  delivery: "rejected",
+  told: [ 2 ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:288:3
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (c) main hears of its no-report instruction refused for good [3023.04ms]
+291 | 		["(e) an instruction refused with unknown_session at the moment of an update", UNKNOWN_SESSION]] as const).map(([name, refusal]): Guard<Modules> => ({
+292 | 		name: `${name} goes once to the next session`, run: (m) => withRig(m, async (t) => {
+293 | 			const { work, sessionId } = await t.work();
+294 | 			t.engine.answers.set(sessionId, [t.engine.refusal(refusal)]);
+295 | 			const command = await t.instruct(work);
+296 | 			deepStrictEqual(await outcome(t, work, command.id, () => t.leave(sessionId)), WAITED_THEN_TAKEN);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   afterRefusal: 'rejected',
++   now: 'rejected',
+-   afterRefusal: 'pending',
+-   now: 'accepted',
+    saysWhy: true,
+    taken: [
+      false,
+-     true
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  afterRefusal: "rejected",
+  saysWhy: true,
+  taken: [ false ],
+  now: "rejected",
+},
+   expected: {
+  afterRefusal: "pending",
+  saysWhy: true,
+  taken: [ false, true ],
+  now: "accepted",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:296:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (d) an instruction refused by an engine that hands the session over goes once to the next session [3036.63ms]
+291 | 		["(e) an instruction refused with unknown_session at the moment of an update", UNKNOWN_SESSION]] as const).map(([name, refusal]): Guard<Modules> => ({
+292 | 		name: `${name} goes once to the next session`, run: (m) => withRig(m, async (t) => {
+293 | 			const { work, sessionId } = await t.work();
+294 | 			t.engine.answers.set(sessionId, [t.engine.refusal(refusal)]);
+295 | 			const command = await t.instruct(work);
+296 | 			deepStrictEqual(await outcome(t, work, command.id, () => t.leave(sessionId)), WAITED_THEN_TAKEN);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   afterRefusal: 'rejected',
++   now: 'rejected',
+-   afterRefusal: 'pending',
+-   now: 'accepted',
+    saysWhy: true,
+    taken: [
+      false,
+-     true
+    ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  afterRefusal: "rejected",
+  saysWhy: true,
+  taken: [ false ],
+  now: "rejected",
+},
+   expected: {
+  afterRefusal: "pending",
+  saysWhy: true,
+  taken: [ false, true ],
+  now: "accepted",
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:296:4
+      at withRig (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-refused-resend.guards.ts:191:9)
+(fail) bug 720, commands to a work: (e) an instruction refused with unknown_session at the moment of an update goes once to the next session [3028.09ms]
+(pass) bug 720, kept: a command whose delivery is unknown is never sent again and holds the later ones [18.55ms]
+(pass) bug 720, kept: a refusal that waiting does not cure stays final, is not sent again, and main hears of it [18.10ms]
+
+ 2 pass
+ 9 fail
+Ran 11 tests across 1 file. [27.33s]
+error: script "heavy" exited with code 1

@@ -1,0 +1,187 @@
+{
+  "target": "the npm package and the addresses of the engine file (scripts/engine-pack.ts, enginePin in scripts/package-shape.ts)",
+  "seed": 1243465783,
+  "count": 16,
+  "candidates": 29,
+  "excluded": {},
+  "ms": 5482,
+  "results": [
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#return problems;#copy2",
+      "file": "scripts/engine-pack.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#mkdirSync(evidence, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 75,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(evidence, { recursive: true });",
+      "after": "\t\tmkdirSync(evidence, { recursive: false });",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: ENOENT: no such file or directory, mkdir '/tmp/zgw-mutant-run-4PAwux/zgw-engine-pack-guard-B8ot4t/.omo/evidence/release/zigmini-engine-1.0.0-zgw.1'",
+      "verdict": "killed",
+      "ms": 294
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (pack.code !== 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\t\tif (pack.code !== 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "after": "\t\tif (pack.code === 0) return [`npm_pack_failed: ${pack.stderr.trim().split(\"\\n\").at(-1) ?? \"\"}`];",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 301
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#mkdirSync(join(folder, \"licenses\"), { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 64,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(join(folder, \"licenses\"), { recursive: true });",
+      "after": "\t\tmkdirSync(join(folder, \"licenses\"), { recursive: false });",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: ENOENT: no such file or directory, mkdir '/tmp/zgw-mutant-run-4PAwux/zgw-engine-pack-5tRlwq/package/licenses'",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (first !== `npm:${ENGINE_NAME}@${version}`) problems.push(`engine_address_first: ${first} instead of npm:${ENGINE_NAME}@${version}`);",
+      "file": "scripts/engine-pack.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (first !== `npm:${ENGINE_NAME}@${version}`) problems.push(`engine_address_first: ${first} instead of npm:${ENGINE_NAME}@${version}`);",
+      "after": "\tif (first === `npm:${ENGINE_NAME}@${version}`) problems.push(`engine_address_first: ${first} instead of npm:${ENGINE_NAME}@${version}`);",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "scripts/engine-pack.ts#logical-flip#0#if (!spare.some((url) => url.startsWith(\"https://\") && url.endsWith(`/${file}`))) problems.push(`engine_address_spare: no https address of ${file}`);",
+      "file": "scripts/engine-pack.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\tif (!spare.some((url) => url.startsWith(\"https://\") && url.endsWith(`/${file}`))) problems.push(`engine_address_spare: no https address of ${file}`);",
+      "after": "\tif (!spare.some((url) => url.startsWith(\"https://\") || url.endsWith(`/${file}`))) problems.push(`engine_address_spare: no https address of ${file}`);",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#rmSync(scratch, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 80,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(scratch, { recursive: true });",
+      "after": "\t\trmSync(scratch, { recursive: false });",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-4PAwux/zgw-engine-pack-FiqMBw",
+      "verdict": "killed",
+      "ms": 297
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#rmSync(folder, { recursive: true });",
+      "file": "scripts/engine-pack.ts",
+      "line": 36,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(folder, { recursive: true });",
+      "after": "\t\trmSync(folder, { recursive: false });",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-4PAwux/zgw-engine-address-OObl83",
+      "verdict": "killed",
+      "ms": 290
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (manifest.artifact === undefined) return null;",
+      "file": "scripts/package-shape.ts",
+      "line": 103,
+      "operator": "statement-deletion",
+      "before": "\tif (manifest.artifact === undefined) return null;",
+      "after": "",
+      "killedBy": "the-pin-names-the-package-version-and-the-engine-file: engine_manifest_invalid:artifact.sha256",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#return problems;",
+      "file": "scripts/engine-pack.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: undefined is not an object (evaluating 'm.addressProblems({ version: \"1.0.0-zgw.1\", file: FILE, source: engineArtifact().source(...urls) }).map')",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "scripts/engine-pack.ts#equality-flip#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "\tif (bytes.length === pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "scripts/engine-pack.ts#logical-flip#0#if (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "file": "scripts/engine-pack.ts",
+      "line": 55,
+      "operator": "logical-flip",
+      "before": "\tif (bytes.length !== pin.source.size || sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "after": "\tif (bytes.length !== pin.source.size && sha256(bytes) !== pin.source.sha256) return [`engine_file_mismatch: ${basename(file)} is not the file of the pin`];",
+      "killedBy": "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record: engine_artifact_hash_mismatch:7ccd19daffcfd8329318bd5c5fa7e12dff52b54220a1b02ab6ed4f824d51090b",
+      "verdict": "killed",
+      "ms": 300
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (problems.length > 0) return problems;",
+      "file": "scripts/engine-pack.ts",
+      "line": 57,
+      "operator": "statement-deletion",
+      "before": "\tif (problems.length > 0) return problems;",
+      "after": "",
+      "killedBy": "another-file-wrong-addresses-or-a-failed-npm-pack-write-no-record: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 486
+    },
+    {
+      "id": "scripts/engine-pack.ts#relational-flip#0#if (problems.length > 0) return problems;",
+      "file": "scripts/engine-pack.ts",
+      "line": 57,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0) return problems;",
+      "after": "\tif (problems.length >= 0) return problems;",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-4PAwux/zgw-engine-pack-guard-g5W4hF/dist/release/zigmini-engine-1.0.0-zgw.1.tgz'",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "scripts/engine-pack.ts#statement-deletion#0#if (first === undefined) return [\"engine_address_missing\"];",
+      "file": "scripts/engine-pack.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\tif (first === undefined) return [\"engine_address_missing\"];",
+      "after": "",
+      "killedBy": "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "scripts/engine-pack.ts#boolean-flip#0#writeFileSync(join(evidence, \"pack.json\"), `${JSON.stringify({ ok: true, package: ENGINE_NAME, version: pin.version, createdAt: now().toISOString(),",
+      "file": "scripts/engine-pack.ts",
+      "line": 76,
+      "operator": "boolean-flip",
+      "before": "\t\twriteFileSync(join(evidence, \"pack.json\"), `${JSON.stringify({ ok: true, package: ENGINE_NAME, version: pin.version, createdAt: now().toISOString(),",
+      "after": "\t\twriteFileSync(join(evidence, \"pack.json\"), `${JSON.stringify({ ok: false, package: ENGINE_NAME, version: pin.version, createdAt: now().toISOString(),",
+      "killedBy": "the-package-holds-the-engine-file-unchanged-with-its-licenses-and-the-installer-takes-it-out-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 316
+    }
+  ],
+  "survivors": []
+}

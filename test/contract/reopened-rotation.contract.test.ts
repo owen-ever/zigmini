@@ -7,6 +7,7 @@ import { Hub } from "../../src/hub.ts";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 import { writeRegistry, type SlotRecord } from "../../src/runtime/slots.ts";
 import { Store } from "../../src/store.ts";
+import { leaveUnclassified } from "../fixtures/parked-session.ts";
 import { freePort, type Harness, startHarness, within } from "./harness.ts";
 
 // Production 2026-10-20 13:00:38-13:02:11Z. Slot b held main. A new slot a engine host found a stale handoff-parked
@@ -99,6 +100,7 @@ test("main rotates after a stale parked record let the next slot a host reopen i
 		await drain(active.url, active.token);
 		await parkedOnA;
 		await exitedA;
+		leaveUnclassified(oldPath!);
 		const dirs = parkedDirs(dirname(active.home));
 		expect(dirs.length).toBe(1);
 		const slotADir = dirs[0]!;
@@ -185,6 +187,7 @@ test("a session the successor reopened with no connection is gone after its owne
 		await drain(h.url, h.token);
 		await mainParked;
 		await exited;
+		leaveUnclassified(sessionPath);
 		const dirs = parkedDirs(dirname(h.home));
 		expect(dirs.length).toBe(1);
 

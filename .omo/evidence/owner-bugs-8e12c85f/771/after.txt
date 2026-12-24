@@ -1,0 +1,187 @@
+# Bug 771 after the fix
+commit: c129defc5 with uncommitted fix (host/omo-check/source/senpi/monitor-session-env.patch, series.json, README.md row, new guard, test and mutation files)
+engine: senpi v2026.12.23-4 (7f6a3391282907042e93871933e1cac2989526e4), OMO 5.1.188, all 72 patches of series.json
+time: 2026-12-24 22:00:02 KST
+
+## Run 1: engine type check, series apply, five guard files (each alone)
+command: cd ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-771 && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- sh <temp>/after.sh
+result: every guard file and the series apply passed. The type check step failed with 2 errors in packages/agent (TS2307, *.wasm imports):
+        my scoped tsconfig included only packages/coding-agent/src, so the ambient declaration packages/agent/src/runtime-assets.d.ts was
+        left out. Not a defect of the patch; run 2 repeats only that step with the declarations included.
+
+$ bun host/heavy-slot.ts run test --clean-env -- sh "<temp>/after.sh"
+== engine type check: tsgo -p tsconfig.check.json (extends the checkout's tsconfig.json, include packages/coding-agent/src, tests left out)
+packages/agent/src/harness/utils/read-folders/tree-sitter/grammar-assets.ts(31,19): error TS2307: Cannot find module '../../../../../assets/tree-sitter/javascript.wasm' or its corresponding type declarations.
+packages/agent/src/harness/utils/read-folders/tree-sitter/grammar-assets.ts(34,9): error TS2307: Cannot find module '../../../../../assets/tree-sitter/web-tree-sitter.wasm' or its corresponding type declarations.
+TYPECHECK failed
+== series apply
+SERIES_APPLY ok: 72/72 patches applied in order (last: senpi/monitor-session-env)
+== bun test ./test/engine-source/monitor-session-env.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/monitor-session-env.test.ts:
+(pass) engine source patch monitor-session-env > a command watch gets every session value bash gives, from the same source, and none of the host's old session [983.85ms]
+(pass) engine source patch monitor-session-env > a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before [507.63ms]
+(pass) engine source patch monitor-session-env > a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4 [792.89ms]
+(pass) engine source patch monitor-session-env > the patch changes the bash tool's session values only by sharing them, and the two places that start a watch [0.06ms]
+(pass) the engine without monitor-session-env > fails: a command watch gets every session value bash gives, from the same source, and none of the host's old session [490.37ms]
+(pass) the engine without monitor-session-env > fails: a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before [467.56ms]
+(pass) the engine without monitor-session-env > fails: a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4 [707.84ms]
+(pass) the engine without monitor-session-env > also holds: the patch changes the bash tool's session values only by sharing them, and the two places that start a watch [0.06ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [6.42s]
+== bun test ./test/engine-source/command-keeper.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/command-keeper.test.ts:
+(pass) engine source command-keeper: a shell command starts in the keeper, and its record holds what the next engine needs [1713.35ms]
+(pass) engine source command-keeper: only a shell command asks for the keeper: a watch and a restricted command stay with the engine that started them [1.06ms]
+(pass) engine source command-keeper: the next engine takes a command back under its id, with its output but not the go-line's echo [28.31ms]
+(pass) engine source command-keeper: what the engine hides in a command's output stays hidden after the move [19.64ms]
+(pass) engine source command-keeper: a command that is gone stays gone, and an engine without a keeper or a closed session takes nothing back [0.25ms]
+(pass) engine source command-keeper: a running command is left for the next engine; one that ended and one of this engine are not [142.32ms]
+(pass) engine source command-keeper: a session that moves leaves each of its background commands [0.78ms]
+(pass) engine source command-keeper: a command that went on comes back before the watches and is not reported; no watch gets the id of a command, and one that did not go on is reported [4.73ms]
+(pass) engine source command-keeper: a kept command that did not come back is told as gone only when its process is (bug 747) [2.30ms]
+(pass) engine source command-keeper: the manifest carries where a command is kept, and refuses half a record [0.35ms]
+(pass) engine source command-keeper: the proof which session started a command names the keeper as its parent [8.18ms]
+(pass) engine source command-keeper: a background command goes on through a move: same id, same proof, its output, and its exit is reported once [274.65ms]
+(pass) engine source command-keeper: the session opens with its command, not before it [287.13ms]
+(pass) engine source command-keeper: a turn that goes on at once finds its command although the watches are not back, and the record keeps both (bug 747) [333.14ms]
+(pass) engine source command-keeper: a registered agent's session that moves again before its restore was allowed leaves its command for the engine after it [346.33ms]
+(pass) engine source command-keeper: a session that is closed while its watches come back ends its command, also before its restore was allowed [317.17ms]
+(pass) engine source command-keeper: a session that ends without a move stops its command [281.68ms]
+(pass) engine source command-keeper: a command the next engine cannot reach is not to be started again while its process runs, and its id goes to no other command [535.50ms]
+(pass) engine source command-keeper: a session the host hands over tells its extensions so, when it parks and when the update's deadline ends the host [37.50ms]
+zigmini command keeper unavailable, the command runs in the engine: Error: keeper_not_ready
+(pass) engine source command-keeper: a watch, and a command without a working keeper, run in the engine [128.17ms]
+(pass) engine source command-keeper: a plain stop and an idle session are no move [20.66ms]
+(pass) engine source command-keeper: the proof of a command of this process names this process, and another process's child gets none [6.19ms]
+(pass) engine source command-keeper: the patch changes only the terminals, the spawn proof and the two ways a host hands a session over [0.05ms]
+(pass) engine source command-keeper, engine without the patch fails: a shell command starts in the keeper, and its record holds what the next engine needs [114.34ms]
+(pass) engine source command-keeper, engine without the patch fails: only a shell command asks for the keeper: a watch and a restricted command stay with the engine that started them [1.16ms]
+(pass) engine source command-keeper, engine without the patch fails: the next engine takes a command back under its id, with its output but not the go-line's echo [0.08ms]
+(pass) engine source command-keeper, engine without the patch fails: what the engine hides in a command's output stays hidden after the move [0.04ms]
+(pass) engine source command-keeper, engine without the patch fails: a command that is gone stays gone, and an engine without a keeper or a closed session takes nothing back [0.06ms]
+(pass) engine source command-keeper, engine without the patch fails: a running command is left for the next engine; one that ended and one of this engine are not [0.04ms]
+(pass) engine source command-keeper, engine without the patch fails: a session that moves leaves each of its background commands [0.38ms]
+(pass) engine source command-keeper, engine without the patch fails: a command that went on comes back before the watches and is not reported; no watch gets the id of a command, and one that did not go on is reported [0.48ms]
+(pass) engine source command-keeper, engine without the patch fails: a kept command that did not come back is told as gone only when its process is (bug 747) [2.60ms]
+(pass) engine source command-keeper, engine without the patch fails: the manifest carries where a command is kept, and refuses half a record [0.17ms]
+(pass) engine source command-keeper, engine without the patch fails: the proof which session started a command names the keeper as its parent [4.67ms]
+(pass) engine source command-keeper, engine without the patch fails: a background command goes on through a move: same id, same proof, its output, and its exit is reported once [37.16ms]
+(pass) engine source command-keeper, engine without the patch fails: the session opens with its command, not before it [28.57ms]
+(pass) engine source command-keeper, engine without the patch fails: a turn that goes on at once finds its command although the watches are not back, and the record keeps both (bug 747) [28.73ms]
+(pass) engine source command-keeper, engine without the patch fails: a registered agent's session that moves again before its restore was allowed leaves its command for the engine after it [28.67ms]
+(pass) engine source command-keeper, engine without the patch fails: a session that is closed while its watches come back ends its command, also before its restore was allowed [30.64ms]
+(pass) engine source command-keeper, engine without the patch fails: a session that ends without a move stops its command [31.28ms]
+(pass) engine source command-keeper, engine without the patch fails: a command the next engine cannot reach is not to be started again while its process runs, and its id goes to no other command [30.70ms]
+(pass) engine source command-keeper, engine without the patch fails: a session the host hands over tells its extensions so, when it parks and when the update's deadline ends the host [20.40ms]
+(pass) engine source command-keeper, engine without the patch also holds: a watch, and a command without a working keeper, run in the engine [132.47ms]
+(pass) engine source command-keeper, engine without the patch also holds: a plain stop and an idle session are no move [17.52ms]
+(pass) engine source command-keeper, engine without the patch also holds: the proof of a command of this process names this process, and another process's child gets none [6.40ms]
+
+ 45 pass
+ 0 fail
+ 19 expect() calls
+Ran 45 tests across 1 file. [6.48s]
+== bun test ./test/engine-source/monitor-wake-pause.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/monitor-wake-pause.test.ts:
+(pass) engine source patch monitor-wake-pause > the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone [293.54ms]
+(pass) engine source patch monitor-wake-pause > every wake keeps the base pace, also after the pause [0.24ms]
+(pass) engine source patch monitor-wake-pause > a tool call or a message starts the count again, and so does a quiet spell [0.21ms]
+(pass) engine source patch monitor-wake-pause > a completion starts the count again and never pauses; the notice of the runaway guard does neither [0.17ms]
+(pass) engine source patch monitor-wake-pause > the wake that pauses reaches a running turn even where wakes wait for the next one [0.09ms]
+(pass) engine source patch monitor-wake-pause > the pause notice fits into the limit of a wake together with the lines [0.22ms]
+(pass) engine source patch monitor-wake-pause > in a session the monitor is muted after the wake, and the operator's next message resumes it [146.49ms]
+(pass) engine source patch monitor-wake-pause > the model is told that repeated wakes pause a monitor [0.08ms]
+(pass) engine source patch monitor-wake-pause > up to four wakes go out one by one at the base pace, and lines of one moment share a wake [0.17ms]
+(pass) the engine without monitor-wake-pause > fails: the fifth wake in a row pauses the monitor in it, says so, and leaves another monitor alone [2.47ms]
+(pass) the engine without monitor-wake-pause > fails: every wake keeps the base pace, also after the pause [0.29ms]
+(pass) the engine without monitor-wake-pause > fails: a tool call or a message starts the count again, and so does a quiet spell [0.23ms]
+(pass) the engine without monitor-wake-pause > fails: a completion starts the count again and never pauses; the notice of the runaway guard does neither [0.10ms]
+(pass) the engine without monitor-wake-pause > fails: the wake that pauses reaches a running turn even where wakes wait for the next one [0.08ms]
+(pass) the engine without monitor-wake-pause > fails: the pause notice fits into the limit of a wake together with the lines [0.20ms]
+(pass) the engine without monitor-wake-pause > fails: in a session the monitor is muted after the wake, and the operator's next message resumes it [124.45ms]
+(pass) the engine without monitor-wake-pause > fails: the model is told that repeated wakes pause a monitor [0.16ms]
+(pass) the engine without monitor-wake-pause > also holds: up to four wakes go out one by one at the base pace, and lines of one moment share a wake [0.22ms]
+
+ 18 pass
+ 0 fail
+Ran 18 tests across 1 file. [1.99s]
+== bun test ./test/engine-source/state-dir-removal.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/state-dir-removal.test.ts:
+(pass) engine source patch state-dir-removal > a removal asked for while one of the same folder runs is that one [223.66ms]
+(pass) engine source patch state-dir-removal > a folder that is there again after a removal is removed again, and one that is not there is no error [0.95ms]
+(pass) engine source patch state-dir-removal > the folders of two monitors are removed each on its own [0.80ms]
+(pass) engine source patch state-dir-removal > a removal that fails says so to everyone who waits for it, and the next one tries again [0.70ms]
+(pass) the engine without state-dir-removal > fails: a removal asked for while one of the same folder runs is that one [3.77ms]
+(pass) the engine without state-dir-removal > also holds: a folder that is there again after a removal is removed again, and one that is not there is no error [0.80ms]
+(pass) the engine without state-dir-removal > also holds: the folders of two monitors are removed each on its own [0.67ms]
+(pass) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.72ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [1.70s]
+== bun test ./test/engine-source/git-guard-env.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/git-guard-env.test.ts:
+(pass) engine source git-guard-env: a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config [30.80ms]
+(pass) engine source git-guard-env: the gateway's own guard environment passes as it is, and a successor generation keeps it [0.04ms]
+(pass) engine source git-guard-env: a launch spec cannot remove or replace the guard entry [0.04ms]
+(pass) engine source git-guard-env: only the guard values the engine has pass; an absent one is not invented [0.02ms]
+(pass) engine source git-guard-env: a process without a complete guard entry gives a daemon no git config and no guard values [0.11ms]
+(pass) engine source git-guard-env: the patch changes host-daemon-env.ts only
+(pass) engine source git-guard-env, engine without the patch fails: a daemon of a guarded engine keeps the guard entry, renumbered, and drops the parent's other git config [1.06ms]
+(pass) engine source git-guard-env, engine without the patch fails: the gateway's own guard environment passes as it is, and a successor generation keeps it [0.06ms]
+(pass) engine source git-guard-env, engine without the patch fails: a launch spec cannot remove or replace the guard entry [0.06ms]
+(pass) engine source git-guard-env, engine without the patch fails: only the guard values the engine has pass; an absent one is not invented [0.03ms]
+(pass) engine source git-guard-env, engine without the patch also holds: a process without a complete guard entry gives a daemon no git config and no guard values [0.11ms]
+
+ 11 pass
+ 0 fail
+ 4 expect() calls
+Ran 11 tests across 1 file. [1284.00ms]
+CHAIN exit 1
+error: script "heavy" exited with code 1
+EXIT 1
+
+
+## Run 2: engine type check of the changed package, declaration files included
+tsconfig: extends the checkout's tsconfig.json; include packages/coding-agent/src/**/*.ts and packages/*/src/**/*.d.ts; exclude packages/coding-agent/src/**/*.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- "<temp>/senpi/node_modules/.bin/tsgo" -p "<temp>/tsconfig.check.json"
+EXIT 0
+
+
+## Run 3: gateway type check
+$ bun host/heavy-slot.ts run test --clean-env -- bun x tsc --noEmit
+EXIT 0
+
+
+## Run 4: the new guard file again, after its waits moved from a folder watch to named pipes (see mutation.txt, run B)
+time: 2026-12-24 22:18:06 KST
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/monitor-session-env.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/monitor-session-env.test.ts:
+(pass) engine source patch monitor-session-env > a command watch gets every session value bash gives, from the same source, and none of the host's old session [876.46ms]
+(pass) engine source patch monitor-session-env > a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before [398.46ms]
+(pass) engine source patch monitor-session-env > a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4 [748.78ms]
+(pass) engine source patch monitor-session-env > the patch changes the bash tool's session values only by sharing them, and the two places that start a watch [0.09ms]
+(pass) the engine without monitor-session-env > fails: a command watch gets every session value bash gives, from the same source, and none of the host's old session [404.53ms]
+(pass) the engine without monitor-session-env > fails: a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before [393.68ms]
+(pass) the engine without monitor-session-env > fails: a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4 [678.19ms]
+(pass) the engine without monitor-session-env > also holds: the patch changes the bash tool's session values only by sharing them, and the two places that start a watch [0.06ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [4.73s]
+EXIT 0
+

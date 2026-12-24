@@ -44,7 +44,7 @@ test("app.js binds the setup steps to the page, starts setup instead of the tour
 	const mount = app.slice(app.indexOf("const setup = mountSetup({"), app.indexOf("});", app.indexOf("const setup = mountSetup({")));
 	for (const part of ["pathname: location.pathname", "navigate: (path) => location.assign(path)", "open: () => openSettings()", "settings: settings.el", "title: settings.title",
 		'intro: $("setup-intro")', 'foot: $("setup-foot")', 'count: $("setup-count")', 'back: $("setup-back")', 'skip: $("setup-skip")', 'next: $("setup-next")', 'doneLine: $("setup-done-line")',
-		"section: (id) => $(id)", 'enroll: $("enroll")', "access: [$(\"access-title\").parentElement, accessEls.current, accessEls.form, accessEls.message]"]) expect(mount).toContain(part);
+		"section: (id) => $(id)", "access: [$(\"access-title\").parentElement, accessEls.current, accessEls.form, accessEls.message]"]) expect(mount).toContain(part);
 	// The four nodes the phone step moves are the access block of index.html, in this order, at the end of #enroll.
 	const block = html.slice(html.indexOf('<div class="section-label"><span id="access-title"'), html.indexOf("</section>", html.indexOf('id="access-title"')));
 	expect([...block.matchAll(/ id="(access-(?:title|current|form|message))"/g)].map((match) => match[1])).toEqual(["access-title", "access-current", "access-form", "access-message"]);

@@ -1,6 +1,14 @@
 # Gateway OMO patches
 
-## Adding a model
+From OMO 5.1.188 on, the gateway changes the engine's TypeScript source; see [`../source/README.md`](../source/README.md). The patches and
+manifests in this folder change the built files of the versions up to 5.1.79. They stay for a way back to 5.1.79 and as the history of each
+change. The tests this file names for them checked those built files. The ones that have no subject in the new engine left the repository with
+the move to 5.1.188; they are in the Git history. Their successors are in `test/engine-source/`.
+
+## Adding a model (up to 5.1.79)
+
+From 5.1.188 on, take the newest upstream engine that has the model. Its model list, prompts and sub task tables are used as they are
+(operator decision, 2026-12-23).
 
 Registering a model is not enough: sub tasks take their model from a built-in table, not from the parent (improvement 687).
 The sections of improvements 681, 682 and 687 below are the examples.
@@ -579,7 +587,8 @@ branch first built these patches as revision 11 (`5.1.79-zgw.11`, never shipped)
   refuses a shipped manifest that lists exactly those patches with other hashes (`contract_engine_isolation_base_mismatch`),
   and builds that base (`5.1.79-zgw.14`) next to the shipped engine in the same cache generation. The agent isolation guards
   and engine clones start from that base (`isolationBaseRoot`; set `AGENT_TOOL_ENGINE_SOURCE` to use another one), and the
-  contracts that run the engine under test get revision 15.
+  contracts that run the engine under test get revision 15. Both fixtures and the base went away with OMO 5.1.188, whose engine is
+  one finished build of our own; `test/engine-source/` compares with the unmodified source instead.
 
 Guards: `test/unit/agent-tool-packaging.guards.ts` (probe and pin) with `test/mutation/agent-tool-packaging.test.ts`; the
 agent isolation `test/unit/agent-isolation-tNN.*` and `test/mutation/agent-isolation-tNN.test.ts` files on the base;

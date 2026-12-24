@@ -1,0 +1,5 @@
+2026-12-24 19:06:24 KST
+server=29.2.0 os=Docker Desktop
+docker info exit=0
+sha256:945de9f8575455920b22b9dc65fdb94dcd1e4b08223e12de961f8749449465a9
+docker image inspect exit=0

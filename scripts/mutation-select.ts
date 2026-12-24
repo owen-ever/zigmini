@@ -9,7 +9,9 @@
  * A mutation file's targets are read from the source of the file and of the test modules it imports; no test code runs.
  * 1. Region objects: object literals with a `file` property, the form test/fixtures/mutation.ts and the custom runners
  *    use (`{ file: "src/x.ts", anchor: "..." }`). The value may be a constant expression: strings, templates, constants
- *    (also imported ones), members, join()/resolve(), import.meta.dir and JSON read with readFileSync. An object
+ *    (also imported ones), members, join()/resolve(), import.meta.dir, JSON read with readFileSync and calls of arrow
+ *    functions whose body is one such expression (`patchFile("senpi", NAME)`). A parameter without an argument has its default
+ *    (`(anchor, file = API) => ({ file, anchor })`). An object
  *    with an anchor whose file this reader cannot work out makes the targets unknown; an object without an anchor and
  *    without a readable repository file is test data, not a region.
  * 2. Only when there is no region object: the repository files the modules name with such an expression
@@ -18,6 +20,17 @@
  * anchor: the file must exist and contain the anchor on one line, as test/fixtures/mutation.ts finds it (anywhere when the
  * anchor spans lines).
  *
+ * Bug 752: a file this reader cannot read completely used to be printed and passed. It is now asked itself (askAnchors): it runs in
+ * a child process that finds its targets with its own code and stops before any mutant or control. So there is no second list of
+ * its anchors that could drift, and a file that does not name at least one candidate fails the run. A file that does not make its
+ * mutants with the shared enumerateMutants is always asked: its closure may hold the regions of a guards module, which say nothing
+ * about the texts it looks for itself. One that does both names its own texts with requireTargets or answerAnchors and is asked too.
+ *
+ * Bug 778: calls and default parameters used to be unreadable, so 64 engine source files and accounts-api were unknown and ran for
+ * every change. An engine source file watches the patch files its regions name, and any change of a patch counts, because a patch is
+ * applied as one text. It replays the series only up to its own patch, so later patches are no targets. What this reader cannot tell
+ * for certain stays unknown: a function with a block body, a rest or pattern parameter, a spread argument, a maker other modules can call.
+ *
  * Work 619b0ff8 (operator decision, 2026-12-23: only the mutation tests that watch the changed part): a file whose regions
  * this reader can place on lines is selected only when a changed line is inside one of them. That needs a file that makes its
  * mutants with enumerateMutants of test/fixtures/mutation.ts, and region objects with nothing but `file`, `anchor` and
@@ -25,9 +38,12 @@
  * selected when it or a test module it imports itself changed; test/fixtures/ is shared by most mutation files and counts
  * only as a target.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
-import { region } from "../test/fixtures/mutation.ts";
+import { tildeHome } from "../src/security/terms.ts";
+import { ANCHORS_FOUND, ANCHORS_ONLY, killGroup, killTree, region, supervised } from "../test/fixtures/mutation.ts";
+import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts";
+import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
 interface Token {
 	readonly kind: "string" | "template" | "name" | "number" | "punct";
@@ -204,7 +220,12 @@ interface RegionObject {
 	/** `["a", "b"].map((name) => ({ ... }))`: the object is made once for each item, with `name` bound to it. */
 	readonly each?: { readonly name: string; readonly list: readonly Token[] };
 	/** `const rule = (file: string, anchor: string) => ({ file, anchor })`: the object is made by each call of `rule`. */
-	readonly maker?: { readonly name: string; readonly params: readonly string[] };
+	readonly maker?: { readonly name: string; readonly params: readonly Parameter[] };
+}
+
+interface Parameter {
+	readonly name: string;
+	readonly byDefault?: readonly Token[];
 }
 
 interface ModuleInfo {
@@ -243,6 +264,31 @@ function mapOver(tokens: readonly Token[], brace: number): RegionObject["each"] 
 	return open < 0 ? undefined : { name: name.text, list: tokens.slice(open, at - 2) };
 }
 
+/** The `=` that gives a declared name or a parameter its value, or -1. */
+const assignment = (tokens: readonly Token[]): number => topLevelIndex(tokens, (token, i) => isPunct(token, "=") && !isPunct(tokens[i + 1], ">"));
+
+/**
+ * The parameters between the parentheses of a function, or null when this reader cannot tell which argument each one gets: a
+ * pattern, a rest parameter, or a `<`, whose type arguments may hold commas.
+ */
+function parameters(tokens: readonly Token[]): Parameter[] | null {
+	const parts = splitTop(tokens, ",").filter((part) => part.length > 0);
+	if (tokens.some((token) => isPunct(token, "<")) || !parts.every(([name]) => name!.kind === "name")) return null;
+	return parts.map((part) => {
+		const equals = assignment(part);
+		return { name: part[0]!.text, byDefault: equals === -1 ? undefined : part.slice(equals + 1) };
+	});
+}
+
+/** The function `(repo, name = NAME): string => <expression>`, or null for any other value. */
+function arrowFunction(tokens: readonly Token[]): { readonly params: readonly Parameter[]; readonly body: readonly Token[] } | null {
+	if (!isPunct(tokens[0], "(")) return null;
+	const end = closing(tokens, 0);
+	const arrow = topLevelIndex(tokens, (token, i) => isPunct(token, "=") && isPunct(tokens[i + 1], ">"));
+	const params = parameters(tokens.slice(1, end));
+	return arrow === -1 || params === null ? null : { params, body: tokens.slice(arrow + 2) };
+}
+
 function maker(tokens: readonly Token[], brace: number): RegionObject["maker"] {
 	let at = brace - 1;
 	if (isPunct(tokens[at], "(")) at--;
@@ -254,7 +300,9 @@ function maker(tokens: readonly Token[], brace: number): RegionObject["maker"] {
 	const name = tokens[open - 2];
 	const keyword = tokens[open - 3]?.text;
 	if (!isPunct(tokens[open - 1], "=") || name?.kind !== "name" || (keyword !== "const" && keyword !== "let")) return undefined;
-	return { name: name.text, params: splitTop(tokens.slice(open + 1, at), ",").map((param) => param[0]?.kind === "name" ? param[0].text : "") };
+	// Another module may call an exported one with a file this module does not name.
+	const params = tokens[open - 4]?.text === "export" ? null : parameters(tokens.slice(open + 1, at));
+	return params === null ? undefined : { name: name.text, params };
 }
 
 /** `const { file } = x`, `for (const { file, anchor } of list)`, `({ file }) =>`: a pattern, not an object. */
@@ -317,7 +365,7 @@ function moduleInfo(path: string): ModuleInfo {
 		if (token.kind === "name" && (token.text === "const" || token.text === "let" || token.text === "var") && tokens[i + 1]?.kind === "name") {
 			for (const declarator of splitTop(declarationTokens(tokens, i + 1), ",")) {
 				const name = declarator[0];
-				const equals = topLevelIndex(declarator, (t, k) => isPunct(t, "=") && !isPunct(declarator[k + 1], ">"));
+				const equals = assignment(declarator);
 				if (name?.kind === "name" && equals > 0) consts.set(name.text, declarator.slice(equals + 1));
 			}
 		} else if (token.kind === "name" && (token.text === "import" || token.text === "export") && !isPunct(tokens[i + 1], ".")) {
@@ -355,13 +403,17 @@ function sequences(tokens: readonly Token[]): (readonly Token[])[] {
 
 const CALLS = new Set(["join", "resolve", "JSON.parse", "readFileSync"]);
 const UNREADABLE = Symbol("unreadable");
+/** The values of the parameters of a call or of a `.map` item. One that is not readable is here without a value, so it is not taken for a constant of its name. */
+type Locals = ReadonlyMap<string, Value | undefined>;
 
 /** Reads modules once and works out the values of constant expressions in them, without running them. */
 export class SourceReader {
 	private readonly modules = new Map<string, ModuleInfo>();
 	private readonly bindings = new Map<string, Value | typeof UNREADABLE>();
 	private readonly texts = new Map<string, readonly string[]>();
-	private scope: { readonly info: ModuleInfo; readonly locals: ReadonlyMap<string, Value> } | null = null;
+	private scope: { readonly info: ModuleInfo; readonly locals: Locals } | null = null;
+	/** The functions whose call is being worked out: one that calls itself has no value here. */
+	private readonly running = new Set<readonly Token[]>();
 
 	module(path: string): ModuleInfo {
 		let info = this.modules.get(path);
@@ -406,13 +458,46 @@ export class SourceReader {
 		return [...seen];
 	}
 
-	/** The value of `tokens` in `info` with `locals` bound (a `.map` item), see value(). */
-	valueWith(info: ModuleInfo, tokens: readonly Token[], locals: ReadonlyMap<string, Value>): Value | undefined {
+	/** The value of `tokens` in `info` with `locals` bound (a `.map` item, the parameters of a call), see value(). */
+	valueWith(info: ModuleInfo, tokens: readonly Token[], locals: Locals): Value | undefined {
+		const outer = this.scope;
 		this.scope = { info, locals };
 		try {
 			return this.value(info, tokens);
 		} finally {
-			this.scope = null;
+			this.scope = outer;
+		}
+	}
+
+	/**
+	 * The values of the arguments between the parentheses of a call. From a spread or a `<` on, whose commas hide which parameter
+	 * gets what, none of the `count` parameters has a readable one.
+	 */
+	argumentsOf(info: ModuleInfo, tokens: readonly Token[], count: number): (Value | undefined)[] {
+		const args = splitTop(tokens, ",").filter((arg) => arg.length > 0);
+		const unclear = args.findIndex((arg) => isPunct(arg[0], ".") || arg.some((token) => isPunct(token, "<")));
+		const values = args.slice(0, unclear === -1 ? args.length : unclear).map((arg) => this.value(info, arg));
+		return unclear === -1 ? values : [...values, ...new Array<undefined>(count)];
+	}
+
+	/** Each parameter of a function of `info` with its argument, or with its default when the call gives none. */
+	bind(info: ModuleInfo, params: readonly Parameter[], args: readonly (Value | undefined)[]): Locals {
+		const locals = new Map<string, Value | undefined>();
+		params.forEach(({ name, byDefault }, i) => locals.set(name, i < args.length ? args[i] : byDefault && this.valueWith(info, byDefault, locals)));
+		return locals;
+	}
+
+	/** The value of a call of a function whose body is one expression this reader understands. */
+	private returned(info: ModuleInfo, name: string, args: readonly Token[]): Value | undefined {
+		const found = this.isLocal(info, name) ? null : this.declaration(info, name);
+		const called = found && arrowFunction(found.tokens);
+		if (!called || this.running.has(found.tokens)) return undefined;
+		const values = this.argumentsOf(info, args, called.params.length);
+		this.running.add(found.tokens);
+		try {
+			return this.valueWith(found.info, called.body, this.bind(found.info, called.params, values));
+		} finally {
+			this.running.delete(found.tokens);
 		}
 	}
 
@@ -472,6 +557,10 @@ export class SourceReader {
 			const args = splitTop(tokens.slice(at + 1, end), ",").filter((arg) => arg.length > 0).map((arg) => this.value(info, arg));
 			return [call(callee, args), end + 1];
 		}
+		if (isPunct(tokens[1], "(")) {
+			const end = closing(tokens, 1);
+			return [this.returned(info, head.text, tokens.slice(2, end)), end + 1];
+		}
 		return [this.binding(info, head.text), 1];
 	}
 
@@ -505,14 +594,19 @@ export class SourceReader {
 		return this.declaration(this.module(from), imported!.name, seen);
 	}
 
+	private isLocal(info: ModuleInfo, name: string): boolean {
+		return this.scope?.info === info && this.scope.locals.has(name);
+	}
+
 	private binding(info: ModuleInfo, name: string): Value | undefined {
-		if (this.scope?.info === info && this.scope.locals.has(name)) return this.scope.locals.get(name);
+		if (this.isLocal(info, name)) return this.scope!.locals.get(name);
 		const key = `${info.path}#${name}`;
 		const known = this.bindings.get(key);
 		if (known !== undefined) return known === UNREADABLE ? undefined : known;
 		this.bindings.set(key, UNREADABLE);
 		const found = this.declaration(info, name);
-		const value = found ? this.value(found.info, found.tokens) : undefined;
+		// A constant does not see the parameters of the function that names it.
+		const value = found ? this.valueWith(found.info, found.tokens, new Map()) : undefined;
 		if (value !== undefined) this.bindings.set(key, value);
 		return value;
 	}
@@ -634,7 +728,7 @@ function fileValues(evaluate: Evaluate, pattern: (tokens: readonly Token[]) => s
  * plain evaluator.
  */
 function evaluators(reader: SourceReader, info: ModuleInfo, object: RegionObject): Evaluate[] {
-	const bound = (locals: ReadonlyMap<string, Value>): Evaluate => (tokens) => reader.valueWith(info, tokens, locals);
+	const bound = (locals: Locals): Evaluate => (tokens) => reader.valueWith(info, tokens, locals);
 	const items = object.each ? reader.value(info, object.each.list) : undefined;
 	if (object.each && Array.isArray(items)) return items.map((item) => bound(new Map([[object.each!.name, item]])));
 	const calls: Evaluate[] = [];
@@ -642,13 +736,7 @@ function evaluators(reader: SourceReader, info: ModuleInfo, object: RegionObject
 		const { name, params } = object.maker;
 		for (const tokens of info.sequences) for (let i = 0; i < tokens.length; i++) {
 			if (tokens[i]!.kind !== "name" || tokens[i]!.text !== name || !isPunct(tokens[i + 1], "(") || isPunct(tokens[i - 1], ".")) continue;
-			const args = splitTop(tokens.slice(i + 2, closing(tokens, i + 1)), ",");
-			const locals = new Map<string, Value>();
-			params.forEach((param, k) => {
-				const value = args[k] ? reader.value(info, args[k]!) : undefined;
-				if (value !== undefined) locals.set(param, value);
-			});
-			calls.push(bound(locals));
+			calls.push(bound(reader.bind(info, params, reader.argumentsOf(info, tokens.slice(i + 2, closing(tokens, i + 1)), params.length))));
 		}
 	}
 	return calls.length > 0 ? calls : [(tokens) => reader.value(info, tokens)];
@@ -658,6 +746,12 @@ function evaluators(reader: SourceReader, info: ModuleInfo, object: RegionObject
 function enumeratesRegions(reader: SourceReader, root: string, file: string): boolean {
 	const imported = reader.module(file).imports.get("enumerateMutants");
 	return imported !== undefined && reader.resolveImport(file, imported.from) === join(root, "test/fixtures/mutation.ts");
+}
+
+/** Whether the mutation file names texts of its own to the anchor check, also when it makes other mutants with enumerateMutants. */
+function namesOwnTargets(reader: SourceReader, file: string): boolean {
+	const { imports } = reader.module(file);
+	return imports.has("requireTargets") || imports.has("answerAnchors");
 }
 
 /** The lines of a region, or null when its anchor is gone (the anchor check reports that) or its body does not close. */
@@ -690,7 +784,8 @@ export function mutationTargets(reader: SourceReader, root: string, file: string
 		const span = object.lines && evaluate(object.lines);
 		const files = existing(root, target);
 		let area: Area | null = null;
-		if (enumerates && object.plain && typeof anchor === "string" && files?.length === 1 && (object.lines === undefined || typeof span === "number")) {
+		// A patch is applied as one text (its hunk headers count its lines), so any change of it counts.
+		if (enumerates && !target.endsWith(".patch") && object.plain && typeof anchor === "string" && files?.length === 1 && (object.lines === undefined || typeof span === "number")) {
 			area = areaOf(reader, root, files[0]!, anchor, typeof span === "number" ? span : undefined);
 		}
 		if (area === null) whole.add(target);
@@ -759,7 +854,7 @@ export function mutationTargets(reader: SourceReader, root: string, file: string
 				const token = tokens[i]!;
 				let value: Value | undefined;
 				if (token.kind === "string" || token.kind === "template") value = reader.value(info, [token]);
-				else if (token.kind === "name" && CALLS.has(token.text) && isPunct(tokens[i + 1], "(")) {
+				else if (token.kind === "name" && isPunct(tokens[i + 1], "(")) {
 					value = reader.value(info, tokens.slice(i, closing(tokens, i + 1) + 1));
 				}
 				if (typeof value !== "string" || value === "" || value.includes("\n")) continue;
@@ -839,7 +934,7 @@ export interface AnchorMiss extends Anchor {
 export interface AnchorCheck {
 	readonly checked: number;
 	readonly missing: readonly AnchorMiss[];
-	/** Files with no readable anchor, or with region objects whose anchor is not readable. */
+	/** Files with no readable anchor, with region objects whose anchor or file is not readable, or with a search of their own; askAnchors asks them. */
 	readonly unchecked: readonly Selection[];
 }
 
@@ -855,9 +950,11 @@ export function checkAnchors(root: string, dir: string, names: readonly string[]
 	const unchecked: Selection[] = [];
 	for (const name of names) {
 		const found = mutationTargets(reader, root, join(dir, name));
-		if (found.anchors.length === 0 || found.uncheckedAnchors.length > 0) {
-			unchecked.push({ name, reasons: found.uncheckedAnchors.length > 0 ? found.uncheckedAnchors : ["no anchor"] });
-		}
+		if (found.uncheckedAnchors.length > 0) unchecked.push({ name, reasons: found.uncheckedAnchors });
+		else if (found.anchors.length === 0) unchecked.push({ name, reasons: ["no anchor"] });
+		else if (found.unknown.length > 0) unchecked.push({ name, reasons: found.unknown });
+		else if (!enumeratesRegions(reader, root, join(dir, name))) unchecked.push({ name, reasons: ["it makes its mutants itself"] });
+		else if (namesOwnTargets(reader, join(dir, name))) unchecked.push({ name, reasons: ["it also looks for texts of its own"] });
 		for (const anchor of found.anchors) {
 			const key = JSON.stringify([anchor.at, anchor.file, anchor.anchor]);
 			checked.add(key);
@@ -874,6 +971,63 @@ export function checkAnchors(root: string, dir: string, names: readonly string[]
 		}
 	}
 	return { checked: checked.size, missing: [...missing.values()], unchecked };
+}
+
+/** Bug 752: the files asked at the same time, and the seconds each may take (ZGW_MUTATION_ANCHOR_S). */
+const ASKED_AT_ONCE = 6;
+const ANCHOR_S = 60;
+
+export interface AskedFile extends Selection {
+	/** The candidates the file found with its own code. */
+	readonly candidates: number;
+	/** Why the file's targets are not proven, else null. */
+	readonly failure: string | null;
+}
+
+/** Why a file that ended without an answer gave none: its first error line, without the repository and home paths. */
+function unreadReason(root: string, output: string, code: number): string {
+	const error = /^(?:\w*Error|error): .*$/m.exec(output)?.[0];
+	return error === undefined ? `it ended with exit ${code} before it named its candidates` : tildeHome(error.replaceAll(`${root}/`, "")).slice(0, 300);
+}
+
+/** Runs one file in the anchors-only mode of test/fixtures/mutation.ts, in its own temp folder and process group like a mutation run. */
+async function askFile(root: string, file: string): Promise<Omit<AskedFile, keyof Selection>> {
+	const limitS = Number(process.env.ZGW_MUTATION_ANCHOR_S ?? ANCHOR_S);
+	const temp = mkdtempSync(join(process.env.ZGW_MUTATION_TMP_BASE ?? "/tmp", "zgw-mutant-anchors-"));
+	try {
+		// A sample size meant for a run could fail a suite's own checks before its stop.
+		const { ZGW_MUTATION_COUNT: _count, ...env } = withoutProductionInstall(process.env);
+		const child = Bun.spawn(supervised([bunPath(), "test", file], [temp]),
+			{ cwd: root, env: { ...env, [ANCHORS_ONLY]: "1", TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+		const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+		let killing: Promise<void> | null = null;
+		const timer = setTimeout(() => { killing = killTree(child.pid); }, limitS * 1000);
+		const code = await child.exited;
+		clearTimeout(timer);
+		await killing;
+		killGroup(child.pid);
+		await reapTree(temp);
+		const [stdout, stderr] = await output;
+		const answer = stdout.split("\n").find((line) => line.startsWith(ANCHORS_FOUND));
+		if (answer !== undefined) {
+			const candidates = Number(answer.slice(ANCHORS_FOUND.length));
+			return { candidates, failure: candidates > 0 ? null : "it found no candidate" };
+		}
+		return { candidates: 0, failure: killing === null ? unreadReason(root, `${stdout}\n${stderr}`, code) : `no answer in ${limitS} s` };
+	} finally {
+		removeTemp(temp);
+	}
+}
+
+/** Bug 752: asks every file checkAnchors could not prove to find its targets itself. The answers keep the order of `files`. */
+export async function askAnchors(root: string, dir: string, files: readonly Selection[]): Promise<AskedFile[]> {
+	const answers: AskedFile[] = [];
+	const queue = files.entries();
+	const ask = async () => {
+		for (const [index, file] of queue) answers[index] = { ...file, ...await askFile(root, join(dir, file.name)) };
+	};
+	await Promise.all(Array.from({ length: ASKED_AT_ONCE }, ask));
+	return answers;
 }
 
 async function git(root: string, args: readonly string[]): Promise<string[]> {
@@ -952,7 +1106,7 @@ export interface FileOutcome {
 }
 
 export interface RunPlan {
-	/** The code to exit with before any file runs (a list, a missing anchor, nothing to run, a bad argument), else null. */
+	/** The code to exit with before any file runs (a list, a missing or unread anchor, nothing to run, a bad argument), else null. */
 	readonly exit: number | null;
 	readonly files: readonly string[];
 	/** Adds the file outcomes to this run's selection evidence (no-op when the run wrote none). */
@@ -964,7 +1118,7 @@ const stop = (exit: number): RunPlan => ({ exit, files: [], finish: () => {} });
 /**
  * What `bun run test:mutation` runs. With no argument (or `--base`) it prints and records the selection and the anchor
  * check: every selected file with its reasons, the files left out and why, the files with unknown or path-only targets,
- * every missing anchor.
+ * every missing anchor, and every file whose targets nobody could prove.
  */
 export async function planRun(argv: readonly string[], options: { root: string; dir: string; evidenceDir: string; log?: (line: string) => void }): Promise<RunPlan> {
 	const log = options.log ?? ((line: string) => console.log(line));
@@ -995,7 +1149,10 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 	}
 	const reader = new SourceReader();
 	const selection = selectMutationFiles(options.root, options.dir, all, changed, reader);
-	const anchors = checkAnchors(options.root, options.dir, all, reader);
+	const { unchecked, ...read } = checkAnchors(options.root, options.dir, all, reader);
+	const asked = await askAnchors(options.root, options.dir, unchecked);
+	const unread = asked.filter(({ failure }) => failure !== null);
+	const anchors = { ...read, asked, unread };
 	const unwatched = all.length - selection.selected.length - selection.outside.length;
 	log(`MUTATION_SELECT base=${base} changed=${changed.size} files=${all.length} selected=${selection.selected.length} outside=${selection.outside.length} unwatched=${unwatched} unknown=${selection.unknown.length} pathOnly=${selection.pathOnly.length}`);
 	for (const { name, reasons } of selection.selected) log(`MUTATION_SELECTED ${name} <- ${reasons.join("; ")}`);
@@ -1003,16 +1160,17 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 	log(`MUTATION_NOT_SELECTED_OTHER count=${unwatched} <- no file they watch changed`);
 	log(`MUTATION_TARGETS_UNKNOWN count=${selection.unknown.length} files=${selection.unknown.map(({ name }) => name).join(",")}`);
 	log(`MUTATION_TARGETS_BY_PATH count=${selection.pathOnly.length} files=${selection.pathOnly.join(",")}`);
-	log(`MUTATION_ANCHORS checked=${anchors.checked} missing=${anchors.missing.length} unchecked=${anchors.unchecked.length}`);
+	log(`MUTATION_ANCHORS checked=${anchors.checked} missing=${anchors.missing.length} asked=${asked.length} unread=${unread.length}`);
 	for (const miss of anchors.missing) log(`MUTATION_ANCHOR_MISSING ${miss.reason} ${miss.file} at=${miss.at} anchor=${JSON.stringify(miss.anchor)} files=${miss.names.join(",")}`);
-	log(`MUTATION_ANCHORS_UNCHECKED files=${anchors.unchecked.map(({ name }) => name).join(",")}`);
+	log(`MUTATION_ANCHORS_ASKED ${asked.map(({ name, candidates }) => `${name}=${candidates}`).join(",")}`);
+	for (const { name, failure, reasons } of unread) log(`MUTATION_ANCHORS_UNREAD ${name} <- ${failure} (${reasons[0]}${reasons.length > 1 ? ` and ${reasons.length - 1} more` : ""})`);
 	mkdirSync(options.evidenceDir, { recursive: true });
 	const evidence = join(options.evidenceDir, `${new Date().toISOString().replaceAll(":", "")}-mutation-select.json`);
 	const record = { base, changed: Object.fromEntries(changed), files: all.length, selected: selection.selected, outside: selection.outside, unwatched, unknown: selection.unknown, pathOnly: selection.pathOnly, anchors };
 	const write = (outcomes?: readonly FileOutcome[]) => writeFileSync(evidence, `${JSON.stringify(outcomes ? { ...record, outcomes } : record, null, 2)}\n`);
 	write();
 	log(`MUTATION_EVIDENCE ${evidence}`);
-	if (anchors.missing.length > 0) return stop(1);
+	if (anchors.missing.length > 0 || unread.length > 0) return stop(1);
 	if (args.list) return stop(0);
 	if (selection.selected.length === 0) {
 		log("MUTATION_RUN no mutation file watches the changed lines");

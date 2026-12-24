@@ -3,8 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, watch, 
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
-import { contractEngineRoot } from "../fixtures/contract-engine.ts";
-import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
+import { contractEngineRoot, verifyPinnedEngine } from "../fixtures/contract-engine.ts";
 import { Store } from "../../src/store.ts";
 import { engineCommands, pushSessionPolicy, type EnginePolicy } from "../../src/agent/tool-delivery.ts";
 
@@ -16,16 +15,14 @@ import { engineCommands, pushSessionPolicy, type EnginePolicy } from "../../src/
 // Since todo 16 thread_close and thread_archive are delivered: the engine's t16 fence runs them only on a thread the agent owns
 // (test/contract/agent-thread-ownership.contract.test.ts, on the candidate engine); this shipped-engine test only checks the push.
 
-const REPO = new URL("../../", import.meta.url).pathname;
 const REAL_HOME = homedir();
 const WAIT_MS = 60_000;
 const AGENT = "agent-a";
 const CONV = "agent-conv";
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:gate" } as const;
 
-// F3-N5: this test verifies the shipped (deploy) manifest's hashes, so its engine is the engine under test (ZGW_OMO_BIN, else the
-// built contract engine), never AGENT_TOOL_ENGINE_SOURCE: since todo 30 that names the isolation base (contract-engine.ts
-// isolationBaseRoot), whose files differ from the deploy hashes by design.
+// F3-N5: this test verifies the shipped engine, so it runs the engine under test (ZGW_OMO_BIN, else the built contract engine), never
+// AGENT_TOOL_ENGINE_SOURCE.
 const engineSource = (): string => contractEngineRoot();
 
 const PROBE = `
@@ -59,8 +56,7 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 		writeFileSync(join(temp, "work", "listed.txt"), "listed\n");
 		const engine = join(temp, "engine");
 		expect(Bun.spawnSync(["cp", "-cR", source, engine]).exitCode).toBe(0);
-		const manifest = manifestOf((JSON.parse(readFileSync(join(REPO, "src/engine/compat.json"), "utf8")) as { omo: string }).omo, join(REPO, "host/omo-check/patches"))!;
-		verifyHashes(engine, manifest, "patchedSha256");
+		verifyPinnedEngine(engine);
 		const ext = join(temp, "ext");
 		writeFileSync(join(ext, "probe.mjs"), PROBE);
 		writeFileSync(join(temp, "agent/settings.json"), JSON.stringify({ snapshot: false }));
@@ -156,7 +152,7 @@ test("a registered agent's stored grants for js_kernel_guard and thread_bind run
 		const listed = await exec("read", { path: "listed.txt" });
 		expect(listed.outcome).toBe("ran");
 		expect(listed.text).toContain("listed");
-		console.log("AGENT_TOOL_POLICY_GATE", JSON.stringify({ engine: source.replace(REAL_HOME, "~"), manifestRevision: manifest.revision, pushed,
+		console.log("AGENT_TOOL_POLICY_GATE", JSON.stringify({ engine: source.replace(REAL_HOME, "~"), pushed,
 			gated: Object.fromEntries(Object.entries(gated).map(([label, result]) => [label, result.outcome])),
 			unadapted: Object.fromEntries(Object.entries(unadapted).map(([label, result]) => [label, [result.outcome, result.code ?? null]])), executions, effects: executions, control: listed.outcome }));
 	} finally {

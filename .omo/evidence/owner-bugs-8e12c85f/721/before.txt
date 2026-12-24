@@ -1,0 +1,144 @@
+Command: perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy test --clean-env -- env HOME="$scratch/home" TMPDIR="$scratch" ZIGMINI_HOME="$scratch/zigmini" ZGW_HOME="$scratch/zigmini" ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/person-stop-kept.test.ts
+Commit: a12e735cc
+Engine: OMO 5.1.188 / senpi 2026.12.23-4
+Local time: 2026-12-24 19:14:14 KST
+$ bun host/heavy-slot.ts run test --clean-env -- env "HOME=/private/tmp/zgw-721.s5fzfxZP/home" "TMPDIR=/private/tmp/zgw-721.s5fzfxZP" "ZIGMINI_HOME=/private/tmp/zgw-721.s5fzfxZP/zigmini" "ZGW_HOME=/private/tmp/zgw-721.s5fzfxZP/zigmini" "ZGW_PORT=18721" "NO_COLOR=1" bun test ./test/engine-source/person-stop-kept.test.ts
+헤비슬롯 대기: test 9번째 (사용 중 2/3, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/engine-source/person-stop-kept.test.ts:
+82 | 	stops: readonly string[],
+83 | ) {
+84 | 	const before = c.requests().length;
+85 | 	const receipt = await within("the child's run Resume receipt", c.session.resumeForRun(request));
+86 | 	await within("any resumed child turn settles", c.session.waitForIdle());
+87 | 	deepStrictEqual({
+      ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   childModelRequests: 1,
++   directStops: [],
+-   childModelRequests: 0,
+-   directStops: [
+-     'session_hold:1'
+-   ],
+    inherited: false,
++   otherHoldLive: false,
+-   otherHoldLive: true,
+    released: true
+  }
+
+ generatedMessage: true,
+     actual: {
+  released: true,
+  otherHoldLive: false,
+  directStops: [],
+  inherited: false,
+  childModelRequests: 1,
+},
+   expected: {
+  released: true,
+  otherHoldLive: true,
+  directStops: [ "session_hold:1" ],
+  inherited: false,
+  childModelRequests: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at assertParentReleaseKeepsStop (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/person-stop-kept.guards.ts:87:2)
+      at stoppedBeforeParentPause (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/person-stop-kept.guards.ts:76:8)
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/restart-contract.guards.ts:137:14
+      at processTicksAndRejections (native:7:39)
+(fail) engine source bug 721: the person's Stop survives a plain parent run Resume [1146.52ms]
+82 | 	stops: readonly string[],
+83 | ) {
+84 | 	const before = c.requests().length;
+85 | 	const receipt = await within("the child's run Resume receipt", c.session.resumeForRun(request));
+86 | 	await within("any resumed child turn settles", c.session.waitForIdle());
+87 | 	deepStrictEqual({
+      ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   childModelRequests: 1,
++   directStops: [],
+-   childModelRequests: 0,
+-   directStops: [
+-     'session_hold:1'
+-   ],
+    inherited: false,
++   otherHoldLive: false,
+-   otherHoldLive: true,
+    released: true
+  }
+
+ generatedMessage: true,
+     actual: {
+  released: true,
+  otherHoldLive: false,
+  directStops: [],
+  inherited: false,
+  childModelRequests: 1,
+},
+   expected: {
+  released: true,
+  otherHoldLive: true,
+  directStops: [ "session_hold:1" ],
+  inherited: false,
+  childModelRequests: 0,
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at assertParentReleaseKeepsStop (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/person-stop-kept.guards.ts:87:2)
+      at stoppedBeforeParentPause (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/person-stop-kept.guards.ts:76:8)
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/restart-contract.guards.ts:137:14
+      at processTicksAndRejections (native:7:39)
+(fail) engine source bug 721: the person's Stop survives a parent run Resume after update handoff [39.68ms]
+(pass) engine source bug 721: the parent's own hold is released and the child runs [20.07ms]
+(pass) engine source bug 721: the person's Resume releases a surviving Stop [24.01ms]
+(pass) engine source bug 721: the person's new message releases a surviving Stop [26.70ms]
+
+ 3 pass
+ 2 fail
+Ran 5 tests across 1 file. [1282.00ms]
+error: script "heavy" exited with code 1

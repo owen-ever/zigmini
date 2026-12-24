@@ -14,6 +14,7 @@ const SWAP: Record<string, string> = { "100%": "none", auto: "visible", anywhere
 
 function enumerateCssMutants(css: string): Mutant[] {
 	const mutants: Mutant[] = [];
+	const lost = new Set(Object.entries(MUTATION_TARGETS).flatMap(([selector, props]) => props.map((prop) => `${selector} ${prop}`)));
 	css.split("\n").forEach((line, index) => {
 		const rule = line.match(/^([^{}]+)\{([^{}]*)\}\s*$/);
 		if (!rule) return;
@@ -22,12 +23,15 @@ function enumerateCssMutants(css: string): Mutant[] {
 		for (const decl of rule[2]!.split(";").map((d) => d.trim()).filter(Boolean)) {
 			const [prop, value] = decl.split(":").map((p) => p.trim()) as [string, string];
 			if (!props.has(prop)) continue;
+			for (const selector of selectors) lost.delete(`${selector} ${prop}`);
 			const base = { file: FILE, line: index + 1, before: line };
 			mutants.push({ ...base, id: `${FILE}:${index + 1}:delete:${prop}`, operator: "delete-declaration", after: line.replace(`${decl};`, "").replace(decl, "") });
 			const swapped = SWAP[value];
 			if (swapped) mutants.push({ ...base, id: `${FILE}:${index + 1}:swap:${prop}`, operator: "swap-value", after: line.replace(decl, `${prop}: ${swapped}`) });
 		}
 	});
+	// Bug 752: a rule or a declaration that left the stylesheet used to drop out of the candidates unnoticed.
+	if (lost.size > 0) throw new Error(`mutation_anchor_missing:${FILE}:${[...lost].join(", ")}`);
 	return mutants;
 }
 

@@ -1,0 +1,103 @@
+Bug 764: the new guards on the code before the fix (web/ as in 2f3ba414a), 2026-12-24 12:46 KST
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/heavy-slots-web.test.ts test/unit/manual.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/heavy-slots-web.test.ts:
+(pass) heavy-slots-web guard: the 헤비슬롯 switch starts off while a switch without a start value starts on, and nothing is sent before the first read [0.56ms]
+(pass) heavy-slots-web guard: the first read sets the switch from GET /api/settings/heavy-slots, and an answer that is no state changes nothing [0.54ms]
+(pass) heavy-slots-web guard: a click sends PUT with the opposite state and the switch shows what the gateway answers, never its own guess [0.39ms]
+(pass) heavy-slots-web guard: a failed PUT leaves the switch as it was and says why in the UI language [0.46ms]
+(pass) heavy-slots-web guard: a second click while a PUT is on the wire sends nothing, and the switch takes a click again after an answer or a failure [0.22ms]
+(pass) heavy-slots-web guard: a change from another window arrives as heavy-slots.updated and is shown; an event without a state changes nothing [0.52ms]
+(pass) heavy-slots-web guard: an answer that was on the wire while a newer state arrived is dropped, for a read and for a click [0.26ms]
+(pass) heavy-slots-web guard: a manual section is found by the anchor of its heading: lower case, punctuation dropped, a hyphen for each space; no anchor and an unknown one find nothing [0.83ms]
+(pass) heavy-slots-web guard: the manual shows the section a load names once it is drawn, and its top when the section is missing or no section is named [0.61ms]
+(pass) heavy-slots-web guard: a manual link opens the manual at its section: the dialog is shown once, its title takes the focus and the manual of the UI language is loaded with the link's anchor; a click anywhere else opens nothing [1.48ms]
+379 | 		deepStrictEqual([ko.state(), ko.loads], [[true, false, "true", 1], [["ko", "헤비슬롯"]]]);
+380 | 	} },
+381 | 	{ name: "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser", run: (m) => {
+382 | 		const click = manualClicks(m, ["zigmini manual", "4.2 Device registration", "Heavy slots", "헤비슬롯"]);
+383 | 		const to = (title: string) => ({ browser: false, moved: [[title, { block: "start" }]], loads: [] });
+384 | 		deepStrictEqual(click(new FakeLink("#heavy-slots")), to("Heavy slots"));
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   browser: true,
+-   browser: false,
+    loads: [],
++   moved: []
+-   moved: [
+-     [
+-       'Heavy slots',
+-       {
+-         block: 'start'
+-       }
+-     ]
+-   ]
+  }
+
+ generatedMessage: true,
+     actual: {
+  browser: true,
+  moved: [],
+  loads: [],
+},
+   expected: {
+  browser: false,
+  moved: [
+    [ "Heavy slots", [Object ...] ]
+  ],
+  loads: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/tour-manual-af008f0e/test/unit/heavy-slots-web.guards.ts:384:3)
+      at ~/Developer/zigmini-gateway-wt/tour-manual-af008f0e/test/unit/heavy-slots-web.test.ts:22:100
+(fail) heavy-slots-web guard: bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser [3.82ms]
+(pass) heavy-slots-web guard: the Manual button still opens the manual at its top: shown once and loaded without a section, and a press on an open manual does nothing [0.76ms]
+(pass) the settings dialog holds the 헤비슬롯 section right after the main conversation section: a switch that starts off, its label and the info icon with the explanation [0.16ms]
+(pass) app.js builds the switch off, reads it on every connect, follows its event and redraws it with the language [0.65ms]
+(pass) app.js hears a manual link anywhere on the page with one document listener, and looks the section up after the manual is drawn [0.48ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.04ms]
+(pass) manual guard: route-serves-the-chosen-file [1.47ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.61ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.70ms]
+(pass) manual guard: web-url-and-language-switch [0.03ms]
+(pass) manual guard: web-language-links-are-recognized [0.03ms]
+89 | 		strictEqual(web.manualLinkLang("https://example.com/other.md"), null);
+90 | 		strictEqual(web.manualLinkLang("manual.md.bak"), null);
+91 | 		strictEqual(web.manualLinkLang(null), null);
+92 | 	} },
+93 | 	{ name: "web-section-links-are-recognized", run: ({ web }) => {
+94 | 		strictEqual(web.manualLinkAnchor("#heavy-slots"), "heavy-slots");
+                       ^
+TypeError: web.manualLinkAnchor is not a function. (In 'web.manualLinkAnchor("#heavy-slots")', 'web.manualLinkAnchor' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/tour-manual-af008f0e/test/unit/manual.guards.ts:94:19)
+(fail) manual guard: web-section-links-are-recognized [0.10ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.04ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.29ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [0.66ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.34ms]
+(pass) the npm package ships both manuals [0.07ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.33ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [0.47ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.51ms]
+
+2 tests failed:
+(fail) heavy-slots-web guard: bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser [3.82ms]
+(fail) manual guard: web-section-links-are-recognized [0.10ms]
+
+ 28 pass
+ 2 fail
+ 100 expect() calls
+Ran 30 tests across 2 files. [47.00ms]
+error: script "heavy" exited with code 1
+RUN_EXIT 1
+HEAVY_DONE

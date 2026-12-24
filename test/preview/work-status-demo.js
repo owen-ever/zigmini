@@ -5,7 +5,7 @@ import {
 	renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "/workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "/profile.js";
-import { setLanguage } from "/i18n.js";
+import { getLanguage, setLanguage } from "/i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -126,6 +126,11 @@ const pick = (states) => {
 	return found.length ? found[Math.floor(Math.random() * found.length)][1] : -1;
 };
 const NEW_TITLES = ["음성 응답 지연 조사", "확인함 정렬 개선", "TTS 커스텀 음성 학습", "세션 회전 점검", "배포 체크리스트 작성", "메모 이미지 정리"];
+// Bug 765: the notes the gateway sends for a merge wait, a stopped work and a work that runs without a record, in the page's language.
+const notes = {
+	en: { waiting: "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle", stopped: "Stopped 12 min ago. Last report: Fixing the screen", unresponsive: "Running, but no record for 14 min" },
+	ko: { waiting: "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음", stopped: "12분 전에 멈췄습니다. 마지막 보고: 화면을 고치는 중", unresponsive: "실행 중인데 14분째 기록이 없습니다" },
+}[getLanguage()];
 const actions = {
 	"지그 작업 중 ↔ 쉬는 중": () => { mainState = mainState === "running" ? "idle" : "running"; publish(); },
 	"작업 지시 (새 작업)": () => {
@@ -143,9 +148,11 @@ const actions = {
 	"사용자 메시지 (나 → 지그)": () => signalUserMessage(parts, motion()),
 	"작업 완료": () => setState(["running", "waiting_input", "waiting"], "completed"),
 	"작업 실패": () => setState(["running", "waiting"], "failed"),
-	"응답 없음": () => setState(["running"], "unresponsive", "10분 동안 진행 신호가 없습니다."),
+	"대기 중": () => setState(["running"], "waiting", notes.waiting),
+	"응답 없음": () => setState(["running"], "unresponsive", notes.unresponsive),
+	"멈춤": () => setState(["running"], "unresponsive", notes.stopped, { stopped: true }),
 	"고장": () => setState(["running", "unresponsive"], "broken", "응답 없이 15분이 지나 고장으로 판정했습니다."),
-	"하위 작업 대기": () => setState(["running"], "waiting", undefined, "children"),
+	"하위 작업 대기": () => setState(["running"], "waiting", undefined, { waitingFor: "children" }),
 	"대기 +1": () => { queued += 1; publish(); },
 	"대기 비우기": () => { queued = 0; publish(); },
 	"연결 끊김 ↔ 복구": () => {
@@ -156,15 +163,15 @@ const actions = {
 	},
 };
 
-function setState(from, state, note, waitingFor) {
+function setState(from, state, note, extra) {
 	const i = pick(from);
 	if (i < 0) return;
 	const next = { ...board[i], state, updatedAt: iso() };
 	delete next.note;
 	delete next.waitingFor;
+	delete next.stopped;
 	if (note) next.note = note;
-	if (waitingFor) next.waitingFor = waitingFor;
-	board[i] = next;
+	board[i] = { ...next, ...extra };
 	publish();
 }
 

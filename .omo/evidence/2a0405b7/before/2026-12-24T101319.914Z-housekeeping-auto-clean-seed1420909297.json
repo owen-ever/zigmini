@@ -1,0 +1,24 @@
+{
+  "target": "improvement 683 automatic update-file clean (src/housekeeping/auto-clean.ts)",
+  "seed": 1420909297,
+  "count": 20,
+  "candidates": 94,
+  "excluded": {
+    "src/housekeeping/auto-clean.ts#number-shift#0#writeFileSync(tmp, `${JSON.stringify(setting, null, 2)}\\n`, { mode: 0o600 });": "Changes only the spaces that indent the saved JSON; the file is read with JSON.parse, which gives the same setting."
+  },
+  "ms": 340,
+  "results": [
+    {
+      "id": "src/housekeeping/engine.ts#negation-removal#0#result.missing = ids.filter((id) => !found.has(id));",
+      "file": "src/housekeeping/engine.ts",
+      "line": 135,
+      "operator": "negation-removal",
+      "before": "\t\t\tresult.missing = ids.filter((id) => !found.has(id));",
+      "after": "\t\t\tresult.missing = ids.filter((id) => found.has(id));",
+      "killedBy": "an-automatic-run-trashes-only-leftover-update-files-with-auto-audit-lines: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 77
+    }
+  ],
+  "survivors": []
+}

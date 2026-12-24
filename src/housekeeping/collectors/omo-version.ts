@@ -2,7 +2,7 @@ import { join, sep } from "node:path";
 import { say, type Text } from "../../server-text.ts";
 import { type GcCandidate, gcCollector, type GcDeps, type GcRoots, linkTarget } from "./shared.ts";
 
-/** Folder in omo/ that is not the target of omo/current, not the previous engine, and no process runs from it. */
+/** Folder in omo/ that is not the target of omo/current, not the pinned stock engine, not the previous engine, and no process runs from it. */
 
 const REASON_OMO: Text = { en: "Not the current ({current}) or previous version, and no process is running from it", ko: "현재({current})·직전 버전이 아니고 실행 중인 프로세스 없음" };
 
@@ -14,7 +14,8 @@ export async function omoCandidates(roots: GcRoots, deps: GcDeps): Promise<GcCan
 	const folders = entries.filter((entry) => entry.type === "dir" && !entry.name.startsWith(".") && entry.name !== "current");
 	const recorded = deps.readText(join(roots.update, "prev-engine"))?.trim() ?? "";
 	// The previous engine is what an update rollback relinks (Todo 23). Without a record, the newest other folder stands in.
-	const others = folders.filter((entry) => entry.name !== current).sort((a, b) => b.mtimeMs - a.mtimeMs);
+	// The pinned stock folder is what the next engine build copies, so it is neither a candidate nor the stand-in (bug 722).
+	const others = folders.filter((entry) => entry.name !== current && entry.name !== deps.pinnedOmo).sort((a, b) => b.mtimeMs - a.mtimeMs);
 	const previous = recorded !== "" ? recorded : others[0]?.name ?? null;
 	const commands = await deps.commands();
 	if (commands === null) return [];

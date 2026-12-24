@@ -1,0 +1,1153 @@
+Bugs 767 and 768 together (work 8e12c85f): a work that main closes with zgw_work_close went on by itself.
+
+Bug 768 holds the session of an ended work at the end of the turn that reported the end. A work that main closes has no such report and no turn
+runs, so nothing held its session, and an active goal could start it again behind a card that says completed. Closing now holds the session at
+once. main's next instruction releases it, as for the other ends.
+
+===== 1. Before the fix: the new check on the merged tree (integration branch at 2fe513c62 with 7a5c98a4, 763 and 767), product code unchanged =====
+commit: 2fe513c62
+branch: , uncommitted files: 80
+command: bun run heavy test --clean-env -- bun test ./test/unit/work-ended-hold.test.ts
+start: 2026-12-24 22:43:35 KST
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-ended-hold.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-ended-hold.test.ts:
+(pass) guard (unmutated) work ended hold: holds the work session after a cancelled report and the end of its turn [53.91ms]
+(pass) guard (unmutated) work ended hold: holds the work session after a failed report and the end of its turn [21.68ms]
+(pass) guard (unmutated) work ended hold: holds the work session after the whole work is reported completed and the end of its turn [21.09ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the report is first read after its turn ended [20.83ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the gateway restarts between the report and the end of the turn [21.78ms]
+(pass) guard (unmutated) work ended hold: releases the hold right before the next instruction of a failed work [21.29ms]
+(pass) guard (unmutated) work ended hold: does not hold a work that took a new instruction before the reporting turn ended [20.54ms]
+(pass) guard (unmutated) work ended hold: holds at the first end of a turn after the report, once, though the engine goes on and never settles [19.76ms]
+(pass) guard (unmutated) work ended hold: holds no work that still waits or runs [38.95ms]
+252 | 			await f.endTurn(router);
+253 | 			deepStrictEqual(f.control(), [], "a work that waits is not held");
+254 | 			const main = f.store.getConversation("main")!.threadId!;
+255 | 			await router.request({ operation: "close", requestKey: JSON.stringify([main, "close"]), sourceSessionPath: main, payload: { work_id: f.work.id, summary: "fixture close" } });
+256 | 			await router.dispatch(f.work.id);
+257 | 			deepStrictEqual([f.store.getWork(f.work.id)?.status, f.control()], ["completed", ["interrupt:hold"]], "nobody holds the closed work, so its goal can start it again");
+         ^
+AssertionError: nobody holds the closed work, so its goal can start it again
++ actual - expected
+
+  [
+    'completed',
++   []
+-   [
+-     'interrupt:hold'
+-   ]
+  ]
+
+ generatedMessage: false,
+     actual: [ "completed", [] ],
+   expected: [ "completed", [ "interrupt:hold" ] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/test/unit/work-ended-hold.guards.ts:257:4
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/test/unit/work-ended-hold.guards.ts:167:9
+(fail) guard (unmutated) work ended hold: a work that main closes without an end report is held at once, and main's next instruction releases it [21.96ms]
+(pass) guard (unmutated) work ended hold: a status request does not release the hold; main's next instruction after it does [17.33ms]
+(pass) guard (unmutated) work ended hold: an instruction the work took is followed by another without a second release, and a new end report holds again [17.80ms]
+(pass) guard (unmutated) work ended hold: a second end report on a later cancel is held after its own turn, too [19.48ms]
+(pass) guard (unmutated) work ended hold: a cancel reaches a work that ended, and the session is held again after its turn without a new report [17.07ms]
+(pass) guard (unmutated) work ended hold: a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn [50.83ms]
+(pass) guard (unmutated) work ended hold: a cancel after a person's Stop of an ended work does not lift the Stop [19.86ms]
+(pass) guard (unmutated) work ended hold: an engine state read before a cancel went out does not hold the turn of that cancel [19.60ms]
+(pass) guard (unmutated) work ended hold: an instruction waits until the engine answered the hold, then the release and the instruction follow [22.20ms]
+(pass) guard (unmutated) work ended hold: a hold that is due behind a waiting command is dropped when a newer instruction goes first [20.30ms]
+(pass) guard (unmutated) work ended hold: a work whose newer instruction has no receipt yet is not held: the session may have taken it [31.21ms]
+(pass) guard (unmutated) work ended hold: an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead [20.36ms]
+(pass) guard (unmutated) work ended hold: a hold that failed is reported and sent again at the next end of a turn [25.14ms]
+(pass) guard (unmutated) work ended hold: a hold without an answer blocks no instruction, and the next one still releases it [45.48ms]
+(pass) guard (unmutated) work ended hold: a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed [33.11ms]
+
+1 tests failed:
+(fail) guard (unmutated) work ended hold: a work that main closes without an end report is held at once, and main's next instruction releases it [21.96ms]
+
+ 23 pass
+ 1 fail
+Ran 24 tests across 1 file. [640.00ms]
+error: script "heavy" exited with code 1
+EXIT 1
+end: 2026-12-24 22:43:37 KST
+
+===== 2. After the fix: type check and the unit files of the router, the watcher, the store and the page =====
+commit: b6b83c0f5
+uncommitted: A  .omo/evidence/bundle-7a5c98a4/719/README.md;A  .omo/evidence/bundle-7a5c98a4/719/after-late-read.json;A  .omo/evidence/bundle-7a5c98a4/719/after-resume-start.json;A  .omo/evidence/bundle-7a5c98a4/719/before-late-read.json;A  .omo/evidence/bundle-7a5c98a4/719/before-resume-start.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-after.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-before.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-interrupt.ts;M  .omo/evidence/bundle-7a5c98a4/719/design.md;A  .omo/evidence/bundle-7a5c98a4/719/hold-start.ts;A  .omo/evidence/bundle-7a5c98a4/719/mutation/2026-12-24T121257.110Z-message-line-seed986106022.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/2026-12-24T121323.465Z-message-line-seed299769543.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t11-seed1513743785.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t13-seed857270221.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t14-seed1454726205.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed140339523.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed218511578.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed829220334.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-resume-while-starting-seed1861593731.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-resume-while-starting-seed326533365.json;A  .omo/evidence/bundle-7a5c98a4/719/real-engine-late-read.test.ts;A  .omo/evidence/bundle-7a5c98a4/719/real-engine-resume-start.test.ts;A  .omo/evidence/bundle-7a5c98a4/719/slow-model.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/before-guards.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/engine-check-before.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/handoff.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/736/run.sh;A  .omo/evidence/owner-bugs-8e12c85f/736/source-probe.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/takeover-probe.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/writers.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/767/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/repro.md;M  CHANGELOG.md;M  docs/manual.ko.md;M  docs/manual.md;M  docs/patch-notes-next.md;M  docs/task-routing-design.md;M  docs/work-watcher-design.md;M  host/omo-bridge/task-control.ts;M  host/omo-check/source/README.md;A  host/omo-check/source/omo/workflow-takeover.patch;A  host/omo-check/source/senpi/chatgpt-usage-method.patch;A  host/omo-check/source/senpi/owner-message-first.patch;A  host/omo-check/source/senpi/resume-while-starting.patch;M  host/omo-check/source/series.json;M  src/hub.ts;M  src/omo-check-policy.ts;M  src/store.ts;M  src/usage.ts;M  src/work-status.ts;M  src/work-watch.ts;MM src/work.ts;A  test/engine-source/chatgpt-usage-method.guards.ts;A  test/engine-source/chatgpt-usage-method.test.ts;A  test/engine-source/owner-message-first.guards.ts;A  test/engine-source/owner-message-first.test.ts;A  test/engine-source/resume-while-starting.guards.ts;A  test/engine-source/resume-while-starting.test.ts;A  test/engine-source/workflow-takeover.guards.ts;A  test/engine-source/workflow-takeover.test.ts;M  test/fixtures/fake-model.ts;M  test/fixtures/git-guard-model.ts;M  test/fixtures/init-deep-model.ts;M  test/fixtures/message-line.ts;M  test/fixtures/work-notice-model.ts;M  test/fixtures/work-watch-retest-a-model.ts;A  test/mutation/engine-source-chatgpt-usage-method.test.ts;A  test/mutation/engine-source-owner-message-first.test.ts;A  test/mutation/engine-source-resume-while-starting.test.ts;A  test/mutation/engine-source-workflow-takeover.test.ts;A  test/mutation/usage-chatgpt-sign-in.test.ts;A  test/mutation/work-instruction-done.test.ts;M  test/unit/message-line.guards.ts;M  test/unit/reconcile-work.guards.ts; M test/unit/report-refused-once.guards.ts;A  test/unit/usage-chatgpt-sign-in.guards.ts;A  test/unit/usage-chatgpt-sign-in.test.ts;M  test/unit/usage-command.guards.ts; M test/unit/work-ended-hold.guards.ts;M  test/unit/work-failed-card.guards.ts;A  test/unit/work-instruction-done.guards.ts;A  test/unit/work-instruction-done.test.ts;M  test/unit/work-reconnect.guards.ts;M  test/unit/work-retitle.guards.ts;M  test/unit/work.test.ts;
+start: 2026-12-24 22:50:36 KST
+### bun run typecheck
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+EXIT 0
+### bun test ./test/unit/work-ended-hold.test.ts ./test/unit/agent-isolation-t18.test.ts ./test/unit/work-refused-resend.test.ts ./test/unit/work-recovery.test.ts ./test/unit/work-reconnect.test.ts ./test/unit/report-refused-once.test.ts ./test/unit/decision-rotation.test.ts ./test/unit/decision-reconcile.test.ts ./test/unit/reconcile-work.test.ts ./test/unit/message-line.test.ts ./test/unit/work-watch.test.ts ./test/unit/work-watch-verdict.test.ts ./test/unit/update-parked-work.test.ts ./test/unit/work.test.ts ./test/unit/work-instruction-done.test.ts ./test/unit/event-type-index.test.ts ./test/unit/accounts-web.test.ts ./test/unit/doc-links.test.ts ./test/unit/manual.test.ts ./test/unit/work-state-line-web.test.ts ./test/unit/work-status-web.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-ended-hold.test.ts "./test/unit/agent-isolation-t18.test.ts" ./test/unit/work-refused-resend.test.ts ./test/unit/work-recovery.test.ts ./test/unit/work-reconnect.test.ts ./test/unit/report-refused-once.test.ts ./test/unit/decision-rotation.test.ts ./test/unit/decision-reconcile.test.ts ./test/unit/reconcile-work.test.ts ./test/unit/message-line.test.ts ./test/unit/work-watch.test.ts ./test/unit/work-watch-verdict.test.ts ./test/unit/update-parked-work.test.ts ./test/unit/work.test.ts ./test/unit/work-instruction-done.test.ts ./test/unit/event-type-index.test.ts ./test/unit/accounts-web.test.ts ./test/unit/doc-links.test.ts ./test/unit/manual.test.ts ./test/unit/work-state-line-web.test.ts ./test/unit/work-status-web.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-ended-hold.test.ts:
+(pass) guard (unmutated) work ended hold: holds the work session after a cancelled report and the end of its turn [55.60ms]
+(pass) guard (unmutated) work ended hold: holds the work session after a failed report and the end of its turn [14.04ms]
+(pass) guard (unmutated) work ended hold: holds the work session after the whole work is reported completed and the end of its turn [12.98ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the report is first read after its turn ended [13.05ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the gateway restarts between the report and the end of the turn [13.09ms]
+(pass) guard (unmutated) work ended hold: releases the hold right before the next instruction of a failed work [13.50ms]
+(pass) guard (unmutated) work ended hold: does not hold a work that took a new instruction before the reporting turn ended [13.21ms]
+(pass) guard (unmutated) work ended hold: holds at the first end of a turn after the report, once, though the engine goes on and never settles [13.51ms]
+(pass) guard (unmutated) work ended hold: holds no work that still waits or runs [26.78ms]
+(pass) guard (unmutated) work ended hold: a work that main closes without an end report is held at once, and main's next instruction releases it [15.89ms]
+(pass) guard (unmutated) work ended hold: a status request does not release the hold; main's next instruction after it does [14.96ms]
+(pass) guard (unmutated) work ended hold: an instruction the work took is followed by another without a second release, and a new end report holds again [14.43ms]
+(pass) guard (unmutated) work ended hold: a second end report on a later cancel is held after its own turn, too [15.30ms]
+(pass) guard (unmutated) work ended hold: a cancel reaches a work that ended, and the session is held again after its turn without a new report [13.66ms]
+(pass) guard (unmutated) work ended hold: a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn [39.12ms]
+(pass) guard (unmutated) work ended hold: a cancel after a person's Stop of an ended work does not lift the Stop [14.05ms]
+(pass) guard (unmutated) work ended hold: an engine state read before a cancel went out does not hold the turn of that cancel [13.04ms]
+(pass) guard (unmutated) work ended hold: an instruction waits until the engine answered the hold, then the release and the instruction follow [12.67ms]
+(pass) guard (unmutated) work ended hold: a hold that is due behind a waiting command is dropped when a newer instruction goes first [12.64ms]
+(pass) guard (unmutated) work ended hold: a work whose newer instruction has no receipt yet is not held: the session may have taken it [24.99ms]
+(pass) guard (unmutated) work ended hold: an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead [13.09ms]
+(pass) guard (unmutated) work ended hold: a hold that failed is reported and sent again at the next end of a turn [12.69ms]
+(pass) guard (unmutated) work ended hold: a hold without an answer blocks no instruction, and the next one still releases it [24.99ms]
+(pass) guard (unmutated) work ended hold: a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed [13.03ms]
+
+test/unit/agent-isolation-t18.test.ts:
+(pass) T18 watch: an interrupt cancel closes only on its Stop receipt with no failure and a quiet lifecycle read after it; never on time [0.45ms]
+(pass) T18 watch: a cooperative cancel closes only on a quiet lifecycle read after its acceptance and the run's stop [0.03ms]
+(pass) T18 watch: a lifecycle is quiet only with no run, no child task and no live background source; an unreadable one is no evidence [0.05ms]
+(pass) T18 watch: a Stop receipt keeps every named item; an answer without a readable receipt is one failed item [0.03ms]
+(pass) T18 wiring: the router sends a session Stop, stores its receipt and hands a state read after it to the watcher, which closes the work once [14.01ms]
+(pass) Bug 636: with the router hooks the gateway wires, an interrupt (alone or after a queued cooperative cancel) closes the work from the state read after its Stop receipt, with no later lifecycle event [26.51ms]
+(pass) T18 engine boundary: an engine without the session Stop gets the old abort and a receipt naming the gap; another refusal is not swallowed [0.32ms]
+(pass) T18 wiring: a quiet session_lifecycle event alone schedules the evaluation that closes a confirmed cancel [11.82ms]
+(pass) T18 wiring: a session_lifecycle event is the watcher's lifecycle evidence; an unreadable one is ignored [11.08ms]
+(pass) T18 store: a success reported on the cancel command never reopens a cancelled work; a failure still may [13.19ms]
+(pass) T18 browser: a user Stop closes every owned tab with a receipt, keeps borrowed tabs, and drops browser scripts not yet started [3.15ms]
+(pass) T18 q1 wiring: after a Stop the router releases the hold right before main's next own instruct, once; a merge notice or a status request never releases it [14.97ms]
+(pass) T18 q1 Hub: an agent's Stop stands until the owner's next message, which lifts it once; main and older messages lift nothing [14.86ms]
+(pass) T18 F-D1 wiring: the router's state read carries the owned-execution evidence, so a lost cancel over a paused session with a live shell stays open [13.77ms]
+(pass) T18 F-STRAND: the inputs a session Stop names as cancelled are settled as handled, exactly those and once; others stay in the turn [12.75ms]
+(pass) T18 F-D1: a lost cancel closes from an idle read only when that read shows every owned execution ended; other rows keep their rules [0.08ms]
+(pass) bugs 646 and 651: a wait of the engine that ends gives the work the stall time from its end, whichever count showed it [27.43ms]
+(pass) a lifecycle read that changes the state alone schedules a new judgement; an unreadable one changes nothing [12.53ms]
+
+test/unit/work-refused-resend.test.ts:
+(pass) bug 720, commands to a work: (a) an instruction refused during a compaction waits, says why, and goes once when the compaction ends [17.56ms]
+(pass) bug 720, commands to a work: (a) a later instruction does not overtake one that was refused during a compaction [1020.43ms]
+(pass) bug 720, commands to a work: (b) a merge notice refused during a compaction waits and goes once when the compaction ends [23.77ms]
+(pass) bug 720, commands to a work: (b) the operator's answer to a work's question refused during a compaction waits and goes once when the compaction ends [21.65ms]
+(pass) bug 720, commands to a work: (c) main hears of an instruction refused for good while a sub task of the work still runs [17.86ms]
+(pass) bug 720, commands to a work: (c) main hears of an instruction refused for good although a newer one was taken [15.27ms]
+(pass) bug 720, commands to a work: (c) main hears of its no-report instruction refused for good [13.34ms]
+(pass) bug 720, commands to a work: (d) an instruction refused by an engine that hands the session over goes once to the next session [12.46ms]
+(pass) bug 720, commands to a work: (e) an instruction refused with unknown_session at the moment of an update goes once to the next session [12.02ms]
+(pass) bug 720, commands to a work: the end of the compaction lets a waiting instruction go at once; another event of the session does not [12.36ms]
+(pass) bug 720, commands to a work: without the end event the engine's state decides: no answer and a running compaction keep the instruction waiting [102.55ms]
+(pass) bug 720, commands to a work: an old look at the engine's state does not end the wait for a second compaction [334.63ms]
+(pass) bug 720, commands to a work: a session the engine no longer has is opened again although no event said that it closed [63.16ms]
+(pass) bug 720, commands to a work: a state read the engine refuses for another reason ends the wait, but the session stays the work's [49.50ms]
+(pass) bug 720, commands to a work: a command goes again once for a session the engine does not have; refused so again, it is final and main hears of it [42.68ms]
+(pass) bug 720, commands to a work: a look at the old session does not end the new one [319.73ms]
+(pass) bug 720, commands to a work: a Stop goes at once and ends the instructions waiting before it; a later one still goes after the compaction [17.03ms]
+(pass) bug 720, commands to a work: a Stop the engine refuses is not sent again, and main hears of it [15.15ms]
+(pass) bug 720, commands to a work: a cooperative cancel is a prompt too: it waits, and goes after the instruction before it [13.75ms]
+(pass) bug 720, commands to a work: an instruction that replaces a waiting one waits in its stead, and only it goes [12.71ms]
+(pass) bug 720, commands to a work: a waiting instruction outlives a gateway restart and goes once [12.83ms]
+(pass) bug 720, commands to a work: a waiting merge notice holds a completed report back only until the compaction ends [13.95ms]
+(pass) bug 720, commands to a work: a refusal that comes after the answer time is final, and main hears of it [37.33ms]
+(pass) bug 720, commands to a work: only the proven refusals go again; each other one is final with one alert, however often the work is judged [15.17ms]
+(pass) bug 720, commands to a work: the card says that a command waits for the compaction only while it does [0.18ms]
+(pass) bug 720, commands to a work: main is told once of a compaction that does not end, and the card goes on waiting [12.42ms]
+(pass) bug 720, kept: main still hears once of a work that took its command and stopped without a report, and that alert asks for the operator [13.20ms]
+(pass) bug 720, kept: a command whose delivery is unknown is never sent again and holds the later ones [12.90ms]
+(pass) bug 720, kept: a refusal that waiting does not cure stays final, is not sent again, and main hears of it [15.52ms]
+
+test/unit/work-recovery.test.ts:
+(pass) work recovery: a healthy engine: each stopped work gets one stall alert at 10 minutes [73.75ms]
+(pass) work recovery: list_sessions is refused: each stopped work still gets one stall alert at 10 minutes [69.73ms]
+(pass) work recovery: list_sessions never answers: each stopped work still gets one stall alert at 10 minutes [67.38ms]
+(pass) work recovery: get_state of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [61.44ms]
+(pass) work recovery: get_entries of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [62.66ms]
+(pass) work recovery: open_session of work 2 never answers: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [61.57ms]
+(pass) work recovery: get_state of work 2 is refused: work 1 gets one stall alert at 10 minutes, and the unread work 2 none [62.34ms]
+(pass) work recovery: get_state of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [72.42ms]
+(pass) work recovery: get_state of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [68.40ms]
+(pass) work recovery: get_entries of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [67.11ms]
+(pass) work recovery: get_entries of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [66.83ms]
+(pass) work recovery: open_session of work 2 never answers until minute 20, then the late answer comes: work 2 is judged too [66.12ms]
+(pass) work recovery: open_session of work 2 never answers until minute 20, then only a later attempt is answered: work 2 is judged too [71.75ms]
+(pass) work recovery: get_state of work 2 never answers: it is sent again after a delay that doubles from 30 seconds to 10 minutes [19.69ms]
+(pass) work recovery: get_entries of work 2 never answers: it is sent again after a delay that doubles from 30 seconds to 10 minutes [19.35ms]
+(pass) work recovery: open_session of work 2 never answers: it is sent again after a delay that doubles from 30 seconds to 10 minutes [19.26ms]
+(pass) work recovery: get_state of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes [18.26ms]
+(pass) work recovery: open_session of work 2 is refused for now: it is sent again after a delay that doubles from 30 seconds to 10 minutes [19.95ms]
+(pass) work recovery: a hard refusal is not sent again, and the work is judged by it [17.65ms]
+(pass) work recovery: a recheck that is answered ends the refusal: the work is judged by what was read [15.43ms]
+(pass) work recovery: the rechecks stop when the work ends [15.61ms]
+(pass) work recovery: the rechecks stop when the router stops [15.58ms]
+(pass) work recovery: the rechecks stop with the connection, and the next one starts with the first delay again [14.05ms]
+(pass) work recovery: the rechecks stop when a late answer or another read of the work arrives [33.23ms]
+(pass) work recovery: one work at a time: a recheck waits for the read before it, and a queued one ends with its connection [18.30ms]
+(pass) work recovery: recovery ends after every work was read or missed its bound [14.38ms]
+(pass) work recovery: two reads of a work at the same time are one [14.98ms]
+(pass) work recovery: a command that was being sent when the gateway went away is unknown, and a delivered one stays delivered [13.53ms]
+(pass) work recovery: a recovery whose connection was replaced touches nothing of the new one [40.33ms]
+(pass) work recovery: a state read answered after its session closed changes nothing [14.67ms]
+(pass) work recovery: a state read answered after a newer one was applied changes nothing; in order both are applied [27.05ms]
+(pass) work recovery: the first answered open binds the work: a second one neither binds again nor brings a closed session back [26.78ms]
+(pass) work recovery: a command that waits for the unanswered open goes out with the open sent again, whatever the first one says [27.99ms]
+(pass) work recovery: the open sent again is refused (busy), then the first open is answered late: work 2 is read and judged [32.84ms]
+(pass) work recovery: the open sent again is refused (session_closing), then the first open is answered late: work 2 is read and judged [33.29ms]
+(pass) work recovery: a hard refusal of the read 25 seconds after it was sent is reconcile evidence, and the read is not sent again [16.61ms]
+(pass) work recovery: a hard refusal of the read 40 seconds after it was sent is reconcile evidence, and the read is not sent again [16.20ms]
+(pass) work recovery: an open answered after the bound, then a hard refusal of the read: the refusal is reconcile evidence [16.63ms]
+(pass) work recovery: a refusal that comes after a newer read of the work was applied changes nothing [15.96ms]
+(pass) work recovery: a read sent again while the first one was unanswered is no second sighting of a request without a card [13.42ms]
+(pass) work recovery: two reads one after the other that list the same request without a card still mark the work broken [15.26ms]
+(pass) work recovery: the queue of long reads: a history that keeps coming keeps its place, and one without an answer gives it up after 30 seconds [13.08ms]
+(pass) work recovery: main's recovery never ends: each stopped work still gets one stall alert [67.78ms]
+(pass) work recovery: main's recovery fails: each stopped work still gets one stall alert, and the caller gets the error [29.09ms]
+(pass) work recovery: the order: main, then the works, then the watcher; it ends when main's recovery ended [0.35ms]
+
+test/unit/work-reconnect.test.ts:
+RECONNECT_SAMPLE finished=50 ms=0.72 opens=1
+(pass) reconnect skips fifty finished works and recovers the running work [26.18ms]
+(pass) finished work with any undelivered command is still reconciled [13.99ms]
+(pass) finished work history opens on first explicit reconciliation [12.45ms]
+(pass) finished worker report binds its fixed session on first use [12.79ms]
+(pass) finished work dispatch binds on first new command [13.01ms]
+(pass) rejected completion advances recovery cursor and later reports still apply [13.89ms]
+(pass) unexpected report errors still stop recovery without moving cursor [12.71ms]
+(pass) a report that names another command is skipped and never applied [12.27ms]
+(pass) a conflicting report is skipped and the stored one stays [11.93ms]
+(pass) required decision completion stays deferred while bare question is skipped [11.63ms]
+
+test/unit/report-refused-once.test.ts:
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a report refused by rule is handled once over many turn ends, with its card open and after it closed [25.15ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a report the live request already refused is handled at most once more [18.63ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: main is told once of a refusal it never saw while the old card is open [18.64ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a refusal main read in its tool result is not told again [17.26ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) bug 743: two refused reports of one card are two refusals [15.90ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a refused report is only logged when its old card is closed [16.44ms]
+omo history read {"conv":"main","kind":"full","entries":4}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a report that names no card of this conversation is only logged [17.64ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) bug 743: a refusal does not lift the owner's Stop [16.11ms]
+(pass) bug 387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report) [13.55ms]
+(pass) bug 387: a work's report that names another session is skipped, and the next one is applied (invalid_report_source) [12.95ms]
+(pass) bug 387: a work's report that has an unreadable id is skipped, and the next one is applied (invalid_report_source) [13.06ms]
+(pass) bug 387: a work's report that names another command is skipped, and the next one is applied (report_command_mismatch) [12.32ms]
+(pass) bug 387: a work's report that changes a report already stored under its id is skipped, and the next one is applied (report_conflict) [12.11ms]
+(pass) bug 387: a work's report that asks without a card is skipped, and the next one is applied (question_without_decision) [12.22ms]
+(pass) bug 387: a work's report that completes over a command not known to have arrived is skipped, and the next one is applied (unresolved_work_commands) [13.11ms]
+(pass) bug 387: a work's report that answers a recheck with a text is skipped, and the next one is applied (invalid_replacement_details) [13.72ms]
+(pass) bug 387: a work's reports after a refused one are applied, and the refused one is read once [14.51ms]
+(pass) bug 387: commands a work received are not called unreached because an old report was refused [15.88ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) bug 743: a report that met a database error is tried again and then applied [16.10ms]
+(pass) bug 387: a work's report that met a database error is tried again and then applied [13.16ms]
+(pass) bug 387: without a refused report the same commands raise no alert [14.76ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) bug 743: a report whose recheck is not in the session yet is tried again and then applied [14.90ms]
+(pass) bug 387: a completed report that a required question holds back is read again [13.47ms]
+(pass) bug 387: a store refusal that is not known to be final stops the read [11.89ms]
+(pass) bug 387: a session that cannot be read still tells main its command may not have arrived [11.85ms]
+
+test/unit/decision-rotation.test.ts:
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: size [17.22ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compactions [15.83ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: age [15.85ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual [14.48ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual_force [15.53ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compaction_failed [15.89ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: lost_close [16.77ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: a chat message as the first event after the replacement leaves the question answerable [16.34ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: a question main did not wait for takes its answer in the new session [15.30ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: a selection card of main takes its answer in the new session [14.31ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: a question an earlier version held as owner_unknown takes its answer again, in the inbox only [14.79ms]
+decision routing: 3340 | 		}
+3341 | 		return { entries: path.reverse(), anchored: false };
+3342 | 	}
+3343 | 
+3344 | 	lastSeq(conv: string, type: string): number {
+3345 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3345:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/store.ts:3358:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:2335:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/src/hub.ts:3652:46)
+
+(pass) bug 739: a timed out question held as owner_unknown takes its answer again and stays expired [14.12ms]
+(pass) bug 739: a permission card of the replaced session takes no answer [13.36ms]
+(pass) bug 739: a git guard card of the replaced session is closed and takes no answer [12.76ms]
+(pass) bug 739: a permission card held as owner_unknown stays as it is [11.79ms]
+(pass) bug 739: a git guard card held as owner_unknown stays as it is [11.68ms]
+(pass) bug 739: a question the engine may have answered held as owner_unknown stays as it is [11.88ms]
+(pass) bug 739: a question no session is recorded for held as owner_unknown stays as it is [12.15ms]
+(pass) bug 739: a question that already has an answer is not opened for a second one [12.66ms]
+(pass) bug 739: a question a session still waits on is not answerable from another session [11.62ms]
+
+test/unit/decision-reconcile.test.ts:
+(pass) guard (unmutated): a disconnect gives every decision and work the same state as the old observe-then-refresh-per-work sequence [38.05ms]
+(pass) guard (unmutated): one disconnect refreshes decisions once and announces each affected work once with its unknown status [19.57ms]
+(pass) guard (unmutated): a disconnect announces a work that ended while its session is still attached, and no other that ended [12.77ms]
+(pass) guard (unmutated): a disconnect with no active work refreshes nothing and announces nothing [11.49ms]
+(pass) guard (unmutated): a disconnect announces a work by its state alone and a not-started work by an unknown latest command alone [12.44ms]
+(pass) guard (unmutated): a disconnect marks a sending command unknown and announces its finished work [12.46ms]
+(pass) guard (unmutated): bug 671: a disconnect keeps a work that waits for the answer to its open question waiting, and cuts off a running one with an open question [13.03ms]
+(pass) guard (unmutated): a work report reconciles native permission receipts of that work only [13.89ms]
+(pass) guard (unmutated): a work report reconciles accepted answer-command receipts of that work only [13.46ms]
+(pass) guard (unmutated): the store-wide reconcile delivers every due receipt once and leaves the rest untouched [17.31ms]
+DISCONNECT_SAMPLE works=200 decisions=400 ms=93.5 refreshes=1
+(pass) bug 113: an OMO disconnect with 200 active works and 400 decisions stays far below the event-loop stall it used to cause [318.94ms]
+RECONCILE_SAMPLE works=200 decisions=400 ms=5.7
+(pass) bug 113: one store-wide receipt reconcile over 200 works and 400 decisions reads the decisions a bounded number of times [240.26ms]
+
+test/unit/reconcile-work.test.ts:
+(pass) rows > D1: a cancel not accepted on an idle readable session closes cancelled/reconcile_cancel_unreachable [0.12ms]
+(pass) rows > D1: a cancel whose session was refused without retry closes cancelled [0.06ms]
+(pass) rows > D1: a pending cancel behind a closed session closes cancelled even with an unread session [0.03ms]
+(pass) rows > D1 needs fresh idleness: a state read before the cancel was created keeps the work [0.01ms]
+(pass) rows > D1 needs a reachable-or-dead session: an unread session without a close event keeps
+(pass) rows > D2: an unexpected session close with no report closes failed/reconcile_session_closed [0.05ms]
+(pass) rows > D2: an accepted cancel on a closed session closes cancelled/reconcile_cancel_unreachable [0.01ms]
+(pass) rows > D2: a report on the latest seq keeps the work
+(pass) rows > D2: a close event observed before the latest command was created is not evidence [0.02ms]
+(pass) rows > D2: handoff_parked and generation_ended closes are not evidence [0.06ms]
+(pass) rows > A3: a non-retryable refused session asks for confirmation as unreachable [0.01ms]
+(pass) rows > A3: a rejected latest command asks for confirmation as unreachable
+(pass) rows > A1: an unknown command absent from the session asks for confirmation as undelivered [0.03ms]
+(pass) rows > A1: a pending command with an admission error of this generation asks for confirmation as undelivered
+(pass) rows > A1: an error left from an earlier generation alone is not an admission failure
+(pass) rows > A1: a command found in the session, or a session not read, keeps
+(pass) rows > A4: a pending command blocked behind an earlier unknown command absent from the session asks as undelivered [0.02ms]
+(pass) rows > A4: the blocking command found in the session, or not unknown, keeps [0.01ms]
+(pass) rows > A2: an accepted instruct on an idle session read after acceptance with no report asks as no_report [0.01ms]
+(pass) rows > A2: a state read before acceptance never counts, so a just-accepted command is kept
+(pass) rows > A2: an accepted cancel belongs to cancel_stopped and is kept; a reported seq is kept [0.01ms]
+(pass) rows > K: a pending command without any error and nothing blocking it is kept
+(pass) rows > K: a work without commands is kept [0.01ms]
+(pass) row order D1, D2, A3, A1, A4, A2, K > a cancel with a closed session is D1, not D2
+(pass) row order D1, D2, A3, A1, A4, A2, K > a closed session with a rejected instruct is D2, not A3
+(pass) row order D1, D2, A3, A1, A4, A2, K > a refused session with an unknown command absent from it is A3, not A1
+(pass) row order D1, D2, A3, A1, A4, A2, K > an unknown latest also blocking-shaped is A1, not A4
+(pass) guards (each alone flips a close or confirm into keep) > G1 omo not ready keeps a D1 close [0.02ms]
+(pass) guards (each alone flips a close or confirm into keep) > G1 omo not ready keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G2 not evaluated after this generation's dispatch keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G2 not evaluated after this generation's dispatch keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G3 streaming keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G3 streaming keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G4 children active keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G4 children active keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G5 open decision keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G5 open decision keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G6 dispatch in flight keeps a D1 close
+(pass) guards (each alone flips a close or confirm into keep) > G6 dispatch in flight keeps an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G7 status completed keeps a D2 close and an A1 confirm [0.01ms]
+(pass) guards (each alone flips a close or confirm into keep) > G7 status failed keeps a D2 close and an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G7 status cancelled keeps a D2 close and an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G7 status waiting_input keeps a D2 close and an A1 confirm
+(pass) guards (each alone flips a close or confirm into keep) > G8 a retryable refusal keeps a D1 close behind a closed session [0.02ms]
+(pass) guards (each alone flips a close or confirm into keep) > G4 unknown children (null) keeps closes and A2/A3 but allows A1 and A4 confirms [0.03ms]
+(pass) guards (each alone flips a close or confirm into keep) > G3 ignores a streaming state read before the close event, but not one read after it [0.02ms]
+(pass) retryable refusals keep the work submitted > host_memory_pressure and session_closing are retryable, as is any refusal with retry_after_ms [0.01ms]
+(pass) retryable refusals keep the work submitted > host_memory_pressure keeps a work that would otherwise be A3 or A1 [0.01ms]
+(pass) retryable refusals keep the work submitted > session_closing keeps a work that would otherwise be A3 or A1
+
+test/unit/message-line.test.ts:
+(pass) bugs 718 and 720 guard: messages-written-together-reach-the-engine-in-the-order-they-were-stored [15.30ms]
+(pass) bugs 718 and 720 guard: a-message-from-before-the-connection-goes-ahead-of-a-newer-one [12.93ms]
+(pass) bugs 718 and 720 guard: the-next-message-waits-for-the-engines-answer-and-not-for-its-queued-frame [12.69ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-unanswered-message-the-engine-shows-queued-lets-the-next-one-go [63.13ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":2}
+omo history read {"conv":"main","kind":"since","entries":2}
+omo history read {"conv":"main","kind":"since","entries":2}
+omo history read {"conv":"main","kind":"since","entries":3}
+(pass) bugs 718 and 720 guard: an-unanswered-message-the-engine-shows-read-into-the-transcript-lets-the-next-one-go [65.60ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-left-in-the-queue-of-a-resting-engine-is-told-once-and-then-resumed [14.64ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) bugs 718 and 720 guard: a-queued-message-the-engine-took-by-itself-before-the-answer-is-neither-told-nor-resumed [13.13ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) bugs 718 and 720 guard: a-queued-message-the-engine-took-by-itself-after-the-answer-is-neither-told-nor-resumed [12.25ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-summary-that-runs-before-the-answer-is-not-counted [103.48ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-summary-the-message-itself-started-stops-the-clock-until-it-ended [169.06ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-shown-nowhere-is-given-up-after-the-missing-limit-and-never-sent-twice [69.12ms]
+(pass) bugs 718 and 720 guard: an-engine-command-that-runs-long-holds-nobody-and-is-not-reported [24.00ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-engine-that-never-answers-the-command-list-holds-only-that-message [39.73ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-engine-that-never-answers-the-tool-binding-holds-only-that-message [40.60ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-engine-that-never-answers-the-document-input-holds-only-that-message [39.26ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-engine-that-never-answers-the-lift-of-a-Stop-holds-only-that-message [41.08ms]
+(pass) bugs 718 and 720 guard: a-message-refused-during-a-summary-goes-again-in-its-place-when-the-summary-ends [14.87ms]
+(pass) bugs 718 and 720 guard: a-late-refusal-keeps-the-message-behind-it-behind-it [13.74ms]
+(pass) bugs 718 and 720 guard: a-missed-end-event-is-made-up-for-by-the-engines-own-state [34.66ms]
+(pass) bugs 718 and 720 guard: a-summary-the-gateway-saw-start-holds-an-idle-conversation-and-not-a-running-one [13.85ms]
+(pass) bugs 718 and 720 guard: a-refused-message-goes-to-the-session-that-took-over [11.99ms]
+(pass) bugs 718 and 720 guard: a-message-refused-while-an-update-hands-the-session-over-goes-to-the-next-engine-and-the-owner-hears-nothing [12.59ms]
+(pass) bugs 718 and 720 guard: a-session-that-is-gone-holds-no-message [12.79ms]
+(pass) bugs 718 and 720 guard: a-message-being-prepared-for-a-session-that-is-gone-goes-once-to-the-next-one [12.70ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: any-other-refusal-stays-final-and-does-not-hold-the-next-message [12.69ms]
+(pass) bugs 718 and 720 guard: a-stop-still-sends-the-waiting-messages-and-stops-each-of-their-turns [12.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: messages-written-while-the-engine-starts-the-turn-of-a-work-notice-are-read-in-that-turn-and-in-order [37.88ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-work-notice-waits-until-the-message-being-sent-is-answered [13.81ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-held-by-a-work-notice-stays-unsent-while-an-update-holds-the-gateway [37.00ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-held-by-a-work-notice-stays-unsent-while-the-session-is-replaced [36.96ms]
+(pass) bugs 718 and 720 guard: a-session-that-does-not-open-is-asked-for-once-and-keeps-the-message [13.96ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-work-notice-the-engine-refuses-holds-no-message [59.87ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-work-notice-whose-turn-is-never-seen-holds-messages-no-longer-than-its-receipt-limit [100.21ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-held-by-a-work-notice-goes-to-the-session-that-took-over [40.59ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-stop-while-a-work-notice-starts-its-turn-still-sends-the-held-message-and-stops-its-turn [38.14ms]
+(pass) bugs 718 and 720 guard: the-owner-s-message-asks-to-be-read-at-once-only-of-an-engine-that-can [15.00ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-held-behind-one-the-engine-then-refuses-is-resumed [60.19ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-sent-past-an-unanswered-one-does-not-overtake-it-in-the-engine [38.71ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) bugs 718 and 720 guard: a-turn-that-ends-while-the-next-message-is-on-its-way-says-nothing-about-that-message [17.32ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-the-engine-answers-only-after-two-more-turns-is-still-run [40.36ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-the-engine-never-answers-leaves-the-turn-once-the-session-is-gone [38.55ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-the-engine-never-answers-leaves-the-turn-once-the-connection-is-gone [39.59ms]
+(pass) bugs 718 and 720 guard: a-message-the-engine-read-is-known-without-its-answer [24.62ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-engine-without-input-numbers-shows-a-message-by-its-whole-text [33.68ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-older-message-the-engine-already-read-holds-no-queued-message [24.14ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-queued-message-is-resumed-although-its-own-answer-is-late [13.38ms]
+(pass) bugs 718 and 720 guard: the-end-of-a-summary-is-not-asked-of-a-session-that-is-gone [17.02ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-command-that-waits-for-its-answer-holds-no-queued-message [24.00ms]
+(pass) bugs 718 and 720 guard: a-stop-pressed-while-a-message-was-refused-for-a-summary-is-for-its-turn [12.33ms]
+(pass) bugs 718 and 720 guard: a-checked-message-that-was-not-sent-tells-the-one-who-released-it [37.80ms]
+(pass) bugs 718 and 720 guard: a-step-without-a-limit-is-waited-for [18.91ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: a-message-answered-as-queued-that-is-in-no-queue-is-reported [14.70ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 718 and 720 guard: an-unanswered-input-of-a-session-that-is-gone-holds-no-resume [14.03ms]
+(pass) bugs 718 and 720 guard: the-newer-record-says-whether-a-message-is-sent [12.18ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: idle, 0 ms apart [207.15ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: idle, 50 ms apart [271.45ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: idle, 300 ms apart [1034.99ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: answering, 0 ms apart [153.46ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: answering, 50 ms apart [250.11ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: answering, 300 ms apart [1012.13ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: a new session, 0 ms apart [224.89ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: a new session, 50 ms apart [209.45ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: a new session, 300 ms apart [929.01ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: a connection that came back, 0 ms apart [183.26ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: a connection that came back, 50 ms apart [187.96ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 718: messages reach the model in the order they were sent: a connection that came back, 300 ms apart [924.36ms]
+(pass) bug 717 guard: a-text-sent-again-under-its-number-is-stored-and-run-once [25.70ms]
+(pass) bug 717 guard: a-number-belongs-to-its-conversation-and-outlives-the-gateway-run [21.62ms]
+(pass) bug 717 guard: only-the-live-frame-names-the-number [17.34ms]
+(pass) bug 717 guard: a-text-without-an-engine-is-stored-and-answered-at-once [15.79ms]
+(pass) bug 717 guard: a-command-that-stores-nothing-is-done [13.59ms]
+(pass) bug 717 guard: a-text-the-security-check-holds-is-held-and-stays-held [12.46ms]
+(pass) bug 717 guard: a-client-that-asks-is-told-that-this-gateway-answers-numbered-texts [0.05ms]
+(pass) bug 717 guard: a-refused-text-throws-and-gets-no-receipt [10.75ms]
+
+test/unit/work-watch.test.ts:
+(pass) compaction watcher guard: watcher-restores-compaction-failure-after-reconnect-and-store-reopen [15.68ms]
+(pass) compaction watcher guard: watcher-keeps-failure-safe-and-new-run-recovers [15.46ms]
+(pass) an answered card waiting for its engine receipt is not input waiting; an unanswered or review card is (bug 427) [11.22ms]
+(pass) a turn that ends without a report draws exactly one status request, even across restarts [11.68ms]
+(pass) the broken alert summary is made in the Korean UI language and the machine fields stay the same [11.41ms]
+(pass) the stall watch calls the slot a work waits for a heavy slot (헤비슬롯) in the card note, the stall note and the alert [10.90ms]
+(pass) an unanswered status request is broken, alerts main once without changing the work, and a new run reverts it [11.96ms]
+(pass) a reply to the status request settles the wait: no further request and no broken verdict [11.39ms]
+(pass) children reports the live active child count of a work, null when no signal was seen [10.66ms]
+(pass) running sub-tasks hold the work as 하위 작업 대기 with no request, and short wakes stay inside the wait [11.10ms]
+(pass) an open tool call stretches the silence allowed before unresponsive [11.13ms]
+(pass) a session stuck with isStreaming=true goes unresponsive, then broken with one alert, and activity reverts it [11.37ms]
+(pass) a work whose saved summary is damaged says so in plain words [11.07ms]
+(pass) a turn that ends on a model error, or on a second failed compaction in a row, is broken, and a new run reverts it [11.79ms]
+(pass) a report after failed compactions answers them: the card keeps the warning, not the breakdown (bug 383) [11.13ms]
+(pass) structured extension failures in a row are broken without exposing raw values, and an applied compaction ends them [11.14ms]
+(pass) an aborted reply is not a model error: a following run recovers with no alert, and silence still goes through the status request (bug 23) [12.52ms]
+(pass) after a cancel the stopped runtime is stored as cancelled (bug 72), never a status request [11.39ms]
+(pass) a cancel never closes the work while its child-task count is unknown (usage leak 14) [11.50ms]
+(pass) questions, unconfirmed commands and a disconnected OMO suppress requests; an unconfirmed command ends broken [12.29ms]
+(pass) after a reconnect every clock restarts from the moment observation resumed [10.85ms]
+(pass) the thresholds come from ZGW_WATCH_* with the documented defaults [0.09ms]
+(pass) signals collected while works are reconciled survive into judging; an unobserved run gets the tool allowance and an unknown runtime is never acted on [11.61ms]
+(pass) a new instruction gets its own report window, and a late report on an older command does not answer it [11.80ms]
+(pass) after the watcher's status request, a completed report on the original command closes the work [11.90ms]
+(pass) a main or user command after the status request still keeps an older-command completed from closing the work [14.85ms]
+(pass) a work whose running turn the OMO disconnect cut draws a status request right after reconnection (bug 108) [15.88ms]
+(pass) a work already stopped before the disconnect keeps the full report window (bug 108) [15.05ms]
+(pass) a cut work that already reported on its latest command draws no status request (bug 108) [13.67ms]
+(pass) an admission-failed pending command right after a restart (no runtime evidence yet) is unknown, not running (bug 282) [22.64ms]
+(pass) an admission-failed pending command on a stopped work is unknown, not running (bug 282) [14.04ms]
+(pass) a pending command without an error still shows as being sent (bug 282) [13.09ms]
+(pass) a work closed by reconcile shows a note for its reason; other terminal reasons show none (bug 282) [12.53ms]
+(pass) every reconcile confirm reason has a ko and en alert summary, and the first line of both languages differs (bug 282) [0.12ms]
+(pass) a reconcile confirm alert is not the work's own report: the stopped work still draws a status request (bug 282) [13.53ms]
+
+test/unit/work-watch-verdict.test.ts:
+(pass) work watcher verdicts: bug 646: a sub-task goes on after its heavy command ended, so nothing tells main the work stopped [52.89ms]
+(pass) work watcher verdicts: bug 646: a background command goes on with its next step after a heavy one ended [36.51ms]
+(pass) work watcher verdicts: bug 646 pair: the heavy command ended and nothing else runs, so main is told ten minutes after the end [27.24ms]
+(pass) work watcher verdicts: bug 646 pair: when the sub-task ends too, the work gets ten minutes to wake before main is told [30.17ms]
+(pass) work watcher verdicts: bug 646 pair: the end of the sub-task counts too while the engine's own state is not read yet [21.88ms]
+(pass) work watcher verdicts: bug 647: a heavy command that just ended inside a long quiet tool call is no breakdown [34.84ms]
+(pass) work watcher verdicts: bug 647: a heavy command past its limit is unresponsive first and broken twenty minutes later, its own or the one it waits for [93.39ms]
+(pass) work watcher verdicts: bug 648: a notice that was not confirmed stops the status request, so main is told instead, once [43.20ms]
+(pass) work watcher verdicts: bug 648 pair: a confirmed notice keeps the status request, and one still being sent only delays it [15.60ms]
+(pass) work watcher verdicts: bug 649: a deleted question no longer holds the work: it is asked ten minutes later, then broken [23.20ms]
+(pass) work watcher verdicts: bug 649 pair: another question that is still open keeps the work waiting for input [18.67ms]
+(pass) work watcher verdicts: bug 650: the answer reached the work and it stopped with no report, so it is asked, then broken [19.21ms]
+(pass) work watcher verdicts: bug 650 pair: a work that said it waits after the answer is left alone [20.00ms]
+(pass) work watcher verdicts: bug 651: an answered question left the engine on waiting_human while a background command runs [40.94ms]
+(pass) work watcher verdicts: bug 651 pair: once the background command ends, the ten minutes count from its end [20.96ms]
+(pass) work watcher verdicts: bug 652: notices and no-report instructions to a broken work tell main nothing new [23.87ms]
+(pass) work watcher verdicts: bug 652 pair: a breakage after a new instruction is a new one [13.55ms]
+(pass) work watcher verdicts: bug 654: a model error stays one breakdown over a gateway restart and an engine reconnect [21.31ms]
+(pass) work watcher verdicts: bug 654 pair: a work that replied while the gateway was away is no longer broken by the old error [15.54ms]
+(pass) work watcher verdicts: bug 654: a work that only failed again while the gateway was away stays the same breakdown [14.16ms]
+(pass) work watcher verdicts: bug 654: every form of the last error is kept: an error stop, an error text, and retries that ran out with no reply of their own [24.73ms]
+(pass) work watcher verdicts: bug 654 pair: a run that was under way at the reconnect ends the old error, also when it is then cut [15.19ms]
+(pass) work watcher verdicts: bug 654: a stuck run that a reconnect cut is asked for its state, and stays one breakdown when it does not answer [23.20ms]
+(pass) work watcher verdicts: bugs 654 and 663: what the engine sends by itself about a stopped work is no recovery, before or after the operator's answer [29.16ms]
+(pass) work watcher verdicts: bug 651 pair: the engine telling a stopped work's quiet state again is no end of a wait, so main is told no later [16.30ms]
+(pass) work watcher verdicts: bug 651 pair: a task update of a stopped work that has no child running is no end of a wait, so main is told no later [16.01ms]
+(pass) work watcher verdicts: bug 654 pair: when the asked work answers, its card closes as recovered, and a later breakage tells main again [18.91ms]
+(pass) work watcher verdicts: bug 654: 'keep waiting' holds for the asked work too, until it answers and breaks again [26.21ms]
+
+test/unit/update-parked-work.test.ts:
+(pass) 704 works that were going on open after a release; completed, cancelled, stopped and asking works do not [15.03ms]
+(pass) 754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped [11.96ms]
+(pass) 704 a work main instructed again after a Stop counts as going on, and a gateway notice after a cancel does not [11.99ms]
+(pass) 704 an instruction refused while the old engine still held the work goes out once after the release [23.78ms]
+(pass) 704 the works count as open again only after each was asked for its session, and not after the connection is lost [11.61ms]
+(pass) 704 a work that cannot be opened is logged and does not hold back the others, nor the works a decision waits on [11.99ms]
+(pass) 704 a work the deadline cut gets one stored instruction, delivered once on the new engine, whatever closes after it [11.94ms]
+(pass) 704 a gateway restart before the cut instruction left delivers the stored one once [11.82ms]
+(pass) 704 a cancelled or finished work is not told to go on when the deadline ends its session, and a plain close is still a loss [13.62ms]
+
+test/unit/work.test.ts:
+(pass) work native completion collects every message with durable work attribution before turn settlement [13.09ms]
+(pass) work recovery captures enabled downtime text and excludes aborted error and non-assistant entries [11.82ms]
+(pass) enabled startup recovers a final reply appended after a work was recorded complete [12.37ms]
+(pass) work activation seeds historical entries and stale or internal session frames cannot collect [11.83ms]
+(pass) persisted work entry is collected before its native session can park [11.27ms]
+(pass) scheduled admission and native success report use the durable router without an early main wake [14.07ms]
+(pass) scheduled admission and native failure report use the durable router without an early main wake [13.35ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) activity publication follows real WorkRouter status transitions [16.38ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":true,"level":"info"} [12.84ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":true,"level":"error"} [12.85ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"info"} [11.97ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"warning"} [11.82ms]
+(pass) native notice of a work stays in the work's record, never main's chat (bug 442), for {"scheduled":false,"level":"error"} [12.46ms]
+(pass) connection loss before identity validation rejects, while loss after durable acceptance preserves pending [12.98ms]
+(pass) a new ready generation cannot authorize a request using an old identity response [11.96ms]
+(pass) shutdown while identity validation is pending never reads the closed Store [11.32ms]
+(pass) ten durable starts return before any open completes, duplicate source keys do not create more work [13.21ms]
+(pass) same request key with changed content conflicts; source keys must bind the caller's path [10.61ms]
+(pass) bearer, even empty Origin, LAN, wrong role and stale source paths are rejected without writes [10.50ms]
+(pass) typed pre-prompt host_memory_pressure preserves pending and only explicit retry reuses that command [11.66ms]
+(pass) send with no_report stores report none and refuses a non-boolean flag or a retry with it [11.60ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) main's zgw_work_send tool offers an optional boolean no_report [1.82ms]
+(pass) same-work transmission serializes only to ACK and reuses the fixed worker path and model [13.88ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [12.16ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [11.80ms]
+(pass) the watcher's status request is one instruct prompt to the work's own session, never main, and waits for unsettled commands [11.23ms]
+(pass) lost ACK is unknown, blocks later instructions, and late ACK changes only its original command [34.17ms]
+(pass) queue and history are positive evidence; unrelated strings and absence never replay an unknown [13.07ms]
+(pass) a history envelope that OMO extended with an injected block is still receipt evidence [12.10ms]
+(pass) explicit supersede refuses a live queued envelope, then replaces rather than retries unknown [12.08ms]
+(pass) report HTTP binds entry ID, report ID, work owner and exact command seq, then dedupes history recovery [12.18ms]
+(pass) a work session reports while restart recovery is still on an earlier work, on an engine that serves every connection (bug 5) [13.37ms]
+(pass) a work session reports while restart recovery is still on an earlier work, on an engine that serves attached connections only (bug 5) [13.26ms]
+(pass) a worker replacement report publishes one canonical chat card and replay stays silent [15.76ms]
+(pass) an answered extension dialog card of a work is delivered by the engine's reply to the answer (bug 426) [13.98ms]
+dialog answer init-deep-1: extension_ui_response: unknown_extension_ui_request
+(pass) a refused dialog answer leaves the card unconfirmed; the work's ledger read delivers a lost reply (bug 426) [14.15ms]
+(pass) a work whose session waits for child tasks or background work stays running, not unknown (bug 343) [12.97ms]
+(pass) a native permission event that arrives while the work session opens is replayed to Hub after the open [11.63ms]
+(pass) stale reports and stale runtime events do not complete a newer instruction [12.87ms]
+(pass) a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75) [12.40ms]
+(pass) the command envelope tells the worker to report with the highest command_seq it received (bug 75) [14.68ms]
+(pass) interrupt ACK and settled do not claim cancellation; only worker cleanup report does [15.77ms]
+(pass) bug 453: each state read of a bound work passes the engine's waiting questions and dialogs, and an interrupt ends its dialogs [11.59ms]
+(pass) bug 453: an engine that does not list dialogs leaves them unknown, not empty [11.18ms]
+(pass) cooperative cancellation is a steer command and publish emits precisely the committed event once [12.56ms]
+(pass) gateway restart reconciles sending to unknown without a prompt; cold reopen is not resumption [11.38ms]
+(pass) late ACK during supersede validation rejects before accepting a replacement command [14.16ms]
+(pass) a current completion receipt does not hide an earlier unknown command [12.89ms]
+(pass) only an acknowledged current open binds authority, before snapshot and buffered UI delivery [11.95ms]
+(pass) disconnect during open prevents stale ACK authority and readiness blocks reconciliation [11.94ms]
+(pass) release callbacks identify the exact invalidated handle and stale closes cannot release its replacement [12.24ms]
+(pass) session_closed during native creation leaves rejected admission unbound and permits an explicit retry [11.63ms]
+(pass) session_parked during native creation leaves rejected admission unbound and permits an explicit retry [11.47ms]
+(pass) a failed native creation default blocks prompting until a successful explicit retry [11.55ms]
+(pass) agent_start and unexpected loss persist observations; live-state recovery does not replay [11.57ms]
+(pass) parking preserves waiting; same-path reopen and stale events neither fail nor resume work [11.29ms]
+(pass) unexpected session closure marks unfinished work unknown but preserves completed results [11.90ms]
+(pass) agent_settled that a closing session publishes does not read the closing session [11.42ms]
+(pass) a queued work ACK uses only an exact owned atomic resume and never resends its prompt [11.90ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) consumed user completion does not wait for an unrelated notification history read [13.68ms]
+(pass) Hub does not wake main for work status observations, which count as delivered [11.53ms]
+(pass) Hub wakes main for a work report, carrying only the report and not earlier observations [12.12ms]
+(pass) Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router [14.63ms]
+(pass) report-only completion selects the stored publication, not a trailing assistant sentence [13.14ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a report-only publish terminates even when an earlier turn carried an unconsumed user input [15.02ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a publish does not terminate when the carried user input is delivered in the same run [15.35ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) lost injection ACK is reconciled from actual custom history before recovery can send another notification [16.08ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) disconnect before publish commit preserves unreported updates; after commit recovery preserves the report reference [18.37ms]
+(pass) replacement main includes current unfinished work in its first notification and consumes handoff only after receipt [13.32ms]
+(pass) a required inbox question recovers on gateway readiness and answers through the recovered binding [13.80ms]
+(pass) acknowledged worker questions do not hold main rotation and survive stale release [13.02ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the host publish tool propagates the router's report-only termination decision over actual HTTP [17.96ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the main precomment tool records one immediate message per call and returns failures as results [14.02ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the main report tool accepts JSON-string details for a received recheck and still requires that exact command [1.59ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq [1.29ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection [14.35ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (true) [35.45ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (false) [35.02ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) recovery cannot close a user input accepted while the older reporting history is in flight [16.29ms]
+(pass) ready attaches main before a worker with no reports, and worker admission does not block main input [12.74ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) accepted user intent survives notification admission disconnect and is dispatched once [17.26ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a dispatched user with lost ACK is uncertain, not a definitely-unsent admission retry [12.81ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) an acknowledged queued notification survives bootstrap settle until exact consumption [13.46ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) missing ACK and missing history reply have a bounded uncertain outcome without late-generation writes [36.75ms]
+(pass) ready recovery reads one work session at a time [13.62ms]
+(pass) work recovery reads only entries after its applied cursor, which survives a gateway restart [13.29ms]
+(pass) a cursor native no longer has is rebuilt from one whole-session read [12.57ms]
+(pass) a completion deferred by a required decision stays after the cursor and is read again [12.12ms]
+(pass) a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24) [12.29ms]
+(pass) whole-session reads stay one at a time when works reconcile outside ready recovery [12.55ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) bug 127: the worker report tool unwraps JSON-string details to an object; a non-object string stays as sent [3.16ms]
+(pass) bug 127: a recheck question report without object details is refused over HTTP with a detail and skipped by recovery [12.37ms]
+(pass) reconcile (b): restart with an unknown command absent from an idle session asks main once [12.62ms]
+(pass) reconcile (c): restart that delivers a pending command raises no alert [11.36ms]
+(pass) reconcile (d): main's cancel closes an undelivered work even if the session never admits it, and a new instruct reopens it [12.69ms]
+(pass) reconcile (d): a cancel refused by a non-retryable native error closes the same way [11.73ms]
+(pass) reconcile (e): an unexpected session_closed without a report fails the work and a restart sends nothing [11.94ms]
+(pass) reconcile (i): after a session_closed closure a new instruct reopens the session and is not closed again [11.70ms]
+(pass) reconcile (f): a state read before the latest acceptance never counts as idle [11.60ms]
+(pass) reconcile (g): session_closed/handoff_parked on an idle unfinished work raises no alert and closes nothing [11.32ms]
+(pass) reconcile (g): session_parked/handoff_parked on an idle unfinished work raises no alert and closes nothing [11.60ms]
+(pass) reconcile (g): session_closed/generation_ended on an idle unfinished work raises no alert and closes nothing [11.36ms]
+(pass) reconcile (h): an agent_settled read after acceptance with no report asks main exactly once [11.63ms]
+(pass) reconcile: active children keep an idle work and emit nothing [11.36ms]
+(pass) reconcile: without a children source close rows stay unknown and keep [10.98ms]
+(pass) reconcile (T2): a restart whose reconcile is refused still dispatches and asks main about an unreachable session [11.38ms]
+(pass) F-1: after a gateway-only restart an idle work with no sub-tasks learns 0 children at bind, so its session loss closes it [12.17ms]
+(pass) F-1: a running sub-task in OMO's answer keeps the work open after its session loss [11.74ms]
+(pass) F-1: an OMO without omo.task.list (refused) keeps the child count unknown, so the session loss keeps the work [12.17ms]
+(pass) F-1: a parent session OMO does not know keeps the child count unknown, so the session loss keeps the work [11.97ms]
+(pass) F-1: no answer at all keeps the child count unknown, so the session loss keeps the work [11.77ms]
+(pass) bug 335: the 10099181 stalled work closes as reconcile_stalled after a gateway restart, from its session record [14.46ms]
+(pass) bug 335: without a child-task answer the same stalled work is not closed and main is asked once [14.13ms]
+(pass) work 3680071a: entering the final test sends the other work an informational merge notice, and its code merge then waits [13.06ms]
+(pass) work 3680071a: a merge notice neither keeps an earlier completion report from closing the work (bug 75) nor raises the queued-instruction notice (bug 236) [12.38ms]
+(pass) work 3680071a: the watcher waits on the work's own last command, not on a merge notice after it [12.39ms]
+(pass) work 3680071a: only a work session may use the merge turn, and a work that ends leaves it and wakes the waiting work [12.58ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 3680071a: the work session's zgw_merge tool posts the merge operation with its cwd as the default repository [2.95ms]
+(pass) zgw_work_list without a filter lists only unfinished works with short rows (usage leak 2) [13.07ms]
+(pass) zgw_work_list returns open decisions and replacement candidates only, never older history (usage leak 1) [23.35ms]
+(pass) zgw_work_list filter unreported carries no work rows and caps unreported updates (usage leak 6) [14.19ms]
+(pass) zgw_work_list filter all pages newest first with a cursor and no history fields (usage leak 2) [18.06ms]
+(pass) zgw_work_get returns the latest reports without observations and pages older ones (usage leak 4) [18.76ms]
+(pass) a work report response names only that work's actionable decisions (usage leak 5) [13.45ms]
+(pass) work tool responses stay under fixed size bounds with a large history (usage leak 1, 2, 4) [304.68ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a work notification carries at most the oldest 20 unreported updates and the rest wake main again after the turn (usage leak 6) [16.45ms]
+(pass) main still finds the newer delivered permission a replacement report names (usage leak 1, fake-model permission path) [11.64ms]
+(pass) improvement 470: the worktree of a work that merged into origin/dev and finished is removed after its turn ends; the branch stays [801.33ms]
+(pass) improvement 470 (a): a branch not in origin/dev is kept with its reason once, and removed by a later scan after the push [958.33ms]
+(pass) improvement 470 (b) a tracked change keeps the worktree and its files [678.57ms]
+(pass) improvement 470 (c) a new untracked file keeps the worktree and its files [668.01ms]
+(pass) improvement 470 (c) an ignored capture under .omo/evidence keeps the worktree and its files [738.06ms]
+(pass) improvement 470 (d): a completed work whose turn still runs keeps the worktree until the turn ends [874.94ms]
+(pass) improvement 470 (d): a work that only reported progress keeps the worktree [560.88ms]
+(pass) improvement 470 (d): another unfinished work that announced the same branch keeps the worktree [700.56ms]
+(pass) improvement 470 (e): a process inside the worktree keeps it until the process ends [1055.68ms]
+(pass) improvement 470: the main checkout and a worktree no work announced are never touched [791.08ms]
+
+test/unit/work-instruction-done.test.ts:
+CARD (a): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (a) a report that finishes step 1 of 3 leaves the work waiting [14.27ms]
+(pass) bug 767: (b) a report that finishes step 1 of 3 leaves the work's optional question open [12.21ms]
+STATUS (c1) notice stored, turn started, turn ended: waiting, running, waiting
+CARD (c1): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (c1) a waiting work that gets a merge notice waits again after that turn [12.66ms]
+CARD (c2): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (c2) a waiting work that wakes by itself waits again after that turn [12.33ms]
+CARD (d1): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (d1) a waiting work stays waiting when its session closes [11.88ms]
+STATUS (d2) engine away, engine back: waiting, waiting
+CARD (d2): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (d2) a waiting work stays waiting when the engine goes away and comes back [12.95ms]
+(pass) bug 767: (kept) a work that stops without any report is still unknown [12.31ms]
+(pass) bug 767: (kept) a waiting work that got a new instruction and stops without a report is still unknown [13.45ms]
+(pass) bug 767: (kept) a running work whose session closes is still unknown [13.01ms]
+(pass) bug 767: a completed report with scope work ends the work and closes its optional question [12.99ms]
+(pass) bug 767: a finished instruction is stored as a wait with its mark and its details, with the scope or from an older session [13.28ms]
+(pass) bug 767: a scheduled run ends on a completed report without a scope, and stays open on a finished instruction [16.12ms]
+(pass) bug 767: an engine check ends on a completed report without a scope, so its silent result leaves no open work [12.64ms]
+(pass) bug 767: a report stored as completed before the scope existed keeps its kind when it is read again [13.59ms]
+(pass) bug 767: a finished instruction closes no question: the work waits for a required answer, also after a turn of its own [14.01ms]
+(pass) bug 767: a turn that a model error or an abort cut does not go back to the wait; one that recovered does [13.89ms]
+(pass) bug 767: a wait stands until a newer report or instruction, and an instruction without a report keeps it [15.38ms]
+(pass) bug 767: main closes a work whose goal is met: completed, its optional question closed, nothing sent and nobody woken [13.43ms]
+(pass) bug 767: a close is refused like a completed report: a required question, an open receipt, a finished work [15.29ms]
+(pass) bug 767: a close is refused while a turn of the work runs, and works again when it stopped or its session is gone [13.48ms]
+(pass) bug 767: a close that the gateway's stop overtakes changes nothing [12.50ms]
+(pass) bug 767: only the work's own main conversation closes it, with a summary, also over the internal route [12.58ms]
+(pass) bug 767: the card waits for the next instruction, before the engine is read and for as long as nothing runs [12.84ms]
+(pass) bug 767: a late report on an older instruction leaves the card waiting for the next one [13.22ms]
+(pass) bug 767: a report that replaces a question publishes that card once, and no older card again [14.37ms]
+(pass) bug 767: a plain wait names no instruction on its card [12.74ms]
+(pass) bug 767: after a finished instruction the watcher still tells main of a quiet background wait, a model error and a stop without a report [36.72ms]
+(pass) bug 767: the wake tells main which update finished only its instruction and how to go on [26.07ms]
+(pass) bug 767: a finished instruction of an engine check is silent only with the verdict that makes a completed one silent [0.04ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) bug 767: the report tool refuses a completed without a scope and sends the scope of a completed only; only main gets the close tool [3.08ms]
+
+test/unit/event-type-index.test.ts:
+(pass) bugs 445 and 702 guard (unmutated): no lookup in the source does more work when the finished records double [360.91ms]
+(pass) bugs 445 and 702 guard (unmutated): the attachment check of bug 702, as it was before its fix, is caught [644.87ms]
+(pass) bugs 445 and 702 guard (unmutated): the paths the gateway walks all day send the same lookups at the same cost when the finished records double [324.60ms]
+(pass) bugs 445 and 702 guard (unmutated): a decision refresh settles the permission that was answered in the engine [15.55ms]
+(pass) bugs 445 and 702 guard (unmutated): the latest operation of a decision is its own newest one [14.28ms]
+(pass) bugs 445 and 702 guard (unmutated): native permission evidence counts for its own session only [13.78ms]
+
+test/unit/accounts-web.test.ts:
+(pass) accounts-web guard: constants-the-engine-facts-and-paths-the-page-repeats-equal-the-gateways [0.13ms]
+(pass) accounts-web guard: rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order [0.20ms]
+(pass) accounts-web guard: rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account [0.10ms]
+(pass) accounts-web guard: rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider [0.13ms]
+(pass) accounts-web guard: login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option [0.26ms]
+(pass) accounts-web guard: login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare [0.12ms]
+(pass) accounts-web guard: login-every-end-has-its-own-line-and-a-failure-carries-the-engines-message [0.09ms]
+(pass) accounts-web guard: errors-a-refusal-reads-as-its-own-line-and-the-gateways-sentence-is-kept-where-it-wrote-one [0.07ms]
+(pass) accounts-web guard: panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other [1.56ms]
+(pass) accounts-web guard: panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request [2.08ms]
+(pass) accounts-web guard: panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once [2.99ms]
+(pass) accounts-web guard: panel-the-terminal-command-is-copied-and-the-line-under-it-says-whether-that-worked [1.52ms]
+(pass) accounts-web guard: panel-a-refused-terminal-read-shows-its-reason-and-the-next-opening-reads-again [1.24ms]
+(pass) accounts-web guard: panel-a-terminal-command-that-arrives-after-the-block-was-closed-changes-nothing-visible [1.19ms]
+(pass) accounts-web guard: panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer [1.80ms]
+(pass) accounts-web guard: panel-a-language-change-redraws-the-open-terminal-help-blocks [2.99ms]
+(pass) accounts-web guard: panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed [2.39ms]
+(pass) accounts-web guard: panel-what-the-user-types-survives-a-poll-and-a-new-prompt-gets-an-empty-field [1.29ms]
+(pass) accounts-web guard: panel-a-prompt-shows-the-engines-text-verbatim-with-a-helper-line-for-claude-and-chatgpt-only [1.86ms]
+(pass) accounts-web guard: panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare [1.64ms]
+(pass) accounts-web guard: panel-cancel-ends-the-login-and-a-refused-start-or-a-failed-end-reads-as-an-error-line [2.41ms]
+(pass) accounts-web guard: panel-a-login-that-ended-before-this-page-watched-it-shows-nothing-and-a-running-one-keeps-exactly-one-poll [3.71ms]
+(pass) accounts-web guard: panel-an-api-key-goes-through-a-password-field-that-is-emptied-at-submit-and-a-rejected-key-shows-the-error [2.88ms]
+(pass) accounts-web guard: panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes [4.97ms]
+(pass) accounts-web guard: panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests [6.08ms]
+(pass) accounts-web guard: panel-the-control-that-had-the-focus-gets-it-back-after-its-request [3.69ms]
+(pass) accounts-web guard: panel-a-second-press-while-a-request-runs-sends-nothing [2.22ms]
+(pass) accounts-web guard: panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control [3.60ms]
+(pass) accounts-web guard: panel-an-engine-without-the-sign-in-commands-explains-it-and-shows-the-terminal-help-open [2.01ms]
+(pass) accounts-web guard: panel-a-refused-or-lost-read-shows-its-reason-and-retry-reads-again [2.02ms]
+(pass) accounts-web guard: panel-other-stays-open-across-redraws-and-a-language-change-redraws-the-section [9.70ms]
+(pass) accounts-web guard: panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again [28.40ms]
+(pass) accounts-web guard: panel-a-language-change-keeps-the-questions-field-with-what-was-typed-its-fold-and-the-engines-texts [8.98ms]
+(pass) accounts-web guard: panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help [7.16ms]
+(pass) accounts-web guard: panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote [63.71ms]
+(pass) accounts-web guard: panel-a-language-change-writes-the-texts-of-an-open-key-form-again-and-keeps-the-field-with-the-typed-key [7.51ms]
+(pass) accounts-web guard: panel-a-language-change-reaches-what-was-off-the-page-once-it-is-back [9.39ms]
+(pass) accounts-web guard: source-the-module-keeps-nothing-in-storage-writes-no-markup-and-logs-nothing [2.40ms]
+(pass) the settings have the Model accounts section after Update and before Device enrollment, drawn by web/accounts.js [2.46ms]
+(pass) the chat header has no sign-in notice or button, and nothing in app.js mounts one [2.63ms]
+(pass) app.js sends every accounts request with the owner proof and reads the section when the settings open [2.67ms]
+(pass) app.js: the header button, the notice's button and a sign-in error line open the settings at the accounts section [2.88ms]
+(pass) app.js: a chat error that a new sign-in fixes carries the button to the accounts section, and every other line stays plain [4.97ms]
+(pass) app.js: the sign-in line is an error line with the text and one button that opens the accounts section [2.86ms]
+(pass) what the page hides with the hidden attribute has a rule that beats its display, at phone width too [2.58ms]
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [91.51ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [0.79ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.01ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guide exists in `zigmini --help` [84.86ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.04ms]
+(pass) manual guard: route-serves-the-chosen-file [0.80ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.39ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.23ms]
+(pass) manual guard: web-url-and-language-switch [0.02ms]
+(pass) manual guard: web-language-links-are-recognized [0.04ms]
+(pass) manual guard: web-section-links-are-recognized [0.04ms]
+(pass) manual guard: web-failure-lines-in-both-languages [7.57ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.28ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [0.70ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.24ms]
+(pass) the npm package ships both manuals [0.06ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.05ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [0.44ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.34ms]
+
+test/unit/work-state-line-web.test.ts:
+(pass) guard (unmutated) work card state line: every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages [13.86ms]
+(pass) guard (unmutated) work card state line: the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size [5.74ms]
+(pass) guard (unmutated) work card state line: a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail [0.07ms]
+(pass) guard (unmutated) work card state line: a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line [10.69ms]
+(pass) guard (unmutated) work card state line: a-wait-reason-this-page-does-not-know-reads-as-a-plain-wait-and-keeps-its-card [12.30ms]
+(pass) guard (unmutated) work card state line: what-a-work-waits-for-is-kept-only-on-a-waiting-work [5.54ms]
+
+test/unit/work-status-web.test.ts:
+(pass) the region's hide/show choice survives a reload in the browser's storage and shows by default [1.12ms]
+(pass) the snapshot is the baseline and only a strictly newer frame of the same connection replaces it [0.24ms]
+(pass) an older gateway without workStatus stays unavailable and malformed entries are dropped at the boundary [0.09ms]
+(pass) main stays the publisher, the six slots keep their gateway positions, and waiting works show as a count [0.12ms]
+(pass) every slot has a fixed place inside the drawing, larger than before, and no two cards overlap [0.22ms]
+(pass) the hub shoots only at running cards, each shot ends on its card's edge, and several cards take turns [0.10ms]
+(pass) a report Zig passes on comes from its work's card, or from below for a waiting work, and never on a first render [0.12ms]
+(pass) a work waiting on its sub-tasks reads as one 하위 작업 대기 card, and the hint is kept only on a waiting work [0.03ms]
+(pass) the stopped hint is kept only on an unresponsive work and only as true: any other state, a session and any other value lose it [0.06ms]
+(pass) card titles wrap to two lines and shorten only beyond that [0.02ms]
+(pass) labels cover every state and times read as relative Korean text [0.03ms]
+(pass) the watcher's unresponsive and broken states parse with their reason line; neither card can be cleared [0.05ms]
+(pass) a merge wait, a stopped work and a work that runs without a record read apart in both languages: only the stopped one reads 멈춤 (Stopped), on an unresponsive card [7.80ms]
+(pass) a heavy slot mark comes and goes with the gateway's frames and moves nothing on its card [0.42ms]
+(pass) each language words a held slot and a wait apart and keeps the detail of the use [7.66ms]
+(pass) guard (unmutated) heavy slot mark: valid-heavy-uses-parse-and-malformed-ones-drop [0.26ms]
+(pass) guard (unmutated) heavy slot mark: a-row-carries-its-uses-and-one-detail-line-for-each [0.13ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-names-the-first-held-kind-and-counts-the-other-uses [0.04ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-is-as-wide-as-its-label-and-a-long-kind-is-cut-to-the-room [0.09ms]
+(pass) guard (unmutated) heavy slot mark: a-held-slot-is-a-filled-tag-a-wait-a-dashed-one-and-no-use-draws-nothing-new [1.47ms]
+(pass) guard (unmutated) heavy slot mark: the-mark-stays-inside-its-card-clear-of-the-title-and-the-state-line [12.64ms]
+(pass) guard (unmutated) heavy slot mark: the-card-detail-lists-each-use-and-the-spoken-label-ends-with-them [0.43ms]
+(pass) guard (unmutated) heavy slot mark: the-main-session-mark-hangs-under-the-hub-with-its-detail [0.55ms]
+(pass) guard (unmutated) heavy slot mark: the-feed-contract-fields-parse-on-their-own-list-and-a-wrong-type-is-absent [0.29ms]
+(pass) guard (unmutated) heavy slot mark: every-row-of-the-contract-text-table-reads-as-written-in-korean-and-english [10.65ms]
+(pass) guard (unmutated) heavy slot mark: a-feed-time-reads-as-the-local-clock-time-with-two-digits-and-no-date [6.82ms]
+(pass) guard (unmutated) heavy slot mark: the-capacity-line-ends-the-detail-of-a-card-that-holds-or-waits-and-of-the-main-session [17.40ms]
+(pass) guard (unmutated) heavy slot mark: the-detail-the-spoken-label-and-the-list-carry-the-same-lines-and-end-with-the-capacity [11.56ms]
+(pass) a feed time reads as the clock time of the viewer's zone, not as UTC (fixed zone Asia/Kolkata) [12.72ms]
+
+ 650 pass
+ 0 fail
+ 1637 expect() calls
+Ran 650 tests across 21 files. [26.95s]
+EXIT 0
+ALL 0
+end: 2026-12-24 22:54:43 KST
+
+The mutation run of the changed lines is in ../integration/.

@@ -9,6 +9,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { OmoEvent } from "../omo/client.ts";
+import { whileAttached } from "../omo/generations.ts";
 import { CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX, CLAUDE_LOGIN_METHODS, CLAUDE_PROVIDER, type ClaudeLoginMethod, PRIMARY_PROVIDERS } from "./engine-methods.ts";
 import {
 	AccountsError, type AccountRow, type AccountsStatus, type AuthProvider, type LoginAnswer, type LoginOwner, type LoginPhase,
@@ -468,16 +469,17 @@ export class AccountsService {
 		}
 		this.pickDeferred = false;
 		const listed = await this.deps.rpc.command<{ sessions?: Row[] }>("list_sessions", { include_workers: true });
-		const waiting: { sessionId: string; role: string }[] = [];
+		const waiting: { session: { sessionId: string; durableSessionId: unknown }; role: string }[] = [];
 		for (const row of listed.sessions ?? []) {
 			const role = (row.context as Row | undefined)?.zgw_role;
 			if (row.status !== "open" || (role !== "main" && role !== "work") || typeof row.sessionId !== "string") continue;
 			const state = await this.deps.rpc.command<{ model?: unknown } | undefined>("get_state", { sessionId: row.sessionId });
-			if (modelOf(state?.model) === null) waiting.push({ sessionId: row.sessionId, role });
+			if (modelOf(state?.model) === null) waiting.push({ session: { sessionId: row.sessionId, durableSessionId: row.durableSessionId }, role });
 		}
 		const saved = parseModel(this.deps.savedModel?.() ?? null);
 		let pick: Model | null | undefined;
-		for (const { sessionId, role } of waiting) {
+		for (const { session, role } of waiting) {
+			const { sessionId } = session;
 			let wanted = saved !== null && await this.offers(sessionId, saved) ? saved : null;
 			// Verifier finding 1: the engine's pick needs a reopened accounts session, and closing it under a running login would send
 			// that login's later answers and cancel to a session that does not run it. completeLogin hands off again at the login's end.
@@ -491,7 +493,7 @@ export class AccountsService {
 				this.deps.log(`accounts model handoff: no usable model for ${role}`);
 				continue;
 			}
-			await this.deps.rpc.command("extension_request", { sessionId, name: "zgw.set_model", data: wanted });
+			await whileAttached(this.deps.rpc, session, () => this.deps.rpc.command("extension_request", { sessionId, name: "zgw.set_model", data: wanted }));
 			this.deps.log(`accounts_model_set ${JSON.stringify({ role, provider: wanted.provider, model: wanted.modelId })}`);
 		}
 	}

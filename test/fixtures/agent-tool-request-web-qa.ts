@@ -19,6 +19,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { homedir, networkInterfaces } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { removeOwnedTemp } from "./owned-temp.ts";
+import { isSummaryRequest } from "./summary-request.ts";
 
 type Json = Record<string, unknown>;
 type ChatMessage = { role: string; content?: unknown; tool_call_id?: string };
@@ -58,7 +59,7 @@ function scriptedModelServer(): void {
 			const pending = (text: string) => /permission_pending|action_confirmation_pending/.test(text);
 			let kind = "other";
 			let response: Response;
-			if (body.tool_choice === "none") { kind = "summary"; response = say("<summary>Continue the fixture.</summary>"); }
+			if (isSummaryRequest(body.tool_choice, body.messages ?? [])) { kind = "summary"; response = say("<summary>Continue the fixture.</summary>"); }
 			else if (last?.role === "tool") {
 				kind = pending(lastText) ? "tool_result:held" : "tool_result";
 				response = say(pending(lastText) ? `HELD ${lastText.slice(0, 200)}` : `DONE ${lastText.slice(0, 300)}`);

@@ -36,7 +36,9 @@ test("real gateway: a work's Init-deep card is delivered, a child shows none, an
 	const skill = join(dirname(dirname(omoUnderTest())), "omo-ai", "plugin", "skills", "init-deep", "SKILL.md");
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/init-deep-model.ts"),
-		inheritedEnv: { ...process.env, ...GIT_ENV, ZGW_PORT: String(freePort()) },
+		omoConfig: { agents: { explore: { model: "fake/fake-1" } } },
+		inheritedEnv: { ...process.env, ...GIT_ENV },
+		gatewayPort: freePort(),
 		// The advisor proposes only after onboarding finished before the engine started.
 		prepare: (harness) => {
 			const state = join(harness.agentDir, "omo-senpi", "omo-native");
@@ -85,8 +87,10 @@ test("real gateway: a work's Init-deep card is delivered, a child shows none, an
 		const explicitDone = said("ZGW_INIT_DEEP_EXPLICIT_DONE");
 		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_INIT_DEEP_WORK ${repo} ${skill}` } }));
 		const proposed = await card;
-		await explicitRead;
+		const workSession = (await explicitRead).sessionId, afterRead = server.rpcEvents.length;
 		const explicitSaid = await explicitDone;
+		// A Run now that arrives before this turn ends joins it as a follow-up, and the advisor refuses only a turn of its own (bug 784).
+		await server.waitRpc("the explicit turn settled", (e) => e.type === "agent_settled" && e.sessionId === workSession, afterRead, 60_000);
 		evidence.child = explicitSaid.includes("child-done") ? "done" : explicitSaid.slice(0, 300);
 		expect(explicitSaid).toContain("child-done");
 

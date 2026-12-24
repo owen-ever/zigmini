@@ -5,7 +5,10 @@ import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec,
 import { MUTATION_REGIONS } from "../unit/engine-rpc-socket.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/engine-rpc-socket.guards.ts"), timeoutMs: 10_000 };
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/engine/rpc-socket.ts#return-change#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;":
+		"Both callers read the result only through ?.name and ?.exports: null and a string give undefined for both, so no input can tell them apart.",
+};
 
 test("engine RPC socket guards kill a fresh seeded sample", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

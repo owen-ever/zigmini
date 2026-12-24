@@ -1,0 +1,190 @@
+{
+  "target": "bug 720: the commands a work's engine refuses",
+  "seed": 1904326286,
+  "count": 16,
+  "candidates": 70,
+  "excluded": {
+    "src/work.ts#literal-swap#1#(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));": "the commands are searched oldest first: an earlier pending one is either found before this one, or waits behind a sending or unknown one that this one waits behind too",
+    "src/work.ts#relational-flip#0#if (waiting.delivery === \"pending\" && waiting.seq < stop.seq) this.store.setWorkCommandDelivery(waiting.id, \"superseded\", { disposition: `stopped_by:${stop.id}` });": "the only command with the same seq is the Stop itself, and it is already sending"
+  },
+  "ms": 165960,
+  "results": [
+    {
+      "id": "src/work.ts#literal-swap#0#(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));",
+      "file": "src/work.ts",
+      "line": 1078,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));",
+      "after": "\t\t\t\t(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"live\", \"pending\"].includes(prior.delivery))))));",
+      "killedBy": "a command whose delivery is unknown is never sent again and holds the later ones: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2392
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (state === null || (!(state instanceof OmoCommandError) && state.isCompacting === true)) return this.holdCommands(workId, binding);",
+      "file": "src/work.ts",
+      "line": 1231,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (state === null || (!(state instanceof OmoCommandError) && state.isCompacting === true)) return this.holdCommands(workId, binding);",
+      "after": "\t\t\tif (state === null || (!(state instanceof OmoCommandError) && state.isCompacting !== true)) return this.holdCommands(workId, binding);",
+      "killedBy": "(a) a later instruction does not overtake one that was refused during a compaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3211
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const refused = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;",
+      "file": "src/work-watch.ts",
+      "line": 703,
+      "operator": "literal-swap",
+      "before": "\tconst refused = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;",
+      "after": "\tconst refused = command.delivery === \"needs_review\" ? commands.find((one) => one.delivery === \"pending\" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;",
+      "killedBy": "the card says that a command waits for the compaction only while it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2341
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.schedule(workId);",
+      "file": "src/work.ts",
+      "line": 1243,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.schedule(workId);",
+      "after": "",
+      "killedBy": "(a) an instruction refused during a compaction waits, says why, and goes once when the compaction ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3187
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const refused = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;",
+      "file": "src/work-watch.ts",
+      "line": 703,
+      "operator": "equality-flip",
+      "before": "\tconst refused = command.delivery === \"pending\" ? commands.find((one) => one.delivery === \"pending\" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;",
+      "after": "\tconst refused = command.delivery !== \"pending\" ? commands.find((one) => one.delivery === \"pending\" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;",
+      "killedBy": "the card says that a command waits for the compaction only while it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2346
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return command.kind === \"cancel\" && record(command.payload) && command.payload.mode === \"interrupt\";",
+      "file": "src/work.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\treturn command.kind === \"cancel\" && record(command.payload) && command.payload.mode === \"interrupt\";",
+      "after": "",
+      "killedBy": "a Stop goes at once and ends the instructions waiting before it; a later one still goes after the compaction: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5220
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.audit({ id, target: workId, verdict: \"confirm\", evidence, method: null, ok: true });",
+      "file": "src/work.ts",
+      "line": 2119,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.audit({ id, target: workId, verdict: \"confirm\", evidence, method: null, ok: true });",
+      "after": "",
+      "killedBy": "only the proven refusals go again; each other one is final with one alert, however often the work is judged: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2476
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#const command = current.find((c) => c.delivery === \"pending\" && (userStop(c) ||",
+      "file": "src/work.ts",
+      "line": 1077,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst command = current.find((c) => c.delivery === \"pending\" && (userStop(c) ||",
+      "after": "\t\t\tconst command = current.find((c) => c.delivery === \"needs_review\" && (userStop(c) ||",
+      "killedBy": "(a) an instruction refused during a compaction waits, says why, and goes once when the compaction ends: rig: the start command was taken",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#const again = !interrupt && notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === \"sending\";",
+      "file": "src/work.ts",
+      "line": 1149,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tconst again = !interrupt && notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === \"sending\";",
+      "after": "\t\t\t\tconst again = interrupt && notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === \"sending\";",
+      "killedBy": "(a) an instruction refused during a compaction waits, says why, and goes once when the compaction ends: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3210
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const again = !interrupt && notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === \"sending\";",
+      "file": "src/work.ts",
+      "line": 1149,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tconst again = !interrupt && notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === \"sending\";",
+      "after": "\t\t\t\tconst again = !interrupt || notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === \"sending\";",
+      "killedBy": "(c) main hears of an instruction refused for good while a sub task of the work still runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4341
+    },
+    {
+      "id": "src/work.ts#equality-flip#2#return goesAgain(error) !== null || (error instanceof OmoCommandError && error.code === \"unknown_session\" && before !== \"unknown_session\");",
+      "file": "src/work.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\treturn goesAgain(error) !== null || (error instanceof OmoCommandError && error.code === \"unknown_session\" && before !== \"unknown_session\");",
+      "after": "\treturn goesAgain(error) !== null || (error instanceof OmoCommandError && error.code === \"unknown_session\" && before === \"unknown_session\");",
+      "killedBy": "(e) an instruction refused with unknown_session at the moment of an update goes once to the next session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4389
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (event.type === \"compaction_end\" && binding.hold !== undefined) this.releaseCommands(workId, binding);",
+      "file": "src/work.ts",
+      "line": 1786,
+      "operator": "logical-flip",
+      "before": "\t\tif (event.type === \"compaction_end\" && binding.hold !== undefined) this.releaseCommands(workId, binding);",
+      "after": "\t\tif (event.type === \"compaction_end\" || binding.hold !== undefined) this.releaseCommands(workId, binding);",
+      "killedBy": "the end of the compaction lets a waiting instruction go at once; another event of the session does not: another event lets nothing go",
+      "verdict": "killed",
+      "ms": 1352
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= wakeAt ? longWait(waiting, stallVerdict(input, config, \"stall_compaction\", lastRecord(live, input.stall?.recordAt), null, refused)) : waiting;",
+      "file": "src/work-watch.ts",
+      "line": 707,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= wakeAt ? longWait(waiting, stallVerdict(input, config, \"stall_compaction\", lastRecord(live, input.stall?.recordAt), null, refused)) : waiting;",
+      "after": "",
+      "killedBy": "the card says that a command waits for the compaction only while it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2455
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.alertMain(workId, id, latest.seq, summary, verdict.evidence, { source: \"watcher\", reconcile: true, requiresUserAction: true });",
+      "file": "src/work.ts",
+      "line": 2112,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.alertMain(workId, id, latest.seq, summary, verdict.evidence, { source: \"watcher\", reconcile: true, requiresUserAction: true });",
+      "after": "",
+      "killedBy": "main still hears once of a work that took its command and stopped without a report, and that alert asks for the operator: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5534
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const command = current.find((c) => c.delivery === \"pending\" && (userStop(c) ||",
+      "file": "src/work.ts",
+      "line": 1077,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst command = current.find((c) => c.delivery === \"pending\" && (userStop(c) ||",
+      "after": "\t\t\tconst command = current.find((c) => c.delivery === \"pending\" || (userStop(c) ||",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60033
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));",
+      "file": "src/work.ts",
+      "line": 1078,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t(!held && (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));",
+      "after": "\t\t\t\t(!held || (c.kind === \"cancel\" || !current.some((prior) => prior.seq < c.seq && [\"sending\", \"unknown\", \"pending\"].includes(prior.delivery))))));",
+      "killedBy": "timeout: no verdict in 60000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 60035
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,59 @@
+1798069381987 pid58000 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069384426 pid58000 begin_drain_called
+1798069384426 pid58000 sweep_after_parks_stop
+1798069384451 pid58000 run_inactive {"handoffEnded":true}
+1798069384464 pid58000 agent_settled_sent
+1798069384465 pid58000 agent_idle_sent
+1798069384465 pid58000 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:46:57)","at processTicksAndRejections (native:7:39)"]
+1798069384466 pid58000 park_claimed
+1798069384733 pid58000 sweep_after_park
+1798069386198 pid58150 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069388083 pid58150 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069390526 pid58150 begin_drain_called
+1798069390527 pid58150 sweep_after_parks_stop
+1798069390544 pid58150 run_inactive {"handoffEnded":true}
+1798069390575 pid58150 agent_settled_sent
+1798069390576 pid58150 agent_idle_sent
+1798069390577 pid58150 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:46:57)","at processTicksAndRejections (native:7:39)"]
+1798069390577 pid58150 park_claimed
+1798069390596 pid58150 sweep_after_park
+1798069392178 pid58334 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069394065 pid58334 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069396506 pid58334 begin_drain_called
+1798069396506 pid58334 sweep_after_parks_stop
+1798069396536 pid58334 run_inactive {"handoffEnded":true}
+1798069396564 pid58334 agent_settled_sent
+1798069396564 pid58334 agent_idle_sent
+1798069396565 pid58334 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:46:57)","at processTicksAndRejections (native:7:39)"]
+1798069396565 pid58334 park_claimed
+1798069396576 pid58334 sweep_after_park
+1798069396935 pid58511 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069400269 pid58511 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069402765 pid58511 begin_drain_called
+1798069402766 pid58511 sweep_after_parks_stop
+1798069402815 pid58511 run_inactive {"handoffEnded":true}
+1798069402869 pid58511 agent_settled_sent
+1798069402869 pid58511 agent_idle_sent
+1798069402870 pid58511 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:46:57)","at processTicksAndRejections (native:7:39)"]
+1798069402871 pid58511 park_claimed
+1798069402883 pid58511 sweep_after_park
+1798069403330 pid58668 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069405356 pid58668 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069407796 pid58668 begin_drain_called
+1798069407797 pid58668 sweep_after_parks_stop
+1798069407813 pid58668 run_inactive {"handoffEnded":true}
+1798069407839 pid58668 agent_settled_sent
+1798069407839 pid58668 agent_idle_sent
+1798069407840 pid58668 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:46:57)","at processTicksAndRejections (native:7:39)"]
+1798069407840 pid58668 park_claimed
+1798069407859 pid58668 sweep_after_park
+1798069408225 pid58864 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069410103 pid58864 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069412447 pid58864 begin_drain_called
+1798069412447 pid58864 sweep_after_parks_stop
+1798069412479 pid58864 run_inactive {"handoffEnded":true}
+1798069412506 pid58864 agent_settled_sent
+1798069412506 pid58864 agent_idle_sent
+1798069412507 pid58864 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:46:57)","at processTicksAndRejections (native:7:39)"]
+1798069412507 pid58864 park_claimed
+1798069412518 pid58864 sweep_after_park

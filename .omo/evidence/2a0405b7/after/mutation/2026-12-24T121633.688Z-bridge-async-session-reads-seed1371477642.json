@@ -1,0 +1,145 @@
+{
+  "target": "work 0d5f1d7d bridge session reads awaited for engine 5.1.188 (host/omo-bridge)",
+  "seed": 1371477642,
+  "count": 12,
+  "candidates": 264,
+  "excluded": {
+    "host/omo-bridge/agent-collaboration.ts#logical-flip#1#if (saved.state !== \"reserved\" || this.bound !== saved.bound || this.retiredClientInputs.has(identity.inputId)) return fail(\"reservation_conflict\");": "Arm: while a reservation is reserved, its binding is replaced only through revoke(), which retires its client input in the same step. Only the release of that same reservation takes the input back, and it leaves the reserved state; no second reservation can take the input before. So `another binding` and `retired input` are true together, and || and && of the two give the same answer."
+  },
+  "ms": 8863,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#1#const entry = (await ctx.sessionManager.getEntries?.())?.find((e) => e.type === \"custom\" && e.customType === \"agent_tool_operation\" && e.data?.operationId === held.operationId);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 874,
+      "operator": "equality-flip",
+      "before": "\t\tconst entry = (await ctx.sessionManager.getEntries?.())?.find((e) => e.type === \"custom\" && e.customType === \"agent_tool_operation\" && e.data?.operationId === held.operationId);",
+      "after": "\t\tconst entry = (await ctx.sessionManager.getEntries?.())?.find((e) => e.type === \"custom\" && e.customType !== \"agent_tool_operation\" && e.data?.operationId === held.operationId);",
+      "killedBy": "a held agent tool call becomes one request card from the stored operation (sync reads): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#boolean-flip#0#sawTodo = true;#copy2",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 135,
+      "operator": "boolean-flip",
+      "before": "\t\t\tsawTodo = true;",
+      "after": "\t\t\tsawTodo = false;",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): todo",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#return result(runtime !== ctx ? \"gateway_main_unavailable\" : liveReadiness(ctx) ?? durable);",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 256,
+      "operator": "equality-flip",
+      "before": "\t\treturn result(runtime !== ctx ? \"gateway_main_unavailable\" : liveReadiness(ctx) ?? durable);",
+      "after": "\t\treturn result(runtime === ctx ? \"gateway_main_unavailable\" : liveReadiness(ctx) ?? durable);",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): todo",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#equality-flip#0#const idle = (ctx: Context | undefined): ctx is Context => ctx !== undefined && ctx === context && ctx.isIdle() && !ctx.hasPendingMessages() &&",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tconst idle = (ctx: Context | undefined): ctx is Context => ctx !== undefined && ctx === context && ctx.isIdle() && !ctx.hasPendingMessages() &&",
+      "after": "\tconst idle = (ctx: Context | undefined): ctx is Context => ctx === undefined && ctx === context && ctx.isIdle() && !ctx.hasPendingMessages() &&",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!sawTodo) return { todos: [] };",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "\tif (!sawTodo) return { todos: [] };",
+      "after": "\tif (sawTodo) return { todos: [] };",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): todo",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#negation-removal#0#if (!saved || !isDeepStrictEqual(saved.identity, identity) || identity.sessionPath !== this.runtime.sessionManager.getSessionFile() ||",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 222,
+      "operator": "negation-removal",
+      "before": "\t\tif (!saved || !isDeepStrictEqual(saved.identity, identity) || identity.sessionPath !== this.runtime.sessionManager.getSessionFile() ||",
+      "after": "\t\tif (saved || !isDeepStrictEqual(saved.identity, identity) || identity.sessionPath !== this.runtime.sessionManager.getSessionFile() ||",
+      "killedBy": "a reservation is released only while its input is unsent and still reserved after the read (sync reads): reservation_conflict",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (ordinal >= 0 && logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 348,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (ordinal >= 0 && logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);",
+      "after": "\t\t\t\t\tif (ordinal >= 0 || logical === undefined) logical = JSON.stringify([bound.identity.durableSessionId, entry.id, ordinal]);",
+      "killedBy": "a tool call with client evidence is refused without its invocation, its input or its own session (sync reads): Missing expected rejection: u1,a1",
+      "verdict": "killed",
+      "ms": 145
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#1#if (this.bound !== bound || this.runtime !== runtime) return fail(\"binding_missing\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 275,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.bound !== bound || this.runtime !== runtime) return fail(\"binding_missing\");",
+      "after": "\t\tif (this.bound !== bound || this.runtime === runtime) return fail(\"binding_missing\");",
+      "killedBy": "observing a client input takes the nearest user message of the branch, and only when it is the bound input (sync reads): The input did not match the regular expression /native_input_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#this.releasedInputs.set(identity.inputId, identity);",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 236,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.releasedInputs.set(identity.inputId, identity);",
+      "after": "",
+      "killedBy": "R1 released peer identity cannot be repurposed as owner: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#equality-flip#0#typeof e.data === \"object\" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\t\ttypeof e.data === \"object\" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);",
+      "after": "\t\t\ttypeof e.data !== \"object\" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);",
+      "killedBy": "a work's failed git check reports to main with the latest command and the report entry it read back (sync reads): no_work_post",
+      "verdict": "killed",
+      "ms": 5149
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#0#if (!(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\t\tif (!(\"getLeafId\" in manager) || typeof manager.getLeafId !== \"function\") return fail(\"native_context_mismatch\");",
+      "after": "\t\tif (!(\"getLeafId\" in manager) || typeof manager.getLeafId === \"function\") return fail(\"native_context_mismatch\");",
+      "killedBy": "observing a client input takes the nearest user message of the branch, and only when it is the bound input (sync reads): The input did not match the regular expression /native_input_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!record(phase) || typeof phase.name !== \"string\" || !Array.isArray(phase.tasks)) return { unknown: \"todo_state_unknown\" };",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 143,
+      "operator": "negation-removal",
+      "before": "\t\tif (!record(phase) || typeof phase.name !== \"string\" || !Array.isArray(phase.tasks)) return { unknown: \"todo_state_unknown\" };",
+      "after": "\t\tif (record(phase) || typeof phase.name !== \"string\" || !Array.isArray(phase.tasks)) return { unknown: \"todo_state_unknown\" };",
+      "killedBy": "main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads): todo",
+      "verdict": "killed",
+      "ms": 140
+    }
+  ],
+  "survivors": []
+}

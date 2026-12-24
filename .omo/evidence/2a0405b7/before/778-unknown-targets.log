@@ -1,0 +1,66 @@
+Bug 778: mutation suites that bun run test:mutation selects although no file they watch changed. Branch fix/test-infra-bugs-2a0405b7 against dev a12e735cc, 2026-12-24 KST.
+selected=114 selected only because their targets are unknown=63 (engine-source 62, accounts-api 1)
+How the files were read: each guards module was loaded and the file of every region object printed. The list below was compared with the changed files of the branch.
+accounts-api.test.ts watches src/accounts/api.ts, src/model-accounts.ts | changed here: none
+engine-source-account-hold-recheck.test.ts watches host/omo-check/source/senpi/account-hold-recheck.patch | changed here: none
+engine-source-agent-isolation-t02.test.ts watches host/omo-check/source/senpi/agent-isolation-t02.patch | changed here: none
+engine-source-agent-isolation-t05.test.ts watches host/omo-check/source/senpi/agent-isolation-t05.patch | changed here: none
+engine-source-agent-isolation-t08.test.ts watches host/omo-check/source/senpi/agent-isolation-t08.patch | changed here: none
+engine-source-agent-isolation-t09.test.ts watches host/omo-check/source/senpi/agent-isolation-t09.patch | changed here: none
+engine-source-agent-isolation-t10.test.ts watches host/omo-check/source/senpi/agent-isolation-t10.patch | changed here: none
+engine-source-agent-isolation-t11.test.ts watches host/omo-check/source/omo/agent-isolation-t11.patch | changed here: none
+engine-source-agent-isolation-t12.test.ts watches host/omo-check/source/senpi/agent-isolation-t12.patch | changed here: none
+engine-source-agent-isolation-t13.test.ts watches host/omo-check/source/senpi/agent-isolation-t13.patch | changed here: none
+engine-source-agent-isolation-t14.test.ts watches host/omo-check/source/senpi/agent-isolation-t14.patch | changed here: none
+engine-source-agent-isolation-t16.test.ts watches host/omo-check/source/senpi/agent-isolation-t16.patch, host/omo-check/source/senpi/agent-isolation-t08.patch | changed here: none
+engine-source-agent-isolation-t18.test.ts watches host/omo-check/source/senpi/agent-isolation-t18.patch | changed here: none
+engine-source-agent-tool-authority.test.ts watches host/omo-check/source/senpi/agent-tool-authority.patch | changed here: none
+engine-source-bridge-drain.test.ts watches host/omo-check/source/senpi/bridge-drain.patch | changed here: none
+engine-source-child-cut-twice.test.ts watches host/omo-check/source/omo/child-cut-twice.patch | changed here: none
+engine-source-command-keeper.test.ts watches host/omo-check/source/senpi/command-keeper.patch | changed here: none
+engine-source-compaction-long-context.test.ts watches host/omo-check/source/senpi/compaction-long-context.patch | changed here: none
+engine-source-compaction-original-payload.test.ts watches host/omo-check/source/senpi/compaction-original-payload.patch | changed here: none
+engine-source-compaction-original-reopen.test.ts watches host/omo-check/source/senpi/compaction-original-reopen.patch | changed here: none
+engine-source-compaction-original.test.ts watches host/omo-check/source/senpi/compaction-original.patch | changed here: none
+engine-source-compaction-port.test.ts watches host/omo-check/source/senpi/compaction-port.patch | changed here: none
+engine-source-compaction-recovery.test.ts watches host/omo-check/source/senpi/compaction-recovery.patch | changed here: none
+engine-source-compile-cache-env.test.ts watches host/omo-check/source/senpi/compile-cache-env.patch | changed here: none
+engine-source-evidence-keep-records.test.ts watches host/omo-check/source/omo/evidence-keep-records.patch | changed here: none
+engine-source-extra-usage-release.test.ts watches host/omo-check/source/senpi/extra-usage-release.patch | changed here: none
+engine-source-fallback-restore.test.ts watches host/omo-check/source/senpi/fallback-restore.patch | changed here: none
+engine-source-fallback-revert-policy.test.ts watches host/omo-check/source/senpi/fallback-revert-policy.patch | changed here: none
+engine-source-find-unsearched.test.ts watches host/omo-check/source/senpi/find-unsearched.patch | changed here: none
+engine-source-first-turn-plan.test.ts watches host/omo-check/source/senpi/first-turn-plan.patch | changed here: none
+engine-source-git-guard-env.test.ts watches host/omo-check/source/senpi/git-guard-env.patch | changed here: none
+engine-source-git-master-original.test.ts watches host/omo-check/source/omo/git-master-original.patch | changed here: none
+engine-source-held-queued-input.test.ts watches host/omo-check/source/senpi/held-queued-input.patch | changed here: none
+engine-source-init-deep-advisor.test.ts watches host/omo-check/source/omo/init-deep-advisor.patch | changed here: none
+engine-source-listen-startup-notice.test.ts watches host/omo-check/source/senpi/listen-startup-notice.patch | changed here: none
+engine-source-memory-receipts.test.ts watches host/omo-check/source/omo/memory-receipts.patch | changed here: none
+engine-source-monitor-wake-pause.test.ts watches host/omo-check/source/senpi/monitor-wake-pause.patch | changed here: none
+engine-source-omo-agent-isolation-t10.test.ts watches host/omo-check/source/omo/agent-isolation-t10.patch | changed here: none
+engine-source-omo-agent-isolation-t14.test.ts watches host/omo-check/source/omo/agent-isolation-t14.patch | changed here: none
+engine-source-omo-agent-isolation-t15.test.ts watches host/omo-check/source/omo/agent-isolation-t15.patch | changed here: none
+engine-source-omo-agent-isolation-t16.test.ts watches host/omo-check/source/omo/agent-isolation-t16.patch | changed here: none
+engine-source-omo-agent-isolation-t18.test.ts watches host/omo-check/source/omo/agent-isolation-t18.patch | changed here: none
+engine-source-omo-review-policy.test.ts watches host/omo-check/source/omo/review-policy.patch | changed here: none
+engine-source-omo-run-resume-repeat.test.ts watches host/omo-check/source/omo/run-resume-repeat.patch | changed here: none
+engine-source-omo-stop-session-work.test.ts watches host/omo-check/source/omo/stop-session-work.patch | changed here: none
+engine-source-omo-task-send-lane.test.ts watches host/omo-check/source/omo/task-send-lane.patch | changed here: none
+engine-source-one-binding.test.ts watches host/omo-check/source/senpi/one-binding.patch | changed here: none
+engine-source-original-input.test.ts watches host/omo-check/source/senpi/original-input.patch | changed here: none
+engine-source-provider-failover.test.ts watches host/omo-check/source/senpi/provider-failover.patch | changed here: none
+engine-source-provider-port.test.ts watches host/omo-check/source/senpi/provider-port.patch | changed here: none
+engine-source-refusal-narrow.test.ts watches host/omo-check/source/senpi/refusal-narrow.patch | changed here: none
+engine-source-resume-release-barrier.test.ts watches host/omo-check/source/senpi/resume-release-barrier.patch | changed here: none
+engine-source-review-policy.test.ts watches host/omo-check/source/senpi/review-policy.patch | changed here: none
+engine-source-rpc-port.test.ts watches host/omo-check/source/senpi/rpc-port.patch | changed here: none
+engine-source-run-resume-repeat.test.ts watches host/omo-check/source/senpi/run-resume-repeat.patch | changed here: none
+engine-source-settle-order.test.ts watches host/omo-check/source/senpi/settle-order.patch | changed here: none
+engine-source-slow-command-delivery.test.ts watches host/omo-check/source/senpi/slow-command-reminder.patch | changed here: none
+engine-source-slow-command-reminder.test.ts watches host/omo-check/source/senpi/slow-command-reminder.patch | changed here: none
+engine-source-state-dir-removal.test.ts watches host/omo-check/source/senpi/state-dir-removal.patch | changed here: none
+engine-source-task-send-lane.test.ts watches host/omo-check/source/senpi/task-send-lane.patch | changed here: none
+engine-source-thinking-scope.test.ts watches host/omo-check/source/senpi/thinking-scope.patch | changed here: none
+engine-source-trim-copies-entries.test.ts watches host/omo-check/source/senpi/trim-copies-entries.patch | changed here: none
+engine-source-update-background.test.ts watches host/omo-check/source/senpi/update-background.patch | changed here: none

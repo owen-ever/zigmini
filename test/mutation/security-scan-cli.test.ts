@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants,
-	type GuardSpec, type MutantResult,
+	type GuardSpec, type Mutant, type MutantResult,
 	overBudget,
 } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT } from "../unit/security-scan-cli.guards.ts";
@@ -21,6 +21,19 @@ const EQUIVALENT: Readonly<Record<string, string>> = {
 	"src/security/revision-probe.ts#statement-deletion#0#return false;":
 		"the last statement of active() in probeRevision; every caller reads active() only as a condition (`!active()`, `if (active())`), so the undefined it returns without the statement is falsy like false, and expired() has already run",
 };
+
+type Critical = readonly [name: string, matches: (mutant: Mutant) => boolean];
+const on = (operator: string, before = ""): Critical => [before === "" ? operator : `${operator} on ${before}`, (mutant) => mutant.operator === operator && mutant.before.includes(before)];
+/** The mutants every run takes, whatever the seed. */
+const CRITICAL: readonly Critical[] = [
+	on("equality-flip", 'freshness !== "verified"'), on("equality-flip", "options.baselineFlag !=="), on("equality-flip", "env.ZGW_SECURITY_BASELINE_FILE !=="),
+	on("permission-change", "opened.mode"), on("exit-code-change", 'result.error === "empty"'),
+	on("relational-flip", "input.revision > file.revision"), on("relational-flip", "clock.now() - started < budget()"),
+	on("negation-removal", "const offline = !connected"), on("equality-flip", 'throw new ScanError(error.code === "ENOENT"'),
+	on("statement-deletion", 'if (!(error instanceof Error) || !("code" in error)) throw error;'), on("logical-flip", '|| !("baselineId" in input)'),
+	on("repo-allow-bypass"), on("redaction-bypass"), on("out-overwrite"), on("negation-removal", "didScan: !options.syncHashes"),
+	on("sync-prune-invert"), on("sync-length-change"), on("probe-budget-revert"), on("probe-code-filter-bypass"),
+];
 
 test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutations", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
@@ -42,21 +55,10 @@ test("scan CLI guards kill a fresh seeded sample of argument and exit-code mutat
 		{ name: "probe-budget-revert", pattern: /connected \? ANSWER_MS : CONNECT_MS/g, replace: () => "CONNECT_MS" },
 		{ name: "probe-code-filter-bypass", pattern: /\/\^\[A-Z\]\[A-Z0-9_\]\{0,31\}\$\/\.test\(code\)/g, replace: () => "true" },
 	]).filter(({ id }) => !(id in EQUIVALENT));
-	const critical = candidates.filter(({ operator, before }) =>
-		(operator === "equality-flip" && (before.includes('freshness !== "verified"')
-			|| before.includes("options.baselineFlag !==") || before.includes("env.ZGW_SECURITY_BASELINE_FILE !==")))
-		|| (operator === "permission-change" && before.includes("opened.mode"))
-		|| (operator === "exit-code-change" && before.includes('result.error === "empty"'))
-		|| (operator === "relational-flip" && (before.includes("input.revision > file.revision")
-			|| before.includes("clock.now() - started < budget()")))
-		|| (operator === "negation-removal" && before.includes("const offline = !connected"))
-		|| (operator === "equality-flip" && before.includes('throw new ScanError(error.code === "ENOENT"'))
-		|| (operator === "statement-deletion" && before.includes('if (!(error instanceof Error) || !("code" in error)) throw error;'))
-		|| (operator === "logical-flip" && before.includes('|| !("baselineId" in input)'))
-		|| operator === "repo-allow-bypass" || operator === "redaction-bypass" || operator === "out-overwrite"
-		|| (operator === "negation-removal" && before.includes("didScan: !options.syncHashes"))
-		|| operator === "sync-prune-invert" || operator === "sync-length-change"
-		|| operator === "probe-budget-revert" || operator === "probe-code-filter-bypass");
+	// Bug 752: every entry names code that must be mutated on every seed; one that matches nothing used to drop out unnoticed.
+	const lost = CRITICAL.filter(([, matches]) => !candidates.some(matches)).map(([name]) => name);
+	if (lost.length > 0) throw new Error(`mutation_critical_target_missing:${lost.join(",")}`);
+	const critical = candidates.filter((mutant) => CRITICAL.some(([, matches]) => matches(mutant)));
 	expect(critical.length).toBeGreaterThan(0);
 	expect(count).toBeGreaterThanOrEqual(critical.length);
 	const criticalIds = new Set(critical.map(({ id }) => id));

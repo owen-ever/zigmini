@@ -16,6 +16,7 @@ import { agentToolHttp, type AgentToolClients } from "../../src/agent/tool-permi
 import { enginePolicy } from "../../src/agent/tool-delivery.ts";
 import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
 const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
@@ -84,13 +85,8 @@ function scripted(body: Json, n: number): Response {
 const buildCandidate = (): string => buildEngineClone(temp);
 
 async function open() {
-	const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
-	const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
-	const { SessionManager } = await import(`${native}/core/session-manager.js`);
-	const { createAgentSessionRuntime } = await import(`${native}/core/agent-session-runtime.js`);
-	const { createCliRuntimeFactory } = await import(`${native}/main.js`);
-	const { parseArgs } = await import(`${native}/cli/args.js`);
-	const { createRpcConnectionHandler } = await import(`${native}/modes/rpc/connection-handler.js`);
+	const { ModelRuntime, AuthStorage, SessionManager, createAgentSessionRuntime, createCliRuntimeFactory, parseArgs, createRpcConnectionHandler } =
+		await engineExports(native, "ModelRuntime", "AuthStorage", "SessionManager", "createAgentSessionRuntime", "createCliRuntimeFactory", "parseArgs", "createRpcConnectionHandler");
 	const ai = join(engine, "node_modules/@earendil-works/pi-ai/dist");
 	const catalog = await import(`${ai}/providers/all.js`);
 	const adapter = await import(`${ai}/api/openai-responses.js`);
@@ -143,9 +139,10 @@ async function turn(text: string, idle: () => void): Promise<void> {
 
 const db = () => (store as unknown as { db: import("bun:sqlite").Database }).db;
 const mode = (agentId: string) => db().query<{ mode: string }, [string]>("SELECT mode FROM agent_permission_epochs WHERE agent_id = ?").get(agentId)?.mode ?? "legacy";
-const texts = () => (current?.manager.buildSessionContext().messages ?? []).filter((entry: Json) => entry.role === "assistant")
+// Session reads are promises since OMO 5.1.188; awaiting them is right for older engines too.
+const texts = async (): Promise<string[]> => ((await current?.manager.buildSessionContext())?.messages ?? []).filter((entry: Json) => entry.role === "assistant")
 	.map((entry: Json) => (Array.isArray(entry.content) ? entry.content : []).map(object).map((part) => String(part.text ?? "")).join(""));
-const toolResults = () => (current?.manager.buildSessionContext().messages ?? []).filter((entry: Json) => entry.role === "toolResult");
+const toolResults = async () => ((await current?.manager.buildSessionContext())?.messages ?? []).filter((entry: Json) => entry.role === "toolResult");
 const fields = (web: boolean) => ({ fields: { name: "M", description: "d", tools: { web } }, origins: (web ? { "tools.web": "defaults" } : {}) as Record<string, string> });
 function answer(decisionId: string, digest: string, items: Record<string, string>) {
 	return store!.answerAgentToolDecision(decisionId, { expectedRevision: store!.getDecision(decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
@@ -227,7 +224,7 @@ test("Q18/Q20: an answer during a running turn lets it finish under legacy; mana
 		seen.switched = store!.toolPermissions.applyMigrationAtIdle("agent-m");
 	});
 	// Then: the turn completed, the mode stayed legacy until agent_end, and the switch happened exactly there.
-	expect(texts().at(-1)).toStartWith("WAITING:Successfully replaced");
+	expect((await texts()).at(-1)).toStartWith("WAITING:Successfully replaced");
 	expect(seen).toEqual({ modeDuringTurn: "legacy", modeAtEnd: "legacy", switched: true });
 	expect(mode("agent-m")).toBe("managed");
 	const { policy, ack } = await pushPolicy("agent-m");
@@ -242,10 +239,10 @@ test("a declined card switches to managed with zero grants: the engine holds the
 	expect(store!.toolPermissions.applyMigrationAtIdle("agent-d")).toBe(true);
 	const { policy } = await pushPolicy("agent-d");
 	expect(policy.grants).toEqual([]);
-	const before = toolResults().length;
+	const before = (await toolResults()).length;
 	const counterBefore = readFileSync(join(temp, "work/counter.txt"), "utf8");
 	await turn("run the probe", () => {});
-	const results = toolResults().slice(before);
+	const results = (await toolResults()).slice(before);
 	expect(results).toHaveLength(1);
 	const held = JSON.parse(String(object((object(results[0]).content as unknown[])[0]).text));
 	expect(held.state).toBe("permission_pending");

@@ -1,0 +1,2 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun x tsc --noEmit
+EXIT 0

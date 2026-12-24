@@ -1,0 +1,102 @@
+{
+  "seed": 857270221,
+  "candidates": [
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (session === undefined || !requiredAuthorities.has(session)) return undefined;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (session === undefined || !requiredAuthorities.has(session)) return undefined;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#negation-removal#0#+\tif (session === undefined || !requiredAuthorities.has(session)) return undefined;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (binding === undefined) {",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\ta.durableSessionId === b.durableSessionId &&",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\ta.durableSessionId === b.durableSessionId &&",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#owner-field-dropped#0#+\ta.durableSessionId === b.durableSessionId &&",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\ta.sessionIncarnation === b.sessionIncarnation &&",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\ta.sessionIncarnation === b.sessionIncarnation &&",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#owner-field-dropped#0#+\ta.sessionIncarnation === b.sessionIncarnation &&",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\ta.gatewayGeneration === b.gatewayGeneration;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner !== null) return Promise.resolve(owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#1#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#boolean-flip#0#+\tif (session === undefined || signal?.aborted === true) return Promise.reject(new Error(\"agent_exec_restore_aborted\"));",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#boolean-flip#0#+\t\tsignal?.addEventListener(\"abort\", onAbort, { once: true });",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner === undefined) return;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner === null) throw new Error(\"agent_exec_owner_pending\");",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (handles === undefined) {",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner === undefined) return true;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#boolean-flip#0#+\tif (owner === undefined) return true;",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#1#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#2#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#1#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#2#+\treturn owner !== null && entry !== undefined && entry.handle === handle && sameOwner(entry.owner, owner);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (session === undefined || agentExecOwner(session) === undefined) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#1#+\tif (session === undefined || agentExecOwner(session) === undefined) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (session === undefined || agentExecOwner(session) === undefined) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (decision?.action === \"allow\") return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tconst reason = decision === undefined ? \"agent_authority_missing\" : (decision.reason ?? decision.action);",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#1#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#2#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#3#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#1#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#2#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#1#+\tif (target.kind === \"id\" && target.id !== undefined) {",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\t\tif (checkExternalToolResource(session, call, `session:${target.id}`)?.action === \"allow\") return { action: \"allow\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (policy === undefined) return { action: \"deny\", reason: \"agent_path_policy_unavailable\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\t\treturn decision.allow === true ? { action: \"allow\" } : { action: \"deny\", reason: decision.reason ?? \"agent_path_denied\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#boolean-flip#0#+\t\treturn decision.allow === true ? { action: \"allow\" } : { action: \"deny\", reason: decision.reason ?? \"agent_path_denied\" };",
+    "host/omo-check/source/senpi/agent-isolation-t13.patch#allow-literal-flip#0#+\t\treturn decision.allow === true ? { action: \"allow\" } : { action: \"deny\", reason: decision.reason ?? \"agent_path_denied\" };"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner === undefined) return true;",
+      "file": "host/omo-check/source/senpi/agent-isolation-t13.patch",
+      "line": 163,
+      "operator": "equality-flip",
+      "killedBy": "a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: false == true",
+      "verdict": "killed",
+      "ms": 1240
+    },
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (owner === undefined) return;",
+      "file": "host/omo-check/source/senpi/agent-isolation-t13.patch",
+      "line": 150,
+      "operator": "equality-flip",
+      "killedBy": "a handle belongs to the owner, manager and runtime that started it; another binding, generation, manager or runtime never uses it: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 1323
+    },
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {",
+      "file": "host/omo-check/source/senpi/agent-isolation-t13.patch",
+      "line": 197,
+      "operator": "logical-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1367
+    },
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tconst reason = decision === undefined ? \"agent_authority_missing\" : (decision.reason ?? decision.action);",
+      "file": "host/omo-check/source/senpi/agent-isolation-t13.patch",
+      "line": 182,
+      "operator": "equality-flip",
+      "killedBy": "a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse: agent_monitor_restore_denied:agent_authority_missing",
+      "verdict": "killed",
+      "ms": 1660
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {",
+      "file": "host/omo-check/source/senpi/agent-isolation-t13.patch",
+      "line": 197,
+      "operator": "logical-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1367
+    }
+  ]
+}

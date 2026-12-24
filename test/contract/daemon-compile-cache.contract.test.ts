@@ -16,7 +16,7 @@ const temp = join(root, "tmp");
 const cache = compileCacheDir(join(root, "zigmini"));
 const socket = join(root, "h.sock");
 for (const dir of [home, temp, cache]) mkdirSync(dir, { recursive: true });
-const cli = join(dirname(dirname(dirname(omoUnderTest()))), "node_modules/@code-yeongyu/senpi/dist/cli.js");
+const cli = join(dirname(dirname(dirname(omoUnderTest()))), "node_modules/@code-yeongyu/senpi/dist/bundle/cli.js");
 const DEADLINE_MS = 60_000;
 
 function baseEnv(): Record<string, string> {

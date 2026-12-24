@@ -102,7 +102,7 @@ function buildSandbox() {
 	}
 	writeFileSync(join(dir, "bin/docker"), `#!/bin/sh
 echo "$1" >>"$FAKE_CALLS"
-[ "$1" = image ] && exit 0
+[ "$1" = image ] && { echo fake-image-id; exit 0; }
 [ "$1" = ps ] && exit 0
 { echo "slot=$ZGW_HEAVY_SLOT"; ls "$FAKE_SLOTS" 2>/dev/null; } >"$FAKE_OUT"
 exit 0

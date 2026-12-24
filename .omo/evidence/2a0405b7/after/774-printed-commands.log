@@ -1,0 +1,19 @@
+$ bun run test:mutation --list heavy-slot.test.ts
+$ bun scripts/mutation-run.ts --list heavy-slot.test.ts
+MUTATION_SELECTED heavy-slot.test.ts <- name
+LIST_EXIT 0
+$ printed engine-source command, settle-order
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "bun test/fixtures/engine-source-checkout.ts && bun test ./test/engine-source/settle-order.test.ts"
+ENGINE_SOURCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-engine-source/7f6a33912829-c51872786ef6
+bun test v1.4.2 (744846f84)
+
+test/engine-source/settle-order.test.ts:
+(pass) engine source patch settle-order > clients hear agent_settled once, after every extension handler finished and before the delivery is done [1031.90ms]
+(pass) engine source patch settle-order > a person's prompt that yields a held handler starts its turn after agent_settled reached clients [26.93ms]
+(pass) the engine without settle-order > fails: clients hear agent_settled once, after every extension handler finished and before the delivery is done [34.89ms]
+(pass) the engine without settle-order > fails: a person's prompt that yields a held handler starts its turn after agent_settled reached clients [13.45ms]
+
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [2.35s]
+EXIT 0

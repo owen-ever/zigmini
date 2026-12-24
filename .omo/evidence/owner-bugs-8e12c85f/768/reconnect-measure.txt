@@ -1,0 +1,118 @@
+Work 8e12c85f, 2026-12-25 KST: a contract test that didn't wait for the holds of bug 768.
+
+test:all on c7ad758dd: 9084 passed, 1 failed (test/contract/work-routing.contract.test.ts, a file that runs alone). The test attaches a router to the sessions of
+50 ended works and 1 open work, stops it, and counts the sessions that the next router opens. Expected: 1. Opened: 2.
+
+Since bug 768 a router that is attached to an ended work holds its session, and notes it when the engine has answered. The test stopped the router right after
+the last session, now and then before that answer. A hold that isn't on record is asked for again by the next router, so it opened that session, too.
+That is what the product is meant to do. The test now waits until all 50 holds are on record. It waits for that signal, not for a time, and still expects 1.
+
+Shown by runs: in the old test the missing record and the failure go together, and with the last answer kept back until the router has stopped it always fails.
+
+The product was checked, too: on a reconnect it only opens an ended work whose session the engine reports as open and that has no hold on record. The code
+is the same as in 9fa37343d. test/unit/work-ended-hold.guards.ts checks it ("opens no ended work that is held or whose session is closed"), and the mutant
+any-session-open, which drops the condition, is found.
+
+No other contract test counts opened sessions after it stopped a router of its own.
+
+===== test:all on c7ad758dd =====
+WORK_RECONNECT_MEASUREMENT {"finished":50,"unfinished":1,"baseline":"former sequential all-work scan","before":{"ms":223.98754100000042,"opens":51},"after":{"ms":13.359209000000192,"opens":2}}
+ 98 | 		await router.onStatus("ready");
+ 99 | 		const after = { ms: performance.now() - started, opens };
+100 | 		// Then: only the unfinished session is reopened; timings are evidence, not a timing assertion.
+101 | 		console.log(`WORK_RECONNECT_MEASUREMENT ${JSON.stringify({ finished: 50, unfinished: 1, baseline: "former sequential all-work scan", before, after })}`);
+102 | 		expect(before.opens).toBe(51);
+103 | 		expect(after.opens).toBe(1);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/contract/work-routing.contract.test.ts:103:23)
+(fail) reconnect readiness avoids fifty finished native sessions [11534.77ms]
+
+===== The old test eight times, with one line that shows the holds that are not on record =====
+commit: c7ad758dd
+start: 2026-12-25 05:21:32 KST
+### bun test ./test/contract/work-routing-diag3.contract.test.ts -t reconnect readiness avoids fifty --rerun-each 8
+DIAG768 as it is: ready opened 1 | not on record before ready: none
+(pass) reconnect readiness avoids fifty finished native sessions [11218.88ms]
+DIAG768 as it is: ready opened 2 | not on record before ready: 48.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11189.84ms]
+DIAG768 as it is: ready opened 2 | not on record before ready: 47.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11263.90ms]
+DIAG768 as it is: ready opened 1 | not on record before ready: none
+(pass) reconnect readiness avoids fifty finished native sessions [11209.99ms]
+DIAG768 as it is: ready opened 2 | not on record before ready: 49.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11217.55ms]
+DIAG768 as it is: ready opened 2 | not on record before ready: 49.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11238.63ms]
+DIAG768 as it is: ready opened 2 | not on record before ready: 49.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11195.02ms]
+DIAG768 as it is: ready opened 1 | not on record before ready: none
+(pass) reconnect readiness avoids fifty finished native sessions [11204.41ms]
+ 3 pass
+ 5 fail
+EXIT 1
+ALL 1
+end: 2026-12-25 05:25:37 KST
+
+===== The old test with the last answer after the stop, three times =====
+commit: c7ad758dd
+start: 2026-12-25 05:23:00 KST
+### bun test ./test/contract/work-routing-diag4.contract.test.ts -t reconnect readiness avoids fifty --rerun-each 3
+DIAG768 answer after the stop: ready opened 2 | not on record before ready: 49.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11305.84ms]
+DIAG768 answer after the stop: ready opened 2 | not on record before ready: 49.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11175.02ms]
+DIAG768 answer after the stop: ready opened 2 | not on record before ready: 47.jsonl
+Expected: 1
+Received: 2
+(fail) reconnect readiness avoids fifty finished native sessions [11142.58ms]
+ 0 pass
+ 3 fail
+EXIT 1
+ALL 1
+end: 2026-12-25 05:26:21 KST
+
+===== The new test: type check, ten times, then the whole file =====
+commit: c7ad758dd
+start: 2026-12-25 05:20:49 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/contract/work-routing.contract.test.ts -t reconnect readiness avoids fifty --rerun-each 10
+(pass) reconnect readiness avoids fifty finished native sessions [10921.53ms]
+(pass) reconnect readiness avoids fifty finished native sessions [10988.11ms]
+(pass) reconnect readiness avoids fifty finished native sessions [10982.07ms]
+(pass) reconnect readiness avoids fifty finished native sessions [10978.13ms]
+(pass) reconnect readiness avoids fifty finished native sessions [10996.57ms]
+(pass) reconnect readiness avoids fifty finished native sessions [11049.45ms]
+(pass) reconnect readiness avoids fifty finished native sessions [11594.55ms]
+(pass) reconnect readiness avoids fifty finished native sessions [11223.19ms]
+(pass) reconnect readiness avoids fifty finished native sessions [11223.50ms]
+(pass) reconnect readiness avoids fifty finished native sessions [11246.90ms]
+ 10 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/work-routing.contract.test.ts
+(pass) reconnect readiness avoids fifty finished native sessions [11081.61ms]
+ 13 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 05:27:10 KST

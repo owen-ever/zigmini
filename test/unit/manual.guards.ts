@@ -90,6 +90,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(web.manualLinkLang("manual.md.bak"), null);
 		strictEqual(web.manualLinkLang(null), null);
 	} },
+	{ name: "web-section-links-are-recognized", run: ({ web }) => {
+		strictEqual(web.manualLinkAnchor("#heavy-slots"), "heavy-slots");
+		strictEqual(web.manualLinkAnchor(encodeURI("#42-기기-등록")), "42-기기-등록");
+		strictEqual(web.manualLinkAnchor("manual.md"), null);
+		strictEqual(web.manualLinkAnchor("manual.ko.md#top"), null);
+		strictEqual(web.manualLinkAnchor("https://example.com/#top"), null);
+		strictEqual(web.manualLinkAnchor(null), null);
+		strictEqual(web.manualLinkAnchor(undefined), null);
+	} },
 	{ name: "web-failure-lines-in-both-languages", run: ({ web, i18n }) => {
 		i18n.setLanguage("en", null);
 		strictEqual(web.manualFailureText(404), i18n.t(web.MANUAL_MISSING_KEY));
@@ -111,6 +120,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/manual.js", anchor: "export function manualUrl" },
 	{ file: "web/manual.js", anchor: "export function otherLang" },
 	{ file: "web/manual.js", anchor: "export function manualLinkLang" },
+	{ file: "web/manual.js", anchor: "export function manualLinkAnchor" },
 	{ file: "web/manual.js", anchor: "export function manualFailureText" },
 ];
 

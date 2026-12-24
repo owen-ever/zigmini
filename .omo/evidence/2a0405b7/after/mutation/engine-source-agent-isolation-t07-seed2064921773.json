@@ -1,0 +1,77 @@
+{
+  "seed": 2064921773,
+  "candidates": [
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#refusal-dropped#0#+\treturn restrictedExecutors.get(session) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#registered-ignored#0#+\treturn restrictedExecutors.get(session) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#1#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#negation-removal#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#nul-check-dropped#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+const absoluteLaunchText = (value: unknown): value is string => launchText(value) && value.startsWith(\"/\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#prefix-dropped#0#+const absoluteLaunchText = (value: unknown): value is string => launchText(value) && value.startsWith(\"/\");",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#negation-removal#0#+\tif (!isRecord(launch)) return false;",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#boolean-flip#0#+\tif (!isRecord(launch)) return false;",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\tabsoluteLaunchText(shell) &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\tArray.isArray(args) &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\targs.every(launchText) &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\tabsoluteLaunchText(cwd) &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\tisRecord(env) &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+\t\tObject.values(env).every((value) => typeof value === \"string\") &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\tObject.values(env).every((value) => typeof value === \"string\") &&",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+\t\ttypeof release === \"function\"",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+\t\t...(request.signal === undefined ? {} : { signal: request.signal }),",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#negation-removal#0#+\tif (!validLaunch(launch)) {",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+\t\tif (typeof release === \"function\")",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#1#+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#2#+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#1#+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#boolean-flip#0#+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#negation-removal#0#+\tif (!agentAuthorityGoverns(ctx)) return sandbox;",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#boolean-flip#0#+\t\tenabled: true,",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#enabled-kept#0#+\t\tenabled: true,",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#min-to-max#0#+\t\tmemoryMb: Math.min(sandbox.memoryMb, AGENT_SANDBOX_LIMITS.memoryMb),",
+    "host/omo-check/source/senpi/agent-isolation-t07.patch#min-to-max#0#+\t\ttimeoutSeconds: Math.min(sandbox.timeoutSeconds, AGENT_SANDBOX_LIMITS.timeoutSeconds),"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+\t\tif (typeof release === \"function\")",
+      "file": "host/omo-check/source/senpi/agent-isolation-t07.patch",
+      "line": 127,
+      "operator": "equality-flip",
+      "killedBy": "a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 2885
+    },
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");",
+      "file": "host/omo-check/source/senpi/agent-isolation-t07.patch",
+      "line": 96,
+      "operator": "logical-flip",
+      "killedBy": "a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"/bin/\\u0000sh\"}",
+      "verdict": "killed",
+      "ms": 2847
+    },
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+\t\tArray.isArray(args) &&",
+      "file": "host/omo-check/source/senpi/agent-isolation-t07.patch",
+      "line": 103,
+      "operator": "logical-flip",
+      "killedBy": "a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}",
+      "verdict": "killed",
+      "ms": 2709
+    },
+    {
+      "id": "host/omo-check/source/senpi/agent-isolation-t07.patch#negation-removal#0#+\tif (!isRecord(launch)) return false;",
+      "file": "host/omo-check/source/senpi/agent-isolation-t07.patch",
+      "line": 99,
+      "operator": "negation-removal",
+      "killedBy": "a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): agent_exec_launch_invalid",
+      "verdict": "killed",
+      "ms": 2722
+    }
+  ],
+  "survivors": []
+}

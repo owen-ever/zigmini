@@ -34,9 +34,11 @@ export interface Reply {
 	/** Its answer (or refusal) comes after this. */
 	readonly answer?: Promise<void>;
 	readonly refuse?: string;
+	/** The fixed name beside the refusal's sentence. */
+	readonly code?: string;
 	readonly disposition?: string;
 }
-export interface Wire { readonly text: string; readonly id: string; readonly session: string }
+export interface Wire { readonly text: string; readonly id: string; readonly session: string; readonly interrupts: boolean }
 export interface Frame { readonly type: string; readonly data: Record<string, unknown>; readonly seq?: number }
 
 /** Lets everything that can run now run; nothing the line waits for comes from here. */
@@ -148,6 +150,8 @@ export function rig(m: Modules, extra: Record<string, unknown> = {}) {
 		opening: Promise.resolve() as Promise<void>,
 		/** False is an engine that does not name a message by its input number, only by its text. */
 		identity: true,
+		/** True is an engine that takes `interruptResponse` (bug 719). */
+		interruptible: false,
 		listCommands: () => Promise.resolve([] as { name: string; source: string }[]),
 		state: () => ({}) as Record<string, unknown>,
 		entries: () => [] as Record<string, unknown>[],
@@ -161,7 +165,7 @@ export function rig(m: Modules, extra: Record<string, unknown> = {}) {
 				case "open_session":
 					engine.path = String(params.sessionPath);
 					await engine.opening;
-					return { sessionId: engine.session, state: { sessionId: "native-1", isStreaming: false, clientInputIdentity: engine.identity, originalInputProtectionVersion: 1, atomicQueuedResume: true, pendingQuestions: [], autoCompactionEnabled: true } };
+					return { sessionId: engine.session, state: { sessionId: "native-1", isStreaming: false, clientInputIdentity: engine.identity, originalInputProtectionVersion: 1, atomicQueuedResume: true, responseInterrupt: engine.interruptible, pendingQuestions: [], autoCompactionEnabled: true } };
 				case "list_sessions": return { sessions: [] };
 				case "get_state": return { sessionId: "native-1", sessionFile: engine.path, isStreaming: false, ...engine.turns?.state(), ...engine.state() };
 				case "get_entries": { const entries = engine.entries(); return { entries, leafId: entries.at(-1)?.id ?? null }; }
@@ -170,7 +174,7 @@ export function rig(m: Modules, extra: Record<string, unknown> = {}) {
 				case "prompt": {
 					const text = String(params.message);
 					const attempt = wires.filter((wire) => wire.text === text).length;
-					wires.push({ text, id: String(params.clientInputId), session: String(params.sessionId) });
+					wires.push({ text, id: String(params.clientInputId), session: String(params.sessionId), interrupts: params.interruptResponse === true });
 					for (const wait of waiting) if (wires.length >= wait.count) wait.resolve();
 					const reply = engine.reply(text, attempt);
 					onQueued?.();
@@ -184,7 +188,7 @@ export function rig(m: Modules, extra: Record<string, unknown> = {}) {
 						placed.push(text);
 					}
 					await reply.answer;
-					if (reply.refuse !== undefined) throw new m.client.OmoCommandError("prompt", reply.refuse);
+					if (reply.refuse !== undefined) throw new m.client.OmoCommandError("prompt", reply.refuse, undefined, reply.code);
 					return { disposition: reply.disposition ?? "started" };
 				}
 				case "resume_queued_input": return engine.turns?.resume(String(params.clientInputId)) ?? {};

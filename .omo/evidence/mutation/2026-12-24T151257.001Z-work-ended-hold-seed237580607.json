@@ -1,0 +1,142 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 237580607,
+  "candidates": 70,
+  "excluded": {},
+  "ms": 5992,
+  "results": [
+    {
+      "id": "src/work.ts#equality-flip#0#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1156,
+      "operator": "equality-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift !== null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 238
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const lift = ownerInstruct(command) ? stopped || endHeld",
+      "file": "src/work.ts",
+      "line": 1087,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst lift = ownerInstruct(command) ? stopped || endHeld",
+      "after": "\t\t\tconst lift = ownerInstruct(command) ? stopped && endHeld",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 307
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "file": "src/work.ts",
+      "line": 1166,
+      "operator": "equality-flip",
+      "before": "\t\tif (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;",
+      "after": "\t\tif (!binding || this.unheldEnd(this.work(workId)) === lift) return false;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: report_conflict",
+      "verdict": "killed",
+      "ms": 225
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.holdsDue.set(workId, lift);",
+      "file": "src/work.ts",
+      "line": 1157,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.holdsDue.set(workId, lift);",
+      "after": "",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/work.ts#any-session-open#0#const open = new Set(sessions.filter((session) => session.status === \"open\").map((session) => session.sessionPath));",
+      "file": "src/work.ts",
+      "line": 1861,
+      "operator": "any-session-open",
+      "before": "\t\tconst open = new Set(sessions.filter((session) => session.status === \"open\").map((session) => session.sessionPath));",
+      "after": "\t\tconst open = new Set(sessions.map((session) => session.sessionPath));",
+      "killedBy": "a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed: a closed session cannot go on by itself",
+      "verdict": "killed",
+      "ms": 666
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!TERMINAL_WORK.has(work.status)) return null;",
+      "file": "src/work.ts",
+      "line": 1144,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!TERMINAL_WORK.has(work.status)) return null;",
+      "after": "",
+      "killedBy": "does not hold a work that took a new instruction before the reporting turn ended: the hold met an instruction that was already sent",
+      "verdict": "killed",
+      "ms": 326
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1767,
+      "operator": "equality-flip",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type !== \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 361
+    },
+    {
+      "id": "src/work.ts#continue-dropped#0#if (await this.holdEnded(workId)) continue;",
+      "file": "src/work.ts",
+      "line": 1052,
+      "operator": "continue-dropped",
+      "before": "\t\t\t\tif (await this.holdEnded(workId)) continue;",
+      "after": "\t\t\t\tif (await this.holdEnded(workId)) return;",
+      "killedBy": "an instruction waits until the engine answered the hold, then the release and the instruction follow: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 611
+    },
+    {
+      "id": "src/engine/owned-execution.ts#statement-deletion#0#return false;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 611
+    },
+    {
+      "id": "src/work.ts#recover-dropped#0#if (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "file": "src/work.ts",
+      "line": 1864,
+      "operator": "recover-dropped",
+      "before": "\t\t\tif (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "after": "\t\t\tif (open.has(work.sessionPath) && this.unheldEnd(work) !== null) ;",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 316
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "file": "src/work.ts",
+      "line": 1864,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "after": "\t\t\tif (open.has(work.sessionPath) && this.unheldEnd(work) === null) await this.recover(work.id, generation);",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (generation !== this.generation) return;",
+      "file": "src/work.ts",
+      "line": 1863,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (generation !== this.generation) return;",
+      "after": "\t\t\tif (generation === this.generation) return;",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 302
+    }
+  ],
+  "survivors": []
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const WORKER = join("node_modules", "omo-ai", "plugin", "extensions", "gateway-store-worker.mjs");
@@ -34,7 +34,14 @@ export function countElements(text: string, open: number): number | null {
 	return null;
 }
 
+/** An engine zigmini builds states the number in its engine.json; an engine of npm has only the list in its minified worker. */
 export function supportedSchema(installDir: string): number {
+	const info = join(installDir, "engine.json");
+	if (existsSync(info)) {
+		const stated = (JSON.parse(readFileSync(info, "utf8")) as { readonly threadSchema?: unknown } | null)?.threadSchema;
+		if (!Number.isSafeInteger(stated) || (stated as number) < 1) throw new Error("schema_invalid:engine.json");
+		return stated as number;
+	}
 	const text = readFileSync(join(installDir, WORKER), "utf8");
 	const check = /if\(([\w$]+)>([\w$]+)\.length\)throw new [\w$]+\(\1,\2\.length\)/.exec(text);
 	if (!check) throw new Error(`schema_check_not_found:${WORKER}`);

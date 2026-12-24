@@ -162,11 +162,16 @@ function quote(text: string): string {
 	return /^[\w./=:-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-/** Never throws: the engine's pinned launcher path (or the ZGW_OMO_BIN test candidate), whether or not it exists yet. `zigmini doctor` shows it as the terminal alternative to the web login. */
-export function loginHint(agent: string, home: string, bunPath: string, env: Env, lang: Language = "en"): string {
+/** The command that starts the engine in a terminal. Never throws: the engine's pinned launcher path (or the ZGW_OMO_BIN test candidate), whether or not it exists yet. */
+export function loginCommand(agent: string, home: string, bunPath: string, env: Env): string {
 	const assignments = Object.entries(engine.env(agent)).map(([key, value]) => `${key}=${quote(value)}`).join(" ");
 	const bin = env.ZGW_OMO_BIN || join(home, "omo", "current", "node_modules", ".bin", "omo");
-	return message(lang, "loginHint", { command: `env ${assignments} ${quote(bunPath)} ${quote(bin)}` });
+	return `env ${assignments} ${quote(bunPath)} ${quote(bin)}`;
+}
+
+/** `zigmini doctor` shows it as the terminal alternative to the web login. */
+export function loginHint(agent: string, home: string, bunPath: string, env: Env, lang: Language = "en"): string {
+	return message(lang, "loginHint", { command: loginCommand(agent, home, bunPath, env) });
 }
 
 /** The gateway's page where model accounts are signed in (todo 7 serves it). */

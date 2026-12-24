@@ -15,6 +15,7 @@ export interface EvidenceGuard {
 
 const FAKE_DOCKER = `#!/bin/sh
 case "$1" in
+	image) echo fake-image-id ;;
 	run) mkdir -p "$FAKE_LOG_DST" && cp "$FAKE_LOG_SRC"/*.txt "$FAKE_LOG_DST"/ && exit "\${FAKE_RUN_STATUS:-0}" ;;
 esac
 exit 0

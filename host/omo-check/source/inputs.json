@@ -1,0 +1,20 @@
+{
+  "omo": "5.1.188",
+  "senpi": "2026.12.23-4",
+  "bun": "1.5.0",
+  "nodeMajor": 24,
+  "downloads": {
+    "senpi": {
+      "url": "https://registry.npmjs.org/@code-yeongyu/senpi/-/senpi-2026.12.23-4.tgz",
+      "sha256": "4d63500fb8848f3cf757f5bb56e7ff23bceb65c0d81746a09ba502cd9ed6c20e"
+    },
+    "pty": {
+      "url": "https://registry.npmjs.org/@code-yeongyu/senpi-pty/-/senpi-pty-2026.12.23-4.tgz",
+      "sha256": "a878be657c513356b18235959b255f837aa43f321032c9f476fca7d85f4b08dd"
+    },
+    "keychain": {
+      "url": "https://github.com/code-yeongyu/oh-my-openagent/releases/download/v5.1.188/omo-keychain-darwin-universal",
+      "sha256": "3a628751ecc92e1386092a965db0334a5ba64689141866651b49b80ea6588feb"
+    }
+  }
+}

@@ -114,6 +114,22 @@ export const GUARDS: readonly Guard<Schema>[] = [
 		}),
 	},
 	{
+		name: "supported schema comes from engine.json when the engine has one, and a wrong value there is never replaced by the worker's",
+		run: (m) => withTemp((dir) => {
+			const omo = makeOmo(dir, "built", workerText(7));
+			for (const threadSchema of [22, 1]) {
+				writeFileSync(join(omo, "engine.json"), JSON.stringify({ threadSchema }));
+				strictEqual(m.supportedSchema(omo), threadSchema);
+			}
+			for (const text of ['{"threadSchema":"22"}', '{"threadSchema":0}', '{"threadSchema":2.5}', "{}", "null"]) {
+				writeFileSync(join(omo, "engine.json"), text);
+				throws(() => m.supportedSchema(omo), /^Error: schema_invalid:engine\.json$/);
+			}
+			writeFileSync(join(omo, "engine.json"), "{");
+			throws(() => m.supportedSchema(omo), SyntaxError);
+		}),
+	},
+	{
 		name: "store schema is read from a temp copy including the WAL, and the copy is removed",
 		run: (m) => withTemp((dir) => {
 			const before = tempCopies();
@@ -147,6 +163,8 @@ export const GUARDS: readonly Guard<Schema>[] = [
 			strictEqual(m.verdict({ state: "ok", version: 6 }, 7), "ok");
 			strictEqual(m.verdict({ state: "ok", version: 7 }, 7), "ok");
 			strictEqual(m.verdict({ state: "ok", version: 8 }, 7), "newer");
+			strictEqual(m.verdict({ state: "ok", version: 24, floor: 14 }, 22), "ok");
+			strictEqual(m.verdict({ state: "ok", version: 24, floor: 23 }, 22), "newer");
 			strictEqual(m.verdict({ state: "missing" }, 7), "missing");
 			strictEqual(m.verdict({ state: "missing" }, null), "missing");
 			strictEqual(m.verdict({ state: "ok", version: 8 }, null), "unknown");

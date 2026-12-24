@@ -1,0 +1,13 @@
+diff --git a/packages/coding-agent/src/core/startup-stall-notice.ts b/packages/coding-agent/src/core/startup-stall-notice.ts
+index 9a4ee9a..15bab72 100644
+--- a/packages/coding-agent/src/core/startup-stall-notice.ts
++++ b/packages/coding-agent/src/core/startup-stall-notice.ts
+@@ -62,6 +62,7 @@ export function armStartupStallNotice(options: StartupStallNoticeOptions): Start
+ 
+ /** A single-session stdio RPC launch (`--mode rpc` / `--mode=rpc`); a `--multi-session` host serves sockets instead. */
+ export function isStdioRpcLaunch(args: readonly string[]): boolean {
+-	if (args.includes("--multi-session")) return false;
++	// zigmini: `--listen` serves sockets too, without the `--multi-session` flag. No code calls ready() there, so the notice never ended.
++	if (args.includes("--multi-session") || args.includes("--listen")) return false;
+ 	return args.some((arg, index) => arg === "--mode=rpc" || (arg === "--mode" && args[index + 1] === "rpc"));
+ }

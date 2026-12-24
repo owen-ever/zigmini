@@ -1,0 +1,8 @@
+2026-12-24 19:28:00 KST
+No request is sent: this only prints the address the code picks.
+terminal (HOME only): http://127.0.0.1:8700
+bridge registered by host/launchd/install.sh (PATH and ZGW_HOME): http://127.0.0.1:8700
+installed service (ZGW_PORT from launchd): http://127.0.0.1:8700
+engine on a temp home: Error: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT
+task host of a test engine (temp HOME, no ZGW_ variable): Error: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT
+smoke.ts without ZGW_URL: usage: ZGW_URL=http://127.0.0.1:<port of a test gateway> bun test/e2e/smoke.ts; exit=2

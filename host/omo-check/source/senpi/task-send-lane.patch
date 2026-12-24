@@ -1,0 +1,21 @@
+diff --git a/packages/coding-agent/src/modes/rpc/client-input-handler.ts b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+index 8157e71d..a5b3f764 100644
+--- a/packages/coding-agent/src/modes/rpc/client-input-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+@@ -206,12 +206,15 @@ async function admitClientInput(
+ 					}
+ 					case "steer":
+ 					case "follow_up": {
+-						if (command.whenIdle === "start")
++						// zigmini bug 711: during a compaction prompt() waits for its end or refuses; the queue answers at once.
++						if (command.whenIdle === "start" && !session.isCompacting)
+ 							return promptPath({
+ 								streamingBehavior: command.type === "steer" ? "steer" : "followUp",
+ 								enqueueOrder: command.enqueueOrder,
+ 								expectedTurnId: command.expectedTurnId,
+ 							});
++						// zigmini: like promptPath, an admission that resumed after its input was abandoned reaches no session.
++						lifetime.signal.throwIfAborted();
+ 						const options = {
+ 							...clientMessageIdentity(hooks.identity),
+ 							...(command.originalInput === undefined ? {} : { originalInput: command.originalInput }),

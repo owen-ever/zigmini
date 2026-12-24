@@ -211,18 +211,21 @@ test("T18-A (attempt 3) an owner message steered into a running turn and then st
 			const b = rig.define("B", []);
 			rig.store.toolPermissions.startManaged(b);
 			const convB = rig.hub().createConversation("B", b);
-			await rig.script({ "B:Q1T18S_RUN": [{ park: "t18s" }, { text: "B FINISHED NORMALLY" }], "B:Q2T18S_STEER": [{ text: "B ANSWERED THE STEER" }],
+			await rig.script({ "B:Q1T18S_RUN": [{ park: "t18s" }], "B:Q1T18S_MORE": [{ park: "t18s-owed" }, { text: "B FINISHED NORMALLY" }], "B:Q2T18S_STEER": [{ text: "B ANSWERED THE STEER" }],
 				"B:Q3T18S_NEXT": [{ text: "B NEXT" }] });
 			await rig.connect();
 			await rig.owner(convB.id, "Q1T18S_RUN");
 			await rig.parked("t18s");
 			await rig.waitUntil("the Hub runs B's turn", () => rig.hub().activity(convB.id).main, WAIT_MS);
 			const sessionB = await rig.sessionId(convB.id);
-			// The owner writes while the turn runs (a steer into it), then presses Stop before the turn takes it.
+			// The owner writes twice while the turn runs (steers into it), then presses Stop before the turn takes the second message. Bug 719: the
+			// first one ends the answer being written and is read at once; the answer after it is written to its end, so the second one waits.
+			await rig.owner(convB.id, "Q1T18S_MORE");
+			await rig.parked("t18s-owed");
 			await rig.owner(convB.id, "Q2T18S_STEER");
 			const fromStop = rig.h.events.length;
 			await rig.hub().interrupt(convB.id);
-			await rig.unpark("t18s");
+			for (const label of ["t18s", "t18s-owed"]) await rig.unpark(label);
 			await rig.waitUntil("B's stopped turn ended", () => rig.h.events.slice(fromStop).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT_MS);
 			const fromNext = rig.h.events.length;
 			await rig.owner(convB.id, "Q3T18S_NEXT");
@@ -262,7 +265,7 @@ for (const restart of [false, true]) {
 				rig.store.answerAgentToolDecision(grant.decisionId, { expectedRevision: rig.store.getDecision(grant.decisionId)!.revision, submissionId: crypto.randomUUID(),
 					mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: grant.proposalDigest } } }, OWNER);
 				await rig.script({
-					"B:Q1T18X_RUN": [{ park: "t18x" }, { text: "B FINISHED NORMALLY" }],
+					"B:Q1T18X_RUN": [{ park: "t18x" }], "B:Q1T18X_MORE": [{ park: "t18x-owed" }, { text: "B FINISHED NORMALLY" }],
 					"B:Q2T18X_STEER": [{ text: "B ANSWERED THE STEER" }],
 					"C:Q3T18X_ASK": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "t18x ping" } }, { text: "ASKED B" }],
 					"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "t18x pong" } }, { text: "B RAN THE PEER REQUEST" }],
@@ -270,15 +273,17 @@ for (const restart of [false, true]) {
 					"B:Q4T18X_BACK": [{ text: "B BACK" }],
 				});
 				await rig.connect();
-				// The owner's steer goes into B's running turn; then the owner presses Stop before the turn takes it.
+				// The owner's steers go into B's running turn; then the owner presses Stop before the turn takes the second one (bug 719, as above).
 				await rig.owner(convB.id, "Q1T18X_RUN");
 				await rig.parked("t18x");
 				await rig.waitUntil("the Hub runs B's turn", () => rig.hub().activity(convB.id).main, WAIT_MS);
 				const sessionB = await rig.sessionId(convB.id);
+				await rig.owner(convB.id, "Q1T18X_MORE");
+				await rig.parked("t18x-owed");
 				await rig.owner(convB.id, "Q2T18X_STEER");
 				const fromStop = rig.h.events.length;
 				await rig.hub().interrupt(convB.id);
-				await rig.unpark("t18x");
+				for (const label of ["t18x", "t18x-owed"]) await rig.unpark(label);
 				await rig.waitUntil("B's stopped turn ended", () => rig.h.events.slice(fromStop).some((e) => e.type === "agent_end" && e.sessionId === sessionB), WAIT_MS);
 				await rig.settle();
 				row.turnOpenAfterStop = rig.store.mainTurn(convB.id) !== null;

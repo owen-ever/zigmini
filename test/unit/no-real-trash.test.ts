@@ -24,8 +24,6 @@ const FINDER_ALLOWED: Readonly<Record<string, string>> = {
 	"test/unit/no-real-trash.test.ts": "this guard holds the patterns it looks for",
 };
 const REAL_TRASH_ALLOWED: Readonly<Record<string, string>> = {
-	"scripts/fresh-install-check.ts": "pre-publish install check, not a test: its run folder is in ~/.zigmini/qa, outside the temp roots, once per publish",
-	"test/fixtures/agent-collaboration-web-qa.ts": "manual browser QA: the browser saves its files in ~/Downloads, outside the temp roots",
 	"test/unit/housekeeping-trash.test.ts": "pins the argv of the product trash command with fake tools and never runs it",
 	"test/unit/no-real-trash.test.ts": "this guard holds the patterns it looks for",
 };

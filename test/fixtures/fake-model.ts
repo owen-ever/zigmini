@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { isSummaryRequest } from "./summary-request.ts";
 
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
@@ -126,7 +127,7 @@ async function permissionReplacement(messages: ChatMessage[], start: number, com
 		} }]);
 	}
 	if (command.seq !== undefined && !result(completeId)) return toolStream([{ id: completeId, name: "zgw_work_report", args: {
-		...common, kind: "completed", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
+		...common, kind: "completed", scope: "work", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
 	} }]);
 	const final: unknown = JSON.parse(messageText(result(command.seq === undefined ? linkId : completeId)));
 	const succeeded = record(final) && (command.seq === undefined ? record(final.decision) : record(final.update) && final.update.kind === "completed");
@@ -195,7 +196,7 @@ Bun.serve({
 				tools,
 			})}\n`);
 		}
-		if (body.tool_choice === "none") {
+		if (isSummaryRequest(body.tool_choice, messages)) {
 			// Bug 704: the gate `compaction` holds a compaction's summary request.
 			const held = gates.get("compaction");
 			held?.entered.resolve();
@@ -356,6 +357,10 @@ Bun.serve({
 			const originalSeq = earlier.find((e) => e.payload.instructions === "fixture:silent-original")?.command_seq;
 			// fixture:mute: the work ends this turn and every later status request of the watcher without a report.
 			const muted = command.payload.instructions === "fixture:mute" || earlier.some((e) => e.payload.instructions === "fixture:mute");
+			// fixture:refuse: the provider refuses the request for its content, in the words of a usage policy block.
+			if (command.payload.instructions?.startsWith("fixture:refuse")) {
+				return Response.json({ error: { message: "fake-1's safeguards flagged this message", type: "invalid_request_error" } }, { status: 400 });
+			}
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch):(.+)$/.exec(command.payload.instructions ?? "");
@@ -400,7 +405,7 @@ Bun.serve({
 					routedStream = toolStream([{ id: writeId, name: "write", args: { path: `expired-${expiry}.txt`, content: "must not write without approval\n" } }]);
 				} else if (!results.some((message) => message.tool_call_id === reportId)) {
 					routedStream = toolStream([{ id: reportId, name: "zgw_work_report", args: {
-						kind: "completed", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
+						kind: "completed", scope: "work", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
 					} }]);
 				} else {
 					const blocked = messageText(results.find((message) => message.tool_call_id === reportId)).includes("required_decisions_pending");
@@ -417,7 +422,7 @@ Bun.serve({
 					} }]);
 				} else if (!results.some((message) => message.tool_call_id === completedId)) {
 					routedStream = toolStream([{ id: completedId, name: "zgw_work_report", args: {
-						kind: "completed", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
+						kind: "completed", scope: "work", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
 					} }]);
 				} else {
 					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ORIGINAL_REPORTED ${command.command_id}` }, null) + chunk({}, "stop");
@@ -440,7 +445,7 @@ Bun.serve({
 			routedStream = toolStream([{
 				id: `call_work_report_${command.command_id}`, name: "zgw_work_report",
 				args: {
-					kind: command.kind === "cancel" ? "cancelled" : "completed",
+					kind: command.kind === "cancel" ? "cancelled" : "completed", scope: "work",
 					command_seq: command.command_seq, summary: reportMarker ? `ZGW_TEST_REPORT ${reportMarker}` : "Fixture result",
 					details: { fake_model: true, remaining: [] },
 				},
@@ -448,8 +453,10 @@ Bun.serve({
 			}
 		}
 		if (routedStream !== undefined) {
-			// Bug 704: the gate `answer-<call id>` keeps the answer that asks for this step half written until it is released.
-			const held = gates.get(`answer-${/"id":"(\w+_step_\d+)"/.exec(routedStream)?.[1] ?? ""}`);
+			// Bug 704: the gate `answer-<call id>` keeps the answer that asks for this step half written until it is released. The gate
+			// `call-<call id>` does so when the call itself is written and only its end is missing: an owner's message ends the first, not the second (bug 719).
+			const callId = /"id":"(\w+_step_\d+)"/.exec(routedStream)?.[1] ?? "", inCall = gates.get(`call-${callId}`);
+			const held = inCall ?? gates.get(`answer-${callId}`), written = inCall ? routedStream.lastIndexOf("data: ") : 0;
 			// The file `<dir>/fill` makes this answer report a full context, so the engine compacts before the next request.
 			const fill = /"(\/[^"\\]+)\/steps\\+"/.exec(routedStream)?.[1] ?? "";
 			const full = fill !== "" && existsSync(`${fill}/fill`);
@@ -459,10 +466,10 @@ Bun.serve({
 			held.count++;
 			return new Response(new ReadableStream({
 				async start(controller) {
-					controller.enqueue(new TextEncoder().encode(chunk({ role: "assistant", content: "half written " }, null)));
+					controller.enqueue(new TextEncoder().encode(inCall ? rest.slice(0, written) : chunk({ role: "assistant", content: "half written " }, null)));
 					held.entered.resolve();
 					await held.released.promise;
-					controller.enqueue(new TextEncoder().encode(rest));
+					controller.enqueue(new TextEncoder().encode(rest.slice(written)));
 					controller.close();
 				},
 			}), { headers: { "content-type": "text/event-stream" } });

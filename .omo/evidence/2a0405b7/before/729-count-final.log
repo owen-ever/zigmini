@@ -1,0 +1,198 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/document-native-build.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/document-native-build.test.ts:
+136 | 		const bin = rig.compiler();
+137 | 		const expected = `reader ${await cksum(join(rig.tree, READER_SOURCE))} fixture ${await cksum(join(rig.tree, dirname(HARNESS), "Generate.swift"))}`;
+138 | 		strictEqual(await rig.build(bin), expected);
+139 | 		deepStrictEqual(rig.compiles(), ["reader", "generator"]);
+140 | 		strictEqual(await rig.build(bin), expected);
+141 | 		deepStrictEqual(rig.compiles(), ["reader", "generator"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'reader',
+    'generator',
++   'reader',
++   'generator'
+  ]
+
+ generatedMessage: true,
+     actual: [ "reader", "generator", "reader", "generator" ],
+   expected: [ "reader", "generator" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:141:3
+      at withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: a second test process compiles nothing and gets the same reader and fixtures [651.53ms]
+151 | 			out += decoder.decode(chunk, { stream: true });
+152 | 			if (!released && out.includes("DOCUMENT_NATIVE_WAIT")) { released = true; await first.go(); }
+153 | 		}
+154 | 		if (!released) await first.go();
+155 | 		const done = await end(first.child);
+156 | 		deepStrictEqual([done.exit, await second.exited, released], [0, 0, true]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+    0,
++   false
+-   true
+  ]
+
+ generatedMessage: true,
+     actual: [ 0, 0, false ],
+   expected: [ 0, 0, true ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:156:3
+      at withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: a process that needs a build in progress waits for it and compiles nothing [613.29ms]
+112 | }
+113 | 
+114 | const probed = (out: string): string => /^PROBE (.*)$/m.exec(out)?.[1] ?? "";
+115 | const cksum = async (path: string): Promise<string> => (await Bun.$`cksum < ${path}`.text()).trim();
+116 | /** The generation folders in the cache; one is one finished or unfinished build. */
+117 | const generations = (rig: Rig): string[] => readdirSync(rig.cache).filter((name) => name.includes(".gen-"));
+                                                  ^
+ENOENT: no such file or directory, scandir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-hmZU05/cache'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-hmZU05/cache",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at generations (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:117:45)
+      at only (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:119:26)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:167:16)
+      at async withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: a killed builder leaves no lock and no result, and its half build is removed [244.08ms]
+173 | 		const one = rig.compiler(), two = rig.compiler({ version: "2" });
+174 | 		const original = await rig.build(one);
+175 | 		await rig.build(two);
+176 | 		strictEqual(rig.compiles().length, 4);
+177 | 		strictEqual(await rig.build(one), original);
+178 | 		strictEqual(rig.compiles().length, 4);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+6 !== 4
+
+ generatedMessage: true,
+     actual: 6,
+   expected: 4,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:178:3
+      at withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: another compiler version, reader source or generator source gets its own build [718.73ms]
+193 | 			["document-reader", (path: string) => writeFileSync(path, readFileSync(path, "utf8").replace("reader", "READER"))],
+194 | 			["generate", (path: string) => writeFileSync(path, readFileSync(path, "utf8").replace("fixture", "FIXTURE"))],
+195 | 			["generate", (path: string) => rmSync(path)],
+196 | 			["digests.json", (path: string) => writeFileSync(path, "{")],
+197 | 		] as const) {
+198 | 			const [link] = readdirSync(rig.cache).filter((entry) => /^[0-9a-f]{64}$/.test(entry));
+                        ^
+ENOENT: no such file or directory, scandir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-upo2m7/cache'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-upo2m7/cache",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:198:19)
+      at async withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: a changed or missing file of the shared build is never used [302.25ms]
+112 | }
+113 | 
+114 | const probed = (out: string): string => /^PROBE (.*)$/m.exec(out)?.[1] ?? "";
+115 | const cksum = async (path: string): Promise<string> => (await Bun.$`cksum < ${path}`.text()).trim();
+116 | /** The generation folders in the cache; one is one finished or unfinished build. */
+117 | const generations = (rig: Rig): string[] => readdirSync(rig.cache).filter((name) => name.includes(".gen-"));
+                                                  ^
+ENOENT: no such file or directory, scandir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-yB2an8/cache'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-yB2an8/cache",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at generations (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:117:45)
+      at only (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:119:26)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:216:18)
+      at async withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: a mutated reader source neither enters nor reads the shared build [390.43ms]
+222 | 	{ name: "bug 729: a failed compile and a source edited during the compile publish nothing", run: (root) => withRig(root, async (rig) => {
+223 | 		for (const [options, error] of [[{ fails: true }, "ERR_ASSERTION"], [{ edits: true }, "native source changed during compile"]] as const) {
+224 | 			const failed = await end(rig.start(rig.compiler(options)));
+225 | 			notStrictEqual(failed.exit, 0);
+226 | 			ok(failed.err.includes(error), failed.err);
+227 | 			deepStrictEqual(readdirSync(rig.cache), ["build.lock"]);
+                         ^
+ENOENT: no such file or directory, scandir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-0AFNyc/cache'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-0AFNyc/cache",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:227:20)
+      at async withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: a failed compile and a source edited during the compile publish nothing [281.91ms]
+112 | }
+113 | 
+114 | const probed = (out: string): string => /^PROBE (.*)$/m.exec(out)?.[1] ?? "";
+115 | const cksum = async (path: string): Promise<string> => (await Bun.$`cksum < ${path}`.text()).trim();
+116 | /** The generation folders in the cache; one is one finished or unfinished build. */
+117 | const generations = (rig: Rig): string[] => readdirSync(rig.cache).filter((name) => name.includes(".gen-"));
+                                                  ^
+ENOENT: no such file or directory, scandir '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-y8aDDl/cache'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-y8aDDl/cache",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at generations (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:117:45)
+      at only (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:119:26)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:236:15)
+      at async withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: cleanup removes the private folder and keeps the shared build; an unused build goes after some days [310.91ms]
+241 | 		notStrictEqual(only(rig), old);
+242 | 	}) },
+243 | 	{ name: "bug 729: the preparation makes the build the tests then use, and leaves no private folder", run: (root) => withRig(root, async (rig) => {
+244 | 		const bin = rig.compiler();
+245 | 		const prepared = await end(rig.start(bin, {}, `await (await import(${JSON.stringify(join(rig.tree, HARNESS))})).prepareNativeBuild();`));
+246 | 		strictEqual(prepared.exit, 0, prepared.err);
+        ^
+AssertionError: 1 | await (await import("/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-AwZ5Sj/tree/test/fixtures/attachments/documents/native-harness.ts")).prepareNativeBuild();
+                                                                                                                                                                     ^
+TypeError: (await import("/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-AwZ5Sj/tree/test/fixtures/attachments/documents/native-harness.ts")).prepareNativeBuild is not a function. (In '(await import("/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-AwZ5Sj/tree/test/fixtures/attachments/documents/native-harness.ts")).prepareNativeBuild()', '(await import("/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-AwZ5Sj/tree/test/fixtures/attachments/documents/native-harness.ts")).prepareNativeBuild' is undefined)
+      at /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-native-build-AwZ5Sj/tree/[eval]:1:162
+
+Bun v1.4.2 (macOS arm64)
+
+
+1 !== 0
+
+ generatedMessage: false,
+     actual: 1,
+   expected: 0,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:246:3
+      at withRig (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/document-native-build.guards.ts:103:9)
+(fail) bug 729: the preparation makes the build the tests then use, and leaves no private folder [17.16ms]
+
+ 0 pass
+ 9 fail
+Ran 9 tests across 1 file. [3.55s]
+error: script "heavy" exited with code 1
+EXIT 1

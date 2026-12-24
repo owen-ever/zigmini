@@ -108,6 +108,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(next({ enabled: true, days: 1, since: iso(NOW), lastRunAt: iso(NOW + 2 * DAY) }), NOW + 3 * DAY);
 		strictEqual(next({ enabled: true, days: 30, since: iso(NOW + 5 * DAY), lastRunAt: iso(NOW) }), NOW + 35 * DAY);
 		strictEqual(next({ ...OFF, lastRunAt: iso(NOW) }), null);
+		// Off with a start, and on without one, have no next run either.
+		strictEqual(next({ enabled: false, days: 7, since: iso(NOW), lastRunAt: null }), null);
+		strictEqual(next({ enabled: true, days: 7, since: null, lastRunAt: null }), null);
 		deepStrictEqual(m.autoClean.autoCleanView({ enabled: true, days: 30, since: iso(NOW), lastRunAt: iso(NOW + DAY) }),
 			{ enabled: true, days: 30, choices: [1, 7, 30], min: 1, max: 365, lastRunAt: iso(NOW + DAY), nextRunAt: iso(NOW + 31 * DAY) });
 	} },
@@ -213,6 +216,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(state.logs, ["auto-clean: 5 cleaned, 0 failed, 0 kept"]);
 		const refused = await housekeeping.clean({ collectors: ["via-main"] }, "auto");
 		deepStrictEqual(refused.failed, [{ id: "via-main:1", error: "confirm_through_main" }]);
+		deepStrictEqual(lines.filter((line) => line.collector === "via-main").map((line) => [line.actor, line.verdict, line.ok, line.method]), [["auto", "act", false, null]]);
+		// Only an id that names no candidate is answered as missing.
+		const named = await housekeeping.clean({ ids: ["via-main:1", "gone"] }, "auto");
+		deepStrictEqual([named.failed.map((entry) => entry.id), named.missing], [["via-main:1"], ["gone"]]);
 		deepStrictEqual(viaMainActs, []);
 		const reconciled = await housekeeping.clean({ collectors: ["via-main"] }, "reconcile");
 		deepStrictEqual(reconciled.cleaned.map((c) => c.id), ["via-main:1"]);

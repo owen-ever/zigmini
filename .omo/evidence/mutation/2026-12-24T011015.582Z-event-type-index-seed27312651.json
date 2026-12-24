@@ -1,0 +1,143 @@
+{
+  "target": "bugs 445 and 702 lookup indexes (src/store.ts)",
+  "seed": 27312651,
+  "count": 12,
+  "candidates": 35,
+  "excluded": {},
+  "ms": 9329,
+  "results": [
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_commands_unsettled ON work_commands(work_id, seq) WHERE delivery IN ('pending','sending','unknown');",
+      "file": "src/store.ts",
+      "line": 839,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_commands_unsettled ON work_commands(work_id, seq) WHERE delivery IN ('pending','sending','unknown');",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 560
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "file": "src/store.ts",
+      "line": 3870,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "after": "",
+      "killedBy": "the paths the gateway walks all day send the same lookups at the same cost when the finished records double: undefined is not an object (evaluating 'store.openWorks(CONV)[0]')",
+      "verdict": "killed",
+      "ms": 1374
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_updates_reports ON work_updates(work_id) WHERE kind != 'observation';",
+      "file": "src/store.ts",
+      "line": 844,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_updates_reports ON work_updates(work_id) WHERE kind != 'observation';",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: only a lookup in the engine's own store (engine/schema-guard.ts) and the one of a column that old databases had cannot run here",
+      "verdict": "killed",
+      "ms": 550
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_updates_ended ON work_updates(work_id, command_seq) WHERE kind IN ('completed','failed','cancelled');",
+      "file": "src/store.ts",
+      "line": 847,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_updates_ended ON work_updates(work_id, command_seq) WHERE kind IN ('completed','failed','cancelled');",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 549
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_items_open ON work_items(owner_conv, created_at, id) WHERE status NOT IN ('completed','failed','cancelled');",
+      "file": "src/store.ts",
+      "line": 835,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_items_open ON work_items(owner_conv, created_at, id) WHERE status NOT IN ('completed','failed','cancelled');",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: only a lookup in the engine's own store (engine/schema-guard.ts) and the one of a column that old databases had cannot run here",
+      "verdict": "killed",
+      "ms": 554
+    },
+    {
+      "id": "src/store.ts#sql-index#0#return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "file": "src/store.ts",
+      "line": 3870,
+      "operator": "sql-index",
+      "before": "\t\treturn this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items INDEXED BY work_items_open WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "after": "\t\treturn this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? AND ${unfinishedWork} ORDER BY created_at, id`).all(ownerConv);",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 551
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS decisions_action ON decisions(legacy_action_id);",
+      "file": "src/store.ts",
+      "line": 880,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_action ON decisions(legacy_action_id);",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 553
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_items_created ON work_items(owner_conv, created_at, id);",
+      "file": "src/store.ts",
+      "line": 837,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_items_created ON work_items(owner_conv, created_at, id);",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 562
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_updates_waiting ON work_updates(work_id) WHERE reported_event_seq IS NULL AND kind != 'observation';",
+      "file": "src/store.ts",
+      "line": 841,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_updates_waiting ON work_updates(work_id) WHERE reported_event_seq IS NULL AND kind != 'observation';",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: only a lookup in the engine's own store (engine/schema-guard.ts) and the one of a column that old databases had cannot run here",
+      "verdict": "killed",
+      "ms": 552
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS work_commands_start ON work_commands(created_at) WHERE kind = 'start';",
+      "file": "src/store.ts",
+      "line": 840,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS work_commands_start ON work_commands(created_at) WHERE kind = 'start';",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 551
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#CREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope || '::' || source_request_id);",
+      "file": "src/store.ts",
+      "line": 881,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope || '::' || source_request_id);",
+      "after": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_request ON decisions(scope && '::' || source_request_id);",
+      "killedBy": "no lookup in the source does more work when the finished records double: near \"&\": syntax error",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/store.ts#sql-index-drop#0#CREATE INDEX IF NOT EXISTS decisions_questions ON decisions(scope, created_at, id) WHERE permission = 0;",
+      "file": "src/store.ts",
+      "line": 879,
+      "operator": "sql-index-drop",
+      "before": "\t\t\t\t\tCREATE INDEX IF NOT EXISTS decisions_questions ON decisions(scope, created_at, id) WHERE permission = 0;",
+      "after": "",
+      "killedBy": "no lookup in the source does more work when the finished records double: only a lookup in the engine's own store (engine/schema-guard.ts) and the one of a column that old databases had cannot run here",
+      "verdict": "killed",
+      "ms": 551
+    }
+  ],
+  "survivors": []
+}

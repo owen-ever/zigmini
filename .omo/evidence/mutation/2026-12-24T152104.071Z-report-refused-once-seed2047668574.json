@@ -1,0 +1,187 @@
+{
+  "target": "bugs 743 and 387 refused reports",
+  "seed": 2047668574,
+  "count": 16,
+  "candidates": 49,
+  "excluded": {},
+  "ms": 10532,
+  "results": [
+    {
+      "id": "src/store.ts#boolean-flip#0#if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);",
+      "file": "src/store.ts",
+      "line": 5481,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);",
+      "after": "\t\t\tif (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, false);",
+      "killedBy": "743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 612
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1660,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "387: a store refusal that is not known to be final stops the read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 631
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!object(value) || !object(value.details)) return null;",
+      "file": "src/store.ts",
+      "line": 5498,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!object(value) || !object(value.details)) return null;",
+      "after": "",
+      "killedBy": "743: a report that names no card of this conversation is only logged: undefined is not an object (evaluating 'value.details.replaces_decision_id')",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return old;",
+      "file": "src/store.ts",
+      "line": 5505,
+      "operator": "statement-deletion",
+      "before": "\t\treturn old;",
+      "after": "",
+      "killedBy": "743: main is told once of a refusal it never saw while the old card is open: no prompt",
+      "verdict": "killed",
+      "ms": 2302
+    },
+    {
+      "id": "src/work.ts#refusal-code-change#0#\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",",
+      "file": "src/work.ts",
+      "line": 240,
+      "operator": "refusal-code-change",
+      "before": "\t\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",",
+      "after": "\t\"unhandled_refusal\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",",
+      "killedBy": "387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 427
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!old || !tell) return null;",
+      "file": "src/store.ts",
+      "line": 5516,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!old || !tell) return null;",
+      "after": "",
+      "killedBy": "743: a refusal main read in its tool result is not told again: null is not an object (evaluating 'old.id')",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);",
+      "file": "src/store.ts",
+      "line": 5481,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);",
+      "after": "",
+      "killedBy": "743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 567
+    },
+    {
+      "id": "src/work.ts#refusal-code-change#1#\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",",
+      "file": "src/work.ts",
+      "line": 240,
+      "operator": "refusal-code-change",
+      "before": "\t\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",",
+      "after": "\t\"invalid_work_report\", \"unhandled_refusal\", \"report_command_mismatch\", \"report_conflict\",",
+      "killedBy": "387: a work's report that names another session is skipped, and the next one is applied (invalid_report_source): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 391
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {",
+      "file": "src/hub.ts",
+      "line": 1455,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (!(error instanceof DecisionStoreError) || error.awaitsHistory) {",
+      "after": "\t\t\t\t\tif (!(error instanceof DecisionStoreError) && error.awaitsHistory) {",
+      "killedBy": "743: a report that met a database error is tried again and then applied: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 508
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1660,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 616
+    },
+    {
+      "id": "src/work.ts#class-check-change#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 1660,
+      "operator": "class-check-change",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(false) || error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 678
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (!old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)",
+      "file": "src/store.ts",
+      "line": 5502,
+      "operator": "logical-flip",
+      "before": "\t\tif (!old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)",
+      "after": "\t\tif (!old && this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)",
+      "killedBy": "743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "src/hub.ts#class-check-change#0#if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {",
+      "file": "src/hub.ts",
+      "line": 1455,
+      "operator": "class-check-change",
+      "before": "\t\t\t\t\tif (!(error instanceof DecisionStoreError) || error.awaitsHistory) {",
+      "after": "\t\t\t\t\tif (!(false) || error.awaitsHistory) {",
+      "killedBy": "743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/work.ts#class-check-change#0#return error instanceof DecisionStoreError ||",
+      "file": "src/work.ts",
+      "line": 243,
+      "operator": "class-check-change",
+      "before": "\treturn error instanceof DecisionStoreError ||",
+      "after": "\treturn false ||",
+      "killedBy": "387: a work's reports after a refused one are applied, and the refused one is read once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 463
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.appendEvent(conv, \"decision.replacement_rejected\", { scope: old.scope, reportId, oldId: old.id, code: error.code });",
+      "file": "src/store.ts",
+      "line": 5504,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.appendEvent(conv, \"decision.replacement_rejected\", { scope: old.scope, reportId, oldId: old.id, code: error.code });",
+      "after": "",
+      "killedBy": "743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 261
+    },
+    {
+      "id": "src/store.ts#refusal-code-change#0#decision_id: old.id, decision_operation: \"report_refused\",#copy2",
+      "file": "src/store.ts",
+      "line": 5525,
+      "operator": "refusal-code-change",
+      "before": "\t\t\t\tdecision_id: old.id, decision_operation: \"report_refused\",",
+      "after": "\t\t\t\tdecision_id: old.id, decision_operation: \"unhandled_refusal\",",
+      "killedBy": "743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 298
+    }
+  ],
+  "survivors": []
+}

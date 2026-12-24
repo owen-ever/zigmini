@@ -15,11 +15,13 @@ import kotlin.random.Random
 class WorkModelMutationTest {
     // Mutate protocol keys in the compiled Kotlin, not the test inputs.
     private val sites = mapOf(
-        "workStatusItemOf" to setOf("model", "currentModel", "childModels"),
+        "workStatusItemOf" to setOf("model", "currentModel", "childModels", "stopped"),
         "workModelOf" to setOf("provider", "id", "thinkingLevel", "at"),
         "childModelsOf" to setOf("provider", "id", "count"),
+        "stateLabel" to setOf("workstate.stopped"),
     )
     private val mutator = CodeMutator("dev.zigmini.core.WorkStatusKt", { it in sites }, emptyMap())
+    private val labels = CodeMutator("dev.zigmini.app.ui.WorkStatusKt", { it == "stateLabel" }, emptyMap())
 
     @Test(timeout = 5000)
     fun workCardsRejectModelFieldMutants() = checkMutants("assigned", setOf("workStatusItemOf", "workModelOf"),
@@ -36,6 +38,17 @@ class WorkModelMutationTest {
         keys = setOf("childModels", "provider", "id", "count"),
     ) { target -> guardChildModels(statusParser(target)) }
 
+    @Test(timeout = 5000)
+    fun workCardsRejectStoppedKeyMutants() = checkMutants("stopped", setOf("workStatusItemOf"),
+        keys = setOf("stopped"),
+    ) { target -> guardStopped(statusParser(target)) }
+
+    @Test(timeout = 10_000)
+    fun workCardsRejectStoppedWordMutants() = checkMutants("stopped-word", setOf("stateLabel"), mutator = labels) { target ->
+        val method = target.declaredMethods.single { it.name == "stateLabel" }.apply { isAccessible = true }
+        guardStoppedWords { item, lang -> method.invoke(null, item, lang) as String }
+    }
+
     private fun statusParser(target: Class<*>): (JsonElement) -> WorkStatus? {
         val method = target.getDeclaredMethod("workStatusOf", JsonElement::class.java)
         return { json -> method.invoke(null, json) as WorkStatus? }
@@ -45,6 +58,7 @@ class WorkModelMutationTest {
         group: String,
         methods: Set<String>,
         keys: Set<String>? = null,
+        mutator: CodeMutator = this.mutator,
         guard: (Class<*>) -> Unit,
     ) {
         val seed = testSeed("workModel-$group", env = "ZGW_MUTATION_SEED")

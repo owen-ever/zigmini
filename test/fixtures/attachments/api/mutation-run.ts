@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, sampleMutants } from "../../mutation.ts";
+import { answerAnchors, enumerateMutants, sampleMutants } from "../../mutation.ts";
 import { build, cleanup, sharedBuild } from "../documents/native-harness.ts";
 import { GUARDS as PDF } from "../../../unit/attachment-api-pdf.guards.ts";
 import { removeOwnedTemp } from "../../owned-temp.ts";
@@ -14,6 +14,15 @@ const root = join(import.meta.dir, "../../../..");
 /** A fresh seed picks real one-line code changes; a change that no named guard notices fails the run. */
 export async function runMutation(label: string, rules: readonly Rule[]): Promise<void> {
 	const seed = process.env.ZGW_MUTATION_SEED === undefined ? randomInt(2 ** 32) : Number(process.env.ZGW_MUTATION_SEED);
+	// Bug 752: every rule finds its code before the first build or control; the anchor check of scripts/mutation-select.ts stops here.
+	const searched = rules.map((rule) => {
+		const pattern = new RegExp(rule.token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+		const candidates = enumerateMutants([{ file: rule.file, anchor: rule.anchor, lines: rule.span ?? 1 }],
+			rule.changes.map((change, n) => ({ name: `api-relax-${n}`, pattern, replace: () => change }))).filter(c => c.operator.startsWith("api-relax-"));
+		assert(candidates.length >= 1, `no candidate:${rule.token}`);
+		return { rule, candidates };
+	});
+	answerAnchors(searched.length);
 	const temp = mkdtempSync(join(tmpdir(), "attachment-api-mutants-"));
 	// These rules change TypeScript only, so one helper build and corpus serve every PDF mutant in this run.
 	const usesHelper = rules.some(rule => PDF.some(guard => guard.name === rule.guard));
@@ -34,11 +43,7 @@ export async function runMutation(label: string, rules: readonly Rule[]): Promis
 	const results: unknown[] = [];
 	try {
 		assert.deepEqual((await run(join(root, "src"))).killedBy, []);
-		for (const [index, rule] of rules.entries()) {
-			const pattern = new RegExp(rule.token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
-			const candidates = enumerateMutants([{ file: rule.file, anchor: rule.anchor, lines: rule.span ?? 1 }],
-				rule.changes.map((change, n) => ({ name: `api-relax-${n}`, pattern, replace: () => change }))).filter(c => c.operator.startsWith("api-relax-"));
-			assert(candidates.length >= 1, `no candidate:${rule.token}`);
+		for (const [index, { rule, candidates }] of searched.entries()) {
 			const [mutant] = sampleMutants(candidates, (seed + index) >>> 0, 1);
 			assert(mutant);
 			const destination = join(temp, `candidate-${index}`);

@@ -67,6 +67,8 @@ import dev.zigmini.core.HeavyEstimate
 import dev.zigmini.core.HeavyUse
 import dev.zigmini.core.HeavyWorkStatus
 import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.I18n
+import dev.zigmini.core.strings.WorkStatusUiStrings
 import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
 import android.content.ClipboardManager
@@ -601,6 +603,50 @@ class WorkStatusScreenTest {
     }
 
     @Test
+    fun waitingStoppedAndSilentWorksSayWhichTheyAreInEnglish() = verifyStoppedCards(
+        UiLanguage.EN, listOf("Waiting", "Stopped", "Not responding"),
+        listOf(
+            "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle",
+            "Stopped 12 min ago. Last report: Fixing the screen",
+            "Running, but no record for 14 min",
+        ),
+    )
+
+    @Test
+    fun waitingStoppedAndSilentWorksSayWhichTheyAreInKorean() = verifyStoppedCards(
+        UiLanguage.KO, listOf("대기 중", "멈춤", "응답 없음"),
+        listOf(
+            "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음",
+            "12분 전에 멈췄습니다. 마지막 보고: 화면을 고치는 중",
+            "실행 중인데 14분째 기록이 없습니다",
+        ),
+    )
+
+    /** Bug 765: the feed's `stopped` alone turns "Not responding" into "Stopped"; [words] and [notes] are in card order. */
+    private fun verifyStoppedCards(lang: UiLanguage, words: List<String>, notes: List<String>) {
+        val model = model()
+        fun work(id: String, title: String, state: String, minutes: Long, note: String, extra: String = "") =
+            item("work", id, title, state, minutes).dropLast(1) + ""","note":"$note"$extra}"""
+        model.handleEnvelope(snapshot(
+            1,
+            work("waiting", "앱 링크", "waiting", 20, notes[0]),
+            work("stopped", "화면 수정", "unresponsive", 12, notes[1], ""","stopped":true"""),
+            work("silent", "백업 검증", "unresponsive", 14, notes[2]),
+        ))
+        rule.setContent { ZigTheme { ZigApp(model.ui.value.copy(statusOpen = true, uiLanguage = lang), AppActions()) } }
+        val chips = rule.onAllNodesWithTag("work-status-chip", useUnmergedTree = true)
+        for ((index, word) in words.withIndex()) chips[index].assertTextEquals(word).assertIsDisplayed()
+        rule.onNodeWithTag("work-status-caption").assertTextContains("화면 수정 · ${words[1]}", substring = true)
+        shoot("work-status-stopped-${lang.wire}")
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        for ((index, note) in notes.withIndex()) {
+            cards[index].performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-note", useUnmergedTree = true).assertTextEquals(note).assertIsDisplayed()
+            shoot("work-status-stopped-${lang.wire}-note-${index + 1}")
+        }
+    }
+
+    @Test
     fun shotsUseOnlyRunningLinksAndEndAtTheInnerCardEdge() {
         val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
         val geo = geometry(366f, listOf(work, null, work.copy(id = "done", state = WorkItemState.Completed), work.copy(id = "two"), work.copy(id = "three"), null))
@@ -797,6 +843,68 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("Waiting for sub-works")
         rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · Waiting for sub-works", substring = true)
+    }
+
+    @Test
+    fun aWorkOpenAfterItsLastInstructionSaysThatItWaitsForTheNextOneInEnglish() =
+        verifyInstructionWait(UiLanguage.EN, "Report: Finished step 1 of the payment screen")
+
+    @Test
+    fun aWorkOpenAfterItsLastInstructionSaysThatItWaitsForTheNextOneInKorean() =
+        verifyInstructionWait(UiLanguage.KO, "보고: 결제 화면 1단계를 끝냈습니다")
+
+    /**
+     * Bug 767: the feed's `waitingFor: "instruction"` keeps the plain waiting word and puts the app's own text first in the reason
+     * line; [report] stands for the watcher's line. A reason the app does not know keeps its card and reads as a plain wait.
+     */
+    private fun verifyInstructionWait(lang: UiLanguage, report: String) {
+        val model = model()
+        fun waiting(id: String, title: String, minutes: Long, extra: String) = item("work", id, title, "waiting", minutes).dropLast(1) + extra
+        model.handleEnvelope(snapshot(
+            1,
+            waiting("open", "결제 화면", 5, ""","waitingFor":"instruction"}"""),
+            waiting("reported", "앱 링크", 9, ""","waitingFor":"instruction","note":"$report"}"""),
+            waiting("newer", "백업 검증", 12, ""","waitingFor":"review","note":"$report"}"""),
+            waiting("plain", "문서 번역", 20, ""","waitingFor":7}"""),
+            waiting("children", "통합 작업", 30, ""","waitingFor":"children"}"""),
+        ))
+        assertEquals("the app keeps only the reasons it can say", listOf("instruction", "instruction", null, null, "children"),
+            model.ui.value.workStatus!!.slots.take(5).map { it?.waitingFor })
+        rule.setContent { ZigTheme { ZigApp(model.ui.value.copy(statusOpen = true, uiLanguage = lang), AppActions()) } }
+        val word = I18n.t(WorkStatusUiStrings, "workstate.Waiting", lang)
+        val line = I18n.t(WorkStatusUiStrings, "ws.waitingForInstruction", lang)
+        val chips = rule.onAllNodesWithTag("work-status-chip", useUnmergedTree = true)
+        chips.assertCountEquals(5)
+        for (index in 0..3) chips[index].assertTextEquals(word).assertIsDisplayed()
+        chips[4].assertTextEquals(I18n.t(WorkStatusUiStrings, "workstate.children", lang)).assertIsDisplayed()
+        rule.onNodeWithTag("work-status-caption").assertTextContains("결제 화면 · $word", substring = true)
+        shoot("work-status-instruction-${lang.wire}")
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        for ((index, reason) in listOf(line, "$line · $report", report, null).withIndex()) {
+            cards[index].assert(
+                if (reason == null) SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
+                else SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(reason)),
+            )
+            cards[index].performTouchInput { longClick() }
+            val note = rule.onNodeWithTag("work-status-note", useUnmergedTree = true)
+            if (reason == null) {
+                rule.onNodeWithTag("work-status-name").assertExists()
+                note.assertDoesNotExist()
+            } else {
+                note.assertTextEquals(reason).assertIsDisplayed()
+                val bubble = rule.onNodeWithTag("work-status-name").getBoundsInRoot()
+                val noteBounds = note.getBoundsInRoot()
+                val drawing = rule.onNodeWithTag("work-status-diagram").getBoundsInRoot()
+                assertTrue("the detail stays inside the drawing", bubble.left >= drawing.left && bubble.right <= drawing.right &&
+                    bubble.top >= drawing.top && bubble.bottom <= drawing.bottom)
+                assertTrue("the reason line stays inside the detail", noteBounds.left >= bubble.left && noteBounds.right <= bubble.right &&
+                    noteBounds.top >= bubble.top && noteBounds.bottom <= bubble.bottom)
+                shoot("work-status-instruction-${lang.wire}-note-${index + 1}")
+            }
+            // A second long press on the same card closes its detail, so the next card is free of it.
+            cards[index].performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-name").assertDoesNotExist()
+        }
     }
 
 

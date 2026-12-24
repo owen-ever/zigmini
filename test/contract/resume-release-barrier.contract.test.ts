@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { compactionThreshold } from "../fixtures/compaction-threshold.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { FrameSocket } from "../../src/omo/frame-socket.ts";
@@ -18,12 +19,6 @@ const MODEL = new URL("../fixtures/resume-barrier-model.ts", import.meta.url).pa
 type Event = Record<string, unknown> & { readonly type: string };
 type Task = { readonly task_id: string; readonly status: string; readonly final_response?: string };
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
-
-async function threshold(): Promise<number> {
-	const candidate = dirname(dirname(dirname(process.env.ZGW_OMO_BIN || omoUnderTest())));
-	const policy = await import(join(candidate, "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/policy.js"));
-	return Math.ceil(WINDOW * policy.computeEffectiveThreshold(WINDOW));
-}
 
 /** A connection that declares interactive_user in its first set_client_info (roles cannot change later). */
 async function interactive(h: Harness, url = h.url) {
@@ -93,7 +88,9 @@ async function atChild(h: Harness, socketPath: string) {
 		return data;
 	};
 	await command("set_client_info", { width: 100, capabilities: ["interactive_user"] });
-	const [{ sessionId }] = (await command("list_sessions", { include_workers: true })).sessions;
+	const [{ sessionId, durableSessionId }] = (await command("list_sessions", { include_workers: true })).sessions;
+	// Engine 5.1.188 takes a Stop only from a connection that is attached to the session (senpi#7598).
+	await command("attach_session", { sessionId, durableSessionId });
 	const holds = async () => (await command("get_entries", { sessionId })).entries.filter((entry: Entry) => entry.customType === "session-hold").map((entry: Entry) => entry.data) as Record<string, any>[];
 	return { stop: () => command("abort", { sessionId, intent: "stop" }), holds, close: () => socket.destroy() };
 }
@@ -119,7 +116,7 @@ async function run(mode: Mode) {
 		const active = h;
 		const control = async (path: string, method = "POST") => (await fetch(`${active.fakeModelUrl}${path}`, { method, signal: AbortSignal.timeout(90_000) })).json();
 		writeFileSync(join(active.workDir, "resume459.txt"), `bug 459 fixture file\n${"fixture line for the compaction summary\n".repeat(200)}`);
-		await control(`/__control/usage/${compacts ? (await threshold()) + 500 : 10}`);
+		await control(`/__control/usage/${compacts ? (await compactionThreshold(WINDOW)) + 500 : 10}`);
 		await control("/__control/hold/child");
 		// A second runtime generation (as in generation-handoff.contract.test.ts): its host advertises generation_handoff,
 		// so task children run as host-session children, not in-process.

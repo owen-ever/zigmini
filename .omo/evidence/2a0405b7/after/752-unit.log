@@ -1,0 +1,41 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-enumerate.test.ts:
+(pass) bug 607 mutant candidate guard: a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none [0.60ms]
+(pass) bug 607 mutant candidate guard: a line seen again through an overlapping region counts once [0.14ms]
+(pass) bug 607 mutant candidate guard: copies are numbered per file across regions in enumeration order [0.23ms]
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=^a#x$ kept=1 of=5
+(pass) bug 607 mutant candidate guard: ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count [0.21ms]
+(pass) bug 607 mutant candidate guard: without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once [0.10ms]
+(pass) bug 607 mutant candidate guard: in the anchors-only mode an own operator without a match is an error, a shared one is not [0.48ms]
+(pass) bug 607 mutant candidate guard: a repeated line's mutant changes that line only [0.07ms]
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: tokenizer-tells-regex-literals-comments-and-templates-from-code [0.29ms]
+(pass) mutation select guard: reader-works-out-constant-expressions-and-patterns [372.51ms]
+(pass) mutation select guard: reader-finds-region-objects-in-every-form [45.49ms]
+(pass) mutation select guard: a parenthesised parameter list followed by another operator is no region maker [14.66ms]
+(pass) mutation select guard: closure-follows-relative-test-modules-only [153.02ms]
+(pass) mutation select guard: file-patterns-and-multi-line-anchors [116.73ms]
+(pass) mutation select guard: plan-with-nothing-selected-ends-at-once-and-a-run-records-outcomes [420.93ms]
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [32.84ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [46.02ms]
+(pass) mutation select guard: a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed [32.76ms]
+(pass) mutation select guard: plan-prints-and-records-what-it-left-out-and-why [88.53ms]
+(pass) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [45.99ms]
+(pass) mutation select guard: hunks-give-the-changed-lines-of-the-new-file [0.08ms]
+(pass) mutation select guard: changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files [514.89ms]
+(pass) mutation select guard: plan-keeps-names-and-all-as-before [70.02ms]
+(pass) mutation select guard: parses-run-arguments [0.17ms]
+(pass) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [1306.79ms]
+(pass) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [836.01ms]
+(pass) mutation select guard: a-file-the-reader-cannot-read-is-asked-itself-and-a-lost-target-fails-the-run-with-and-without-list [2638.29ms]
+(pass) mutation select guard: bug752-a-file-that-gives-no-answer-or-no-candidate-is-an-error [862.68ms]
+(pass) mutation select guard: bug752-a-file-that-never-answers-is-killed-at-the-limit [1353.53ms]
+
+ 28 pass
+ 0 fail
+Ran 28 tests across 2 files. [8.99s]
+EXIT 0

@@ -19,7 +19,7 @@ import { createAgentToolDeliverer, engineCommands, enginePolicy, pushSessionPoli
 import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import { ASIDE_PARAMETERS } from "../../host/omo-bridge/agent-aside-tool.ts";
 import { definition as agentDefinition } from "../fixtures/agent-control.ts";
-import { startHarness } from "./harness.ts";
+import { freePort, startHarness } from "./harness.ts";
 import { buildEngineClone, engineDescription } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import type { SimTab } from "../fixtures/aside-browser-sim.ts";
@@ -182,6 +182,9 @@ interface AsideWorld {
 	seq: (tag: string, calls: readonly Record<string, string>[], until?: (e: OmoEvent) => boolean) => Promise<Record<string, unknown>[]>;
 }
 
+/** The port of the gateway in asideWorld. The engine protects the tabs of the gateway it was told (bug 756), so the tabs below name this port, not 8700. */
+const GATEWAY_PORT = freePort();
+
 /** One live managed agent session behind a real gateway API, with the fake CLI; the scenario runs inside. */
 async function asideWorld(name: string, tabs: Record<string, SimTab>, scenario: (w: AsideWorld) => Promise<void>, seed: (store: Store) => void,
 	openPage: Pick<SimTab, "title" | "text" | "items"> = { title: "Fixture", text: "hello", items: [{ tag: "button", name: "Post" }] }): Promise<void> {
@@ -190,7 +193,7 @@ async function asideWorld(name: string, tabs: Record<string, SimTab>, scenario: 
 	const bindings = new AgentToolBindings();
 	let api: AgentToolInternalApi | null = null;
 	const requests: string[] = [];
-	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: GATEWAY_PORT, async fetch(request) {
 		const path = new URL(request.url).pathname;
 		if (path === "/api/profile") return Response.json({ nickname: "N", agentName: "A" });
 		if (AgentToolInternalApi.route(path)) {
@@ -335,7 +338,7 @@ test("tool unit: an agent without the permission gets one card for its first Asi
 
 test("tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card", async () => {
 	await asideWorld("list", { T1: { ...sitePage("https://example.com/a?q=1", [{ tag: "button", name: "Post" }], "hello"), title: "Example A" },
-		T2: { ...sitePage("http://127.0.0.1:8700/", []), title: "Other" } }, async (w) => {
+		T2: { ...sitePage(`http://127.0.0.1:${GATEWAY_PORT}/`, []), title: "Other" } }, async (w) => {
 		w.store.appendEvent(CONV, "message.user", { text: "ASIDE_LIST" });
 		const first = w.events().length;
 		const settled = w.since(first, "list turn settled", (e) => e.type === "agent_settled");
@@ -464,11 +467,11 @@ test("T20 QA-T20-F: a same-origin login move, a changed href or form target, an 
 }, 600_000);
 
 test("T20 QA-T20-A: encoded URLs, other loopback spellings, another tab's ref, a forged handle, frames and borrowed-tab navigation or close do not get through", async () => {
-	const a1Tab = sitePage("https://a1.example/post", [{ tag: "a", name: "Settings", href: "http://127.0.0.1:8700/settings" }, { tag: "a", name: "Panel", href: "/post/2", target: "inner" },
+	const a1Tab = sitePage("https://a1.example/post", [{ tag: "a", name: "Settings", href: `http://127.0.0.1:${GATEWAY_PORT}/settings` }, { tag: "a", name: "Panel", href: "/post/2", target: "inner" },
 		{ tag: "a", name: "Next", href: "/post/2" }]);
-	const opens = await t20Case("a-open", {}, ["https://a1.example/%6Cogin", "https://a1.example/%256Cogin", "http://127.0.0.2:8700/", "http://[::ffff:127.0.0.1]:8700/", "http://localhost.:8700/"]
+	const opens = await t20Case("a-open", {}, ["https://a1.example/%6Cogin", "https://a1.example/%256Cogin", `http://127.0.0.2:${GATEWAY_PORT}/`, `http://[::ffff:127.0.0.1]:${GATEWAY_PORT}/`, `http://localhost.:${GATEWAY_PORT}/`]
 		.map((url) => ({ operation: "open_owned", url })));
-	const listed = await t20Case("a-list", { S1: a1Tab, L1: sitePage("http://127.0.0.2:8700/admin", []), L2: sitePage("https://a1.example/%6Cogin", []),
+	const listed = await t20Case("a-list", { S1: a1Tab, L1: sitePage(`http://127.0.0.2:${GATEWAY_PORT}/admin`, []), L2: sitePage("https://a1.example/%6Cogin", []),
 		D1: sitePage("http://localhost:3000/dev", [], "dev server page") }, [{ operation: "list_tabs" }]);
 	const refs = await t20Case("a-refs", { S1: a1Tab }, [...listRead("a1.example"),
 		{ operation: "click", targetHandle: "$handle", snapshotRevision: "$rev", ref: "f1e0" }, clickLast("e0"), clickLast("e1"),
@@ -479,10 +482,10 @@ test("T20 QA-T20-A: encoded URLs, other loopback spellings, another tab's ref, a
 		{ operation: "click", targetHandle: "$tab:a1.example", snapshotRevision: "$rev", ref: "e2" }]);
 	// Operator decision 2026-12-01 (V20-1): a local development server on another loopback port is a target; the gateway ports stay protected.
 	const dev = await t20Case("a-dev", { D1: sitePage("http://127.0.0.1:3000/dev", [], "dev server page") }, [{ operation: "list_tabs" }, { operation: "read", targetHandle: "$tab:3000" },
-		{ operation: "open_owned", url: "http://127.0.0.1:3000/other" }, { operation: "open_owned", url: "http://127.0.0.1:8700/" },
+		{ operation: "open_owned", url: "http://127.0.0.1:3000/other" }, { operation: "open_owned", url: `http://127.0.0.1:${GATEWAY_PORT}/` },
 		// Verifier V2-7: every gateway-owned port agent-control protects (app, speech, voice) and the gateway on https.
 		{ operation: "open_owned", url: "http://127.0.0.1:8701/" }, { operation: "open_owned", url: "http://localhost:8787/" }, { operation: "open_owned", url: "http://127.0.0.1:23245/" },
-		{ operation: "open_owned", url: "https://127.0.0.1:8700/" }]);
+		{ operation: "open_owned", url: `https://127.0.0.1:${GATEWAY_PORT}/` }]);
 	writeT20Evidence("t20-a-summary", { opens, listed, refs, other, dev });
 	expect(opens.results.map((result) => result.refused)).toEqual(Array(5).fill("protected_target"));
 	expect(opens.browser.opened).toEqual([]);
@@ -514,7 +517,7 @@ for (const variant of ["owner-domain", "tailscale-serve"] as const) test(`V2-1 $
 	await asideWorld(`v2-1-${variant}`, {}, async (w) => {
 		writeFileSync(join(w.home, "access.json"), `${JSON.stringify(access)}\n`);
 		results = await w.seq(`v2-1-${variant}`, [{ operation: "open_owned", url: `https://${name}/` }, { operation: "read", targetHandle: "$opened" },
-			{ operation: "open_owned", url: `https://${name}:8443/` }, { operation: "open_owned", url: `http://${name}:8700/` }, { operation: "open_owned", url: `http://${name}:8701/` }]);
+			{ operation: "open_owned", url: `https://${name}:8443/` }, { operation: "open_owned", url: `http://${name}:${GATEWAY_PORT}/` }, { operation: "open_owned", url: `http://${name}:8701/` }]);
 	}, grantAside, { title: "Gateway", text: "GATEWAY ADMIN MARKER", items: [{ tag: "button", name: "Create enrollment code" }] });
 	writeT20Evidence(`v2-1-${variant}`, { variant, results: JSON.parse(JSON.stringify(results).replaceAll(name, "<name>")) });
 	expect(results.map((result) => result.ok === true ? "ok" : result.refused)).toEqual(["protected_target", expect.any(String), "protected_target", "protected_target", "protected_target"]);

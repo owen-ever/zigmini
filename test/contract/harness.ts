@@ -8,6 +8,7 @@ import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03
 import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
 import { withoutProductionInstall } from "../fixtures/production-env.ts";
+import { startRefusingGateway } from "../fixtures/refusing-gateway.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { FAKE_AUTH_MODEL, FAKE_KEY_PROVIDER } from "../fixtures/fake-oauth-provider.ts";
 
@@ -59,6 +60,8 @@ export interface HarnessOptions {
 	/** Browser QA can move its stopped temporary root to Trash instead of deleting it. */
 	readonly cleanupRoot?: (root: string) => Promise<void>;
 	/** Copy a candidate registry model's full production geometry into the HTTP fake. */
+	/** More model ids of the fake provider, for what the engine does by a model's name. */
+	readonly moreModels?: readonly string[];
 	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	/** Recovery tests must switch between different real model budgets. */
 	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
@@ -90,10 +93,15 @@ export interface HarnessOptions {
 	readonly mcpServers?: Readonly<Record<string, { readonly command: string; readonly args: readonly string[] }>>;
 	/** OMO `askUser.timeoutMinutes` (minimum 1) for question-timeout fixtures. */
 	readonly askUserTimeoutMinutes?: number;
+	/** The gateway the engine's extension calls. Without it the harness runs one that refuses every request (bug 756). */
 	readonly workUrl?: string;
+	/** The port the engine's git check asks for the baseline revision: by default the gateway of `workUrl`, and without one a closed port. */
+	readonly gatewayPort?: number;
 	readonly onEvent?: (event: OmoEvent) => void;
 	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
+	/** Improvement 517: stop() asks the engine to end (SIGTERM) and fails unless all of its processes end by themselves. Without it stop() kills them. */
+	readonly engineEndsItself?: boolean;
 	/** Test-only fault injection for the bridge stdout reader. */
 	readonly injectedBridgeStdoutReadFailure?: Promise<never>;
 	/**
@@ -219,7 +227,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				baseUrl: `http://127.0.0.1:${modelPort}/v1`,
 				api: "openai-completions",
 				apiKey: "fake",
-				models: [FAKE_MODEL, SECOND_FAKE_MODEL].map((id) => ({
+				models: [FAKE_MODEL, SECOND_FAKE_MODEL, ...(options.moreModels ?? [])].map((id) => ({
 					id, reasoning: true,
 					...(options.modelGeometry === undefined ? {} : {
 						contextWindow: options.modelGeometry.contextWindow, maxTokens: options.modelGeometry.maxTokens,
@@ -327,12 +335,14 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		}
 	};
 	let omo: OmoClient | null = null;
+	let bridgeEnded = false;
 	let stopPromise: Promise<void> | undefined;
 	const stop = (): Promise<void> => {
 		if (stopPromise !== undefined) return stopPromise;
 		stopPromise = (async () => {
 			const errors: unknown[] = [];
-			if (omo?.currentStatus === "ready") {
+			// After stopBridge() the client can still say "ready" until its close event arrives.
+			if (!bridgeEnded && omo?.currentStatus === "ready") {
 				try {
 					const client = omo;
 					const listed = await within(client.command<{
@@ -353,10 +363,13 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			omo?.stop();
 			let ownedStopped = false;
 			let cleanupAttempted = false;
+			// Improvement 517: the engine takes seconds to shut down in order, and its home is deleted right after, so it is killed once the
+			// bridge has ended. A Q03 host talks to a real account and is still asked first.
+			const how = options.q03 ? ["--stop"] : options.engineEndsItself ? ["--wait", "30"] : ["--kill"];
 			const stopOwned = async () => {
 				cleanupAttempted = true;
 				// The exact fixture cwd identifies detached children without matching unrelated processes.
-				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
+				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, ...how], {
 					stdout: "pipe", stderr: "pipe",
 				});
 				const [code, stdout, stderr] = await Promise.all([
@@ -366,14 +379,15 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				if (code !== 0) throw new Error(options.q03 ? `owned fixture cleanup failed (${code})` : `owned fixture cleanup failed (${code}): ${stderr}`);
 				ownedStopped = true;
 			};
+			// A pipe can fail while the processes are still being ended, so its error is taken from the start.
+			const drained = procs.map((proc) => within(drains.get(proc) ?? Promise.resolve(), `owned process ${proc.pid} descendant drain`, 60_000)
+				.catch((error: unknown) => { errors.push(error); }));
 			for (const proc of [...procs].reverse()) {
 				try {
 					if (proc.exitCode === null) proc.kill("SIGTERM");
 					await within(proc.exited, `owned process ${proc.pid} exit`, 30_000);
 					// A detached Q03 host can retain the bridge pipe after the bridge exits.
 					if (options.q03 && !cleanupAttempted) await stopOwned();
-					const drained = drains.get(proc);
-					if (drained !== undefined) await within(drained, `owned process ${proc.pid} descendant drain`, 30_000);
 				} catch (error) {
 					errors.push(error);
 				}
@@ -381,6 +395,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			if (!cleanupAttempted) {
 				try { await stopOwned(); } catch (error) { errors.push(error); }
 			}
+			await Promise.all(drained);
 			// Preserve diagnostics outside disposable infrastructure before removal.
 			// Never archive credentials or delete another harness's root.
 			const evidenceDir = options.q03 ? undefined : options.evidenceDir ?? process.env.ZGW_TEST_EVIDENCE_DIR;
@@ -400,10 +415,20 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				if (options.cleanupRoot) await options.cleanupRoot(root);
 				else rmSync(root, { recursive: true, force: true });
 			}
+			if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));
 			if (errors.length > 0) throw new AggregateError(errors, "contract harness teardown failed");
 		})();
 		return stopPromise;
 	};
+
+	// Bug 756: the engine always gets an address of this test, never the gateway installed on this Mac.
+	const gateway = options.workUrl === undefined ? startRefusingGateway() : { url: options.workUrl, close: async () => {} };
+	let ended: Promise<void> | undefined;
+	const stopAll = (): Promise<void> => ended ??= (async () => {
+		const errors: unknown[] = [];
+		for (const end of [stop, gateway.close]) await end().catch((error: unknown) => { errors.push(error); });
+		if (errors.length > 0) throw errors.length === 1 ? errors[0] : new AggregateError(errors, "contract harness teardown failed");
+	})();
 
 	try {
 		if (!options.q03) {
@@ -446,7 +471,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
 			ZGW_OMO_BIN: options.omoBin ?? omoUnderTest(),
-			...(options.workUrl === undefined ? {} : { ZGW_WORK_URL: options.workUrl }),
+			ZGW_WORK_URL: gateway.url,
+			// Without a gateway the git check must find none, too: an answer it cannot use, as the refusing one gives, refuses every commit.
+			ZGW_PORT: String(options.gatewayPort ?? (options.workUrl === undefined ? freePort() : new URL(gateway.url).port)),
 		};
 		if (options.q03) {
 			const wrapper = join(root, "q03-omo");
@@ -647,12 +674,15 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					.filter(Boolean)
 					.map((l) => JSON.parse(l) as ReturnType<Harness["fakeAuthRequests"]>[number]),
 			spawnBridge,
-			stopBridge: () => stopBridge(bridge),
+			stopBridge: async () => {
+				await stopBridge(bridge);
+				bridgeEnded = true;
+			},
 			waitForOutput,
-			stop,
+			stop: stopAll,
 		};
 	} catch (error) {
-		try { await stop(); }
+		try { await stopAll(); }
 		catch (cleanup) { throw new AggregateError([error, cleanup], "harness startup and cleanup failed"); }
 		throw error;
 	}
@@ -664,9 +694,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
  */
 export { omoUnderTest };
 
+/** The upstream omo version, as src/engine/compat.json pins it (an engine zigmini builds prints 5.1.188-zgw.1), and the senpi version the engine tells. */
 export function installedVersions(): { omo: string; senpi: string } {
 	const out = Bun.spawnSync([omoUnderTest(), "--version"]).stdout.toString();
 	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
 	if (!m) throw new Error(`unrecognised omo --version output: ${out}`);
-	return { omo: m[1] as string, senpi: m[2] as string };
+	return { omo: (m[1] as string).replace(/-zgw\.\d+$/, ""), senpi: m[2] as string };
 }

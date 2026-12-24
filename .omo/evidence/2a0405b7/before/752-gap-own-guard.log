@@ -1,0 +1,64 @@
+The tested tree is a copy of the work tree without the rule of this change (the line with namesOwnTargets in checkAnchors).
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/mutation-select.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: tokenizer-tells-regex-literals-comments-and-templates-from-code [0.25ms]
+(pass) mutation select guard: reader-works-out-constant-expressions-and-patterns [122.48ms]
+(pass) mutation select guard: reader-finds-region-objects-in-every-form [13.65ms]
+(pass) mutation select guard: a parenthesised parameter list followed by another operator is no region maker [0.87ms]
+(pass) mutation select guard: closure-follows-relative-test-modules-only [13.72ms]
+(pass) mutation select guard: file-patterns-and-multi-line-anchors [13.75ms]
+(pass) mutation select guard: plan-with-nothing-selected-ends-at-once-and-a-run-records-outcomes [103.83ms]
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [15.47ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [19.00ms]
+(pass) mutation select guard: a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed [21.18ms]
+(pass) mutation select guard: plan-prints-and-records-what-it-left-out-and-why [160.43ms]
+(pass) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [18.56ms]
+(pass) mutation select guard: hunks-give-the-changed-lines-of-the-new-file [0.04ms]
+(pass) mutation select guard: changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files [158.29ms]
+(pass) mutation select guard: plan-keeps-names-and-all-as-before [12.43ms]
+(pass) mutation select guard: parses-run-arguments [0.04ms]
+(pass) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [382.61ms]
+(pass) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [386.80ms]
+(pass) mutation select guard: a-file-the-reader-cannot-read-is-asked-itself-and-a-lost-target-fails-the-run-with-and-without-list [593.20ms]
+(pass) mutation select guard: a-file-with-its-own-texts-is-asked-also-when-it-imports-a-module-with-readable-regions [143.82ms]
+735 | 				"test/both/answers.test.ts": `import { readFileSync } from "node:fs";\nimport { answerAnchors, enumerateMutants } from "../fixtures/mutation.ts";\nif (!readFileSync("src/store.ts", "utf8").includes("if (d.gone)")) throw new Error("both_lost_its_text");\nanswerAnchors(1);\n${shared}`,
+736 | 				"test/both/names.test.ts": `import { join } from "node:path";\nimport { enumerateMutants, requireTargets } from "../fixtures/mutation.ts";\nrequireTargets([{ file: join(import.meta.dir, "../../src/store.ts"), before: "if (d.blocked)" }]);\n${shared}`,
+737 | 			});
+738 | 			const printed: string[] = [];
+739 | 			const plan = await m.select.planRun(["--list", "--base", rig.base], { root: rig.repo, dir: join(rig.repo, "test/both"), evidenceDir: rig.evidence, log: (line) => printed.push(line) });
+740 | 			strictEqual(plan.exit, 1, printed.join("\n"));
+         ^
+AssertionError: MUTATION_SELECT base=0cb51d9a1ac4cfbd800751951293479ab4250073 changed=2 files=2 selected=2 outside=0 unwatched=0 unknown=0 pathOnly=0
+MUTATION_SELECTED answers.test.ts <- test code test/both/answers.test.ts
+MUTATION_SELECTED names.test.ts <- test code test/both/names.test.ts
+MUTATION_NOT_SELECTED_OTHER count=0 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=0 files=
+MUTATION_ANCHORS checked=2 missing=0 asked=0 unread=0
+MUTATION_ANCHORS_ASKED 
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-0NkRQn/evidence/2026-12-24T132435.732Z-mutation-select.json
+
+0 !== 1
+
+ generatedMessage: false,
+     actual: 0,
+   expected: 1,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private<copy>/repo/test/unit/mutation-select.guards.ts:740:4
+      at within (/private<copy>/repo/test/unit/mutation-select.guards.ts:145:9)
+(fail) mutation select guard: a-file-that-names-texts-of-its-own-beside-the-shared-mutator-is-asked-too [82.37ms]
+(pass) mutation select guard: a-file-that-gives-no-answer-or-no-candidate-is-an-error-and-one-that-never-ends-is-killed-at-the-limit [429.93ms]
+
+1 tests failed:
+(fail) mutation select guard: a-file-that-names-texts-of-its-own-beside-the-shared-mutator-is-asked-too [82.37ms]
+
+ 21 pass
+ 1 fail
+Ran 22 tests across 1 file. [2.73s]
+error: script "heavy" exited with code 1
+EXIT 1

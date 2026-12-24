@@ -1,0 +1,76 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-776.JDKxCNaF9U/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-776.JDKxCNaF9U/home" bun test ./test/unit/fresh-install-check.test.ts ./test/unit/no-real-trash.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/fresh-install-check.test.ts:
+(pass) todo 32 guard: schema-update-explicit-inputs-sentinel [0.10ms]
+(pass) todo 32 guard: schema-update-missing-inputs-sentinel [0.05ms]
+(pass) todo 32 guard: schema-update-rejects-mixed-or-duplicate-options-sentinel [0.02ms]
+(pass) todo 32 guard: run-id-is-fourteen-digits [0.06ms]
+(pass) todo 32 guard: parse-args-run-options [0.05ms]
+(pass) todo 32 guard: parse-args-refuses-bad-input [0.03ms]
+(pass) todo 32 guard: layout-is-under-the-qa-root-with-qa-ports-and-labels [0.04ms]
+(pass) todo 32 guard: qa-versions-sort-base-next-broken [0.01ms]
+(pass) todo 32 guard: shell-env-is-built-from-nothing [0.04ms]
+(pass) todo 32 guard: isolation-accepts-the-qa-environment [0.08ms]
+(pass) todo 32 guard: isolation-refuses-production-paths-ports-labels [0.12ms]
+(pass) todo 32 guard: launchctl-list-labels-under-the-run-prefix [0.04ms]
+(pass) todo 32 guard: redact-keeps-four-characters-and-length [0.05ms]
+(pass) todo 32 guard: output-tail-drops-qr-lines-and-redacts [0.06ms]
+(pass) todo 32 guard: enroll-url-reads-only-an-app-address [0.07ms]
+(pass) todo 32 guard: usage-message-only-from-usage-notices [0.05ms]
+(pass) todo 32 guard: blocked-by-failed-or-missing-steps [0.04ms]
+(pass) todo 32 guard: summary-is-ok-only-without-failures-and-with-a-pass [0.03ms]
+(pass) todo 32 guard: cleanup-problems-name-every-leftover [0.03ms]
+(pass) todo 32 guard: bug644-run-processes-work-in-the-run-folder-or-descend-from-one-sentinel [0.13ms]
+(pass) todo 32 guard: bug644-run-processes-never-hold-the-caller-or-its-ancestors-sentinel [0.03ms]
+(pass) todo 32 guard: zshrc-bun-lines-are-the-setup-guide-command [0.09ms]
+(pass) todo 32 guard: fake-agent-folder-points-at-the-fake-model [0.05ms]
+(pass) todo 32 guard: release-gate-needs-a-candidate-and-takes-an-optional-out [0.04ms]
+(pass) todo 32 guard: broken-versions-need-a-version-key-and-a-reason [0.07ms]
+(pass) todo 32 guard: the-shipped-broken-list-parses-and-names-bug-392 [0.21ms]
+(pass) todo 32 guard: baseline-walks-down-from-latest-below-the-candidate-past-broken-versions [0.23ms]
+(pass) todo 32 guard: update-prompts-get-the-consent-word-and-y-once-each-time-they-appear [0.04ms]
+(pass) todo 32 guard: test-root-is-never-tmp-the-os-temp-folder-or-a-new-home-folder [0.16ms]
+(pass) todo 32 guard: service-bun-is-the-production-updater-program-in-every-run [0.07ms]
+(pass) todo 32 guard: service-bun-refuses-a-missing-relative-or-old-program [0.03ms]
+(pass) todo 32 guard: zigmini-commands-run-the-installed-zigmini-with-the-service-bun [0.02ms]
+(pass) todo 32 guard: bug-776-the-run-folder-is-deleted-and-its-conversations-and-token-usage-stay [5.27ms]
+(pass) todo 32 guard: bug-776-a-run-without-records-leaves-no-records-folder-and-a-single-record-is-reported [1.21ms]
+(pass) todo 32 guard: bug-776-a-run-folder-that-links-elsewhere-is-not-deleted [0.43ms]
+(pass) todo 32 guard: bug-776-a-record-whose-copy-differs-keeps-the-run-folder [0.83ms]
+실행 id 형식(RUN_ID 줄의 숫자)이 아닙니다: ../../Users
+
+사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
+  bun scripts/fresh-install-check.ts --cleanup <id>
+--from-registry 에 값이 필요합니다
+
+사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
+  bun scripts/fresh-install-check.ts --cleanup <id>
+(pass) a usage error exits 2 before anything is created [0.16ms]
+(pass) cleanup of a run that left nothing is clean and does nothing [194.82ms]
+(pass) bug 644: cleanup leaves alone another process whose command line has the run id [203.66ms]
+(pass) bug 644: cleanup still stops the run's own processes, a child that left the run folder too [648.79ms]
+(pass) bug 776: cleanup deletes the run folder and keeps its conversations beside it [397.68ms]
+(pass) bug 776: a run folder whose records cannot be kept stays, and the cleanup fails [501.28ms]
+
+test/unit/no-real-trash.test.ts:
+(pass) no tracked code calls Finder or osascript outside the listed exceptions [290.72ms]
+(pass) no tracked test or check script names the real Trash outside the listed exceptions [48.28ms]
+(pass) every exception still exists and still needs its exception [15.30ms]
+(pass) the patterns catch the Finder and Trash forms the fixtures used [0.06ms]
+(pass) bug 685: every test server on port 0 names its address [59.28ms]
+(pass) bug 450: in a test the product trash command is refused, so the file stays where the test made it [10.66ms]
+
+ 48 pass
+ 0 fail
+ 50 expect() calls
+Ran 48 tests across 2 files. [2.41s]
+EXIT 0

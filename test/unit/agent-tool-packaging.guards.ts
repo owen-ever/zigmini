@@ -316,9 +316,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		} finally { f.clean(); }
 	} },
+	{ name: "an-artifact-manifest-needs-no-patch-file-in-the-package-and-a-broken-one-is-refused", run(m) {
+		const f = installFixture();
+		try {
+			const path = "host/omo-check/patches/omo-5.1.188-gateway-port.manifest.json";
+			mkdirSync(join(f.home, "src/engine"), { recursive: true });
+			mkdirSync(join(f.home, "host/omo-check/patches"), { recursive: true });
+			writeFileSync(join(f.home, "src/engine/compat.json"), JSON.stringify({ omo: "5.1.188" }));
+			const read = (manifest: unknown) => {
+				writeFileSync(join(f.home, path), JSON.stringify(manifest));
+				return m.readEnginePackageFiles(f.home);
+			};
+			const artifact = { sha256: "a".repeat(64), size: 1, urls: ["https://example.com/engine.tar.gz"] };
+			deepStrictEqual(read({ revision: 1, artifact }), [...m.AGENT_TOOL_RUNTIME_FILES, path]);
+			throws(() => read({ revision: 1, artifact, patches: ["a.patch"] }), /^Error: engine_manifest_two_kinds$/);
+			throws(() => read({ revision: 0, artifact }), /^Error: engine_revision_invalid/);
+			throws(() => read({ revision: 1, artifact: null }), /^Error: engine_manifest_invalid:artifact\.sha256$/);
+			for (const [field, value] of [["sha256", "a"], ["size", 0], ["urls", "https://example.com/engine.tar.gz"]] as const) {
+				throws(() => read({ revision: 1, artifact: { ...artifact, [field]: value } }), new RegExp(`^Error: engine_manifest_invalid:artifact\\.${field}$`));
+			}
+		} finally { f.clean(); }
+	} },
 	{ name: "the-repository-package-list-carries-the-authority-patch-sandbox-profile-and-runtime", run(m) {
 		const files = m.readEnginePackageFiles(ROOT);
-		for (const file of ["host/omo-check/patches/omo-5.1.79-agent-tool-authority.patch", "host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json",
+		const { omo } = JSON.parse(readFileSync(join(ROOT, "src/engine/compat.json"), "utf8")) as { omo: string };
+		const manifest = `host/omo-check/patches/omo-${omo}-gateway-port.manifest.json`;
+		// An artifact engine has the authority patch built in.
+		const built = (JSON.parse(readFileSync(join(ROOT, manifest), "utf8")) as { artifact?: unknown }).artifact !== undefined;
+		for (const file of [...(built ? [] : [`host/omo-check/patches/omo-${omo}-agent-tool-authority.patch`]), manifest,
 			"host/omo-bridge/agent-execution.sb", "host/omo-bridge/agent-execution.ts", "host/omo-bridge/agent-tool-permissions.ts", "src/engine/compat.json"]) {
 			ok(files.includes(file), file);
 		}

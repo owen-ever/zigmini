@@ -16,6 +16,12 @@
  * documentation that no test reads (`untested`). A change to any other documentation file then gives the verdict
  * doc_tests: run only the listed tests, which take seconds, not the full test. A repository without the file keeps the
  * old rule (every documentation change needs no test).
+ *
+ * Tests outside the full test (bug 774): the full test type-checks all of test/ but runs only some of its folders, so a change to a
+ * test in another folder made every work run it again for nothing. A repository names those folders in the same list
+ * (`outsideFullTest`), with the commands that check a change there. When nothing else but documentation and version values changed,
+ * the verdict is outside_full_test: run the listed commands. It has its own exit code, because an agent that does not know it must
+ * not read it as "no test needed". Whatever is not certain (a deleted or renamed file, a file that other code uses) stays code.
  */
 
 /**
@@ -37,6 +43,21 @@ export interface DocTests {
 	readonly tests: readonly string[];
 	/** Documentation that no test or runtime code reads: a folder ending in "/" or one file path. */
 	readonly untested: readonly string[];
+	/** Bug 774: the test folders that the full test does not run. Without it every change there is code. */
+	readonly outsideFullTest?: OutsideFullTest;
+}
+
+/** Commands take their test files where they say {file} (one command for each file), {files} (all paths) or {names} (all file names). */
+export interface OutsideFullTest {
+	/** The type check of the full test: it reads these folders too. */
+	readonly typecheck: string;
+	/** Each folder, ending in "/", with the command that runs test files of it. */
+	readonly folders: Readonly<Record<string, string>>;
+	/** The folder of the full test whose files may use files of `folders`, and the command that runs test files of it. */
+	readonly unitFolder: string;
+	readonly unitCommand: string;
+	/** Test files that read every file of the repository, so no name in them tells that they read a changed one. */
+	readonly readers: readonly string[];
 }
 
 const DOC_TEST_FILE = /^test\/[^\s]+\.test\.ts$/;
@@ -48,6 +69,22 @@ function pathList(value: unknown, field: string): string[] {
 	return [...value] as string[];
 }
 
+const TEST_FILES_SLOT = /\{(?:file|files|names)\}/;
+
+function parseOutside(value: unknown): OutsideFullTest {
+	const invalid = new Error("doc_tests_invalid:outsideFullTest");
+	const { typecheck, folders, unitFolder, unitCommand, readers } = (value ?? {}) as Record<string, unknown>;
+	const isFolder = (path: unknown): path is string => typeof path === "string" && /^[\w./-]+\/$/.test(path) && !path.includes("..");
+	const runsFiles = (command: unknown): command is string => typeof command === "string" && TEST_FILES_SLOT.test(command);
+	if (typeof typecheck !== "string" || typecheck === "" || !isFolder(unitFolder) || !runsFiles(unitCommand)) throw invalid;
+	const commands = Object.entries(folders ?? {});
+	// A folder that holds the list itself would let a change to the list pass without the full test.
+	if (commands.length === 0 || !commands.every(([folder, command]) => isFolder(folder) && !DOC_TESTS_FILE.startsWith(folder) && runsFiles(command))) throw invalid;
+	const files = pathList(readers, "outsideFullTest");
+	if (!files.every((file) => DOC_TEST_FILE.test(file))) throw invalid;
+	return { typecheck, folders: folders as Record<string, string>, unitFolder, unitCommand, readers: files };
+}
+
 /** Parses test/doc-tests.json; throws doc_tests_invalid:<field> when it is not the expected shape. */
 export function parseDocTests(text: string): DocTests {
 	let value: unknown;
@@ -57,10 +94,10 @@ export function parseDocTests(text: string): DocTests {
 		throw new Error("doc_tests_invalid:json");
 	}
 	if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("doc_tests_invalid:json");
-	const { tests, untested } = value as Record<string, unknown>;
+	const { tests, untested, outsideFullTest } = value as Record<string, unknown>;
 	const list = { tests: pathList(tests, "tests"), untested: pathList(untested, "untested") };
 	if (list.tests.length === 0 || !list.tests.every((file) => DOC_TEST_FILE.test(file))) throw new Error("doc_tests_invalid:tests");
-	return list;
+	return outsideFullTest === undefined ? list : { ...list, outsideFullTest: parseOutside(outsideFullTest) };
 }
 
 /** True when no listed test reads documentation path `path`. */
@@ -68,7 +105,7 @@ export function untestedDoc(list: DocTests, path: string): boolean {
 	return list.untested.some((entry) => entry.endsWith("/") ? path.startsWith(entry) : path === entry);
 }
 
-export type MergeVerdict = "same" | "docs_only" | "doc_tests" | "code" | "conflict";
+export type MergeVerdict = "same" | "docs_only" | "doc_tests" | "outside_full_test" | "code" | "conflict";
 
 export interface MergeCheckResult {
 	verdict: MergeVerdict;
@@ -81,10 +118,14 @@ export interface MergeCheckResult {
 	/** package.json and build.gradle(.kts) files whose changes are only version values. */
 	versions: string[];
 	code: string[];
+	/** Only with the verdict outside_full_test: the changed files in folders the full test does not run (then `code` is empty). */
+	outside?: string[];
+	/** Only with the verdict outside_full_test: every command to run, the documentation tests included. */
+	run?: string[];
 	conflicts: string[];
 }
 
-export const MERGE_CHECK_EXIT = { noRetest: 0, retest: 1, error: 2, conflict: 3, docTests: 4 } as const;
+export const MERGE_CHECK_EXIT = { noRetest: 0, retest: 1, error: 2, conflict: 3, docTests: 4, outsideFullTest: 5 } as const;
 
 export function verdictExit(verdict: MergeVerdict): number {
 	switch (verdict) {
@@ -93,6 +134,8 @@ export function verdictExit(verdict: MergeVerdict): number {
 			return MERGE_CHECK_EXIT.noRetest;
 		case "doc_tests":
 			return MERGE_CHECK_EXIT.docTests;
+		case "outside_full_test":
+			return MERGE_CHECK_EXIT.outsideFullTest;
 		case "code":
 			return MERGE_CHECK_EXIT.retest;
 		case "conflict":
@@ -111,15 +154,50 @@ function gitError(args: readonly string[], code: number, stderr: string): Error 
 	return new Error(`git ${args.join(" ")} failed with exit ${code}: ${stderr}`);
 }
 
-export async function gitLines(repo: string, args: readonly string[]): Promise<string[]> {
-	const result = await git(repo, args);
+export async function gitLines(repo: string, args: readonly string[], timeout?: number): Promise<string[]> {
+	const result = await git(repo, args, timeout);
 	if (result.code !== 0) throw gitError(args, result.code, result.stderr);
 	return result.lines;
 }
 
 export const FETCH_TIMEOUT_MS = 30_000;
+/** Bug 765: the work watcher holds an alert to main until these local reads end, so they must end. */
+const CARRIES_TIMEOUT_MS = 10_000;
+
+/** Whether commit `tip` is in the history of `ref`. */
+async function holds(repo: string, ref: string, tip: string): Promise<boolean> {
+	const args = ["merge-base", "--is-ancestor", tip, ref];
+	const { code, stderr } = await git(repo, args, CARRIES_TIMEOUT_MS);
+	if (code > 1) throw gitError(args, code, stderr);
+	return code === 0;
+}
+
+/**
+ * Bug 765: whether `branch` brings the last commit of branch `part`, made after `since` (ISO time), into `target` when it merges. A commit
+ * that the target already holds is in every branch made from it since, so it proves nothing. Two branches on one commit hold each other,
+ * so neither carries the other. Throws when git can't tell.
+ */
+export async function carries(repo: string, target: string, branch: string, part: string, since: string): Promise<boolean> {
+	const [tip = "", at = ""] = await gitLines(repo, ["log", "-1", "--format=%H%n%cI", part, "--"], CARRIES_TIMEOUT_MS);
+	const [head] = await gitLines(repo, ["rev-parse", "--verify", `${branch}^{commit}`], CARRIES_TIMEOUT_MS);
+	if (head === tip || !(Date.parse(at) > Date.parse(since))) return false;
+	return await holds(repo, branch, tip) && !await holds(repo, await knownTarget(repo, target), tip);
+}
+
 export type MergeLog = (line: string) => void;
 const stderrLog: MergeLog = (line) => console.error(line);
+
+/** The remote-tracking name of target branch `target` ("dev" or "origin/dev"), without its origin/ prefix. */
+function targetName(target: string): string {
+	return target.startsWith("origin/") ? target.slice("origin/".length) : target;
+}
+
+/** The ref of target branch `target` as this repository knows it now: its remote-tracking ref, or the target itself without one. */
+async function knownTarget(repo: string, target: string): Promise<string> {
+	const remote = `refs/remotes/origin/${targetName(target)}`;
+	const known = await git(repo, ["rev-parse", "--verify", "--quiet", `${remote}^{commit}`]);
+	return known.code === 0 ? remote : target;
+}
 
 /**
  * Bug 402: the ref that stands for target branch `target` ("dev" or "origin/dev"). Works push to origin from their
@@ -128,15 +206,14 @@ const stderrLog: MergeLog = (line) => console.error(line);
  * target is returned unchanged only when that ref does not exist (no remote, or not a remote branch).
  */
 export async function resolveTarget(repo: string, target: string, log: MergeLog = stderrLog): Promise<string> {
-	const name = target.startsWith("origin/") ? target.slice("origin/".length) : target;
+	const name = targetName(target);
 	const remote = `refs/remotes/origin/${name}`;
 	const hasOrigin = await git(repo, ["config", "--get", "remote.origin.url"]);
 	if (hasOrigin.code === 0) {
 		const fetched = await git(repo, ["fetch", "--quiet", "--no-tags", "origin", `+refs/heads/${name}:${remote}`], FETCH_TIMEOUT_MS);
 		if (fetched.code !== 0) log(`merge: git fetch origin ${name} failed with exit ${fetched.code}: ${fetched.stderr}; using the existing ${remote} if present`);
 	}
-	const known = await git(repo, ["rev-parse", "--verify", "--quiet", `${remote}^{commit}`]);
-	return known.code === 0 ? remote : target;
+	return knownTarget(repo, target);
 }
 
 /**
@@ -215,6 +292,79 @@ export async function classifyChanges(repo: string, from: string, to: string, pa
 	return split;
 }
 
+const TEST_FILE = /\.test\.ts$/;
+/** A line that holds only a comment. Naming a file there does not use it. */
+const COMMENT_LINE = /^\s*(?:\/\/|\*(?!\/)|\/\*(?!.*\*\/)).*$/gm;
+
+/**
+ * Whether the text of file `user` names file `path`: its folder and name, as one path or as two arguments of join(), with or without
+ * the extension, or its name alone in a file below the same folder. A name that is put together at run time is not seen.
+ */
+export function namesFile(user: string, text: string, path: string): boolean {
+	const [folder, name] = [path.slice(0, path.lastIndexOf("/")), path.slice(path.lastIndexOf("/") + 1)];
+	const literal = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const near = user.startsWith(`${folder}/`) ? "|[\"'`](?:\\.\\.?/)*" : "";
+	return new RegExp(`(?:${literal(folder.slice(folder.lastIndexOf("/") + 1))}(?:/|["'\`]\\s*,\\s*["'\`])${near})${literal(name.replace(/\.[cm]?[jt]sx?$/, ""))}(?![\\w-])`)
+		.test(text.replace(COMMENT_LINE, ""));
+}
+
+/** The files of `tree` that name `path`, without documentation. */
+async function usersOf(repo: string, tree: string, path: string): Promise<string[]> {
+	const args = ["grep", "-l", "-I", "-F", "-e", path.slice(path.lastIndexOf("/") + 1).replace(/\.[cm]?[jt]sx?$/, ""), tree];
+	const { code, lines, stderr } = await git(repo, args);
+	// git grep also exits 1, like without a match, when it can't read a file; a user of the path could be in there.
+	if (stderr !== "") throw gitError(args, code, stderr);
+	const files = lines.map((line) => line.slice(tree.length + 1)).filter((file) => !isDocPath(file));
+	const texts = await Promise.all(files.map((file) => blob(repo, tree, file)));
+	return files.filter((file, index) => namesFile(file, texts[index] ?? "", path));
+}
+
+/**
+ * The test files that a change of `path` can break: itself, and every test that names it, directly or through a helper file. Null when
+ * a file outside `scope` uses it, or when no test does: then only the full test can tell.
+ */
+async function testsOf(repo: string, tree: string, path: string, scope: readonly string[]): Promise<string[] | null> {
+	const reached = [path];
+	for (const file of reached) {
+		if (file !== path && TEST_FILE.test(file)) continue;
+		for (const user of await usersOf(repo, tree, file)) {
+			if (!scope.some((folder) => user.startsWith(folder))) return null;
+			if (!reached.includes(user)) reached.push(user);
+		}
+	}
+	const tests = reached.filter((file) => TEST_FILE.test(file));
+	return tests.length === 0 ? null : tests;
+}
+
+/** `command` with `files` in its {file}, {files} or {names} place; no command without files. */
+function commandsFor(command: string, files: readonly string[]): string[] {
+	if (files.length === 0) return [];
+	if (command.includes("{file}")) return files.map((file) => command.replace("{file}", `./${file}`));
+	return [command.replace("{files}", files.map((file) => `./${file}`).join(" ")).replace("{names}", files.map((file) => file.slice(file.lastIndexOf("/") + 1)).join(" "))];
+}
+
+/**
+ * Bug 774: the commands that check the changed files `code` when all of them are in folders the full test does not run, else null (the
+ * full test is needed). `docTests` are the documentation tests to run with them. The list is read from `tree`, like the documentation tests.
+ */
+async function outsideRun(repo: string, tree: string, code: readonly string[], docTests: readonly string[]): Promise<string[] | null> {
+	const listText = await blob(repo, tree, DOC_TESTS_FILE);
+	const list = listText === null ? undefined : parseDocTests(listText).outsideFullTest;
+	if (list === undefined) return null;
+	const folders = Object.keys(list.folders);
+	// The commands are for a shell, so a path with any other character is left to the full test.
+	if (!code.every((path) => /^[\w./-]+$/.test(path) && folders.some((folder) => path.startsWith(folder)))) return null;
+	const tests = new Set<string>();
+	for (const path of code) {
+		const found = await blob(repo, tree, path) === null ? null : await testsOf(repo, tree, path, [...folders, list.unitFolder]);
+		if (found === null) return null;
+		for (const file of found) tests.add(file);
+	}
+	const below = (folder: string) => [...tests].filter((file) => file.startsWith(folder));
+	const unit = [...new Set([...below(list.unitFolder), ...list.readers, ...docTests])].sort();
+	return [list.typecheck, ...folders.flatMap((folder) => commandsFor(list.folders[folder]!, below(folder).sort())), ...commandsFor(list.unitCommand, unit)];
+}
+
 /**
  * Files the branch changes since its merge base with the target (resolved to its remote-tracking ref, bug 402), and the
  * ones among them that are code by classifyChanges (the merge turn's "docs only" value).
@@ -239,13 +389,16 @@ export async function mergeCheck(options: { repo: string; tested: string; branch
 	if (merged.code !== 0) throw gitError(args, merged.code, merged.stderr);
 	const tree = merged.lines[0]!;
 	const from = `${options.tested}^{tree}`;
-	const files = await gitLines(options.repo, ["diff", "--name-only", from, tree]);
+	// Bug 774: with rename detection git names only the new path, and a file that left its folder would go unseen.
+	const files = await gitLines(options.repo, ["diff", "--name-only", "--no-renames", from, tree]);
 	const { docs, docTests, tests, versions, code } = await classifyChanges(options.repo, from, tree, files);
+	const run = code.length > 0 ? await outsideRun(options.repo, tree, code, tests) : null;
+	if (run !== null) return { verdict: "outside_full_test", files, docs, docTests, tests, versions, code: [], outside: code, run, conflicts: [] };
 	const verdict: MergeVerdict = files.length === 0 ? "same" : code.length > 0 ? "code" : docTests.length > 0 ? "doc_tests" : "docs_only";
 	return { verdict, files, docs, docTests, tests, versions, code, conflicts: [] };
 }
 
 export function summaryLine(result: MergeCheckResult): string {
 	return `MERGE_CHECK_SUMMARY ${JSON.stringify({ verdict: result.verdict, files: result.files.length, docs: result.docs.length, code: result.code,
-		versions: result.versions, docTests: result.docTests, tests: result.tests })}`;
+		versions: result.versions, docTests: result.docTests, tests: result.tests, outside: result.outside, run: result.run })}`;
 }

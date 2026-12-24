@@ -1,0 +1,182 @@
+기준: 커밋 a12e735cc와 제품 코드가 같은 c129defc5(차이는 문서와 증거뿐). 엔진 OMO 5.1.188 / senpi 2026.12.23-4.zgw.1.
+명령: cd "$WT" && bun run heavy test --clean-env -- sh <임시 폴더>/run.sh "$WT" <임시 폴더>  (격리한 TMPDIR, ZIGMINI_HOME, ZGW_HOME, ZGW_PORT=18768)
+아래 "### bun test ..." 줄이 그 안에서 돈 명령입니다. 시험 출력은 그대로이고 홈 폴더만 ~로 바꿨습니다.
+
+===== 1. 단위 시험. 2026-12-24 19:42 KST 무렵에 돌고 19:42:17에 끝남 =====
+### bun test ./test/unit/work-ended-hold.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-ended-hold.test.ts:
+113 | 	const router = await f.begin();
+114 | 	try {
+115 | 		await f.report(router, send);
+116 | 		await f.endTurn(router);
+117 | 		equal(f.store.getWork(f.work.id)?.status, kind);
+118 | 		equal(f.engine.held, true, `the ${kind} report and the end of its turn left the work session un-held`);
+        ^
+AssertionError: the cancelled report and the end of its turn left the work session un-held
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-ended-hold.guards.ts:118:3
+(fail) guard (unmutated) work ended hold: holds the work session after a cancelled report and the end of its turn [47.65ms]
+113 | 	const router = await f.begin();
+114 | 	try {
+115 | 		await f.report(router, send);
+116 | 		await f.endTurn(router);
+117 | 		equal(f.store.getWork(f.work.id)?.status, kind);
+118 | 		equal(f.engine.held, true, `the ${kind} report and the end of its turn left the work session un-held`);
+        ^
+AssertionError: the failed report and the end of its turn left the work session un-held
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-ended-hold.guards.ts:118:3
+(fail) guard (unmutated) work ended hold: holds the work session after a failed report and the end of its turn [48.56ms]
+113 | 	const router = await f.begin();
+114 | 	try {
+115 | 		await f.report(router, send);
+116 | 		await f.endTurn(router);
+117 | 		equal(f.store.getWork(f.work.id)?.status, kind);
+118 | 		equal(f.engine.held, true, `the ${kind} report and the end of its turn left the work session un-held`);
+        ^
+AssertionError: the cancelled report and the end of its turn left the work session un-held
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-ended-hold.guards.ts:118:3
+(fail) guard (unmutated) work ended hold: holds the work session when the report is first read after its turn ended [26.61ms]
+132 | 			try {
+133 | 				await f.report(before, true);
+134 | 				before.stop();
+135 | 				f.engine.isStreaming = false;
+136 | 				after = await f.connect();
+137 | 				equal(f.engine.held, true, "the restarted gateway left the ended work's session un-held");
+          ^
+AssertionError: the restarted gateway left the ended work's session un-held
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-ended-hold.guards.ts:137:5)
+(fail) guard (unmutated) work ended hold: holds the work session when the gateway restarts between the report and the end of the turn [16.86ms]
+145 | 			const f = fixture("failed");
+146 | 			const router = await f.begin();
+147 | 			try {
+148 | 				await f.report(router, true);
+149 | 				await f.endTurn(router);
+150 | 				equal(f.engine.held, true, "the failed work's session was never held");
+          ^
+AssertionError: the failed work's session was never held
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/work-ended-hold.guards.ts:150:5)
+(fail) guard (unmutated) work ended hold: releases the hold right before the next instruction of a failed work [14.94ms]
+(pass) guard (unmutated) work ended hold: does not hold a work that took a new instruction before the reporting turn ended [16.61ms]
+
+ 1 pass
+ 5 fail
+Ran 6 tests across 1 file. [205.00ms]
+### exit 1
+
+===== 2. 실제 엔진 계약 시험. 2026-12-24 20:56 KST 무렵에 돌고 20:57:19에 끝남 =====
+(이 시험의 첫 실행은 19:42에 bun 기본 한도 5초에 걸려 결과가 없었습니다. 한도를 120초로 적은 뒤 다시 돌린 기록입니다.)
+### bun test ./test/contract/work-ended-goal.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/work-ended-goal.contract.test.ts:
+ZGW768_CONTRACT_ENGINE omo=5.1.188 senpi=2026.12.23-4.zgw.1
+ZGW768 report=cancelled http=200 turn_ended=true self_started_turns=2 self_turns_run_to_end=2 goal_continuations=3 lifecycle=running work=cancelled order=agent_settled,agent_idle,agent_start,agent_end,agent_start,agent_end,agent_start
+139 | 		const goalMessages = entries.filter((entry) => entry.type === "custom_message" && entry.customType === "goal-continuation").length;
+140 | 		const order = after().map((event) => event.type).filter((type) => ["agent_start", "agent_end", "agent_settled", "agent_idle", "session_paused"].includes(type));
+141 | 		console.log(`ZGW768 report=${kind} http=${report.status} turn_ended=true self_started_turns=${started} self_turns_run_to_end=${ran()} ` +
+142 | 			`goal_continuations=${goalMessages} lifecycle=${await lifecycle()} work=${db.getWork(work.id)?.status} order=${order.join(",")}`);
+143 | 		expect(errors).toEqual([]);
+144 | 		expect(ran()).toBe(0);
+                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/contract/work-ended-goal.contract.test.ts:144:17)
+(fail) no self-started goal turn after cancelled work report and turn end [21287.88ms]
+ZGW768 report=failed http=200 turn_ended=true self_started_turns=2 self_turns_run_to_end=2 goal_continuations=3 lifecycle=running work=failed order=agent_start,agent_end,agent_start,agent_end,agent_start
+139 | 		const goalMessages = entries.filter((entry) => entry.type === "custom_message" && entry.customType === "goal-continuation").length;
+140 | 		const order = after().map((event) => event.type).filter((type) => ["agent_start", "agent_end", "agent_settled", "agent_idle", "session_paused"].includes(type));
+141 | 		console.log(`ZGW768 report=${kind} http=${report.status} turn_ended=true self_started_turns=${started} self_turns_run_to_end=${ran()} ` +
+142 | 			`goal_continuations=${goalMessages} lifecycle=${await lifecycle()} work=${db.getWork(work.id)?.status} order=${order.join(",")}`);
+143 | 		expect(errors).toEqual([]);
+144 | 		expect(ran()).toBe(0);
+                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/contract/work-ended-goal.contract.test.ts:144:17)
+(fail) no self-started goal turn after failed work report and turn end [10481.79ms]
+ZGW768 report=completed http=200 turn_ended=true self_started_turns=2 self_turns_run_to_end=2 goal_continuations=3 lifecycle=running work=completed order=agent_start,agent_end,agent_start,agent_end,agent_start
+139 | 		const goalMessages = entries.filter((entry) => entry.type === "custom_message" && entry.customType === "goal-continuation").length;
+140 | 		const order = after().map((event) => event.type).filter((type) => ["agent_start", "agent_end", "agent_settled", "agent_idle", "session_paused"].includes(type));
+141 | 		console.log(`ZGW768 report=${kind} http=${report.status} turn_ended=true self_started_turns=${started} self_turns_run_to_end=${ran()} ` +
+142 | 			`goal_continuations=${goalMessages} lifecycle=${await lifecycle()} work=${db.getWork(work.id)?.status} order=${order.join(",")}`);
+143 | 		expect(errors).toEqual([]);
+144 | 		expect(ran()).toBe(0);
+                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/contract/work-ended-goal.contract.test.ts:144:17)
+(fail) no self-started goal turn after completed work report and turn end [10429.40ms]
+ZGW768_CONTRACT_CLEANUP complete
+
+ 0 pass
+ 3 fail
+ 25 expect() calls
+Ran 3 tests across 1 file. [48.92s]
+### exit 1
+
+===== 3. 형식 검사 (같은 실행) =====
+### bun x tsc --noEmit (lines about the new files)
+### tsc exit 0
+       0
+HEAVY_EXIT 0
+2026-12-24 20:57:19 KST end

@@ -1,0 +1,90 @@
+what: the guard lists of test/unit/accounts-web.guards.ts (38 guards) and test/unit/accounts-sign-in-language.guards.ts (16 cases), run against
+  web/accounts.js of commit c129defc5 (HEAD), which is the file before the fix. Expected: every case that watches bug 769 fails there, and every other
+  case passes.
+command: the first step of the heavy command of captures/captures.txt: bun <scratch>/qa/before-proof.ts "$WT"
+  (<scratch> is a temp folder of this task; a copy of the script is captures/before-proof.ts.txt)
+time: 2026-12-24 22:03 KST, in a heavy test slot with --clean-env
+result: 19 fail, 35 pass, exit code 0 (no case that watches the bug passed, and no other case failed)
+  fail (19): the 6 new guards of accounts-web (the names that start with "panel-a-language-change-", without the older
+    "panel-a-language-change-redraws-the-open-terminal-help-blocks"), and 13 of the 16 cases of accounts-sign-in-language: the 12 that fail in before.txt
+    and the new "around-the-panel-line-of-a-list-that-cannot-be-read".
+  pass (35): the 32 older guards of accounts-web, and the 3 cases of accounts-sign-in-language that pass in before.txt too.
+  After the fix all 54 pass (after.txt).
+note: the raw output follows (the lines of the run that start with BEFORE_FIX, each with the first line of its failure); only the home folder was replaced with ~
+
+==== raw output ====
+BEFORE_FIX pass accounts-web: constants-the-engine-facts-and-paths-the-page-repeats-equal-the-gateways
+BEFORE_FIX pass accounts-web: rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order
+BEFORE_FIX pass accounts-web: rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account
+BEFORE_FIX pass accounts-web: rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider
+BEFORE_FIX pass accounts-web: login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option
+BEFORE_FIX pass accounts-web: login-a-claude-browser-login-says-approve-at-the-address-and-keeps-the-code-prompt-as-a-spare
+BEFORE_FIX pass accounts-web: login-every-end-has-its-own-line-and-a-failure-carries-the-engines-message
+BEFORE_FIX pass accounts-web: errors-a-refusal-reads-as-its-own-line-and-the-gateways-sentence-is-kept-where-it-wrote-one
+BEFORE_FIX pass accounts-web: panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other
+BEFORE_FIX pass accounts-web: panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request
+BEFORE_FIX pass accounts-web: panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once
+BEFORE_FIX pass accounts-web: panel-the-terminal-command-is-copied-and-the-line-under-it-says-whether-that-worked
+BEFORE_FIX pass accounts-web: panel-a-refused-terminal-read-shows-its-reason-and-the-next-opening-reads-again
+BEFORE_FIX pass accounts-web: panel-a-terminal-command-that-arrives-after-the-block-was-closed-changes-nothing-visible
+BEFORE_FIX pass accounts-web: panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer
+BEFORE_FIX pass accounts-web: panel-a-language-change-redraws-the-open-terminal-help-blocks
+BEFORE_FIX pass accounts-web: panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed
+BEFORE_FIX pass accounts-web: panel-what-the-user-types-survives-a-poll-and-a-new-prompt-gets-an-empty-field
+BEFORE_FIX pass accounts-web: panel-a-prompt-shows-the-engines-text-verbatim-with-a-helper-line-for-claude-and-chatgpt-only
+BEFORE_FIX pass accounts-web: panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare
+BEFORE_FIX pass accounts-web: panel-cancel-ends-the-login-and-a-refused-start-or-a-failed-end-reads-as-an-error-line
+BEFORE_FIX pass accounts-web: panel-a-login-that-ended-before-this-page-watched-it-shows-nothing-and-a-running-one-keeps-exactly-one-poll
+BEFORE_FIX pass accounts-web: panel-an-api-key-goes-through-a-password-field-that-is-emptied-at-submit-and-a-rejected-key-shows-the-error
+BEFORE_FIX pass accounts-web: panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes
+BEFORE_FIX pass accounts-web: panel-sign-in-again-names-the-account-and-pin-unpin-order-and-test-send-their-requests
+BEFORE_FIX pass accounts-web: panel-the-control-that-had-the-focus-gets-it-back-after-its-request
+BEFORE_FIX pass accounts-web: panel-a-second-press-while-a-request-runs-sends-nothing
+BEFORE_FIX pass accounts-web: panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control
+BEFORE_FIX pass accounts-web: panel-an-engine-without-the-sign-in-commands-explains-it-and-shows-the-terminal-help-open
+BEFORE_FIX pass accounts-web: panel-a-refused-or-lost-read-shows-its-reason-and-retry-reads-again
+BEFORE_FIX pass accounts-web: panel-other-stays-open-across-redraws-and-a-language-change-redraws-the-section
+BEFORE_FIX FAIL accounts-web: panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again
+           d-paste
+BEFORE_FIX FAIL accounts-web: panel-a-language-change-keeps-the-questions-field-with-what-was-typed-its-fold-and-the-engines-texts
+           Expected values to be strictly equal:
+BEFORE_FIX FAIL accounts-web: panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help
+           Expected values to be strictly deep-equal:
+BEFORE_FIX FAIL accounts-web: panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote
+           The sign-in was cancelled.
+BEFORE_FIX FAIL accounts-web: panel-a-language-change-writes-the-texts-of-an-open-key-form-again-and-keeps-the-field-with-the-typed-key
+           Expected values to be strictly deep-equal:
+BEFORE_FIX FAIL accounts-web: panel-a-language-change-reaches-what-was-off-the-page-once-it-is-back
+           Expected values to be strictly deep-equal:
+BEFORE_FIX pass accounts-web: source-the-module-keeps-nothing-in-storage-writes-no-markup-and-logs-nothing
+BEFORE_FIX FAIL accounts-sign-in-language: text-entry-claude-paste-code
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: text-entry-claude-account-name
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: text-entry-chatgpt-redirect
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: choice-claude-method
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: choice-chatgpt-method-with-terminal-help-open
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: claude-browser-login-spare-field
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: unsupported-question-kind
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: waiting-for-the-browser-no-question
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: a-second-sign-in-started-after-the-change-is-drawn-in-the-new-language
+           elements that stay in the old language:
+BEFORE_FIX pass accounts-sign-in-language: around-the-panel-while-a-question-is-open
+BEFORE_FIX FAIL accounts-sign-in-language: around-the-panel-result-line-of-a-refused-answer
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: around-the-panel-result-line-after-cancel
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: around-the-panel-open-api-key-form
+           elements that stay in the old language:
+BEFORE_FIX FAIL accounts-sign-in-language: around-the-panel-line-of-a-list-that-cannot-be-read
+           elements that stay in the old language:
+BEFORE_FIX pass accounts-sign-in-language: an-unsent-typed-code-survives-the-change
+BEFORE_FIX pass accounts-sign-in-language: an-unsent-typed-account-name-survives-the-change
+BEFORE_FIX_RESULT failed=19 passed=35 watching-cases-that-passed=[] other-cases-that-failed=[]
+BEFORE_FIX_EXIT 0

@@ -137,15 +137,15 @@ The setup page has these steps:
 
 When the gateway is ready, the browser moves on to the gateway's own setup page, http://127.0.0.1:8700/setup (**Set up zigmini**, three steps):
 
-1. "Model accounts": sign in to Claude or ChatGPT. Every other provider of the engine is under **Other providers**. A sign-in opens the provider's page; paste a code or an address when the page asks for one. API keys are checked before they're saved, and only their last four characters are shown again. A method marked **Terminal only (planned)** shows a device code that the gateway can't show yet.
-2. Phone (optional): pick how the phone connects in "External access" (see "External access" below), then scan the app download and enrollment QR codes. If the app port was off, the gateway turns it on and restarts itself; this takes a few seconds.
+1. "Model accounts": sign in to Claude or ChatGPT. Every other provider of the engine is under **Other providers**. A sign-in opens the provider's page; paste a code or an address when the page asks for one. API keys are checked before they're saved, and only their last four characters are shown again. A method marked **Terminal only (planned)** shows a device code that the gateway can't show yet. Press it to see the exact command of this Mac, with a **Copy the command** button. If the provider also takes an API key, the page says so.
+2. Phone (optional): pick how the phone connects in "External access" (see "External access" below). If the app port was off, the gateway turns it on and restarts itself; this takes a few seconds. Then press **Create** under "Download the app" and scan the QR code to get the app. Last, press **Create** under "Device enrollment" and scan that QR code in the app.
 3. **Done**: **Start chatting** opens the chat.
 
 **Skip for now** skips a step. Everything here can be changed later in "Settings". The agent can't answer until a model account is signed in. If you skipped the sign-in, press **Settings** at the top of the chat and sign in under "Model accounts".
 
 If setup already has your consent, the license and the pinned engine, it doesn't show the setup page again. It finishes the remaining steps and opens http://127.0.0.1:8700/setup. You can run `zigmini setup` again at any time; it keeps the steps that are already done. Only one `zigmini setup` runs at a time.
 
-Terminal sign-in is still possible as an alternative, for example for a method marked **Terminal only (planned)**. Start the pinned engine with the agent folder, then type `/login` and pick the method:
+Terminal sign-in is still possible as an alternative, for example for a method marked **Terminal only (planned)**. A press on that method under "Model accounts" shows the command below with the exact paths of this Mac. Start the pinned engine with the agent folder, then type `/login` and pick the method:
 
 ```sh
 env OMO_CODING_AGENT_DIR=~/.omo/agent SENPI_CODING_AGENT_DIR=~/.omo/agent bun ~/.zigmini/omo/current/node_modules/.bin/omo
@@ -186,12 +186,14 @@ To change it later, run `zigmini setup --access <method>` again, or change it in
 
 ## Phone registration
 
-Open http://127.0.0.1:8700 on the Mac and open "Settings". The app download QR code is in "Download the app", and the phone registration QR code is in "Device enrollment". An external access method must be picked first (see "External access").
+Open http://127.0.0.1:8700 on the Mac and open "Settings". The app download QR code is made in "Download the app", and the phone registration QR code in "Device enrollment". An external access method must be picked first (see "External access"); until then, both places say so.
 
-1. On the phone, scan the app download QR code, download the APK and install it. If Android asks to allow "unknown apps" during the installation, allow it.
-2. On the first screen of the app, push "Enroll with a QR code" and scan the phone registration QR code.
+Opening the page makes no QR code. Press **Create** to make one. It stays for 10 minutes, with the time left beside it, and then the **Create** button is back. If you pick another external access method, the QR codes that show go away. Press **Create** again to get new ones.
 
-The first screen of the app also has the fields "Gateway address" and "Paste the enrollment token" for a registration without the camera. You can paste into the token field the whole `zigmini://enroll?...` text that the registration QR code contains; then the address in that text is used. The token works only once and only within its time limit.
+1. Press **Create** under "Download the app". On the phone, scan the QR code, download the APK and install it. If Android asks to allow "unknown apps" during the installation, allow it. You can use this QR code more than once within its 10 minutes.
+2. Press **Create** under "Device enrollment". On the first screen of the app, push "Enroll with a QR code" and scan the phone registration QR code. When the phone has enrolled, the QR code goes away by itself.
+
+If the phone can't scan, press **Copy the enrollment text** beside the registration QR code. This copies the `zigmini://enroll?...` text; the page doesn't show it. Get the text to the phone and paste it into "Paste the enrollment text" on the first screen of the app. The field "Gateway address" can stay empty, because the text contains the address. The text works only once and only within the 10 minutes of its QR code.
 
 The web screen settings are the recommended way. The commands below draw the same QR codes in the terminal; some terminal fonts break them. The gateway must be running. If no external access method is picked, they tell you to run `zigmini setup --access <tailscale|lan|domain>` first.
 ```sh
@@ -287,7 +289,7 @@ Publishing a release doesn't change your Mac or phone. The Mac keeps its install
 | `zigmini migrate` | Copies an old Docker installation (`~/.zigmini-gateway`) to the new layout. The old folder is not changed |
 | `zigmini migrate-run` | Waits until idle, stops the old runtime, backs up, runs migrate and setup, then checks. If this fails, it goes back to the old runtime |
 | `zigmini scan [<repo>] [--scope all\|tracked\|git] [--progress] [--json] [--out <file>]` | Checks a repository against the security baseline (exit 0 clean, 1 findings, 2 error, 3 baseline unusable, 4 output check turned off). `--progress` writes each phase and file or object count to stderr, so you can tell a long check of a large repository from a stuck one |
-| `zigmini merge-check --tested <commit> [--branch HEAD] [--target origin/dev] [--repo <dir>]` | Tells whether the tree to merge differs from the tested commit (exit 0 no new test run needed, 1 code changed, 2 error, 3 conflict) |
+| `zigmini merge-check --tested <commit> [--branch HEAD] [--target origin/dev] [--repo <dir>]` | Tells whether the tree to merge differs from the tested commit (exit 0 no new test run needed, 1 code changed, 2 error, 3 conflict, 4 or 5 run only the printed commands) |
 | `zigmini security import-baseline [--from <file>] [--dry-run]` | Adds the values of a plain-text list to the security baseline through the running gateway. Prints counts only |
 | `zigmini rules [check]` | Lists the common rule items, or checks the items of `rules.md` (see "Agent rules") |
 | `zigmini --version` | Prints the installed version |
@@ -337,7 +339,7 @@ Use these workarounds.
 
 - **The wizard shows only "no health response" in "Waiting for the gateway".** The gateway does not answer on the web port. The cause is not found yet. The wizard now shows the launchd state and the last log lines while it waits, and stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or broken, install only the engine again with `zigmini setup --engine-only --accept-license`, then run `zigmini doctor --fix`.
 - **The same update fails again with "The installed version is X (expected Y)".** A failed update of 2.1.0-beta or older put the previous version back in a way that left two lines for `zigmini` in Bun's global install list, so installing the same version again keeps the old one. Run `bun add -g zigmini@<current version>` (the version the web settings show), then update again. From 2.2.0-beta on, the update and `zigmini doctor --fix` repair the list themselves.
-- **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method in "External access" in the web settings on the Mac (the gateway turns the app port on and restarts itself), or in the terminal, then scan the QR codes in the web screen settings:
+- **The phone cannot connect, or the QR codes are not available.** You did not pick an external access method, so the app port is off. Pick a method in "External access" in the web settings on the Mac (the gateway turns the app port on and restarts itself), or in the terminal. Then press **Create** under "Download the app" or "Device enrollment" in the web screen settings and scan the QR code:
   ```sh
   zigmini setup --access lan   # or tailscale, or domain --domain https://<domain>
   ```
