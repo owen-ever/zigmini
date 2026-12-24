@@ -8,6 +8,7 @@ import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03
 import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
 import { withoutProductionInstall } from "../fixtures/production-env.ts";
+import { startRefusingGateway } from "../fixtures/refusing-gateway.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { FAKE_AUTH_MODEL, FAKE_KEY_PROVIDER } from "../fixtures/fake-oauth-provider.ts";
 
@@ -92,7 +93,10 @@ export interface HarnessOptions {
 	readonly mcpServers?: Readonly<Record<string, { readonly command: string; readonly args: readonly string[] }>>;
 	/** OMO `askUser.timeoutMinutes` (minimum 1) for question-timeout fixtures. */
 	readonly askUserTimeoutMinutes?: number;
+	/** The gateway the engine's extension calls. Without it the harness runs one that refuses every request (bug 756). */
 	readonly workUrl?: string;
+	/** The port the engine's git check asks for the baseline revision: by default the gateway of `workUrl`, and without one a closed port. */
+	readonly gatewayPort?: number;
 	readonly onEvent?: (event: OmoEvent) => void;
 	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
@@ -407,6 +411,15 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		return stopPromise;
 	};
 
+	// Bug 756: the engine always gets an address of this test, never the gateway installed on this Mac.
+	const gateway = options.workUrl === undefined ? startRefusingGateway() : { url: options.workUrl, close: async () => {} };
+	let ended: Promise<void> | undefined;
+	const stopAll = (): Promise<void> => ended ??= (async () => {
+		const errors: unknown[] = [];
+		for (const end of [stop, gateway.close]) await end().catch((error: unknown) => { errors.push(error); });
+		if (errors.length > 0) throw errors.length === 1 ? errors[0] : new AggregateError(errors, "contract harness teardown failed");
+	})();
+
 	try {
 		if (!options.q03) {
 			const fake = Bun.spawn(["bun", options.modelFixture ?? join(ROOT, "test/fixtures/fake-model.ts")], {
@@ -448,7 +461,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
 			ZGW_OMO_BIN: options.omoBin ?? omoUnderTest(),
-			...(options.workUrl === undefined ? {} : { ZGW_WORK_URL: options.workUrl }),
+			ZGW_WORK_URL: gateway.url,
+			// Without a gateway the git check must find none, too: an answer it cannot use, as the refusing one gives, refuses every commit.
+			ZGW_PORT: String(options.gatewayPort ?? (options.workUrl === undefined ? freePort() : new URL(gateway.url).port)),
 		};
 		if (options.q03) {
 			const wrapper = join(root, "q03-omo");
@@ -651,10 +666,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			spawnBridge,
 			stopBridge: () => stopBridge(bridge),
 			waitForOutput,
-			stop,
+			stop: stopAll,
 		};
 	} catch (error) {
-		try { await stop(); }
+		try { await stopAll(); }
 		catch (cleanup) { throw new AggregateError([error, cleanup], "harness startup and cleanup failed"); }
 		throw error;
 	}

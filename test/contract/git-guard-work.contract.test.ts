@@ -57,7 +57,8 @@ test("real gateway: a work commit card is delivered after proceed, main gets no 
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/git-guard-model.ts"),
 		// The bridge has to win over this limit of the engine: step 4 answers the card after it.
-		inheritedEnv: { ...process.env, ...gitEnv, SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "1000", ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: String(freePort()) },
+		inheritedEnv: { ...process.env, ...gitEnv, SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "1000", ZGW_SECURITY_BASELINE_FILE: baseline },
+		gatewayPort: freePort(),
 	});
 	const sockets: InboxSocket[] = [];
 	const evidence: Record<string, unknown> = {};

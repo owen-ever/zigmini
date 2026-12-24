@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
-import { freePort, startHarness, within, type Harness } from "./harness.ts";
+import { startHarness, within, type Harness } from "./harness.ts";
 
 // Bug 569, end to end on the native engine: an isolated bridge, a work session and a scripted model
 // (test/fixtures/git-master-attribution-model.ts). The session reads the git-master skill with the read tool, and starts a
@@ -32,7 +32,7 @@ async function run(mode: "process" | "in-process", gitMaster?: Readonly<Record<s
 	let h: Harness | undefined;
 	let client: OmoClient | undefined;
 	try {
-		h = await startHarness({ modelFixture: MODEL, inheritedEnv: { ...process.env, ZGW_PORT: String(freePort()) },
+		h = await startHarness({ modelFixture: MODEL,
 			omoConfig: { categories: { quick: { model: "fake/fake-1" } }, task: { default_execution_mode: mode },
 				...(gitMaster === undefined ? {} : { git_master: gitMaster }) } });
 		const events: OmoEvent[] = [];

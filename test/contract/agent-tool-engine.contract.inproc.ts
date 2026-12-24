@@ -382,13 +382,19 @@ describe("registered path: the shared candidate engine with the production bridg
 		evidence.push({ id: "QA-T06-A/provider-redirect", caught: "redirect", forwarded: 0 });
 	}, 120_000);
 
-	test("T06-A gateway: agent-control's real permission tool aimed at the production gateway (no fixture gateway URL) is refused by the fixture and recorded", async () => {
+	test("T06-A gateway: agent-control's real permission tool aimed at the production gateway is refused by the fixture and recorded; without a gateway URL it calls none", async () => {
 		await managedOpen();
 		const fixtureGateway = process.env.ZGW_WORK_URL;
-		delete process.env.ZGW_WORK_URL;
-		let text: string;
-		try { text = await callTool("zgw_tool_catalog", {}); }
-		finally { process.env.ZGW_WORK_URL = fixtureGateway; }
+		let text: string, missing: string;
+		try {
+			// Bug 756: the fixture's temp home has no default gateway, so nothing is sent and there is nothing to refuse.
+			delete process.env.ZGW_WORK_URL;
+			missing = await callTool("zgw_tool_catalog", {});
+			expect(h.external).toEqual([]);
+			process.env.ZGW_WORK_URL = "http://127.0.0.1:8700";
+			text = await callTool("zgw_tool_catalog", {});
+		} finally { process.env.ZGW_WORK_URL = fixtureGateway; }
+		expect(missing).toContain("gateway_address_missing");
 		expect(text).toContain("fixture_external_network_forbidden");
 		// Every call of that turn that would have reached the production gateway (the turn's profile and agent name reads, then the
 		// tool's policy read) was refused before a connection and recorded.

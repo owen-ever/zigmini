@@ -230,6 +230,7 @@ type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) =>
 function extension(role: "main" | "work", answer: string | undefined, sessionFile?: string) {
 	const handlers = new Map<string, Handler>();
 	const asked: string[] = [];
+	const entries: Record<string, unknown>[] = [];
 	let onAsk: (title: string) => void = () => {};
 	const sent: string[] = [];
 	const previous = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_HOME: process.env.ZGW_HOME };
@@ -239,20 +240,20 @@ function extension(role: "main" | "work", answer: string | undefined, sessionFil
 		sessionKind: role === "main" ? "interactive" : "worker",
 		sessionContext: role === "main" ? { zgw_role: "main", zgw_conv: "main" } : { zgw_role: "work", zgw_work: "w1" },
 		on: (name: string, handler: Handler) => { handlers.set(name, handler); },
-		appendEntry: () => {},
+		appendEntry: (customType: string, data: unknown) => { entries.push({ id: `e${entries.length}`, type: "custom", customType, data }); },
 		rpc: { emit: () => {} },
 		sendMessage: (message: { content: string }) => { sent.push(message.content); },
 	} as never);
 	Object.assign(process.env, previous);
 	for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key];
-	const ctx = (cwd: string) => ({ cwd, sessionManager: { getSessionFile: () => sessionFile, getEntries: () => [] },
+	const ctx = (cwd: string) => ({ cwd, sessionManager: { getSessionFile: () => sessionFile, getEntries: () => entries },
 		ui: { select: async (title: string) => { asked.push(title); onAsk(title); return answer; } } });
 	/** Resolves with the next card title; rejects after a bounded wait. */
 	const nextAsk = (ms: number) => new Promise<string>((done, fail) => {
 		const timer = setTimeout(() => fail(new Error("no card within the wait")), ms);
 		onAsk = (title) => { clearTimeout(timer); onAsk = () => {}; done(title); };
 	});
-	return { handlers, asked, sent, ctx, nextAsk };
+	return { handlers, asked, sent, entries, ctx, nextAsk };
 }
 
 function leakRepo(): string {
@@ -296,6 +297,32 @@ test("PreToolUse scans a work commit: refusal shows the card, a proceed answer a
 		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded({ PI_SESSION_FILE: "/s/other.jsonl" })).status).not.toBe(0);
 		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded({ PI_SESSION_FILE: "/s/w1.jsonl" })).status).toBe(0);
 	});
+}, 60_000);
+
+test("bug 756: a notice to main that cannot even be addressed is logged and leaves no unhandled rejection", async () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "a.txt"), "clean\n");
+	plainGit(dir, "add", "a.txt");
+	const unhandled: unknown[] = [];
+	const onUnhandled = (error: unknown) => { unhandled.push(error); settle("unhandled"); };
+	let settle: (line: string) => void = () => {};
+	const settled = new Promise<string>((done) => { settle = done; });
+	const log = console.error;
+	console.error = (line: unknown) => { if (String(line).startsWith("git guard: main notice failed")) settle(String(line)); else log(line); };
+	process.on("unhandledRejection", onUnhandled);
+	try {
+		// The scan has no baseline, so the check fails, and this home has no bridge token to send the notice with.
+		await withBaseEnv(async () => {
+			const work = extension("work", "Fix and try again", "/s/w1.jsonl");
+			work.entries.push({ type: "message", message: { role: "user", content: `ZGW_WORK_COMMAND ${JSON.stringify({ version: 1, work_id: "w1", command_id: "c1", command_seq: 1, kind: "start", payload: {} })}` } });
+			await work.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t4", input: { command: "git commit -m clean" } }, work.ctx(dir));
+			expect(await settled).toContain("git guard: main notice failed: ENOENT");
+		}, { ZGW_SECURITY_BASELINE_FILE: join(temp, "missing.json") });
+		expect(unhandled).toEqual([]);
+	} finally {
+		process.off("unhandledRejection", onUnhandled);
+		console.error = log;
+	}
 }, 60_000);
 
 // Work 5e22b96e: the card shows the found text, and "allow and proceed" keeps its values in the allow list (the gateway's

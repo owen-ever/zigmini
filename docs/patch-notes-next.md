@@ -3636,7 +3636,11 @@
   - 함께 바꿀 시험: `test/contract/agent-tool-engine.contract.inproc.ts:385-400`은 주소가 없으면 8700을 부르는 지금 동작을 확인합니다.
   - 순서: 엔진 5.1.188 작업(0d5f1d7d)이 `harness.ts`와 확장 파일을 고치고 있고, 개선 517 작업(bbd9b2eb)도 `harness.ts`를 고치고 있습니다. 엔진 작업이 dev에 들어간 뒤에 고치면 충돌이 적습니다.
 - **확인하지 못한 것:** 시험을 돌리지 않고 코드와 기록만 읽었습니다. 전체 시험에서 이 요청이 몇 번 나가는지, 위 3개 파일 밖의 시험이 실제로 보내는지는 세지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `2a0405b7` / 다음 배포 / 수정 완료·배포 대기.
+- **고친 뒤(확인됨, 실행):** 같은 시험에서 그 게이트웨이에 온 요청이 0번입니다. 터미널의 `zigmini` 명령과 옛 방식으로 등록한 브리지는 그대로 8700을 고릅니다(`.omo/evidence/2a0405b7/after/756-contract-second-run.log`, `756-installed-homes.log`).
+- **제안과 다르게 한 점:** 시험이 주소를 주지 않으면 `ZGW_WORK_URL`은 거절하는 서버를, `ZGW_PORT`는 닫힌 포트를 가리킵니다. git 보안검사는 `ZGW_PORT`에 기준의 개정을 묻습니다. 거절하는 서버가 503을 답하면 검사 실패로 보고 시험의 커밋을 모두 거절합니다(첫 실행에서 확인됨, `.omo/evidence/2a0405b7/after/756-contract-first-run.log`). 닫힌 포트는 게이트웨이가 꺼진 것과 같아 검사가 정상으로 돕니다.
+- **함께 바꾼 잠긴 기능의 시험:** `test/contract/agent-tool-aside-hold.contract.test.ts`는 등록 에이전트에게 게이트웨이의 탭을 숨기는지 봅니다. 이 시험이 게이트웨이의 탭을 8700으로 적어 두어, 엔진이 시험용 게이트웨이의 포트를 받게 되자 실패했습니다(`test:parked`에서 확인됨). 시험용 게이트웨이의 포트를 쓰게 고쳤습니다. 보호할 탭을 정하는 제품 코드(`src/agent/aside-targets.ts`, `src/gateway-hosts.ts`, `host/omo-bridge/agent-aside.ts`)는 바꾸지 않았습니다.
+- **고치기 전 재현(확인됨, 실행):** 고치지 않은 dev `a12e735cc`에서 계약 시험의 엔진에 기록만 하는 가짜 게이트웨이의 포트를 물려주었습니다. main과 작업 대화를 한 번씩 돌리자 `GET /api/profile`이 두 번 왔습니다(`.omo/evidence/2a0405b7/before/756-recorder.log`).
 - **근거:** 위 파일과 줄(dev `3786f04be` 기준). 14번을 센 기록은 `~/Documents/zigmini-output/contract-517-bbd9b2eb/runs/trace-8700.trace.json`이고, 센 방법은 같은 폴더의 `tools/run-files.ts`입니다(저장소에 올리지 않은 로컬 파일).
 
 ### 757. 등록 에이전트의 답을 넣는 동안 사용자 글이 오면 그 답과 다음 답들이 전해지지 않음

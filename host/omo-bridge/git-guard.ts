@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
 import { localRequest } from "../../src/local-request.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
 	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GuardState, inGuardDirs, inMemoryStore,
@@ -80,12 +81,17 @@ export default function gitGuard(pi: ExtensionApi): void {
 		const entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
 			typeof e.data === "object" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);
 		if (!entry) return;
-		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-		await localRequest(new URL("/internal/work", process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`), {
-			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-			body: JSON.stringify({ operation: "report", requestKey: reportId, sourceSessionPath, payload: { work_id: workId, entry_id: entry.id, report: entry.data } }),
-			signal: AbortSignal.timeout(10_000),
-		}).catch((error: unknown) => { console.error(`git guard: main notice failed: ${error instanceof Error ? error.message : String(error)}`); });
+		// Nobody waits for this notice, so a missing token file or gateway address must not leave an unhandled rejection either.
+		try {
+			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+			await localRequest(new URL("/internal/work", gatewayUrl()), {
+				method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+				body: JSON.stringify({ operation: "report", requestKey: reportId, sourceSessionPath, payload: { work_id: workId, entry_id: entry.id, report: entry.data } }),
+				signal: AbortSignal.timeout(10_000),
+			});
+		} catch (error) {
+			console.error(`git guard: main notice failed: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	};
 
 	/**

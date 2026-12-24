@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { guardDirs } from "../../src/security/git-guard.ts";
-import { freePort, startHarness, within, type Harness } from "./harness.ts";
+import { startHarness, within, type Harness } from "./harness.ts";
 
 // Bug 499, end to end on the native engine: an isolated bridge (git guard extension and session hooks) and a work session
 // (the context src/work.ts opens) that starts category children with a scripted model. A category child runs on the task
@@ -95,7 +95,7 @@ async function connect(h: Harness) {
  */
 async function harness(mode: "process" | "in-process") {
 	const h = await startHarness({ modelFixture: MODEL, omoConfig: { categories: { quick: { model: "fake/fake-1" } }, task: { default_execution_mode: mode } },
-		inheritedEnv: { ...process.env, ...GIT_ENV, ZGW_PORT: String(freePort()) } });
+		inheritedEnv: { ...process.env, ...GIT_ENV } });
 	const baseline = join(h.home, "secrets", "security-baseline.json");
 	mkdirSync(join(h.home, "secrets"), { recursive: true, mode: 0o700 });
 	writeFileSync(baseline, JSON.stringify({ schemaVersion: 1, baselineId: "e2e", revision: 1, terms: [TERM], home: "/var/empty/fixture-owner",

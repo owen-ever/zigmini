@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Tests no longer talk to the gateway installed on this Mac (bug 756, work 2a0405b7). Why: the engine extension had ten copies of "otherwise port 8700", so an engine that a test started asked the running gateway for its profile on every turn. The operator's nickname went into the instructions of the test engine, and a test could give another result when that gateway was off.
+  - The address now comes from one place (`src/runtime/gateway-url.ts`): `ZGW_WORK_URL`, then `ZGW_PORT`, then port 8700, but that last one only for an installed home (`~/.zigmini` or the older `~/.zigmini-gateway`). An engine on any other home that gets no address now stops the call with an error that says so.
+  - The contract harness always gives its engine an address. When the test names none, that's a small server that refuses every request and fails the test if the engine tries to write. Tests also drop the port they inherit from a work session. The test that hides the gateway's own tabs from an agent named port 8700 by hand; it now uses the port of its test gateway. How those tabs are protected did not change.
+  - `test/e2e/smoke.ts`, which writes to the main conversation, runs only when `ZGW_URL` names the gateway.
+  - Nothing changes for an installed gateway. A bridge registered the old way and `zigmini` commands in a terminal still reach port 8700.
 - Work cards now tell apart a work that waits, one that stopped and one that gives no sign of life (bug 765, work f4553ba6). Why: all three read "Unresponsive", so a card didn't say whether anything was wrong. On 2026-12-24 two works had finished their part and waited for their bundle to merge, and both looked dead.
   - **Waiting**: the work finished its part and waits for its merge turn, or for the work whose branch took its commits in. The card names that work. The gateway reads this from the merge queue and from git, not from the words of the report. Main no longer gets an alert after 10 minutes for such a work, only one after 150 minutes.
   - **Stopped** (new): the work reported progress and then stopped, and nothing shows that it waits for a merge. The card says when it stopped and what it last reported. Main is told after 10 minutes, as before. If the gateway can't read git, the work counts as stopped.
