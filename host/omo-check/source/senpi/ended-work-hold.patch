@@ -14,10 +14,10 @@ index da21475..501dea4 100644
  					try {
  						// A Stop names the user's intent, not one turn: an automatic turn that started after the named one stops too.
 diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
-index 156cb7b..7fa3033 100644
+index 27cb9e2..0b8316b 100644
 --- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
 +++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
-@@ -137,7 +137,8 @@ const PROMPTING_SCHEMAS = {
+@@ -138,7 +138,8 @@ const PROMPTING_SCHEMAS = {
  		turnId: OptId,
  		intent: Opt(literals("stop", "abort")),
  		// zigmini agent isolation todo 18: "session" is a user Stop of the whole session (session-control-actions-data.ts).
@@ -42,10 +42,10 @@ index 36620d7..c728e4e 100644
  		if (backgroundError !== undefined) return backgroundError;
  	}
 diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
-index b74d33a..ce6c3ba 100644
+index 0a06274..203331e 100644
 --- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
 +++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
-@@ -145,8 +145,11 @@ export type RpcSessionCommand =
+@@ -147,8 +147,11 @@ export type RpcSessionCommand =
  			type: "interrupt";
  			turnId?: string;
  			intent?: "stop" | "abort";

@@ -82,7 +82,7 @@ function rig(m: Modules) {
 	const settled: (() => void)[] = [];
 	let streaming = false;
 	/** The engine's lifecycle of a stopped session, and what happens while a state read is on its way. */
-	const engine = { lifecycle: IDLE as unknown, reading: () => {} };
+	const engine = { lifecycle: IDLE as unknown, reading: () => {}, interrupts: [] as unknown[] };
 	const omo = {
 		currentStatus: "ready" as OmoStatus,
 		send() {},
@@ -106,7 +106,7 @@ function rig(m: Modules) {
 			} else if (type === "prompt") {
 				prompts.push(String(params.clientInputId));
 				result = { disposition: "started" };
-			}
+			} else if (type === "interrupt") engine.interrupts.push(params.background);
 			return result as T;
 		},
 	};
@@ -424,6 +424,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const question = t.ask(work, false);
 		const [prompts, unreported, updates] = [t.prompts.length, t.store.unreportedWorkUpdates("main").length, t.told.updates];
 		deepStrictEqual(await t.close({ work_id: work.id, summary: "The goal is met" }), { work_id: work.id, status: "completed", previous_status: "waiting", changed: true });
+		// Bug 768: no turn ends after the close, so the close itself holds the session, or the engine's goal could start it again.
+		await t.router.dispatch(work.id);
+		deepStrictEqual(t.engine.interrupts, ["hold"]);
 		const { status, statusReason } = t.store.getWork(work.id)!;
 		deepStrictEqual([status, statusReason, t.store.getDecision(question.id)!.reason], ["completed", "The goal is met", "work_completed"]);
 		deepStrictEqual([t.prompts.length, t.store.unreportedWorkUpdates("main").length, t.store["listWorkCommands"](work.id).length], [prompts, unreported, 1]);

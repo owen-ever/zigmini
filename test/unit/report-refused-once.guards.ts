@@ -242,7 +242,8 @@ function workRig(m: Modules) {
 		sourceSessionPath: work.sessionPath, sourceRequestId, sourceCommandSeq: 1, method: "question", required: true, payload: question, bindingState: "expired" });
 	const key = (tool: string) => JSON.stringify([work.sessionPath, tool]);
 	const report = (tool: string, command: { readonly id: string; readonly seq: number }, kind: string, details: unknown) => {
-		entries.push({ id: tool, type: "custom", customType: REPORT, data: { report_id: key(tool), work_id: work.id, command_id: command.id, command_seq: command.seq, kind, summary: tool, details } });
+		entries.push({ id: tool, type: "custom", customType: REPORT, data: { report_id: key(tool), work_id: work.id, command_id: command.id, command_seq: command.seq, kind,
+			...(kind === "completed" ? { scope: "work" } : {}), summary: tool, details } });
 	};
 	/** Why the gateway refuses the entry, asked of the router itself. */
 	const refusal = (tool: string): string => {

@@ -10,7 +10,7 @@ import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutati
 // background wakes start no further turn. Only the engine's far side is fake: it holds on any of its Stop commands, and keeps a prompt
 // that meets the hold as a notice (senpi modes/rpc/automatic-input-gate.ts holdAutomaticInput).
 type Kind = "cancelled" | "failed" | "completed" | "waiting";
-const SESSION = "work-session";
+const SESSION = "work-session", MAIN = "main-session";
 export interface Modules {
 	readonly hub: typeof import("../../src/hub.ts");
 	readonly approvals: typeof import("../../src/approvals.ts");
@@ -53,9 +53,9 @@ function fixture(m: Modules, kind: Kind) {
 				case "open_session": return { sessionId: SESSION };
 				case "list_sessions":
 					if (engine.listError) throw engine.listError;
-					return { sessions: [{ sessionId: SESSION, sessionPath: workPath, status: engine.open ? "open" : "parked", attached: true }] };
+					return { sessions: [{ sessionId: SESSION, sessionPath: workPath, status: engine.open ? "open" : "parked", attached: true }, { sessionId: MAIN, sessionPath: mainPath, status: "open", attached: true }] };
 				case "extension_request":
-					if (params.name === "zgw.work_identity") return { role: "work", workId: work.id, sessionPath: workPath };
+					if (params.name === "zgw.work_identity") return params.sessionId === MAIN ? { role: "main", conv: "main", sessionPath: mainPath } : { role: "work", workId: work.id, sessionPath: workPath };
 					if (params.name === "omo.task.list") return [];
 					break;
 				case "get_entries": return { entries, leafId: entries.at(-1)?.id ?? null };
@@ -259,6 +259,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(f.control(), []);
 			} finally { f.close(router); }
 		},
+	},
+	{
+		name: "a work that main closes without an end report is held at once, and main's next instruction releases it",
+		run: reported("waiting", async (f, router) => {
+			await f.endTurn(router);
+			deepStrictEqual(f.control(), [], "a work that waits is not held");
+			const main = f.store.getConversation("main")!.threadId!;
+			await router.request({ operation: "close", requestKey: JSON.stringify([main, "close"]), sourceSessionPath: main, payload: { work_id: f.work.id, summary: "fixture close" } });
+			await router.dispatch(f.work.id);
+			deepStrictEqual([f.store.getWork(f.work.id)?.status, f.control()], ["completed", ["interrupt:hold"]], "nobody holds the closed work, so its goal can start it again");
+			await f.turnGoesOn(router);
+			const next = await f.instruct(router);
+			deepStrictEqual(f.engine.prompts.at(-1), { id: next.id, held: false }, "the instruction was lost in the held session");
+			deepStrictEqual([f.control(), f.errors], [["interrupt:hold", "resume_session:release"], []]);
+		}),
 	},
 	{
 		name: "a status request does not release the hold; main's next instruction after it does",
@@ -516,6 +531,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "function modeRefused(" },
 	{ file: ENGINE, anchor: "export async function holdSession(" },
 	{ file: WORK, anchor: "function lastLift(" },
+	{ file: WORK, anchor: "this.endTurnOver(work.id);", lines: 1 },
 	{ file: WORK, anchor: "if (await this.holdEnded(workId)) continue;", lines: 1 },
 	{ file: WORK, anchor: "const stopped = stoppedSince(this.store, command), endHeld", lines: 3 },
 	{ file: WORK, anchor: "if (lift && command.kind === \"cancel\") binding.unread", lines: 1 },
@@ -533,7 +549,7 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "due-dropped", pattern: /this\.holdsDue\.set\(workId, lift\);/g, replace: () => "" },
 	{ name: "due-kept", pattern: /this\.holdsDue\.delete\(workId\);/g, replace: () => "" },
 	{ name: "hold-not-sent-now", pattern: /void this\.dispatch\(workId\)\.catch\(\(error\) => this\.fail\(error\)\);/g, replace: () => "" },
-	{ name: "call-dropped", pattern: /this\.endTurnOver\(workId\);/g, replace: () => ";" },
+	{ name: "call-dropped", pattern: /this\.endTurnOver\(work(?:Id|\.id)\);/g, replace: () => ";" },
 	{ name: "continue-dropped", pattern: /\)\) continue;/g, replace: () => ")) return;" },
 	{ name: "bound-dropped", pattern: /await answered\(held, .*?ACK_TIMEOUT_MS\)/g, replace: () => "await held" },
 	{ name: "recover-dropped", pattern: /await this\.recover\(work\.id, generation\);/g, replace: () => ";" },

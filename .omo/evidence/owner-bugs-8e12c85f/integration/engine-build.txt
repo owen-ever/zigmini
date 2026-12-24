@@ -1,0 +1,292 @@
+Work 8e12c85f, the engine file of the bundle, 2026-12-24 KST.
+
+Built from the 78 source patches of host/omo-check/source/series.json: the 71 of dev a12e735cc, two of work 7a5c98a4 (owner-message-first,
+resume-while-starting) and five of this work (person-stop-kept, workflow-takeover, chatgpt-usage-method, monitor-session-env, ended-work-hold).
+Revision 1 is kept: no revision of zigmini-engine is on npm or in a GitHub release (npm view answered 404, no tag), so no published file changes.
+Bun 1.5.0 is the official npm package @oven/bun-darwin-aarch64; its sha512 equals the one npm names. Nothing was uploaded.
+ended-work-hold was exported again on top of owner-message-first, which changes two of the same files: the 17 changed lines are the same,
+only line numbers and blob names moved.
+
+===== The build =====
+commit: b6b83c0f5
+branch: , uncommitted files: 98
+command: bun run heavy build --clean-env -- bun host/omo-check/source/build.ts --revision 1 --out /tmp/zgw-8e12c85f-engine-out --node ~/.nvm/versions/node/v25.5.0/bin/node --npm ~/.nvm/versions/node/v25.5.0/bin/npm --bun /tmp/zgw-8e12c85f-bun150/x/package/bin/bun
+start: 2026-12-24 22:56:27 KST
+$ bun host/heavy-slot.ts run build --clean-env -- bun host/omo-check/source/build.ts --revision "1" --out "/tmp/zgw-8e12c85f-engine-out" --node "~/.nvm/versions/node/v25.5.0/bin/node" --npm "~/.nvm/versions/node/v25.5.0/bin/npm" --bun "/tmp/zgw-8e12c85f-bun150/x/package/bin/bun"
+ENGINE_BUILD_STEP bun-version
+ENGINE_BUILD_STEP node-version
+ENGINE_BUILD_STEP npm-version
+ENGINE_BUILD_STEP senpi-init
+ENGINE_BUILD_STEP senpi-fetch
+ENGINE_BUILD_STEP senpi-checkout
+ENGINE_BUILD_STEP senpi-verify
+ENGINE_BUILD_STEP senpi-install
+ENGINE_BUILD_STEP senpi-natives-senpi
+ENGINE_BUILD_STEP senpi-natives-pty
+ENGINE_BUILD_STEP senpi-build
+ENGINE_BUILD_STEP senpi-pack
+ENGINE_BUILD_STEP omo-init
+ENGINE_BUILD_STEP omo-fetch
+ENGINE_BUILD_STEP omo-checkout
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-install
+ENGINE_BUILD_STEP omo-build-remote-sdk
+ENGINE_BUILD_STEP omo-build-service-auth
+ENGINE_BUILD_STEP omo-build-reflection-lock
+ENGINE_BUILD_STEP omo-build-device-service-diagnostics
+ENGINE_BUILD_STEP omo-build
+ENGINE_BUILD_STEP omo-verify
+ENGINE_BUILD_STEP omo-leave-out
+ENGINE_BUILD_STEP omo-pack
+ENGINE_BUILD_STEP unpack-0
+ENGINE_BUILD_STEP repack-0
+ENGINE_BUILD_STEP unpack-1
+ENGINE_BUILD_STEP repack-1
+ENGINE_BUILD_STEP unpack-2
+ENGINE_BUILD_STEP repack-2
+ENGINE_BUILD_STEP unpack-3
+ENGINE_BUILD_STEP repack-3
+ENGINE_BUILD_STEP unpack-4
+ENGINE_BUILD_STEP repack-4
+ENGINE_BUILD_STEP unpack-5
+ENGINE_BUILD_STEP repack-5
+ENGINE_BUILD_STEP unpack-6
+ENGINE_BUILD_STEP repack-6
+ENGINE_BUILD_STEP unpack-7
+ENGINE_BUILD_STEP repack-7
+ENGINE_BUILD_STEP unpack-8
+ENGINE_BUILD_STEP repack-8
+ENGINE_BUILD_STEP lock
+ENGINE_BUILD_STEP trial-install
+ENGINE_BUILD_STEP trial-version
+ENGINE_BUILD_STEP trial-keychain-signature
+ENGINE_ARTIFACT {"file":"zigmini-engine-5.1.188-zgw.tar.gz","size":39458944,"sha256":"739c6ce751dec2065c2f5744994ac92c784f9c87621891009488f641b2e5f0fa","id":"5.1.188-zgw","threadSchema":22}
+EXIT 0
+end: 2026-12-24 23:00:32 KST
+
+===== The guards of the new patches on the merged series =====
+commit: b6b83c0f5
+uncommitted: A  .omo/evidence/bundle-7a5c98a4/719/README.md;A  .omo/evidence/bundle-7a5c98a4/719/after-late-read.json;A  .omo/evidence/bundle-7a5c98a4/719/after-resume-start.json;A  .omo/evidence/bundle-7a5c98a4/719/before-late-read.json;A  .omo/evidence/bundle-7a5c98a4/719/before-resume-start.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-after.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-before.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-interrupt.ts;M  .omo/evidence/bundle-7a5c98a4/719/design.md;A  .omo/evidence/bundle-7a5c98a4/719/hold-start.ts;A  .omo/evidence/bundle-7a5c98a4/719/mutation/2026-12-24T121257.110Z-message-line-seed986106022.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/2026-12-24T121323.465Z-message-line-seed299769543.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t11-seed1513743785.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t13-seed857270221.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t14-seed1454726205.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed140339523.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed218511578.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed829220334.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-resume-while-starting-seed1861593731.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-resume-while-starting-seed326533365.json;A  .omo/evidence/bundle-7a5c98a4/719/real-engine-late-read.test.ts;A  .omo/evidence/bundle-7a5c98a4/719/real-engine-resume-start.test.ts;A  .omo/evidence/bundle-7a5c98a4/719/slow-model.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/before-guards.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/engine-check-before.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/handoff.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/736/run.sh;A  .omo/evidence/owner-bugs-8e12c85f/736/source-probe.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/takeover-probe.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/writers.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/767/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/repro.md;M  CHANGELOG.md;M  docs/manual.ko.md;M  docs/manual.md;M  docs/patch-notes-next.md;M  docs/task-routing-design.md;M  docs/work-watcher-design.md;M  host/omo-bridge/task-control.ts;M  host/omo-check/source/README.md;A  host/omo-check/source/omo/workflow-takeover.patch;A  host/omo-check/source/senpi/chatgpt-usage-method.patch; M host/omo-check/source/senpi/ended-work-hold.patch;A  host/omo-check/source/senpi/owner-message-first.patch;A  host/omo-check/source/senpi/resume-while-starting.patch;M  host/omo-check/source/series.json;M  src/hub.ts;M  src/omo-check-policy.ts;M  src/store.ts;M  src/usage.ts;M  src/work-status.ts;M  src/work-watch.ts;MM src/work.ts; M test/contract/work-ended-goal.contract.test.ts;A  test/engine-source/chatgpt-usage-method.guards.ts;A  test/engine-source/chatgpt-usage-method.test.ts;A  test/engine-source/owner-message-first.guards.ts;A  test/engine-source/owner-message-first.test.ts;A  test/engine-source/resume-while-starting.guards.ts;A  test/engine-source/resume-while-starting.test.ts;A  test/engine-source/workflow-takeover.guards.ts;A  test/engine-source/workflow-takeover.test.ts;M  test/fixtures/fake-model.ts;M  test/fixtures/git-guard-model.ts;M  test/fixtures/init-deep-model.ts;M  test/fixtures/message-line.ts;M  test/fixtures/work-notice-model.ts;M  test/fixtures/work-watch-retest-a-model.ts;A  test/mutation/engine-source-chatgpt-usage-method.test.ts;A  test/mutation/engine-source-owner-message-first.test.ts;A  test/mutation/engine-source-resume-while-starting.test.ts;A  test/mutation/engine-source-workflow-takeover.test.ts;A  test/mutation/usage-chatgpt-sign-in.test.ts;A  test/mutation/work-instruction-done.test.ts;M  test/unit/message-line.guards.ts;M  test/unit/reconcile-work.guards.ts; M test/unit/report-refused-once.guards.ts;A  test/unit/usage-chatgpt-sign-in.guards.ts;A  test/unit/usage-chatgpt-sign-in.test.ts;M  test/unit/usage-command.guards.ts; M test/unit/work-ended-hold.guards.ts;M  test/unit/work-failed-card.guards.ts;A  test/unit/work-instruction-done.guards.ts;A  test/unit/work-instruction-done.test.ts;M  test/unit/work-reconnect.guards.ts;M  test/unit/work-retitle.guards.ts;M  test/unit/work.test.ts;
+start: 2026-12-24 22:54:37 KST
+### bun run typecheck
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+EXIT 0
+### bun test ./test/engine-source/ended-work-hold.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/ended-work-hold.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/ended-work-hold.test.ts:
+(pass) engine source ended-work-hold: a hold ends the turn an active goal started by itself, no other one starts, and after the release the next instruction runs [103.73ms]
+(pass) engine source ended-work-hold: a hold keeps the queued input, the background job and the watch, and the queued input runs after the release [31.52ms]
+(pass) engine source ended-work-hold: an idle session is held, too: what is sent into it starts no turn until the release [14.82ms]
+(pass) engine source ended-work-hold: a held session that is closed and opened again stays held, and a release lets the next instruction run [32.87ms]
+(pass) engine source ended-work-hold: a record of a remote connection may name the hold [0.48ms]
+(pass) engine source ended-work-hold: a user Stop of the whole session still clears the queue and stops the background job and the watch [22.44ms]
+(pass) engine source ended-work-hold: an interrupt with background "stop" or without background ends the turn and holds nothing [30.88ms]
+(pass) engine source ended-work-hold: a person's Stop still needs a person's connection [6.23ms]
+(pass) engine source ended-work-hold: another background value is refused with the prefix the gateway reads, and the terminal endpoint takes no hold [0.04ms]
+(pass) engine source ended-work-hold, engine without the patch fails: a hold ends the turn an active goal started by itself, no other one starts, and after the release the next instruction runs [56.42ms]
+(pass) engine source ended-work-hold, engine without the patch fails: a hold keeps the queued input, the background job and the watch, and the queued input runs after the release [15.46ms]
+(pass) engine source ended-work-hold, engine without the patch fails: an idle session is held, too: what is sent into it starts no turn until the release [4.98ms]
+(pass) engine source ended-work-hold, engine without the patch fails: a held session that is closed and opened again stays held, and a release lets the next instruction run [19.02ms]
+(pass) engine source ended-work-hold, engine without the patch fails: a record of a remote connection may name the hold [1.09ms]
+(pass) engine source ended-work-hold, engine without the patch also holds: a user Stop of the whole session still clears the queue and stops the background job and the watch [18.00ms]
+(pass) engine source ended-work-hold, engine without the patch also holds: an interrupt with background "stop" or without background ends the turn and holds nothing [34.15ms]
+(pass) engine source ended-work-hold, engine without the patch also holds: a person's Stop still needs a person's connection [5.63ms]
+(pass) engine source ended-work-hold, engine without the patch also holds: another background value is refused with the prefix the gateway reads, and the terminal endpoint takes no hold
+
+ 18 pass
+ 0 fail
+ 5 expect() calls
+Ran 18 tests across 1 file. [3.50s]
+EXIT 0
+### bun test ./test/engine-source/owner-message-first.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/owner-message-first.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/owner-message-first.test.ts:
+(pass) engine source patch owner-message-first > the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer [979.57ms]
+(pass) engine source patch owner-message-first > unfinished thinking, and thinking at the end of an interrupted answer, stay out of the conversation; thinking with its signature before a text stays [15.25ms]
+(pass) engine source patch owner-message-first > messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again [0.89ms]
+(pass) engine source patch owner-message-first > a message that comes while a request is prepared goes along with that request; no answer is interrupted for it [0.41ms]
+(pass) engine source patch owner-message-first > a message that is taken back before the request it would join leaves that request as it was [0.26ms]
+(pass) engine source patch owner-message-first > a message that interrupted nothing, because a tool call was being written, leaves the next answer open to an interruption [4.26ms]
+(pass) engine source patch owner-message-first > a Stop right after the message ends the run, and the next run's first answer may be interrupted [0.98ms]
+(pass) engine source patch owner-message-first > on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on [4.12ms]
+(pass) engine source patch owner-message-first > an interrupted answer that lost its unfinished thinking is no rewritten one: its Claude Code conversation is not forked [0.99ms]
+(pass) engine source patch owner-message-first > a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it [70.55ms]
+(pass) engine source patch owner-message-first > a running tool goes on and runs once; the message is read after it [0.99ms]
+(pass) engine source patch owner-message-first > a tool call being written is written to its end and runs once [0.74ms]
+(pass) engine source patch owner-message-first > an answer that falls silent still ends as an error, with what it wrote [202.58ms]
+(pass) engine source patch owner-message-first > an input without interruptResponse waits for the answer [0.47ms]
+(pass) the engine without owner-message-first > fails: the owner's message ends the answer being written, is read at once, and what was written stays as a normal answer [2.52ms]
+(pass) the engine without owner-message-first > fails: unfinished thinking, and thinking at the end of an interrupted answer, stay out of the conversation; thinking with its signature before a text stays [0.51ms]
+(pass) the engine without owner-message-first > fails: messages in a row interrupt one answer: the next one is written to its end, and the one after that may be interrupted again [0.24ms]
+(pass) the engine without owner-message-first > fails: a message that comes while a request is prepared goes along with that request; no answer is interrupted for it [0.62ms]
+(pass) the engine without owner-message-first > fails: a message that is taken back before the request it would join leaves that request as it was [0.13ms]
+(pass) the engine without owner-message-first > fails: a message that interrupted nothing, because a tool call was being written, leaves the next answer open to an interruption [1.27ms]
+(pass) the engine without owner-message-first > fails: a Stop right after the message ends the run, and the next run's first answer may be interrupted [0.70ms]
+(pass) the engine without owner-message-first > fails: on the Claude subscription a turn that the owner's message ended counts as sent once Claude Code took it, and its process goes on [0.03ms]
+(pass) the engine without owner-message-first > fails: an interrupted answer that lost its unfinished thinking is no rewritten one: its Claude Code conversation is not forked [0.46ms]
+(pass) the engine without owner-message-first > fails: a prompt with interruptResponse reaches a running answer over RPC, and the state says that the engine takes it [18.03ms]
+(pass) the engine without owner-message-first > also holds: a running tool goes on and runs once; the message is read after it [0.94ms]
+(pass) the engine without owner-message-first > also holds: a tool call being written is written to its end and runs once [0.67ms]
+(pass) the engine without owner-message-first > also holds: an answer that falls silent still ends as an error, with what it wrote [208.69ms]
+(pass) the engine without owner-message-first > also holds: an input without interruptResponse waits for the answer [0.48ms]
+
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [3.32s]
+EXIT 0
+### bun test ./test/engine-source/resume-while-starting.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/resume-while-starting.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/resume-while-starting.test.ts:
+(pass) engine source patch resume-while-starting > an input queued behind a message whose turn is refused late runs without another resume [918.62ms]
+(pass) engine source patch resume-while-starting > an input queued while a message starts a turn is not resumed before that message [28.24ms]
+(pass) engine source patch resume-while-starting > an input queued while a notice starts a turn is not resumed before that notice [25.70ms]
+(pass) engine source patch resume-while-starting > a notice whose turn is refused stays queued and runs with the input behind it [24.91ms]
+(pass) engine source patch resume-while-starting > an input queued during a running turn is left to that turn [22.44ms]
+(pass) engine source patch resume-while-starting > an input that waits in the queue of an idle session is resumed [20.77ms]
+(pass) the engine without resume-while-starting > fails: an input queued behind a message whose turn is refused late runs without another resume [36.78ms]
+(pass) the engine without resume-while-starting > fails: an input queued while a message starts a turn is not resumed before that message [36.68ms]
+(pass) the engine without resume-while-starting > fails: an input queued while a notice starts a turn is not resumed before that notice [25.88ms]
+(pass) the engine without resume-while-starting > also holds: a notice whose turn is refused stays queued and runs with the input behind it [29.51ms]
+(pass) the engine without resume-while-starting > also holds: an input queued during a running turn is left to that turn [22.50ms]
+(pass) the engine without resume-while-starting > also holds: an input that waits in the queue of an idle session is resumed [17.73ms]
+
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [2.94s]
+EXIT 0
+### bun test ./test/engine-source/monitor-session-env.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/monitor-session-env.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/monitor-session-env.test.ts:
+(pass) engine source patch monitor-session-env > a command watch gets every session value bash gives, from the same source, and none of the host's old session [907.05ms]
+(pass) engine source patch monitor-session-env > a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before [397.21ms]
+(pass) engine source patch monitor-session-env > a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4 [661.90ms]
+(pass) engine source patch monitor-session-env > the patch changes the bash tool's session values only by sharing them, and the two places that start a watch [0.07ms]
+(pass) the engine without monitor-session-env > fails: a command watch gets every session value bash gives, from the same source, and none of the host's old session [407.75ms]
+(pass) the engine without monitor-session-env > fails: a watch that comes back in the next engine gets the values of the session it belongs to now, not those of the one before [390.91ms]
+(pass) the engine without monitor-session-env > fails: a heavy command started by monitor belongs to its session as one started by bash: its session and its root may cancel it, another session gets 4 [658.65ms]
+(pass) the engine without monitor-session-env > also holds: the patch changes the bash tool's session values only by sharing them, and the two places that start a watch [0.07ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [4.48s]
+EXIT 0
+### bun test ./test/engine-source/person-stop-kept.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/person-stop-kept.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/person-stop-kept.test.ts:
+(pass) engine source bug 721: the person's Stop survives a plain parent run Resume [118.04ms]
+(pass) engine source bug 721: the person's Stop survives a parent run Resume after update handoff [33.96ms]
+(pass) engine source bug 721: the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it [16.47ms]
+(pass) engine source bug 721: the person's Stop of a child an update parked keeps the Stop and the drain hold [17.84ms]
+(pass) engine source bug 721: the parent's own hold is released and the child runs [28.43ms]
+(pass) engine source bug 721: the person's Resume releases a surviving Stop [27.94ms]
+(pass) engine source bug 721: the person's new message releases a surviving Stop [25.27ms]
+(pass) engine source bug 721, engine without the patch fails: the person's Stop survives a plain parent run Resume [87.52ms]
+(pass) engine source bug 721, engine without the patch also holds: the parent's own hold is released and the child runs [23.82ms]
+(pass) engine source bug 721, engine without the patch also holds: the person's Resume releases a surviving Stop [26.38ms]
+(pass) engine source bug 721, engine without the patch also holds: the person's new message releases a surviving Stop [28.84ms]
+
+ 11 pass
+ 0 fail
+ 1 expect() calls
+Ran 11 tests across 1 file. [2.45s]
+EXIT 0
+### bun test ./test/engine-source/workflow-takeover.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/workflow-takeover.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/workflow-takeover.test.ts:
+(pass) engine source workflow-takeover: the next host takes a run over while the old host lives, once the old host let go of the run and of its child; no child starts twice [285.24ms]
+(pass) engine source workflow-takeover: a run that waits for a retry is taken over the same way, and the retry starts once [40.60ms]
+(pass) engine source workflow-takeover: a child that ended before the shutdown does not keep the run, whatever its record still says of the old host [17.06ms]
+(pass) engine source workflow-takeover: the engine lets go of a run as the last step of the session's shutdown, after the pause and after the children were detached [34.25ms]
+(pass) engine source workflow-takeover: a pause that is written after the session closed is followed by the release, and the next host takes the run only then [33.73ms]
+(pass) engine source workflow-takeover: a watch that began on the running run waits through the pause and the detached child, and ends with the release [34.70ms]
+(pass) engine source workflow-takeover: a released run whose child the next engine has not judged yet is left alone, and is taken over once it has [32.70ms]
+(pass) engine source workflow-takeover: a released run names the live owner of its child as the holder, and a cancel does not wait for a child to be judged [17.35ms]
+(pass) engine source workflow-takeover: a running child of another process kind keeps the run with the old host [14.45ms]
+(pass) engine source workflow-takeover: a running child without a host session keeps the run with the old host [16.68ms]
+(pass) engine source workflow-takeover: a running child parked in the old process keeps the run with the old host [14.34ms]
+(pass) engine source workflow-takeover: a running child whose detach failed keeps the run with the old host [14.42ms]
+(pass) engine source workflow-takeover: a running child that still names the old process keeps the run with the old host [15.13ms]
+(pass) engine source workflow-takeover: a running child that was just starting keeps the run with the old host [14.22ms]
+(pass) engine source workflow-takeover: a running child that is held keeps the run with the old host [14.39ms]
+(pass) engine source workflow-takeover: a running child of a team keeps the run with the old host [14.49ms]
+(pass) engine source workflow-takeover: a running child the run does not own keeps the run with the old host [15.27ms]
+(pass) engine source workflow-takeover: a node whose child cannot be read, or whose new attempt has no child yet, keeps the run with the old host [16.30ms]
+(pass) engine source workflow-takeover: a live child of a node that is not running keeps the run with the old host [14.35ms]
+(pass) engine source workflow-takeover: only the host that the mark names lets go of the run [14.28ms]
+(pass) engine source workflow-takeover: a process that ends before the last step of its shutdown leaves its mark on the run [15.37ms]
+(pass) engine source workflow-takeover: the watch of a run that an engine without the release paused waits for that engine's end [18.52ms]
+(pass) engine source workflow-takeover: a watch that learns nothing of the run, as from a file of a newer engine, stays with the process [17.04ms]
+(pass) engine source workflow-takeover: a child that nobody answers for is judged as before once the old process is gone [30.71ms]
+(pass) engine source workflow-takeover: the engine's lifecycle owes a revival to a child as the old host leaves it [11.43ms]
+(pass) engine source workflow-takeover: a fork takes its source's run only after the old process is gone, let go or not [38.60ms]
+(pass) engine source workflow-takeover: while the old host still holds a child of the run, the next host leaves the run alone [17.77ms]
+(pass) engine source workflow-takeover: after its shutdown pause the old host writes nothing to the run when a retry timer fires late or its lease is released [18.86ms]
+(pass) engine source workflow-takeover: after its shutdown pause the old host writes nothing to the run when a child ends late in that host [14.04ms]
+(pass) engine source workflow-takeover: an old host that is gone before it let go is taken over, and its ended child is not started again [42.43ms]
+(pass) engine source workflow-takeover, engine without the patch fails: the next host takes a run over while the old host lives, once the old host let go of the run and of its child; no child starts twice [18.00ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a run that waits for a retry is taken over the same way, and the retry starts once [20.39ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a child that ended before the shutdown does not keep the run, whatever its record still says of the old host [14.26ms]
+(pass) engine source workflow-takeover, engine without the patch fails: the engine lets go of a run as the last step of the session's shutdown, after the pause and after the children were detached [15.80ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a pause that is written after the session closed is followed by the release, and the next host takes the run only then [16.75ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a watch that began on the running run waits through the pause and the detached child, and ends with the release [29.04ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a released run whose child the next engine has not judged yet is left alone, and is taken over once it has [15.23ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a released run names the live owner of its child as the holder, and a cancel does not wait for a child to be judged [15.68ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child of another process kind keeps the run with the old host [14.03ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child without a host session keeps the run with the old host [13.48ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child parked in the old process keeps the run with the old host [13.74ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child whose detach failed keeps the run with the old host [13.12ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child that still names the old process keeps the run with the old host [13.30ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child that was just starting keeps the run with the old host [12.92ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child that is held keeps the run with the old host [12.39ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child of a team keeps the run with the old host [15.91ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child the run does not own keeps the run with the old host [12.62ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a node whose child cannot be read, or whose new attempt has no child yet, keeps the run with the old host [13.34ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a live child of a node that is not running keeps the run with the old host [12.85ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: only the host that the mark names lets go of the run [12.82ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a process that ends before the last step of its shutdown leaves its mark on the run [13.81ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: the watch of a run that an engine without the release paused waits for that engine's end [18.09ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a watch that learns nothing of the run, as from a file of a newer engine, stays with the process [16.15ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a child that nobody answers for is judged as before once the old process is gone [20.68ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: the engine's lifecycle owes a revival to a child as the old host leaves it [11.06ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a fork takes its source's run only after the old process is gone, let go or not [37.68ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: while the old host still holds a child of the run, the next host leaves the run alone [13.83ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: after its shutdown pause the old host writes nothing to the run when a retry timer fires late or its lease is released [17.66ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: after its shutdown pause the old host writes nothing to the run when a child ends late in that host [13.58ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: an old host that is gone before it let go is taken over, and its ended child is not started again [26.79ms]
+
+ 60 pass
+ 0 fail
+ 8 expect() calls
+Ran 60 tests across 1 file. [3.00s]
+EXIT 0
+### bun test ./test/engine-source/held-queued-input.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/held-queued-input.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/held-queued-input.test.ts:
+(pass) engine source patch held-queued-input > an original input behind a turn that meets a stated limit stays queued and reaches the conversation when it is resumed [954.44ms]
+(pass) engine source patch held-queued-input > only the original inputs stay, in both queues: an automated input beside them is refused [12.22ms]
+(pass) engine source patch held-queued-input > an automated input behind a turn that meets a stated limit is refused (senpi#6868) [10.95ms]
+(pass) the engine without held-queued-input > fails: an original input behind a turn that meets a stated limit stays queued and reaches the conversation when it is resumed [42.36ms]
+(pass) the engine without held-queued-input > fails: only the original inputs stay, in both queues: an automated input beside them is refused [13.20ms]
+(pass) the engine without held-queued-input > also holds: an automated input behind a turn that meets a stated limit is refused (senpi#6868) [11.50ms]
+
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [2.98s]
+EXIT 0
+ALL 0
+end: 2026-12-24 23:00:52 KST

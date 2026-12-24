@@ -835,6 +835,8 @@ export class WorkRouter {
 			if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
 			this.commit(work, true, () => this.store.completeWork(work.id, request.requestKey, summary));
 			this.options.onWorkEnded?.(work.id);
+			// Bug 768: no turn runs whose end would hold the session.
+			this.endTurnOver(work.id);
 			return { ...closed, changed: true };
 		}
 		if (request.operation === "get") {
