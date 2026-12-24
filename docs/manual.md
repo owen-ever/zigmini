@@ -17,27 +17,27 @@ zigmini has two surfaces.
 
 When the installation is done, the "Set up zigmini" page opens in the Mac's browser. Follow these steps and you're ready to go.
 
-1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in 2.8 under "Model accounts". Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
-2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. The steps are in 2.8 under "Device enrollment". You can also do this later in Settings. Press **Next**.
+1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in [2.8 under "Model accounts"](#model-accounts). Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
+2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
 4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
-5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in 2.2 under "Ultra send and Swarm send".
+5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
 6. **Watch the progress.** Each work shows as a slot in **Work status** on the left. On a narrow screen, press the face button at the top left.
 7. **Answer questions.** When zigmini needs an answer or your permission, a number shows on the **Inbox** button at the top. Press it to answer.
-8. **Install the Aside browser (recommended).** If you want zigmini to open, read and click websites, it's a good idea to install Aside. The steps are in 5.5.
+8. **Install the Aside browser (recommended).** If you want zigmini to open, read and click websites, it's a good idea to install Aside. The steps are in [5.5, "Aside browser, recommended"](#55-aside-browser-recommended).
 
 Here's where to find the things you'll look for most.
 
 | What you want to do | Where to open it | More about it |
 | --- | --- | --- |
-| Sign in to a model account | Settings > Model accounts | 2.8 |
-| Use zigmini on your phone | Settings > Device enrollment, Download the app | 2.8, 4.2 |
-| Give work at a set time | Settings > Scheduled runs | 2.8 |
-| Set your nickname | Double-click your name at the bottom left | 2.8 |
-| Change the screen language | Settings > Language | 2.8 |
-| Update zigmini | Settings > Update | 5.3 |
-| See the tour again | Settings > Guided tour > Show the tour again | 2.8 |
-| Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | 2.10 |
+| Sign in to a model account | Settings > Model accounts | [2.8 Model accounts](#model-accounts) |
+| Use zigmini on your phone | Settings > Device enrollment, Download the app | [2.8 Device enrollment](#device-enrollment), [4.2 Device registration](#42-device-registration) |
+| Give work at a set time | Settings > Scheduled runs | [2.8 Scheduled runs](#scheduled-runs) |
+| Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
+| Change the screen language | Settings > Language | [2.8 Language](#language) |
+| Update zigmini | Settings > Update | [5.3 How to update](#53-how-to-update) |
+| See the tour again | Settings > Guided tour > Show the tour again | [2.8 Guided tour](#guided-tour) |
+| Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
 
 ## 2. Web screen
 

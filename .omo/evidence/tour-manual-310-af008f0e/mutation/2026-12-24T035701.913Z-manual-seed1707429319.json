@@ -1,0 +1,187 @@
+{
+  "target": "user manual (src/manual.ts, web/manual.js with web/i18n/manual.js)",
+  "seed": 1707429319,
+  "count": 16,
+  "candidates": 36,
+  "excluded": {},
+  "ms": 1971,
+  "results": [
+    {
+      "id": "src/manual.ts#equality-flip#0#return lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "file": "src/manual.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\treturn lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "after": "\treturn lang !== \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return value === \"en\" ? \"en\" : null;",
+      "file": "src/manual.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn value === \"en\" ? \"en\" : null;",
+      "after": "",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return new Response(file, { headers: { \"content-type\": \"text/markdown; charset=utf-8\", \"cache-control\": \"no-cache\", \"content-language\": lang } });",
+      "file": "src/manual.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn new Response(file, { headers: { \"content-type\": \"text/markdown; charset=utf-8\", \"cache-control\": \"no-cache\", \"content-language\": lang } });",
+      "after": "",
+      "killedBy": "route-serves-the-chosen-file: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/manual.ts#equality-flip#2#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null || value === \"\" || value !== \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#return `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "file": "web/manual.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "after": "\treturn `${MANUAL_PATH}?lang=${lang !== \"en\" ? \"en\" : \"ko\"}`;",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#if (file === \"manual.md\") return \"en\";",
+      "file": "web/manual.js",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\tif (file === \"manual.md\") return \"en\";",
+      "after": "\tif (file !== \"manual.md\") return \"en\";",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#if (status === 0) return t(\"manual.loadFailedOffline\");",
+      "file": "web/manual.js",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (status === 0) return t(\"manual.loadFailedOffline\");",
+      "after": "",
+      "killedBy": "web-failure-lines-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return t(\"manual.loadFailedHttp\", { status });",
+      "file": "web/manual.js",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\treturn t(\"manual.loadFailedHttp\", { status });",
+      "after": "",
+      "killedBy": "web-failure-lines-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#return lang === \"en\" ? \"ko\" : \"en\";",
+      "file": "web/manual.js",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\treturn lang === \"en\" ? \"ko\" : \"en\";",
+      "after": "\treturn lang !== \"en\" ? \"ko\" : \"en\";",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#if (status === 404) return t(MANUAL_MISSING_KEY);",
+      "file": "web/manual.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\tif (status === 404) return t(MANUAL_MISSING_KEY);",
+      "after": "",
+      "killedBy": "web-failure-lines-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value !== null || value === \"\" || value === \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "file": "web/manual.js",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\treturn `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "after": "",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#if (status === 0) return t(\"manual.loadFailedOffline\");",
+      "file": "web/manual.js",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "\tif (status === 0) return t(\"manual.loadFailedOffline\");",
+      "after": "\tif (status !== 0) return t(\"manual.loadFailedOffline\");",
+      "killedBy": "web-failure-lines-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/manual.ts#logical-flip#0#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null && value === \"\" || value === \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#if (file === \"manual.ko.md\") return \"ko\";",
+      "file": "web/manual.js",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\tif (file === \"manual.ko.md\") return \"ko\";",
+      "after": "\tif (file !== \"manual.ko.md\") return \"ko\";",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/manual.ts#logical-flip#1#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null || value === \"\" && value === \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": []
+}
