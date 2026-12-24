@@ -1,0 +1,123 @@
+{
+  "target": "improvement 517: which processes the contract harness may end, and how (test/fixtures/owned-processes.py)",
+  "seed": 517,
+  "count": 12,
+  "candidates": 42,
+  "excluded": {},
+  "ms": 65538,
+  "results": [
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if pending:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 167,
+      "operator": "condition-negation",
+      "before": "        if pending:",
+      "after": "        if not pending:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 688
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#call-deletion#0#found.add(pid)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 81,
+      "operator": "call-deletion",
+      "before": "        found.add(pid)",
+      "after": "        pass",
+      "killedBy": "nothing is signalled when the selection holds an ancestor of the script: Expected \"actual\" to be strictly unequal to:",
+      "verdict": "killed",
+      "ms": 3670
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#signal#0#\"--stop\": ((signal.SIGTERM, seconds), (signal.SIGKILL, 10)),",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 187,
+      "operator": "signal",
+      "before": "            \"--stop\": ((signal.SIGTERM, seconds), (signal.SIGKILL, 10)),",
+      "after": "            \"--stop\": ((signal.SIGKILL, seconds), (signal.SIGKILL, 10)),",
+      "killedBy": "--stop asks with SIGTERM first and kills what is still there after the time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 5510
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#call-deletion#0#raise PermissionError(errno.EPERM, \"not in a temp folder\", root)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 184,
+      "operator": "call-deletion",
+      "before": "            raise PermissionError(errno.EPERM, \"not in a temp folder\", root)",
+      "after": "            pass",
+      "killedBy": "nothing is signalled for a folder that is not a fixture root in a temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4619
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#call-deletion#0#raise PermissionError(errno.EPERM, \"not a fixture root\", root)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 178,
+      "operator": "call-deletion",
+      "before": "        raise PermissionError(errno.EPERM, \"not a fixture root\", root)",
+      "after": "        pass",
+      "killedBy": "nothing is signalled for a folder that is not a fixture root in a temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4493
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#none-check#0#path = Path(sys.argv[1]).resolve(strict=mode is not None)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 175,
+      "operator": "none-check",
+      "before": "    path = Path(sys.argv[1]).resolve(strict=mode is not None)",
+      "after": "    path = Path(sys.argv[1]).resolve(strict=mode is None)",
+      "killedBy": "nothing is signalled for a folder that is not a fixture root in a temp folder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4244
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#equality#0#if sys.platform != \"darwin\":",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 69,
+      "operator": "equality",
+      "before": "    if sys.platform != \"darwin\":",
+      "after": "    if sys.platform == \"darwin\":",
+      "killedBy": "nothing is signalled when the selection holds a com.zigmini launchd job, or when the jobs cannot be read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1861
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if foreign:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 89,
+      "operator": "condition-negation",
+      "before": "    if foreign:",
+      "after": "    if not foreign:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 692
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#none-check#0#if sig is not None and pending:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 157,
+      "operator": "none-check",
+      "before": "            if sig is not None and pending:",
+      "after": "            if sig is None and pending:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 10693
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#call-deletion#0#raise TimeoutError(f\"owned processes did not exit: {sorted(pending)}\")",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 168,
+      "operator": "call-deletion",
+      "before": "            raise TimeoutError(f\"owned processes did not exit: {sorted(pending)}\")",
+      "after": "            pass",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 21457
+    }
+  ],
+  "survivors": [
+    "test/fixtures/owned-processes.py#call-deletion#0#raise TimeoutError(f\"owned processes did not exit: {sorted(pending)}\")"
+  ]
+}

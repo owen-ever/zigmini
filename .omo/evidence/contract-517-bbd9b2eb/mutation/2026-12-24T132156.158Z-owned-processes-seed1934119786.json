@@ -1,0 +1,132 @@
+{
+  "target": "improvement 517: which processes the contract harness may end, and how (test/fixtures/owned-processes.py)",
+  "seed": 1934119786,
+  "count": 12,
+  "candidates": 42,
+  "excluded": {},
+  "ms": 43791,
+  "results": [
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if foreign:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 89,
+      "operator": "condition-negation",
+      "before": "    if foreign:",
+      "after": "    if not foreign:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 670
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#mode = sys.argv[2] if len(sys.argv) > 2 else None",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 174,
+      "operator": "condition-negation",
+      "before": "    mode = sys.argv[2] if len(sys.argv) > 2 else None",
+      "after": "    mode = sys.argv[2] if not len(sys.argv) > 2 else None",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#none-check#0#if mode is not None:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 182,
+      "operator": "none-check",
+      "before": "    if mode is not None:",
+      "after": "    if mode is None:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 454
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if line.startswith(\"n\") and (line[1:] == root or line[1:].startswith(root + \"/\")):",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 54,
+      "operator": "condition-negation",
+      "before": "        if line.startswith(\"n\") and (line[1:] == root or line[1:].startswith(root + \"/\")):",
+      "after": "        if not line.startswith(\"n\") and (line[1:] == root or line[1:].startswith(root + \"/\")):",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 455
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#call-deletion#0#watched.add(pid)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 149,
+      "operator": "call-deletion",
+      "before": "                watched.add(pid)",
+      "after": "                pass",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: guard_script_hung",
+      "verdict": "killed",
+      "ms": 15042
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if pending:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 167,
+      "operator": "condition-negation",
+      "before": "        if pending:",
+      "after": "        if not pending:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 690
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#set-operation#0#chosen = watched & owned_pids(root)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 151,
+      "operator": "set-operation",
+      "before": "        chosen = watched & owned_pids(root)",
+      "after": "        chosen = watched | owned_pids(root)",
+      "killedBy": "a process that is no longer the root's when its watch is set is not signalled: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4549
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if sys.platform != \"darwin\":",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 69,
+      "operator": "condition-negation",
+      "before": "    if sys.platform != \"darwin\":",
+      "after": "    if not sys.platform != \"darwin\":",
+      "killedBy": "nothing is signalled when the selection holds a com.zigmini launchd job, or when the jobs cannot be read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1784
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#call-deletion#0#owned.add(pid)",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 55,
+      "operator": "call-deletion",
+      "before": "            owned.add(pid)",
+      "after": "            pass",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 443
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#signal#0#\"--kill\": ((signal.SIGKILL, seconds),),",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 188,
+      "operator": "signal",
+      "before": "            \"--kill\": ((signal.SIGKILL, seconds),),",
+      "after": "            \"--kill\": ((signal.SIGTERM, seconds),),",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 10709
+    },
+    {
+      "id": "test/fixtures/owned-processes.py#condition-negation#0#if mode is not None:",
+      "file": "test/fixtures/owned-processes.py",
+      "line": 182,
+      "operator": "condition-negation",
+      "before": "    if mode is not None:",
+      "after": "    if not mode is not None:",
+      "killedBy": "--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 481
+    }
+  ],
+  "survivors": []
+}
