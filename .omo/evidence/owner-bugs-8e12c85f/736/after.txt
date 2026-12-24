@@ -1,0 +1,352 @@
+Bug 736, checks of the fix (work 8e12c85f). The home folder is written as ~; the heavy slot's waiting lines are left out.
+
+=== 1. The guards of the fix and the existing engine-source guards that touch the same source files
+command: cd <worktree> && bun run heavy test --clean-env -- bun test ./test/engine-source/workflow-takeover.test.ts ./test/engine-source/omo-agent-isolation-t15.test.ts ./test/engine-source/omo-agent-isolation-t18.test.ts ./test/engine-source/omo-stop-session-work.test.ts ./test/engine-source/upstream-workflow-restart.test.ts
+commit: c129defc5 (branch fix/owner-bugs-8e12c85f-736), with uncommitted fix (omo source patch workflow-takeover)
+engine: OMO 5.1.188 / senpi 2026.12.23-4, source with the patches of host/omo-check/source/series.json
+time: ended 2026-12-24 22:36:22 KST
+---
+/dev/disk3s5   482797652 309452232 138712944    70% 10765466 1387129440    1%   /System/Volumes/Data
+ 18496 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/workflow-takeover.test.ts "./test/engine-source/omo-agent-isolation-t15.test.ts" "./test/engine-source/omo-agent-isolation-t18.test.ts" ./test/engine-source/omo-stop-session-work.test.ts ./test/engine-source/upstream-workflow-restart.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/workflow-takeover.test.ts:
+(pass) engine source workflow-takeover: the next host takes a run over while the old host lives, once the old host let go of the run and of its child; no child starts twice [244.66ms]
+(pass) engine source workflow-takeover: a run that waits for a retry is taken over the same way, and the retry starts once [33.24ms]
+(pass) engine source workflow-takeover: a child that ended before the shutdown does not keep the run, whatever its record still says of the old host [13.71ms]
+(pass) engine source workflow-takeover: the engine lets go of a run as the last step of the session's shutdown, after the pause and after the children were detached [27.86ms]
+(pass) engine source workflow-takeover: a pause that is written after the session closed is followed by the release, and the next host takes the run only then [27.31ms]
+(pass) engine source workflow-takeover: a watch that began on the running run waits through the pause and the detached child, and ends with the release [16.82ms]
+(pass) engine source workflow-takeover: a released run whose child the next engine has not judged yet is left alone, and is taken over once it has [26.61ms]
+(pass) engine source workflow-takeover: a released run names the live owner of its child as the holder, and a cancel does not wait for a child to be judged [14.99ms]
+(pass) engine source workflow-takeover: a running child of another process kind keeps the run with the old host [12.65ms]
+(pass) engine source workflow-takeover: a running child without a host session keeps the run with the old host [15.99ms]
+(pass) engine source workflow-takeover: a running child parked in the old process keeps the run with the old host [11.96ms]
+(pass) engine source workflow-takeover: a running child whose detach failed keeps the run with the old host [11.88ms]
+(pass) engine source workflow-takeover: a running child that still names the old process keeps the run with the old host [11.90ms]
+(pass) engine source workflow-takeover: a running child that was just starting keeps the run with the old host [12.78ms]
+(pass) engine source workflow-takeover: a running child that is held keeps the run with the old host [16.17ms]
+(pass) engine source workflow-takeover: a running child of a team keeps the run with the old host [16.08ms]
+(pass) engine source workflow-takeover: a running child the run does not own keeps the run with the old host [15.84ms]
+(pass) engine source workflow-takeover: a node whose child cannot be read, or whose new attempt has no child yet, keeps the run with the old host [13.87ms]
+(pass) engine source workflow-takeover: a live child of a node that is not running keeps the run with the old host [12.04ms]
+(pass) engine source workflow-takeover: only the host that the mark names lets go of the run [11.95ms]
+(pass) engine source workflow-takeover: a process that ends before the last step of its shutdown leaves its mark on the run [12.73ms]
+(pass) engine source workflow-takeover: the watch of a run that an engine without the release paused waits for that engine's end [15.07ms]
+(pass) engine source workflow-takeover: a watch that learns nothing of the run, as from a file of a newer engine, stays with the process [13.74ms]
+(pass) engine source workflow-takeover: a child that nobody answers for is judged as before once the old process is gone [18.19ms]
+(pass) engine source workflow-takeover: the engine's lifecycle owes a revival to a child as the old host leaves it [9.35ms]
+(pass) engine source workflow-takeover: a fork takes its source's run only after the old process is gone, let go or not [32.70ms]
+(pass) engine source workflow-takeover: while the old host still holds a child of the run, the next host leaves the run alone [16.15ms]
+(pass) engine source workflow-takeover: after its shutdown pause the old host writes nothing to the run when a retry timer fires late or its lease is released [15.45ms]
+(pass) engine source workflow-takeover: after its shutdown pause the old host writes nothing to the run when a child ends late in that host [11.47ms]
+(pass) engine source workflow-takeover: an old host that is gone before it let go is taken over, and its ended child is not started again [22.24ms]
+(pass) engine source workflow-takeover, engine without the patch fails: the next host takes a run over while the old host lives, once the old host let go of the run and of its child; no child starts twice [14.29ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a run that waits for a retry is taken over the same way, and the retry starts once [16.98ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a child that ended before the shutdown does not keep the run, whatever its record still says of the old host [12.07ms]
+(pass) engine source workflow-takeover, engine without the patch fails: the engine lets go of a run as the last step of the session's shutdown, after the pause and after the children were detached [13.18ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a pause that is written after the session closed is followed by the release, and the next host takes the run only then [13.52ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a watch that began on the running run waits through the pause and the detached child, and ends with the release [11.79ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a released run whose child the next engine has not judged yet is left alone, and is taken over once it has [12.91ms]
+(pass) engine source workflow-takeover, engine without the patch fails: a released run names the live owner of its child as the holder, and a cancel does not wait for a child to be judged [11.76ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child of another process kind keeps the run with the old host [17.96ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child without a host session keeps the run with the old host [10.76ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child parked in the old process keeps the run with the old host [11.17ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child whose detach failed keeps the run with the old host [11.10ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child that still names the old process keeps the run with the old host [10.90ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child that was just starting keeps the run with the old host [11.12ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child that is held keeps the run with the old host [11.26ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child of a team keeps the run with the old host [13.88ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a running child the run does not own keeps the run with the old host [11.07ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a node whose child cannot be read, or whose new attempt has no child yet, keeps the run with the old host [11.61ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a live child of a node that is not running keeps the run with the old host [11.11ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: only the host that the mark names lets go of the run [11.10ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a process that ends before the last step of its shutdown leaves its mark on the run [11.75ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: the watch of a run that an engine without the release paused waits for that engine's end [15.20ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a watch that learns nothing of the run, as from a file of a newer engine, stays with the process [12.82ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a child that nobody answers for is judged as before once the old process is gone [22.89ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: the engine's lifecycle owes a revival to a child as the old host leaves it [11.38ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: a fork takes its source's run only after the old process is gone, let go or not [37.03ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: while the old host still holds a child of the run, the next host leaves the run alone [12.24ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: after its shutdown pause the old host writes nothing to the run when a retry timer fires late or its lease is released [14.98ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: after its shutdown pause the old host writes nothing to the run when a child ends late in that host [11.20ms]
+(pass) engine source workflow-takeover, engine without the patch also holds: an old host that is gone before it let go is taken over, and its ended child is not started again [22.44ms]
+
+test/engine-source/omo-agent-isolation-t15.test.ts:
+(pass) engine source omo agent-isolation-t15: a team member and a workpool worker of a governed session open with its one-time channel, each under its own task [11.02ms]
+(pass) engine source omo agent-isolation-t15: the refusal that kept team members out is no longer one a start failure names [0.19ms]
+(pass) engine source omo agent-isolation-t15: a governed session's run with an unapplied skill is refused at its creation, before its skill file is written [0.81ms]
+(pass) engine source omo agent-isolation-t15: right before a node starts its skills are checked against the manifest applied now; a withdrawn, missing or unknown one refuses [0.28ms]
+(pass) engine source omo agent-isolation-t15: a node whose launch check throws is not started, and its start fails with that reason [0.14ms]
+(pass) engine source omo agent-isolation-t15: a run of any other session takes every skill its loader finds, stores them, and reports one it cannot find [0.36ms]
+(pass) engine source omo agent-isolation-t15: a run whose admission was stopped starts nothing more, and the manager's other calls go through [0.04ms]
+(pass) engine source omo agent-isolation-t15: the workflow runtime creates and starts every run's nodes with the check of its own live session [0.02ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch fails: a team member and a workpool worker of a governed session open with its one-time channel, each under its own task [0.44ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch fails: the refusal that kept team members out is no longer one a start failure names [0.08ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch fails: a governed session's run with an unapplied skill is refused at its creation, before its skill file is written [0.43ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch fails: right before a node starts its skills are checked against the manifest applied now; a withdrawn, missing or unknown one refuses [0.13ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch fails: a node whose launch check throws is not started, and its start fails with that reason [0.03ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch also holds: a run of any other session takes every skill its loader finds, stores them, and reports one it cannot find [0.32ms]
+(pass) engine source omo agent-isolation-t15, engine without the patch also holds: a run whose admission was stopped starts nothing more, and the manager's other calls go through [0.01ms]
+
+test/engine-source/omo-agent-isolation-t18.test.ts:
+(pass) engine source omo-agent-isolation-t18: a session Stop cancels the session's pending, running and paused children; a cancel that did not end one is a failed item [1.62ms]
+(pass) engine source omo-agent-isolation-t18: the session shutdown still suspends the session's children and the start still restores its run pause [0.01ms]
+(pass) engine source omo-agent-isolation-t18: the patch changes the event bridge only; a session start registers its task source and the shutdown drops it first [0.05ms]
+(pass) engine source omo-agent-isolation-t18, engine without the patch fails: a session Stop cancels the session's pending, running and paused children; a cancel that did not end one is a failed item [0.07ms]
+(pass) engine source omo-agent-isolation-t18, engine without the patch also holds: the session shutdown still suspends the session's children and the start still restores its run pause [0.02ms]
+
+test/engine-source/omo-stop-session-work.test.ts:
+(pass) engine source omo-stop-session-work: workflows and pools end before the children, and only what is open in this session ends [1.40ms]
+(pass) engine source omo-stop-session-work: what cannot be ended is named with its reason, and the children end all the same [0.07ms]
+(pass) engine source omo-stop-session-work: a cancel that meets another one of the same child gets that one's outcome, and a later one asks the child again [0.68ms]
+(pass) engine source omo-stop-session-work: the task extension answers the session's full stop with it [0.05ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: workflows and pools end before the children, and only what is open in this session ends [0.06ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: what cannot be ended is named with its reason, and the children end all the same
+(pass) engine source omo-stop-session-work, engine without the patch fails: a cancel that meets another one of the same child gets that one's outcome, and a later one asks the child again [0.28ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: the task extension answers the session's full stop with it [0.02ms]
+
+test/engine-source/upstream-workflow-restart.test.ts:
+(pass) engine source upstream workflow-restart: a: a child that could not be revived is started again as a new child; when it succeeds the node completes and its dependent runs [38.92ms]
+(pass) engine source upstream workflow-restart: a, after an engine restart: a run whose child expired while the engine was down starts the node again as a new child [1033.22ms]
+(pass) engine source upstream workflow-restart: b: the first new child fails the same way and the second succeeds; each new child gets the node's own prompt [37.20ms]
+(pass) engine source upstream workflow-restart: c: both new children fail: the node fails, no third new child is started, and the parent is told the node, the code and the reason [24.93ms]
+(pass) engine source upstream workflow-restart: d: an engine restart after the first new child started: the next host counts that retry, so the second new child is the last [2036.14ms]
+(pass) engine source upstream workflow-restart: d: an engine restart after the second new child started: when it fails too, the next host starts no third one [30.46ms]
+(pass) engine source upstream workflow-restart: d: an engine restart while the backoff timer is armed: the next host arms it again from the store and the retry happens exactly once [27.44ms]
+(pass) engine source upstream workflow-restart: e: a retry by the caller while an automatic retry waits is refused as run_still_active and writes nothing [24.60ms]
+(pass) engine source upstream workflow-restart: e: after both new children failed, each retry by the caller starts exactly one child; it is not counted and brings no automatic retry back [56.97ms]
+(pass) engine source upstream workflow-restart: f: a child that never launched is retired and its node starts a new child after a restart [20.24ms]
+(pass) engine source upstream workflow-restart: f: a lost child without a launch stamp is started again after a restart; one with a stamp may have run and fails the node as task_lost [22.74ms]
+(pass) engine source upstream workflow-restart: f: at execAttempt 3 (MAX_RECOVERY_READMISSIONS) a never-launched or unstamped lost child is not started again [13.13ms]
+(pass) engine source upstream workflow-restart: g: a node whose child is still owed a revival stays running and starts nothing until the revived child ends [13.21ms]
+(pass) engine source upstream workflow-restart: g: when the lifecycle drops the obligation without ending the child, the node fails as resume_task_orphaned and no new child starts [6.96ms]
+(pass) engine source upstream workflow-restart: h: a run a crash left running is taken over when its own session starts: its finished child counts and the next node starts [11.36ms]
+(pass) engine source upstream workflow-restart: h: a run a scheduler of this process still holds is not taken over [1.87ms]
+(pass) engine source upstream workflow-restart: i: with an orphaned run in the store and only a different session started, nothing of the run is claimed, started or asked about [4.57ms]
+(pass) engine source upstream workflow-restart: i: a session forked from the run's session adopts a paused run, takes it over and starts the next node under the fork [11.38ms]
+
+ 106 pass
+ 0 fail
+ 18 expect() calls
+Ran 106 tests across 5 files. [8.21s]
+GUARD_EXIT 0
+/dev/disk3s5   482797652 309832668 138332508    70% 10813518 1383325080    1%   /System/Volumes/Data
+ 22368 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+=== 2. The repository's type check
+command: cd <worktree> && bun run heavy test --clean-env -- bun run typecheck
+commit: c129defc5 (branch fix/owner-bugs-8e12c85f-736), with uncommitted fix (omo source patch workflow-takeover)
+engine: OMO 5.1.188 / senpi 2026.12.23-4, source with the patches of host/omo-check/source/series.json
+time: ended 2026-12-24 22:36:25 KST
+---
+/dev/disk3s5   482797652 309832740 138332436    70% 10813517 1383324360    1%   /System/Volumes/Data
+ 22368 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+GUARD_EXIT 0
+/dev/disk3s5   482797652 309845084 138320092    70% 10817719 1383200920    1%   /System/Volumes/Data
+ 22368 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+
+=== 3. Every patch of series.json applies in order (git apply --index on fresh clones of the two pinned checkouts)
+---
+applied senpi/original-input
+applied senpi/thinking-scope
+applied senpi/settle-order
+applied senpi/restart-contract
+applied senpi/compile-cache-env
+applied senpi/account-hold-recheck
+applied senpi/git-guard-env
+applied senpi/provider-port
+applied senpi/review-policy
+applied senpi/rpc-port
+applied senpi/required-question-safe-point
+applied senpi/session-held-reopen
+applied senpi/rpc-login
+applied senpi/question-chat-input
+applied senpi/compaction-port
+applied senpi/compaction-recovery
+applied senpi/provider-failover
+applied senpi/compaction-long-context
+applied senpi/compaction-original
+applied senpi/compaction-original-payload
+applied senpi/compaction-original-reopen
+applied senpi/resume-release-barrier
+applied senpi/fallback-restore
+applied senpi/extra-usage-release
+applied senpi/agent-tool-authority
+applied senpi/agent-isolation-t02
+applied senpi/agent-isolation-t03
+applied senpi/agent-isolation-t05
+applied senpi/agent-isolation-t07
+applied senpi/agent-isolation-t08
+applied senpi/agent-isolation-t10
+applied senpi/agent-isolation-t09
+applied senpi/agent-isolation-t13
+applied senpi/agent-isolation-t12
+applied senpi/agent-isolation-t14
+applied senpi/agent-isolation-t16
+applied senpi/agent-isolation-t17
+applied senpi/agent-isolation-t18
+applied senpi/agent-isolation-t19
+applied senpi/slow-command-reminder
+applied senpi/fallback-revert-policy
+applied senpi/bridge-drain
+applied senpi/listen-startup-notice
+applied senpi/one-binding
+applied senpi/run-resume-repeat
+applied senpi/state-dir-removal
+applied senpi/command-keeper
+applied senpi/task-send-lane
+applied senpi/update-background
+applied senpi/trim-copies-entries
+applied senpi/first-turn-plan
+applied senpi/refusal-narrow
+applied omo/evidence-keep-records
+applied omo/memory-receipts
+applied omo/init-deep-advisor
+applied omo/review-policy
+applied omo/git-master-original
+applied omo/agent-isolation-t11
+applied omo/agent-isolation-t10
+applied omo/agent-isolation-t14
+applied omo/agent-isolation-t15
+applied omo/agent-isolation-t16
+applied omo/agent-isolation-t18
+applied omo/agent-isolation-t19
+applied omo/child-cut-twice
+applied omo/run-resume-repeat
+applied omo/task-send-lane
+applied omo/stop-session-work
+applied omo/workflow-takeover
+applied senpi/held-queued-input
+applied senpi/find-unsearched
+applied senpi/monitor-wake-pause
+
+=== 4. The engine's own type check of the two changed packages (bun 1.5.0 check --no-script --all -p tsconfig.json)
+Not clean, and it was not clean before this patch: 102 errors without the patch, 102 with it, and the two lists are the same line for line.
+None is in a file or a line of this patch. 100 are in upstream's own tests and test fixtures (the patch task-send-lane made `deliverAs` a required field, and similar).
+2 are in code that is built, from the patch stop-session-work:
+src/components/task/event-bridge.ts(118,20): error TS18048: 'manager.workpools' is possibly 'undefined'.
+src/components/task/event-bridge.ts(119,37): error TS18048: 'manager.workpools' is possibly 'undefined'.
+time: ended 2026-12-24 22:20:17 KST (without), 2026-12-24 22:19:50 KST (with)
+--- with the patch, errors only
+== senpi-task
+src/__adversarial__/chaos-actions.ts(159,38): error TS2554: Expected 3 arguments, but got 2.
+src/dag/__fixtures__/explicit-send.ts(57,34): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; allScope?: true | undefined; }' but required in type 'SendInput'.
+src/eval-handles/eval-handle-host.test.ts(225,36): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/eval-handles/eval-handle-host.test.ts(314,30): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/eval-handles/eval-handle-host.test.ts(317,43): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; expectedRunEpoch: number; }' but required in type 'SendInput'.
+src/eval-handles/eval-handle-host.test.ts(369,36): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/eval-handles/eval-handle-host.test.ts(456,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/lifecycle/__fixtures__/cold-revive-harness.ts(118,26): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; callerSessionId: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/__fixtures__/idle-replacement-cycles.ts(96,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; callerSessionId: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/__fixtures__/resident-continuation.ts(58,36): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; callerSessionId: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/idle-cold-revive.test.ts(366,47): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; callerSessionId: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/idle-park.test.ts(210,40): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/parked-review.test.ts(25,40): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/queued-recovery-guards.test.ts(26,30): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/lifecycle/queued-recovery-guards.test.ts(73,30): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/live-run-epoch.test.ts(43,43): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/manager-capacity-paths.test.ts(156,27): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-continue.test.ts(34,34): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-continue.test.ts(53,34): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-continue.test.ts(72,34): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-continue.test.ts(85,34): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-continue.test.ts(101,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/manager-hygiene.test.ts(25,39): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-respawn-host-receipts.test.ts(89,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/manager-respawn-host-receipts.test.ts(129,32): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/manager-respawn-host-reconciliation.test.ts(164,35): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/manager-revive-slot.test.ts(62,35): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-self-resumed-turn.test.ts(60,19): error TS2554: Expected 3 arguments, but got 2.
+src/manager/manager-start-spill.test.ts(123,47): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/manager-start-spill.test.ts(129,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/queued-start-failure.test.ts(21,40): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/run-admission-producers.test.ts(71,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/run-admission-producers.test.ts(88,47): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/run-stats-wiring.test.ts(201,43): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/runtime-fallback-cleanup-owner.test.ts(41,43): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/runtime-fallback-cleanup-owner.test.ts(109,43): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/manager/runtime-fallback-handoff-races.test.ts(211,43): error TS2554: Expected 3 arguments, but got 2.
+src/manager/usage-limit-probe-fence.test.ts(78,39): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/usage-limit-routing.test.ts(107,39): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/usage-limit-routing.test.ts(130,39): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/warm-revival-failure.test.ts(45,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/warm-revival-failure.test.ts(57,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/warm-revival-failure.test.ts(105,48): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/warm-revival-failure.test.ts(133,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/warm-revival-failure.test.ts(164,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/manager/warm-revival-failure.test.ts(175,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/runners/rpc-host-input-identity.test.ts(179,51): error TS2322: Type 'InputAnswer' is not assignable to type 'void'.
+src/steering/caller-scope.test.ts(207,30): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; allScope?: true | undefined; }' but required in type 'SendInput'.
+src/steering/engine-one-shot.test.ts(75,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine-one-shot.test.ts(92,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine-one-shot.test.ts(116,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/steering/engine-one-shot.test.ts(139,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; allScope: true; }' but required in type 'SendInput'.
+src/steering/engine-run-epoch.test.ts(53,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; expectedRunEpoch?: number | undefined; }' but required in type 'SendInput'.
+src/steering/engine-run-epoch.test.ts(65,57): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; expectedRunEpoch: number; }' but required in type 'SendInput'.
+src/steering/engine-run-epoch.test.ts(150,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine-run-epoch.test.ts(156,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine-run-epoch.test.ts(179,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine-run-epoch.test.ts(192,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(134,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(168,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(169,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(189,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(223,50): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(249,50): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(295,51): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(296,52): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(322,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(341,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; callerSessionId: string; allScope: true; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(357,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(408,29): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(409,29): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(444,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(445,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(505,52): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(536,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(555,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(556,37): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(582,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/engine.test.ts(598,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/granted-revival.test.ts(40,5): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; callerSessionId: string; message: string; }' but required in type 'SendInput'.
+src/steering/host-session-parked.test.ts(97,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/host-session-parked.test.ts(110,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/host-session-parked.test.ts(123,53): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/recovering-send.test.ts(183,44): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/residency-regression.test.ts(45,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/residency-regression.test.ts(66,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/residency-regression.test.ts(83,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-failures.test.ts(53,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-failures.test.ts(70,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-failures.test.ts(107,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-failures.test.ts(165,44): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-failures.test.ts(180,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-failures.test.ts(230,65): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-uncertainty.test.ts(66,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-uncertainty.test.ts(93,46): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-uncertainty.test.ts(162,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/steering/revival-uncertainty.test.ts(232,45): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; message: string; }' but required in type 'SendInput'.
+src/tools/task/typed-handle.test.ts(217,39): error TS2554: Expected 3 arguments, but got 2.
+src/tools/task/typed-handle.test.ts(227,27): error TS2554: Expected 3 arguments, but got 2.
+Found 99 errors in 39 files, checked 1,850 files [754.24ms]
+TYPECHECK senpi-task 1
+== omo-senpi
+src/components/task/event-bridge.ts(118,20): error TS18048: 'manager.workpools' is possibly 'undefined'.
+src/components/task/event-bridge.ts(119,37): error TS18048: 'manager.workpools' is possibly 'undefined'.
+../senpi-task/src/lifecycle/__fixtures__/cold-revive-harness.ts(118,26): error TS2741: Property 'deliverAs' is missing in type '{ idOrName: string; callerSessionId: string; message: string; }' but required in type 'SendInput'.
+Found 3 errors in 2 files, checked 4,936 files [933.35ms]
+TYPECHECK omo-senpi 1
+
+=== 5. STILL OWED: the check on the real engine
+It needs an engine file built with this patch, for the old and for the next engine. Not run on such an engine.
+command: cd <worktree> && bun run heavy test --clean-env -- bun .omo/evidence/owner-bugs-8e12c85f/736/takeover-probe.ts released-by-engine
+expected: a line "ENGINE released-by-engine | PASS | ..." and exit 0. It checks that
+  - the release is the old engine's last write, and nothing is written by its side after the fold;
+  - the next engine takes the run while the old engine lives, before the child ends;
+  - the child ends after that, the run completes, and each child was started once;
+  - the old engine still lives at the end, and every one-shot timer that its task extension had armed when the run had ended has fired or was cleared.
+The scenario ran once on the pinned engine 5.1.188-zgw.1, which has no such patch, to see that it works and that it can fail: engine-check-before.txt.

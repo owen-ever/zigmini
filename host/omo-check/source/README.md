@@ -118,6 +118,7 @@ prints its path, so a checkout of the release before gives the old one.
 | child-cut-twice | a child task that is cut off twice ends as an error, not as completed with an old text |
 | run-resume-repeat | the parent's side of bug 448: a released child whose turn starts later is not taken for a held one |
 | task-send-lane | a message to a running sub task arrives at its next step, and the tools say whether it still waits (bug 711); before, it came after the last answer |
+| workflow-takeover | a workflow that an update paused goes on in the next engine once the old one let go of it and of its running child tasks (bug 736); before, only when the old process ended. The old engine needs the patch too |
 
 ## Patches of 5.1.79 that were not carried over
 

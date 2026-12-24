@@ -1,0 +1,69 @@
+command: cd <worktree> && bun run heavy test --clean-env -- bun test ./test/engine-source/workflow-takeover.test.ts
+commit: c129defc5 (a12e735cc plus three documentation files), with the two uncommitted guard files
+engine: OMO 5.1.188 / senpi 2026.12.23-4, source with the omo patches of host/omo-check/source/series.json
+time: ended 2026-12-24 21:59:01 KST; GUARD_EXIT 1
+note: the heavy slot's waiting lines (360 lines) are left out; the home folder is written as ~
+---
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/engine-source/workflow-takeover.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/workflow-takeover.test.ts:
+186 | 			const taskId = world.kids.starts[0]!.taskId;
+187 | 			await fold(world, old, true);
+188 | 			const lifecycle = revivals();
+189 | 			lifecycle.owed.add(taskId);
+190 | 			const next = nextHost(m, world, lifecycle);
+191 | 			deepStrictEqual(await next.sweep(), ["resumed"], "the next host waits for the old host's end although that host holds nothing of the run");
+         ^
+AssertionError: the next host waits for the old host's end although that host holds nothing of the run
++ actual - expected
+
+  [
++   'skipped:live_lease:736001'
+-   'resumed'
+  ]
+
+ generatedMessage: false,
+     actual: [ "skipped:live_lease:736001" ],
+   expected: [ "resumed" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/workflow-takeover.guards.ts:191:4
+      at inWorld (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/workflow-takeover.guards.ts:86:9)
+(fail) engine source workflow-takeover: the next host takes a run over while the old host lives, once the old host let go of the run and of its child; no child starts twice [52.30ms]
+202 | 		run: (m) => inWorld({ cut: ["expired", "completed"] }, async (world) => {
+203 | 			const old = await startOld(m, world);
+204 | 			await within("the retry's backoff", old.clock.whenScheduled(1));
+205 | 			await fold(world, old, true);
+206 | 			const next = nextHost(m, world);
+207 | 			deepStrictEqual(await next.sweep(), ["resumed"], "the next host waits for the old host's end although that host holds nothing of the run");
+         ^
+AssertionError: the next host waits for the old host's end although that host holds nothing of the run
++ actual - expected
+
+  [
++   'skipped:live_lease:736001'
+-   'resumed'
+  ]
+
+ generatedMessage: false,
+     actual: [ "skipped:live_lease:736001" ],
+   expected: [ "resumed" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/workflow-takeover.guards.ts:207:4
+      at inWorld (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/engine-source/workflow-takeover.guards.ts:86:9)
+(fail) engine source workflow-takeover: a run that waits for a retry is taken over the same way, and the retry starts once [20.95ms]
+(pass) engine source workflow-takeover, holds before the fix too: while the old host still holds a child of the run, the next host leaves the run alone [18.54ms]
+(pass) engine source workflow-takeover, holds before the fix too: after its shutdown pause the old host writes nothing to the run when a retry timer fires late or its lease is released [36.65ms]
+(pass) engine source workflow-takeover, holds before the fix too: after its shutdown pause the old host writes nothing to the run when a child ends late in that host [33.63ms]
+(pass) engine source workflow-takeover, holds before the fix too: an old host that is gone before it let go is taken over, and its ended child is not started again [47.44ms]
+
+ 4 pass
+ 2 fail
+Ran 6 tests across 1 file. [1.79s]
+error: script "heavy" exited with code 1

@@ -1,0 +1,189 @@
+command: cd <worktree> && bun run heavy test --clean-env -- sh .omo/evidence/owner-bugs-8e12c85f/736/run.sh
+commit: c129defc5 (branch fix/owner-bugs-8e12c85f)
+engine: "omo":"5.1.188","senpi":"2026.12.23-4", (host/omo-check/source/series.json)
+time: 2026-12-24 20:46:22 KST
+--- source-probe.ts
+SOURCE engine | {"omo":"5.1.188","senpi":"2026.12.23-4","patches":71,"old":736001,"new":736002}
+SOURCE retry-timer | backoff armed in the old host | {"status":"running","lease":736001,"previous":null,"seq":9,"nodes":["cut:pending","after:pending"],"events":9,"last":"dag.diagnostic.added","armedTimers":1,"starts":{"cut":1,"after":0}}
+SOURCE retry-timer | fold | {"status":"paused","lease":null,"previous":736001,"seq":10,"nodes":["cut:pending","after:pending"],"events":10,"last":"dag.run.paused:session_shutdown","armedTimers":0}
+SOURCE retry-timer | late retry timer and lease release in the old host | {"oldWrites":[],"filesUnchanged":true,"starts":{"cut":1,"after":0}}
+SOURCE retry-timer | new host's recovery while the old host lives | {"outcomes":["skipped:live_lease:736001"],"status":"paused","lease":null,"previous":736001,"seq":10,"nodes":["cut:pending","after:pending"],"events":10,"last":"dag.run.paused:session_shutdown"}
+SOURCE retry-timer | new host's recovery after the old host is gone | {"outcomes":["resumed"]}
+SOURCE retry-timer | end | {"status":"completed","lease":null,"previous":null,"seq":24,"nodes":["cut:completed","after:completed"],"events":24,"last":"dag.run.completed","starts":{"cut":2,"after":1},"oldWritesSinceFold":[],"newWrites":0}
+SOURCE late-child | fold | {"status":"paused","lease":null,"previous":736001,"seq":7,"nodes":["cut:running","after:pending"],"events":7,"last":"dag.run.paused:session_shutdown"}
+SOURCE late-child | child ended after the fold, in the old host | {"oldWrites":[],"filesUnchanged":true,"status":"paused","lease":null,"previous":736001,"seq":7,"nodes":["cut:running","after:pending"],"events":7,"last":"dag.run.paused:session_shutdown"}
+SOURCE late-child | new host's recovery while the old host lives | {"outcomes":["skipped:live_lease:736001"],"status":"paused"}
+SOURCE late-child | new host's recovery after the old host is gone | {"outcomes":["resumed"]}
+SOURCE late-child | end | {"status":"completed","lease":null,"previous":null,"seq":16,"nodes":["cut:completed","after:completed"],"events":16,"last":"dag.run.completed","starts":{"cut":1,"after":1},"oldWritesSinceFold":[]}
+SOURCE takeover-old-alive-revival-owed | new host's recovery, old host alive, mark removed | {"outcomes":["resumed"],"status":"running","lease":736002,"previous":null,"seq":8,"nodes":["cut:running","after:pending"],"events":8,"last":"dag.run.resumed","starts":{"cut":1,"after":0}}
+SOURCE takeover-old-alive-revival-owed | old host's leftovers after the take-over | {"oldWrites":[],"filesUnchanged":true}
+SOURCE takeover-old-alive-revival-owed | end | {"status":"completed","lease":null,"previous":null,"seq":16,"nodes":["cut:completed","after:completed"],"events":16,"last":"dag.run.completed","starts":{"cut":1,"after":1},"oldWritesSinceFold":[]}
+SOURCE takeover-old-alive-no-revival | new host's recovery, old host alive, mark removed | {"outcomes":["resumed"],"status":"failed","lease":null,"previous":null,"seq":11,"nodes":["cut:failed:resume_task_orphaned","after:skipped"],"events":11,"last":"dag.run.failed","starts":{"cut":1,"after":0}}
+SOURCE takeover-old-alive-no-revival | old host's leftovers after the take-over | {"oldWrites":[],"filesUnchanged":true}
+SOURCE takeover-old-alive-no-revival | end | {"status":"failed","lease":null,"previous":null,"seq":11,"nodes":["cut:failed:resume_task_orphaned","after:skipped"],"events":11,"last":"dag.run.failed","starts":{"cut":1,"after":0},"oldWritesSinceFold":[]}
+exit source-probe: 0
+--- takeover-probe.ts
+ENGINE wait-for-exit | START | {"engine":{"omo":"5.1.188-zgw.1","senpi":"2026.12.23-4.zgw.1"},"oldPid":48150,"oldPidIs":"old","run":"dag_54ef4df8-c531-4819-8242-c6637aaca3e8","task":"st_01a2a7df","status":"running","lease":48150,"previous":null,"seq":6,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":null,"child":{"status":"running","residency":"resident","hostPid":48150,"runner":"host-session","mode":"process","epochs":[0,-1]},"starts":{"CHILD736":1,"NEXT736":0}}
+ENGINE wait-for-exit | FOLD | {"oldAlive":true,"status":"paused","lease":null,"previous":48150,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown","child":{"status":"running","residency":"rpc_detached","hostPid":null,"runner":"host-session","mode":"process","epochs":[0,-1]}}
+ENGINE wait-for-exit | SUCCESSOR attach | {"outcome":"ran","isError":false,"kind":"attached","sameRun":true,"oldAlive":true,"status":"paused","lease":null,"previous":48150,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown"}
+ENGINE wait-for-exit | SUCCESSOR start | {"outcome":"ran","isError":false,"kind":"started","sameRun":true,"oldAlive":true,"status":"paused","lease":null,"previous":48150,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown"}
+ENGINE wait-for-exit | LATE | {"transcriptFound":true,"answered":true,"recordEnded":true,"oldAlive":true,"status":"paused","lease":null,"previous":48150,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown","child":{"status":"completed","residency":"resident","hostPid":48212,"runner":"host-session","mode":"process","epochs":[1,-1]},"starts":{"CHILD736":1,"NEXT736":0}}
+ENGINE wait-for-exit | CRASH | {"claimed":true,"oldAlive":false,"status":"running","lease":48212,"previous":48150,"seq":11,"nodes":["first:completed","next:scheduled"],"resumed":1,"lastPause":"session_shutdown","child":{"status":"completed","residency":"resident","hostPid":48212,"runner":"host-session","mode":"process","epochs":[1,-1]}}
+ENGINE wait-for-exit | FAIL bug736.symptom | the run stayed paused (session_shutdown) through attach and start on the next engine while the old engine lived, and went on only after the old engine's end
+ENGINE wait-for-exit | END | {"ended":true,"oldAlive":false,"status":"completed","lease":null,"previous":null,"seq":16,"nodes":["first:completed","next:completed"],"resumed":1,"lastPause":"session_shutdown","child":{"status":"completed","residency":"resident","hostPid":48212,"runner":"host-session","mode":"process","epochs":[1,-1]},"starts":{"CHILD736":1,"NEXT736":1},"records":["first:st_01a2a7df:completed:resident:48212","next:st_01a2a7e0:completed:resident:48212"]}
+ENGINE wait-for-exit | OLD_SIDE_WRITES_AFTER_FOLD | {"count":0,"byKind":{}}
+ENGINE wait-for-exit | WRITERS | [{"pid":48150,"side":"old","ppid":47986,"program":"bun cli.js --extension plugin"},{"pid":48212,"side":"new","ppid":47986,"program":"bun cli.js --extension plugin"}]
+ENGINE wait-for-exit | TRACE | old {"t":1798112800572,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"pending","seq":0}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800574,"pid":48150,"ppid":47986,"k":"dag-file","f":"keys/e3a0978e153ce7e9089e98ee43cbff060c14d2b38a190eb425a6b607adb159bd.json"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800576,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.run.created","seq":1}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800576,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"pending","seq":1}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800579,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"pending","seq":1,"lease":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800582,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.run.started","seq":2}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800583,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":2,"lease":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800585,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.transitioned","seq":3,"reason":{"kind":"scheduled"},"nodeId":"first","to":"scheduled"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800585,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":3,"lease":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800587,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.wave.started","seq":4}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800587,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":4,"lease":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800603,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"pending","res":"resident","hostPid":48150,"node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800607,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"pending","res":"resident","hostPid":48150,"node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800609,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"resident","hostPid":48150,"node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800609,"pid":48150,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7df.jsonl","type":"transition_applied"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800863,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.task-attached","seq":5,"nodeId":"first"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800863,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":5,"lease":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800866,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.transitioned","seq":6,"reason":{"kind":"started"},"nodeId":"first","to":"running"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112800867,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":6,"lease":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112803863,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"resident","hostPid":48150,"node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | old {"t":1798112803943,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"resident","hostPid":48150,"runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | old {"t":1798112804378,"pid":48150,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.run.paused","seq":7,"reason":"session_shutdown"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112804378,"pid":48150,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"paused","seq":7,"prev":48150}
+ENGINE wait-for-exit | TRACE | old {"t":1798112804382,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"rpc_detached","runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | old {"t":1798112804382,"pid":48150,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7df.jsonl","type":"transition_applied"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112804382,"pid":48150,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7df.jsonl","type":"suspended"}
+ENGINE wait-for-exit | TRACE | old {"t":1798112804383,"pid":48150,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"rpc_detached","runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | {"t":1798112804412,"stage":"fold-complete"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112805360,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"rpc_detached","runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112805365,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"resident","hostPid":48212,"runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | {"t":1798112805714,"stage":"model-released"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807152,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"resident","hostPid":48212,"runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807153,"pid":48212,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7df.jsonl","type":"host_turn_reconciled"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807153,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"running","res":"resident","hostPid":48212,"runner":"host-session","node":"first","epochs":[1,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807155,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"completed","res":"resident","hostPid":48212,"runner":"host-session","node":"first","epochs":[1,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807155,"pid":48212,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7df.jsonl","type":"transition_applied"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807157,"pid":48212,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7df.jsonl","type":"reconcile_reattached"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112807157,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7df.json","id":"st_01a2a7df","status":"completed","res":"resident","hostPid":48212,"runner":"host-session","node":"first","epochs":[1,-1]}
+ENGINE wait-for-exit | TRACE | {"t":1798112807206,"stage":"late-child-seen"}
+ENGINE wait-for-exit | TRACE | {"t":1798112807242,"stage":"old-engine-killed"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808177,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"paused","seq":7,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808186,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.transitioned","seq":8,"reason":{"kind":"succeeded"},"nodeId":"first","to":"completed"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808186,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"paused","seq":8,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808191,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.run.resumed","seq":9}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808191,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":9,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808194,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.transitioned","seq":10,"reason":{"kind":"scheduled"},"nodeId":"next","to":"scheduled"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808194,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":10,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808196,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.wave.started","seq":11}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808196,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":11,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808210,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"pending","res":"resident","hostPid":48212,"node":"next","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808210,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"pending","res":"resident","hostPid":48212,"node":"next","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808212,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48212,"node":"next","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808212,"pid":48212,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"transition_applied"}
+ENGINE wait-for-exit | TRACE | {"t":1798112808237,"stage":"claim-seen"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808466,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.task-attached","seq":12,"nodeId":"next"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808466,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":12,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808467,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.transitioned","seq":13,"reason":{"kind":"started"},"nodeId":"next","to":"running"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112808468,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":13,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809051,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48212,"node":"next","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809074,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48212,"runner":"host-session","node":"next","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809080,"pid":48212,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"assistant_message"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809088,"pid":48212,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"completed","res":"resident","hostPid":48212,"runner":"host-session","node":"next","epochs":[0,-1]}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809088,"pid":48212,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"transition_applied"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809091,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.node.transitioned","seq":14,"reason":{"kind":"succeeded"},"nodeId":"next","to":"completed"}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809091,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":14,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809092,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.wave.completed","seq":15}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809093,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"running","seq":15,"lease":48212,"prev":48150}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809094,"pid":48212,"ppid":47986,"k":"dag-event","f":"events/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.jsonl","type":"dag.run.completed","seq":16}
+ENGINE wait-for-exit | TRACE | new {"t":1798112809094,"pid":48212,"ppid":47986,"k":"dag-file","f":"runs/dag_54ef4df8-c531-4819-8242-c6637aaca3e8.json","status":"completed","seq":16}
+ENGINE wait-for-exit | TRACE | {"t":1798112809143,"stage":"end"}
+ENGINE wait-for-exit | KEPT | zgw-t13-AEijdJ holds 39 session or usage records; processes left 0
+ENGINE wait-for-exit | KEPT | zgw-t13-KqYRCV holds 40 session or usage records; processes left 0
+ENGINE released-mark | START | {"engine":{"omo":"5.1.188-zgw.1","senpi":"2026.12.23-4.zgw.1"},"oldPid":48822,"oldPidIs":"old","run":"dag_555b1678-52a8-4aca-bf72-3bd2737903c8","task":"st_01a2a7e0","status":"running","lease":48822,"previous":null,"seq":6,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":null,"child":{"status":"running","residency":"resident","hostPid":48822,"runner":"host-session","mode":"process","epochs":[0,-1]},"starts":{"CHILD736":1,"NEXT736":0}}
+ENGINE released-mark | FOLD | {"oldAlive":true,"status":"paused","lease":null,"previous":48822,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown","child":{"status":"running","residency":"rpc_detached","hostPid":null,"runner":"host-session","mode":"process","epochs":[0,-1]}}
+ENGINE released-mark | SUCCESSOR attach | {"outcome":"ran","isError":false,"kind":"attached","sameRun":true,"oldAlive":true,"status":"paused","lease":null,"previous":null,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown"}
+ENGINE released-mark | SUCCESSOR start | {"outcome":"ran","isError":false,"kind":"started","sameRun":true,"oldAlive":true,"status":"paused","lease":null,"previous":null,"seq":7,"nodes":["first:running","next:pending"],"resumed":0,"lastPause":"session_shutdown"}
+ENGINE released-mark | TAKEOVER | {"taken":true,"oldAlive":true,"status":"running","lease":48906,"previous":null,"seq":8,"nodes":["first:running","next:pending"],"resumed":1,"lastPause":"session_shutdown","child":{"status":"running","residency":"resident","hostPid":48906,"runner":"host-session","mode":"process","epochs":[1,-1]},"starts":{"CHILD736":1,"NEXT736":0},"records":["first:st_01a2a7e0:running:resident:48906"]}
+ENGINE released-mark | LATE | {"transcriptFound":true,"answered":true,"recordEnded":true,"oldAlive":true,"status":"running","lease":48906,"previous":null,"seq":11,"nodes":["first:completed","next:scheduled"],"resumed":1,"lastPause":"session_shutdown","child":{"status":"completed","residency":"resident","hostPid":48906,"runner":"host-session","mode":"process","epochs":[1,-1]},"starts":{"CHILD736":1,"NEXT736":0}}
+ENGINE released-mark | END | {"ended":true,"oldAlive":true,"status":"completed","lease":null,"previous":null,"seq":16,"nodes":["first:completed","next:completed"],"resumed":1,"lastPause":"session_shutdown","child":{"status":"completed","residency":"resident","hostPid":48906,"runner":"host-session","mode":"process","epochs":[1,-1]},"starts":{"CHILD736":1,"NEXT736":1},"records":["next:st_01a2a7e1:completed:resident:48906","first:st_01a2a7e0:completed:resident:48906"]}
+ENGINE released-mark | OLD_SIDE_WRITES_AFTER_FOLD | {"count":0,"byKind":{}}
+ENGINE released-mark | WRITERS | [{"pid":48822,"side":"old","ppid":47986,"program":"bun cli.js --extension plugin"},{"pid":48906,"side":"new","ppid":47986,"program":"bun cli.js --extension plugin"}]
+ENGINE released-mark | TRACE | old {"t":1798112827537,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"pending","seq":0}
+ENGINE released-mark | TRACE | old {"t":1798112827538,"pid":48822,"ppid":47986,"k":"dag-file","f":"keys/577a3eaa5244c581edcf2ba7b985862c56a720ba56af032684b2a9012b1dd9c0.json"}
+ENGINE released-mark | TRACE | old {"t":1798112827540,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.run.created","seq":1}
+ENGINE released-mark | TRACE | old {"t":1798112827540,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"pending","seq":1}
+ENGINE released-mark | TRACE | old {"t":1798112827542,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"pending","seq":1,"lease":48822}
+ENGINE released-mark | TRACE | old {"t":1798112827546,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.run.started","seq":2}
+ENGINE released-mark | TRACE | old {"t":1798112827547,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":2,"lease":48822}
+ENGINE released-mark | TRACE | old {"t":1798112827549,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.transitioned","seq":3,"reason":{"kind":"scheduled"},"nodeId":"first","to":"scheduled"}
+ENGINE released-mark | TRACE | old {"t":1798112827550,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":3,"lease":48822}
+ENGINE released-mark | TRACE | old {"t":1798112827552,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.wave.started","seq":4}
+ENGINE released-mark | TRACE | old {"t":1798112827552,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":4,"lease":48822}
+ENGINE released-mark | TRACE | old {"t":1798112827568,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"pending","res":"resident","hostPid":48822,"node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | old {"t":1798112827571,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"pending","res":"resident","hostPid":48822,"node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | old {"t":1798112827573,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48822,"node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | old {"t":1798112827573,"pid":48822,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"transition_applied"}
+ENGINE released-mark | TRACE | old {"t":1798112827827,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.task-attached","seq":5,"nodeId":"first"}
+ENGINE released-mark | TRACE | old {"t":1798112827828,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":5,"lease":48822}
+ENGINE released-mark | TRACE | old {"t":1798112827829,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.transitioned","seq":6,"reason":{"kind":"started"},"nodeId":"first","to":"running"}
+ENGINE released-mark | TRACE | old {"t":1798112827829,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":6,"lease":48822}
+ENGINE released-mark | TRACE | old {"t":1798112830559,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48822,"node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | old {"t":1798112830625,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48822,"runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | old {"t":1798112831127,"pid":48822,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.run.paused","seq":7,"reason":"session_shutdown"}
+ENGINE released-mark | TRACE | old {"t":1798112831127,"pid":48822,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"paused","seq":7,"prev":48822}
+ENGINE released-mark | TRACE | old {"t":1798112831131,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"rpc_detached","runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | old {"t":1798112831131,"pid":48822,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"transition_applied"}
+ENGINE released-mark | TRACE | old {"t":1798112831132,"pid":48822,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"suspended"}
+ENGINE released-mark | TRACE | old {"t":1798112831132,"pid":48822,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"rpc_detached","runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | {"t":1798112831154,"stage":"fold-complete"}
+ENGINE released-mark | TRACE | {"t":1798112831188,"stage":"mark-removed"}
+ENGINE released-mark | TRACE | new {"t":1798112832095,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"rpc_detached","runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112832098,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48906,"runner":"host-session","node":"first","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112833762,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48906,"runner":"host-session","node":"first","epochs":[1,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112833763,"pid":48906,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"reconcile_reattached"}
+ENGINE released-mark | TRACE | new {"t":1798112833763,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"running","res":"resident","hostPid":48906,"runner":"host-session","node":"first","epochs":[1,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112833767,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"paused","seq":7,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112833780,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.run.resumed","seq":8}
+ENGINE released-mark | TRACE | new {"t":1798112833780,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":8,"lease":48906}
+ENGINE released-mark | TRACE | {"t":1798112833780,"stage":"take-over-seen"}
+ENGINE released-mark | TRACE | {"t":1798112833956,"stage":"model-released"}
+ENGINE released-mark | TRACE | new {"t":1798112834229,"pid":48906,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"assistant_message"}
+ENGINE released-mark | TRACE | new {"t":1798112834243,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e0.json","id":"st_01a2a7e0","status":"completed","res":"resident","hostPid":48906,"runner":"host-session","node":"first","epochs":[1,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112834243,"pid":48906,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e0.jsonl","type":"transition_applied"}
+ENGINE released-mark | TRACE | new {"t":1798112834245,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.transitioned","seq":9,"reason":{"kind":"succeeded"},"nodeId":"first","to":"completed"}
+ENGINE released-mark | TRACE | new {"t":1798112834246,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":9,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112834247,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.transitioned","seq":10,"reason":{"kind":"scheduled"},"nodeId":"next","to":"scheduled"}
+ENGINE released-mark | TRACE | new {"t":1798112834248,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":10,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112834249,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.wave.started","seq":11}
+ENGINE released-mark | TRACE | new {"t":1798112834249,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":11,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112834258,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e1.json","id":"st_01a2a7e1","status":"pending","res":"resident","hostPid":48906,"node":"next","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112834259,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e1.json","id":"st_01a2a7e1","status":"pending","res":"resident","hostPid":48906,"node":"next","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112834261,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e1.json","id":"st_01a2a7e1","status":"running","res":"resident","hostPid":48906,"node":"next","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112834261,"pid":48906,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e1.jsonl","type":"transition_applied"}
+ENGINE released-mark | TRACE | {"t":1798112834293,"stage":"late-child-seen"}
+ENGINE released-mark | TRACE | new {"t":1798112834514,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.task-attached","seq":12,"nodeId":"next"}
+ENGINE released-mark | TRACE | new {"t":1798112834520,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":12,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112834522,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.transitioned","seq":13,"reason":{"kind":"started"},"nodeId":"next","to":"running"}
+ENGINE released-mark | TRACE | new {"t":1798112834522,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":13,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112834991,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e1.json","id":"st_01a2a7e1","status":"running","res":"resident","hostPid":48906,"node":"next","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112835016,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e1.json","id":"st_01a2a7e1","status":"running","res":"resident","hostPid":48906,"runner":"host-session","node":"next","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112835023,"pid":48906,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e1.jsonl","type":"assistant_message"}
+ENGINE released-mark | TRACE | new {"t":1798112835032,"pid":48906,"ppid":47986,"k":"task-record","f":"tasks/st_01a2a7e1.json","id":"st_01a2a7e1","status":"completed","res":"resident","hostPid":48906,"runner":"host-session","node":"next","epochs":[0,-1]}
+ENGINE released-mark | TRACE | new {"t":1798112835032,"pid":48906,"ppid":47986,"k":"task-event","f":"logs/st_01a2a7e1.jsonl","type":"transition_applied"}
+ENGINE released-mark | TRACE | new {"t":1798112835034,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.node.transitioned","seq":14,"reason":{"kind":"succeeded"},"nodeId":"next","to":"completed"}
+ENGINE released-mark | TRACE | new {"t":1798112835034,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":14,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112835036,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.wave.completed","seq":15}
+ENGINE released-mark | TRACE | new {"t":1798112835036,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"running","seq":15,"lease":48906}
+ENGINE released-mark | TRACE | new {"t":1798112835037,"pid":48906,"ppid":47986,"k":"dag-event","f":"events/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.jsonl","type":"dag.run.completed","seq":16}
+ENGINE released-mark | TRACE | new {"t":1798112835038,"pid":48906,"ppid":47986,"k":"dag-file","f":"runs/dag_555b1678-52a8-4aca-bf72-3bd2737903c8.json","status":"completed","seq":16}
+ENGINE released-mark | TRACE | {"t":1798112835087,"stage":"end"}
+ENGINE released-mark | KEPT | zgw-t13-ukZXjT holds 39 session or usage records; processes left 0
+ENGINE released-mark | KEPT | zgw-t13-7bIyMu holds 40 session or usage records; processes left 0
+exit takeover-probe: 1
+end: 2026-12-24 20:47:26 KST
