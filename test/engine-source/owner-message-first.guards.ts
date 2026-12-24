@@ -390,7 +390,7 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "thinking-kept", pattern: /writtenContent\(partialMessage\)/g, replace: () => "(partialMessage?.content ?? [])" },
 	{ name: "message-not-marked", pattern: /this\.interruptingMessages\.add\(message\);/g, replace: () => "" },
 	{ name: "owed-answer-forgotten", pattern: /this\.writesOwedAnswer = this\.answerOwed/g, replace: () => "this.writesOwedAnswer = false" },
-	{ name: "any-answer-pays", pattern: / && this\.writesOwedAnswer/g, replace: () => "" },
+	{ name: "any-answer-pays", pattern: /if \(this\.writesOwedAnswer\) /g, replace: () => "" },
 	{ name: "end-not-kept", pattern: /this\.endResponse = interrupt;/g, replace: () => "" },
 	{ name: "last-thinking-kept", pattern: /while \(content\.at\(-1\)\?\.type === "thinking"\) content\.pop\(\);/g, replace: () => "" },
 	{ name: "one-thinking-dropped", pattern: /while \(content/g, replace: () => "if (content" },
