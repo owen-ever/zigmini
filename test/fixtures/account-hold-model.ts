@@ -13,8 +13,13 @@ const LIMITS: Readonly<Record<string, string>> = {
 	account: "You have hit your usage limit.",
 	// A weekly limit that names no family: on a model of a family the engine holds that family first (senpi#5596).
 	weekly: "You have hit your weekly usage limit.",
+	timed: "You have hit your usage limit. Try again in 5 minutes.",
 };
 let limit: string | undefined;
+/** The limit names its reset, as a real account's does. */
+let timed = false;
+/** While set, a request whose newest message holds the marker waits here, so another message can queue behind its turn. */
+let held: { readonly marker: string; readonly entered: PromiseWithResolvers<void>; readonly release: PromiseWithResolvers<void> } | undefined;
 const requests: string[] = [];
 
 function text(message: Message): string {
@@ -37,8 +42,15 @@ Bun.serve({
 			const name = set[1]!;
 			if (name !== "off" && LIMITS[name] === undefined) return new Response("unknown limit", { status: 400 });
 			limit = name === "off" ? undefined : LIMITS[name];
+			timed = name === "timed";
 			return Response.json({ limit: limit ?? null });
 		}
+		if (path.startsWith("/__control/hold/")) {
+			held = { marker: path.slice("/__control/hold/".length), entered: Promise.withResolvers<void>(), release: Promise.withResolvers<void>() };
+			return Response.json({ held: held.marker });
+		}
+		if (path === "/__control/entered") { await held?.entered.promise; return Response.json({ entered: held !== undefined }); }
+		if (path === "/__control/release") { held?.release.resolve(); return Response.json({ released: held !== undefined }); }
 		if (path === "/__control/requests") return Response.json(requests);
 		if (path.endsWith("/models")) return Response.json({ object: "list", data: [] });
 		const body = (await request.json()) as { readonly model?: string; readonly messages?: Message[]; readonly tool_choice?: string };
@@ -46,7 +58,9 @@ Bun.serve({
 		const users = messages.filter((message) => message.role === "user");
 		const last = users.length === 0 ? "" : text(users[users.length - 1]!);
 		requests.push(last);
-		if (limit !== undefined) return Response.json({ error: { message: limit, type: "usage_limit_reached" } }, { status: 429 });
+		if (held !== undefined && last.includes(held.marker)) { held.entered.resolve(); await held.release.promise; }
+		if (limit !== undefined) return Response.json({ error: { message: limit, type: "usage_limit_reached",
+			...(timed ? { resets_at: Math.floor(Date.now() / 1000) + 300, resets_in_seconds: 300 } : {}) } }, { status: 429 });
 		const model = body.model ?? "fake-1";
 		const answer = isSummaryRequest(body.tool_choice, messages) ? "<summary>Account hold fixture.</summary>" : `HOLD354_SERVED ${last}`;
 		return new Response(`${chunk(model, { role: "assistant", content: answer })}${chunk(model, {}, "stop")}data: [DONE]\n\n`, {

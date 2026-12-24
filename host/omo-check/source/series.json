@@ -80,6 +80,7 @@
     { "repo": "omo", "name": "child-cut-twice" },
     { "repo": "omo", "name": "run-resume-repeat" },
     { "repo": "omo", "name": "task-send-lane" },
-    { "repo": "omo", "name": "stop-session-work" }
+    { "repo": "omo", "name": "stop-session-work" },
+    { "repo": "senpi", "name": "held-queued-input" }
   ]
 }

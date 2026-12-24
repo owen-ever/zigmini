@@ -93,6 +93,7 @@ prints its path, so a checkout of the release before gives the old one.
 | command-keeper | shell commands that a session left running go on in the gateway's command keeper while an update ends the engine, and the next engine takes them back before its watches (bugs 704 and 747). One that does not answer is told as gone only when its process is |
 | task-send-lane | a message to a sub task that is being compacted waits in its queue at once (bug 711) |
 | stop-session-work | a full stop of a session (`stop_session`, `/stop all`) also ends its workflows, workpools and child tasks |
+| held-queued-input | the operator's message that waits behind a turn ending in a usage limit stays queued, so the gateway resumes it (senpi#6868) |
 | update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704) |
 | trim-copies-entries | a compaction gives the entries it keeps new parents in copies; before, a read that ran at the same time answered with the new parent, and the gateway stored it (bug 755) |
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |
