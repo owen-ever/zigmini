@@ -19,6 +19,7 @@ const FIXTURE = "test/fixtures/mutation-duplicate-lines.txt";
 const FIRST: MutationRegion = { file: FIXTURE, anchor: "function first" };
 const FIRST_HEAD: MutationRegion = { file: FIXTURE, anchor: "function first", lines: 3 };
 const SECOND: MutationRegion = { file: FIXTURE, anchor: "function second" };
+const TYPES = "test/fixtures/mutation-type-lines.ts";
 const GUARD = "if (a === b) return null;";
 
 type Module = typeof MutationModule;
@@ -99,6 +100,17 @@ export const GUARDS: readonly Guard<Module>[] = [
 		} finally {
 			delete process.env[m.ANCHORS_ONLY];
 		}
+	} },
+	// Bug 773: a mutant of a type or a comment gives the same JavaScript, so no guard can kill it.
+	{ name: "a mutant that changes only a type or a comment is no candidate, one beside it on the same line is", run: (m) => {
+		const regions = [{ file: TYPES, anchor: "export interface Held", lines: 1 }, { file: TYPES, anchor: "export function settle" }];
+		deepStrictEqual(m.enumerateMutants(regions, [m.NUMBER_SHIFT]).map(({ line, operator, id }) => `${line} ${operator} ${id.split("#")[2]}`), [
+			"3 number-shift 2",
+			"5 equality-flip 0", "5 literal-swap 0", "5 return-change 0", "5 statement-deletion 0",
+			"6 boolean-flip 0",
+			"7 number-shift 0",
+			"8 logical-flip 0", "8 negation-removal 0", "8 boolean-flip 0", "8 statement-deletion 0",
+		]);
 	} },
 	{ name: "a repeated line's mutant changes that line only", run: (m) => {
 		const mutant = m.enumerateMutants([FIRST]).find((each) => each.line === 9 && each.operator === "equality-flip");

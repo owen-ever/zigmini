@@ -1,0 +1,133 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-enumerate.test.ts:
+(pass) bug 607 mutant candidate guard: a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none [2.21ms]
+(pass) bug 607 mutant candidate guard: a line seen again through an overlapping region counts once [0.85ms]
+(pass) bug 607 mutant candidate guard: copies are numbered per file across regions in enumeration order [1.52ms]
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=^a#x$ kept=1 of=5
+(pass) bug 607 mutant candidate guard: ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count [0.36ms]
+(pass) bug 607 mutant candidate guard: without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once [0.15ms]
+(pass) bug 607 mutant candidate guard: in the anchors-only mode an own operator without a match is an error, a shared one is not [6.21ms]
+(pass) bug 607 mutant candidate guard: a mutant that changes only a type or a comment is no candidate, one beside it on the same line is [1.28ms]
+(pass) bug 607 mutant candidate guard: a repeated line's mutant changes that line only [0.31ms]
+
+test/unit/mutation-runner.test.ts:
+(pass) bug 121 mutation runner guard: sync-spin-mutant-ends-as-timeout-within-limit [1772.79ms]
+(pass) bug 121 mutation runner guard: killed-and-survived-verdicts-name-the-guard [316.38ms]
+(pass) bug 121 mutation runner guard: load-failure-kills-and-only-filters-guards [405.76ms]
+(pass) bug 121 mutation runner guard: child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line [196.16ms]
+(pass) bug 121 mutation runner guard: finished-child-leaves-no-process-in-its-group-and-a-moved-line-is-refused [345.35ms]
+(pass) bug 121 mutation runner guard: timeout-kills-the-grandchildren-and-removes-the-tree [3462.39ms]
+(pass) bug 121 mutation runner guard: bug133-a-verdict-removes-the-temp-dirs-the-guards-made [223.64ms]
+(pass) bug 121 mutation runner guard: bug133-an-orphan-that-names-the-mutant-tree-is-ended-after-the-verdict [212.99ms]
+(pass) bug 121 mutation runner guard: bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs [331.06ms]
+MUTATION_CONTROL ms=39 limit=10000 base=10000
+(pass) bug 121 mutation runner guard: slow-control-fails-the-run-and-fast-control-passes [1617.60ms]
+(pass) bug 121 mutation runner guard: limit-follows-env-then-spec-then-default [0.09ms]
+(pass) bug 121 mutation runner guard: run-script-gives-the-engine-source-to-the-suites-that-run-it [1747.51ms]
+(pass) bug 121 mutation runner guard: run-script-runs-in-a-mutation-slot-and-releases-it-after-a-failing-suite [750.16ms]
+(pass) bug 121 mutation runner guard: run-script-limits-a-spinning-suite-and-keeps-going [6031.43ms]
+(pass) bug 121 mutation runner guard: bug133-killed-run-script-ends-the-file-tree-and-removes-its-temp-dirs [1135.44ms]
+(pass) bug 121 mutation runner guard: bug228-file-temp-dir-sits-under-the-short-base [1147.16ms]
+(pass) bug 121 mutation runner guard: bug510-run-script-stops-without-posix-ids-before-a-temp-dir [1160.01ms]
+(pass) bug 121 mutation runner guard: run-script-takes-no-slot-for-a-list-or-when-no-file-matches [172.89ms]
+(pass) bug 121 mutation runner guard: run-script-cleans-a-finished-file-group-and-reports-an-unknown-seed [690.16ms]
+(pass) bug 121 mutation runner guard: run-script-total-limit-stops-the-rest [1490.45ms]
+(pass) bug 121 mutation runner guard: run-script-sigterm-ends-the-file-and-releases-the-slot-with-an-end-record [3266.43ms]
+(pass) bug 121 mutation runner guard: run-script-waits-for-a-held-slot-and-a-signal-during-the-wait-ends-it [1543.53ms]
+(pass) bug 121 mutation runner guard: run-script-refuses-inside-another-slot-and-runs-at-once-inside-a-mutation-slot [344.89ms]
+(pass) improvement 514 runner guards inside a test slot run in a temp slot folder and leave the real one alone [542.91ms]
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.20ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [72.85ms]
+(pass) the folders outside the full test are really outside it, and their commands use scripts that exist [64.68ms]
+(pass) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception [219.15ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [491.98ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [390.05ms]
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: tokenizer-tells-regex-literals-comments-and-templates-from-code [0.29ms]
+(pass) mutation select guard: reader-works-out-constant-expressions-and-patterns [185.85ms]
+(pass) mutation select guard: reader-finds-region-objects-in-every-form [16.72ms]
+(pass) mutation select guard: a parenthesised parameter list followed by another operator is no region maker [0.96ms]
+(pass) mutation select guard: closure-follows-relative-test-modules-only [16.53ms]
+(pass) mutation select guard: file-patterns-and-multi-line-anchors [16.55ms]
+(pass) mutation select guard: plan-with-nothing-selected-ends-at-once-and-a-run-records-outcomes [122.25ms]
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [18.36ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [21.38ms]
+(pass) mutation select guard: a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed [23.48ms]
+(pass) mutation select guard: plan-prints-and-records-what-it-left-out-and-why [82.31ms]
+(pass) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [19.81ms]
+(pass) mutation select guard: hunks-give-the-changed-lines-of-the-new-file [0.04ms]
+(pass) mutation select guard: changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files [208.06ms]
+(pass) mutation select guard: plan-keeps-names-and-all-as-before [14.78ms]
+(pass) mutation select guard: parses-run-arguments [0.04ms]
+(pass) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [271.07ms]
+(pass) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [366.50ms]
+(pass) mutation select guard: a-file-the-reader-cannot-read-is-asked-itself-and-a-lost-target-fails-the-run-with-and-without-list [864.90ms]
+(pass) mutation select guard: bug752-a-file-that-gives-no-answer-or-no-candidate-is-an-error [239.74ms]
+(pass) mutation select guard: bug752-a-file-that-never-answers-is-killed-at-the-limit [1251.51ms]
+
+test/unit/mutation-timing.test.ts:
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control [0.28ms]
+MUTATION_CONTROL ms=2700 limit=27000 base=10000
+(pass) improvement 514 mutation timing guard: three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget [0.10ms]
+MUTATION_CONTROL ms=4000 limit=40000 base=10000
+(pass) improvement 514 mutation timing guard: control-over-a-tenth-of-four-times-the-base-still-fails-slow [0.07ms]
+MUTATION_CONTROL ms=999 limit=10000 base=10000
+MUTATION_CONTROL ms=1000 limit=10000 base=10000
+(pass) improvement 514 mutation timing guard: fast-control-keeps-the-base-limit-and-budget [0.09ms]
+MUTATION_CONTROL ms=200 limit=2000 base=2000
+MUTATION_CONTROL ms=3000 limit=30000 base=10000
+MUTATION_CONTROL ms=1001 limit=10010 base=10000
+(pass) improvement 514 mutation timing guard: fixed-env-limit-does-not-adapt [0.20ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: mutant-ending-between-the-base-and-the-calibrated-limit-keeps-its-real-verdict [1119.58ms]
+MUTATION_CONTROL ms=240 limit=2400 base=600
+(pass) improvement 514 mutation timing guard: spinning-mutant-is-still-killed-at-the-calibrated-limit [2530.11ms]
+
+test/unit/mutation-emitted.test.ts:
+(pass) bug 773 emitted code guard: a script is unchanged only when its JavaScript is [0.44ms]
+(pass) bug 773 emitted code guard: code that cannot be read as a script and any other file are never called unchanged [0.11ms]
+(pass) bug 773 emitted code guard: an engine patch is compared by the file it makes on top of the patches before it [2.14ms]
+(pass) bug 773 emitted code guard: without the engine source, and for a patch of another place, every mutant stays [2.18ms]
+
+test/unit/mutation-leaf.test.ts:
+(pass) leaf mutator reports normal exit only after removing the owned trees [43.76ms]
+(pass) leaf mutator reports guard failure only after removing the owned trees [43.45ms]
+(pass) leaf mutator reports timeout only after removing the owned trees [1668.20ms]
+(pass) leaf mutator reports startup failure only after removing the owned trees [41.66ms]
+(pass) leaf mutator reports sandbox denial only after removing the owned trees [40.01ms]
+(pass) leaf mutator reports exit with no verdict only after removing the owned trees [40.91ms]
+(pass) leaf supervisor prevents new processes and reaps its child when the owner disconnects [29.77ms]
+(pass) leaf runner fails instead of returning a kill when it cannot verify cleanup [15.86ms]
+
+test/unit/mutation-closure.test.ts:
+(pass) bug 308 mutant copy closure guard: follows relative imports of a copied file transitively, sorted [1.16ms]
+(pass) bug 308 mutant copy closure guard: a file imported by two copied files is added once [0.74ms]
+(pass) bug 308 mutant copy closure guard: an existing file above the root is never added [0.59ms]
+(pass) bug 308 mutant copy closure guard: walks copied folders, reaches outside them and keeps json without reading it [1.26ms]
+(pass) bug 308 mutant copy closure guard: skips node_modules, files already copied, missing targets and paths outside the root [1.02ms]
+(pass) bug 308 mutant copy closure guard: todo 30: adds the files a module reads next to itself, by join(import.meta.dir) or new URL, never other strings [0.95ms]
+(pass) bug 308 mutant copy closure guard: returns nothing for a copy list without sources [0.40ms]
+
+test/unit/mutation-safe.test.ts:
+(pass) bug 137: the supervisor never removes a cleanup path outside a zgw-mutant-* temp dir, not even the command itself [73.91ms]
+(pass) bug 137: removeTemp removes a zgw-mutant-* temp dir and refuses any other path before touching it [0.82ms]
+(pass) bug 136: no mutation region of the runner suites covers code that sends a signal [10.92ms]
+(pass) bug 136: the tree of a direct child holds only its descendants; launchd, self, ancestors and outside processes never join [0.03ms]
+(pass) bug 136: a root that is pid 1, self, an ancestor, an outside process or not a direct child is refused [0.09ms]
+(pass) bug 136: a group signal is refused for a group that holds launchd, self or an ancestor [0.04ms]
+(pass) bug 136: killTree with a fake signal function signals only the direct child's tree and groups [0.16ms]
+(pass) bug 136: killTree ends a real child tree and leaves a decoy outside the tree running [77.65ms]
+(pass) bug 133: reapTree ends an own-group orphan that names a zgw-mutant-* temp dir and refuses any other dir [97.19ms]
+
+ 94 pass
+ 0 fail
+ 84 expect() calls
+Ran 94 tests across 9 files. [39.92s]
+EXIT 0

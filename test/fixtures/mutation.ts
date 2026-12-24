@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, normalize, resolve } from "node:path";
 import { tildeHome } from "../../src/security/terms.ts";
+import { emittedCode } from "./mutation-emitted.ts";
 import { bunPath, ERROR_PREFIX, killGroup, killTree, reapTree, removeTemp, runLeafChild, VERDICT_PREFIX } from "./mutation-safe.ts";
 
 /**
@@ -126,6 +127,7 @@ export const NUMBER_SHIFT: MutationOperator = {
  * same content are told apart by their copy number in enumeration order: the first keeps the plain id (existing
  * EQUIVALENT ids stay valid), the next ones end in "#copy<n>". The same line reached again through an overlapping region
  * keeps its copy number, so it is listed once.
+ * Bug 773: a mutant whose file runs as the same JavaScript (a changed type or comment) is left out. The ids of the others stay as they were.
  */
 export function enumerateMutants(regions: readonly MutationRegion[], extra: readonly MutationOperator[] = []): Mutant[] {
 	const mutants: Mutant[] = [];
@@ -159,8 +161,15 @@ export function enumerateMutants(regions: readonly MutationRegion[], extra: read
 			if (DELETABLE.test(code) && balanced(code)) add("statement-deletion", 0, "");
 		}
 	}
-	if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), mutants);
-	return mutants;
+	const same = new Map<string, (line: number, after: string) => boolean>();
+	for (const file of new Set(mutants.map((mutant) => mutant.file))) {
+		const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
+		const unchanged = emittedCode(ROOT, file, lines.join("\n"));
+		same.set(file, (line, after) => unchanged([...lines.slice(0, line - 1), after, ...lines.slice(line)].join("\n")));
+	}
+	const running = mutants.filter(({ file, line, after }) => !same.get(file)!(line, after));
+	if (process.env[ANCHORS_ONLY] !== undefined) requireOperators(extra.filter((operator) => operator !== RELATIONAL_FLIP && operator !== NUMBER_SHIFT), running);
+	return running;
 }
 
 /**

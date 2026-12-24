@@ -16,12 +16,7 @@ const SPEC: GuardSpec = {
 const SENTINELS = 6;
 
 const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-// Equivalent mutants (the behavior does not change), each with the reason.
-const EQUIVALENT: Record<string, string> = {
-	"host/omo-check/source/senpi/agent-isolation-t03.patch#boolean-flip#0#+\taccepted: { readonly operationId: string; readonly continuationId: string; readonly recovered?: true },":
-		"changes only a TypeScript type, which is erased: Bun.Transpiler emits the same text for connection-handler.ts before and after",
-};
-const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS).filter((mutant) => !(mutant.id in EQUIVALENT));
+const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
 const sample = sampleMutants(candidates, seed, SENTINELS);
 const results: Omit<MutantResult, "before" | "after">[] = [];
 
@@ -38,7 +33,7 @@ afterAll(() => {
 	if (directory) {
 		mkdirSync(directory, { recursive: true });
 		writeFileSync(join(directory, `engine-source-agent-isolation-t03-seed${seed}.json`),
-			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), excluded: EQUIVALENT, results, survivors }, null, 2)}\n`);
+			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), results, survivors }, null, 2)}\n`);
 	}
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
 });

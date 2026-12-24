@@ -3883,6 +3883,17 @@
 - **고친 뒤(확인됨, 실행):** 브라우저 시험을 Aside CLI로 끝까지 돌렸고 모든 확인이 통과했습니다. 첫 실행은 마지막 정리에서 멈췄습니다. 그 까닭은 777번에 적었고, 시험은 `/tmp`의 실제 경로를 쓰게 고쳤습니다.
 - **근거:** `.omo/evidence/2a0405b7/before/candidate-repro.log`, `.omo/evidence/2a0405b7/after/772-web-onboarding.log`.
 
+### 773. 뮤테이션 시험이 형식 표기만 바꾸는 변이를 후보에 넣음
+
+- **발견:** 2026-12-24 KST, 작업 0d5f1d7d가 엔진 시험 `agent-isolation-t03`에서 찾았습니다. 작업 2a0405b7이 재현했습니다.
+- **증상(확인됨, 실행):** 후보 59개에 `host/omo-check/source/senpi/agent-isolation-t03.patch` 299줄의 변이가 들어 있습니다. 이 변이는 형식 표기의 `true`를 `false`로 바꿉니다. 바꾸기 전과 뒤의 TypeScript를 JavaScript로 만들면 결과가 같습니다. 그래서 어떤 시험도 이 변이를 잡을 수 없습니다.
+- **원인(확인됨, 코드):** `test/fixtures/mutation.ts`의 `enumerateMutants`는 줄의 글자만 보고 변이를 만듭니다. 형식 표기와 실행되는 코드를 구별하지 않습니다.
+- **영향 범위:** 시드가 이런 변이를 고르면 뮤테이션 시험이 까닭 없이 실패합니다. 확인한 것은 위의 한 줄이고, 이 줄은 이미 제외 목록에 있습니다. 다른 곳은 찾아보지 않았습니다.
+- **고칠 방향(제안):** 후보를 만들 때 변이 전과 뒤의 파일을 JavaScript로 바꿔 비교하고, 결과가 같으면 후보에서 뺍니다. 동작이 바뀌는 변이는 빠지지 않습니다.
+- **담당 / 예정 버전 / 상태:** `2a0405b7`(2026-12-24 운영자 결정) / 다음 배포 / 수정 완료·배포 대기.
+- **고친 뒤(확인됨, 실행):** 뮤테이션 시험 416개의 후보 26,537개 가운데 13개가 빠졌습니다. 빠진 것은 모두 바꾸기 전과 실행 코드가 같습니다. 그 가운데 9개는 다른 시험의 제외 목록에도 적혀 있어, 그 항목은 이제 쓰이지 않습니다. `scheduled-runs`의 항목 하나는 지웠습니다. 이 시험은 쓰이지 않는 항목이 있으면 실패하기 때문입니다. 나머지 8개는 시험에 영향이 없어 그대로 두었습니다(`enroll` 2개, `agent-tool-permissions-ledger` 2개, `agent-tool-resume`, `heavy-order`, `security-check`, `agent-isolation-t05`가 1개씩)(`.omo/evidence/2a0405b7/after/773-candidates.log`).
+- **근거:** `test/mutation/engine-source-agent-isolation-t03.test.ts:20-23`, `.omo/evidence/2a0405b7/before/candidate-repro.log`.
+
 ### 774. merge-check가 뮤테이션 시험만 바뀌어도 전수 테스트를 다시 돌리라고 함
 
 - **발견:** 2026-12-24 KST, 작업 0d5f1d7d가 dev 머지 전에 겪었습니다. 작업 2a0405b7이 재현했습니다.

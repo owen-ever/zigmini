@@ -1,0 +1,40 @@
+COMPARE {"suites":416,"reached":416,"listsBefore":26537,"listsAfter":26524,"distinctBefore":25200,"distinctDropped":13,"restIdentical":true}
+DROPPED_BY_FILE {
+ "src/enroll.ts": 2,
+ "src/agent/tool-permissions.ts": 2,
+ "src/update/handoff.ts": 2,
+ "src/agent/tool-delivery.ts": 1,
+ "src/schedule/api.ts": 1,
+ "test/fixtures/mutation.ts": 1,
+ "src/work.ts": 1,
+ "host/omo-check/source/senpi/agent-isolation-t03.patch": 1,
+ "src/security-check.ts": 1,
+ "host/omo-bridge/agent-control.ts": 1
+}
+DROPPED_BY_SUITE {"agent-tool-resume.test.ts":1,"enroll.test.ts":2,"scheduled-runs.test.ts":1,"mutation-enumerate.test.ts":1,"heavy-order.test.ts":1,"engine-source-agent-isolation-t03.test.ts":1,"agent-tool-permissions-ledger.test.ts":2,"security-check.test.ts":1,"agent-isolation-t05.test.ts":1,"update-handoff.test.ts":2}
+DROPPED_IN_EQUIVALENT_LISTS [
+ "src/agent/tool-delivery.ts#negation-removal#0#...(ledger.activatePolicy ? { policyActive: (ack: PolicyAck) => { ledger.activatePolicy!(target.durableSessionId, target.agentId,",
+ "src/schedule/api.ts#boolean-flip#0#private refused(check: Extract<ScheduleCheck, { ok: false }>): Response {",
+ "src/work.ts#operator-origin-swap#0#.filter((input): input is Extract<MainInput, { origin: \"user\" }> => input.origin === \"user\").at(-1);",
+ "src/agent/tool-permissions.ts#tool-literal-flip#0#const row = tx.query<{ policy_revision: number; authority_epoch: number; access_state: \"open\" | \"blocked\" }, [string]>(",
+ "src/agent/tool-permissions.ts#tool-literal-flip#0#start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }): { readonly state: \"started\" } | { readonly state: \"cancelled\"; readonly reason: string } {",
+ "src/security-check.ts#number-shift#0#private update(id: string, change: Parameters<Store[\"updateSecurityHold\"]>[1], receipt?: SecurityReceipt, intent?: SecurityIntent): void {",
+ "host/omo-bridge/agent-control.ts#boolean-flip#0#const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString(\"utf8\"), dir: packageRoot }];"
+]
+DROPPED src/agent/tool-delivery.ts:608 negation-removal | ...(ledger.activatePolicy ? { policyActive: (ack: PolicyAck) => { ledger.activatePolicy!(target.durableSessionId, target.agentId,
+DROPPED src/enroll.ts:168 number-shift | export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {
+DROPPED src/enroll.ts:168 number-shift | export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {
+DROPPED src/schedule/api.ts:186 boolean-flip | private refused(check: Extract<ScheduleCheck, { ok: false }>): Response {
+DROPPED test/fixtures/mutation.ts:170 negation-removal | const running = mutants.filter(({ file, line, after }) => !same.get(file)!(line, after));
+DROPPED src/work.ts:690 operator-origin-swap | .filter((input): input is Extract<MainInput, { origin: "user" }> => input.origin === "user").at(-1);
+DROPPED host/omo-check/source/senpi/agent-isolation-t03.patch:299 boolean-flip | +	accepted: { readonly operationId: string; readonly continuationId: string; readonly recovered?: true },
+DROPPED src/agent/tool-permissions.ts:288 tool-literal-flip | const row = tx.query<{ policy_revision: number; authority_epoch: number; access_state: "open" | "blocked" }, [string]>(
+DROPPED src/agent/tool-permissions.ts:1339 tool-literal-flip | start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }): { readonly state: "started" } | { readonly state: "cancelled"; reado
+DROPPED src/security-check.ts:339 number-shift | private update(id: string, change: Parameters<Store["updateSecurityHold"]>[1], receipt?: SecurityReceipt, intent?: SecurityIntent): void {
+DROPPED host/omo-bridge/agent-control.ts:201 boolean-flip | const queue: { readonly text: string; readonly dir: string; readonly script?: true }[] = [{ text: body.toString("utf8"), dir: packageRoot }];
+DROPPED src/update/handoff.ts:156 boolean-flip | const fail = (untouched: boolean, message: string, more: { readonly bridgeStopped?: true; readonly served?: true; readonly engineKept?: boolean } = {}): HandoffResult => 
+DROPPED src/update/handoff.ts:156 boolean-flip | const fail = (untouched: boolean, message: string, more: { readonly bridgeStopped?: true; readonly served?: true; readonly engineKept?: boolean } = {}): HandoffResult => 
+ORACLE {"same":13,"sameButComments":0,"differs":0,"unsure":0}
+(node:22147) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+EXIT 0
