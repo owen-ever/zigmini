@@ -1,0 +1,21 @@
+--- holder, started by monitor
+pid=11676
+{"v":1,"kind":"test","command":"sleep 120","startedAt":"2026-12-24T10:09:30.827Z","session":null}{"v":1,"kind":"test","command":"sleep 120","startedAt":"2026-12-24T10:09:30.827Z","session":null}
+--- cancel by the session that started it, started by monitor
+$ bun host/heavy-slot.ts run cancel "11676"
+You do not own this heavy slot command.
+error: script "heavy" exited with code 4
+cancel exit=4
+--- runner after the cancel, started by monitor
+running
+--- ended by this test with SIGTERM
+ended
+--- holder, started by bash
+pid=11687
+{"v":1,"kind":"test","command":"sleep 120","startedAt":"2026-12-24T10:09:30.910Z","session":"zgw-work-75a7fe10a065a80af128c7a1bdb4ae5c009e5e2242b46d8a630a3e3166398201.jsonl"}{"v":1,"kind":"test","command":"sleep 120","startedAt":"2026-12-24T10:09:30.910Z","session":"zgw-work-75a7fe10a065a80af128c7a1bdb4ae5c009e5e2242b46d8a630a3e3166398201.jsonl"}
+--- cancel by the session that started it, started by bash
+$ bun host/heavy-slot.ts run cancel "11687"
+Heavy slot command 11687 took the cancel and stops its whole command tree.
+cancel exit=0
+--- runner after the cancel, started by bash
+ended

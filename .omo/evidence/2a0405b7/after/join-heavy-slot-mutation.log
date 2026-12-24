@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_EVIDENCE_DIR=~/Documents/zigmini-output/2a0405b7-keep/mut" bun run test:mutation heavy-slot.test.ts
+$ bun scripts/mutation-run.ts heavy-slot.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/heavy-slot.test.ts:
+MUTATION_SEED seed=1392417308 sample=16 candidates=489 excluded=4
+MUTATION_CONTROL ms=7778 limit=77780 base=45000
+MUTATION_CONTROL ms=10040 limit=100400 base=45000
+MUTANT {"file":"src/heavy-slot.ts","line":584,"operator":"equality-flip","before":"if (own === undefined) return yield* giveUp(\"busy\");","after":"if (own !== undefined) return yield* giveUp(\"busy\");","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: null == true"}
+MUTANT {"file":"src/heavy-slot.ts","line":789,"operator":"number-shift","before":"order: { v: 1, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },","after":"order: { v: 2, ...own, held: false, ...(memory ? { mem: memory.use.first ? null : memory.use.need } : {}) },","killedBy":"514 B: through the acquire loop a 4-minute command claims before an earlier 60-minute one and publishes its record: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":868,"operator":"equality-flip","before":"if (args[0] !== \"run\") return { error: usage };","after":"if (args[0] === \"run\") return { error: usage };","killedBy":"parses-run-kind-and-command: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":1019,"operator":"equality-flip","before":"if (first.signal === null) {","after":"if (first.signal !== null) {","killedBy":"sigterm-sigint-and-sighup-stop-the-command-group-record-the-end-and-release-the-slot: SIGTERM left a slot"}
+MUTANT {"file":"src/heavy-slot.ts","line":359,"operator":"boolean-flip","before":"rmSync(gone, { recursive: true, force: true });","after":"rmSync(gone, { recursive: true, force: false });","killedBy":"publishes-one-complete-wait-record-then-retains-info-in-each-claimed-slot: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-fPc77a/zgw-heavy-slot-izYKs5/.gone-total-1-941'"}
+MUTANT {"file":"src/heavy-slots.ts","line":238,"operator":"number-shift","before":"return slots.includes(\"total-1\") && slots.includes(\"total-2\");","after":"return slots.includes(\"total-1\") && slots.includes(\"total-3\");","killedBy":"514: a live pid holding total-1 and total-2 or a live exclusive-wait of another pid blocks new starts under any total: Expected values to be strictly equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":418,"operator":"boolean-flip","before":"if (end[2] === \"tmp\" ? !alive(Number(end[1])) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: true });","after":"if (end[2] === \"tmp\" ? !alive(Number(end[1])) : isOldEnd(join(dir, name), now)) rmSync(join(dir, name), { force: false });","killedBy":"reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-fPc77a/zgw-heavy-slot-fnlSSY/.end-1-17.tmp'"}
+MUTANT {"file":"src/heavy-slot.ts","line":386,"operator":"relational-flip","before":"return at !== undefined && now - at > END_KEEP_MS;","after":"return at !== undefined && now - at >= END_KEEP_MS;","killedBy":"reap-removes-end-records-past-the-keep-time-and-temp-records-of-dead-writers: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":1150,"operator":"statement-deletion","before":"return outcome.status;","after":"","killedBy":"bypass-runs-without-touching-the-slot-dir: Expected values to be strictly equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":346,"operator":"statement-deletion","before":"return false;","after":"","killedBy":"claim-is-exclusive-and-leaves-no-temp: Expected values to be strictly equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":865,"operator":"number-shift","before":"if (more.length === 0 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };","after":"if (more.length === 1 && /^[1-9]\\d*$/.test(value ?? \"\") && Number.isSafeInteger(pid)) return { cancel: pid };","killedBy":"514: the cancel word of the repository entry goes to the cancel command, not to a run: cancel takes one pid (a whole number above 0): 123"}
+MUTANT {"file":"src/heavy-slot.ts","line":405,"operator":"number-shift","before":"const wait = /^\\.(?:wait-([1-9]\\d*)\\.(?:json|tmp|order\\.json|order\\.tmp)|cancel-([1-9]\\d*))$/.exec(name);","after":"const wait = /^\\.(?:wait-([1-9]\\d*)\\.(?:json|tmp|order\\.json|order\\.tmp)|cancel-([2-9]\\d*))$/.exec(name);","killedBy":"514: reap removes wait markers, sidecars and cancel files of a dead pid whose number starts with 1: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/heavy-input.ts","line":66,"operator":"equality-flip","before":"if (!active || state === null) return;","after":"if (!active || state !== null) return;","killedBy":"514 A: the input watcher writes input-changed.json once at the first change and a failing check is skipped: ENOENT: no such file or directory, open '/private/tmp/zgw-mutant-run-fPc77a/zgw-heavy-cancel-93NADg/input-changed.json'"}
+MUTANT {"file":"src/heavy-cancel.ts","line":65,"operator":"equality-flip","before":"if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return false;","after":"if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") return false;","killedBy":"the-limit-stops-the-whole-command-group-records-a-timeout-and-releases-the-slot: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/heavy-slot.ts","line":858,"operator":"number-shift","before":"return command.length === 0 ? { error: `${text(lang, \"noCommand\")}\\n${usage}` } : { check: command };","after":"return command.length === 1 ? { error: `${text(lang, \"noCommand\")}\\n${usage}` } : { check: command };","killedBy":"741: check takes a command after any of its forms and refuses an empty one: {\"check\":[]}"}
+MUTANT {"file":"src/heavy-slot.ts","line":969,"operator":"logical-flip","before":"if (failed || bytes <= written * USE_STEP) return;","after":"if (failed && bytes <= written * USE_STEP) return;","killedBy":"741: the use file gets a value that grew by more than a twentieth, and a file that cannot be written is told once: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=1392417308 killed=16/16 ms=92338
+MUTATION_EVIDENCE ~/Documents/zigmini-output/2a0405b7-keep/mut/2026-12-24T152831.351Z-heavy-slot-seed1392417308.json
+(pass) improvement 40 guard tests kill a seeded sample of code mutants of heavy-slot.ts [92562.56ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [92.60s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=93
+EXIT 0

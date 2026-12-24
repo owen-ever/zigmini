@@ -1,0 +1,16 @@
+The verdict lines of the second full test (2026-12-25 00:05:38 to 00:20 KST). It stopped after the unit tests, so no contract test ran.
+Totals: {"pass":8329,"fail":1}
+
+Tree (git write-tree, nothing committed): 2acfa1c4b1e71315012e3601633a537a5e161423
+TREE_CHECK before rows=339
+(fail) heavy slot: 514 F2: a git that never answers is killed at its limit, so no check leaves a git process behind, also after stop [418.94ms]
+TEST_SPLIT shared files=465 exit=1
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=465 alone=5 failed=shared
+TREE_CHECK result clean
+EXIT 1
