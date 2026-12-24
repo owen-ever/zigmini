@@ -127,6 +127,8 @@ type Binding = {
 	retryPhase: "idle" | "running" | "settling" | "reading_idle"; retryRevision: number;
 	/** Bug 768: the session's engine has no hold; it is asked once per binding. */
 	holdRefused?: boolean;
+	/** Bug 768: the command that the engine was asked to run, until it put it into the conversation: the hold of an ended work waits for that. */
+	unread?: string;
 	/** Bug 720: set while the engine refuses this session's prompts, so no command but a Stop is sent to it. */
 	hold?: ReturnType<typeof setTimeout>;
 };
@@ -1082,7 +1084,9 @@ export class WorkRouter {
 			// holds too, an instruction sent into it is never carried out, and releasing a session that is not held does nothing.
 			// A cancel lifts this hold too, or the ended work would never read what it has to clean up, but not a person's Stop.
 			const stopped = stoppedSince(this.store, command), endHeld = this.store.workUpdateBySource(workId, `${ENDED_HOLD_SENT_KEY}${lastLift(this.store, workId)}`) !== null;
-			const lift = ownerInstruct(command) ? stopped || endHeld : command.kind === "cancel" && endHeld && !stopped;
+			const lift = ownerInstruct(command) ? stopped || endHeld
+				: command.kind === "cancel" && endHeld && !stopped;
+			if (lift && command.kind === "cancel") binding.unread = command.id;
 			const send = () => this.omo.command<RecordValue>("prompt", {
 				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
 				...(original ? { originalInput: original } : {}),
@@ -1147,8 +1151,9 @@ export class WorkRouter {
 	 * the card says the work ended, so its session is held until main's next instruction.
 	 */
 	private endTurnOver(workId: string): void {
-		const lift = this.unheldEnd(this.work(workId));
-		if (lift === null || this.bindings.get(workId)?.holdRefused) return;
+		const lift = this.unheldEnd(this.work(workId)), { holdRefused, unread } = this.bindings.get(workId) ?? {};
+		// A cancel that the engine took runs a turn of its own. Until the session read it, the session is idle or an earlier turn ends.
+		if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === "accepted")) return;
 		this.holdsDue.set(workId, lift);
 		void this.dispatch(workId).catch((error) => this.fail(error));
 	}
@@ -1521,12 +1526,15 @@ export class WorkRouter {
 	}
 
 	private resumeQueuedCommand(workId: string, binding: Binding, state: State): void {
-		if (state.atomicQueuedResume !== true || state.isStreaming !== false || !state.queueEpoch ||
-			["completed", "failed", "cancelled"].includes(this.work(workId).status)) return;
+		if (state.atomicQueuedResume !== true || state.isStreaming !== false || !state.queueEpoch) return;
 		const input = state.ordered?.find((item) => item.mode === "steer") ?? state.ordered?.[0];
 		if (!input?.clientInputId) return;
 		const command = this.store.getWorkCommand(input.clientInputId);
 		if (!command || command.workId !== workId || command.delivery !== "accepted" || !this.matches(input.text, command)) return;
+		// An ended work goes on for the cancel that lifted its hold only (bug 768). That one waits here when the hold still stopped a turn as it came.
+		const work = this.work(workId);
+		if (TERMINAL_WORK.has(work.status) && this.unheldEnd(work) !== command.seq) return;
+		binding.unread = command.id;
 		void this.omo.command("resume_queued_input", {
 			sessionId: binding.sessionId, clientInputId: command.id, queueEpoch: state.queueEpoch,
 		}).catch((error) => this.fail(error));
@@ -1623,9 +1631,8 @@ export class WorkRouter {
 			}
 		}
 		this.options.onEntriesRead?.(workId, entries);
-		// Bug 768: the end report was read only now, or the gateway was away when its turn ended. A command that came during this read may run
-		// by now, and the end of its own turn holds the session.
-		if (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);
+		// Bug 768: the end report was read only now, or the gateway was away when its turn ended.
+		if (state.isStreaming === false) this.endTurnOver(workId);
 		// Absence, idle, and queue emptiness never authorize a replay.
 		if (binding.retryRevision === retryRevision && binding.retryPhase === "idle") this.observeProviderRetry(workId, binding, idleProviderRetry(state));
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
@@ -1754,6 +1761,8 @@ export class WorkRouter {
 		if (ui) this.options.onUiEvent?.(binding.owner, event);
 		if (event.type === "agent_start") this.turning.add(workId);
 		if (event.type === "agent_settled" || event.type === "session_parked" || event.type === "session_closed") this.turning.delete(workId);
+		// Bug 768: the engine says which command a message of the conversation is.
+		if (event.type === "message_end" && record(event.message) && event.message.clientInputId === binding.unread) binding.unread = undefined;
 		// Bug 768: not agent_settled, which does not come while the engine goes on by itself. A turn that is tried again is not over.
 		if (event.type === "agent_end" && event.willRetry !== true) this.endTurnOver(workId);
 		if (event.type === "agent_start") {

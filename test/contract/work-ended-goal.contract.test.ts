@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
 import { Hub } from "../../src/hub.ts";
+import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { WorkRouter, type WorkRequest } from "../../src/work.ts";
 import { installedVersions, startHarness, type Harness } from "./harness.ts";
@@ -149,4 +150,51 @@ for (const kind of kinds) test(`no self-started goal turn after ${kind} work rep
 	} finally {
 		await control(`__unpark/${marker}-cancel`, { method: "POST" });
 	}
+});
+
+/** main writes to an ended work right after the gateway held it. The hold may still be stopping a turn the goal started, so the engine queues the text. */
+for (const kind of ["cancel", "instruct"] as const) test(`${kind === "cancel" ? "a cancel" : "an instruction"} sent to an ended work right after its hold is read${kind === "cancel" ? ", and the session is held again after that turn" : ""}`, async () => {
+	if (!h || !db || !router) throw new Error("contract harness not ready");
+	const { events, fakeModelUrl, omo, sessionDir, workDir, waitForEvent } = h;
+	const marker = `BUG768_late_${kind}`;
+	const mainPath = join(sessionDir, "bug768-main.jsonl");
+	const { work, command } = db.createWork({
+		ownerConv: "main", title: marker, goal: marker, cwd: workDir, requestKey: `${marker}-start`,
+		sessionPath: join(sessionDir, `${marker}.jsonl`), sourceSessionPath: mainPath,
+		payload: { instructions: marker },
+	});
+	expect((await fetch(`${fakeModelUrl}/__script`, { method: "POST", signal: AbortSignal.timeout(30_000), body: JSON.stringify({ [`*:${marker}`]: [
+		{ name: "create_goal", arguments: { objective: "Keep the fixture goal active" } },
+		{ name: "zgw_work_report", arguments: { kind: "failed", command_seq: command.seq, summary: "Fixture terminal report", details: {} } },
+		// The end of the reporting turn, the turn of the new command, and what the goal may start before a hold arrives.
+		...Array.from({ length: 6 }, () => ({ text: "Fixture turn ended" })),
+	] }) })).ok).toBe(true);
+	await router.dispatch(work.id);
+	const { sessions } = await omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", { include_workers: true });
+	const sessionId = sessions.find((s) => s.sessionPath === work.sessionPath)?.sessionId;
+	if (!sessionId) throw new Error("work session was not opened");
+	const next = (label: string, from: number, pred: (event: OmoEvent) => boolean) =>
+		waitForEvent(label, (event) => event.sessionId === sessionId && events.indexOf(event) >= from && pred(event), 30_000);
+	await next("hold after the end report", 0, (event) => event.type === "session_paused");
+	const late = db.addWorkCommand(work.id, {
+		kind, sourceSessionPath: mainPath, requestKey: `${marker}-late`,
+		payload: kind === "cancel" ? { reason: `${marker} clean up`, mode: "cooperative" } : { instructions: `${marker} next step` },
+	});
+	await router.dispatch(work.id);
+	const read = await next(`the engine reads the ${kind}`, 0, (event) => event.type === "message_end" && (event.message as { clientInputId?: string } | undefined)?.clientInputId === late.id);
+	if (kind === "cancel") {
+		const end = await next("end of the turn of the cancel", events.indexOf(read), (event) => event.type === "agent_end");
+		await next("hold after the turn of the cancel", events.indexOf(end), (event) => event.type === "session_paused");
+		await router.dispatch(work.id);
+	}
+	const { lifecycle } = await omo.command<{ lifecycle?: { state?: string } }>("get_state", { sessionId });
+	console.log(`ZGW768 late_${kind} delivery=${db.getWorkCommand(late.id)?.delivery} receipt=${db.getWorkCommand(late.id)?.disposition} lifecycle=${lifecycle?.state} work=${db.getWork(work.id)?.status}`);
+	if (kind === "cancel") expect([lifecycle?.state, db.getWork(work.id)?.status]).toEqual(["paused", "failed"]);
+	else {
+		expect(db.getWork(work.id)?.status).not.toBe("failed");
+		// The work is open again and its goal goes on; main's Stop ends that for this test.
+		db.addWorkCommand(work.id, { kind: "cancel", sourceSessionPath: mainPath, requestKey: `${marker}-stop`, payload: { reason: "end of the test", mode: "interrupt" } });
+		await router.dispatch(work.id);
+	}
+	expect(errors).toEqual([]);
 });

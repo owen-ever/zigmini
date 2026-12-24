@@ -35,6 +35,8 @@ function fixture(m: Modules, kind: Kind) {
 	}, () => {});
 	store.setThread("main", mainPath);
 	const engine = { held: false, isStreaming: true, open: true, listError: null as Error | null, prompts: [] as { id: unknown; held: boolean }[], calls: [] as string[],
+		/** A prompt that comes while the engine still stops a turn waits in the queue, and nothing starts it there. */
+		stopping: false, queue: [] as { text: string; mode: string; clientInputId: string }[], texts: new Map<string, string>(),
 		/** What the engine does with a hold or a prompt before its answer. */
 		onHold: async () => {}, onPrompt: async () => {}, onState: async () => {} };
 	const errors: unknown[] = [];
@@ -46,7 +48,7 @@ function fixture(m: Modules, kind: Kind) {
 	const omo = {
 		currentStatus: "ready",
 		async command(type: string, params: Record<string, unknown> = {}) {
-			if (["open_session", "interrupt", "abort", "resume_session", "prompt"].includes(type)) engine.calls.push([type, params.background ?? params.mode].filter(Boolean).join(":"));
+			if (["open_session", "interrupt", "abort", "resume_session", "resume_queued_input", "prompt"].includes(type)) engine.calls.push([type, params.background ?? params.mode].filter(Boolean).join(":"));
 			switch (type) {
 				case "open_session": return { sessionId: SESSION };
 				case "list_sessions":
@@ -59,10 +61,15 @@ function fixture(m: Modules, kind: Kind) {
 				case "get_entries": return { entries, leafId: entries.at(-1)?.id ?? null };
 				case "prompt":
 					engine.prompts.push({ id: params.clientInputId, held: engine.held });
+					engine.texts.set(String(params.clientInputId), String(params.message));
 					await engine.onPrompt();
+					if (engine.stopping) {
+						engine.queue.push({ text: String(params.message), mode: "steer", clientInputId: String(params.clientInputId) });
+						return { disposition: "queued" };
+					}
 					return engine.held ? { disposition: "handled", heldAsNotice: true } : { disposition: "started" };
 				case "get_state": {
-					const state = { isStreaming: engine.isStreaming, lifecycle: { state: engine.isStreaming ? "running" : engine.held ? "paused" : "idle" } };
+					const state = { isStreaming: engine.isStreaming, atomicQueuedResume: true, queueEpoch: "epoch", ordered: [...engine.queue], lifecycle: { state: engine.isStreaming ? "running" : engine.held ? "paused" : "idle" } };
 					await engine.onState();
 					return state;
 				}
@@ -71,6 +78,9 @@ function fixture(m: Modules, kind: Kind) {
 					if (params.background === "hold") await engine.onHold();
 					if (params.background === "hold" || params.background === "session" || params.intent === "stop") engine.held = true;
 					return { interrupted: false, background: { stopped: [], failed: [] } };
+				case "resume_queued_input":
+					engine.queue = engine.queue.filter((input) => input.clientInputId !== params.clientInputId);
+					return { disposition: "started" };
 				case "resume_session":
 					engine.held = false;
 					return { resumed: true };
@@ -136,6 +146,10 @@ function fixture(m: Modules, kind: Kind) {
 			const command = store.addWorkCommand(work.id, { kind: "cancel", sourceSessionPath: mainPath, requestKey: `late-${mode}`, payload: { reason: "fixture", mode } });
 			await router.dispatch(work.id);
 			return command;
+		},
+		/** The turn of a command begins: the engine puts its text into the conversation. */
+		reads(router: WorkRouter, command: { readonly id: string }) {
+			router.onEvent({ type: "message_end", sessionId: SESSION, message: { role: "user", content: [], clientInputId: command.id } });
 		},
 		/** The engine commands since the work's first instruction was sent, without the prompts. */
 		control: () => engine.calls.filter((call) => call !== "open_session" && call !== "prompt"),
@@ -276,6 +290,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: reported("failed", async (f, router) => {
 			await f.turnGoesOn(router);
 			const cancel = await f.cancel(router);
+			f.reads(router, cancel);
 			f.store.recordWorkUpdate(f.work.id, { sourceKey: "second-report", kind: "cancelled", commandSeq: cancel.seq, summary: "fixture second end", details: {} });
 			await f.turnGoesOn(router);
 			await f.turnGoesOn(router);
@@ -288,9 +303,56 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await f.turnGoesOn(router);
 			const cancel = await f.cancel(router);
 			deepStrictEqual(f.engine.prompts.at(-1), { id: cancel.id, held: false }, "the cancel was lost in the held session");
+			f.reads(router, cancel);
 			await f.turnGoesOn(router);
 			await f.turnGoesOn(router);
 			deepStrictEqual([f.control(), f.errors], [["interrupt:hold", "resume_session:release", "interrupt:hold"], []]);
+		}),
+	},
+	{
+		name: "the end of an earlier turn, or an idle state, does not hold the session before it read the cancel",
+		run: reported("failed", async (f, router) => {
+			await f.turnGoesOn(router);
+			const cancel = await f.cancel(router);
+			// The answer of the earlier turn is a message, too.
+			router.onEvent({ type: "message_end", sessionId: SESSION, message: { role: "assistant", content: [] } });
+			await f.turnGoesOn(router);
+			f.engine.isStreaming = false;
+			await router.reconcile(f.work.id);
+			await router.dispatch(f.work.id);
+			deepStrictEqual(f.control(), ["interrupt:hold", "resume_session:release"], "the hold cut off the turn of the cancel");
+			f.reads(router, cancel);
+			await f.turnGoesOn(router);
+			deepStrictEqual(f.control(), ["interrupt:hold", "resume_session:release", "interrupt:hold"]);
+		}),
+	},
+	{
+		name: "a cancel that came while the hold still stopped a turn starts from the queue, also after a restart of the gateway, and nothing else does",
+		run: reported("failed", async (f, router) => {
+			await f.turnGoesOn(router);
+			const [start] = f.engine.texts;
+			f.engine.queue = [{ text: start![1], mode: "steer", clientInputId: start![0] }];
+			f.engine.isStreaming = false;
+			await router.reconcile(f.work.id);
+			deepStrictEqual(f.control(), ["interrupt:hold"], "an old command of the ended work started again");
+			Object.assign(f.engine, { queue: [], isStreaming: true, stopping: true });
+			const cancel = await f.cancel(router);
+			await f.turnGoesOn(router);
+			const waiting = f.engine.queue;
+			Object.assign(f.engine, { isStreaming: false, stopping: false });
+			const sent = ["interrupt:hold", "resume_session:release", "resume_queued_input"];
+			await router.reconcile(f.work.id);
+			deepStrictEqual(f.control(), sent, "the cancel stayed in the queue");
+			router.stop();
+			f.engine.queue = waiting;
+			const next = await f.connect();
+			await next.reconcile(f.work.id);
+			await next.dispatch(f.work.id);
+			deepStrictEqual([f.engine.queue, f.control().includes("interrupt:hold", 1)], [[], false], "the next gateway held the session instead");
+			f.reads(next, cancel);
+			await f.turnGoesOn(next);
+			equal(f.control().at(-1), "interrupt:hold");
+			next.stop();
 		}),
 	},
 	{
@@ -455,11 +517,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "export async function holdSession(" },
 	{ file: WORK, anchor: "function lastLift(" },
 	{ file: WORK, anchor: "if (await this.holdEnded(workId)) continue;", lines: 1 },
-	{ file: WORK, anchor: "const stopped = stoppedSince(this.store, command), endHeld", lines: 2 },
+	{ file: WORK, anchor: "const stopped = stoppedSince(this.store, command), endHeld", lines: 3 },
+	{ file: WORK, anchor: "if (lift && command.kind === \"cancel\") binding.unread", lines: 1 },
+	{ file: WORK, anchor: "if (TERMINAL_WORK.has(work.status) && this.unheldEnd(work) !== command.seq)", lines: 2 },
+	{ file: WORK, anchor: "event.message.clientInputId === binding.unread", lines: 1 },
 	{ file: WORK, anchor: "private unheldEnd(" },
 	{ file: WORK, anchor: "private endTurnOver(" },
 	{ file: WORK, anchor: "private async holdEnded(" },
-	{ file: WORK, anchor: "if (state.isStreaming === false && this.work(workId).latestCommandSeq", lines: 1 },
+	{ file: WORK, anchor: "if (state.isStreaming === false) this.endTurnOver(workId);", lines: 1 },
 	{ file: WORK, anchor: 'if (event.type === "agent_end" && event.willRetry !== true) this.endTurnOver(workId);', lines: 1 },
 	{ file: WORK, anchor: "const sessions = record(listed) && Array.isArray(listed.sessions)", lines: 6 },
 ];

@@ -1,0 +1,142 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 237580607,
+  "candidates": 70,
+  "excluded": {},
+  "ms": 6569,
+  "results": [
+    {
+      "id": "src/work.ts#logical-flip#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1767,
+      "operator": "logical-flip",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type === \"agent_end\" || event.willRetry !== true) this.endTurnOver(workId);",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: the reporting turn is tried again",
+      "verdict": "killed",
+      "ms": 379
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#[\"accepted\", \"rejected\", \"unknown\"].includes(c.delivery))?.seq ?? 0;",
+      "file": "src/work.ts",
+      "line": 90,
+      "operator": "literal-swap",
+      "before": "\t\t[\"accepted\", \"rejected\", \"unknown\"].includes(c.delivery))?.seq ?? 0;",
+      "after": "\t\t[\"accepted\", \"rejected\", \"live\"].includes(c.delivery))?.seq ?? 0;",
+      "killedBy": "a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 564
+    },
+    {
+      "id": "src/work.ts#hold-not-sent-now#0#void this.dispatch(workId).catch((error) => this.fail(error));",
+      "file": "src/work.ts",
+      "line": 1158,
+      "operator": "hold-not-sent-now",
+      "before": "\t\tvoid this.dispatch(workId).catch((error) => this.fail(error));",
+      "after": "\t\t",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 222
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const sessions = record(listed) && Array.isArray(listed.sessions) ? listed.sessions as Session[] : [];",
+      "file": "src/work.ts",
+      "line": 1860,
+      "operator": "logical-flip",
+      "before": "\t\tconst sessions = record(listed) && Array.isArray(listed.sessions) ? listed.sessions as Session[] : [];",
+      "after": "\t\tconst sessions = record(listed) || Array.isArray(listed.sessions) ? listed.sessions as Session[] : [];",
+      "killedBy": "a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed: undefined is not an object (evaluating 'listed.sessions')",
+      "verdict": "killed",
+      "ms": 654
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1156,
+      "operator": "logical-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift === null || holdRefused && (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "the end of an earlier turn, or an idle state, does not hold the session before it read the cancel: the hold cut off the turn of the cancel",
+      "verdict": "killed",
+      "ms": 447
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1156,
+      "operator": "equality-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift === null || holdRefused || (unread === undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "killedBy": "the end of an earlier turn, or an idle state, does not hold the session before it read the cancel: the hold cut off the turn of the cancel",
+      "verdict": "killed",
+      "ms": 467
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const open = new Set(sessions.filter((session) => session.status === \"open\").map((session) => session.sessionPath));",
+      "file": "src/work.ts",
+      "line": 1861,
+      "operator": "equality-flip",
+      "before": "\t\tconst open = new Set(sessions.filter((session) => session.status === \"open\").map((session) => session.sessionPath));",
+      "after": "\t\tconst open = new Set(sessions.filter((session) => session.status !== \"open\").map((session) => session.sessionPath));",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 276
+    },
+    {
+      "id": "src/work.ts#equality-flip#2#if (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "file": "src/work.ts",
+      "line": 1156,
+      "operator": "equality-flip",
+      "before": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery === \"accepted\")) return;",
+      "after": "\t\tif (lift === null || holdRefused || (unread !== undefined && this.store.getWorkCommand(unread)?.delivery !== \"accepted\")) return;",
+      "killedBy": "the end of an earlier turn, or an idle state, does not hold the session before it read the cancel: the hold cut off the turn of the cancel",
+      "verdict": "killed",
+      "ms": 477
+    },
+    {
+      "id": "src/engine/owned-execution.ts#hold-becomes-stop#0#await omo.command(\"interrupt\", { sessionId, background: \"hold\" });",
+      "file": "src/engine/owned-execution.ts",
+      "line": 35,
+      "operator": "hold-becomes-stop",
+      "before": "\t\tawait omo.command(\"interrupt\", { sessionId, background: \"hold\" });",
+      "after": "\t\tawait omo.command(\"interrupt\", { sessionId, background: \"session\" });",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/engine/owned-execution.ts#boolean-flip#0#return true;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 36,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "an instruction the work took is followed by another without a second release, and a new end report holds again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 473
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const stopped = stoppedSince(this.store, command), endHeld = this.store.workUpdateBySource(workId, `${ENDED_HOLD_SENT_KEY}${lastLift(this.store, workId)}`) !== null;",
+      "file": "src/work.ts",
+      "line": 1086,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst stopped = stoppedSince(this.store, command), endHeld = this.store.workUpdateBySource(workId, `${ENDED_HOLD_SENT_KEY}${lastLift(this.store, workId)}`) !== null;",
+      "after": "\t\t\tconst stopped = stoppedSince(this.store, command), endHeld = this.store.workUpdateBySource(workId, `${ENDED_HOLD_SENT_KEY}${lastLift(this.store, workId)}`) === null;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#return store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && !userStop(c))) &&",
+      "file": "src/work.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\treturn store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === \"cancel\" && !userStop(c))) &&",
+      "after": "\treturn store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind !== \"cancel\" && !userStop(c))) &&",
+      "killedBy": "a status request does not release the hold; main's next instruction after it does: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 370
+    }
+  ],
+  "survivors": []
+}
