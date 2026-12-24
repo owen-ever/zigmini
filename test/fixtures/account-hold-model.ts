@@ -19,7 +19,8 @@ let limit: string | undefined;
 /** The limit names its reset, as a real account's does. */
 let timed = false;
 /** While set, a request whose newest message holds the marker waits here, so another message can queue behind its turn. */
-let held: { readonly marker: string; readonly entered: PromiseWithResolvers<void>; readonly release: PromiseWithResolvers<void> } | undefined;
+type Gate = ReturnType<typeof Promise.withResolvers<void>>;
+let held: { readonly marker: string; readonly entered: Gate; readonly release: Gate } | undefined;
 const requests: string[] = [];
 
 function text(message: Message): string {

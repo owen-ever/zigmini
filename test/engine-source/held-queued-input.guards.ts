@@ -11,7 +11,7 @@ export const PATCH = patchFile("senpi", "held-queued-input");
 
 type Options = Readonly<Record<string, unknown>>;
 interface QueueEvent { readonly type: string; readonly disposition?: string }
-interface Queue extends Session {
+interface Queue extends Omit<Session, "subscribe"> {
 	readonly queueEpoch: string;
 	getQueuedInputs(): readonly { readonly clientMessageId?: string }[];
 	resumeQueuedInput(id: string, epoch: string): { readonly disposition: string };
