@@ -18,7 +18,7 @@ zigmini has two surfaces.
 When the installation is done, the "Set up zigmini" page opens in the Mac's browser. Follow these steps and you're ready to go.
 
 1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in 2.8 under "Model accounts". Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
-2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. The steps are in 2.8 under "Device enrollment". You can also do this later in Settings. Press **Next**.
+2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. The steps are in 2.8 under "Device enrollment". You can also do this later in Settings. Press **Next**.
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
 4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
 5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in 2.2 under "Ultra send and Swarm send".
@@ -516,7 +516,7 @@ zigmini can't show the remaining limit of an account you signed in with **Contin
 - Each account has **Sign in again**, **Pin**, **↑**/**↓** to change the order, and **Remove**. Some Claude accounts also have **Test (uses one short request)**. An account set by an environment variable has no buttons.
 - **Remove** asks once more. Press **Remove** to delete the account or **Keep** to go back. OMO in the terminal that uses the same folder loses the sign-in, too.
 - Under the account's name you see its state, such as **Pinned**, **Blocked** or **Not used**. The reason for a block is in the brackets.
-- **Terminal only (planned)** marks some providers (for example GitHub Copilot) and ChatGPT's **Device code login (headless)**. Such a sign-in shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the Install section of the setup guide (`docs/setup.md`) shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
+- **Terminal only (planned)** marks some providers (for example GitHub Copilot) and ChatGPT's **Device code login (headless)**. Such a sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
@@ -526,14 +526,17 @@ The section's first line says whether an account is ready. When an account needs
 Register a phone in this order.
 
 1. Pick how the phone connects under **External access**.
-2. Scan the **Download the app** QR with the phone camera and install the app.
-3. Scan the **Device enrollment** QR in the zigmini app on the phone. Don't use the phone camera for this one.
+2. Click **Create** under **Download the app**. Scan the QR with the phone camera and install the app.
+3. Click **Create** under **Device enrollment**. In the zigmini app on the phone, tap **Enroll with a QR code** and scan this QR. Don't use the phone camera for this one.
 4. Click **Approve** on the Mac's web screen.
 
 This section has these items.
 
-- A phone registration QR shows. Each QR works once, for 10 minutes.
-- When it expires, click **Make a new one**.
+- There's no QR at first. Click **Create** to show the phone registration QR and the time it has left. It stays for 10 minutes and works once.
+- The QR goes away after 10 minutes, or when the phone is registered. Click **Create** again for a new one.
+- If you close the settings and open them again, the same QR shows for the time it has left. If you reload the page, start with **Create** again.
+- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2.
+- Until you pick how the phone connects, a note asks you to pick that first, and there's no **Create**. The same goes for **Download the app**.
 - The **Registered devices** list shows each device's name, model and last connection.
 - To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.
 
@@ -549,11 +552,11 @@ Pick how the phone reaches the gateway. Do this before you register a phone. You
 | Tailscale | Install Tailscale on the Mac and the phone, logged in to the same account. |
 | Your own domain (https) | Enter your https address. |
 
-Then click **Change**. If the app port was off, this turns it on, and the gateway restarts for a few seconds. A change also makes a new registration QR.
+Then click **Change**. If the app port was off, this turns it on, and the gateway restarts for a few seconds. After a change, the QRs that were showing go away. Click **Create** for a QR with the new address.
 
 #### Download the app
 
-A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR works for 10 minutes, and the app version shows below it. When the QR expires, click **Make a new one**.
+Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.
 
 #### Notifications
 
@@ -821,12 +824,19 @@ The connection screen manages registered gateways.
 
 First pick **External access** in web settings (2.8).
 
-1. Scan the **Download the app** QR in web settings with the phone camera and install the app.
+1. Click **Create** under **Download the app** in web settings. Scan the QR with the phone camera and install the app.
 2. Open the app. The first screen shows "Enroll this device".
-3. Tap **Enroll with a QR code** and scan the **Device enrollment** QR in web settings.
+3. Click **Create** under **Device enrollment** in web settings. In the app, tap **Enroll with a QR code** and scan that QR.
 4. Approve the request on the Mac's web screen within 30 seconds. Check that the numbers on the phone and the Mac match.
 
-Paste only if you already have the `zigmini://enroll` text that the registration QR holds. Put it in the **Paste the enrollment token** field and tap **Enroll**.
+If the phone can't scan the QR, register with a text instead.
+
+1. Under **Device enrollment** in web settings, click **Create**, then **Copy the enrollment text** beside the QR.
+2. Send the text to your phone. Don't show it to anyone else: it can enroll a phone.
+3. On the app's first screen, put the text in the **Paste the enrollment text** field and tap **Enroll**. You can leave the address empty.
+4. Approve the request on the Mac, as in step 4 above.
+
+Like the QR, the text works once, for 10 minutes. In an older app, the field is called **Paste the enrollment token**.
 
 ### 4.3 Inbox
 
@@ -935,6 +945,7 @@ A gateway that's older than the app has no accounts screen; the app then hides i
 - **Send** sends the message.
 - **Stop** shows while the agent works, and stops the running work.
 - **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
+- Tap a web address in the chat to open it in the phone's browser.
 
 ## 5. Common
 
