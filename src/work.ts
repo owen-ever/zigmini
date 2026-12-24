@@ -82,8 +82,8 @@ function stoppedSince(store: Store, command: WorkCommand): boolean {
 		(ownerInstruct(c) && c.delivery === "accepted"), command.seq)?.kind === "cancel";
 }
 /**
- * Bug 768: the newest command that lifts the hold of an ended work: an owner instruct or a cancel. The hold is lifted before the command is
- * sent, so whatever the engine answered, the session runs again and a hold from before does not count any more.
+ * Bug 768: the newest command that may have lifted the hold of an ended work: an owner instruct or a cancel. Whatever the engine answered,
+ * the session may run again, so a hold from before does not count as the hold after this command.
  */
 function lastLift(store: Store, workId: string): number {
 	return store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === "cancel" && !userStop(c))) &&
@@ -91,6 +91,17 @@ function lastLift(store: Store, workId: string): number {
 }
 /** Bug 768: the observations that the session of the ended work was held after that command, and before it that the hold was sent. */
 const ENDED_HOLD_KEY = "ended-hold:", ENDED_HOLD_SENT_KEY = "ended-hold-sent:";
+/** Bug 768: the observation that the engine answered the release of that hold. */
+const ENDED_HOLD_LIFTED_KEY = "ended-hold-lifted:";
+/**
+ * Bug 768: the number (lastLift) of the last hold that was sent for the ended work and that the engine has not lifted since. Not judged by
+ * the commands after it: one that was lost before or during the release leaves the session held, and nothing sent into it is read.
+ */
+function sentHold(store: Store, workId: string): number | null {
+	const noted = (key: string, seq: number) => store.workUpdateBySource(workId, `${key}${seq}`) !== null;
+	const hold = store.lastWorkCommand(workId, (c) => noted(ENDED_HOLD_SENT_KEY, c.seq))?.seq ?? 0;
+	return noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;
+}
 /**
  * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
  * monitors). The run goes on; it is neither stopped nor done.
@@ -1112,16 +1123,21 @@ export class WorkRouter {
 			// Bug 768: the same for the hold of an ended work. Judged by the hold that was sent, not by its answer: a hold whose answer was lost
 			// holds too, an instruction sent into it is never carried out, and releasing a session that is not held does nothing.
 			// A cancel lifts this hold too, or the ended work would never read what it has to clean up, but not a person's Stop.
-			const stopped = stoppedSince(this.store, command), endHeld = this.store.workUpdateBySource(workId, `${ENDED_HOLD_SENT_KEY}${lastLift(this.store, workId)}`) !== null;
-			const lift = ownerInstruct(command) ? stopped || endHeld
-				: command.kind === "cancel" && endHeld && !stopped;
-			if (lift && command.kind === "cancel") binding.unread = command.id;
+			const stopped = stoppedSince(this.store, command), hold = sentHold(this.store, workId);
+			const cleanUp = command.kind === "cancel" && !interrupt && !stopped;
+			const lift = ownerInstruct(command) ? stopped || hold !== null
+				: cleanUp && hold !== null;
+			if (cleanUp && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;
 			const send = () => this.omo.command<RecordValue>("prompt", {
 				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
 				...(original ? { originalInput: original } : {}),
 			});
 			const call = interrupt ? stopEngineSession(this.omo, binding.sessionId, "session") as Promise<RecordValue>
-				: lift ? this.omo.command("resume_session", { sessionId: binding.sessionId, mode: "release" }).then(send) : send();
+				: lift ? this.omo.command("resume_session", { sessionId: binding.sessionId, mode: "release" }).then(() => {
+					if (hold !== null) this.store.recordWorkUpdate(workId, { sourceKey: `${ENDED_HOLD_LIFTED_KEY}${hold}`, kind: "observation",
+						commandSeq: null, summary: "ended_session_hold_lifted", details: { command_seq: hold } });
+					return send();
+				}) : send();
 			if (interrupt) {
 				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
 				this.options.onInterrupted?.(binding.owner);

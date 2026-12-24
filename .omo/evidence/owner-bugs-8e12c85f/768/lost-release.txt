@@ -1,0 +1,268 @@
+Bug 768, found by the full test at the integration (work 8e12c85f), 2026-12-25 KST: a hold that was never lifted counted as lifted.
+
+The gateway holds the session of an ended work and lifts the hold right before it sends main's next instruction or a cancel that asks the work to clean up.
+It took any later command, also one that was lost or refused, for the end of the hold. When the step that lifts the hold failed, or the gateway stopped
+before it, the session stayed held and no later command lifted it. What was sent then was never read, and the card stayed "can't tell".
+The contract test of the restart housekeeping has this order: work A ended, its next instruction was lost, and main cancels it.
+
+Now the gateway notes that the engine answered the release (ended-hold-lifted) and lifts the hold again until it did.
+
+===== The failure in test:all on 6e85f7629 (real engine; stopped later at contract file 96 of 173, no other failure until then) =====
+error: step A cancel: Error: scenario A cancelled after main's cancel did not complete within 180000ms; board [{"id":"64d5099b-6b04-41c9-bf5c-d54110dce33c","state":"unknown"},{"id":"90d32027-0f89-498f-a910-fba99851e9d1","state":"completed"},{"id":"fd33da06-b8f9-4581-8c0e-b218aabc4ecb","state":"completed"}]
+(fail) restart housekeeping of works: an undelivered command asks main once (A), a pending one is delivered (B), a streaming work is untouched (C) [186499.56ms]
+
+===== Before the fix: the new unit checks =====
+commit: 6e85f7629
+start: 2026-12-25 02:51:31 KST
+(pass) guard (unmutated) work ended hold: holds the work session after a cancelled report and the end of its turn [57.64ms]
+(pass) guard (unmutated) work ended hold: holds the work session after a failed report and the end of its turn [15.84ms]
+(pass) guard (unmutated) work ended hold: holds the work session after the whole work is reported completed and the end of its turn [14.37ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the report is first read after its turn ended [18.14ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the gateway restarts between the report and the end of the turn [38.82ms]
+(pass) guard (unmutated) work ended hold: releases the hold right before the next instruction of a failed work [24.66ms]
+(pass) guard (unmutated) work ended hold: does not hold a work that took a new instruction before the reporting turn ended [22.86ms]
+(pass) guard (unmutated) work ended hold: holds at the first end of a turn after the report, once, though the engine goes on and never settles [14.17ms]
+(pass) guard (unmutated) work ended hold: holds no work that still waits or runs [25.03ms]
+(pass) guard (unmutated) work ended hold: a work that main closes without an end report is held at once, and main's next instruction releases it [14.54ms]
+(pass) guard (unmutated) work ended hold: a status request does not release the hold; main's next instruction after it does [12.66ms]
+(pass) guard (unmutated) work ended hold: an instruction the work took is followed by another without a second release, and a new end report holds again [13.47ms]
+(pass) guard (unmutated) work ended hold: a second end report on a later cancel is held after its own turn, too [14.79ms]
+(pass) guard (unmutated) work ended hold: a cancel reaches a work that ended, and the session is held again after its turn without a new report [13.51ms]
+(pass) guard (unmutated) work ended hold: the end of an earlier turn, or an idle state, does not hold the session before it read the cancel [15.71ms]
+(pass) guard (unmutated) work ended hold: a cancel that came while the hold still stopped a turn starts from the queue, also after a restart of the gateway, and nothing else does [18.03ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) guard (unmutated) work ended hold: an instruction that was lost before it lifted the hold does not count as its end: the next command lifts it, after a restart of the gateway [17.33ms]
+AssertionError: unknown, second
+(fail) guard (unmutated) work ended hold: a release that fails leaves the session held, so the next command releases it again; an answered release is not sent twice [16.04ms]
+(pass) guard (unmutated) work ended hold: a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn [46.82ms]
+(pass) guard (unmutated) work ended hold: a cancel after a person's Stop of an ended work does not lift the Stop [16.68ms]
+(pass) guard (unmutated) work ended hold: an engine state read before a cancel went out does not hold the turn of that cancel [16.17ms]
+(pass) guard (unmutated) work ended hold: an instruction waits until the engine answered the hold, then the release and the instruction follow [17.43ms]
+(pass) guard (unmutated) work ended hold: a hold that is due behind a waiting command is dropped when a newer instruction goes first [15.83ms]
+(pass) guard (unmutated) work ended hold: a work whose newer instruction has no receipt yet is not held: the session may have taken it [27.45ms]
+(pass) guard (unmutated) work ended hold: an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead [15.62ms]
+(pass) guard (unmutated) work ended hold: a hold that failed is reported and sent again at the next end of a turn [14.51ms]
+(pass) guard (unmutated) work ended hold: a hold without an answer blocks no instruction, and the next one still releases it [31.68ms]
+(pass) guard (unmutated) work ended hold: a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed [15.73ms]
+(fail) guard (unmutated) work ended hold: an instruction that was lost before it lifted the hold does not count as its end: the next command lifts it, after a restart of the gateway [17.33ms]
+(fail) guard (unmutated) work ended hold: a release that fails leaves the session held, so the next command releases it again; an answered release is not sent twice [16.04ms]
+ 26 pass
+ 2 fail
+EXIT 1
+end: 2026-12-25 02:51:31 KST
+
+===== After: type check and unit files =====
+commit: 6e85f7629
+start: 2026-12-25 02:51:32 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/unit/work-ended-hold.test.ts
+ 28 pass
+ 0 fail
+EXIT 0
+### bun test ./test/unit/work-ended-hold.test.ts ./test/unit/agent-isolation-t18.test.ts ./test/unit/work-refused-resend.test.ts ./test/unit/work-recovery.test.ts ./test/unit/work-reconnect.test.ts ./test/unit/report-refused-once.test.ts ./test/unit/decision-rotation.test.ts ./test/unit/decision-reconcile.test.ts ./test/unit/rec
+ 525 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 02:52:03 KST
+
+===== After: the contract tests on the real engine =====
+commit: 6e85f7629
+start: 2026-12-25 02:51:33 KST
+### bun test ./test/contract/housekeeping.contract.test.ts
+(pass) restart housekeeping of works: an undelivered command asks main once (A), a pending one is delivered (B), a streaming work is untouched (C) [8993.33ms]
+(pass) gateway-only restart: an idle work learns its child tasks at bind, then its session loss closes it failed (E) [7119.33ms]
+(pass) restart housekeeping of resources: start stops an idle old RPC daemon and an orphaned test process, a hung one is stopped later and a working one stays, an operator pick moves the old backup to the Trash (D) [25494.44ms]
+(pass) collaboration leftovers: candidates and kept items with why, only the selection moves to the product trash, a replaced path never (G) [330.82ms]
+ 4 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/work-ended-goal.contract.test.ts
+ZGW768_CONTRACT_ENGINE omo=5.1.188 senpi=2026.12.23-4.zgw.1
+ZGW768 report=cancelled http=200 turn_ended=true self_started_turns=0 self_turns_run_to_end=0 goal_continuations=0 lifecycle=paused work=cancelled order=session_paused
+(pass) no self-started goal turn after cancelled work report and turn end [1274.66ms]
+ZGW768 report=failed http=200 turn_ended=true self_started_turns=1 self_turns_run_to_end=0 goal_continuations=1 lifecycle=paused work=failed order=agent_start,session_paused,agent_end,agent_settled,agent_idle
+(pass) no self-started goal turn after failed work report and turn end [401.82ms]
+ZGW768 report=completed http=200 turn_ended=true self_started_turns=1 self_turns_run_to_end=0 goal_continuations=1 lifecycle=paused work=completed order=agent_start,session_paused,agent_end,agent_settled,agent_idle
+(pass) no self-started goal turn after completed work report and turn end [420.25ms]
+ZGW768 late_cancel delivery=accepted receipt=queued lifecycle=paused work=failed
+(pass) a cancel sent to an ended work right after its hold is read, and the session is held again after that turn [526.85ms]
+ZGW768 late_instruct delivery=accepted receipt=queued lifecycle=waiting_human work=running
+(pass) an instruction sent to an ended work right after its hold is read [574.39ms]
+ZGW768_CONTRACT_CLEANUP complete
+ 5 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/work-ended-goal.contract.test.ts
+ZGW768_CONTRACT_ENGINE omo=5.1.188 senpi=2026.12.23-4.zgw.1
+ZGW768 report=cancelled http=200 turn_ended=true self_started_turns=0 self_turns_run_to_end=0 goal_continuations=0 lifecycle=paused work=cancelled order=session_paused
+(pass) no self-started goal turn after cancelled work report and turn end [1160.61ms]
+ZGW768 report=failed http=200 turn_ended=true self_started_turns=1 self_turns_run_to_end=0 goal_continuations=1 lifecycle=paused work=failed order=agent_start,session_paused,agent_end,agent_settled,agent_idle
+(pass) no self-started goal turn after failed work report and turn end [399.03ms]
+ZGW768 report=completed http=200 turn_ended=true self_started_turns=1 self_turns_run_to_end=0 goal_continuations=1 lifecycle=paused work=completed order=agent_start,session_paused,agent_end,agent_settled,agent_idle
+(pass) no self-started goal turn after completed work report and turn end [392.95ms]
+ZGW768 late_cancel delivery=accepted receipt=queued lifecycle=paused work=failed
+(pass) a cancel sent to an ended work right after its hold is read, and the session is held again after that turn [503.19ms]
+ZGW768 late_instruct delivery=accepted receipt=queued lifecycle=waiting_human work=running
+(pass) an instruction sent to an ended work right after its hold is read [528.85ms]
+ZGW768_CONTRACT_CLEANUP complete
+ 5 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/work-ended-goal.contract.test.ts
+ZGW768_CONTRACT_ENGINE omo=5.1.188 senpi=2026.12.23-4.zgw.1
+ZGW768 report=cancelled http=200 turn_ended=true self_started_turns=0 self_turns_run_to_end=0 goal_continuations=0 lifecycle=paused work=cancelled order=session_paused
+(pass) no self-started goal turn after cancelled work report and turn end [1147.12ms]
+ZGW768 report=failed http=200 turn_ended=true self_started_turns=1 self_turns_run_to_end=0 goal_continuations=1 lifecycle=paused work=failed order=agent_start,session_paused,agent_end,agent_settled,agent_idle
+(pass) no self-started goal turn after failed work report and turn end [368.86ms]
+ZGW768 report=completed http=200 turn_ended=true self_started_turns=1 self_turns_run_to_end=0 goal_continuations=1 lifecycle=paused work=completed order=agent_start,session_paused,agent_end,agent_settled,agent_idle
+(pass) no self-started goal turn after completed work report and turn end [375.85ms]
+ZGW768 late_cancel delivery=accepted receipt=queued lifecycle=paused work=failed
+(pass) a cancel sent to an ended work right after its hold is read, and the session is held again after that turn [459.73ms]
+ZGW768 late_instruct delivery=accepted receipt=queued lifecycle=waiting_human work=running
+(pass) an instruction sent to an ended work right after its hold is read [572.54ms]
+ZGW768_CONTRACT_CLEANUP complete
+ 5 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 02:56:13 KST
+
+===== After: the mutation run of the changed lines, every mutant, a new random seed =====
+commit: 6e85f7629
+start: 2026-12-25 02:52:12 KST
+### env ZGW_MUTATION_SEED=14117032 ZGW_MUTATION_SLICE=1/6 bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=14117032 sample=14 candidates=79 excluded=0
+MUTATION_RESULT seed=14117032 killed=14/14 ms=6479
+(pass) work ended hold guards kill a fresh seeded sample of router mutants [6551.30ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=7
+EXIT 0
+### env ZGW_MUTATION_SEED=14117032 ZGW_MUTATION_SLICE=2/6 bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=14117032 sample=13 candidates=79 excluded=0
+MUTATION_RESULT seed=14117032 killed=13/13 ms=24729
+(pass) work ended hold guards kill a fresh seeded sample of router mutants [24801.96ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=25
+EXIT 0
+### env ZGW_MUTATION_SEED=14117032 ZGW_MUTATION_SLICE=3/6 bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=14117032 sample=13 candidates=79 excluded=0
+MUTATION_RESULT seed=14117032 killed=13/13 ms=15123
+(pass) work ended hold guards kill a fresh seeded sample of router mutants [15196.99ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=15
+EXIT 0
+### env ZGW_MUTATION_SEED=14117032 ZGW_MUTATION_SLICE=4/6 bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=14117032 sample=13 candidates=79 excluded=0
+MUTATION_RESULT seed=14117032 killed=13/13 ms=25057
+(pass) work ended hold guards kill a fresh seeded sample of router mutants [25142.59ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=25
+EXIT 0
+### env ZGW_MUTATION_SEED=14117032 ZGW_MUTATION_SLICE=5/6 bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=14117032 sample=13 candidates=79 excluded=0
+MUTATION_RESULT seed=14117032 killed=13/13 ms=5241
+(pass) work ended hold guards kill a fresh seeded sample of router mutants [5316.58ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+EXIT 0
+### env ZGW_MUTATION_SEED=14117032 ZGW_MUTATION_SLICE=6/6 bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=14117032 sample=13 candidates=79 excluded=0
+MUTATION_RESULT seed=14117032 killed=13/13 ms=7458
+(pass) work ended hold guards kill a fresh seeded sample of router mutants [7537.43ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=8
+EXIT 0
+ALL 0
+end: 2026-12-25 02:53:45 KST
+
+===== After: the other mutation suites of src/work.ts =====
+commit: 6e85f7629
+start: 2026-12-25 02:53:55 KST
+### bun run test:mutation --list
+MUTATION_ANCHORS checked=4361 missing=0 asked=68 unread=0
+EXIT 0
+### bun run test:mutation work-instruction-done
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=1237351614 sample=129 candidates=129 excluded=4
+MUTATION_RESULT seed=1237351614 killed=129/129 ms=82537
+(pass) work instruction guard tests kill a seeded sample of the mutants of bug 767 [82765.51ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=84
+EXIT 0
+### bun run test:mutation agent-isolation-t18
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=673362791 suite=gateway sample=24 candidates=158 excluded=2
+MUTATION_RESULT seed=673362791 killed=24/24 ms=7820
+(pass) agent isolation todo 18 guards kill a seeded sample of code mutants of the cancel evidence and the Stop receipt [7821.12ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=279260200 sample=4 candidates=31
+(pass) engine source agent-isolation-t18 sentinel 1/4 kills a seeded mutant of the session Stop [2420.38ms]
+(pass) engine source agent-isolation-t18 sentinel 2/4 kills a seeded mutant of the session Stop [2393.93ms]
+(pass) engine source agent-isolation-t18 sentinel 3/4 kills a seeded mutant of the session Stop [2475.62ms]
+(pass) engine source agent-isolation-t18 sentinel 4/4 kills a seeded mutant of the session Stop [2466.63ms]
+MUTATION_RESULT seed=279260200 killed=4/4
+ 4 pass
+ 0 fail
+MUTATION_SEED seed=1287153842 sample=2 candidates=13
+(pass) engine source omo-agent-isolation-t18 sentinel 1/2 kills a seeded mutant of the task Stop [2223.34ms]
+(pass) engine source omo-agent-isolation-t18 sentinel 2/2 kills a seeded mutant of the task Stop [1164.44ms]
+MUTATION_RESULT seed=1287153842 killed=2/2
+ 2 pass
+ 0 fail
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=28
+EXIT 0
+### bun run test:mutation work-reconnect
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=23334402 sample=8 candidates=8 excluded=0
+MUTATION_RESULT seed=23334402 killed=8/8 ms=3256
+(pass) work reconnect guards kill a fresh seeded sample of router mutants [3269.04ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+EXIT 0
+### bun run test:mutation work-refused-resend
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=2020263758 sample=16 candidates=70 excluded=2
+MUTATION_RESULT seed=2020263758 killed=16/16 ms=46526
+(pass) bug 720 guard tests kill a seeded sample of code mutants of the commands a work's engine refuses [46613.77ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=47
+EXIT 0
+### bun run test:mutation decision-reconcile.test.ts reconcile-work.test.ts stale-report.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=971668456 sample=16 candidates=21 excluded=0
+MUTATION_RESULT seed=971668456 killed=16/16 ms=4568
+(pass) bug 113 guard tests kill a seeded sample of code mutants of the decision reconcile on an OMO status change [4616.43ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=225096078 sample=20 candidates=186 excluded=0
+MUTATION_RESULT seed=225096078 killed=20/20 ms=4592
+(pass) bug 282 reconcile guard tests kill a seeded sample of classifier and router trigger mutants [4665.90ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=1797916543 sample=12 candidates=19 excluded=0
+MUTATION_RESULT seed=1797916543 killed=12/12 ms=2130
+(pass) bug 75 guard tests kill a seeded sample of code mutants of the stale terminal report notice [2151.28ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=12
+EXIT 0
+ALL 0
+end: 2026-12-25 02:57:01 KST

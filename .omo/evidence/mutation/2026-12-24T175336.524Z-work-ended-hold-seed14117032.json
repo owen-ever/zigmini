@@ -1,0 +1,153 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 14117032,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 5241,
+  "results": [
+    {
+      "id": "src/work.ts#equality-flip#0#if (generation !== this.generation) return;",
+      "file": "src/work.ts",
+      "line": 1928,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (generation !== this.generation) return;",
+      "after": "\t\t\tif (generation === this.generation) return;",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1832,
+      "operator": "boolean-flip",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type === \"agent_end\" && event.willRetry !== false) this.endTurnOver(workId);",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: the reporting turn is tried again",
+      "verdict": "killed",
+      "ms": 272
+    },
+    {
+      "id": "src/engine/owned-execution.ts#negation-removal#0#if (!modeRefused(error)) throw error;",
+      "file": "src/engine/owned-execution.ts",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\t\tif (!modeRefused(error)) throw error;",
+      "after": "\t\tif (modeRefused(error)) throw error;",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: interrupt: background must be \"stop\" or \"session\".",
+      "verdict": "killed",
+      "ms": 556
+    },
+    {
+      "id": "src/work.ts#negation-removal#1#const cleanUp = command.kind === \"cancel\" && !interrupt && !stopped;",
+      "file": "src/work.ts",
+      "line": 1127,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst cleanUp = command.kind === \"cancel\" && !interrupt && !stopped;",
+      "after": "\t\t\tconst cleanUp = command.kind === \"cancel\" && !interrupt && stopped;",
+      "killedBy": "a second end report on a later cancel is held after its own turn, too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 344
+    },
+    {
+      "id": "src/work.ts#due-dropped#0#this.holdsDue.set(workId, lift);",
+      "file": "src/work.ts",
+      "line": 1202,
+      "operator": "due-dropped",
+      "before": "\t\tthis.holdsDue.set(workId, lift);",
+      "after": "\t\t",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#return noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "file": "src/work.ts",
+      "line": 103,
+      "operator": "logical-flip",
+      "before": "\treturn noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "after": "\treturn noted(ENDED_HOLD_SENT_KEY, hold) || !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!TERMINAL_WORK.has(work.status)) return null;",
+      "file": "src/work.ts",
+      "line": 1189,
+      "operator": "negation-removal",
+      "before": "\t\tif (!TERMINAL_WORK.has(work.status)) return null;",
+      "after": "\t\tif (TERMINAL_WORK.has(work.status)) return null;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 196
+    },
+    {
+      "id": "src/work.ts#call-dropped#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1832,
+      "operator": "call-dropped",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) ;",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 308
+    },
+    {
+      "id": "src/engine/owned-execution.ts#statement-deletion#0#return error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "file": "src/engine/owned-execution.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "after": "",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: interrupt: background must be \"stop\" or \"session\".",
+      "verdict": "killed",
+      "ms": 716
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#const lift = ownerInstruct(command) ? stopped || hold !== null",
+      "file": "src/work.ts",
+      "line": 1128,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst lift = ownerInstruct(command) ? stopped || hold !== null",
+      "after": "\t\t\tconst lift = ownerInstruct(command) ? stopped && hold !== null",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 285
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (cleanUp && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "file": "src/work.ts",
+      "line": 1130,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (cleanUp && TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "after": "\t\t\tif (cleanUp || TERMINAL_WORK.has(this.work(workId).status)) binding.unread = command.id;",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 203
+    },
+    {
+      "id": "src/work.ts#hold-not-sent-now#0#void this.dispatch(workId).catch((error) => this.fail(error));",
+      "file": "src/work.ts",
+      "line": 1203,
+      "operator": "hold-not-sent-now",
+      "before": "\t\tvoid this.dispatch(workId).catch((error) => this.fail(error));",
+      "after": "\t\t",
+      "killedBy": "holds the work session after a cancelled report and the end of its turn: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (state.isStreaming === false) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1700,
+      "operator": "boolean-flip",
+      "before": "\t\tif (state.isStreaming === false) this.endTurnOver(workId);",
+      "after": "\t\tif (state.isStreaming === true) this.endTurnOver(workId);",
+      "killedBy": "holds the work session when the report is first read after its turn ended: the cancelled report and the end of its turn left the work session un-held",
+      "verdict": "killed",
+      "ms": 255
+    }
+  ],
+  "survivors": []
+}

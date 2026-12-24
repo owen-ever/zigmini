@@ -38,7 +38,7 @@ function fixture(m: Modules, kind: Kind) {
 		/** A prompt that comes while the engine still stops a turn waits in the queue, and nothing starts it there. */
 		stopping: false, queue: [] as { text: string; mode: string; clientInputId: string }[], texts: new Map<string, string>(),
 		/** What the engine does with a hold or a prompt before its answer. */
-		onHold: async () => {}, onPrompt: async () => {}, onState: async () => {} };
+		onHold: async () => {}, onPrompt: async () => {}, onState: async () => {}, onRelease: async () => {} };
 	const errors: unknown[] = [];
 	const entries: { id: string; type: string; customType: string; data: unknown }[] = [];
 	const { work, command: start } = store.createWork({
@@ -82,6 +82,7 @@ function fixture(m: Modules, kind: Kind) {
 					engine.queue = engine.queue.filter((input) => input.clientInputId !== params.clientInputId);
 					return { disposition: "started" };
 				case "resume_session":
+					await engine.onRelease();
 					engine.held = false;
 					return { resumed: true };
 			}
@@ -136,6 +137,9 @@ function fixture(m: Modules, kind: Kind) {
 			await router.dispatch(work.id);
 		},
 		instruction: (payload: object = {}) => store.addWorkCommand(work.id, { kind: "instruct", sourceSessionPath: mainPath, requestKey: "next", payload: { instructions: "fixture next", ...payload } }),
+		/** Another command of main. */
+		command: (kind: "instruct" | "cancel", requestKey: string) => store.addWorkCommand(work.id, { kind, sourceSessionPath: mainPath, requestKey,
+			payload: kind === "instruct" ? { instructions: `fixture ${requestKey}` } : { reason: "fixture", mode: "cooperative" } }),
 		async instruct(router: WorkRouter, payload: object = {}) {
 			const command = this.instruction(payload);
 			await router.dispatch(work.id);
@@ -371,6 +375,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "an instruction that was lost before it lifted the hold does not count as its end: the next command lifts it, after a restart of the gateway",
+		run: reported("completed", async (f, router) => {
+			await f.turnGoesOn(router);
+			// The gateway went away after it had marked the instruction as being sent and before the engine lifted the hold.
+			const lost = f.instruction();
+			f.store.setWorkCommandDelivery(lost.id, "sending");
+			f.store.setWorkCommandDelivery(lost.id, "unknown", { error: "ack_timeout" });
+			router.stop();
+			const next = await f.connect();
+			const cancel = await f.cancel(next);
+			deepStrictEqual([f.engine.prompts.at(-1), f.control()], [{ id: cancel.id, held: false }, ["interrupt:hold", "resume_session:release"]]);
+			next.stop();
+		}),
+	},
+	{
+		name: "a release that fails leaves the session held, so the next command releases it again; an answered release is not sent twice",
+		async run(m) {
+			// After an answer that was lost only a cancel goes past the instruction; after a refusal the next instruction goes, too.
+			for (const [error, delivery, kind] of [[new Error("fixture: the connection was lost"), "unknown", "cancel"], [new m.client.OmoCommandError("resume_session", "not_now"), "rejected", "instruct"]] as const) {
+				await reported("failed", async (f, router) => {
+					await f.turnGoesOn(router);
+					f.engine.onRelease = async () => { throw error; };
+					const first = await f.instruct(router);
+					deepStrictEqual([f.store.getWorkCommand(first.id)?.delivery, f.engine.held], [delivery, true]);
+					f.engine.onRelease = async () => {};
+					for (const key of ["second", "third"]) {
+						const command = f.command(kind, key);
+						await router.dispatch(f.work.id);
+						deepStrictEqual([f.engine.prompts.at(-1), f.control()], [{ id: command.id, held: false }, ["interrupt:hold", "resume_session:release", "resume_session:release"]], `${delivery}, ${key}`);
+					}
+				})(m);
+			}
+		},
+	},
+	{
 		name: "a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn",
 		run: async (m) => {
 			for (const onPrompt of [async () => { throw new m.client.OmoCommandError("prompt", "not_now"); }, () => new Promise<void>(() => {})]) {
@@ -533,8 +572,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WORK, anchor: "function lastLift(" },
 	{ file: WORK, anchor: "this.endTurnOver(work.id);", lines: 1 },
 	{ file: WORK, anchor: "if (await this.holdEnded(workId)) continue;", lines: 1 },
-	{ file: WORK, anchor: "const stopped = stoppedSince(this.store, command), endHeld", lines: 3 },
-	{ file: WORK, anchor: "if (lift && command.kind === \"cancel\") binding.unread", lines: 1 },
+	{ file: WORK, anchor: "function sentHold(" },
+	{ file: WORK, anchor: "const stopped = stoppedSince(this.store, command), hold = sentHold", lines: 5 },
+	{ file: WORK, anchor: "if (hold !== null) this.store.recordWorkUpdate(", lines: 2 },
 	{ file: WORK, anchor: "if (TERMINAL_WORK.has(work.status) && this.unheldEnd(work) !== command.seq)", lines: 2 },
 	{ file: WORK, anchor: "event.message.clientInputId === binding.unread", lines: 1 },
 	{ file: WORK, anchor: "private unheldEnd(" },
