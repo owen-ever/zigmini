@@ -1,0 +1,61 @@
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index da21475..501dea4 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -1862,7 +1862,9 @@ export function createRpcConnectionHandler(
+ 						"interrupt",
+ 						"stop_requires_interactive_client: declare interactive_user with set_client_info first",
+ 					);
+-				if (command.intent === "stop") {
++				// zigmini bug 768: `background: "hold"` is the same stop() for the gateway, which keeps the session of an ended work quiet with
++				// it. It needs no person's connection: it holds automatic turns and deletes nothing, and the gateway's next instruction lifts it.
++				if (command.intent === "stop" || command.background === "hold") {
+ 					let kept: KeptPersonInput | undefined;
+ 					try {
+ 						// A Stop names the user's intent, not one turn: an automatic turn that started after the named one stops too.
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+index 156cb7b..7fa3033 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+@@ -137,7 +137,8 @@ const PROMPTING_SCHEMAS = {
+ 		turnId: OptId,
+ 		intent: Opt(literals("stop", "abort")),
+ 		// zigmini agent isolation todo 18: "session" is a user Stop of the whole session (session-control-actions-data.ts).
+-		background: Opt(literals("stop", "session")),
++		// zigmini bug 768: "hold" only holds the session (connection-handler.ts).
++		background: Opt(literals("stop", "session", "hold")),
+ 		keepQueued: OptBool,
+ 	}),
+ 	hold_input: session("hold_input", {
+diff --git a/packages/coding-agent/src/modes/rpc/pause-command-validation.ts b/packages/coding-agent/src/modes/rpc/pause-command-validation.ts
+index 36620d7..c728e4e 100644
+--- a/packages/coding-agent/src/modes/rpc/pause-command-validation.ts
++++ b/packages/coding-agent/src/modes/rpc/pause-command-validation.ts
+@@ -24,7 +24,8 @@ export function validatePauseCommand(value: Command): string | undefined {
+ 	if ((value.type === "abort" || value.type === "interrupt") && value.intent !== undefined) {
+ 		if (value.intent !== "stop" && value.intent !== "abort") return 'intent must be "stop" or "abort".';
+ 	}
+-	if (value.type === "interrupt") {
++	// zigmini bug 768: "hold" is the RPC host's alone; the terminal control endpoint, which shares the check, has no such stop.
++	if (value.type === "interrupt" && value.background !== "hold") {
+ 		const backgroundError = interruptBackgroundError(value.background);
+ 		if (backgroundError !== undefined) return backgroundError;
+ 	}
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+index b74d33a..ce6c3ba 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+@@ -145,8 +145,11 @@ export type RpcSessionCommand =
+ 			type: "interrupt";
+ 			turnId?: string;
+ 			intent?: "stop" | "abort";
+-			/** zigmini agent isolation todo 18: "session" is a user Stop of the whole session. */
+-			background?: "stop" | "session";
++			/**
++			 * zigmini agent isolation todo 18: "session" is a user Stop of the whole session.
++			 * zigmini bug 768: "hold" only holds the session: the queue and the background work stay.
++			 */
++			background?: "stop" | "session" | "hold";
+ 			/** As on `abort`; with `intent: "stop"` the person's queued input runs next (`stop_keep_person_queued`). */
+ 			keepQueued?: boolean;
+ 	  }
