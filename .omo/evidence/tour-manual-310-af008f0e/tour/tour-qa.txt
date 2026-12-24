@@ -1,9 +1,9 @@
 # first-run tour browser QA
 # engine: Aside CLI repl (browser order 1); isolated gateway (temp home, fake model, agents locked) started by test/fixtures/tour-web-qa.ts
-# result: pass=true at 2026-12-24T01:54:14.003Z
+# result: pass=true at 2026-12-24T04:01:58.636Z
 # captures: png files beside this file; .omo/**/*.png is git-ignored, so they stay on disk only
 
-## desktop-ko: ok=true ms=7356 captures=12
+## desktop-ko: ok=true ms=7247 captures=12
 - [pass] viewport {"size":[1440,900]}
 - [pass] the tour starts by itself on the first visit
 - [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["여기에 궁금한 것이나 부탁할 일을 쓰면 Zig가 답합니다."]}
@@ -27,7 +27,7 @@
 - [pass] nothing was sent and the draft stays
 - [pass] the page does not overflow sideways
 
-## phone-ko: ok=true ms=6608 captures=12
+## phone-ko: ok=true ms=6894 captures=12
 - [pass] viewport {"size":[390,844]}
 - [pass] the tour starts by itself on the first visit
 - [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["여기에 궁금한 것이나 부탁할 일을 쓰면 Zig가 답합니다."]}
@@ -51,7 +51,7 @@
 - [pass] nothing was sent and the draft stays
 - [pass] the page does not overflow sideways
 
-## desktop-en-empty: ok=true ms=7118 captures=12
+## desktop-en-empty: ok=true ms=6809 captures=12
 - [pass] viewport {"size":[1440,900]}
 - [pass] the tour starts by itself on the first visit
 - [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["Type a question or a job here and Zig answers."]}
@@ -75,7 +75,7 @@
 - [pass] nothing was sent and the draft stays
 - [pass] the page does not overflow sideways
 
-## phone-en-empty: ok=true ms=6789 captures=12
+## phone-en-empty: ok=true ms=6750 captures=12
 - [pass] viewport {"size":[390,844]}
 - [pass] the tour starts by itself on the first visit
 - [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["Type a question or a job here and Zig answers."]}
@@ -99,7 +99,7 @@
 - [pass] nothing was sent and the draft stays
 - [pass] the page does not overflow sideways
 
-## desktop-ko-light: ok=true ms=7053 captures=12
+## desktop-ko-light: ok=true ms=6863 captures=12
 - [pass] viewport {"size":[1440,900]}
 - [pass] the Mac asks for a light screen
 - [pass] the web keeps its one dark theme
@@ -125,7 +125,7 @@
 - [pass] nothing was sent and the draft stays
 - [pass] the page does not overflow sideways
 
-## phone-en-light: ok=true ms=6453 captures=12
+## phone-en-light: ok=true ms=6555 captures=12
 - [pass] viewport {"size":[390,844]}
 - [pass] the Mac asks for a light screen
 - [pass] the web keeps its one dark theme
@@ -151,7 +151,7 @@
 - [pass] nothing was sent and the draft stays
 - [pass] the page does not overflow sideways
 
-## links-ko: ok=true ms=18686 captures=4
+## links-ko: ok=true ms=18281 captures=4
 - [pass] viewport {"size":[1440,900]}
 - [pass] the Aside link opens the download page in a new tab {"href":"https://aside.com/download","target":"_blank","rel":"noopener noreferrer","text":"Aside 받기"}
 - [pass] aside: the manual button ends the tour and opens the manual at its section {"text":"5.5 Aside 브라우저 추천","offset":0}
@@ -161,7 +161,7 @@
 - [pass] with the done flag a reload does not start the tour
 - [pass] a step whose element is missing (the inbox button hidden) is skipped
 
-## keyboard-en: ok=true ms=960 captures=1
+## keyboard-en: ok=true ms=877 captures=1
 - [pass] viewport {"size":[1440,900]}
 - [pass] keyboard: the composer has the focus with its outline
 - [pass] keyboard: the cycle at the composer
