@@ -3643,6 +3643,53 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 위 파일과 줄(dev `61487eeb3` 기준).
 
+### 763. "Continue with ChatGPT"로 로그인한 계정의 한도를 읽지 못하고, 다시 로그인하라고 잘못 안내함
+
+- **발견:** 2026-12-24 KST. 운영자가 10:54:54에 ChatGPT 계정(무료 요금제)을 "Continue with ChatGPT" 방식(엔진 안의 이름 `siwc`)으로 추가했습니다. 토큰 시험 작업 2f89651d가 바로 뒤의 한도 조회 실패를 찾았습니다. 원인은 작업 c880a336이 조사했습니다. 고칠지는 운영자가 정합니다.
+- **증상(확인됨, 기록):** 이 계정은 `gpt-6.2-astra`의 답을 정상으로 받았습니다(작업 2f89651d의 결과). 그러나 엔진의 한도 조회는 10:54:55(같은 작업의 기록), 11:07:34, 11:20:05에 모두 실패했습니다. 기록 파일(`~/.omo/agent/subscription-usage.json`)에는 `auth stale - run /login`이 남았습니다. 로그인이 낡았으니 다시 로그인하라는 뜻입니다. 첫 실패가 새 로그인의 1초 뒤이므로 이 안내는 맞지 않습니다.
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. ChatGPT 로그인 방식은 두 가지이고, 토큰을 쓰는 서버가 다릅니다. 엔진은 모델 요청의 주소만 방식에 따라 바꿉니다(pi-ai `dist/providers/chatgpt-subscription.js:64-71`).
+
+     | 로그인 방식 | 모델 요청 주소 | 한도 조회 주소 | 한도 조회 |
+     | --- | --- | --- | --- |
+     | Legacy sign-in(`legacy`) | `chatgpt.com/backend-api` | `chatgpt.com/backend-api/wham/usage` | 됨 |
+     | Continue with ChatGPT(`siwc`) | `api.openai.com/v1` | `chatgpt.com/backend-api/wham/usage`(같은 주소) | 서버가 거절함 |
+
+  2. 한도 조회는 로그인 방식을 보지 않습니다. 계정 목록에 방식을 넣지 않고(`dist/core/subscription-limits/usage-accounts.js:43-58`), 모든 ChatGPT 토큰을 `chatgpt.com`으로 보냅니다(`usage-endpoints.js:3, 40-46`).
+  3. 서버가 401이나 403으로 답하면, 엔진은 답의 내용을 읽지 않고 `auth stale - run /login`을 적습니다(`usage-poller.js:131-134`). 이 글을 쓰는 곳은 여기뿐입니다.
+  4. 토큰이 만료된 경우에는 이 글을 쓰지 않습니다. 엔진은 만료된 토큰으로 묻지 않고 다음 차례를 기다립니다(`usage-accounts.js:52-56`, `usage-poller.js:93-97`). 그래서 이 글은 서버가 401이나 403으로 거절했다는 뜻이고, 만료됐다는 증거가 아닙니다.
+  5. 엔진은 401이나 403 뒤에 12분 30초(150초의 5배)를 기다립니다. 실제 기록의 간격과 같습니다.
+- **추정:** OpenAI 서버가 거절하는 까닭입니다. 이 방식의 토큰은 대상이 `https://api.openai.com/v1`이고 권한이 `chatgpt.tokens.use.direct`입니다(pi-ai `dist/auth/oauth/openai-chatgpt.js:20-26`). 그래서 `chatgpt.com`의 한도 주소가 받지 않는 것으로 봅니다. 같은 방식의 토큰이 이 주소에서 401 `no_matching_rule`을 받는다는 공개 보고가 세 건 있습니다([senpi #7117](https://github.com/code-yeongyu/senpi/issues/7117), [openai/codex #54219](https://github.com/openai/codex/issues/54219), [openai/sign-in-with-chatgpt-devkit #3](https://github.com/openai/sign-in-with-chatgpt-devkit/issues/3)).
+- **새 엔진에서도 고쳐지지 않았습니다(확인됨):** 아직 배포하지 않은 5.1.188 소스(작업 0d5f1d7d, senpi 2026.12.23-4)의 코드가 같습니다(`packages/coding-agent/src/core/subscription-limits/usage-accounts.ts:58, 106-123`, `usage-endpoints.ts:12, 66-72`, `usage-poller.ts:214-217`). 재현 결과도 같습니다. npm의 최신 senpi 2026.12.23-12도 코드가 같습니다(코드 읽기만). 상위 이슈 senpi #7117은 열려 있습니다.
+- **사용자에게 보이는 곳:**
+
+  | 곳 | 이 계정이 보이는 모습 | 판정 |
+  | --- | --- | --- |
+  | 웹과 앱 채팅의 `/usage` | "조회 실패 (HTTP 401)". 게이트웨이가 엔진과 따로 같은 주소에 묻고, 로그인 방식을 보지 않습니다(`src/usage.ts:65, 138-163, 349-361`). | 실패한 까닭과 할 일을 알 수 없음 |
+  | 웹과 앱 채팅의 `/gpt-account` | 엔진의 글 `last check failed: auth stale - run /login`이 알림으로 그대로 나옵니다(`dist/core/subscription-limits/limit-summary.js:18-34`, `src/hub.ts:4592-4594`). | 다시 로그인하라는 잘못된 안내 |
+  | 웹과 앱의 「모델 계정」 | 정상 계정입니다. 이 화면은 한도 조회 결과를 쓰지 않습니다(`src/accounts/service.ts:112-121, 134-139`). | 영향 없음 |
+
+- **한도가 찼을 때:** 다른 계정이나 예비 모델로 넘어가는 동작은 됩니다. 이 동작은 한도 조회가 아니라 모델 요청의 429 답을 씁니다(`dist/core/credential-pool/classify.js:304-319`, 코드 흐름). 다음 세 가지는 되지 않습니다.
+  1. 엔진은 한도를 95% 이상 쓴 계정보다 여유가 있는 계정을 먼저 씁니다(`dist/core/credential-pool/selection-order.js:37-46`). 이 계정은 값이 없어서 미리 피하지 못하고, 한 번 거절된 뒤에 넘어갑니다.
+  2. 엔진은 한도가 일찍 풀린 것을 한도 조회로 알고 막음을 풉니다(`dist/core/subscription-limits/usage-capacity.js:1-14`). 이 계정은 조회가 늘 실패하므로 막는 시간이 지날 때까지 기다립니다. 그 시간은 1분에서 시작해 최대 30분입니다.
+  3. 언제 초기화되는지 알려 주지 못합니다. OpenAI의 429 답에도 초기화 시각이 없습니다([OpenAI 문서](https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery)).
+- **저장된 29%는 새 로그인 전의 값입니다(확인됨, 기록과 재현):** 새 로그인 뒤의 조회는 모두 실패했고, 엔진은 조회가 실패하면 앞의 값을 지우지 않습니다(`usage-cache.js:36-54`). 값은 계정이 아니라 칸 이름(`default`)에 붙습니다. 그래서 같은 칸에 다른 계정으로 로그인해도 옛 값이 남습니다. 옛 로그인이 같은 ChatGPT 계정이었는지는 로그인 파일을 읽지 않아 확인하지 않았습니다.
+  - 기록 파일은 옛 값 옆에 새 실패 시각을 적으므로, 파일만 보면 방금 읽은 값처럼 보입니다.
+  - 로그인할 때 이미 떠 있던 엔진은 `/gpt-account`에 옛 값, 옛 조회 시각, 실패 글을 함께 보입니다. 엔진을 다시 시작하면 옛 값은 보이지 않고 실패 글만 남습니다.
+  - 옛 값이 95% 이상이면, 떠 있던 엔진은 새 계정을 한도가 거의 찬 계정으로 봅니다. 여유가 있는 다른 ChatGPT 계정이 있으면 그 계정만 씁니다(재현에서는 옛 값 97%). 이 상태는 옛 값의 초기화 시각이나 엔진을 다시 시작할 때까지 갑니다. 이번 값은 29%라 해당하지 않습니다.
+  - 게이트웨이의 `/usage`는 이 파일을 읽지 않으므로 29%를 보이지 않습니다.
+- **영향을 받는 사용자:** "Continue with ChatGPT"로 로그인한 모든 사용자입니다. 앱의 새 ChatGPT 로그인은 이 방식을 씁니다(`src/accounts/api.ts:28`). 안내대로 다시 로그인해도 같은 방식이면 다시 실패합니다.
+- **고칠 방향(제안):**
+  1. **엔진:** 한도 조회 계정에 로그인 방식을 넣습니다. `siwc` 계정은 `chatgpt.com`에 묻지 않고, "이 로그인 방식은 남은 한도를 알려 주지 않음"이라는 상태를 따로 씁니다. 필요 없는 요청과 잘못된 안내가 함께 없어집니다.
+  2. **엔진:** 칸의 로그인이 바뀌면 그 칸의 옛 한도 값을 지웁니다.
+  3. **게이트웨이:** `/usage`도 `siwc` 계정은 묻지 않고, "이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량에서 확인하세요"와 `https://chatgpt.com/settings/usage`를 보입니다.
+  4. 엔진 수정은 5.1.188로 올린 뒤 그 소스에 한 번만 합니다. 게이트웨이 수정은 엔진과 관계없이 먼저 할 수 있습니다.
+- **고쳐도 남는 한계:** 남은 한도의 숫자는 보일 수 없습니다. OpenAI가 이 방식의 토큰으로 한도를 읽는 공식 방법을 아직 주지 않습니다(위 openai/codex #54219가 열려 있음). 숫자가 필요하면 Legacy sign-in으로 로그인합니다.
+- **확인하지 못한 것:** 이 계정이 받은 답이 401인지 403인지는 모릅니다. 엔진이 번호와 답의 내용을 남기지 않습니다. 진짜 계정으로는 요청을 보내지 않았습니다. 표의 "HTTP 401"은 가짜 서버로 얻은 글입니다.
+- **관련 항목:** 버그 618(앱에서 ChatGPT 로그인이 바로 실패함)은 같은 로그인 방식의 로그인 단계 문제이고, 이미 고쳤습니다. 버그 433(`/usage`가 Claude CLI 계정의 토큰을 찾지 못함)은 다른 공급자의 문제입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일과 줄. 엔진 줄은 `5.1.79-zgw.24`, 게이트웨이 줄은 dev `a3285ef1b` 기준입니다. 재현 스크립트와 두 엔진의 결과는 `.omo/evidence/c880a336/repro.md`에 있습니다.
+
 ## 버그: 0.9.0-beta.1 업데이트 실패 조사
 
 ### 217. 연결 ready 상태가 thread 저장소 장애를 가림
