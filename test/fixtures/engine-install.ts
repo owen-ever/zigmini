@@ -22,6 +22,9 @@ export function installFixture() {
 	mkdirSync(patches);
 	writeFileSync(join(stock, file), "old\n");
 	writeFileSync(join(stock, "node_modules/omo-ai/plugin/LICENSE"), fixtureLicense);
+	// Bug 724: every installed engine must state its schema support (one migration here).
+	mkdirSync(join(stock, "node_modules/omo-ai/plugin/extensions"));
+	writeFileSync(join(stock, "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs"), "var Le=[1];if(t>Le.length)throw new Ne(t,Le.length);\n");
 	writeFileSync(join(stock, "node_modules/omo-ai/bin/omo.js"), 'console.log("omo 1.0.0 (engine: senpi 1.0.0)");\n');
 	symlinkSync(join(stock, "node_modules/omo-ai/bin/omo.js"), join(stock, "node_modules/.bin/omo"));
 	writeFileSync(join(patches, "fix.patch"), fixturePatch);

@@ -31,7 +31,7 @@ test("merge-check guards kill seeded source mutants of the classifier and CLI", 
 	const budgetMs = 240_000;
 	const regions = [
 		...["isDocPath", "pathList", "parseDocTests", "untestedDoc", "changedLines", "blob", "withoutVersion", "versionOnly", "classifyChanges",
-			"verdictExit", "gitLines", "resolveTarget", "branchChanges", "mergeCheck", "summaryLine"].map((name) => ({
+			"verdictExit", "gitLines", "holds", "carries", "targetName", "knownTarget", "resolveTarget", "branchChanges", "mergeCheck", "summaryLine"].map((name) => ({
 			file: "src/merge/classify.ts", anchor: `function ${name}(`,
 		})),
 		{ file: "src/merge/classify.ts", anchor: "async function git(" },

@@ -1,8 +1,7 @@
 /**
  * 294 item 14: a real patched engine for agent tool race contracts.
  *
- * - A clone of the base engine (the 5.1.79 manifest without the agent isolation patches, hashes verified first) with only the candidate
- *   patches applied by the gateway's own applier (buildEngineClone); the result has the shipped engine's bytes.
+ * - A clone of the pinned engine (buildEngineClone), checked against its receipt first.
  * - A real gateway Store in a temp folder that can be closed and reopened (a gateway crash and restart).
  * - The production deliverer (createAgentToolDeliverer) with controllable barriers around every ledger and engine step.
  * - A local scripted HTTP model: no paid or subscription model is called. The prompt names the tool call to make
@@ -21,15 +20,14 @@
  * Every wait is an exact event (RPC event, barrier arrival, file-system event) with a bounded timeout; no fixed sleep.
  */
 import { EventEmitter } from "node:events";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { CString, dlopen, FFIType, ptr } from "bun:ffi";
-import { applyPatch } from "../../src/engine/apply-patch.ts";
-import { manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
+import { ARTIFACT_RECEIPT } from "../../src/engine/artifact-install.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
-import { contractEngineInputs, contractEngineRoot, isolationBaseRoot } from "./contract-engine.ts";
+import { contractEngineInputs, contractEngineRoot, verifyPinnedEngine } from "./contract-engine.ts";
 import { Store } from "../../src/store.ts";
 import { bindingContext, boundEngineCommand, createAgentToolDeliverer, engineBinding, engineCommands, enginePolicy, pushSessionPolicy, type DeliveryLedger,
 	type EngineBinding, type ProductionDelivery, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
@@ -38,89 +36,34 @@ import type { AgentToolBindings } from "../../src/hub.ts";
 import { installExecutionHost, SANDBOX_PROFILE } from "../../host/omo-bridge/agent-execution.ts";
 import { ENGINE_CAPABILITIES } from "./engine-capabilities.ts";
 import { removeOwnedTemp, testTrashEnv } from "./owned-temp.ts";
+import { engineExports, exposeEngineNames } from "./engine-exports.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const PATCHES = join(REPO, "host/omo-check/patches");
-/**
- * Bug 471: AGENT_TOOL_ENGINE_SOURCE, else the base engine the contract engine build makes next to the engine under test (todo 30:
- * the shipped manifest carries the candidate patches, so the source without them is that base); never an engine installed in the
- * production home.
- */
-export const engineSource = (): string => isolationBaseRoot();
+/** Bug 471: AGENT_TOOL_ENGINE_SOURCE, else the engine under test; never an engine installed in the production home. */
+export const engineSource = (): string => process.env.AGENT_TOOL_ENGINE_SOURCE || contractEngineRoot();
 export const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
 export const STEP_TIMEOUT = 30_000;
 export const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
-/**
- * The base (main decision 2026-11-21, plan line 107; todo 30): the shipped 5.1.79 manifest without the agent isolation patches. Its
- * patched hashes are checked on the source before anything is cloned, and its patches are never applied again.
- */
-export const BASELINE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-baseline.manifest.json");
-/** The test-only candidate patches of the agent isolation plan, applied on top of E2. The shipping manifest belongs to todo 30. */
-export const CANDIDATE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-candidate.manifest.json");
-/** The engine version of the baseline (its upstream omo): the manifest name and version the gateway's manifest reader checks. */
-const BASE_VERSION = (JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as { upstream: { omo: string } }).upstream.omo;
-/** Todo 30: the shipped manifest of the pin; an engine under test built from it carries the isolation patches already. */
-export const SHIPPED_MANIFEST = join(PATCHES, `omo-${BASE_VERSION}-gateway-port.manifest.json`);
-
-/** A fixture manifest through the gateway's own manifest reader (its path and hash validation); null when it lists no patch. */
-function fixtureManifest(path: string, temp: string, label: string): PatchManifest | null {
-	const raw = JSON.parse(readFileSync(path, "utf8")) as PatchManifest;
-	if (raw.patches.length === 0 && raw.files.length === 0) return null;
-	const dir = join(temp, `manifest-${label}`);
-	mkdirSync(dir);
-	writeFileSync(join(dir, `omo-${BASE_VERSION}-gateway-port.manifest.json`), JSON.stringify(raw));
-	return manifestOf(BASE_VERSION, dir);
-}
-
-/** The engine a contract ran: E2 source, baseline revision and the candidate manifest digest (for evidence). */
-export function engineDescription(source: string = engineSource(), candidatePath: string = CANDIDATE_MANIFEST): string {
-	const candidate = readFileSync(candidatePath);
-	const patches = (JSON.parse(candidate.toString("utf8")) as PatchManifest).patches;
-	return `${source.replace(REAL_HOME, "~")} (E2 ${BASE_VERSION} revision ${(JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest).revision} verified; ` +
-		`candidate ${patches.join(", ") || "none"}; candidate manifest sha256 ${createHash("sha256").update(candidate).digest("hex")})`;
+/** The engine a contract ran: its folder and the artifact its receipt names (for evidence). */
+export function engineDescription(source: string = engineSource()): string {
+	const { artifact } = JSON.parse(readFileSync(join(source, ARTIFACT_RECEIPT), "utf8")) as { artifact: string };
+	return `${source.replace(REAL_HOME, "~")} (artifact sha256 ${artifact})`;
 }
 
 /**
- * The shared candidate engine of the agent tool contracts. Order: the E2 source's baseline patched hashes, then a clone (an APFS
- * clone on Darwin, a plain copy elsewhere) checked again, then the candidate's original hashes (the E2 file hashes), then only the
- * candidate patches, then the candidate's patched hashes. A candidate patch the base already carries, or one missing from the patch
- * folder, is refused before anything is copied. The installed engine is only read. A null candidate clones the source as it is,
- * checked against `baselinePath` alone (todo 30: the shipped manifest, for an engine under test that check-omo built).
+ * The engine of the agent tool contracts: the source is checked against the pinned artifact's receipt, then cloned (an APFS clone on
+ * Darwin, a plain copy elsewhere) into `temp`. The installed engine is only read. The clone exports the names contracts call in process.
  */
-export function buildEngineClone(temp: string, source: string = engineSource(), patchDir: string = PATCHES, candidatePath: string | null = CANDIDATE_MANIFEST,
-	baselinePath: string = BASELINE_MANIFEST): string {
-	const baseline = fixtureManifest(baselinePath, temp, "baseline");
-	if (!baseline) throw new Error("baseline_manifest_empty");
-	verifyHashes(source, baseline, "patchedSha256");
-	const candidate = candidatePath === null ? null : fixtureManifest(candidatePath, temp, "candidate");
-	for (const patch of candidate?.patches ?? []) if (baseline.patches.includes(patch)) throw new Error(`candidate_patch_in_base:${patch}`);
-	for (const file of candidate?.files ?? []) {
-		const base = baseline.files.find((entry) => entry.path === file.path);
-		if (base && base.patchedSha256 !== file.originalSha256) throw new Error(`candidate_base_mismatch:${file.path}`);
-	}
-	const patchTexts = (candidate?.patches ?? []).map((patch) => {
-		const path = join(patchDir, patch);
-		if (!existsSync(path)) throw new Error(`candidate_patch_missing:${patch}`);
-		return readFileSync(path, "utf8");
-	});
+export function buildEngineClone(temp: string, source: string = engineSource()): string {
+	verifyPinnedEngine(source);
 	const root = join(temp, "engine");
 	const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", source, root] : ["cp", "-R", source, root]);
 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
-	verifyHashes(root, baseline, "patchedSha256");
-	if (candidate) {
-		verifyHashes(root, candidate, "originalSha256");
-		const base = join(root, candidate.patchRoot);
-		for (const patchText of patchTexts) {
-			for (const [path, text] of applyPatch(patchText, (path) => readFileSync(join(base, path), "utf8"))) {
-				if (!candidate.files.some((file) => file.path === `${candidate.patchRoot}/${path}`)) throw new Error(`patch_unlisted:${path}`);
-				writeFileSync(join(base, path), text);
-			}
-		}
-		verifyHashes(root, candidate, "patchedSha256");
-	}
+	exposeEngineNames(join(root, "node_modules/@code-yeongyu/senpi/dist"), "agentNetwork", "buildAnthropicSubscriptionQueryOptions", "computeEffectiveThreshold", "createCursorExecBridge",
+		"estimateContextTokens2", "resolveCompactionGeometry", "resumeDanglingQuestion", "resumesDanglingQuestions", "startQuestion");
 	return root;
 }
 
@@ -451,14 +394,12 @@ function scripted(body: Json, index: number): Response {
  * One engine + Store harness per test file (it owns process cwd, env and fetch until dispose). `sessionContext` is the trusted
  * open_session context the host passes at session creation (launch profile), e.g. the Hub's managed `zgw_tool_binding`.
  * `registered` launches the registered path (see the header); an agent session (context role "agent") then runs in that agent's
- * knowledge folder with the real agent-control. `source`, `patchDir` and `candidateManifest` replace the E2 inputs of the clone.
+ * knowledge folder with the real agent-control. `source` replaces the engine that is cloned.
  */
 export interface AgentToolEngineOptions {
 	readonly sessionContext?: Readonly<Record<string, string>>;
 	readonly registered?: { readonly agentId: string; readonly convId: string };
 	readonly source?: string;
-	readonly patchDir?: string;
-	readonly candidateManifest?: string;
 	/**
 	 * Agent isolation todo 8: local stdio MCP servers of the engine (written to its agent folder's mcp.json). Only when this is set is
 	 * the built-in mcp extension enabled; every other contract keeps it disabled as before.
@@ -603,7 +544,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		// Before the first engine open applies the home guard (agent-control registers the restricted executor on the registered path).
 		if (registered) execHost = await startExecHost(temp);
 		store = new Store(storeDir);
-		engine = buildEngineClone(temp, source, options.patchDir, options.candidateManifest);
+		engine = buildEngineClone(temp, source);
 		native = join(engine, "node_modules/@code-yeongyu/senpi/dist");
 		const model = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 			const path = new URL(request.url).pathname;
@@ -684,14 +625,9 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		processEngine = engine;
 		// Before any engine module loads: the kernel guard of the operator's real home (applied once per process, or inherited).
 		// The default source may be unbuilt when a test names its own source; the guard keeps only existing paths.
-		installHomeGuard([isolationBaseRoot(process.env, contractEngineInputs(REPO), () => true), contractEngineRoot(process.env, contractEngineInputs(REPO), () => true), source]);
-		const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
-		const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
-		const { SessionManager } = await import(`${native}/core/session-manager.js`);
-		const { createAgentSessionRuntime } = await import(`${native}/core/agent-session-runtime.js`);
-		const { createCliRuntimeFactory } = await import(`${native}/main.js`);
-		const { parseArgs } = await import(`${native}/cli/args.js`);
-		const { createRpcConnectionHandler } = await import(`${native}/modes/rpc/connection-handler.js`);
+		installHomeGuard([contractEngineRoot(process.env, contractEngineInputs(REPO), () => true), source]);
+		const { ModelRuntime, AuthStorage, SessionManager, createAgentSessionRuntime, createCliRuntimeFactory, parseArgs, createRpcConnectionHandler } =
+			await engineExports(native, "ModelRuntime", "AuthStorage", "SessionManager", "createAgentSessionRuntime", "createCliRuntimeFactory", "parseArgs", "createRpcConnectionHandler");
 		const ai = join(engine, "node_modules/@earendil-works/pi-ai/dist");
 		const catalog = await import(`${ai}/providers/all.js`);
 		const adapter = await import(`${ai}/api/openai-responses.js`);
@@ -775,14 +711,15 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 		store = new Store(storeDir);
 	}
 
-	const entries = (customType: string) => (current?.manager.getEntries() ?? []).filter((entry: Json) => entry.type === "custom" && entry.customType === customType);
-	const countFor = (customType: string, operationId: string) => entries(customType).filter((entry: Json) => object(entry.data).operationId === operationId).length;
-	const messages = () => current?.manager.buildSessionContext().messages ?? [];
-	const toolResults = () => messages().filter((entry: Json) => entry.role === "toolResult");
-	const finals = () => messages().filter((entry: Json) => entry.role === "assistant")
+	// Session reads are promises since OMO 5.1.188 (senpi session-manager); awaiting them is right for older engines too.
+	const entries = async (customType: string) => (await current?.manager.getEntries() ?? []).filter((entry: Json) => entry.type === "custom" && entry.customType === customType);
+	const countFor = async (customType: string, operationId: string): Promise<number> => (await entries(customType)).filter((entry: Json) => object(entry.data).operationId === operationId).length;
+	const messages = async () => (await current?.manager.buildSessionContext())?.messages ?? [];
+	const toolResults = async () => (await messages()).filter((entry: Json) => entry.role === "toolResult");
+	const finals = async (): Promise<string[]> => (await messages()).filter((entry: Json) => entry.role === "assistant")
 		.map((entry: Json) => (Array.isArray(entry.content) ? entry.content : []).map(object).map((part) => String(part.text ?? "")).join(""))
 		.filter((text: string) => text.startsWith("FINAL:"));
-	const assistantTexts = () => messages().filter((entry: Json) => entry.role === "assistant")
+	const assistantTexts = async (): Promise<string[]> => (await messages()).filter((entry: Json) => entry.role === "assistant")
 		.map((entry: Json) => (Array.isArray(entry.content) ? entry.content : []).map(object).map((part) => String(part.text ?? "")).join(""));
 
 	/** Engine RPC calls the production deliverer made, by command type. */
@@ -953,7 +890,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 					if (dir && evidence) {
 						mkdirSync(dir, { recursive: true });
 						writeFileSync(join(dir, evidence.file), JSON.stringify({ ...evidence.body,
-							engine: engineDescription(source, options.candidateManifest),
+							engine: engineDescription(source),
 							model: "local scripted HTTP fixture (no paid or subscription model)" }, null, 2).replaceAll(REAL_HOME, "~") + "\n");
 					}
 				} finally { await releaseOwned(); }
@@ -966,7 +903,7 @@ export async function startAgentToolEngine(prefix: string, options: AgentToolEng
 	return {
 		temp, work, engine, engineCalls, barriers, modelInputs, providerRequests, allowedCalls, external,
 		launch: registered ? "bridge-extensions" as const : "engine-only" as const,
-		engineSummary: engineDescription(source, options.candidateManifest),
+		engineSummary: engineDescription(source),
 		savedEnv, savedCwd, savedFetch: realFetch,
 		get store() { return store!; },
 		get manager() { return current!.manager; },

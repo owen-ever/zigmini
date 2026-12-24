@@ -16,6 +16,8 @@ const CONV = "conv-t14";
 const CONTROL = ["control_owned"] as const;
 const MODEL = "openai/fixture-terminal";
 const WORKER = "t14-worker";
+// Engine 5.1.188 refuses a model in the call of a built-in agent (omo#14367); the configuration names it. EXPLORER gets one the parent doesn't have.
+const EXECUTOR = "omo-native-qa-executor", EXPLORER = "explore";
 const WAIT_MS = 60_000;
 const evidence: Record<string, unknown>[] = [];
 
@@ -36,8 +38,11 @@ const isRelease = (frame: Frame, kind: string) => frame.type === "extension_even
 	(frame.data as { phase?: unknown; kind?: unknown } | undefined)?.phase === "released" && (frame.data as { kind?: unknown }).kind === kind;
 const launches = (world: TerminalWorld, kind: string) => world.frames.filter((frame) => isRelease(frame, kind)).length;
 const spawn = (prompt: string, extra: Record<string, unknown> = {}) => exec("task", { category: WORKER, prompt, run_in_background: false, ...extra });
-// The category worker runs commands through eval; this curated in-process agent has the engine's bash tool itself.
-const spawnShell = (prompt: string) => exec("task", { subagent_type: "omo-native-qa-executor", model: MODEL, prompt, run_in_background: false });
+// This curated agent runs in the parent's process; the category worker of agent-process-children has its own. Since engine 5.1.188 a command of
+// either one runs from an eval cell only.
+const shellCall = (command: string) => callLine("eval", { language: "js", summary: "t14 child command",
+	code: `print("OUT:" + (await tool.bash(${JSON.stringify({ command })})).text);` });
+const spawnShell = (prompt: string) => exec("task", { subagent_type: EXECUTOR, prompt, run_in_background: false });
 /** task_send to a parked child, then the child's answer that carries `token` (subscribed before the send). */
 async function resume(id: string, message: string, token: string) {
 	const answered = model.answered(token, WAIT_MS);
@@ -46,7 +51,8 @@ async function resume(id: string, message: string, token: string) {
 }
 const omoConfig = (world: TerminalWorld, task: Record<string, unknown>) => {
 	mkdirSync(join(world.dirs.home, ".omo"), { recursive: true });
-	writeFileSync(join(world.dirs.home, ".omo", "omo.json"), JSON.stringify({ categories: { [WORKER]: { model: MODEL } }, task }));
+	writeFileSync(join(world.dirs.home, ".omo", "omo.json"), JSON.stringify({ categories: { [WORKER]: { model: MODEL } },
+		agents: { [EXECUTOR]: { model: MODEL }, [EXPLORER]: { model: "openai/fixture-other" } }, task }));
 };
 
 beforeAll(async () => {
@@ -55,7 +61,7 @@ beforeAll(async () => {
 	omoConfig(w, { default_execution_mode: "in-process", max_depth: 3 });
 	await w.startHost();
 	agent = await w.open({ managed: true });
-	w.grant([["task", CONTROL], ["task_send", CONTROL], ["task_output", CONTROL], ["bash", ["execute"]]]);
+	w.grant([["task", CONTROL], ["task_send", CONTROL], ["task_output", CONTROL], ["bash", ["execute"]], ["eval", ["execute"]]]);
 	({ binding } = await w.bind(agent));
 }, 240_000);
 
@@ -101,25 +107,25 @@ test("QA-T14-H resume: task_send parks and resumes the same task, which reads un
 
 test("QA-T14-F revoke: a child's command runs in the parent's restricted executor, and after the parent's revoke a resume runs nothing", async () => {
 	const released = w.waitFrame((frame) => isRelease(frame, "bash"), "child bash release");
-	const ran = await spawnShell(callLine("bash", { command: "/bin/pwd" }));
+	const ran = await spawnShell(shellCall("/bin/pwd"));
 	const id = taskId(ran);
 	expect(ran.text).toContain("CHILD_DONE:");
 	expect(ran.text).toContain("/zgw-agent-exec-");
 	const root = String(((await released.promise).data as { root?: unknown }).root);
-	expect(ran.text).toContain(`CHILD_DONE:${root}`);
+	expect(ran.text).toContain(`OUT:${root}`);
 	const afterFirst = launches(w, "bash");
 	w.revoke("bash");
 	expect((await w.push(agent, binding)).state).toBe("applied");
-	const { turn } = await resume(id, callLine("bash", { command: "/bin/echo t14-f-after" }), "CHILD_DONE:");
+	const { turn } = await resume(id, shellCall("/bin/echo t14-f-after"), "CHILD_DONE:");
 	evidence.push({ case: "F revoke", id, root: root.replace(w.temp, "<world>"), launchesAfterFirst: afterFirst, launchesAfterRevoke: launches(w, "bash"), denied: turn.text.slice(0, 300) });
 	expect(turn.text).toContain("agent_child_no_grant");
-	expect(turn.text).not.toContain("CHILD_DONE:t14-f-after");
+	expect(turn.text).not.toContain("OUT:t14-f-after");
 	expect(launches(w, "bash")).toBe(afterFirst);
 }, 120_000);
 
 test("QA-T14-F model pin: a child never sends to a model outside the parent's model and allowed fallbacks", async () => {
 	const turns = model.turns.length;
-	const result = await exec("task", { subagent_type: "omo-native-qa-executor", model: "openai/fixture-other", prompt: callLine("read", { path: note("f-model.txt", "x") }),
+	const result = await exec("task", { subagent_type: EXPLORER, prompt: callLine("read", { path: note("f-model.txt", "x") }),
 		run_in_background: false });
 	const sentOther = model.turns.slice(turns).filter((turn) => turn.model === "fixture-other").length;
 	evidence.push({ case: "F model pin", outcome: result.outcome, text: result.text.slice(0, 300), sentOther });
@@ -136,8 +142,7 @@ test("QA-T14-F rotation: after the parent's session is reopened and bound again,
 	agent = await w.open({ managed: true, sessionPath });
 	({ binding } = await w.bind(agent));
 	const launched = launches(w, "bash");
-	// A child the restarted host revives has the engine's core bash (one command line), not the terminal bash of its first run.
-	const { turn } = await resume(id, callLine("bash", { command: "/bin/echo t14-f-rotated" }), "CHILD_DONE:");
+	const { turn } = await resume(id, shellCall("/bin/echo t14-f-rotated"), "CHILD_DONE:");
 	const path = note("f-rotation.txt", "t14-f-rotation-token");
 	const read = await resume(id, callLine("read", { path }), "t14-f-rotation-token");
 	evidence.push({ case: "F rotation", id, bash: turn.text.slice(0, 300), read: read.turn.text.slice(0, 200), launches: launches(w, "bash") - launched });

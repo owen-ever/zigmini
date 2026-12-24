@@ -13,7 +13,8 @@ type Entry = { readonly id: string; readonly type: string; readonly customType?:
 type Text = { readonly type: string; readonly text?: string };
 type Context = {
 	readonly cwd?: string;
-	readonly sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] };
+	// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
+	readonly sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] | Promise<Entry[]> };
 	readonly ui: { select(title: string, options: string[], opts?: { toolCallId?: string }): Promise<string | undefined> };
 };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
@@ -71,12 +72,12 @@ export default function gitGuard(pi: ExtensionApi): void {
 
 	const notifyMain = async (ctx: Context, denial: GuardDenial, summary: string) => {
 		const sourceSessionPath = ctx.sessionManager.getSessionFile();
-		const command = latestCommand(ctx.sessionManager.getEntries(), workId as string);
+		const command = latestCommand(await ctx.sessionManager.getEntries(), workId as string);
 		if (!sourceSessionPath || command === null) return;
 		const reportId = JSON.stringify([sourceSessionPath, `git-guard:${denial.key}:${denial.at}`]);
 		const data = { report_id: reportId, work_id: workId, command_id: command.command_id, kind: "progress", command_seq: command.command_seq, summary, details: summary };
 		pi.appendEntry("zgw.work_report", data);
-		const entry = ctx.sessionManager.getEntries().find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
+		const entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
 			typeof e.data === "object" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);
 		if (!entry) return;
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();

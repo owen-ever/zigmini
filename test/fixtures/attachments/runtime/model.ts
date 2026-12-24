@@ -2,6 +2,7 @@
 // and it is logged here from the actual outbound request, so a canned final answer can never count as a read.
 import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
+import { isSummaryRequest } from "../../summary-request.ts";
 
 const port = Number(process.env.FAKE_MODEL_PORT);
 const logPath = process.env.FAKE_MODEL_LOG;
@@ -102,7 +103,7 @@ Bun.serve({
 		const body = await req.json() as Record<string, unknown>;
 		if (logPath) appendFileSync(logPath, `${JSON.stringify({ at: Date.now(), path: url.pathname, body: digestBytes(body) })}\n`);
 		const responses = url.pathname.endsWith("/responses");
-		if (body.tool_choice === "none") {
+		if (isSummaryRequest(body.tool_choice, normalized(body))) {
 			const summary = "<task-intent>Continue the isolated fixture.</task-intent><summary>Isolated fixture summary without document bytes.</summary>";
 			return new Response(responses ? responsesStream([], summary) : chatStream([], summary), { headers: { "content-type": "text/event-stream" } });
 		}

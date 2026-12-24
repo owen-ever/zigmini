@@ -1,0 +1,333 @@
+diff --git a/packages/ast-grep-mcp/src/cli.ts b/packages/ast-grep-mcp/src/cli.ts
+index ad8c65af..afbbcac5 100644
+--- a/packages/ast-grep-mcp/src/cli.ts
++++ b/packages/ast-grep-mcp/src/cli.ts
+@@ -1,9 +1,54 @@
+ #!/usr/bin/env node
+-import { argv, stderr } from "node:process"
+-import { runMcpStdioServer } from "./mcp"
++import { argv, stderr, stdin, stdout } from "node:process"
++import { handleAstGrepMcpRequest, runMcpStdioServer } from "./mcp"
++
++/** One call of a registered agent (zigmini agent isolation todo 10), as the gateway's restricted runner writes it to stdin. */
++interface AgentCodeRequest {
++  readonly tool: string
++  readonly args: Record<string, unknown>
++  readonly server: { readonly command: readonly [string, ...string[]] }
++}
++
++const recordOf = (value: unknown): value is Record<string, unknown> =>
++  typeof value === "object" && value !== null && !Array.isArray(value)
++
++function agentCodeRequestOf(value: unknown): AgentCodeRequest {
++  const server = recordOf(value) ? value.server : undefined
++  if (
++    !recordOf(value) ||
++    typeof value.tool !== "string" ||
++    !recordOf(value.args) ||
++    !recordOf(server) ||
++    !Array.isArray(server.command) ||
++    typeof server.command[0] !== "string" ||
++    !server.command[0].startsWith("/")
++  )
++    throw new Error("agent_code_request_invalid")
++  return value as unknown as AgentCodeRequest
++}
++
++/**
++ * `agent-call` (zigmini agent isolation todo 10): one ast-grep tool call inside the gateway's sandbox, with the `sg` binary the host
++ * chose; no other candidate is looked up. The tool result goes to stdout as JSON.
++ */
++async function agentCodeCall(): Promise<void> {
++  let input = ""
++  for await (const chunk of stdin) input += chunk
++  const request = agentCodeRequestOf(JSON.parse(input))
++  const response = await handleAstGrepMcpRequest(
++    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: request.tool, arguments: request.args } },
++    { resolveSgPath: () => request.server.command[0] },
++  )
++  if (response === undefined || response.error !== undefined) throw new Error("agent_code_call_failed")
++  stdout.write(JSON.stringify(response.result))
++}
+ 
+ async function main(): Promise<void> {
+   const [command = "mcp"] = argv.slice(2)
++  if (command === "agent-call") {
++    await agentCodeCall()
++    return
++  }
+   if (command === "mcp") {
+     await runMcpStdioServer(process.stdin, process.stdout)
+     return
+diff --git a/packages/lsp-core/src/lsp/client-wrapper.ts b/packages/lsp-core/src/lsp/client-wrapper.ts
+index c6e56627..f343852a 100644
+--- a/packages/lsp-core/src/lsp/client-wrapper.ts
++++ b/packages/lsp-core/src/lsp/client-wrapper.ts
+@@ -19,7 +19,7 @@ import { getLspManager, type LspManager } from "./manager.js"
+ import { findWorkspaceRootOutsideContext } from "./outside-context-workspace.js"
+ import { LSP_LOCAL_INSTALL_HINTS } from "./server-definitions.js"
+ import { loadInstallDecision } from "./server-install-state.js"
+-import { findServerForExtension } from "./server-resolution.js"
++import { agentCodeServerPinned, findServerForExtension } from "./server-resolution.js"
+ import type { ServerLookupResult } from "./types.js"
+ import { GIT_WORKSPACE_MARKER, PROJECT_WORKSPACE_MARKERS } from "./workspace-markers.js"
+ 
+@@ -42,6 +42,8 @@ export function isDirectoryPath(filePath: string): boolean {
+  */
+ export function findWorkspaceRoot(filePath: string): string {
+   const cwd = contextCwd()
++  // zigmini agent isolation todo 10: a registered agent's one-call run serves the copied project folder as one workspace.
++  if (agentCodeServerPinned()) return cwd
+   const abs = resolveReadablePathInsideContext(filePath)
+   let dir = abs
+ 
+diff --git a/packages/lsp-core/src/lsp/server-resolution.ts b/packages/lsp-core/src/lsp/server-resolution.ts
+index 9b75cf09..f1f557f6 100644
+--- a/packages/lsp-core/src/lsp/server-resolution.ts
++++ b/packages/lsp-core/src/lsp/server-resolution.ts
+@@ -4,7 +4,20 @@ import { withHostJsRuntime } from "./host-js-runtime.js"
+ import { nativeTypescriptCommand, nativeTypescriptSearchDirectory } from "./native-typescript.js"
+ import { BUILTIN_SERVERS, LSP_INSTALL_HINTS } from "./server-definitions.js"
+ import { isServerInstalled, resolveServerBinary } from "./server-installation.js"
+-import type { ServerLookupResult } from "./types.js"
++import type { ResolvedServer, ServerLookupResult } from "./types.js"
++
++// zigmini agent isolation todo 10: a registered agent's one-call LSP run (lsp-daemon `agent-call`) serves only the server the host
++// chose for it. No project or user configuration, installed binary or TypeScript 7 lookup picks another one.
++let agentCodeServer: ResolvedServer | undefined
++
++/** Pins the one server of this process; set once by the `agent-call` command before its single request. */
++export function pinAgentCodeServer(server: ResolvedServer): void {
++  agentCodeServer = server
++}
++
++export function agentCodeServerPinned(): boolean {
++  return agentCodeServer !== undefined
++}
+ 
+ /**
+  * Replaces the command name with the absolute binary path so the client spawns the exact
+@@ -29,6 +42,10 @@ function usesBuiltinCommand(id: string, command: string[]): boolean {
+  * monorepo package on TypeScript 7 is served by its own `tsc` while the session sits at the root.
+  */
+ export function findServerForExtension(ext: string, targetPath?: string): ServerLookupResult {
++  if (agentCodeServer !== undefined) {
++    if (!agentCodeServer.extensions.includes(ext)) throw new Error("agent_code_language_unavailable")
++    return { status: "found", server: agentCodeServer }
++  }
+   const servers = getMergedServers()
+   const workingDirectory = contextCwd()
+   const searchDirectory = nativeTypescriptSearchDirectory(targetPath, workingDirectory)
+diff --git a/packages/lsp-daemon/src/cli.ts b/packages/lsp-daemon/src/cli.ts
+index a2ff5d6..49be490 100644
+--- a/packages/lsp-daemon/src/cli.ts
++++ b/packages/lsp-daemon/src/cli.ts
+@@ -1,13 +1,91 @@
+ #!/usr/bin/env node
+-import { argv, stderr } from "node:process";
++import { join } from "node:path";
++import { argv, stderr, stdin, stdout } from "node:process";
++
++import { disposeDefaultLspManager } from "@oh-my-opencode/lsp-core/lsp/manager";
++import { pinAgentCodeServer } from "@oh-my-opencode/lsp-core/lsp/server-resolution";
++import { handleLspMcpRequest } from "@oh-my-opencode/lsp-core/mcp";
++import { runWithRequestContext } from "@oh-my-opencode/lsp-core/request-context";
+ 
+ import { DaemonStartupDeferredError } from "./ownership.js";
+ import { runMcpStdioProxy } from "./proxy.js";
+ import { runDaemon } from "./run-daemon.js";
+ 
++/** One call of a registered agent (zigmini agent isolation todo 10), as the gateway's restricted runner writes it to stdin. */
++interface AgentCodeRequest {
++	readonly tool: string;
++	readonly args: Record<string, unknown>;
++	readonly project: string;
++	readonly server: { readonly command: string[]; readonly initialization?: Record<string, unknown> };
++}
++
++const recordOf = (value: unknown): value is Record<string, unknown> =>
++	typeof value === "object" && value !== null && !Array.isArray(value);
++
++function agentCodeRequestOf(value: unknown): AgentCodeRequest {
++	const { tool, args, project, server }: Record<string, unknown> = recordOf(value) ? value : {};
++	const { command, initialization }: Record<string, unknown> = recordOf(server) ? server : {};
++	if (
++		typeof tool !== "string" ||
++		!recordOf(args) ||
++		typeof project !== "string" ||
++		!project.startsWith("/") ||
++		!Array.isArray(command) ||
++		command.length === 0 ||
++		!command.every((part) => typeof part === "string") ||
++		(initialization !== undefined && !recordOf(initialization))
++	)
++		throw new Error("agent_code_request_invalid");
++	return value as unknown as AgentCodeRequest;
++}
++
++/**
++ * `agent-call` (zigmini agent isolation todo 10): one LSP tool call inside the gateway's sandbox, on the project copy it names, with
++ * the one language server the host chose. No daemon, socket, project or user configuration or install decision is used, and the
++ * server is stopped before the process ends. The tool result goes to stdout as JSON.
++ */
++async function agentCodeCall(): Promise<void> {
++	let input = "";
++	for await (const chunk of stdin) input += chunk;
++	const request = agentCodeRequestOf(JSON.parse(input));
++	pinAgentCodeServer({
++		id: "typescript",
++		command: [...request.server.command],
++		extensions: [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts"],
++		priority: 100,
++		...(request.server.initialization === undefined ? {} : { initialization: request.server.initialization }),
++	});
++	const context = {
++		cwd: request.project,
++		projectConfigPaths: [],
++		userConfigPath: join(request.project, ".agent-no-config"),
++		installDecisionsPath: join(request.project, ".agent-no-installs"),
++		capabilities: { installDecisionTool: false },
++	};
++	try {
++		const response = await runWithRequestContext(context, () =>
++			handleLspMcpRequest({
++				jsonrpc: "2.0",
++				id: 1,
++				method: "tools/call",
++				params: { name: request.tool, arguments: request.args },
++			}),
++		);
++		if (response === undefined || response.error !== undefined) throw new Error("agent_code_call_failed");
++		stdout.write(JSON.stringify(response.result));
++	} finally {
++		await disposeDefaultLspManager();
++	}
++}
++
+ async function main(): Promise<void> {
+ 	const [command = "mcp"] = argv.slice(2);
+ 
++	if (command === "agent-call") {
++		await agentCodeCall();
++		return;
++	}
++
+ 	if (command === "daemon") {
+ 		await runDaemon();
+ 		return;
+diff --git a/packages/omo-senpi/src/components/lsp/daemon-tool-client.ts b/packages/omo-senpi/src/components/lsp/daemon-tool-client.ts
+index dde28204..528db0b9 100644
+--- a/packages/omo-senpi/src/components/lsp/daemon-tool-client.ts
++++ b/packages/omo-senpi/src/components/lsp/daemon-tool-client.ts
+@@ -92,7 +92,8 @@ function canonicalCwd(cwdInput?: string): string {
+   return existsSync(cwd) ? realpathSync(cwd) : cwd
+ }
+ 
+-function toDaemonToolName(name: string): string {
++// zigmini agent isolation todo 10: the restricted runner of a registered agent calls the same daemon tool name.
++export function toDaemonToolName(name: string): string {
+   if (isSenpiLspToolName(name)) return DAEMON_TOOL_NAMES[name]
+   throw new UnsupportedSenpiLspToolError(name)
+ }
+diff --git a/packages/omo-senpi/src/components/lsp/index.ts b/packages/omo-senpi/src/components/lsp/index.ts
+index 9cba7931..644418d2 100644
+--- a/packages/omo-senpi/src/components/lsp/index.ts
++++ b/packages/omo-senpi/src/components/lsp/index.ts
+@@ -19,7 +19,8 @@ import {
+ } from "./adapter/descriptors.js"
+ import { getConfigNotices } from "./adapter/migration-notices.js"
+ import { scopeLspDaemonToAgentDir } from "./daemon-scope.js"
+-import { callPackagedDaemonTool, clearPackagedDaemonToolClientCache } from "./daemon-tool-client.js"
++import { callPackagedDaemonTool, clearPackagedDaemonToolClientCache, toDaemonToolName } from "./daemon-tool-client.js"
++import { resolveSenpiPackagedDaemonRuntime } from "./daemon-runtime.js"
+ import {
+   appendPostEditDiagnostics,
+   createLspPostEditSessionState,
+@@ -188,6 +189,78 @@ type LspTool = {
+   ): Promise<unknown>
+ }
+ 
++/**
++ * zigmini agent isolation todo 10: the code tools of a registered agent session run in the gateway's restricted runner, never in the
++ * shared daemon on host paths. The engine publishes its authority functions under AGENT_CODE_AUTHORITY (dispatch.ts:
++ * restrictedExecutor, checkExternalToolStart, checkExternalToolResource), and the gateway registers the session's one-call runner under
++ * AGENT_CODE_EXECUTION; the runner calls `authorize` for every path the call reads or writes. An engine without the authority seam runs
++ * no managed session; a session its external authority governs is still refused there.
++ */
++const AGENT_CODE_AUTHORITY = Symbol.for("zgw.agentCodeAuthority")
++const AGENT_CODE_EXECUTION = Symbol.for("zgw.agentCodeExecution")
++const EXTERNAL_AUTHORITIES = Symbol.for("senpi.externalPermissionAuthority")
++
++type AgentDecision = { readonly action?: unknown } | undefined
++interface AgentCodeAuthority {
++  restrictedExecutor(session: object): unknown
++  checkExternalToolStart(session: object, call: Record<string, unknown>): AgentDecision
++  checkExternalToolResource(session: object, call: Record<string, unknown>, resource: string): AgentDecision
++}
++type AgentCodeRun = (request: Record<string, unknown>) => Promise<unknown>
++
++function agentCodeAuthority(): AgentCodeAuthority | undefined {
++  const value: unknown = Reflect.get(globalThis, AGENT_CODE_AUTHORITY)
++  return isRecord(value) &&
++    typeof value["restrictedExecutor"] === "function" &&
++    typeof value["checkExternalToolStart"] === "function" &&
++    typeof value["checkExternalToolResource"] === "function"
++    ? (value as unknown as AgentCodeAuthority)
++    : undefined
++}
++
++function contextSession(ctx: unknown): object | undefined {
++  const session: unknown = isRecord(ctx) ? ctx["sessionManager"] : undefined
++  return typeof session === "object" && session !== null ? session : undefined
++}
++
++/** The restricted call of a registered agent session's LSP tool; undefined for an ordinary session, whose call is unchanged. */
++export function agentRestrictedLspCall(
++  toolName: string,
++  toolCallId: string,
++  args: Record<string, unknown>,
++  ctx: unknown,
++  signal: AbortSignal | undefined,
++  daemonCli: () => string = () => resolveSenpiPackagedDaemonRuntime().cliPath,
++): Promise<unknown> | undefined {
++  const session = contextSession(ctx)
++  if (session === undefined) return undefined
++  const authority = agentCodeAuthority()
++  if (authority === undefined) {
++    const governed: unknown = Reflect.get(globalThis, EXTERNAL_AUTHORITIES)
++    if (governed instanceof WeakMap && governed.has(session)) throw new Error("agent_code_restricted_unavailable")
++    return undefined
++  }
++  if (authority.restrictedExecutor(session) === undefined) return undefined
++  const runs: unknown = Reflect.get(globalThis, AGENT_CODE_EXECUTION)
++  const run: unknown = runs instanceof WeakMap ? runs.get(session) : undefined
++  if (typeof run !== "function") throw new Error("agent_code_restricted_unavailable")
++  const call = { path: "tool", toolName, toolCallId, input: args }
++  return (run as AgentCodeRun)({
++    kind: "lsp",
++    tool: toDaemonToolName(toolName),
++    args,
++    entry: daemonCli(),
++    signal,
++    authorize: (path: string) => {
++      if (
++        authority.checkExternalToolStart(session, call)?.action !== "allow" ||
++        authority.checkExternalToolResource(session, call, `path:${path}`)?.action !== "allow"
++      )
++        throw new Error("agent_code_scope_denied")
++    },
++  })
++}
++
+ function withPackagedDaemonRuntime<TTool extends LspTool>(tool: TTool, cwd: string): TTool {
+   return {
+     ...tool,
+@@ -199,6 +272,8 @@ function withPackagedDaemonRuntime<TTool extends LspTool>(tool: TTool, cwd: stri
+       ctx?: unknown,
+     ): Promise<unknown> {
+       const args = isRecord(rawParams) ? rawParams : {}
++      const restricted = agentRestrictedLspCall(tool.name, toolCallId, args, ctx, signal)
++      if (restricted !== undefined) return restricted
+       return callPackagedDaemonTool(tool.name, args, { cwd, ...(signal === undefined ? {} : { signal }) })
+     },
+   }

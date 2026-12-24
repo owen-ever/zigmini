@@ -678,6 +678,18 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "a-handoff-that-stopped-the-bridge-to-put-the-engine-store-back-says-so-and-one-that-did-not-says-nothing-was-restarted", run: async (m) => {
+		const told = async (over: { readonly bridgeStopped?: true }) => {
+			let message = "";
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+				const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "unhealthy", ...over }) } };
+				message = (await m.helper.runHelper(request({}, b.home), deps)).message;
+			});
+			ok(message.includes("1.0.0"), message);
+			return [/bridge was stopped|브리지를 멈췄고/.test(message), /bridge were not restarted|브리지는 다시 시작하지 않았고/.test(message)];
+		};
+		deepStrictEqual([await told({ bridgeStopped: true }), await told({})], [[true, false], [false, true]]);
+	} },
 	{ name: "improvement-77-a-handoff-that-failed-before-any-restart-only-reinstalls-the-old-package", run: async (m) => {
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
 			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "new generation unhealthy" }) } };

@@ -12,7 +12,7 @@ function fixture(m: typeof Native, binding: CollaborationBinding = {
 }) {
 	const entries: Record<string, unknown>[] = [], handlers = new Map<string, (data: unknown) => unknown>();
 	const manager = { getSessionId: () => binding.durableSessionId, getSessionFile: () => binding.sessionPath,
-		getEntries: () => entries, getLeafId: () => entries.at(-1)?.id ?? null };
+		getEntries: (): readonly unknown[] | Promise<readonly unknown[]> => entries, getLeafId: () => entries.at(-1)?.id ?? null };
 	const control = m.registerAgentCollaboration({ sessionKind: "interactive", sessionContext: { zgw_role: "agent", zgw_agent: "agent", zgw_conv: binding.convId },
 		rpc: { handle(name, handler) { handlers.set(name, handler); } }, registerTool() {} });
 	if (!control) throw new TypeError("fixture_registration_missing");
@@ -34,12 +34,12 @@ function fixture(m: typeof Native, binding: CollaborationBinding = {
 export const RESERVATION_GUARDS = [
 	{
 		name: "R1 exact unsent release preserves owner and permits only a fresh reservation",
-		run({ native }: ReservationModules) {
+		async run({ native }: ReservationModules) {
 			// Given: native installed the peer reservation, then an actual owner binding replaced it.
 			const f = fixture(native); f.control.bind(f.ticket); f.control.bind(f.owner);
 			const owner = f.control.identity();
-			// When: the exact never-armed reservation is released.
-			expect(f.reservation("release")).toEqual({ inputId: "peer", state: "released" });
+			// When: the exact never-armed reservation is released (work 0d5f1d7d: the release awaits its session read).
+			expect(await f.reservation("release")).toEqual({ inputId: "peer", state: "released" });
 			// Then: owner identity is untouched; the old ticket is dead, but a fresh ticket can bind the same input.
 			expect(f.control.identity()).toEqual(owner);
 			expect(() => f.control.bind(f.ticket)).toThrow("binding_conflict");
@@ -48,38 +48,53 @@ export const RESERVATION_GUARDS = [
 	},
 	{
 		name: "R1 armed but unconsumed or unknown input cannot be released or rebound",
-		run({ native }: ReservationModules) {
+		async run({ native }: ReservationModules) {
 			// Given: the dispatch arm crossed native, but no consumed entry or ACK is available.
-			const f = fixture(native); f.control.bind(f.ticket); f.reservation("arm"); f.control.bind(f.owner);
+			const f = fixture(native); f.control.bind(f.ticket); await f.reservation("arm"); f.control.bind(f.owner);
 			// When: release attempts to mistake an empty transcript for never dispatched.
-			expect(() => f.reservation("release")).toThrow("reservation_conflict");
+			await expect(f.reservation("release")).rejects.toThrow("reservation_conflict");
 			// Then: the retired client input is still unavailable, even under a new reservation token.
 			expect(() => f.control.bind({ ...f.ticket, reservationId: "next" })).toThrow("binding_conflict");
 			expect(f.control.identity()?.inputId).toBe("owner");
 		},
 	},
 	{
+		name: "R1 an arm during the session read of a release decides, and the release is refused",
+		async run({ native }: ReservationModules) {
+			// Given: a release that waits for its session read (engine 5.1.188 reads entries asynchronously).
+			const f = fixture(native), read = Promise.withResolvers<readonly unknown[]>(); f.control.bind(f.ticket);
+			f.manager.getEntries = () => read.promise;
+			const release = f.reservation("release");
+			// When: the dispatch arms the same reservation before the read answers.
+			expect(await f.reservation("arm")).toEqual({ inputId: "peer", state: "armed" });
+			read.resolve([]);
+			// Then: the armed input keeps its binding.
+			await expect(release).rejects.toThrow("reservation_conflict");
+			expect(f.control.identity()?.inputId).toBe("peer");
+		},
+	},
+	{
 		name: "R1 persisted input cannot be released even without a dispatch arm",
-		run({ native }: ReservationModules) {
+		async run({ native }: ReservationModules) {
 			// Given: a native entry was observed for the reserved client identity.
 			const f = fixture(native); f.control.bind(f.ticket);
 			f.entries.push({ id: "actual-unit-entry", type: "message", message: { role: "user", clientInputId: "peer" } });
 			f.control.bind(f.owner);
 			// When: release arrives for that reservation.
-			expect(() => f.reservation("release")).toThrow("reservation_conflict");
+			await expect(f.reservation("release")).rejects.toThrow("reservation_conflict");
 			// Then: persisted identity remains retired.
 			expect(() => f.control.bind({ ...f.ticket, reservationId: "next" })).toThrow("binding_conflict");
 		},
 	},
 	{
 		name: "R1 foreign identity cannot release a reservation or alter current owner",
-		run({ native }: ReservationModules) {
+		async run({ native }: ReservationModules) {
 			// Given: an unarmed retired peer and a current owner.
 			const f = fixture(native); f.control.bind(f.ticket); f.control.bind(f.owner);
 			const owner = f.control.identity();
 			// When: a foreign conversation supplies the right reservation selector with the wrong identity.
-			expect(() => f.control.reservation({ action: "release", reservationId: "reservation",
-				identity: { ...f.ticket.identity, convId: "foreign" } })).toThrow("reservation_conflict");
+			await expect(f.control.reservation({ action: "release", reservationId: "reservation",
+				identity: { ...f.ticket.identity, convId: "foreign" } })).rejects.toThrow("reservation_conflict");
 			// Then: neither binding is changed or made reusable.
 			expect(f.control.identity()).toEqual(owner);
 			expect(() => f.control.bind({ ...f.ticket, reservationId: "next" })).toThrow("binding_conflict");
@@ -87,9 +102,9 @@ export const RESERVATION_GUARDS = [
 	},
 	{
 		name: "R1 released peer identity cannot be repurposed as owner",
-		run({ native }: ReservationModules) {
+		async run({ native }: ReservationModules) {
 			// Given: a legitimately released peer reservation.
-			const f = fixture(native); f.control.bind(f.ticket); f.reservation("release");
+			const f = fixture(native); f.control.bind(f.ticket); await f.reservation("release");
 			// When: the same client input is proposed as an owner input.
 			expect(() => f.control.bind({ ...f.owner, reservationId: "owner-reservation",
 				identity: { ...f.owner.identity, inputId: "peer" }, binding: { ...f.owner.binding, inputId: "peer" } })).toThrow("binding_conflict");
@@ -99,15 +114,15 @@ export const RESERVATION_GUARDS = [
 	},
 	{
 		name: "R1 reservation grants no tool capability before arm",
-		run({ native }: ReservationModules) {
+		async run({ native }: ReservationModules) {
 			// Given: a reserved native input exists, but the gateway has not armed dispatch.
 			const f = fixture(native); f.control.bind(f.ticket);
 			f.entries.push({ id: "actual-unit-entry", type: "message", message: { role: "user", clientInputId: "peer" } });
-			f.control.observeClientInput();
+			await f.control.observeClientInput();
 			// When: native tries to capture its collaboration capability.
 			expect(() => f.control.capture()).toThrow("binding_unarmed");
 			// Then: only the explicit dispatch arm permits capture.
-			f.reservation("arm"); expect(f.control.capture().identity.inputId).toBe("peer");
+			await f.reservation("arm"); expect(f.control.capture().identity.inputId).toBe("peer");
 		},
 	},
 	...([false, true] as const).map(commitBeforeThrow => ({

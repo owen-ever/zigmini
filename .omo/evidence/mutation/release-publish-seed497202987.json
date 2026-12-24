@@ -1,0 +1,238 @@
+{
+  "target": "scripts/release-publish.ts",
+  "seed": 497202987,
+  "candidates": 131,
+  "excluded": {
+    "scripts/release-publish.ts#number-shift#3#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";": "changes only the digits in the human-readable usage message; the regex and the returned error kind stay the same",
+    "scripts/release-publish.ts#number-shift#2#if (value === undefined || !/^\\d{6,8}$/.test(value)) return \"--otp 에는 6~8자리 숫자 코드가 필요합니다\";": "changes only the digits in the human-readable usage message; the regex and the returned error kind stay the same",
+    "scripts/release-publish.ts#number-shift#0#out(`release-publish: 발행 메타데이터 검사 통과(로컬 캡처, 위치 필드·개인 문자열 0건, 업로드 바이트 = 검사한 tarball)`);": "changes only a digit in the human-readable success line; no machine reads it",
+    "scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"publish.json\"), tildeHome(`${JSON.stringify(report, null, 2)}\\n`));": "changes only the JSON indentation of publish.json; the parsed evidence is the same",
+    "scripts/release-publish.ts#number-shift#0#writeFileSync(join(evidenceDir, \"verify.json\"), tildeHome(`${JSON.stringify({ package: name, version, createdAt: deps.now().toISOString(), tarballSha256, registry: check }, null, 2)}\\n`));": "bug 444: changes only the JSON indentation of verify.json; the parsed evidence is the same",
+    "scripts/release-publish.ts#boolean-flip#1#rmSync(scratch, { recursive: true, force: true });": "scratch is made by mkdtempSync just before and always exists, so force has no effect",
+    "scripts/release-publish.ts#number-shift#0#if (Array.isArray(value)) value.forEach((item, index) => leaves.push(...stringLeaves(item, `${path}[${index}]`, depth + 1)));": "depth is only compared with 0 (account fields at the top); depth + 2 is still above 0 for every nested value",
+    "scripts/release-publish.ts#number-shift#0#leaves.push({ path: `${path}.${key}`, text: key }, ...stringLeaves(item, `${path}.${key}`, depth + 1));": "depth is only compared with 0 (account fields at the top); depth + 2 is still above 0 for every nested value"
+  },
+  "results": [
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#return pin && { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: \"bun scripts/engine-pack.ts <engine file>\", flag: \"--engine \", installGate: false };",
+      "file": "scripts/release-publish.ts",
+      "line": 214,
+      "operator": "boolean-flip",
+      "before": "\treturn pin && { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: \"bun scripts/engine-pack.ts <engine file>\", flag: \"--engine \", installGate: false };",
+      "after": "\treturn pin && { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: \"bun scripts/engine-pack.ts <engine file>\", flag: \"--engine \", installGate: true };",
+      "killedBy": "the-engine-package-is-published-by-its-own-record-without-the-install-gate-of-the-gateway: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 186
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (arg === \"--publish\") publish = true;",
+      "file": "scripts/release-publish.ts",
+      "line": 91,
+      "operator": "equality-flip",
+      "before": "\t\tif (arg === \"--publish\") publish = true;",
+      "after": "\t\tif (arg !== \"--publish\") publish = true;",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#1#if (attachments.length !== 1 || !record(first) || typeof first.data !== \"string\") problems.push({ rule: \"attachment_missing\", where: \"$._attachments\" });",
+      "file": "scripts/release-publish.ts",
+      "line": 159,
+      "operator": "equality-flip",
+      "before": "\tif (attachments.length !== 1 || !record(first) || typeof first.data !== \"string\") problems.push({ rule: \"attachment_missing\", where: \"$._attachments\" });",
+      "after": "\tif (attachments.length !== 1 || !record(first) || typeof first.data === \"string\") problems.push({ rule: \"attachment_missing\", where: \"$._attachments\" });",
+      "killedBy": "the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#for (let tries = 1; tries <= REGISTRY_TRIES; tries++) {",
+      "file": "scripts/release-publish.ts",
+      "line": 194,
+      "operator": "number-shift",
+      "before": "\tfor (let tries = 1; tries <= REGISTRY_TRIES; tries++) {",
+      "after": "\tfor (let tries = 2; tries <= REGISTRY_TRIES; tries++) {",
+      "killedBy": "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#return registryOutcome(check, false);",
+      "file": "scripts/release-publish.ts",
+      "line": 256,
+      "operator": "boolean-flip",
+      "before": "\t\treturn registryOutcome(check, false);",
+      "after": "\t\treturn registryOutcome(check, true);",
+      "killedBy": "bug 444: --verify-published checks the registry only and keeps the publish record: release-publish: zigmini@9.9.9-beta.1 발행, 레지스트리 메타데이터 검사 통과",
+      "verdict": "killed",
+      "ms": 150
+    },
+    {
+      "id": "scripts/release-publish.ts#logical-flip#0#if (otp !== null && !publish) return \"--otp 는 --publish 와 함께만 씁니다\";",
+      "file": "scripts/release-publish.ts",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\tif (otp !== null && !publish) return \"--otp 는 --publish 와 함께만 씁니다\";",
+      "after": "\tif (otp !== null || !publish) return \"--otp 는 --publish 와 함께만 씁니다\";",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (pack.ok !== true || pack.version !== version) return fail([\"pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다\"]);",
+      "file": "scripts/release-publish.ts",
+      "line": 234,
+      "operator": "equality-flip",
+      "before": "\tif (pack.ok !== true || pack.version !== version) return fail([\"pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다\"]);",
+      "after": "\tif (pack.ok === true || pack.version !== version) return fail([\"pack_not_ok: pack.json이 이 버전의 통과 기록이 아닙니다\"]);",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#const first = attachments[0];",
+      "file": "scripts/release-publish.ts",
+      "line": 158,
+      "operator": "number-shift",
+      "before": "\tconst first = attachments[0];",
+      "after": "\tconst first = attachments[1];",
+      "killedBy": "the-publish-document-must-tag-latest-and-upload-exactly-the-checked-tarball: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#else if (arg === \"--verify-published\") verifyPublished = true;",
+      "file": "scripts/release-publish.ts",
+      "line": 92,
+      "operator": "boolean-flip",
+      "before": "\t\telse if (arg === \"--verify-published\") verifyPublished = true;",
+      "after": "\t\telse if (arg === \"--verify-published\") verifyPublished = false;",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "scripts/release-publish.ts#logical-flip#0#return pin && { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: \"bun scripts/engine-pack.ts <engine file>\", flag: \"--engine \", installGate: false };",
+      "file": "scripts/release-publish.ts",
+      "line": 214,
+      "operator": "logical-flip",
+      "before": "\treturn pin && { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: \"bun scripts/engine-pack.ts <engine file>\", flag: \"--engine \", installGate: false };",
+      "after": "\treturn pin || { name: ENGINE_NAME, version: pin.version, evidence: `${ENGINE_NAME}-${pin.version}`, packCommand: \"bun scripts/engine-pack.ts <engine file>\", flag: \"--engine \", installGate: false };",
+      "killedBy": "the-engine-package-is-published-by-its-own-record-without-the-install-gate-of-the-gateway: null is not an object (evaluating 'pin.version')",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#mkdirSync(evidenceDir, { recursive: true });#copy2",
+      "file": "scripts/release-publish.ts",
+      "line": 294,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(evidenceDir, { recursive: true });",
+      "after": "\t\tmkdirSync(evidenceDir, { recursive: false });",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-ISNBMz/zgw-release-publish-guard-3wbsBj/.omo/evidence/release/9.9.9-beta.1'",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "scripts/release-publish.ts#relational-flip#0#for (let tries = 1; tries <= REGISTRY_TRIES; tries++) {",
+      "file": "scripts/release-publish.ts",
+      "line": 194,
+      "operator": "relational-flip",
+      "before": "\tfor (let tries = 1; tries <= REGISTRY_TRIES; tries++) {",
+      "after": "\tfor (let tries = 1; tries < REGISTRY_TRIES; tries++) {",
+      "killedBy": "bug 444: a version still missing after the wait ends with exit 3 and says not to publish again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#else if (arg === \"--verify-published\") verifyPublished = true;",
+      "file": "scripts/release-publish.ts",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\t\telse if (arg === \"--verify-published\") verifyPublished = true;",
+      "after": "\t\telse if (arg !== \"--verify-published\") verifyPublished = true;",
+      "killedBy": "arguments-allow-check-only-or-publish-with-a-numeric-otp: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "scripts/release-publish.ts#number-shift#0#if (response?.status === 200) {",
+      "file": "scripts/release-publish.ts",
+      "line": 196,
+      "operator": "number-shift",
+      "before": "\t\tif (response?.status === 200) {",
+      "after": "\t\tif (response?.status === 201) {",
+      "killedBy": "publish-runs-the-install-gate-on-the-checked-tarball-between-the-capture-and-the-real-publish: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#if (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 264,
+      "operator": "statement-deletion",
+      "before": "\t\tif (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "after": "",
+      "killedBy": "a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "scripts/release-publish.ts#equality-flip#0#if (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "file": "scripts/release-publish.ts",
+      "line": 264,
+      "operator": "equality-flip",
+      "before": "\t\tif (untar.code !== 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "after": "\t\tif (untar.code === 0) return fail([`untar_failed: ${untar.stderr.trim().split(\"\\n\")[0] ?? \"\"}`]);",
+      "killedBy": "check-only-captures-from-the-extracted-package-and-never-publishes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#if (tarballSha256 !== pack.tarball?.sha256) return fail([\"tarball_changed: tarball sha256이 pack.json과 다릅니다\"]);",
+      "file": "scripts/release-publish.ts",
+      "line": 238,
+      "operator": "statement-deletion",
+      "before": "\tif (tarballSha256 !== pack.tarball?.sha256) return fail([\"tarball_changed: tarball sha256이 pack.json과 다릅니다\"]);",
+      "after": "",
+      "killedBy": "a-changed-tarball-a-failed-pack-or-no-capture-stops-without-any-npm-call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "scripts/release-publish.ts#boolean-flip#0#return { name: PACKAGE_NAME, version, evidence: version, packCommand: \"bun scripts/release-pack.ts\", flag: \"\", installGate: true };",
+      "file": "scripts/release-publish.ts",
+      "line": 211,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { name: PACKAGE_NAME, version, evidence: version, packCommand: \"bun scripts/release-pack.ts\", flag: \"\", installGate: true };",
+      "after": "\t\treturn { name: PACKAGE_NAME, version, evidence: version, packCommand: \"bun scripts/release-pack.ts\", flag: \"\", installGate: false };",
+      "killedBy": "publish-runs-the-install-gate-on-the-checked-tarball-between-the-capture-and-the-real-publish: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#if (typeof value === \"string\") return [{ path, text: value }];",
+      "file": "scripts/release-publish.ts",
+      "line": 119,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value === \"string\") return [{ path, text: value }];",
+      "after": "",
+      "killedBy": "home-paths-and-the-mac-user-name-anywhere-in-the-manifest-are-reported-without-values: private-list $.qzprivuser",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "scripts/release-publish.ts#statement-deletion#0#return await runReleaseGate({ mode: \"release-gate\", candidate: tarball, out: null });",
+      "file": "scripts/release-publish.ts",
+      "line": 315,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn await runReleaseGate({ mode: \"release-gate\", candidate: tarball, out: null });",
+      "after": "",
+      "killedBy": "the default install gate returns its refusal and receipt for a missing candidate: undefined is not an object (evaluating 'result.ok')",
+      "verdict": "killed",
+      "ms": 215
+    }
+  ],
+  "survivors": []
+}

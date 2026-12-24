@@ -1,4 +1,5 @@
 import { appendFileSync } from "node:fs";
+import { isSummaryRequest } from "./summary-request.ts";
 
 // Bugs 668 to 676 (work 29415ff1): test/fixtures/fake-model.ts with the work behaviours of the real-engine retest
 // (test/contract/work-watch-retest-a.contract.test.ts). Added: fixture:ask-on-request:<id> ends its first turn without a report and
@@ -162,7 +163,7 @@ Bun.serve({
 				tools,
 			})}\n`);
 		}
-		if (body.tool_choice === "none") {
+		if (isSummaryRequest(body.tool_choice, messages)) {
 			return new Response(`${chunk({ role: "assistant", content: "<summary>Continue the public contract fixture without repeating accepted input or tools.</summary>" }, null)}${chunk({}, "stop")}${usage}data: [DONE]\n\n`, {
 				headers: { "content-type": "text/event-stream" },
 			});

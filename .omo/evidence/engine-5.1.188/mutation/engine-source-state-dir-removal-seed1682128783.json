@@ -1,0 +1,78 @@
+{
+  "seed": 1682128783,
+  "candidates": [
+    "host/omo-check/source/senpi/state-dir-removal.patch#one-key-for-all#0#+\tconst dir = monitorStateDir(terminalDir, monitorId);",
+    "host/omo-check/source/senpi/state-dir-removal.patch#equality-flip#0#+\tif (running !== undefined) return running;",
+    "host/omo-check/source/senpi/state-dir-removal.patch#join-dropped#0#+\tif (running !== undefined) return running;",
+    "host/omo-check/source/senpi/state-dir-removal.patch#boolean-flip#0#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));",
+    "host/omo-check/source/senpi/state-dir-removal.patch#boolean-flip#1#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));",
+    "host/omo-check/source/senpi/state-dir-removal.patch#never-forgotten#0#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));",
+    "host/omo-check/source/senpi/state-dir-removal.patch#not-remembered#0#+\tremovals.set(dir, removal);"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#never-forgotten#0#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 23,
+      "operator": "never-forgotten",
+      "killedBy": "a folder that is there again after a removal is removed again, and one that is not there is no error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1024
+    },
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#equality-flip#0#+\tif (running !== undefined) return running;",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 22,
+      "operator": "equality-flip",
+      "killedBy": "a removal asked for while one of the same folder runs is that one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1027
+    },
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#one-key-for-all#0#+\tconst dir = monitorStateDir(terminalDir, monitorId);",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 20,
+      "operator": "one-key-for-all",
+      "killedBy": "the folders of two monitors are removed each on its own: Expected \"actual\" not to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 1028
+    },
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#not-remembered#0#+\tremovals.set(dir, removal);",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 24,
+      "operator": "not-remembered",
+      "killedBy": "a removal asked for while one of the same folder runs is that one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1001
+    },
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#boolean-flip#1#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 23,
+      "operator": "boolean-flip",
+      "killedBy": "a folder that is there again after a removal is removed again, and one that is not there is no error: ENOENT: no such file or directory, lstat '/private/tmp/zgw-nm-eOQTNb/t/zgw-mutant-tmp-gYCkTk/zgw-state-dir-OYeaeH/state/mon_a'",
+      "verdict": "killed",
+      "ms": 1010
+    },
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#join-dropped#0#+\tif (running !== undefined) return running;",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 22,
+      "operator": "join-dropped",
+      "killedBy": "a removal asked for while one of the same folder runs is that one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1038
+    },
+    {
+      "id": "host/omo-check/source/senpi/state-dir-removal.patch#boolean-flip#0#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));",
+      "file": "host/omo-check/source/senpi/state-dir-removal.patch",
+      "line": 23,
+      "operator": "boolean-flip",
+      "killedBy": "a removal asked for while one of the same folder runs is that one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 990
+    }
+  ],
+  "survivors": []
+}

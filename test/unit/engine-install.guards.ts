@@ -1,5 +1,6 @@
 import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as Installer from "../../src/engine/install.ts";
@@ -7,6 +8,7 @@ import type * as Patch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { fixtureLicense, fixturePatch, hash, installFixture } from "../fixtures/engine-install.ts";
 import { authModuleSource, engineHostSource } from "../fixtures/engine-install-host.ts";
+import { engineArtifact, prebuilt } from "../fixtures/engine-artifact-install.ts";
 import { makeStore, workerText } from "./thread-gateway-schema.guards.ts";
 
 const WORKER = "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs";
@@ -17,6 +19,8 @@ const AUTH_MODULE = "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-auth-cl
 async function authInstall(m: Modules, auth: string | null): Promise<{ readonly result: Promise<string>; readonly link: () => string; readonly clean: () => void }> {
 	const f = installFixture();
 	writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), engineHostSource(undefined, true));
+	// The name tells a real engine from a test's plain transport (rpc-socket.ts engineAuthModule).
+	writeFileSync(join(f.stock, "node_modules/omo-ai/package.json"), JSON.stringify({ name: "omo-ai" }));
 	if (auth !== null) {
 		mkdirSync(dirname(join(f.stock, AUTH_MODULE)), { recursive: true });
 		writeFileSync(join(f.stock, AUTH_MODULE), auth);
@@ -30,6 +34,26 @@ async function authInstall(m: Modules, auth: string | null): Promise<{ readonly 
 function writeWorker(candidate: string, migrations: number): void {
 	mkdirSync(dirname(join(candidate, WORKER)), { recursive: true });
 	writeFileSync(join(candidate, WORKER), workerText(migrations));
+}
+
+/** The error of an install whose version command (the engine's own launcher) runs `source`. */
+async function versionFailure(m: Modules, source: string, signal?: AbortSignal): Promise<string> {
+	const f = installFixture();
+	try {
+		writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), source);
+		return await m.installStock("1.0.0", f.omo, undefined, signal).then(() => "no error", (error: Error) => error.message);
+	} finally { f.clean(); }
+}
+
+/** The same for a command that writes one line and then waits for an answer that never comes; `waiting` runs once it waits. */
+async function hangingVersion(m: Modules, waiting: () => void, signal?: AbortSignal): Promise<string> {
+	const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => {
+		waiting();
+		return new Promise<Response>(() => {});
+	} });
+	try {
+		return await m.bounded(versionFailure(m, `console.error("Resolving dependencies"); await fetch("http://127.0.0.1:${server.port}/");\n`, signal), 10_000);
+	} finally { await server.stop(true); }
 }
 
 export type Modules = typeof Installer & typeof Patch;
@@ -317,8 +341,52 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			m.assertStoreCompatible(join(f.home, "same"), f.candidate);
 			m.assertStoreCompatible(join(f.home, "none"), f.candidate);
 			rmSync(join(f.candidate, WORKER));
-			m.assertStoreCompatible(agentDir, f.candidate);
+			throws(() => m.assertStoreCompatible(agentDir, f.candidate), /^Error: engine_schema_unknown:ENOENT/);
 		} finally { f.clean(); }
+	} },
+	{ name: "bug-724-a-candidate-that-does-not-state-its-schema-support-is-refused-before-license-smoke-or-link", async run(m) {
+		const f = installFixture();
+		try {
+			writeFileSync(join(f.stock, "node_modules/omo-ai/bin/omo.js"), engineHostSource());
+			writeFileSync(join(f.stock, WORKER), "var Le=[1,2];");
+			makeStore(join(f.home, "agent"), 1);
+			symlinkSync("previous", join(f.omo, "current"));
+			// A store the engine may not read, no store yet, and an install that names no agent folder (zigmini migrate).
+			for (const agentDir of [join(f.home, "agent"), join(f.home, "none"), undefined]) {
+				await rejects(m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, acceptLicense: true, ...(agentDir === undefined ? {} : { agentDir }) }),
+					/^Error: engine_schema_unknown:schema_check_not_found:/);
+				strictEqual(readlinkSync(join(f.omo, "current")), "previous");
+				strictEqual(existsSync(join(f.omo, "LICENSE-ACCEPTED.json")), false);
+			}
+		} finally { f.clean(); }
+	} },
+	{ name: "bug-723-a-command-error-ends-with-the-last-lines-the-command-wrote", async run(m) {
+		const write = (stream: "log" | "error", text: string, code: number) => `console.${stream}(${JSON.stringify(text)}); process.exitCode = ${code};\n`;
+		strictEqual(await versionFailure(m, write("error", "one\ntwo\n\n  three\r\nfour\n\u001b[31mfive\u001b[0m\nsix", 7)), "engine_command_failed:7: two | three | four | five | six");
+		strictEqual(await versionFailure(m, write("log", "only on stdout", 1)), "engine_command_failed:1: only on stdout");
+		strictEqual(await versionFailure(m, "process.exitCode = 3;\n"), "engine_command_failed:3");
+		const long = await versionFailure(m, write("error", `${"x".repeat(900)}END`, 1));
+		strictEqual(long, `engine_command_failed:1: ${"x".repeat(497)}END`);
+	} },
+	{ name: "bug-723-a-command-error-shows-no-credential-and-no-home-folder", async run(m) {
+		const [password, setting, token] = [["pa", "ss", "w0rd"].join(""), ["c2V0", "dGluZw"].join(""), `npm_${"a1B2".repeat(9)}`];
+		const lines = [`GET https://someone:${password}@registry.example.com/omo-ai - 404`, `//registry.example.com/:_authToken=${setting}`,
+			`npm token ${token} was refused`, `ENOSPC: no space left on device, open '${join(homedir(), "omo/x")}'`, "GET https://registry.example.com/@scope/pkg - 404"];
+		const text = await versionFailure(m, `console.error(${JSON.stringify(lines.join("\n"))}); process.exitCode = 1;\n`);
+		deepStrictEqual(text.split(" | "), ["engine_command_failed:1: GET https://[redacted]@registry.example.com/omo-ai - 404", "//registry.example.com/:_authToken=[redacted]",
+			"npm token [redacted] was refused", "ENOSPC: no space left on device, open '~/omo/x'", "GET https://registry.example.com/@scope/pkg - 404"]);
+	} },
+	{ name: "bug-723-the-120-second-limit-has-its-own-error-and-a-callers-abort-keeps-the-exit-code", async run(m) {
+		const limit = new AbortController();
+		const asked: number[] = [];
+		const real = AbortSignal.timeout;
+		AbortSignal.timeout = (ms) => { asked.push(ms); return limit.signal; };
+		try {
+			strictEqual(await hangingVersion(m, () => limit.abort()), "engine_command_timeout: Resolving dependencies");
+			deepStrictEqual(asked, [120_000]);
+		} finally { AbortSignal.timeout = real; }
+		const stopped = new AbortController();
+		strictEqual(await hangingVersion(m, () => stopped.abort(), stopped.signal), "engine_command_failed:143");
 	} },
 	{ name: "smoke-authenticates-through-the-selected-engine-with-the-smoke-agent-key-root-and-keeps-queued-frames", async run(m) {
 		const run = await authInstall(m, authModuleSource());
@@ -327,10 +395,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(run.link(), "1.0.0-zgw");
 		} finally { run.clean(); }
 	} },
-	{ name: "an-engine-that-requires-authentication-is-never-reached-by-raw-legacy-access", async run(m) {
+	{ name: "an-engine-without-its-authentication-module-is-refused-by-name-and-never-reached-without-it", async run(m) {
 		const run = await authInstall(m, null);
 		try {
-			await rejects(run.result, /engine_smoke_disconnected/);
+			await rejects(run.result, /engine_rpc_auth_module_missing/);
 			strictEqual(run.link(), "previous");
 		} finally { run.clean(); }
 	} },
@@ -340,6 +408,56 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await rejects(run.result, /rpc_auth_key_missing/);
 			strictEqual(run.link(), "previous");
 		} finally { run.clean(); }
+	} },
+	{ name: "a-manifest-is-of-exactly-one-kind-and-an-artifact-is-no-patch-set", run(m) {
+		const f = installFixture();
+		try {
+			const read = (value: unknown) => {
+				writeFileSync(f.manifestPath, JSON.stringify(value));
+				return m.manifestOf("1.0.0", f.patches);
+			};
+			const artifact = { sha256: "a".repeat(64), size: 5, urls: ["https://example.com/engine.tar.gz"] };
+			const { files, patches } = f.manifest;
+			deepStrictEqual(read(f.manifest), f.manifest);
+			const built = read({ revision: 4, artifact })!;
+			deepStrictEqual([built.revision, built.artifact], [4, artifact]);
+			for (const more of [{ files }, { patches }, f.manifest]) throws(() => read({ artifact, ...more }), /^Error: engine_manifest_two_kinds$/);
+			for (const none of [{ revision: 4 }, { ...f.manifest, files: [] }, { ...f.manifest, patches: [] }]) throws(() => read(none), /^Error: engine_manifest_empty$/);
+			throws(() => m.verifyHashes(f.stock, built, "patchedSha256"), /^Error: engine_manifest_not_patches$/);
+			read({ artifact });
+			throws(() => m.buildPatched("1.0.0", f.omo, f.patches), /^Error: engine_manifest_not_patches$/);
+			strictEqual(existsSync(f.candidate), false);
+		} finally { f.clean(); }
+	} },
+	{ name: "an-artifact-engine-takes-the-same-license-schema-smoke-and-link-steps-and-never-the-stock-engine", async run(m) {
+		const f = installFixture();
+		let asked = 0;
+		const registry = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => {
+			asked++;
+			return new Response("not found", { status: 404 });
+		} });
+		try {
+			const artifact = engineArtifact();
+			writeFileSync(f.manifestPath, JSON.stringify({ artifact: artifact.source() }));
+			rmSync(f.stock, { recursive: true });
+			await prebuilt(f.omo, artifact);
+			symlinkSync("previous", join(f.omo, "current"));
+			const phases: string[] = [];
+			const install = (agentDir: string) => m.installEngine({ home: f.home, version: "1.0.0", patchDir: f.patches, registry: registry.url.href, acceptLicense: true, agentDir,
+				smoke: { timeoutMs: 5000 }, onPhase: (phase) => { phases.push(phase); } });
+			makeStore(join(f.home, "newer"), 4);
+			await rejects(install(join(f.home, "newer")), /engine_schema_incompatible:store=4,supported=3$/);
+			strictEqual(readlinkSync(join(f.omo, "current")), "previous");
+			phases.length = 0;
+			makeStore(join(f.home, "same"), 3);
+			strictEqual(await install(join(f.home, "same")), "1.0.0-zgw");
+			deepStrictEqual(phases, ["download", "license", "check", "ready"]);
+			strictEqual(readlinkSync(join(f.omo, "current")), "1.0.0-zgw");
+			deepStrictEqual([asked, existsSync(f.stock)], [0, false]);
+		} finally {
+			await registry.stop(true);
+			f.clean();
+		}
 	} },
 	{ name: "a-candidate-that-supports-the-store-schema-is-selected", async run(m) {
 		const f = installFixture();
@@ -362,7 +480,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "if (options.agentDir !== undefined && version === pin.omo)" },
 	{ file: "src/engine/install.ts", anchor: "export function assertStoreCompatible(" },
-	{ file: "src/engine/install.ts", anchor: "if (options.agentDir !== undefined) assertStoreCompatible", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "assertStoreCompatible(options.agentDir, candidate);", lines: 1 },
+	{ file: "src/engine/install.ts", anchor: "function commandOutput(" },
+	{ file: "src/engine/install.ts", anchor: "async function command(" },
 	{ file: "src/engine/install.ts", anchor: "else ws.data.queue.push(String(message));", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "for (const frame of ws.data.queue.splice(0))", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "handshake.reject(error instanceof Error", lines: 1 },
@@ -372,6 +492,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/apply-patch.ts", anchor: "if (source[cursor++] !==", lines: 1 },
 	{ file: "src/engine/apply-patch.ts", anchor: "if (removed !== oldCount", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function engineVersion" },
+	{ file: "src/engine/install.ts", anchor: "if (value.artifact !== undefined) {" },
+	{ file: "src/engine/install.ts", anchor: "if (!value.files?.length", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "export function verifyHashes" },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest) throw", lines: 1 },
 	{ file: "src/engine/install.ts", anchor: "if (!manifest.files.some", lines: 1 },

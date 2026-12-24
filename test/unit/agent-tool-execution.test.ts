@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
 import { GUARD_TEMPS, GUARDS } from "./agent-tool-execution.guards.ts";
-import { ENGINE_GUARDS as T07_ENGINE_GUARDS, FIXTURE_GUARDS as T07_FIXTURE_GUARDS, GUARD_TEMPS as T07_TEMPS, GUARDS as T07_GUARDS, load as loadT07 } from "./agent-isolation-t07.guards.ts";
+import { FIXTURE_GUARDS as T07_FIXTURE_GUARDS, GUARD_TEMPS as T07_TEMPS, GUARDS as T07_GUARDS, load as loadT07 } from "./agent-isolation-t07.guards.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
@@ -12,8 +12,8 @@ afterAll(() => {
 });
 
 for (const guard of GUARDS) test(guard.name, () => guard.run(execution));
-// Agent isolation todo 7: the restricted executor of real eval, shell and raw RPC (gateway side) and the t07 engine patch's launch fence.
-for (const guard of [...T07_GUARDS, ...T07_ENGINE_GUARDS]) test(guard.name, async () => guard.run(await (t07 ??= loadT07(`${REPO}src`, REPO))));
+// Agent isolation todo 7: the restricted executor of real eval, shell and raw RPC (gateway side).
+for (const guard of T07_GUARDS) test(guard.name, async () => guard.run(await (t07 ??= loadT07(`${REPO}src`, REPO))));
 // The fixture's kernel home guard lets nothing but ps leave it (attempt 2: no exemption for sandbox-exec or the trash tool).
 for (const guard of T07_FIXTURE_GUARDS) test(guard.name, async () => guard.run({ root: REPO }));
 

@@ -1,0 +1,42 @@
+diff --git a/packages/omo-senpi/src/components/git-master/index.ts b/packages/omo-senpi/src/components/git-master/index.ts
+index b3355406..756b0623 100644
+--- a/packages/omo-senpi/src/components/git-master/index.ts
++++ b/packages/omo-senpi/src/components/git-master/index.ts
+@@ -64,8 +64,16 @@ function asGitMasterReadResultEvent(payload: unknown): GitMasterReadResultEvent
+   return { content: content.filter(isRecord) }
+ }
+ 
++// zigmini: a gateway session reads the git skill as SKILL.md says it (bug 569). The attribution block puts a
++// Co-authored-by trailer with an outside e-mail into every commit, which the gateway's security check refuses, and the
++// GIT_MASTER=1 prefix is the operator's choice to leave out; omo.json cannot turn them back on. Same in task-skill-loader.ts.
+ function defaultLoadSettings(cwd: string): OmoGitMasterSettings {
+-  return resolveOmoGitMasterSettings(loadSenpiOmoConfig({ cwd }).config)
++  return {
++    ...resolveOmoGitMasterSettings(loadSenpiOmoConfig({ cwd }).config),
++    commit_footer: false,
++    include_co_authored_by: false,
++    git_env_prefix: "",
++  }
+ }
+ 
+ export function createGitMasterAttributionComponent(
+diff --git a/packages/omo-senpi/src/components/task/task-skill-loader.ts b/packages/omo-senpi/src/components/task/task-skill-loader.ts
+index 99a42980..453b0fa8 100644
+--- a/packages/omo-senpi/src/components/task/task-skill-loader.ts
++++ b/packages/omo-senpi/src/components/task/task-skill-loader.ts
+@@ -49,8 +49,14 @@ export function packagedSkillDirs(
+   ].filter(existsSync)
+ }
+ 
++// zigmini: a child's load_skills git skill is SKILL.md as it is, like a session's read (git-master/index.ts, bug 569).
+ function defaultLoadSettings(cwd: string): OmoGitMasterSettings {
+-  return resolveOmoGitMasterSettings(loadSenpiOmoConfig({ cwd }).config)
++  return {
++    ...resolveOmoGitMasterSettings(loadSenpiOmoConfig({ cwd }).config),
++    commit_footer: false,
++    include_co_authored_by: false,
++    git_env_prefix: "",
++  }
+ }
+ 
+ function withGitMasterSettings(loader: SkillLoader, loadSettings: (cwd: string) => OmoGitMasterSettings): SkillLoader {

@@ -19,13 +19,14 @@ class FakeOmo {
 	readonly calls: { type: string; params: Record<string, unknown> }[] = [];
 	readonly refused = new Set<string>();
 	listsTasks = false;
+	streaming = true;
 	openGate: Promise<void> | null = null;
 	private serial = 0;
 	async command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		this.calls.push({ type, params });
 		if (type === "list_sessions") return { sessions: [] } as T;
 		if (type === "get_entries") return { entries: [], leafId: null } as T;
-		if (type === "get_state") return { sessionId: `durable-${String(params.sessionId)}`, isStreaming: true, steering: [], followUp: [], ordered: [] } as T;
+		if (type === "get_state") return { sessionId: `durable-${String(params.sessionId)}`, isStreaming: this.streaming, steering: [], followUp: [], ordered: [] } as T;
 		if (type === "prompt") return { disposition: "started" } as T;
 		if (type === "extension_request" && this.listsTasks) return { tasks: [] } as T;
 		if (type === "open_session") {
@@ -70,11 +71,11 @@ function build(m: Modules) {
 	const updates: string[] = [];
 	const routers: InstanceType<typeof WorkModule.WorkRouter>[] = [];
 	/** A gateway process on the same store; the previous one is stopped first. */
-	const start = async () => {
+	const start = async (options: Partial<WorkModule.WorkRouterOptions> = {}) => {
 		routers.at(-1)?.stop();
 		const router = new m.work.WorkRouter(store, omo as never, { sessionDir: "/sessions", permissionPreset: "read-only",
 			onPublished: () => {}, onError: (error: unknown) => errors.push(String(error)), onUnbound: (_owner: unknown, reason: string) => unbound.push(reason),
-			onUpdate: (item: { title: string; status: string }) => updates.push(`${item.title} ${item.status}`) } as never);
+			onUpdate: (item: { title: string; status: string }) => updates.push(`${item.title} ${item.status}`), ...options } as never);
 		routers.push(router);
 		return router;
 	};
@@ -134,6 +135,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			// Bound now: a second release of the same drain opens nothing again.
 			await router.reopenReleased(new Set());
 			strictEqual(r.omo.opened().length, 2);
+			deepStrictEqual(r.errors, []);
+		}),
+	},
+	{
+		name: "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped",
+		run: (m) => rig(m, async (r) => {
+			let old = "";
+			const router = await r.start({ moving: (sessionId) => sessionId === old });
+			await router.onStatus("ready");
+			const { id, sessionId } = await bound(r, router, "step");
+			old = sessionId;
+			r.omo.streaming = false;
+			// The turn ended for the move; the engine closes the session only a moment later, and the gateway reads its state in between.
+			router.onEvent({ type: "agent_settled", sessionId });
+			await flush();
+			strictEqual(r.store.getWork(id)?.status, "running");
+			router.onEvent({ type: "session_closed", sessionId, reason: "handoff_parked" });
+			await router.reopenReleased(new Set());
+			deepStrictEqual(r.omo.opened(), ["/sessions/step.jsonl", "/sessions/step.jsonl"]);
+			await flush();
+			strictEqual(r.store.getWork(id)?.statusReason, "runtime_not_running");
 			deepStrictEqual(r.errors, []);
 		}),
 	},
@@ -286,6 +308,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "\tprivate goesOn(workId: string): boolean {" },
 	{ file: "src/work.ts", anchor: "\tasync reopenReleased(waiting: ReadonlySet<string>): Promise<void> {" },
+	{ file: "src/work.ts", anchor: "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {", lines: 1 },
 	{ file: "src/work.ts", anchor: "\t\t\tthis.attached = false;", lines: 1 },
 	{ file: "src/work.ts", anchor: "\t\tthis.attached = true;", lines: 1 },
 	{ file: "src/work.ts", anchor: "\tprivate continueCut(workId: string): void {" },

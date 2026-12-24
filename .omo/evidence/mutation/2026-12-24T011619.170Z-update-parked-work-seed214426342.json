@@ -1,0 +1,187 @@
+{
+  "target": "bug 704 (src/work.ts works that go on after an update's handoff)",
+  "seed": 214426342,
+  "count": 16,
+  "candidates": 23,
+  "excluded": {},
+  "ms": 3955,
+  "results": [
+    {
+      "id": "src/work.ts#boolean-flip#0#this.attached = true;",
+      "file": "src/work.ts",
+      "line": 1692,
+      "operator": "boolean-flip",
+      "before": "\t\tthis.attached = true;",
+      "after": "\t\tthis.attached = false;",
+      "killedBy": "704 the works count as open again only after each was asked for its session, and not after the connection is lost: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (![\"submitted\", \"running\", \"waiting\"].includes(this.store.getWork(workId)?.status ?? \"\")) return false;",
+      "file": "src/work.ts",
+      "line": 841,
+      "operator": "statement-deletion",
+      "before": "\t\tif (![\"submitted\", \"running\", \"waiting\"].includes(this.store.getWork(workId)?.status ?? \"\")) return false;",
+      "after": "",
+      "killedBy": "704 works that were going on open after a release; completed, cancelled, stopped and asking works do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "file": "src/work.ts",
+      "line": 1468,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "after": "\t\t} else if (state.isStreaming !== false && !this.options.moving?.(binding.sessionId)) {",
+      "killedBy": "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#this.unbind(workId, cut || event.type === \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "file": "src/work.ts",
+      "line": 1611,
+      "operator": "equality-flip",
+      "before": "\t\t\tthis.unbind(workId, cut || event.type === \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "after": "\t\t\tthis.unbind(workId, cut || event.type !== \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "killedBy": "704 a cancelled or finished work is not told to go on when the deadline ends its session, and a plain close is still a loss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 254
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return this.store.lastWorkCommand(workId, (command) => !isGatewayNotice(command.payload))?.kind !== \"cancel\";",
+      "file": "src/work.ts",
+      "line": 842,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.store.lastWorkCommand(workId, (command) => !isGatewayNotice(command.payload))?.kind !== \"cancel\";",
+      "after": "",
+      "killedBy": "704 works that were going on open after a release; completed, cancelled, stopped and asking works do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#return this.store.lastWorkCommand(workId, (command) => !isGatewayNotice(command.payload))?.kind !== \"cancel\";",
+      "file": "src/work.ts",
+      "line": 842,
+      "operator": "equality-flip",
+      "before": "\t\treturn this.store.lastWorkCommand(workId, (command) => !isGatewayNotice(command.payload))?.kind !== \"cancel\";",
+      "after": "\t\treturn this.store.lastWorkCommand(workId, (command) => !isGatewayNotice(command.payload))?.kind === \"cancel\";",
+      "killedBy": "704 works that were going on open after a release; completed, cancelled, stopped and asking works do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#const goingOn = this.unsettledWorks().filter((work) => !this.bindings.has(work.id) && this.goesOn(work.id)).map((work) => work.id);",
+      "file": "src/work.ts",
+      "line": 851,
+      "operator": "negation-removal",
+      "before": "\t\tconst goingOn = this.unsettledWorks().filter((work) => !this.bindings.has(work.id) && this.goesOn(work.id)).map((work) => work.id);",
+      "after": "\t\tconst goingOn = this.unsettledWorks().filter((work) => this.bindings.has(work.id) && this.goesOn(work.id)).map((work) => work.id);",
+      "killedBy": "704 works that were going on open after a release; completed, cancelled, stopped and asking works do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "file": "src/work.ts",
+      "line": 1468,
+      "operator": "boolean-flip",
+      "before": "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "after": "\t\t} else if (state.isStreaming === true && !this.options.moving?.(binding.sessionId)) {",
+      "killedBy": "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.notify(workId);",
+      "file": "src/work.ts",
+      "line": 868,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.notify(workId);",
+      "after": "",
+      "killedBy": "704 a work the deadline cut gets one stored instruction, delivered once on the new engine, whatever closes after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 228
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "file": "src/work.ts",
+      "line": 1468,
+      "operator": "negation-removal",
+      "before": "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "after": "\t\t} else if (state.isStreaming === false && this.options.moving?.(binding.sessionId)) {",
+      "killedBy": "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#this.unbind(workId, cut || event.type === \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "file": "src/work.ts",
+      "line": 1611,
+      "operator": "equality-flip",
+      "before": "\t\t\tthis.unbind(workId, cut || event.type === \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "after": "\t\t\tthis.unbind(workId, cut || event.type === \"session_parked\" || event.reason !== \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "killedBy": "704 a cancelled or finished work is not told to go on when the deadline ends its session, and a plain close is still a loss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 256
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#const cut = event.cutByUpdate === true && this.goesOn(workId);",
+      "file": "src/work.ts",
+      "line": 1610,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst cut = event.cutByUpdate === true && this.goesOn(workId);",
+      "after": "\t\t\tconst cut = event.cutByUpdate !== true && this.goesOn(workId);",
+      "killedBy": "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#const cut = event.cutByUpdate === true && this.goesOn(workId);",
+      "file": "src/work.ts",
+      "line": 1610,
+      "operator": "boolean-flip",
+      "before": "\t\t\tconst cut = event.cutByUpdate === true && this.goesOn(workId);",
+      "after": "\t\t\tconst cut = event.cutByUpdate === false && this.goesOn(workId);",
+      "killedBy": "704 a work the deadline cut gets one stored instruction, delivered once on the new engine, whatever closes after it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (![\"submitted\", \"running\", \"waiting\"].includes(this.store.getWork(workId)?.status ?? \"\")) return false;",
+      "file": "src/work.ts",
+      "line": 841,
+      "operator": "boolean-flip",
+      "before": "\t\tif (![\"submitted\", \"running\", \"waiting\"].includes(this.store.getWork(workId)?.status ?? \"\")) return false;",
+      "after": "\t\tif (![\"submitted\", \"running\", \"waiting\"].includes(this.store.getWork(workId)?.status ?? \"\")) return true;",
+      "killedBy": "704 works that were going on open after a release; completed, cancelled, stopped and asking works do not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "file": "src/work.ts",
+      "line": 1468,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {",
+      "after": "\t\t} else if (state.isStreaming === false || !this.options.moving?.(binding.sessionId)) {",
+      "killedBy": "754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 173
+    },
+    {
+      "id": "src/work.ts#logical-flip#1#this.unbind(workId, cut || event.type === \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "file": "src/work.ts",
+      "line": 1611,
+      "operator": "logical-flip",
+      "before": "\t\t\tthis.unbind(workId, cut || event.type === \"session_parked\" || event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "after": "\t\t\tthis.unbind(workId, cut || event.type === \"session_parked\" && event.reason === \"handoff_parked\" ? \"parked\" : \"closed\");",
+      "killedBy": "704 a cancelled or finished work is not told to go on when the deadline ends its session, and a plain close is still a loss: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 299
+    }
+  ],
+  "survivors": []
+}

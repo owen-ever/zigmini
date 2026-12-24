@@ -1,0 +1,174 @@
+{
+  "seed": 61846051,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 5715,
+  "results": [
+    {
+      "id": "src/settings-refusal.ts#negation-removal#0#const FAILED_FILE = /^Failed to load (?:global|project) settings at (?!the )(.+?)(?::\\d+:\\d+)?: /gm;",
+      "file": "src/settings-refusal.ts",
+      "line": 10,
+      "operator": "negation-removal",
+      "before": "const FAILED_FILE = /^Failed to load (?:global|project) settings at (?!the )(.+?)(?::\\d+:\\d+)?: /gm;",
+      "after": "const FAILED_FILE = /^Failed to load (?:global|project) settings at (?the )(.+?)(?::\\d+:\\d+)?: /gm;",
+      "killedBy": "load: Invalid regular expression: unrecognized character after (?",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/settings-refusal.ts#logical-flip#0#const content = typeof result === \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "file": "src/settings-refusal.ts",
+      "line": 14,
+      "operator": "logical-flip",
+      "before": "\tconst content = typeof result === \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "after": "\tconst content = typeof result === \"object\" || result !== null ? (result as { content?: unknown }).content : undefined;",
+      "killedBy": "the home folder becomes ~ only at a folder boundary; an empty home changes nothing: undefined is not an object (evaluating 'result.content')",
+      "verdict": "killed",
+      "ms": 374
+    },
+    {
+      "id": "src/settings-refusal.ts#logical-flip#0#home.length > 0 && path!.startsWith(home) && /^[\\\\/]/.test(path!.slice(home.length)) ? `~${path!.slice(home.length)}` : path!);",
+      "file": "src/settings-refusal.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\t\thome.length > 0 && path!.startsWith(home) && /^[\\\\/]/.test(path!.slice(home.length)) ? `~${path!.slice(home.length)}` : path!);",
+      "after": "\t\thome.length > 0 || path!.startsWith(home) && /^[\\\\/]/.test(path!.slice(home.length)) ? `~${path!.slice(home.length)}` : path!);",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 220
+    },
+    {
+      "id": "src/settings-refusal.ts#equality-flip#0#const content = typeof result === \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "file": "src/settings-refusal.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\tconst content = typeof result === \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "after": "\tconst content = typeof result !== \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/settings-refusal.ts#statement-deletion#0#if (!text.startsWith(REFUSED)) return [];",
+      "file": "src/settings-refusal.ts",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "\tif (!text.startsWith(REFUSED)) return [];",
+      "after": "",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 178
+    },
+    {
+      "id": "src/settings-refusal.ts#negation-removal#0#if (!text.startsWith(REFUSED)) return [];",
+      "file": "src/settings-refusal.ts",
+      "line": 16,
+      "operator": "negation-removal",
+      "before": "\tif (!text.startsWith(REFUSED)) return [];",
+      "after": "\tif (text.startsWith(REFUSED)) return [];",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/settings-refusal.ts#equality-flip#0#const text = Array.isArray(content) ? content.filter((part) => part?.type === \"text\").map((part) => String(part.text ?? \"\")).join(\"\\n\") : \"\";",
+      "file": "src/settings-refusal.ts",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\tconst text = Array.isArray(content) ? content.filter((part) => part?.type === \"text\").map((part) => String(part.text ?? \"\")).join(\"\\n\") : \"\";",
+      "after": "\tconst text = Array.isArray(content) ? content.filter((part) => part?.type !== \"text\").map((part) => String(part.text ?? \"\")).join(\"\\n\") : \"\";",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/settings-refusal.ts#logical-flip#1#home.length > 0 && path!.startsWith(home) && /^[\\\\/]/.test(path!.slice(home.length)) ? `~${path!.slice(home.length)}` : path!);",
+      "file": "src/settings-refusal.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\t\thome.length > 0 && path!.startsWith(home) && /^[\\\\/]/.test(path!.slice(home.length)) ? `~${path!.slice(home.length)}` : path!);",
+      "after": "\t\thome.length > 0 && path!.startsWith(home) || /^[\\\\/]/.test(path!.slice(home.length)) ? `~${path!.slice(home.length)}` : path!);",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/settings-refusal.ts#equality-flip#1#const content = typeof result === \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "file": "src/settings-refusal.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\tconst content = typeof result === \"object\" && result !== null ? (result as { content?: unknown }).content : undefined;",
+      "after": "\tconst content = typeof result === \"object\" && result === null ? (result as { content?: unknown }).content : undefined;",
+      "killedBy": "only a result that starts with the engine's refusal names a file; one that quotes a refusal names none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 259
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const message = work === undefined ? say(HUB_TEXT.settingsRefused, { file }) : say(HUB_TEXT.workSettingsRefused, { file, work });",
+      "file": "src/hub.ts",
+      "line": 4020,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst message = work === undefined ? say(HUB_TEXT.settingsRefused, { file }) : say(HUB_TEXT.workSettingsRefused, { file, work });",
+      "after": "\t\t\tconst message = work !== undefined ? say(HUB_TEXT.settingsRefused, { file }) : say(HUB_TEXT.workSettingsRefused, { file, work });",
+      "killedBy": "two refused calls in main publish one error notice that names the file with ~: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.settingsRefused.delete(key);",
+      "file": "src/hub.ts",
+      "line": 4013,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.settingsRefused.delete(key);",
+      "after": "",
+      "killedBy": "after a call that ran, the same file breaking again is told again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(conv, \"notice\", { kind: \"settings-refused\", level: \"error\", message });",
+      "file": "src/hub.ts",
+      "line": 4021,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.emit(conv, \"notice\", { kind: \"settings-refused\", level: \"error\", message });",
+      "after": "",
+      "killedBy": "two refused calls in main publish one error notice that names the file with ~: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 238
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!event.isError) {",
+      "file": "src/hub.ts",
+      "line": 4012,
+      "operator": "negation-removal",
+      "before": "\t\tif (!event.isError) {",
+      "after": "\t\tif (event.isError) {",
+      "killedBy": "two refused calls in main publish one error notice that names the file with ~: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 241
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (event.type === \"tool_execution_end\") this.settingsRefusal(`work:${work.id}`, work.ownerConv, event, work.title);",
+      "file": "src/hub.ts",
+      "line": 4028,
+      "operator": "equality-flip",
+      "before": "\t\tif (event.type === \"tool_execution_end\") this.settingsRefusal(`work:${work.id}`, work.ownerConv, event, work.title);",
+      "after": "\t\tif (event.type !== \"tool_execution_end\") this.settingsRefusal(`work:${work.id}`, work.ownerConv, event, work.title);",
+      "killedBy": "a work's refusal is told once in its owner's chat with its title, apart from the owner's own refusals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 302
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.settingsRefusal(conv, conv, event);",
+      "file": "src/hub.ts",
+      "line": 4472,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.settingsRefusal(conv, conv, event);",
+      "after": "",
+      "killedBy": "two refused calls in main publish one error notice that names the file with ~: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 218
+    }
+  ],
+  "survivors": []
+}

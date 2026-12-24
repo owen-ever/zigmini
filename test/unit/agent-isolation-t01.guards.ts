@@ -309,8 +309,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "T01 routes: every audited tool, the 5.1.79 additions and zgw_merge map to exactly one route; unready classes deny with zero effect", run: async (m) => {
 		const c = m.catalog;
 		const contract = c.toolContract();
-		strictEqual(contract.length, 97);
-		strictEqual(new Set(contract.map((row) => row.name)).size, 97);
+		strictEqual(contract.length, 102);
+		strictEqual(new Set(contract.map((row) => row.name)).size, 102);
 		const routes = Object.fromEntries(contract.map((row) => [row.name, row.route]));
 		deepStrictEqual([routes.zgw_work_report, routes.zgw_merge, routes.web_search_exa, routes.mcp, routes.read, routes.computer, routes.thread_close, routes.thread_archive,
 			routes.js_kernel_guard, routes.thread_bind], ["role_only", "role_only", "not_grantable", "proxy", "adapter", "not_grantable", "adapter", "adapter", "role_only", "not_grantable"]);
@@ -326,9 +326,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([decide(m, info, grant, grant.operations[0]!), pushed(m, [grant])], ["not_grantable", []], name);
 		}
 	} },
-	{ name: "T01 5.1.79 absent: thread_bind, thread_unbind, thread_rebind and thread_bindings are not provided, never grantable and run nothing", run: async (m) => {
+	{ name: "T01 absent: the thread tools for bindings (since 5.1.79) and for reports, outbox and answers (since 5.1.188) are not provided, never grantable and run nothing", run: async (m) => {
 		const c = m.catalog;
-		const absent = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
+		const absent = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings", "thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"];
 		deepStrictEqual(c.NOT_PROVIDED_TOOLS, absent);
 		deepStrictEqual(absent.filter(inRegistry), []);
 		const contract = c.toolContract();
@@ -388,6 +388,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const c = m.catalog;
 		const reasons = Object.fromEntries(c.toolContract().flatMap((row) => { const r = c.policyExclusion(row); return r === null ? [] : [[row.name, r]]; }));
 		deepStrictEqual(reasons, { thread_bind: "not_provided", thread_unbind: "not_provided", thread_rebind: "not_provided", thread_bindings: "not_provided",
+			thread_report: "not_provided", thread_outbox: "not_provided", thread_outbox_ack: "not_provided", thread_answer: "not_provided",
+			thread_restart: "not_grantable", thread_retract: "not_grantable", stop_session: "not_grantable", devices: "not_grantable", harnesses: "not_grantable",
 			web_search_exa: "not_grantable", mcp: "not_grantable", js_kernel_guard: "role_only",
 			zgw_work_report: "role_only", zgw_merge: "role_only", computer: "not_grantable", omo_browser_bridge: "not_grantable", omo_desktop_toolkit: "not_grantable" });
 		// Todo 30 (bug 549): the engine browser and desktop tools have no enforcing adapter, so no grant of them reaches the engine, also

@@ -154,11 +154,13 @@ test("T12 media input, outbound bytes, outputs and HTML display of a registered 
 		expect(releases(events)).toHaveLength(1);
 		evidence.lookAt = { inputs: 2, sentPdfSha: sha(PDF).slice(0, 12), launches: 1 };
 
-		// QA-T12-H: read_video attaches the knowledge copy's clip, and the next model request carries exactly its bytes.
+		// QA-T12-H: read_video attaches exactly the bytes of the knowledge copy's clip. Engine 5.1.188 marks them as video, which the completions API of
+		// this model does not carry, so the next request holds no media at all.
 		from = log().length; events = h.events.length;
 		const video = await turn("read_video", { path: "notes/clip.mp4" });
 		expect(video).toContain(`Read video file \\"clip.mp4\\" [video/mp4, ${MP4.byteLength} bytes]`);
-		expect(sent(from)).toContain(sha(MP4));
+		expect([...video.matchAll(/"data":"([A-Za-z0-9+/=]+)"/g)].map((match) => sha(Buffer.from(match[1]!, "base64")))).toEqual([sha(MP4)]);
+		expect(sent(from)).toEqual([]);
 		expect(releases(events)).toHaveLength(1);
 
 		// QA-T12-H: a self-contained page with a knowledge image is shown on the session's own surface and its copy published under outputs/.

@@ -208,6 +208,16 @@ test("a work waiting on its sub-tasks reads as one 하위 작업 대기 card, an
 	expect(view.slots[1]).toMatchObject({ state: "running", stateLabel: "진행 중" });
 });
 
+test("the stopped hint is kept only on an unresponsive work and only as true: any other state, a session and any other value lose it", () => {
+	const hinted = (item: WorkStatusItem, stopped: unknown = true) => ({ ...item, stopped });
+	const others = [session("idle"), ...(["running", "waiting", "waiting_input", "broken", "completed", "failed", "cancelled", "unknown"] as const).map((state, i) => workItem(i + 2, state))];
+	const untrue = ["true", 1, false, null].map((value, i) => ({ value, item: workItem(i + 10, "unresponsive") }));
+
+	const parsed = parseWorkStatus({ rev: 1, items: [hinted(workItem(1, "unresponsive")), ...others.map((item) => hinted(item)), ...untrue.map(({ value, item }) => hinted(item, value))] });
+
+	expect(parsed?.items).toEqual([{ ...workItem(1, "unresponsive"), stopped: true }, ...others, ...untrue.map(({ item }) => item)]);
+});
+
 test("card titles wrap to two lines and shorten only beyond that", () => {
 	expect(fitLabel("STT 지연 조사", 6.2)).toBe("STT 지연 조…");
 	expect(fitLines("백업 검증", 7.4, 2)).toEqual(["백업 검증"]);
@@ -242,6 +252,47 @@ test("the watcher's unresponsive and broken states parse with their reason line;
 	expect(view.slots[1]?.note).toHaveLength(160);
 	expect(view.slots[2]).toMatchObject({ state: "running", note: null });
 	expect(STATE_LABELS).toMatchObject({ unresponsive: "응답 없음", broken: "고장" });
+});
+
+// Bug 765: the three situations a card showed as 응답 없음, each with its state word and the note the gateway sends for it.
+const SILENT = {
+	ko: {
+		waiting: ["대기 중", "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음"],
+		stopped: ["멈춤", "12분 전에 멈췄습니다. 마지막 보고: 화면을 고치는 중"],
+		unresponsive: ["응답 없음", "실행 중인데 14분째 기록이 없습니다"],
+	},
+	en: {
+		waiting: ["Waiting", "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle"],
+		stopped: ["Stopped", "Stopped 12 min ago. Last report: Fixing the screen"],
+		unresponsive: ["Unresponsive", "Running, but no record for 14 min"],
+	},
+} as const;
+
+test("a merge wait, a stopped work and a work that runs without a record read apart in both languages: only the stopped one reads 멈춤 (Stopped), on an unresponsive card", () => {
+	try {
+		for (const lang of UI_LANGUAGES) {
+			setLanguage(lang);
+			const { waiting, stopped, unresponsive } = SILENT[lang];
+			const works: WorkStatusItem[] = [
+				{ ...workItem(1, "waiting"), note: waiting[1] },
+				{ ...workItem(2, "unresponsive"), stopped: true, note: stopped[1] },
+				{ ...workItem(3, "unresponsive"), note: unresponsive[1] },
+			];
+			const status = createWorkStatus();
+			applyWorkStatusSnapshot(status, beginGeneration(status), { workStatus: data(1, [session("idle"), ...works], works) });
+
+			const view = workStatusView(status, titles, NOW);
+
+			expect(view.slots.slice(0, 3).map((row) => [row?.state, row?.stateLabel, row?.note, row?.clearable])).toEqual([
+				["waiting", waiting[0], waiting[1], false],
+				["unresponsive", stopped[0], stopped[1], false],
+				["unresponsive", unresponsive[0], unresponsive[1], false],
+			]);
+			expect(graphLayout(view).nodes.map((node) => node.stateLine.text)).toEqual([waiting[0], stopped[0], unresponsive[0]]);
+		}
+	} finally {
+		setLanguage("ko");
+	}
 });
 
 test("a heavy slot mark comes and goes with the gateway's frames and moves nothing on its card", () => {

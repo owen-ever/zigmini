@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * bun scripts/test-split.ts <unit|contract|parked> (bug 270). Runs every test file of test/<suite> in one `bun test`, except
+ * bun scripts/test-split.ts <unit|contract|parked|engine-source> (bug 270). Runs every test file of test/<suite> in one `bun test`, except
  * the files listed in test/timing-sensitive.json, then runs each listed file alone, one after another. Listed files have
  * fixed time limits that fail when other work loads the Mac. Every file runs exactly once: there is no retry, so a
  * listed file that fails alone still fails the command. Exit code 0 only when the shared run and every alone run pass.
@@ -8,6 +8,10 @@
  * Work 619b0ff8 (operator decision, 2026-12-23): a suite run leaves out the files listed in test/parked.json. They test a feature that is locked
  * for users, and took more than 20 of the 83 minutes of a full run. `parked` (`bun run test:parked`) runs exactly those files. Every
  * run prints how many files it left out and that command, so they never go missing silently.
+ *
+ * `engine-source` (`bun run test:engine-source`, work 0d5f1d7d) runs the guards of the engine patches in host/omo-check/source on the
+ * engine's own source. They only change with those patches, so a full run does not have them. Each file runs alone: it loads two
+ * engines of its own.
  *
  * Bug 469: every run of a suite gets its own temp folder as TMPDIR (/tmp/zgw-test-*, short for the Unix socket paths below
  * it, bug 228) and removes it when the run ends: passed, failed, or stopped by SIGINT, SIGTERM or SIGHUP. Whatever a test
@@ -23,6 +27,7 @@ import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 export const LIST_FILE = "test/timing-sensitive.json";
 export const PARKED_FILE = "test/parked.json";
 export type Suite = "unit" | "contract";
+export type Mode = Suite | "parked" | "engine-source";
 export interface TimingEntry { readonly file: string; readonly bugs: readonly number[]; readonly reason: string }
 export interface ParkedEntry { readonly file: string; readonly reason: string }
 export interface Plan {
@@ -40,7 +45,11 @@ export function isSuite(value: string | undefined): value is Suite {
 	return value === "unit" || value === "contract";
 }
 
-export function suiteFiles(root: string, suite: Suite): string[] {
+export function isMode(value: string | undefined): value is Mode {
+	return isSuite(value) || value === "parked" || value === "engine-source";
+}
+
+export function suiteFiles(root: string, suite: Suite | "engine-source"): string[] {
 	const files: string[] = [];
 	const walk = (dir: string): void => {
 		const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en"));
@@ -99,8 +108,9 @@ export function plan(files: readonly string[], timing: readonly TimingEntry[], p
 	};
 }
 
-/** What a run does with the lists of the checkout: a suite without its parked files, or the parked files of both suites. */
-export function workOf(root: string, mode: Suite | "parked"): Plan {
+/** What a run does with the lists of the checkout: a suite without its parked files, the parked files of both suites, or each engine source file alone. */
+export function workOf(root: string, mode: Mode): Plan {
+	if (mode === "engine-source") return { shared: [], alone: suiteFiles(root, mode), parked: [] };
 	const timing = parseTimingList(readFileSync(join(root, LIST_FILE), "utf8"));
 	const parked = parseParkedList(readFileSync(join(root, PARKED_FILE), "utf8"));
 	const suitePlan = (suite: Suite) => plan(suiteFiles(root, suite), timing, parked, suite);
@@ -195,8 +205,8 @@ function bunRunner(root: string, tmp: string): Runner {
 
 if (import.meta.main) {
 	const mode = process.argv[2];
-	if (!(isSuite(mode) || mode === "parked") || process.argv.length !== 3) {
-		console.error("usage: bun scripts/test-split.ts <unit|contract|parked>");
+	if (!isMode(mode) || process.argv.length !== 3) {
+		console.error("usage: bun scripts/test-split.ts <unit|contract|parked|engine-source>");
 		process.exit(2);
 	}
 	let temp: RunTemp | null = null;
@@ -214,7 +224,10 @@ if (import.meta.main) {
 	}
 	const root = join(import.meta.dir, "..");
 	const work = workOf(root, mode);
-	if (needsContractEngine(process.env)) {
+	if (mode === "engine-source") {
+		const { prepareEngineSource } = await import("../test/fixtures/engine-source-checkout.ts");
+		process.env.ZGW_ENGINE_SOURCE = await prepareEngineSource();
+	} else if (needsContractEngine(process.env)) {
 		const { buildContractEngine } = await import("../test/fixtures/contract-engine.ts");
 		process.env.ZGW_OMO_BIN = await buildContractEngine();
 		console.log(`TEST_SPLIT contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);

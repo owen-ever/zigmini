@@ -2,21 +2,42 @@ import { expect, test } from "bun:test";
 import { startHarness } from "./harness.ts";
 import { seedCompaction, snapshot } from "../fixtures/compaction-policy.ts";
 
-test("blocked summarizer is not retried and explicit switch recovers through a durable resume slice", async () => {
-	// Given: real bridge, candidate, actual Claude pool, and only synthetic credentials.
-	const h = await startHarness({
-		modelGeometry: { contextWindow: 262144, maxTokens: 4096 },
-		secondModelGeometry: { contextWindow: 131072, maxTokens: 4096 },
-		compactionSettings: { model: "anthropic-subscription/claude-sonnet-5-5",
-			speculativeEnabled: false, idleCompactionEnabled: false },
-		extensions: [new URL("../fixtures/compaction-recovery-pool.ts", import.meta.url).pathname],
-		inheritedEnv: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: "public-synthetic-test-only" },
-	});
+/** Real bridge, candidate, actual Claude pool whose only account is blocked, and only synthetic credentials. */
+const blockedPool = (contextWindow: number) => startHarness({
+	modelGeometry: { contextWindow, maxTokens: 4096 },
+	secondModelGeometry: { contextWindow: 131072, maxTokens: 4096 },
+	compactionSettings: { model: "anthropic-subscription/claude-sonnet-5-5",
+		speculativeEnabled: false, idleCompactionEnabled: false },
+	extensions: [new URL("../fixtures/compaction-recovery-pool.ts", import.meta.url).pathname],
+	inheritedEnv: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: "public-synthetic-test-only" },
+});
+
+// Operator decision (2026-12-23, senpi#9320): another model may write a summary the chosen one cannot.
+test("the session's own model writes the summary when the account of the summary model is blocked", async () => {
+	const h = await blockedPool(262144);
 	try {
-		const seeded = await seedCompaction(h, "public-recovery.jsonl", 150000);
+		const seeded = await seedCompaction(h, "public-other-model.jsonl", 150000);
 		const { sessionId } = await h.omo.command<{ sessionId: string }>("open_session", {
 			sessionPath: seeded.path, cwd: h.workDir, kind: "interactive", auto_title: false,
 		});
+		await h.omo.command("compact", { sessionId });
+		const after = await snapshot(h, sessionId);
+		expect(after.records.filter((entry) => entry.type === "compaction")).toMatchObject([{ details: { requestedProvider: "fake", requestedModel: "fake-1" } }]);
+		const pool = await h.omo.command<{ sdkCalls: number }>("extension_request", { sessionId, name: "zgw.recovery.pool" });
+		expect(pool.sdkCalls).toBe(0);
+	} finally { await h.stop(); }
+}, 120000);
+
+test("blocked summarizer is not retried and explicit switch recovers through a durable resume slice", async () => {
+	// Given: the session runs on the blocked account too, and its conversation fits none of the other models, so nothing can write the summary.
+	const h = await blockedPool(131072);
+	try {
+		const seeded = await seedCompaction(h, "public-recovery.jsonl", 150000, ["anthropic-subscription", "claude-sonnet-5-5"]);
+		const { sessionId } = await h.omo.command<{ sessionId: string }>("open_session", {
+			sessionPath: seeded.path, cwd: h.workDir, kind: "interactive", auto_title: false,
+		});
+		const opened = await h.omo.command<{ model: { provider: string; id: string } }>("get_state", { sessionId });
+		expect([opened.model.provider, opened.model.id]).toEqual(["anthropic-subscription", "claude-sonnet-5-5"]);
 		const before = await snapshot(h, sessionId);
 		const probe = () => h.omo.command<{ reads: number; sdkCalls: number; retryAt: number }>(
 			"extension_request", { sessionId, name: "zgw.recovery.pool" });
@@ -27,7 +48,11 @@ test("blocked summarizer is not retried and explicit switch recovers through a d
 				event.sessionId === sessionId && h.events.indexOf(event) >= mark && event.type === "compaction_end", 30000);
 			// When: manual compaction hits the local pool, then repeats before its deadline.
 			await h.omo.command("compact", { sessionId }).then(
-				() => { throw new Error("blocked_compaction_succeeded"); },
+				async () => {
+					const written = (await snapshot(h, sessionId)).records.filter((entry) => entry.type === "compaction").at(-1);
+					const { model } = await h.omo.command<{ model?: { provider?: string; id?: string } }>("get_state", { sessionId });
+					throw new Error(`blocked_compaction_succeeded: ${JSON.stringify({ details: written?.details, session: [model?.provider, model?.id] }).slice(0, 600)}`);
+				},
 				(error: unknown) => { if (!(error instanceof Error)) throw error; },
 			);
 			const end = await terminal;

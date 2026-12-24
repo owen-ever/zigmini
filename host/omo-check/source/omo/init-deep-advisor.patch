@@ -1,0 +1,492 @@
+diff --git a/packages/omo-senpi/src/components/init-deep-advisor/component.ts b/packages/omo-senpi/src/components/init-deep-advisor/component.ts
+index 207bda52..5b9bcf9f 100644
+--- a/packages/omo-senpi/src/components/init-deep-advisor/component.ts
++++ b/packages/omo-senpi/src/components/init-deep-advisor/component.ts
+@@ -1,14 +1,31 @@
++import { randomUUID } from "node:crypto"
++import { existsSync } from "node:fs"
+ import { join } from "node:path"
+ 
+-import type { ExtensionContext } from "@code-yeongyu/senpi"
++import type { ExtensionContext, ToolCallEventResult } from "@code-yeongyu/senpi"
++import { readSessionRole } from "@oh-my-opencode/senpi-task"
+ 
+ import { deferUntilAfterFirstPaint } from "../../extension/startup-deferral"
+ import type { ComponentContext, OmoSenpiComponent, SenpiExtensionAPI } from "../../extension/types"
+ import { isExtensionContext } from "../onboarding/component"
+ import { getOnboardingMarkerMtime } from "../onboarding/state"
+ import { getOmoNativeStateDir } from "../telemetry/product-identity"
+-import { gitToplevel } from "./git-helpers"
++import { INIT_DEEP_SKILL_PATH, isInitDeepRunPrompt } from "./constants"
++import { gitHead, gitToplevel } from "./git-helpers"
+ import type { AdvisorPreflight } from "./runtime"
++import {
++  getAdvisorStateDir,
++  readInitDeepRunRecord,
++  readRunClaim,
++  readSnapshot,
++  releaseRunClaim,
++  repoHash,
++  runClaimPath,
++  tryTakeRunClaim,
++  writeInitDeepRun,
++  type InitDeepRunClaim,
++  type InitDeepSnapshotV1,
++} from "./state"
+ 
+ declare const OMO_SENPI_BUNDLED: boolean
+ 
+@@ -16,8 +33,22 @@ const RUNTIME_FILE_NAME = "omo-init-deep-advisor.js"
+ 
+ type AdvisorRunner = (pi: SenpiExtensionAPI, eventCtx: ExtensionContext, preflight: AdvisorPreflight) => Promise<void>
+ 
++/** zigmini: where the run claim keeps its files and how long a read waits for another session's run (bug 430). */
++export interface InitDeepRunClaimOptions {
++  readonly stateDir: () => string
++  readonly limitMs: number
++  readonly stepMs: number
++}
++
+ export interface InitDeepAdvisorComponentDependencies {
+   readonly runAfterPreflight: AdvisorRunner
++  readonly runClaim?: InitDeepRunClaimOptions
++}
++
++const defaultRunClaim: InitDeepRunClaimOptions = {
++  stateDir: () => getAdvisorStateDir(process.env),
++  limitMs: 1_800_000,
++  stepMs: 2_000,
+ }
+ 
+ const defaultDependencies: InitDeepAdvisorComponentDependencies = {
+@@ -39,6 +70,9 @@ export function createInitDeepAdvisorComponent(
+           if (!isFirstRealPrompt(rawPayload)) return
+           if (!isExtensionContext(rawEventCtx)) return
+           const eventCtx: ExtensionContext = rawEventCtx
++          // zigmini: a child's card reaches its parent as "<name>: Init-deep" (bug 429), so a task, DAG or member
++          // session never proposes, even when its host reports it as interactive.
++          if (isTaskChildSession(pi, eventCtx)) return
+           const sessionKey = advisorSessionKey(eventCtx)
+           if (attempted.has(sessionKey)) return
+           attempted.add(sessionKey)
+@@ -58,6 +92,8 @@ export function createInitDeepAdvisorComponent(
+         },
+         { previewSafe: true },
+       )
++      // zigmini: after the advisor's own handler, which upstream tests look up as the first before_agent_start one.
++      registerInitDeepRunClaim(pi, ctx, dependencies.runClaim ?? defaultRunClaim)
+     },
+   }
+ }
+@@ -99,9 +135,8 @@ async function runAdvisorRuntime(
+ 
+ function advisorPreflight(pi: SenpiExtensionAPI, eventCtx: ExtensionContext): AdvisorPreflight | null {
+   if (!eventCtx.hasUI) return null
+-  // The onboarding entry rule from the #2197 fix: only an interactive session can show and
+-  // answer the advisor. Hosts that report no session kind fail closed, as in onboarding.
+-  if (pi.sessionKind !== "interactive") return null
++  // zigmini: a work is a `worker` session and its card goes to the gateway's inbox, so every top-level session with a UI has the
++  // advisor, as in engine 5.1.79 (operator decision, 2026-12-24). before_agent_start leaves the child sessions out.
+   if (pi.getFlag("omo-senpi-init-deep-advisor-disabled") === true) return null
+   const onboardingStateDir = getOmoNativeStateDir(process.env)
+   const stateDir = join(onboardingStateDir, "init-deep-advisor-state")
+@@ -126,6 +161,216 @@ function advisorSessionKey(eventCtx: ExtensionContext): string {
+   return eventCtx.cwd ?? process.cwd()
+ }
+ 
++function isTaskChildSession(pi: SenpiExtensionAPI, eventCtx: ExtensionContext): boolean {
++  if (readSessionRole(pi) !== undefined) return true
++  const manager: unknown = eventCtx.sessionManager
++  const getHeader = isRecord(manager) ? manager["getHeader"] : undefined
++  const header: unknown = typeof getHeader === "function" ? Reflect.apply(getHeader, manager, []) : undefined
++  return isRecord(header) && header["spawnedBy"] !== undefined
++}
++
++// zigmini: one init-deep run per repository at a time (bug 430). The advisor decides at the first prompt and cannot see
++// the work's instruction, so an explicit init-deep run, a second explicit run or the advisor's Run now could all start
++// together. Every read of the init-deep skill takes the repository's run claim; a read in another session waits for the
++// holder and takes its AGENTS.md result for the same HEAD instead of starting a second run. The claim is released when a
++// turn leaves the result, is aborted or ends in an error, and at session shutdown; a normal end keeps it, because the
++// init-deep DAG path ends the main turn while its child tasks still run.
++const LIVE_RUNS = Symbol.for("zgw.init-deep-runs")
++const processRuns = globalThis as { [LIVE_RUNS]?: Set<string> }
++/** Tokens of the claims this engine process holds; a claim of this process whose token is gone is stale. */
++const liveRunTokens: Set<string> = (processRuns[LIVE_RUNS] ??= new Set<string>())
++
++type HeldRunClaim = InitDeepRunClaim & { readonly path: string }
++
++function registerInitDeepRunClaim(pi: SenpiExtensionAPI, ctx: ComponentContext, options: InitDeepRunClaimOptions): void {
++  const registeredAt = Date.now()
++  let advisorTurn = false
++  let held: HeldRunClaim | null = null
++  const release = (): void => {
++    if (held === null) return
++    const claim = held
++    held = null
++    liveRunTokens.delete(claim.token)
++    releaseRunClaim(claim.path, claim.token)
++  }
++
++  pi.on(
++    "before_agent_start",
++    (rawPayload: unknown) => {
++      if (!isRecord(rawPayload) || rawPayload["preview"] === true) return
++      const prompt = rawPayload["prompt"]
++      advisorTurn = rawPayload["trigger"] === "extension" && typeof prompt === "string" && isInitDeepRunPrompt(prompt)
++    },
++    { previewSafe: true },
++  )
++  pi.on("agent_end", (rawPayload: unknown) => {
++    if (held === null || !isRecord(rawPayload) || rawPayload["willRetry"] === true) return
++    const messages: readonly unknown[] = Array.isArray(rawPayload["messages"]) ? rawPayload["messages"] : []
++    const last = [...messages].reverse().find((message) => isRecord(message) && message["role"] === "assistant")
++    const failed = isRecord(last) && last["stopReason"] === "error"
++    if (finishedRun(held.root, held.head, held.startedAt) !== null || rawPayload["aborted"] === true || failed) release()
++  })
++  pi.on("session_shutdown", () => release())
++
++  pi.on("tool_call", async (rawPayload: unknown, rawEventCtx: unknown): Promise<ToolCallEventResult | undefined> => {
++    if (!isSkillRead(rawPayload)) return undefined
++    const eventCtx: Record<string, unknown> = isRecord(rawEventCtx) ? rawEventCtx : {}
++    const cwd = eventCtx["cwd"]
++    const root = gitToplevel(typeof cwd === "string" ? cwd : process.cwd())
++    if (root === null) return undefined
++    let repo: string
++    let head: string
++    try {
++      repo = repoHash(root)
++      head = gitHead(root)
++    } catch {
++      // A repository without a commit has no HEAD for init-deep to snapshot, so there is no run to share.
++      return undefined
++    }
++    const stateDir = options.stateDir()
++    const record = readInitDeepRunRecord(stateDir, repo)
++    if (
++      advisorTurn &&
++      record.lastRunSource === "explicit" &&
++      record.lastRunHead === head &&
++      record.lastRunAt !== undefined &&
++      record.lastRunAt >= record.lastProposedAt
++    ) {
++      return {
++        block: true,
++        reason: `init-deep already started in this repository at ${new Date(record.lastRunAt).toISOString()} by an explicit request after this Init-deep proposal. Do not start init-deep again for the proposal; go on with the run already started or your current task.`,
++      }
++    }
++
++    const path = runClaimPath(stateDir, repo)
++    let since = registeredAt
++    if (held?.path !== path) {
++      release()
++      const deadline = Date.now() + options.limitMs
++      let shownHolder: string | null = null
++      for (;;) {
++        const claim: InitDeepRunClaim = {
++          pid: process.pid,
++          token: randomUUID(),
++          session: sessionIdOf(eventCtx),
++          root,
++          head,
++          startedAt: Date.now(),
++        }
++        if (tryTakeRunClaim(path, claim)) {
++          held = { ...claim, path }
++          liveRunTokens.add(claim.token)
++          break
++        }
++        const current = readRunClaim(path)
++        if (current.kind === "missing") continue
++        const other = current.claim
++        // Parallel reads of the holding session share its claim.
++        if (held !== null && other?.["token"] === held.token) break
++        if (other === null || runClaimIsStale(other)) {
++          releaseRunClaim(path, other?.["token"])
++          continue
++        }
++        const startedAt = other["startedAt"]
++        if (typeof startedAt === "number") since = Math.min(since, startedAt)
++        const finished = finishedRun(root, head, since)
++        if (finished !== null) return { block: true, reason: handoverReason(finished) }
++        const session = other["session"]
++        const holder = `session ${typeof session === "string" ? session : "unknown"} started it at ${typeof startedAt === "number" ? new Date(startedAt).toISOString() : "an unknown time"}`
++        const signal = eventCtx["signal"] instanceof AbortSignal ? eventCtx["signal"] : undefined
++        if (signal?.aborted === true) {
++          return {
++            block: true,
++            reason: `init-deep is running in this repository (${holder}); this read stopped waiting because the turn was aborted. Do not start init-deep again now.`,
++          }
++        }
++        if (Date.now() >= deadline) {
++          return {
++            block: true,
++            reason: `init-deep is still running in this repository (${holder}); this read waited ${Math.round(options.limitMs / 60_000)} minutes for it. Do not start a second run: go on with your other work and read the skill again later, or report that init-deep is still running.`,
++          }
++        }
++        if (holder !== shownHolder) {
++          shownHolder = holder
++          showHookStatus(eventCtx, `Waiting for init-deep in this repository (${holder})`)
++        }
++        await pauseUnlessAborted(options.stepMs, signal)
++      }
++    }
++    const finished = finishedRun(root, head, since)
++    if (finished !== null) {
++      release()
++      return { block: true, reason: handoverReason(finished) }
++    }
++    try {
++      writeInitDeepRun(stateDir, repo, head, advisorTurn ? "advisor" : "explicit", Date.now())
++    } catch (error) {
++      // The record only spares a duplicate proposal; failing to write it must not fail the skill read.
++      ctx.logger.warn("init-deep-advisor could not record the init-deep run", { error })
++    }
++    return undefined
++  })
++}
++
++function isSkillRead(payload: unknown): boolean {
++  if (!isRecord(payload) || payload["toolName"] !== "read") return false
++  const input = payload["input"]
++  const path = isRecord(input) ? input["path"] : undefined
++  return typeof path === "string" && INIT_DEEP_SKILL_PATH.test(path)
++}
++
++/** The init-deep result of `head` in this working tree, written at or after `since`. */
++function finishedRun(root: string, head: string, since: number): InitDeepSnapshotV1 | null {
++  const read = readSnapshot(root)
++  if (read.kind !== "valid") return null
++  const { snapshot } = read
++  return snapshot.commitSha === head && snapshot.timestamp >= since && existsSync(join(root, "AGENTS.md")) ? snapshot : null
++}
++
++function handoverReason(snapshot: InitDeepSnapshotV1): string {
++  return `init-deep already finished in this repository in another run: the snapshot .omo/init-deep.json (HEAD ${snapshot.commitSha}, written ${new Date(snapshot.timestamp).toISOString()}) and the AGENTS.md files it wrote are in this working tree. Do not start init-deep again for the same HEAD; read those AGENTS.md files and go on with your task.`
++}
++
++/** A claim of a dead process, or of this process with a token no session here holds, is stale. */
++function runClaimIsStale(claim: Record<string, unknown>): boolean {
++  const pid = claim["pid"]
++  if (typeof pid !== "number") return true
++  if (pid === process.pid) {
++    const token = claim["token"]
++    return typeof token !== "string" || !liveRunTokens.has(token)
++  }
++  try {
++    process.kill(pid, 0)
++    return false
++  } catch (error) {
++    return !(isRecord(error) && error["code"] === "EPERM")
++  }
++}
++
++function sessionIdOf(eventCtx: Record<string, unknown>): string | null {
++  const manager = eventCtx["sessionManager"]
++  const getSessionId = isRecord(manager) ? manager["getSessionId"] : undefined
++  const id: unknown = typeof getSessionId === "function" ? Reflect.apply(getSessionId, manager, []) : undefined
++  return typeof id === "string" ? id : null
++}
++
++function showHookStatus(eventCtx: Record<string, unknown>, text: string): void {
++  const update = eventCtx["updateToolHookStatus"]
++  if (typeof update === "function") Reflect.apply(update, eventCtx, [text])
++}
++
++function pauseUnlessAborted(ms: number, signal: AbortSignal | undefined): Promise<void> {
++  return new Promise((resolve) => {
++    const done = (): void => {
++      clearTimeout(timer)
++      signal?.removeEventListener("abort", done)
++      resolve()
++    }
++    const timer = setTimeout(done, ms)
++    signal?.addEventListener("abort", done)
++  })
++}
++
+ function isRecord(value: unknown): value is Record<string, unknown> {
+   return value !== null && typeof value === "object" && !Array.isArray(value)
+ }
+diff --git a/packages/omo-senpi/src/components/init-deep-advisor/constants.ts b/packages/omo-senpi/src/components/init-deep-advisor/constants.ts
+index f984bd85..cfe64dec 100644
+--- a/packages/omo-senpi/src/components/init-deep-advisor/constants.ts
++++ b/packages/omo-senpi/src/components/init-deep-advisor/constants.ts
+@@ -12,6 +12,23 @@ export const DAYS_SINCE_THRESHOLD = 90
+ export const COOLDOWN_DAYS = 7
+ export const MS_PER_DAY = 86_400_000
+ 
++// zigmini: the advisor's Run now message, built here so the run claim (component.ts) can tell the advisor's own turn
++// from an explicit init-deep request (bug 430). The reference is bundledSkillReference's label or a SKILL.md path.
++const RUN_PROMPT_PREFIX = "Read "
++const RUN_PROMPT_SUFFIX = " with the read tool and follow it."
++const BUILTIN_SKILL_LABEL = "the built-in `init-deep` skill"
++export const INIT_DEEP_SKILL_PATH = /(^|[\\/])init-deep[\\/]SKILL\.md$/
++
++export function initDeepRunPrompt(skillReference: string): string {
++  return `${RUN_PROMPT_PREFIX}${skillReference}${RUN_PROMPT_SUFFIX}`
++}
++
++export function isInitDeepRunPrompt(prompt: string): boolean {
++  if (!prompt.startsWith(RUN_PROMPT_PREFIX) || !prompt.endsWith(RUN_PROMPT_SUFFIX)) return false
++  const reference = prompt.slice(RUN_PROMPT_PREFIX.length, prompt.length - RUN_PROMPT_SUFFIX.length)
++  return reference === BUILTIN_SKILL_LABEL || INIT_DEEP_SKILL_PATH.test(reference)
++}
++
+ export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
+   ".ts",
+   ".tsx",
+diff --git a/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts b/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts
+index fca54fec..62e7dbce 100644
+--- a/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts
++++ b/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts
+@@ -2,6 +2,7 @@ import type { ExtensionContext } from "@code-yeongyu/senpi"
+ 
+ import type { SenpiExtensionAPI } from "../../extension/types"
+ import { bundledSkillReference } from "../bundled-skills/skill-reference"
++import { initDeepRunPrompt } from "./constants"
+ import { computeEligibility } from "./eligibility"
+ import { gitHead, run } from "./git-helpers"
+ import { buildProposedData } from "./proposed-data"
+@@ -57,7 +58,7 @@ function handleChoice(
+     pi.sendMessage(
+       {
+         customType: "omo-init-deep-advisor:run",
+-        content: `Read ${bundledSkillReference(pi)("init-deep")} with the read tool and follow it.`,
++        content: initDeepRunPrompt(bundledSkillReference(pi)("init-deep")),
+         display: false,
+       },
+       { triggerTurn: true, deliverAs: "followUp" },
+diff --git a/packages/omo-senpi/src/components/init-deep-advisor/state.ts b/packages/omo-senpi/src/components/init-deep-advisor/state.ts
+index c9f85b96..d183d145 100644
+--- a/packages/omo-senpi/src/components/init-deep-advisor/state.ts
++++ b/packages/omo-senpi/src/components/init-deep-advisor/state.ts
+@@ -1,6 +1,6 @@
+ import { createHash, randomUUID } from "node:crypto"
+-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
+-import { join } from "node:path"
++import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
++import { dirname, join } from "node:path"
+ 
+ import { getOmoNativeStateDir } from "../telemetry/product-identity"
+ import { COOLDOWN_DAYS, MS_PER_DAY } from "./constants"
+@@ -22,6 +22,7 @@ const GLOBAL_DECLINE_FILE = "init-deep-advisor-declined-global"
+ const PROJECT_DECLINE_DIR = "init-deep-advisor-declined-projects"
+ const COOLDOWN_DIR = "init-deep-advisor-cooldowns"
+ const PROPOSAL_DIR = "init-deep-advisor-proposals"
++const RUN_CLAIM_DIR = "init-deep-advisor-runs"
+ const SNAPSHOT_RELATIVE_PATH = join(".omo", "init-deep.json")
+ 
+ export function getAdvisorStateDir(env?: Parameters<typeof getOmoNativeStateDir>[0]): string {
+@@ -90,6 +91,112 @@ export function readLastProposedHead(stateDir: string, repoHash: string): string
+   return typeof head === "string" ? head : null
+ }
+ 
++// zigmini: every read of the init-deep skill is recorded in the repository's proposal record (bug 430). The HEAD counts
++// as proposed, so the advisor shows no card for a HEAD a run already covers, and the run's source lets the claim refuse
++// the advisor's Run now turn after an explicit run of the same HEAD.
++export type InitDeepRunSource = "advisor" | "explicit"
++
++export interface InitDeepRunRecord {
++  readonly lastProposedAt: number
++  readonly lastRunHead?: string
++  readonly lastRunAt?: number
++  readonly lastRunSource?: string
++}
++
++export function readInitDeepRunRecord(stateDir: string, repoHash: string): InitDeepRunRecord {
++  const parsed = readJson(join(stateDir, PROPOSAL_DIR, repoHash))
++  if (!isRecord(parsed)) return { lastProposedAt: 0 }
++  const { lastProposedAt, lastRunHead, lastRunAt, lastRunSource } = parsed
++  return {
++    lastProposedAt: typeof lastProposedAt === "number" ? lastProposedAt : 0,
++    ...(typeof lastRunHead === "string" ? { lastRunHead } : {}),
++    ...(typeof lastRunAt === "number" ? { lastRunAt } : {}),
++    ...(typeof lastRunSource === "string" ? { lastRunSource } : {}),
++  }
++}
++
++export function writeInitDeepRun(stateDir: string, repoHash: string, head: string, source: InitDeepRunSource, at: number): void {
++  const dir = join(stateDir, PROPOSAL_DIR)
++  mkdirSync(dir, { recursive: true })
++  const existing = readJson(join(dir, repoHash))
++  const kept = isRecord(existing) ? existing : {}
++  const previous = kept["lastProposedAt"]
++  const proposedAt = typeof previous === "number" ? previous : 0
++  writeAtomic(
++    join(dir, repoHash),
++    JSON.stringify({
++      ...kept,
++      lastProposedHead: head,
++      lastProposedAt: proposedAt || at,
++      lastRunHead: head,
++      lastRunAt: at,
++      lastRunSource: source,
++    }),
++  )
++}
++
++// zigmini: the run claim of a repository (bug 430): one lock file per repository key, created atomically (a temp file
++// linked into place), so only one session at a time runs init-deep there.
++export interface InitDeepRunClaim {
++  readonly pid: number
++  readonly token: string
++  readonly session: string | null
++  readonly root: string
++  readonly head: string
++  readonly startedAt: number
++}
++
++export function runClaimPath(stateDir: string, repoHash: string): string {
++  return join(stateDir, RUN_CLAIM_DIR, `${repoHash}.lock`)
++}
++
++/** True when `claim` now holds `path`; false when another claim already does. */
++export function tryTakeRunClaim(path: string, claim: InitDeepRunClaim): boolean {
++  mkdirSync(dirname(path), { recursive: true })
++  const tmp = `${path}.${claim.token}.tmp`
++  writeFileSync(tmp, JSON.stringify(claim), { mode: 0o600 })
++  try {
++    linkSync(tmp, path)
++    return true
++  } catch (error) {
++    if (errorCode(error) !== "EEXIST") throw error
++    return false
++  } finally {
++    unlinkSync(tmp)
++  }
++}
++
++/** The claim in `path`: missing, or its parsed object (null for a broken file). Any other read error is thrown. */
++export function readRunClaim(path: string): { kind: "missing" } | { kind: "claim"; claim: Record<string, unknown> | null } {
++  let raw: string
++  try {
++    raw = readFileSync(path, "utf8")
++  } catch (error) {
++    if (errorCode(error) === "ENOENT") return { kind: "missing" }
++    throw error
++  }
++  try {
++    const parsed: unknown = JSON.parse(raw)
++    return { kind: "claim", claim: isRecord(parsed) ? parsed : null }
++  } catch {
++    return { kind: "claim", claim: null }
++  }
++}
++
++/**
++ * Removes `path` only while it still holds `token`, so a claim another session took over stays. A broken claim file has
++ * no token: removing a stale broken claim passes `undefined`, which a holder's own release never does.
++ */
++export function releaseRunClaim(path: string, token: unknown): void {
++  const current = readJson(path)
++  if ((isRecord(current) ? current["token"] : undefined) !== token) return
++  try {
++    unlinkSync(path)
++  } catch (error) {
++    if (errorCode(error) !== "ENOENT") throw error
++  }
++}
++
+ export function readSnapshot(root: string): SnapshotReadResult {
+   let raw: string
+   try {

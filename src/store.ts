@@ -3637,9 +3637,9 @@ export class Store {
 		return open === null && this.eventsFor(conv, "main.user.dispatched", messageSeq).length > 0;
 	}
 
-	/** Bug 720: the engine refused this message while it summarized the conversation and ran nothing of it: it is unsent again, in its old place. */
-	reopenMainUser(conv: string, messageSeq: number): void {
-		this.appendEvent(conv, "main.user.pending", { message_seq: messageSeq, reason: "compaction_in_progress" });
+	/** Bug 720: the engine refused this message for `reason`, a summary or a handover, and ran nothing of it: it is unsent again, in its old place. */
+	reopenMainUser(conv: string, messageSeq: number, reason: string): void {
+		this.appendEvent(conv, "main.user.pending", { message_seq: messageSeq, reason });
 	}
 
 	/**

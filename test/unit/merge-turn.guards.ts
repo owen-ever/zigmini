@@ -14,7 +14,7 @@ export const MUTATION_REGIONS = [
 	{ file: "src/merge/notice.ts", anchor: "export function isGatewayNotice" },
 	...["export function outranks", "export function claimDecision", "export function mergeOrder", "function fileList", "export function noticeText",
 		"export function noticePayload", "private prune", "private wake", "private upcoming", "private others", "private async group", "announce(workId", "claim(workId",
-		"release(workId", "withdraw(workId", "workEnded()", "status()"].map((anchor) => ({ file: "src/merge/queue.ts", anchor })),
+		"release(workId", "withdraw(workId", "async waitOf(workId", "workEnded()", "status()"].map((anchor) => ({ file: "src/merge/queue.ts", anchor })),
 ];
 
 const CODE = ["src/work.ts", "test/unit/work.test.ts"];
@@ -25,6 +25,8 @@ interface Rig {
 	readonly files: Map<string, string[]>;
 	readonly active: Set<string>;
 	readonly stored: { value: string | null };
+	/** "b<a" when branch b holds the last commit of branch a, with the time of that commit. */
+	readonly carried: Map<string, string>;
 }
 
 /** A queue whose clock moves one second per call; repo paths under /r/ are worktrees of one repository. */
@@ -32,6 +34,7 @@ function rig(m: Modules, branches: Record<string, string[]> = {}): Rig {
 	const files = new Map(Object.entries(branches));
 	const active = new Set(["A", "B", "C"]);
 	const stored = { value: null as string | null };
+	const carried = new Map<string, string>();
 	let tick = 0;
 	const deps: QueueDeps = {
 		load: () => stored.value,
@@ -43,10 +46,11 @@ function rig(m: Modules, branches: Record<string, string[]> = {}): Rig {
 			const changed = files.get(branch) ?? [];
 			return { files: changed, code: changed.filter((file) => !file.endsWith(".md")) };
 		},
+		carries: async (_repo, _target, branch, part, since) => (carried.get(`${branch}<${part}`) ?? since) > since,
 		active: (workId) => active.has(workId),
 		title: (workId) => `work ${workId}`,
 	};
-	return { q: new m.queue.MergeQueue(deps), files, active, stored };
+	return { q: new m.queue.MergeQueue(deps), files, active, stored, carried };
 }
 
 const at = (repo: string, target = "dev") => ({ repo, target });
@@ -344,6 +348,45 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(out.removed, true);
 		deepStrictEqual(to(out.notices), ["turn_free>B"]);
 		strictEqual((await q.withdraw("A", at("/r/a"))).removed, false);
+	} },
+	{ name: "bug 765: a work whose last commit is in another work's branch waits for that work's merge", run: async (m) => {
+		const { q, active, carried } = rig(m, { a: CODE, b: CODE, c: CODE });
+		await q.announce("A", { ...at("/r/wt-a"), branch: "a", phase: "preparing" });
+		await q.announce("B", { ...at("/r/wt-b"), branch: "b", phase: "preparing" });
+		await q.announce("C", { ...at("/r/wt-c", "main"), branch: "c", phase: "preparing" });
+		const [before, committed] = ["2026-11-18T00:00:00.000Z", "2026-11-18T01:00:00.000Z"];
+		strictEqual(await q.waitOf("A", before), null);
+		// A branch that goes to another target is no bundle of this one.
+		carried.set("c<a", committed);
+		strictEqual(await q.waitOf("A", before), null);
+		carried.set("b<a", committed);
+		deepStrictEqual(await q.waitOf("A", before), { kind: "bundle", title: "work B", target: "dev" });
+		strictEqual(await q.waitOf("A", committed), null);
+		strictEqual(await q.waitOf("B", before), null);
+		strictEqual(await q.waitOf("nobody", before), null);
+		active.delete("B");
+		strictEqual(await q.waitOf("A", before), null);
+	} },
+	{ name: "bug 765: a refused claim waits for the work that goes first until its turn is free; one older than the instruction does not count", run: async (m) => {
+		const { q, carried } = rig(m, { a: CODE, b: CODE, c: CODE });
+		await q.announce("A", { ...at("/r/wt-a"), branch: "a", phase: "final_test" });
+		await q.announce("C", { ...at("/r/wt-c"), branch: "c", phase: "final_test" });
+		const { entry } = await q.announce("B", { ...at("/r/wt-b"), branch: "b", phase: "preparing" });
+		const before = new Date(Date.parse(entry.phaseAt) - 1).toISOString();
+		// Not refused yet: the work may still claim, so it waits for nothing.
+		strictEqual(await q.waitOf("B", before), null);
+		strictEqual((await q.claim("B", at("/r/wt-b"))).reason, "ahead");
+		carried.set("c<b", "2026-11-20T00:00:00.000Z");
+		deepStrictEqual(await q.waitOf("B", before), { kind: "turn", title: "work A", target: "dev" });
+		carried.clear();
+		strictEqual(await q.waitOf("B", entry.phaseAt), null);
+		await q.claim("A", at("/r/wt-a"));
+		strictEqual((await q.claim("B", at("/r/wt-b"))).reason, "holder_busy");
+		deepStrictEqual(await q.waitOf("B", before), { kind: "turn", title: "work A", target: "dev" });
+		await q.release("A", { ...at("/r/wt-a"), outcome: "merged" });
+		deepStrictEqual(await q.waitOf("B", before), { kind: "turn", title: "work C", target: "dev" });
+		await q.withdraw("C", at("/r/wt-c"));
+		strictEqual(await q.waitOf("B", before), null);
 	} },
 	{ name: "a notice is an informational merge command that asks for no report", run: (m) => {
 		const files = Array.from({ length: m.queue.NOTICE_FILES_MAX + 2 }, (_, i) => `src/f${i}.ts`);

@@ -1,0 +1,389 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index 21e6c20e..7bdcb20e 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -8,6 +8,9 @@ import { foldAtLoad, type LoadReducer, type HistoryReducer } from "../../../sess
+ import { type SkillBinding, skillBindingOf } from "../../../skill-access.ts";
+ import { TURN_RETRY_SUPPRESSION_PREFIX } from "../../../turn-retry-eligibility.ts";
+ import type { ReadonlySessionManager } from "../../../session-manager.ts";
++import type { EditOperations } from "../../../tools/edit-core.ts";
++import type { ReadOperations } from "../../../tools/read-core.ts";
++import type { WriteOperations } from "../../../tools/write-core.ts";
+ import { deadlineStopPendingSinceLastTurn } from "../../../turn-deadline.ts";
+ import type {
+ 	ExtensionContext,
+@@ -2681,3 +2684,56 @@ export function agentGoalBlockedRefusal(channels: readonly string[], turns: numb
+ 		return `agent_goal_blocked_too_early: the same blocker has lasted ${turns} of ${AGENT_GOAL_BLOCKED_TURNS} goal turns since the goal became active or the user last spoke`;
+ 	return undefined;
+ }
++
++// What a governed session's code and task children get beyond the tool calls (zigmini agent isolation todo 19). It builds on the
++// restricted executor (todo 7) and on the lineage of a session and its task children (todo 14).
++/** The file operations of a task child's built-in tools for the private outputs of the request its parent runs. */
++export interface AgentChildFileOperations {
++	readonly read: ReadOperations;
++	readonly write: WriteOperations;
++	readonly edit: EditOperations;
++}
++const AGENT_CHILD_FILES_REGISTRY = Symbol.for("senpi.agentChildFiles");
++/** The gateway's providers by session, installed while the session runs a collaboration peer request. */
++function agentChildFilesRegistry(): WeakMap<object, () => AgentChildFileOperations | undefined> {
++	const existing: unknown = Reflect.get(globalThis, AGENT_CHILD_FILES_REGISTRY);
++	if (existing instanceof WeakMap) return existing as WeakMap<object, () => AgentChildFileOperations | undefined>;
++	const created = new WeakMap<object, () => AgentChildFileOperations | undefined>();
++	Reflect.set(globalThis, AGENT_CHILD_FILES_REGISTRY, created);
++	return created;
++}
++const agentChildFiles = agentChildFilesRegistry();
++
++/**
++ * The read, write and edit operations of a task child's built-in file tools, taken once when the child starts: the nearest live governed
++ * ancestor's provider decides (undefined: the child keeps the default operations). Any other session gets none.
++ */
++export function agentChildFileOperations(session: object | undefined): AgentChildFileOperations | undefined {
++	if (session === undefined) return undefined;
++	for (let up = liveAgentParent(session); up; up = liveAgentParent(up)) {
++		const provide = agentChildFiles.get(up);
++		if (provide !== undefined) return provide();
++	}
++	return undefined;
++}
++
++/** The approved SDK roots of the session's applied skill manifest (a task child's is its live parent's); none without one. */
++export function agentSdkRoots(session: object): readonly string[] {
++	return agentLineage.views.get(session)?.skillBinding()?.sdkRoots ?? [];
++}
++
++/**
++ * One launch of the restricted executor the session's commands must use (its own or its live parent's; a refusing one when it has none),
++ * or undefined for an ordinary session. A curated tool that runs a program itself (the task child's gh/curl broker) runs it in this
++ * launch, so it never gets more than the session's own shell.
++ */
++export async function agentRestrictedLaunch(
++	session: unknown,
++	request: RestrictedLaunchRequest,
++): Promise<RestrictedLaunch | undefined> {
++	const executor = restrictedExecutor(session);
++	return executor === undefined ? undefined : await prepareRestrictedLaunch(executor, request);
++}
++
++// The task and codemode extensions have their own copy of the engine's modules, so they ask through the process-wide lineage registry.
++Object.assign(agentLineage, { restrictedLaunch: agentRestrictedLaunch, sdkRoots: agentSdkRoots });
+diff --git a/packages/coding-agent/src/core/runtime/bootstrap.ts b/packages/coding-agent/src/core/runtime/bootstrap.ts
+index 3b93b77c..564f6702 100644
+--- a/packages/coding-agent/src/core/runtime/bootstrap.ts
++++ b/packages/coding-agent/src/core/runtime/bootstrap.ts
+@@ -7,6 +7,7 @@ import {
+ 	type ToolDefinition,
+ 	wrapRegisteredTools,
+ } from "../extensions/index.ts";
++import { agentChildFileOperations } from "../extensions/builtin/permission-system/dispatch.ts";
+ import type { ExtensionContext, FilesystemPolicyChecker } from "../extensions/types.ts";
+ import type { ModelRegistry } from "../model-registry.ts";
+ import type { SessionManager } from "../session-manager.ts";
+@@ -69,6 +70,8 @@ export function bootstrapRuntime(options: RuntimeBootstrapOptions): RuntimeBoots
+ 	);
+ 	// A policy registered from here on would never reach the tools built below: the loader refuses it (omo#15251).
+ 	extensionsResult.runtime.filesystemPoliciesComposed = true;
++	// zigmini agent isolation todo 19: a task child of a governed session that runs a peer request reads and writes that request's outputs.
++	const childFiles = agentChildFileOperations(options.sessionManager);
+ 	const shellPath = settingsManager.getShellPath();
+ 	// A runtime without a session has no model and no session state for the built-in tools to read (senpi#5413).
+ 	const sessionless = options.sessionManager === undefined;
+@@ -83,6 +86,7 @@ export function bootstrapRuntime(options: RuntimeBootstrapOptions): RuntimeBoots
+ 				read: {
+ 					autoResizeImages: settingsManager.getImageAutoResize(),
+ 					filesystemPolicy,
++					...(childFiles === undefined ? {} : { operations: childFiles.read }),
+ 					...(sessionless ? { contextModel: false } : {}),
+ 				},
+ 				// The core bash tool's process work goes through the dispatcher's operations: the same
+@@ -96,8 +100,8 @@ export function bootstrapRuntime(options: RuntimeBootstrapOptions): RuntimeBoots
+ 					...(options.toolDispatcher ? { operations: options.toolDispatcher.bashOperations({ shellPath }) } : {}),
+ 					deviceMachine: () => options.deviceMachine ?? extensionsResult.runtime.deviceMachine?.machine,
+ 				},
+-				write: { filesystemPolicy },
+-				edit: { filesystemPolicy },
++				write: { filesystemPolicy, ...(childFiles === undefined ? {} : { operations: childFiles.write }) },
++				edit: { filesystemPolicy, ...(childFiles === undefined ? {} : { operations: childFiles.edit }) },
+ 				grep: { filesystemPolicy },
+ 				find: { filesystemPolicy },
+ 				glob: { filesystemPolicy },
+diff --git a/packages/coding-agent/src/core/skill-access.ts b/packages/coding-agent/src/core/skill-access.ts
+index d2da287c..5182134c 100644
+--- a/packages/coding-agent/src/core/skill-access.ts
++++ b/packages/coding-agent/src/core/skill-access.ts
+@@ -268,6 +268,8 @@ export interface BoundSkillEntry {
+ export interface SkillBinding {
+ 	readonly sessionId: string;
+ 	readonly skills: ReadonlyMap<string, BoundSkillEntry>;
++	/** zigmini agent isolation todo 19: the approved QuickJS SDK roots a bound skill of this session imports. */
++	readonly sdkRoots?: readonly string[];
+ }
+ 
+ const skillDigest = (value: unknown): value is string => typeof value === "string" && SKILL_DIGEST.test(value);
+@@ -289,7 +291,9 @@ export function skillBindingOf(value: unknown): SkillBinding | undefined {
+ 	if (Array.isArray(list) && list.every(boundSkillEntry)) {
+ 		for (const entry of list) skills.set(entry.name, { filePath: entry.filePath, digest: entry.digest, sidecar: entry.sidecar });
+ 	}
+-	return { sessionId, skills };
++	const roots: unknown = Reflect.get(value, "sdkRoots");
++	const wellFormed = Array.isArray(roots) && roots.every((root): root is string => typeof root === "string");
++	return { sessionId, skills, sdkRoots: wellFormed && skills.size > 0 ? [...roots] : [] };
+ }
+ 
+ /** The binding of a registered skill: its name bound to the same canonical file, else undefined (not applied). */
+diff --git a/packages/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts b/packages/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts
+index 376f4801..c4ddac06 100644
+--- a/packages/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts
++++ b/packages/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts
+@@ -11,6 +11,12 @@ export interface SandboxCellOptions {
+ 	readonly describeTool?: (name: string) => string | undefined;
+ 	/** Where the QuickJS wasm lives; by default the installed `quickjs-wasi` package's file. */
+ 	readonly wasmPath?: string;
++	/**
++	 * zigmini agent isolation todo 19: a governed cell's `env()` values (the approved SDK roots only) and the approved SDK modules its
++	 * `import()` may load. Without them the cell has neither `env` nor a module loader.
++	 */
++	readonly environment?: Readonly<Record<string, string>>;
++	readonly modules?: Readonly<Record<string, string>>;
+ }
+ 
+ /**
+@@ -84,6 +90,7 @@ export function sandboxCellExecutor(code: string, options: SandboxCellOptions):
+ 				memoryLimitBytes: options.sandbox.memoryMb * 1024 * 1024,
+ 				output: "stream",
+ 				builtins: { store: "reject" },
++				...(options.modules === undefined ? {} : { modules: options.modules }),
+ 				onOutputFrame: (frame: CodemodeOutputFrame) => {
+ 					const parts = items.get(frame.itemId) ?? [];
+ 					parts.push(frame.chunk);
+@@ -116,7 +123,11 @@ export function sandboxCellExecutor(code: string, options: SandboxCellOptions):
+ 			};
+ 		}
+ 		try {
+-			const result = await sandbox.execute(OUTPUT_ALIASES + code, { signal });
++			const environment =
++				options.environment === undefined
++					? ""
++					: `globalThis.env = ((values) => (name) => Object.hasOwn(values, name) ? values[name] : undefined)(${JSON.stringify(options.environment)}); `;
++			const result = await sandbox.execute(OUTPUT_ALIASES + environment + code, { signal });
+ 			if (result.ok) {
+ 				return result.value === undefined
+ 					? { ok: true }
+diff --git a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/VENDORED.md b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/VENDORED.md
+index c045c4bf..470b48cf 100644
+--- a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/VENDORED.md
++++ b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/VENDORED.md
+@@ -41,3 +41,4 @@ A sync must re-apply both kinds: dropping a marked line (for example `"output-fr
+    - `frameBytes` and `windowBytes` must be at least 4, so a frame can always hold a whole surrogate pair.
+ 2. **Builtin store policy** (`builtins: { store: "collect" | "reject" }`; `types.ts`, `runtime/protocol.ts`, `runtime/worker.ts`, `runtime/host.ts`, `runtime/prelude-source.ts`). With `"reject"`, `load()` returns `undefined` and `store()` throws `CodemodeStoreDisabledError`. The names stay defined, so scripts written for upstream fail with a clear message instead of a ReferenceError.
+ 3. **Runtime-set error reasons** (`types.ts` `CodemodeError.reason`, `runtime/prelude-source.ts`, `runtime/worker.ts`). The prelude captures the engine's own `InternalError` before user code runs and tags a failure `reason: "memory"` only for an instance of it whose message is exactly "out of memory"; its stalled-promise failure is tagged `reason: "unresolved"`; the worker tags an engine out-of-memory from `evalCode` the same way; and `text()` rethrows the engine's own error instead of replacing it with a `TypeError`. The host maps the isolate error codes from `reason` only, never from message text. Upstream has no `reason`, so its behaviour is unchanged.
++4. **Approved modules** (`modules`; `types.ts`, `runtime/protocol.ts`, `runtime/worker.ts`, `runtime/host.ts`; zigmini agent isolation todo 19). With `modules`, a script's `import()` loads exactly the listed specifiers from the given sources and fails with `module_not_approved` for any other. Without it the VM has no module loader, as upstream.
+diff --git a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts
+index 662f3283..83ea4229 100644
+--- a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts
++++ b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/host.ts
+@@ -82,6 +82,7 @@ interface ExecutionOptions {
+ 	// senpi-change begin: output streaming and builtin policy
+ 	stream: StreamOptions | undefined;
+ 	storePolicy: "collect" | "reject";
++	modules: Readonly<Record<string, string>> | undefined;
+ 	// senpi-change end
+ }
+ // senpi-change begin: output streaming
+@@ -190,6 +191,7 @@ class Execution {
+ 				? {}
+ 				: { stream: { credits: this.credits.buffer, frameBytes: this.stream.frameBytes } }),
+ 			storePolicy: options.storePolicy,
++			...(options.modules === undefined ? {} : { modules: { ...options.modules } }),
+ 			// senpi-change end
+ 		};
+ 		let worker: Worker;
+@@ -427,6 +429,7 @@ export class CodemodeSandbox {
+ 	// senpi-change begin: output streaming and builtin policy
+ 	private readonly stream: StreamOptions | undefined;
+ 	private readonly storePolicy: "collect" | "reject";
++	private readonly modules: Readonly<Record<string, string>> | undefined;
+ 	// senpi-change end
+ 	private closed = false;
+ 
+@@ -437,6 +440,7 @@ export class CodemodeSandbox {
+ 		this.workerUrl = options.workerUrl ?? defaultWorkerUrl();
+ 		// senpi-change begin: output streaming and builtin policy
+ 		this.storePolicy = options.builtins?.store ?? "collect";
++		this.modules = options.modules;
+ 		if (options.output === "stream") {
+ 			if (options.onOutputFrame === undefined) throw new Error('output: "stream" needs onOutputFrame');
+ 			const windowBytes = options.windowBytes ?? DEFAULT_WINDOW_BYTES;
+@@ -500,6 +504,7 @@ export class CodemodeSandbox {
+ 			// senpi-change begin: output streaming and builtin policy
+ 			stream: this.stream,
+ 			storePolicy: this.storePolicy,
++			modules: this.modules,
+ 			// senpi-change end
+ 		});
+ 		this.running.add(execution);
+diff --git a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts
+index 5b2a4df4..c2c34588 100644
+--- a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts
++++ b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/protocol.ts
+@@ -28,6 +28,8 @@ export interface WorkerData {
+ 	/** Present in `output: "stream"` mode: one Int32 of free credit bytes the host refills as frames are consumed. */
+ 	stream?: { credits: SharedArrayBuffer; frameBytes: number };
+ 	storePolicy?: "collect" | "reject";
++	/** zigmini agent isolation todo 19: approved modules, exact specifier to source; absent: no module loader. */
++	modules?: Readonly<Record<string, string>>;
+ 	// senpi-change end
+ }
+ 
+diff --git a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts
+index cc94997f..0437d673 100644
+--- a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts
++++ b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/runtime/worker.ts
+@@ -107,6 +107,20 @@ function streamItem(
+ }
+ // senpi-change end
+ 
++// senpi-change begin: approved modules
++/** zigmini agent isolation todo 19: `import()` loads only an approved module, by its exact specifier; anything else is refused. */
++function approvedModules(modules: Readonly<Record<string, string>>) {
++	return {
++		normalize: (_base: string, specifier: string) => specifier,
++		load: (name: string): string => {
++			const source = Object.hasOwn(modules, name) ? modules[name] : undefined;
++			if (source === undefined) throw new Error(`module_not_approved: ${name}`);
++			return source;
++		},
++	};
++}
++// senpi-change end
++
+ async function main(data: WorkerData): Promise<void> {
+ 	const interrupt = new Int32Array(data.interrupt);
+ 	// senpi-change begin: output streaming
+@@ -124,6 +138,7 @@ async function main(data: WorkerData): Promise<void> {
+ 		maxStackSize: MAX_STACK_SIZE,
+ 		interruptHandler: () => Atomics.load(interrupt, 0) !== 0,
+ 		wasi: discardOutput,
++		...(data.modules === undefined ? {} : { moduleLoader: approvedModules(data.modules) }), // senpi-change
+ 	});
+ 
+ 	// Called from the prelude with primitives only.
+diff --git a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts
+index e7997a1a..2d5c22c2 100644
+--- a/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts
++++ b/packages/senpi-codemode/src/kernels/sandbox/vendor/pi-codemode/types.ts
+@@ -172,6 +172,11 @@ export interface CodemodeSandboxOptions {
+ 	 * `load()` returns `undefined` and `store()` throws an error named `CodemodeStoreDisabledError`.
+ 	 */
+ 	builtins?: { store?: "collect" | "reject" };
++	/**
++	 * zigmini agent isolation todo 19: the only modules a script may load with `import()`, exact specifier to source. Without it the
++	 * script has no module loader at all.
++	 */
++	modules?: Readonly<Record<string, string>>;
+ 	// senpi-change end
+ }
+ 
+diff --git a/packages/senpi-codemode/src/tool/eval-tool.ts b/packages/senpi-codemode/src/tool/eval-tool.ts
+index e8a044f5..b6134ca5 100644
+--- a/packages/senpi-codemode/src/tool/eval-tool.ts
++++ b/packages/senpi-codemode/src/tool/eval-tool.ts
+@@ -1,3 +1,6 @@
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
+ import type { AgentToolResult, ToolDefinition } from "@code-yeongyu/senpi";
+ import type { TUnsafe } from "typebox";
+ import { resolveAdvertiseHelpers, resolveJsCells, resolveSandbox } from "../config/feature-settings.ts";
+@@ -42,6 +45,56 @@ type EvalExecuteArgs<Request extends EvalToolRequest> = Parameters<
+ >;
+ type RunArgs = EvalExecuteArgs<EvalToolInput>;
+ 
++/**
++ * zigmini agent isolation todo 19: the SDKs a governed QuickJS cell may import. Each one is published by its extension in the engine's
++ * environment (`envKey`); the cell's `env(envKey)` gives a virtual root, never the host path, and `import()` loads only the listed files
++ * whose bytes have the pinned digest. A changed or missing file is not served. The SDKs are import-free and call host tools only through
++ * the cell's `tool` proxy, so every call still passes the agent authority.
++ */
++export const AGENT_SDKS = [
++	{
++		envKey: "OMO_DAG_SDK_ROOT",
++		root: "zgw-sdk:dag",
++		files: { "sdk.js": "1d3109a2c6514d43a4748ca75f3687dddb3da97de361ff9767ba3a67e8d8b171" },
++	},
++] as const;
++
++const AGENT_LINEAGE_REGISTRY = Symbol.for("senpi.agentLineage");
++/** The approved SDK roots the skills bound to this session import (permission-system/dispatch.ts agentSdkRoots); none without one. */
++function boundSdkRoots(session: unknown): readonly unknown[] {
++	const lineage: unknown = Reflect.get(globalThis, AGENT_LINEAGE_REGISTRY);
++	const sdkRoots: unknown = typeof lineage === "object" && lineage !== null ? Reflect.get(lineage, "sdkRoots") : undefined;
++	const roots: unknown = typeof sdkRoots === "function" ? sdkRoots(session) : undefined;
++	return Array.isArray(roots) ? roots : [];
++}
++
++/** The env() values and approved modules of a governed cell, or undefined for a session no agent authority governs. */
++export function agentSdkModules(
++	ctx: { readonly sessionManager?: unknown },
++	env: Readonly<Record<string, string | undefined>> = process.env,
++): { environment: Record<string, string>; modules: Record<string, string> } | undefined {
++	if (!agentAuthorityGoverns(ctx)) return undefined;
++	const bound = boundSdkRoots(ctx.sessionManager);
++	const environment: Record<string, string> = {};
++	const modules: Record<string, string> = {};
++	for (const { envKey, root, files } of AGENT_SDKS) {
++		const dir = env[envKey];
++		if (!bound.includes(envKey) || dir === undefined || dir === "") continue;
++		environment[envKey] = root;
++		for (const [name, digest] of Object.entries(files)) {
++			let source: string;
++			try {
++				source = readFileSync(join(dir, name), "utf8");
++			} catch {
++				// Not served: the cell's import fails with module_not_approved.
++				continue;
++			}
++			if (createHash("sha256").update(source).digest("hex") === digest) modules[`${root}/${name}`] = source;
++		}
++	}
++	return { environment, modules };
++}
++
+ const EXTERNAL_AUTHORITY_REGISTRY = Symbol.for("senpi.externalPermissionAuthority");
+ 
+ /** True when a registered-agent authority governs the calling session (zigmini 294). */
+diff --git a/packages/senpi-codemode/src/tool/run-eval-cell.ts b/packages/senpi-codemode/src/tool/run-eval-cell.ts
+index 82f40efb..526a0ae5 100644
+--- a/packages/senpi-codemode/src/tool/run-eval-cell.ts
++++ b/packages/senpi-codemode/src/tool/run-eval-cell.ts
+@@ -28,6 +28,7 @@ import { buildEvalExecutionEventPayload, type EvalExecutionSettleOutcome } from
+ import { EvalKernelResetRefusedError } from "./eval-kernel-reset-refused-error.ts";
+ import { holdCellWait, releaseCellWait } from "./held-cell-waits.ts";
+ import { evalTurnHold } from "./eval-request.ts";
++import { agentAuthorityGoverns, agentSdkModules } from "./eval-tool.ts";
+ import { jsCellParseMessage } from "./js-cell-parse-message.ts";
+ import type { CreateEvalToolOptions, EvalCellInvocation } from "./eval-tool-options.ts";
+ import { describeTimeoutState } from "./interrupt-note.ts";
+@@ -230,7 +231,11 @@ async function executeCell(
+ 			: undefined;
+ 	const bindingOptions = bindingCell === undefined ? {} : { bindingCell };
+ 	const mayWrite = cellMayWrite(invocation.input.language, invocation.input.code, invocation.input.isolate === true);
+-	const written = options.writtenFiles?.open(invocation.ctx, { mayWrite });
++	// zigmini agent isolation todo 19: no scan after a governed cell. It would run git on the host in the agent's folder and send files
++	// through the write hooks with no decision; the cell itself writes only through tools, which decide and run their own hooks.
++	const written = agentAuthorityGoverns(invocation.ctx)
++		? undefined
++		: options.writtenFiles?.open(invocation.ctx, { mayWrite });
+ 	try {
+ 		const kernel = await execution.wait(options.kernelManager.getKernel(invocation.input.language, onMessage));
+ 		if (invocation.input.isolate !== true) {
+@@ -320,6 +325,7 @@ async function executeCell(
+ 							executeTool: options.executeTool,
+ 							toolNames: () => (options.listTools?.() ?? []).map((tool) => tool.name),
+ 							describeTool: (name) => options.listTools?.().find((tool) => tool.name === name)?.description,
++							...agentSdkModules(invocation.ctx),
+ 						})
+ 					: undefined;
+ 			const environments = invocation.input.language === "py" ? options.pythonEnvironments : undefined;

@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { connectInboxSocket, startInboxServer } from "./inbox-server.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
+import { isSummaryRequest } from "./summary-request.ts";
 
 type Json = Record<string, unknown>;
 const HOME = homedir();
@@ -79,7 +80,7 @@ function scriptedModelServer(): void {
 				}
 			}
 			let response: Response;
-			if (body.tool_choice === "none") {
+			if (isSummaryRequest(body.tool_choice, messages)) {
 				kind = "summary"; response = say("<summary>Continue fixture.</summary>");
 			} else if (resultText !== undefined) {
 				const result = record(JSON.parse(resultText));

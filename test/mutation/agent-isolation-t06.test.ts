@@ -13,7 +13,7 @@ import { MUTATION_REGIONS } from "../unit/agent-isolation-t06.guards.ts";
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/agent-isolation-t06.guards.ts"),
 	copy: ["src", "test/fixtures/agent-tool-engine.ts", "test/fixtures/agent-tool-engine-reaper.ts", "test/fixtures/attachments/api/world.ts",
-		"test/fixtures/agent-isolation-baseline.manifest.json", "test/fixtures/agent-isolation-candidate.manifest.json", "test/fixtures/owned-processes.py", "host/omo-check/patches"],
+		"test/fixtures/owned-processes.py", "host/omo-check/patches"],
 	timeoutMs: 60_000,
 };
 

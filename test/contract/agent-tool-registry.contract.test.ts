@@ -4,7 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
-import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
+import { verifyPinnedEngine } from "../fixtures/contract-engine.ts";
 import REGISTRY from "../unit/agent-isolation-t01.registry.json";
 
 // Plan agent-isolation-review-20261114 todo 1: every tool the real engine (E2, OMO 5.1.79) registers maps to exactly one catalog route
@@ -13,7 +13,6 @@ import REGISTRY from "../unit/agent-isolation-t01.registry.json";
 // the dispatch identity the engine attaches to the authority call (agent-session.js _agentToolSource). context7 and grep_app
 // are local stdio fixtures under the bundled server names (no network); _ast_grep is the bundled local server.
 
-const REPO = new URL("../../", import.meta.url).pathname;
 const REAL_HOME = homedir();
 const WAIT_MS = 60_000;
 const FIXTURE_SERVERS = { context7: ["query-docs", "resolve-library-id"], grep_app: ["searchGitHub"] };
@@ -52,10 +51,10 @@ process.stdin.on("data", (chunk) => {
 
 // The engine imports extension files under its own module namespace, so the dump reaches the engine's dispatch identity
 // registry with a native require of the engine's own module file.
-const dumpExtension = (dispatchModule: string) => `
+// The dispatch identities come the way the gateway reads them (host/omo-bridge/agent-control.ts): the engine publishes its lookups.
+const DUMP_EXTENSION = `
 import { appendFileSync } from "node:fs";
-import { createRequire } from "node:module";
-const { getDispatchIdentity } = createRequire(${JSON.stringify(dispatchModule)})(${JSON.stringify(dispatchModule)});
+const getDispatchIdentity = (parameters, input) => [...globalThis[Symbol.for("zgw.toolDispatchIdentity")] ?? []].map((lookup) => lookup(parameters, input)).find((found) => found !== undefined);
 export default function (pi) {
 	pi.registerTool({ name: "t01_probe", label: "probe", description: "probe", parameters: { type: "object", properties: {} }, async execute() { return { content: [] }; } });
 	const dump = (why) => appendFileSync(process.env.T01_DUMP_FILE, JSON.stringify({ why, tools: pi.getAllTools().map((tool) => ({ keys: Object.keys(tool),
@@ -78,13 +77,11 @@ test("every tool the real engine E2 registers maps to exactly one catalog route 
 		const engine = join(temp, "engine");
 		const copy = Bun.spawnSync(["cp", "-cR", source, engine]);
 		expect(copy.exitCode).toBe(0);
-		const manifest = manifestOf((JSON.parse(readFileSync(join(REPO, "src/engine/compat.json"), "utf8")) as { omo: string }).omo, join(REPO, "host/omo-check/patches"))!;
-		verifyHashes(engine, manifest, "patchedSha256");
+		verifyPinnedEngine(engine);
 		const real = realpathSync(engine);
-		const dispatchModule = join(real, "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js");
 		const ext = join(temp, "ext");
 		writeFileSync(join(ext, "mcp-server.mjs"), MCP_SERVER);
-		writeFileSync(join(ext, "dump.mjs"), dumpExtension(dispatchModule));
+		writeFileSync(join(ext, "dump.mjs"), DUMP_EXTENSION);
 		writeFileSync(join(temp, "agent/mcp.json"), JSON.stringify({ mcpServers: Object.fromEntries(Object.entries(FIXTURE_SERVERS).map(([name, tools]) =>
 			[name, { command: process.execPath, args: [join(ext, "mcp-server.mjs"), JSON.stringify(tools)] }])) }));
 		writeFileSync(join(temp, "agent/settings.json"), JSON.stringify({ snapshot: false }));
@@ -121,7 +118,8 @@ test("every tool the real engine E2 registers maps to exactly one catalog route 
 			await child.exited;
 		}
 
-		const norm = (value: string) => value.replace(real, "<engine>").replace(ext, "<extension>");
+		// The host runs from a copy of the engine in its agent folder.
+		const norm = (value: string) => value.replace(real, "<engine>").replace(/^.*\/agent\/runtime\/[^/]+\//, "<engine>/").replace(ext, "<extension>");
 		const sourceOf = (tool: Dumped) => Object.fromEntries(Object.entries(tool.sourceInfo).map(([key, value]) => [key, norm(value)]));
 		const final = records.at(-1)!.tools;
 		const started = records.find((record) => record.why === "session_start")!.tools;
@@ -173,7 +171,7 @@ test("every tool the real engine E2 registers maps to exactly one catalog route 
 		expect([probeKey.sourceKind, probeKey.ownerId]).toEqual(["extension", "cli:dump.mjs"]);
 		const bridged = catalog.registrationOf({ name: "zgw_tool_status", parameters: {}, sourceInfo: { ...probe.sourceInfo, path: join(catalog.GATEWAY_EXTENSION_DIR, "agent-control.ts") } });
 		expect([bridged.sourceKind, catalog.describeTool(bridged).bootstrap]).toEqual(["gateway", true]);
-		console.log("AGENT_TOOL_REGISTRY", JSON.stringify({ engine: source.replace(REAL_HOME, "~"), manifestRevision: manifest.revision, dumps: records.length,
+		console.log("AGENT_TOOL_REGISTRY", JSON.stringify({ engine: source.replace(REAL_HOME, "~"), dumps: records.length,
 			sessionStartTools: started.length, registered: live.length, mcp: MCP_NAMES.length, opaque: 0, routes: Object.fromEntries(Object.entries(Object.values(routed)
 				.reduce<Record<string, number>>((count, entry) => ({ ...count, [entry.split(":").at(-1)!]: (count[entry.split(":").at(-1)!] ?? 0) + 1 }), {}))) }));
 	} finally {

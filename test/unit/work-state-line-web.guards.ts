@@ -13,6 +13,10 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/workstatus.js", anchor: "export function fitStateLine(text) {", lines: 7 },
 	{ file: "web/workstatus.js", anchor: "export const STATE_LINE = ", lines: 1 },
+	// Bug 765: the word of a stopped work.
+	{ file: "web/workstatus.js", anchor: "\tSTOPPED_LABEL = t(", lines: 1 },
+	{ file: "web/workstatus.js", anchor: "if (state === \"unresponsive\" && value.stopped === true)", lines: 1 },
+	{ file: "web/workstatus.js", anchor: "stateLabel: item.waitingFor === \"children\"", lines: 1 },
 ];
 
 // The card's state line as the browser draws it (web/style.css .ws-node-state: 600 10px monospace, 0.04em spacing), measured
@@ -28,12 +32,12 @@ const work = (state: string, waitingFor?: string) =>
 	({ kind: "work", id: `w-${state}-${waitingFor ?? ""}`, conv: "main", title: "ux-control-tower", state, updatedAt: AT, ...(waitingFor ? { waitingFor } : {}) });
 
 function workItems(m: Modules) {
-	const all = [...Object.keys(m.ws.STATE_LABELS).map((state) => work(state)), work("waiting", "children")];
+	const all = [...Object.keys(m.ws.STATE_LABELS).map((state) => work(state)), work("waiting", "children"), { ...work("unresponsive"), id: "w-unresponsive-stopped", stopped: true }];
 	const kept = new Set(m.ws.parseWorkStatus({ rev: 1, items: all, slots: [], queued: 0 })?.items.map((item) => item.id));
 	return all.filter((item) => kept.has(item.id));
 }
 
-function cardLines(m: Modules): { label: string; text: string; size: number }[] {
+function cardLines(m: Modules): { id: string; label: string; text: string; size: number }[] {
 	const items = workItems(m);
 	const lines = [];
 	for (let i = 0; i < items.length; i += m.ws.SLOT_COUNT) {
@@ -44,7 +48,7 @@ function cardLines(m: Modules): { label: string; text: string; size: number }[] 
 		const layout = m.ws.graphLayout(m.ws.workStatusView(status, new Map(), Date.parse(AT)));
 		for (const node of layout.nodes) {
 			const line = (node as { stateLine?: { text: string; size: number } }).stateLine;
-			lines.push({ label: node.stateLabel, text: line?.text ?? node.stateLabel, size: line?.size ?? 10 });
+			lines.push({ id: node.id, label: node.stateLabel, text: line?.text ?? node.stateLabel, size: line?.size ?? 10 });
 		}
 	}
 	return lines;
@@ -64,8 +68,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages", run: (m) => {
 		for (const lang of ["en", "ko"] as const) inLanguage(m, lang, () => {
 			const lines = cardLines(m);
-			strictEqual(lines.length, workItems(m).length, "one card per work state and the sub-task wait");
+			strictEqual(lines.length, workItems(m).length, "one card per work state, the sub-task wait and the stopped work");
 			ok(lines.length >= 9 && lines.some((line) => line.label === m.ws.CHILD_WAIT_LABEL), "every work state and the sub-task wait are drawn");
+			for (const [id, key] of [["w-unresponsive-stopped", "stopped"], ["w-unresponsive-", "unresponsive"]] as const) {
+				strictEqual(lines.find((line) => line.id === id)?.label, m.i18n.t(`workstatus.state.${key}`), `the word of ${id}`);
+			}
 			for (const line of lines) {
 				ok(widthPx(line.text, line.size) <= ROOM_PX, `${lang} "${line.text}" at ${line.size}px is ${widthPx(line.text, line.size)}px, over ${ROOM_PX}px`);
 				strictEqual(line.text, line.label, `${lang} "${line.label}" keeps its whole wording`);

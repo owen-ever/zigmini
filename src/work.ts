@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { whileAttached } from "./omo/generations.ts";
 import { entryNotFound, PAGE_BYTES, readBackward, readForward, type TailRead } from "./omo/session-entries.ts";
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
@@ -18,11 +19,11 @@ import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdi
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { answered, UnansweredError } from "./work-recovery.ts";
 import { homedir } from "node:os";
-import { branchChanges } from "./merge/classify.ts";
+import { branchChanges, carries } from "./merge/classify.ts";
 import { asksNoReport, HEAVY_INPUT_NOTICE, isGatewayNotice } from "./merge/notice.ts";
 import { heavyOwned, readSessionHeader, type HeavyHolder, type Kind } from "./heavy-slots.ts";
 import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
-import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
+import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type MergeWait, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
@@ -39,7 +40,7 @@ const RECHECK_MAX_MS = 600_000;
 const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
 type RecordValue = Record<string, unknown>;
-type Session = { sessionId: string; sessionPath?: string; status: string };
+type Session = { sessionId: string; durableSessionId?: string; sessionPath?: string; status: string };
 type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
@@ -135,6 +136,8 @@ export interface WorkRouterOptions {
 	onInterrupted?(owner: WorkSessionOwner): void;
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
+	/** Bug 754: whether the session is still in the engine an update leaves. It is quiet there because it moves. */
+	moving?(sessionId: string): boolean;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
 	/** Bug 426: the session's answered UI requests, read with its state; a dialog card whose answer reply was lost is delivered here. */
 	onDialogAnswers?(owner: WorkSessionOwner, receipts: readonly { uiRequestId: string; answerId?: string }[]): void;
@@ -170,7 +173,7 @@ export interface WorkRouterOptions {
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
-	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
+	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges"> & Partial<Pick<QueueDeps, "carries">>;
 	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
 	schedules?: Pick<ScheduleProposals, "list" | "propose">;
 	/** Improvement 514 todo 22: main's heavy-slot order (the tool zgw_heavy_order). */
@@ -395,6 +398,7 @@ export class WorkRouter {
 			now: () => new Date().toISOString(),
 			repoOf: options.mergeGit?.repoOf ?? repoIdentity,
 			branchChanges: options.mergeGit?.branchChanges ?? branchChanges,
+			carries: options.mergeGit?.carries ?? carries,
 			active: (workId) => { const work = store.getWork(workId); return work !== null && !TERMINAL_WORK.has(work.status); },
 			title: (workId) => store.getWork(workId)?.title ?? workId,
 			display: homePath,
@@ -404,6 +408,11 @@ export class WorkRouter {
 			save: (value) => store.setSetting(WORK_BRANCHES_SETTING, value),
 			now: () => new Date().toISOString(),
 		});
+	}
+
+	/** Bug 765: what a stopped work waits for in the merge queue, for the work watcher. */
+	mergeWait(workId: string, since: string): Promise<MergeWait | null> {
+		return this.merges.waitOf(workId, since);
 	}
 
 	/** Improvement 470: the branches works announced with zgw_merge, for the work-worktree housekeeping collector. */
@@ -552,7 +561,8 @@ export class WorkRouter {
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		const session = sessions.find((s) => s.status === "open" && s.sessionPath === sourceSessionPath);
 		if (!session) throw new RoutingError("source_session_not_current", 403);
-		const identity = await this.omo.command<{ role?: string; conv?: string; workId?: string; sessionPath?: string }>("extension_request", { sessionId: session.sessionId, name: "zgw.work_identity" });
+		const identity = await whileAttached(this.omo, session, () => this.omo.command<{ role?: string; conv?: string; workId?: string; sessionPath?: string }>(
+			"extension_request", { sessionId: session.sessionId, name: "zgw.work_identity" }));
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		if (identity.sessionPath !== sourceSessionPath) throw new RoutingError("source_session_mismatch", 403);
@@ -1461,7 +1471,8 @@ export class WorkRouter {
 			this.store.observeWork(workId, "running", "streaming_state");
 		} else if (state.isStreaming === false && sessionWaiting(state)) {
 			if (["submitted", "running", "unknown"].includes(observed.status)) this.store.observeWork(workId, "running", "session_waiting");
-		} else if (state.isStreaming === false) {
+		} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {
+			// Not while it moves: a work taken for stopped is not opened again after the release. The next engine shows whether it goes on.
 			const latest = this.store.latestWorkCommand(workId);
 			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
 				this.store.observeWork(workId, "unknown", "runtime_not_running");

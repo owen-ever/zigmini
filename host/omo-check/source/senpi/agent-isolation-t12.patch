@@ -1,0 +1,802 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/imagegen/reference-images.ts b/packages/coding-agent/src/core/extensions/builtin/imagegen/reference-images.ts
+index ade16d24..04356ef6 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/imagegen/reference-images.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/imagegen/reference-images.ts
+@@ -2,6 +2,7 @@ import { constants } from "node:fs";
+ import { open } from "node:fs/promises";
+ import { resolve } from "node:path";
+ import type { ImageContent } from "@earendil-works/pi-ai/compat";
++import type { AgentMediaScope } from "../permission-system/dispatch.ts";
+ 
+ const MAX_REFERENCE_BYTES = 50 * 1024 * 1024;
+ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+@@ -21,8 +22,15 @@ function imageMimeType(bytes: Buffer): string | undefined {
+ 	return undefined;
+ }
+ 
+-async function loadImageFile(cwd: string, path: string, label: string): Promise<LoadedImage> {
++async function loadImageFile(cwd: string, path: string, label: string, scope?: AgentMediaScope): Promise<LoadedImage> {
+ 	try {
++		// zigmini agent isolation todo 12: a registered agent session reads the file from its knowledge copy.
++		if (scope !== undefined) {
++			const bytes = await scope.read(path, MAX_REFERENCE_BYTES);
++			const mimeType = imageMimeType(bytes);
++			if (mimeType === undefined) throw new Error("must be a PNG, JPEG, or WEBP image (invalid magic bytes)");
++			return { ok: true, image: { type: "image", data: bytes.toString("base64"), mimeType } };
++		}
+ 		// Nonblocking open lets us reject FIFOs without waiting for a writer.
+ 		const file = await open(resolve(cwd, path), constants.O_RDONLY | constants.O_NONBLOCK);
+ 		try {
+@@ -43,14 +51,18 @@ async function loadImageFile(cwd: string, path: string, label: string): Promise<
+ 	}
+ }
+ 
+-export async function loadReferenceImages(cwd: string, paths: string[] | undefined): Promise<ReferenceImages> {
++export async function loadReferenceImages(
++	cwd: string,
++	paths: string[] | undefined,
++	scope?: AgentMediaScope,
++): Promise<ReferenceImages> {
+ 	if (paths === undefined) return { ok: true, images: [] };
+ 	if (paths.length < 1 || paths.length > 5) {
+ 		return { ok: false, error: `Error: reference_image_paths must contain 1 to 5 paths (got ${paths.length}).` };
+ 	}
+ 	const images: ImageContent[] = [];
+ 	for (const path of paths) {
+-		const loaded = await loadImageFile(cwd, path, "reference image");
++		const loaded = await loadImageFile(cwd, path, "reference image", scope);
+ 		if (!loaded.ok) return loaded;
+ 		images.push(loaded.image);
+ 	}
+@@ -62,10 +74,11 @@ export async function loadMaskImage(
+ 	cwd: string,
+ 	path: string | undefined,
+ 	referenceCount: number,
++	scope?: AgentMediaScope,
+ ): Promise<LoadedImage | undefined> {
+ 	if (path === undefined) return undefined;
+ 	if (referenceCount === 0) {
+ 		return { ok: false, error: "Error: mask_image_path requires at least one reference_image_paths entry to edit." };
+ 	}
+-	return loadImageFile(cwd, path, "mask image");
++	return loadImageFile(cwd, path, "mask image", scope);
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/imagegen/tool.ts b/packages/coding-agent/src/core/extensions/builtin/imagegen/tool.ts
+index e28d48e8..8fbeb20c 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/imagegen/tool.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/imagegen/tool.ts
+@@ -1,4 +1,5 @@
+ import { existsSync } from "node:fs";
++import { join } from "node:path";
+ import { parseOpenAIImageOutputOptions, parseOpenAIImageSize } from "@earendil-works/pi-ai/compat";
+ import { defineTool, type ExtensionContext } from "../../types.ts";
+ import {
+@@ -10,11 +11,19 @@ import {
+ } from "./auth.ts";
+ import { type ModelAttempt, requestImagesWithModelFallback } from "./model-request.ts";
+ import { DEFAULT_IMAGE_MODEL, failure, type GenerateImageDetails, Params, supportsComplexity } from "./params.ts";
+-import { displayPath, outputFormatOf, resolveTargets, withFormatExtension } from "./paths.ts";
++import {
++	displayPath,
++	GENERATED_IMAGE_DIRECTORY,
++	outputFormatOf,
++	resolveTargets,
++	sanitizeImageStem,
++	withFormatExtension,
++} from "./paths.ts";
+ import { loadMaskImage, loadReferenceImages } from "./reference-images.ts";
+ import { collectImages, writeImages } from "./saved-images.ts";
+ import { exhaustedProvidersMessage, requestImagesAcrossCandidates, skippedProvidersNote } from "./request.ts";
+ import { imageGenRegistryOverride, isNativeBypass, NATIVE_BYPASS_MESSAGE } from "./state.ts";
++import { agentMediaScope } from "../permission-system/dispatch.ts";
+ 
+ export type { GenerateImageDetails } from "./params.ts";
+ 
+@@ -86,136 +95,173 @@ export const generateImageTool = defineTool<typeof Params, GenerateImageDetails>
+ 		if (!parsedSize.ok) {
+ 			return failure(`Error: ${parsedSize.error}`, "invalid_params", { ...context, source });
+ 		}
+-		const references = await loadReferenceImages(ctx.cwd, params.reference_image_paths);
+-		if (!references.ok) {
+-			return failure(references.error, "invalid_params", { ...context, source });
+-		}
+-		const mask = await loadMaskImage(ctx.cwd, params.mask_image_path, references.images.length);
+-		if (mask !== undefined && !mask.ok) {
+-			return failure(mask.error, "invalid_params", { ...context, source });
+-		}
+-		const outputOptions = parseOpenAIImageOutputOptions({
+-			background,
+-			outputFormat,
+-			outputCompression: params.output_compression,
+-			hasMask: mask !== undefined,
+-			imageCount: references.images.length,
+-		});
+-		if (!outputOptions.ok) {
+-			return failure(`Error: ${outputOptions.error}`, "invalid_params", { ...context, source });
+-		}
+-		const targets = resolveTargets(ctx.cwd, toolCallId, requested, params.output_path, outputFormat);
+-		if (!targets.ok) {
+-			return failure(targets.error, "invalid_params", { ...context, source });
+-		}
+-		for (const target of targets.paths) {
+-			if (existsSync(target)) {
++		// zigmini agent isolation todo 12: a registered agent session reads its references from its knowledge copy and publishes its
++		// images through the host; the scope is released on every outcome.
++		const scope = await agentMediaScope(ctx, signal);
++		try {
++			const references = await loadReferenceImages(ctx.cwd, params.reference_image_paths, scope);
++			if (!references.ok) {
++				return failure(references.error, "invalid_params", { ...context, source });
++			}
++			const mask = await loadMaskImage(ctx.cwd, params.mask_image_path, references.images.length, scope);
++			if (mask !== undefined && !mask.ok) {
++				return failure(mask.error, "invalid_params", { ...context, source });
++			}
++			const outputOptions = parseOpenAIImageOutputOptions({
++				background,
++				outputFormat,
++				outputCompression: params.output_compression,
++				hasMask: mask !== undefined,
++				imageCount: references.images.length,
++			});
++			if (!outputOptions.ok) {
++				return failure(`Error: ${outputOptions.error}`, "invalid_params", { ...context, source });
++			}
++			// A registered agent session saves under outputs/ only: generated-images/ moves there, and a target elsewhere is refused.
++			const outputPath =
++				scope === undefined
++					? params.output_path
++					: (params.output_path ?? join("outputs", GENERATED_IMAGE_DIRECTORY, sanitizeImageStem(toolCallId)));
++			const targets = resolveTargets(ctx.cwd, toolCallId, requested, outputPath, outputFormat);
++			if (!targets.ok) {
++				return failure(targets.error, "invalid_params", { ...context, source });
++			}
++			let files = targets.paths;
++			if (scope !== undefined) {
++				try {
++					files = targets.paths.map((target) => scope.output(target));
++				} catch (error) {
++					return failure(`Error: ${error instanceof Error ? error.message : String(error)}`, "invalid_params", {
++						...context,
++						source,
++					});
++				}
++			}
++			const shown = (file: string): string => (scope === undefined ? displayPath(ctx.cwd, file) : scope.shown(file));
++			for (const target of files) {
++				if (existsSync(target)) {
++					return failure(
++						`Error: ${shown(target)} already exists. Choose another output_path.`,
++						"invalid_params",
++						{ ...context, source },
++					);
++				}
++			}
++
++			let lastAttempt: ModelAttempt | undefined;
++			const outcome = await requestImagesAcrossCandidates(firstCandidate.value, candidates, async (auth) => {
++				const attempt = await requestImagesWithModelFallback(
++					auth,
++					modelId,
++					{ input: [{ type: "text", text: prompt }, ...references.images] },
++					{
++						...(signal === undefined ? {} : { signal }),
++						size,
++						quality,
++						n: requested,
++						...(params.background === undefined ? {} : { background }),
++						outputFormat,
++						...(params.output_compression === undefined ? {} : { outputCompression: params.output_compression }),
++						...(params.moderation === undefined ? {} : { moderation: params.moderation }),
++						...(mask === undefined ? {} : { mask: mask.image }),
++					},
++					params.complexity,
++				);
++				lastAttempt = attempt;
++				return attempt.images;
++			});
++			if (outcome.kind === "exhausted") {
++				return failure(exhaustedProvidersMessage(outcome.skipped), "provider_error", { ...context, source });
++			}
++			const { images } = outcome;
++			source = sourceLabel(outcome.auth);
++			const usedModel = lastAttempt?.model ?? modelId;
++			const fallbackFrom = lastAttempt?.fallbackFrom;
++			context.model = usedModel;
++			if (images.stopReason !== "stop") {
++				const message = images.errorMessage ?? `Image generation ${images.stopReason}.`;
++				return failure(`Error: ${message}`, "provider_error", { ...context, source });
++			}
++
++			const generated = collectImages(images);
++			if (generated.length === 0) {
++				return failure("Error: the provider returned no images.", "provider_error", { ...context, source });
++			}
++			// A gateway may ignore output_format; name each file after the bytes it actually holds.
++			const delivered = generated.map((image) => outputFormatOf(image.mimeType) ?? outputFormat);
++			const savedFormat = delivered[0] ?? outputFormat;
++			const paths = files.map((target, index) => {
++				const format = delivered[index];
++				return format === undefined || format === outputFormat ? target : withFormatExtension(target, format);
++			});
++			const renamedCollision = paths.find((target, index) => target !== files[index] && existsSync(target));
++			if (renamedCollision !== undefined) {
+ 				return failure(
+-					`Error: ${displayPath(ctx.cwd, target)} already exists. Choose another output_path.`,
+-					"invalid_params",
++					`Error: the provider returned ${savedFormat} instead of ${outputFormat} and ${shown(renamedCollision)} already exists. Choose another output_path.`,
++					"write_failed",
+ 					{ ...context, source },
+ 				);
+ 			}
+-		}
+-
+-		let lastAttempt: ModelAttempt | undefined;
+-		const outcome = await requestImagesAcrossCandidates(firstCandidate.value, candidates, async (auth) => {
+-			const attempt = await requestImagesWithModelFallback(
+-				auth,
+-				modelId,
+-				{ input: [{ type: "text", text: prompt }, ...references.images] },
+-				{
+-					...(signal === undefined ? {} : { signal }),
+-					size,
+-					quality,
+-					n: requested,
+-					...(params.background === undefined ? {} : { background }),
+-					outputFormat,
+-					...(params.output_compression === undefined ? {} : { outputCompression: params.output_compression }),
+-					...(params.moderation === undefined ? {} : { moderation: params.moderation }),
+-					...(mask === undefined ? {} : { mask: mask.image }),
+-				},
+-				params.complexity,
+-			);
+-			lastAttempt = attempt;
+-			return attempt.images;
+-		});
+-		if (outcome.kind === "exhausted") {
+-			return failure(exhaustedProvidersMessage(outcome.skipped), "provider_error", { ...context, source });
+-		}
+-		const { images } = outcome;
+-		source = sourceLabel(outcome.auth);
+-		const usedModel = lastAttempt?.model ?? modelId;
+-		const fallbackFrom = lastAttempt?.fallbackFrom;
+-		context.model = usedModel;
+-		if (images.stopReason !== "stop") {
+-			const message = images.errorMessage ?? `Image generation ${images.stopReason}.`;
+-			return failure(`Error: ${message}`, "provider_error", { ...context, source });
+-		}
++			const writeError = await writeImages(paths, generated);
++			if (writeError !== undefined) {
++				return failure(writeError, "write_failed", { ...context, source });
++			}
+ 
+-		const generated = collectImages(images);
+-		if (generated.length === 0) {
+-			return failure("Error: the provider returned no images.", "provider_error", { ...context, source });
+-		}
+-		// A gateway may ignore output_format; name each file after the bytes it actually holds.
+-		const delivered = generated.map((image) => outputFormatOf(image.mimeType) ?? outputFormat);
+-		const savedFormat = delivered[0] ?? outputFormat;
+-		const paths = targets.paths.map((target, index) => {
+-			const format = delivered[index];
+-			return format === undefined || format === outputFormat ? target : withFormatExtension(target, format);
+-		});
+-		const renamedCollision = paths.find((target, index) => target !== targets.paths[index] && existsSync(target));
+-		if (renamedCollision !== undefined) {
+-			return failure(
+-				`Error: the provider returned ${savedFormat} instead of ${outputFormat} and ${displayPath(ctx.cwd, renamedCollision)} already exists. Choose another output_path.`,
+-				"write_failed",
+-				{ ...context, source },
+-			);
+-		}
+-		const writeError = await writeImages(paths, generated);
+-		if (writeError !== undefined) {
+-			return failure(writeError, "write_failed", { ...context, source });
++			let savedPaths = paths.slice(0, generated.length).map(shown);
++			if (scope !== undefined) {
++				// The release publishes the images through the host's write grant and descriptor core, which never overwrites.
++				const { published, refused } = await scope.release();
++				const reason: unknown = typeof refused[0] === "object" && refused[0] !== null ? Reflect.get(refused[0], "reason") : undefined;
++				if (published.length !== generated.length) {
++					return failure(
++						`Error: the generated image could not be saved: ${typeof reason === "string" ? reason : "agent_output_not_published"}`,
++						"write_failed",
++						{ ...context, source },
++					);
++				}
++				savedPaths = published;
++			}
++			const revisedPrompts = generated.flatMap((image) => (image.revisedPrompt ? [image.revisedPrompt] : []));
++			const details: GenerateImageDetails = {
++				paths: savedPaths,
++				model: usedModel,
++				...(fallbackFrom === undefined ? {} : { fallbackFrom }),
++				source,
++				size,
++				quality,
++				background,
++				outputFormat: savedFormat,
++				requested,
++				generated: generated.length,
++				revisedPrompts,
++				...(images.background === undefined ? {} : { transparentBackground: images.background === "transparent" }),
++			};
++			const summary = [
++				`Generated ${generated.length} image${generated.length === 1 ? "" : "s"}:`,
++				...savedPaths.map((path) => `- ${path}`),
++				...(savedFormat === outputFormat
++					? []
++					: [
++							`Note: the provider returned ${savedFormat} instead of the requested ${outputFormat}; saved with the matching extension.`,
++						]),
++				...(fallbackFrom === undefined
++					? []
++					: [`Note: ${source} does not serve ${fallbackFrom} yet; generated with ${usedModel} instead.`]),
++				...(images.background === undefined ? [] : [`Background: ${images.background}`]),
++				...[skippedProvidersNote(outcome.skipped)].flatMap((note) => (note === undefined ? [] : [note])),
++				...revisedPrompts.map((revised) => `Revised prompt: ${revised}`),
++				"The saved file is the deliverable; refer to it by path instead of re-embedding image data.",
++			].join("\n");
++			return {
++				content: [
++					{ type: "text" as const, text: summary },
++					...generated.map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType })),
++				],
++				details,
++				...(images.usage === undefined ? {} : { usage: images.usage }),
++			};
++		} finally {
++			await scope?.release();
+ 		}
+-
+-		const savedPaths = paths.slice(0, generated.length).map((target) => displayPath(ctx.cwd, target));
+-		const revisedPrompts = generated.flatMap((image) => (image.revisedPrompt ? [image.revisedPrompt] : []));
+-		const details: GenerateImageDetails = {
+-			paths: savedPaths,
+-			model: usedModel,
+-			...(fallbackFrom === undefined ? {} : { fallbackFrom }),
+-			source,
+-			size,
+-			quality,
+-			background,
+-			outputFormat: savedFormat,
+-			requested,
+-			generated: generated.length,
+-			revisedPrompts,
+-			...(images.background === undefined ? {} : { transparentBackground: images.background === "transparent" }),
+-		};
+-		const summary = [
+-			`Generated ${generated.length} image${generated.length === 1 ? "" : "s"}:`,
+-			...savedPaths.map((path) => `- ${path}`),
+-			...(savedFormat === outputFormat
+-				? []
+-				: [
+-						`Note: the provider returned ${savedFormat} instead of the requested ${outputFormat}; saved with the matching extension.`,
+-					]),
+-			...(fallbackFrom === undefined
+-				? []
+-				: [`Note: ${source} does not serve ${fallbackFrom} yet; generated with ${usedModel} instead.`]),
+-			...(images.background === undefined ? [] : [`Background: ${images.background}`]),
+-			...[skippedProvidersNote(outcome.skipped)].flatMap((note) => (note === undefined ? [] : [note])),
+-			...revisedPrompts.map((revised) => `Revised prompt: ${revised}`),
+-			"The saved file is the deliverable; refer to it by path instead of re-embedding image data.",
+-		].join("\n");
+-		return {
+-			content: [
+-				{ type: "text" as const, text: summary },
+-				...generated.map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType })),
+-			],
+-			details,
+-			...(images.usage === undefined ? {} : { usage: images.usage }),
+-		};
+ 	},
+ });
+diff --git a/packages/coding-agent/src/core/extensions/builtin/look-at/image-input.ts b/packages/coding-agent/src/core/extensions/builtin/look-at/image-input.ts
+index 03c28829..826a29ad 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/look-at/image-input.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/look-at/image-input.ts
+@@ -3,6 +3,7 @@ import { basename, extname, isAbsolute, resolve } from "node:path";
+ import type { ImageContent } from "@earendil-works/pi-ai";
+ import { processImage } from "../../../../utils/image-process.ts";
+ import type { ReadonlySessionManager } from "../../../session-manager.ts";
++import { type AgentMediaScope, agentMediaScope } from "../permission-system/dispatch.ts";
+ 
+ const IMAGE_ATTACHMENT_REFERENCE_REGEX =
+ 	/^\s*(?:\[?Image #([1-9]\d*)(?:,[^\]\n]*)?\]?|(?:attachment|image):\/\/([1-9]\d*))\s*$/i;
+@@ -130,7 +131,23 @@ async function finalizeInput(
+ 	};
+ }
+ 
+-async function loadPathInput(ctx: LookAtImageInputContext, input: string): Promise<LoadedInput> {
++/**
++ * A registered agent session's file input (zigmini agent isolation todo 12): the bytes of the knowledge copy, and a name that says
++ * image or PDF must hold that media, so a renamed file is never sent as an image.
++ */
++async function loadScopedInput(ctx: LookAtImageInputContext, scope: AgentMediaScope, input: string): Promise<LoadedInput> {
++	const bytes = await scope.read(input, MAX_IMAGE_BYTES);
++	const named = mimeTypeFromName(input);
++	if (named !== undefined && (named.startsWith("image/") || named === "application/pdf") && detectMimeType(bytes) !== named)
++		throw new Error(`Error: ${basename(input)} does not hold the ${named} its name says.`);
++	return finalizeInput(ctx, { bytes, label: basename(input), mimeType: named });
++}
++
++async function loadPathInput(
++	ctx: LookAtImageInputContext,
++	input: string,
++	scope?: AgentMediaScope,
++): Promise<LoadedInput> {
+ 	if (/^https?:\/\//i.test(input)) {
+ 		throw new Error("Error: Remote URLs are not supported; download first, use local path.");
+ 	}
+@@ -145,6 +162,7 @@ async function loadPathInput(ctx: LookAtImageInputContext, input: string): Promi
+ 			mimeType: image.mimeType.toLowerCase(),
+ 		});
+ 	}
++	if (scope !== undefined) return loadScopedInput(ctx, scope, input);
+ 	const path = isAbsolute(input) ? input : resolve(ctx.cwd, input);
+ 	try {
+ 		return await finalizeInput(ctx, {
+@@ -166,19 +184,29 @@ export async function loadLookAtInputs(
+ 	ctx: LookAtImageInputContext,
+ 	paths: readonly string[],
+ 	base64Inputs: readonly string[],
++	signal?: AbortSignal,
+ ): Promise<LoadedLookAtInput[]> {
+ 	if (ctx.getImageSettings().blockImages) throw new Error("Error: Image inputs are blocked by settings.");
+-	const loaded = await Promise.all([
+-		...paths.map((path) => loadPathInput(ctx, path)),
+-		...base64Inputs.map(async (input) => {
+-			const base64 = parseBase64(input);
+-			return finalizeInput(ctx, {
+-				bytes: decodeBase64(base64.data),
+-				label: "base64 input",
+-				mimeType: base64.mimeType,
+-			});
+-		}),
+-	]);
++	// zigmini agent isolation todo 12: a file path (not a remote URL or an attachment reference) of a registered agent session is
++	// read from its knowledge copy; the scope is released on every outcome.
++	const files = paths.some((path) => !/^https?:\/\//i.test(path) && !parseImageAttachmentReference(path));
++	const scope = files ? await agentMediaScope(ctx, signal) : undefined;
++	let loaded: LoadedInput[];
++	try {
++		loaded = await Promise.all([
++			...paths.map((path) => loadPathInput(ctx, path, scope)),
++			...base64Inputs.map(async (input) => {
++				const base64 = parseBase64(input);
++				return finalizeInput(ctx, {
++					bytes: decodeBase64(base64.data),
++					label: "base64 input",
++					mimeType: base64.mimeType,
++				});
++			}),
++		]);
++	} finally {
++		await scope?.release();
++	}
+ 	const totalBytes = loaded.reduce((total, input) => total + input.inputBytes, 0);
+ 	if (totalBytes > MAX_TOTAL_BYTES) throw new Error("Error: Inputs exceed the 25MiB aggregate limit.");
+ 	return loaded.map(({ inputBytes: _, ...input }) => input);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/look-at/runner.ts b/packages/coding-agent/src/core/extensions/builtin/look-at/runner.ts
+index 7da71859..397ed044 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/look-at/runner.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/look-at/runner.ts
+@@ -44,7 +44,7 @@ export async function runLookAt(
+ 	dependencies: LookAtRunnerDependencies = {},
+ ): Promise<LookAtRunResult> {
+ 	throwIfAborted(signal);
+-	const inputs = await loadLookAtInputs(ctx, inputPaths(args), inputData(args));
++	const inputs = await loadLookAtInputs(ctx, inputPaths(args), inputData(args), signal);
+ 	const resolved = resolveVisionModel(loadLookAtChain(ctx, store), ctx.modelRegistry.getAvailable());
+ 	if (!resolved) {
+ 		throw new Error(
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index 1bdd594a..fbb4ada7 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -14,6 +14,10 @@ import { types } from "node:util";
+ import type { Api, Model } from "@earendil-works/pi-ai";
+ import { TURN_RETRY_SUPPRESSION_PREFIX } from "../../../turn-retry-eligibility.ts";
+ import { HOST_TOOL_DENIAL_HOOKS } from "../anthropic-subscription/tools.ts";
++// zigmini agent isolation todo 12: the media scope reads the knowledge copy of the todo 7 restricted executor.
++import { constants as fsConstants } from "node:fs";
++import { type FileHandle, open as openFile, realpath as realpathOf } from "node:fs/promises";
++import { isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
+ 
+ export interface DispatchIdentity {
+ 	readonly owner: object;
+@@ -324,7 +328,7 @@ export function hasExternalPermissionAuthority(session: object): boolean {
+ // agent session: each shell, monitor or raw RPC command gets its own launch (an OS-restricted subprocess in an owned scratch root with a
+ // constant environment) and releases it once the command ended. A managed session (the host required its authority) never runs a
+ // command without one: with no executor registered every launch is refused.
+-export type RestrictedLaunchKind = "bash" | "powershell" | "monitor" | "rpc" | "image";
++export type RestrictedLaunchKind = "bash" | "powershell" | "monitor" | "rpc" | "image" | "media";
+ export interface RestrictedLaunchRequest {
+ 	readonly kind: RestrictedLaunchKind;
+ 	readonly signal?: AbortSignal;
+@@ -1348,3 +1352,115 @@ export async function agentWatchPathDecision(session: object | undefined, canoni
+ 		return { action: "deny", reason: "agent_path_policy_failed" };
+ 	}
+ }
++
++/**
++ * Media input, output and display of a registered agent session (zigmini agent isolation todo 12, plan GAP-2, BC5). look_at, read_video,
++ * generate_image and show_html_page of such a session never open a host path: each call gets one launch of the session's restricted
++ * executor, the host's file owner (todo 7). Its root holds the host's descriptor copy of the knowledge folder, made only under the read
++ * grant (todo 4); an input is read from that copy, and an output is written under the root's outputs/ and published by the release
++ * through the host's write grant, path rules and descriptor core, which never overwrites.
++ */
++export interface AgentMediaScope {
++	/** One regular file of the copy, never through a link (html-render reads its images through this descriptor). */
++	open(raw: string): Promise<FileHandle>;
++	/** The bytes of one regular copy file, at most `limit`. */
++	read(raw: string, limit: number): Promise<Buffer>;
++	/** Where an output named by its knowledge path is written: only a file under outputs/. */
++	output(raw: string): string;
++	/** The knowledge path, relative to the working folder, of a copy path. */
++	shown(path: string): string;
++	/** Publishes the outputs written and discards the root, once; later calls return the same outcome. */
++	release(): Promise<{ readonly published: string[]; readonly refused: unknown[] }>;
++}
++
++/** The session manager of a tool context; a context whose getter throws has none. */
++function contextSessionOf(ctx: unknown): object | undefined {
++	try {
++		const session: unknown = typeof ctx === "object" && ctx !== null ? Reflect.get(ctx, "sessionManager") : undefined;
++		return typeof session === "object" && session !== null ? session : undefined;
++	} catch {
++		return undefined;
++	}
++}
++
++const releasedOutputs = (outcome: unknown): { readonly published: string[]; readonly refused: unknown[] } => {
++	const field = (name: string): unknown[] => {
++		const value: unknown = typeof outcome === "object" && outcome !== null ? Reflect.get(outcome, name) : undefined;
++		return Array.isArray(value) ? value : [];
++	};
++	return { published: field("published").filter((name): name is string => typeof name === "string"), refused: field("refused") };
++};
++
++/**
++ * The media scope of a registered agent session, or undefined for an ordinary session (CLI, main, work), whose tools are unchanged.
++ * An aborted signal starts nothing; the caller releases the scope on every outcome. The working folder's real path is read
++ * asynchronously, so no tool-supplied path is resolved synchronously on the host thread (senpi#7574).
++ */
++export async function agentMediaScope(ctx: { readonly cwd: string }, signal?: AbortSignal): Promise<AgentMediaScope | undefined> {
++	const session = contextSessionOf(ctx);
++	const executor = session === undefined ? undefined : restrictedExecutor(session);
++	if (executor === undefined) return undefined;
++	const launch = await prepareRestrictedLaunch(executor, { kind: "media", ...(signal === undefined ? {} : { signal }) });
++	const cwd = resolvePath(ctx.cwd);
++	const real = await realpathOf(cwd).catch(() => cwd);
++	/** The copy path of a knowledge path (absolute, or relative to the working folder), inside `area` when one is named. */
++	const locate = (raw: string, area: string | undefined, reason: string): string => {
++		if (typeof raw !== "string" || raw.length === 0 || raw.includes("\0")) throw new Error("agent_media_path_invalid");
++		const target = isAbsolute(raw) ? resolvePath(raw) : resolvePath(cwd, raw);
++		for (const base of new Set([cwd, real])) {
++			const part = relative(base, target);
++			const inside = part !== "" && part !== ".." && !part.startsWith(`..${sep}`) && !isAbsolute(part);
++			if (inside && (area === undefined || part.startsWith(`${area}${sep}`))) return join(launch.cwd, part);
++		}
++		throw new Error(`${reason}: ${raw}`);
++	};
++	const open = async (raw: string): Promise<FileHandle> => {
++		const path = locate(raw, undefined, "agent_path_outside_knowledge");
++		let file: FileHandle;
++		try {
++			file = await openFile(path, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
++		} catch {
++			throw new Error(`agent_media_not_readable: ${raw}`);
++		}
++		const regular = await file.stat().then((stat) => stat.isFile(), () => false);
++		if (!regular) {
++			await file.close();
++			throw new Error(`agent_media_not_readable: ${raw}`);
++		}
++		return file;
++	};
++	let released: Promise<{ readonly published: string[]; readonly refused: unknown[] }> | undefined;
++	return {
++		open,
++		read: async (raw, limit) => {
++			const file = await open(raw);
++			try {
++				if ((await file.stat()).size > limit) throw new Error(`agent_media_too_large: ${raw}`);
++				const bytes = await file.readFile();
++				if (bytes.byteLength > limit) throw new Error(`agent_media_too_large: ${raw}`);
++				return bytes;
++			} finally {
++				await file.close();
++			}
++		},
++		output: (raw) => locate(raw, "outputs", "agent_write_outside_outputs"),
++		shown: (path) => relative(launch.cwd, path),
++		release: () => {
++			released ??= launch.release({ exitCode: 0 }).then(releasedOutputs);
++			return released;
++		},
++	};
++}
++
++/**
++ * A routed host tool of a registered agent session would run in another process and show on another surface; it never routes. A
++ * context whose session cannot be read does not route either.
++ */
++export function agentHostRouteAllowed(ctx: unknown): boolean {
++	try {
++		const session: unknown = typeof ctx === "object" && ctx !== null ? Reflect.get(ctx, "sessionManager") : undefined;
++		return typeof session !== "object" || session === null || restrictedExecutor(session) === undefined;
++	} catch {
++		return false;
++	}
++}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/video-in/index.ts b/packages/coding-agent/src/core/extensions/builtin/video-in/index.ts
+index fda1bb76..34327c9d 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/video-in/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/video-in/index.ts
+@@ -11,6 +11,7 @@ import { basename, extname, isAbsolute, resolve as resolvePath } from "node:path
+ import type { Model } from "@earendil-works/pi-ai";
+ import { Type } from "typebox";
+ import type { ExtensionAPI } from "../../types.ts";
++import { agentMediaScope } from "../permission-system/dispatch.ts";
+ 
+ const TOOL_NAME = "read_video";
+ 
+@@ -36,6 +37,24 @@ function detectVideoMimeType(path: string): string | undefined {
+ 	return EXT_TO_MIME[ext];
+ }
+ 
++const ascii = (bytes: Uint8Array, offset: number, text: string): boolean =>
++	text.split("").every((character, index) => bytes[offset + index] === character.charCodeAt(0));
++
++/**
++ * Whether the bytes are the container the name's mime type says (zigmini agent isolation todo 12): a registered agent session never
++ * attaches a renamed file as a video.
++ */
++export function videoBytesMatch(mimeType: string, bytes: Uint8Array): boolean {
++	if (mimeType === "video/webm" || mimeType === "video/x-matroska")
++		return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
++	if (mimeType === "video/x-msvideo") return ascii(bytes, 0, "RIFF") && ascii(bytes, 8, "AVI ");
++	if (mimeType === "video/x-flv") return ascii(bytes, 0, "FLV");
++	if (mimeType === "video/mpeg")
++		return bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && (bytes[3] === 0xba || bytes[3] === 0xb3);
++	if (mimeType === "video/quicktime") return ["ftyp", "moov", "mdat", "wide", "free"].some((atom) => ascii(bytes, 4, atom));
++	return ascii(bytes, 4, "ftyp");
++}
++
+ function modelSupportsVideo(model: Model<any> | undefined): boolean {
+ 	return model?.input?.includes("video") === true;
+ }
+@@ -69,6 +88,29 @@ export default function videoInExtension(pi: ExtensionAPI): void {
+ 					`"${params.path}" is not a supported video file. Supported extensions: ${Object.keys(EXT_TO_MIME).join(", ")}.`,
+ 				);
+ 			}
++			// zigmini agent isolation todo 12: a registered agent session reads the file from its knowledge copy.
++			const scope = await agentMediaScope(ctx, signal);
++			if (scope !== undefined) {
++				try {
++					const data = await scope.read(params.path, MAX_VIDEO_BYTES);
++					if (data.byteLength === 0) throw new Error(`"${params.path}" is empty.`);
++					if (!videoBytesMatch(mimeType, data))
++						throw new Error(`"${params.path}" does not hold the ${mimeType} video its name says.`);
++					if (signal?.aborted) throw new Error("Operation aborted");
++					return {
++						content: [
++							{
++								type: "text",
++								text: `Read video file "${basename(absolutePath)}" [${mimeType}, ${data.byteLength} bytes]. The video is attached below.`,
++							},
++							{ type: "video", data: data.toString("base64"), mimeType },
++						],
++						details: undefined,
++					};
++				} finally {
++					await scope.release();
++				}
++			}
+ 			const stats = await fsStat(absolutePath);
+ 			if (!stats.isFile()) {
+ 				throw new Error(`"${params.path}" is not a regular file.`);
+diff --git a/packages/coding-agent/src/extensions/html-render/tool.ts b/packages/coding-agent/src/extensions/html-render/tool.ts
+index e6d11124..5cfc84ca 100644
+--- a/packages/coding-agent/src/extensions/html-render/tool.ts
++++ b/packages/coding-agent/src/extensions/html-render/tool.ts
+@@ -1,6 +1,6 @@
+ import { randomBytes } from "node:crypto";
+ import { mkdir, writeFile } from "node:fs/promises";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+ import { type Static, Type } from "typebox";
+ import { Check } from "typebox/value";
+ import { defineTool, type ExtensionToolContext, type ToolDefinition } from "../../core/extensions/types.ts";
+@@ -15,6 +15,7 @@ import {
+ 	SHOW_HTML_PAGE_NAME,
+ } from "./handed-pages.ts";
+ import { HtmlRenderImagesNotFoundError, inlineLocalImages } from "./images.ts";
++import { type AgentMediaScope, agentMediaScope } from "../../core/extensions/builtin/permission-system/dispatch.ts";
+ 
+ // The same input limit as the desktop's html_render. Images belong as absolute
+ // file paths, which are inlined after the check, so the document the agent
+@@ -122,15 +123,20 @@ export async function writeHtmlPage(
+ 	params: Static<typeof Params>,
+ 	cwd: string,
+ 	shownInline = true,
++	scope?: AgentMediaScope,
+ ): Promise<ShowHtmlPageResult> {
+ 	assertWithinInputLimit(params.html);
+-	const inlined = await inlineLocalImages(params.html);
++	// zigmini agent isolation todo 12: a registered agent session's images come from its knowledge copy only, never a host path, so an
++	// image outside the knowledge folder (another agent's included) is never read and the page is refused as with a missing image.
++	const inlined = await inlineLocalImages(params.html, scope === undefined ? undefined : (path) => scope.open(path));
+ 	// A page with a broken image is refused, as the desktop refuses to publish one, so the
+ 	// agent learns which path to fix instead of being told the page was shown.
+ 	if (inlined.missing.length > 0) throw new HtmlRenderImagesNotFoundError(inlined.missing);
+ 	const prepared = injectHtmlRenderBootstrap(inlined.html);
+ 	const height = clampHeight(params.height);
+-	const dir = join(cwd, OUTPUT_DIR);
++	// A registered agent session's copy is an output: written in its scope's outputs/ and published by the release through the
++	// host's write grant and descriptor core, never under the working folder by path.
++	const dir = scope === undefined ? join(cwd, OUTPUT_DIR) : dirname(scope.output(join(cwd, "outputs", "html-pages", "page.html")));
+ 	await mkdir(dir, { recursive: true });
+ 	const safeName =
+ 		params.title
+@@ -138,7 +144,15 @@ export async function writeHtmlPage(
+ 			.replace(/\s+/g, " ")
+ 			.trim()
+ 			.slice(0, 60) || "page";
+-	const path = await writePageExclusively(dir, safeName, prepared);
++	let path = await writePageExclusively(dir, safeName, prepared);
++	if (scope !== undefined) {
++		const { published, refused } = await scope.release();
++		const reason: unknown = typeof refused[0] === "object" && refused[0] !== null ? Reflect.get(refused[0], "reason") : undefined;
++		const shared = published[0];
++		if (published.length !== 1 || shared === undefined)
++			throw new Error(`agent_output_not_published: ${typeof reason === "string" ? reason : "the page was not published"}`);
++		path = shared;
++	}
+ 	const imagesInlined = inlined.html.length <= MAX_HANDED_PAGE_CHARACTERS;
+ 	const resultText = handedPageText({
+ 		path,
+@@ -247,9 +261,20 @@ export function createShowHtmlPageTool(pending: PendingHandedPages) {
+ 		allowLazyActivation: true,
+ 		searchKeywords: ["html", "chart", "table", "diagram", "visualize", "render page", "mockup"],
+ 		parameters: Params,
+-		async execute(toolCallId, params, _signal, _onUpdate, ctx: ExtensionToolContext) {
+-			const result = await writeHtmlPage(params, ctx.cwd, hostRendersPage(ctx));
+-			return handHtmlPage(toolCallId, params, ctx, pending, result);
++		async execute(toolCallId, params, signal, _onUpdate, ctx: ExtensionToolContext) {
++			// zigmini agent isolation todo 12: a registered agent session's page is read and published through its media scope.
++			const scope = await agentMediaScope(ctx, signal);
++			let result: ShowHtmlPageResult;
++			try {
++				result = await writeHtmlPage(params, ctx.cwd, hostRendersPage(ctx), scope);
++			} finally {
++				await scope?.release();
++			}
++			const handed = await handHtmlPage(toolCallId, params, ctx, pending, result);
++			// The page a registered agent session hands carries the snapshot policy itself, so any surface showing it loads no network.
++			return scope === undefined
++				? handed
++				: { ...handed, details: { ...handed.details, html: injectHtmlRenderBootstrap(handed.details.html) } };
+ 		},
+ 	});
+ }
+diff --git a/packages/coding-agent/src/host-tools.ts b/packages/coding-agent/src/host-tools.ts
+index 09b42838..3ce470c4 100644
+--- a/packages/coding-agent/src/host-tools.ts
++++ b/packages/coding-agent/src/host-tools.ts
+@@ -1,3 +1,4 @@
++import { agentHostRouteAllowed } from "./core/extensions/builtin/permission-system/dispatch.ts";
+ import type { ExtensionAPI, ToolDefinition } from "./core/extensions/types.ts";
+ 
+ /** Event-bus channel on which a host bridge sets (`execute`) or clears (no `execute`) the route for one name. */
+@@ -44,7 +45,8 @@ export function attachHostTools(api: Pick<ExtensionAPI, "registerTool" | "events
+ 		api.registerTool({
+ 			...tool,
+ 			async execute(...args) {
+-				const routed = route;
++				// zigmini agent isolation todo 12: a registered agent session's call runs here, in its own process, files and display surface.
++				const routed = agentHostRouteAllowed(args[4]) ? route : undefined;
+ 				if (routed === undefined) return tool.execute(...args);
+ 				let result: Awaited<ReturnType<Execute>>;
+ 				try {

@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
-import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { PROVIDER_RETRY_RPC } from "../../src/engine/provider-retry.ts";
 import { Hub } from "../../src/hub.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
@@ -12,7 +11,7 @@ import { WorkRouter } from "../../src/work.ts";
 import { WorkStatusFeed } from "../../src/work-status.ts";
 import { DEFAULT_WATCH, WorkWatcher } from "../../src/work-watch.ts";
 import { bounded, object } from "../fixtures/agent-tool-engine.ts";
-import { contractEngineInputs, contractEngineRoot } from "../fixtures/contract-engine.ts";
+import { contractEngineRoot, verifyPinnedEngine } from "../fixtures/contract-engine.ts";
 import { A, nativeRpc, provider } from "../fixtures/empty-session-native.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
@@ -32,11 +31,8 @@ const CASES: readonly { scope: "work" | "main"; fault: Fault; name: string }[] =
 
 for (const { scope, fault, name } of CASES) {
 	test(name, async () => {
-		const repo = join(import.meta.dir, "../..");
 		const engine = contractEngineRoot();
-		const manifest = manifestOf(contractEngineInputs(repo).version, join(repo, "host/omo-check/patches"));
-		if (!manifest) throw new Error("fixture_pinned_engine_manifest_required");
-		verifyHashes(engine, manifest, "patchedSha256");
+		verifyPinnedEngine(engine);
 		const temp = realpathSync(mkdtempSync(join(tmpdir(), "retry421-")));
 		const userText = `RETRY421_${scope.toUpperCase()}`;
 		const posts: { at: number; markerCount: number; status: number }[] = [];

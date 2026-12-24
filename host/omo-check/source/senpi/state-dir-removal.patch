@@ -1,0 +1,26 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-state-dir.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-state-dir.ts
+index 9715a8e1..cadbe1ea 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-state-dir.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/monitor-state-dir.ts
+@@ -25,6 +25,19 @@ export async function ensureMonitorStateDir(terminalDir: string, monitorId: stri
+ 	return dir;
+ }
+ 
+-export async function removeMonitorStateDir(terminalDir: string, monitorId: string): Promise<void> {
+-	await rm(monitorStateDir(terminalDir, monitorId), { recursive: true, force: true });
++/**
++ * zigmini state-dir-removal: the removals that still run. A watch that ends while its session is restored is cleaned up
++ * from two places at once, and Bun answers EPERM to one of two removals of the same folder now and then. That error ended
++ * the restore, and with it the shutdown that waits for the restore: background commands were not handed over.
++ */
++const removals = new Map<string, Promise<void>>();
++
++/** Removes the folder once: a call that comes while a removal of it runs waits for that one and shares its outcome. */
++export function removeMonitorStateDir(terminalDir: string, monitorId: string): Promise<void> {
++	const dir = monitorStateDir(terminalDir, monitorId);
++	const running = removals.get(dir);
++	if (running !== undefined) return running;
++	const removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));
++	removals.set(dir, removal);
++	return removal;
+ }

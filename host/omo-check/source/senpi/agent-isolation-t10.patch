@@ -1,0 +1,226 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 6628b3fc..23771c88 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -1863,6 +1863,21 @@ function promptKind(options: PromptOptions | undefined): HumanInputAdmittedEvent
+ 	return "prompt";
+ }
+ 
++// zigmini agent isolation todo 10: the gateway's session control of a registered agent publishes the agent's whole active tool set.
++const AGENT_ACTIVE_TOOLS = Symbol.for("zgw.agentActiveTools");
++/** The active set the gateway names for a registered agent's session, or undefined for every other session; a fault names none. */
++function agentActiveToolNames(sessionManager: object): string[] | undefined {
++	const registry: unknown = Reflect.get(globalThis, AGENT_ACTIVE_TOOLS);
++	const tools: unknown = registry instanceof WeakMap ? registry.get(sessionManager) : undefined;
++	if (typeof tools !== "function") return undefined;
++	try {
++		const names: unknown = tools();
++		return Array.isArray(names) && names.every((name) => typeof name === "string") ? names : [];
++	} catch {
++		return [];
++	}
++}
++
+ /** Whether two batches carry the same items, in any order; duplicate ids count, so [a, a] is not [a, b]. */
+ function sameItems(a: readonly string[], b: readonly string[]): boolean {
+ 	const left = [...a].sort();
+@@ -7460,12 +7475,16 @@ export class AgentSession {
+ 	}
+ 
+ 	setActiveToolsByName(requestedToolNames: string[], options?: { respectDefaultTools?: boolean }): void {
+-		const toolNames = withinToolCeiling(requestedToolNames, this._allowedToolNames, this._excludedToolNames);
++		// zigmini agent isolation todo 10: a registered agent's session control names its whole active set, so no other caller (an MCP
++		// registration, a tool search or lazy activation, a registry refresh) activates a tool that agent may not hold. Upstream's
++		// session ceiling still applies on top.
++		const agentTools = agentActiveToolNames(this.sessionManager);
++		const toolNames = withinToolCeiling(agentTools ?? requestedToolNames, this._allowedToolNames, this._excludedToolNames);
+ 		const armed = armedEvalOnlyToolNames(this._evalOnlyToolNames, this._toolRegistry);
+ 		this._publishEvalOnlyToolHints();
+ 		// Under --no-builtin-tools the default list an unasked activation respects is empty: only tools already active
+ 		// and non-builtin tools pass, so no built-in tool is enabled without a person's explicit request.
+-		const defaultToolNames = !options?.respectDefaultTools
++		const defaultToolNames = agentTools !== undefined || !options?.respectDefaultTools
+ 			? undefined
+ 			: this._noBuiltinTools
+ 				? []
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/expose/call.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/expose/call.ts
+index 46e27869..a7e67b2d 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/expose/call.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/expose/call.ts
+@@ -1,3 +1,4 @@
++import { join } from "node:path";
+ import type { Progress } from "@modelcontextprotocol/sdk/types.js";
+ import { redactResolvedReferenceData, redactResolvedReferenceValues } from "../../../../config-reference-redaction.ts";
+ import type { McpToolCatalogEntry } from "../catalog.ts";
+@@ -16,6 +17,13 @@ import { beginScopedMcpCall, mcpRequestOptions } from "../request-origin.ts";
+ import { McpMrtrError } from "../modern/errors.ts";
+ import { callMcpToolRequest } from "../tool-client.ts";
+ import type { McpToolResult } from "../tool-contracts.ts";
++import {
++	checkExternalToolResource,
++	checkExternalToolStart,
++	restrictedExecutor,
++} from "../../permission-system/dispatch.ts";
++import type { ExternalToolStart } from "../../../types.ts";
++import { getInstallPackageDir } from "../../../../../config.ts";
+ 
+ const MCP_TOOL_CALL_TOTAL_TIMEOUT_FACTOR = 10;
+ 
+@@ -61,6 +69,8 @@ export async function callMcpTool(
+ 						if (prepared?.kind === "refused") return prepared;
+ 						if (prepared !== undefined && !prepared.isCurrent()) continue;
+ 						const current = prepared?.entry ?? entry;
++						const restricted = await callRestrictedAstGrep(current, args, signal, invocation, prepared?.isCurrent);
++						if (restricted !== undefined) return { kind: "called" as const, entry: current, result: restricted };
+ 						const origin = current.requestOrigin?.(invocation?.context);
+ 						// A call of one of several scopes keeps a legacy form it causes in its own scope's UI (S16c).
+ 						const endScopedCall =
+@@ -112,6 +122,68 @@ export async function callMcpTool(
+ 	}
+ }
+ 
++/** One code-tool call of a managed agent, run by the gateway in the agent's restricted executor. */
++interface AgentCodeRequest {
++	readonly kind: "ast";
++	readonly tool: string;
++	readonly args: Record<string, unknown>;
++	readonly signal?: AbortSignal;
++	/** The ast-grep server's CLI, which the executor runs with `agent-call`. */
++	readonly entry: string;
++	/** Throws unless the current authority still allows the call and covers `path`; the executor asks it for every file. */
++	readonly authorize: (path: string) => void;
++}
++type AgentCodeRun = (request: AgentCodeRequest) => Promise<McpToolResult>;
++const AGENT_CODE_EXECUTION = Symbol.for("zgw.agentCodeExecution");
++function agentCodeRun(session: object): AgentCodeRun | undefined {
++	const registry: unknown = Reflect.get(globalThis, AGENT_CODE_EXECUTION);
++	const run: unknown = registry instanceof WeakMap ? registry.get(session) : undefined;
++	return typeof run === "function" ? (run as AgentCodeRun) : undefined;
++}
++
++/**
++ * zigmini agent isolation todo 10: a managed agent's `_ast_grep` call never runs in the host's ast-grep server. The gateway's code
++ * execution runs it in the agent's restricted executor and asks `authorize` for each path it reads; with no runner registered the call
++ * is refused. Undefined for every other call, which keeps the server's own path.
++ */
++async function callRestrictedAstGrep(
++	current: McpToolCatalogEntry,
++	args: Record<string, unknown>,
++	signal: AbortSignal | undefined,
++	invocation: McpInvocation | undefined,
++	isCurrent: (() => boolean) | undefined,
++): Promise<McpToolResult | undefined> {
++	const session = invocation?.context?.sessionManager;
++	if (current.server !== "_ast_grep" || session === undefined || restrictedExecutor(session) === undefined) return undefined;
++	const run = agentCodeRun(session);
++	if (run === undefined) throw new Error("agent_code_restricted_unavailable");
++	// The authority sees the call as the MCP dispatch it is (dispatch.ts externalDispatchCall), so the gateway's MCP grant matches it.
++	const identity = current.invocation?.identity(current);
++	const call: ExternalToolStart = {
++		path: "mcp",
++		toolName: invocation?.toolName ?? current.tool,
++		toolCallId: invocation?.toolCallId ?? "",
++		input: args,
++		...(identity === undefined ? {} : { identity: { owner: identity.owner, operation: identity.operation } }),
++	};
++	return await run({
++		kind: "ast",
++		tool: current.tool,
++		args,
++		...(signal === undefined ? {} : { signal }),
++		// omo-ai stands beside the installed core package. The bundled engine runs this from a chunk, or from its copy in the agent folder.
++		entry: join(getInstallPackageDir(), "../../omo-ai/plugin/runtime/ast-grep-mcp/cli.js"),
++		authorize: (path) => {
++			if (isCurrent !== undefined && !isCurrent()) throw new Error("agent_code_registration_changed");
++			if (
++				checkExternalToolStart(session, call)?.action !== "allow" ||
++				checkExternalToolResource(session, call, `path:${path}`)?.action !== "allow"
++			)
++				throw new Error("agent_code_scope_denied");
++		},
++	});
++}
++
+ function formatProgress(label: string, progress: Progress): string {
+ 	const total = progress.total === undefined ? "" : `/${progress.total}`;
+ 	const message = progress.message === undefined ? "" : ` ${progress.message}`;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch-metadata.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch-metadata.ts
+index 7d24b187..5571e1ee 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch-metadata.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch-metadata.ts
+@@ -15,6 +15,19 @@ export function getDispatchIdentity(parameters: object, input: Record<string, un
+ 	return identities.get(parameters)?.(input);
+ }
+ 
++// zigmini agent isolation todo 10: the gateway's agent session control resolves a registered tool to its dispatch identity (an MCP
++// server tool's registered name is the engine's to choose) without importing engine modules. The engine can load this module more
++// than once (native imports and the extension loader); each instance holds its own registrations, so every instance adds its lookup.
++const DISPATCH_IDENTITY_LOOKUPS = Symbol.for("zgw.toolDispatchIdentity");
++function dispatchIdentityLookups(): Set<typeof getDispatchIdentity> {
++	const existing: unknown = Reflect.get(globalThis, DISPATCH_IDENTITY_LOOKUPS);
++	if (existing instanceof Set) return existing as Set<typeof getDispatchIdentity>;
++	const created = new Set<typeof getDispatchIdentity>();
++	Reflect.set(globalThis, DISPATCH_IDENTITY_LOOKUPS, created);
++	return created;
++}
++dispatchIdentityLookups().add(getDispatchIdentity);
++
+ export async function prepareMcpDispatchApproval(
+ 	pi: Pick<ExtensionAPI, "getAllTools">,
+ 	event: ToolCallEvent,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index dabc7be5..1aab8780 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -1,4 +1,5 @@
+ import { createHash } from "node:crypto";
++import { resolve } from "node:path";
+ import { foldAtLoad, type LoadReducer } from "../../../session-history-reduce.ts";
+ import type {
+ 	ExtensionContext,
+@@ -359,6 +360,16 @@ export function restrictedExecutor(session: unknown): RestrictedExecutor | undef
+ 	return restrictedExecutors.get(session) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);
+ }
+ 
++/**
++ * zigmini agent isolation todo 10: omo's own MCP servers (LSP, ast-grep) are in another package and start their commands themselves.
++ * They ask the session's rules through this process-wide object; without it they refuse every call of a governed session.
++ */
++Reflect.set(
++	globalThis,
++	Symbol.for("zgw.agentCodeAuthority"),
++	Object.freeze({ restrictedExecutor, checkExternalToolStart, checkExternalToolResource }),
++);
++
+ const launchText = (value: unknown): value is string => typeof value === "string" && value.length > 0 && !value.includes("\0");
+ const absoluteLaunchText = (value: unknown): value is string => launchText(value) && value.startsWith("/");
+ function validLaunch(launch: unknown): launch is RestrictedLaunch {
+@@ -614,6 +625,17 @@ function grantedMcpServers(grants: readonly AgentToolGrant[]): Set<string> {
+ function grantedMcpServer(resource: string, grants: readonly AgentToolGrant[]): boolean {
+ 	return resource.startsWith("mcp:") && grantedMcpServers(grants).has(resource.slice(4));
+ }
++/**
++ * zigmini agent isolation todo 10: a named resource covers itself, and a named `path:` root also covers every path inside it (a
++ * code tool's file under the granted folder); the paths are resolved first, so `..` cannot leave the root.
++ */
++function namedResourceCovers(have: string, resource: string): boolean {
++	if (have === resource) return true;
++	if (!have.startsWith("path:") || !resource.startsWith("path:")) return false;
++	const root = resolve(have.slice(5));
++	const target = resolve(resource.slice(5));
++	return target === root || target.startsWith(root.endsWith("/") ? root : `${root}/`);
++}
+ /** A grant that names resources covers exactly those (BC3); one naming none covers what UNNAMED_COVERS gives its tool. */
+ function resourceDecision(
+ 	grants: readonly AgentToolGrant[],
+@@ -625,7 +647,9 @@ function resourceDecision(
+ 	const unnamed = Object.hasOwn(UNNAMED_COVERS, call.toolName) ? UNNAMED_COVERS[call.toolName] : undefined;
+ 	const covered = matching.some((grant) => {
+ 		const named = grant.resources ?? [];
+-		return named.length > 0 ? named.includes(resource) : unnamed !== undefined && unnamed(resource, grants);
++		return named.length > 0
++			? named.some((have) => namedResourceCovers(have, resource))
++			: unnamed !== undefined && unnamed(resource, grants);
+ 	});
+ 	return covered ? { action: "allow" } : { action: "deny", reason: "scope_not_granted" };
+ }

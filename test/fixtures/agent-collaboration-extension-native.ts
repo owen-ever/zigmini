@@ -18,15 +18,9 @@ type NativeApi = Parameters<typeof agentControl>[0] & Parameters<typeof taskCont
 
 /** Only inference and T5/T6 provisioning/transport are scripted. Production file definitions produce every result byte. */
 export async function nativeExtension(dist: string, root: string) {
-	const core = join(dist, "core");
-	const { createAgentSession } = await import(join(core, "sdk.js"));
-	const { DefaultResourceLoader } = await import(join(core, "resource-loader.js"));
-	const { SessionManager } = await import(join(core, "session-manager.js"));
-	const { SettingsManager } = await import(join(core, "settings-manager.js"));
-	const { ModelRuntime } = await import(join(core, "model-runtime.js"));
-	const { AuthStorage } = await import(join(core, "auth-storage.js"));
-	const { createAssistantMessageEventStream } = await import(Bun.resolveSync("@earendil-works/pi-ai", core));
 	const sdk = await import(join(dist, "index.js"));
+	const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager, ModelRuntime, AuthStorage } = sdk;
+	const { createAssistantMessageEventStream } = await import(Bun.resolveSync("@earendil-works/pi-ai", dist));
 	const home = process.env.ZIGMINI_HOME;
 	if (!home) throw new Error("native_home_missing");
 	const definition = mergeAgentDefinition(parseAgentDefinition("---\nname: Native fixture\ndescription: Native collaboration fixture\nrules: {gateway: false, install: false}\n---\nFixture role"));
@@ -196,8 +190,7 @@ export async function nativeExtension(dist: string, root: string) {
 		expect(httpFrames.some(frame => record(frame) && (frame.path === "/internal/work" || frame.path === "/internal/agent-history"))).toBe(false);
 		return { frames, httpFrames, providerStarts: starts, networkAttempts, productionProvisioning: "T5/T6 pending",
 			domainAuthorization: "fixture transport only; no terminal commit claim",
-			sdkSha256: createHash("sha256").update(readFileSync(join(core, "sdk.js"))).digest("hex"),
-			runnerSha256: createHash("sha256").update(readFileSync(join(core, "extensions/runner.js"))).digest("hex") };
+			sdkSha256: createHash("sha256").update(readFileSync(join(dist, "index.js"))).digest("hex") };
 	} finally {
 		acceptance?.close(); globalThis.fetch = originalFetch;
 		for (const session of sessions) { session.dispose(); await session.whenToolChildClosed(); }

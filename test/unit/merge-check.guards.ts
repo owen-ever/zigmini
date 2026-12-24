@@ -206,13 +206,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await commit(repo, { "src/b.ts": "b\n", "docs/x.md": "doc 2\n" }, "dev later");
 		expect(await c.branchChanges(repo, "dev", "feat")).toEqual({ files: ["src/a.ts"], code: ["src/a.ts"] });
 	}) },
+	{ name: "bug 765: a branch carries another when it brings its last commit into the target; only a commit after the given time counts", run: ({ classify: c }) => withRepo(async (repo, tested) => {
+		const past = "2000-01-01T00:00:00.000Z";
+		await git(repo, "branch", "same", "feat");
+		await git(repo, "checkout", "-q", "-b", "bundle", "dev");
+		await commit(repo, { "src/b.ts": "b\n" }, "another part");
+		expect(await c.carries(repo, "dev", "bundle", "feat", past)).toBe(false);
+		await git(repo, "merge", "-q", "--no-ff", "-m", "take feat in", "feat");
+		expect(await c.carries(repo, "dev", "bundle", "feat", past)).toBe(true);
+		expect(await c.carries(repo, "dev", "feat", "bundle", past)).toBe(false);
+		expect(await c.carries(repo, "dev", "same", "feat", past)).toBe(false);
+		expect(await c.carries(repo, "dev", "bundle", "feat", await git(repo, "log", "-1", "--format=%cI", tested))).toBe(false);
+		await expect(c.carries(repo, "dev", "bundle", "gone", past)).rejects.toThrow("gone");
+		await expect(c.carries(repo, "dev", "gone", "feat", past)).rejects.toThrow("gone");
+		await expect(c.carries(repo, "nowhere", "bundle", "feat", past)).rejects.toThrow("nowhere");
+		// Once the target holds the commit, every branch made from it holds it too.
+		await git(repo, "checkout", "-q", "dev");
+		await git(repo, "merge", "-q", "--no-ff", "-m", "land the bundle", "bundle");
+		await git(repo, "checkout", "-q", "-b", "later");
+		await commit(repo, { "src/c.ts": "c\n" }, "a later work");
+		for (const branch of ["bundle", "later"]) expect(await c.carries(repo, "dev", branch, "feat", past)).toBe(false);
+	}) },
 	{ name: "bug 402: queue changed files and docs_only follow origin/dev, and the stale local dev stays untouched", run: ({ classify: c, queue: q }) => withRemote(async ({ shared, wt, staleDev }) => {
 		await commit(wt, { "README.md": "readme 2\n" }, "docs");
 		const repo = await q.repoIdentity(wt);
 		expect(await c.branchChanges(repo, "dev", "feat")).toEqual({ files: ["README.md"], code: [] });
 		let stored: string | null = null;
 		const queue = new q.MergeQueue({ load: () => stored, save: (value) => { stored = value; }, now: () => "2026-11-20T00:00:00.000Z",
-			repoOf: q.repoIdentity, branchChanges: c.branchChanges, active: () => true, title: (id) => id });
+			repoOf: q.repoIdentity, branchChanges: c.branchChanges, carries: c.carries, active: () => true, title: (id) => id });
 		const { entry } = await queue.announce("A", { repo: wt, target: "dev", branch: "feat", phase: "final_test" });
 		expect([entry.target, entry.files, entry.docsOnly]).toEqual(["dev", ["README.md"], true]);
 		const claim = await queue.claim("A", { repo: wt, target: "dev" });
@@ -418,7 +439,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(await c.branchChanges(repo, "dev", "rel")).toEqual({ files: ["CHANGELOG.md", "android/app/build.gradle.kts", "package.json"], code: [] });
 		let stored: string | null = null;
 		const queue = new q.MergeQueue({ load: () => stored, save: (value) => { stored = value; }, now: () => "2026-12-11T00:00:00.000Z",
-			repoOf: q.repoIdentity, branchChanges: c.branchChanges, active: () => true, title: (id) => id });
+			repoOf: q.repoIdentity, branchChanges: c.branchChanges, carries: c.carries, active: () => true, title: (id) => id });
 		const rel = await queue.announce("A", { repo, target: "dev", branch: "rel", phase: "final_test" });
 		expect([rel.entry.files, rel.entry.docsOnly]).toEqual([["CHANGELOG.md", "android/app/build.gradle.kts", "package.json"], true]);
 		const mix = await queue.announce("B", { repo, target: "dev", branch: "mix", phase: "final_test" });

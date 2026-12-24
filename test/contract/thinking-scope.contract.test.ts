@@ -4,12 +4,22 @@ import { dirname, join } from "node:path";
 import { Store } from "../../src/store.ts";
 import { omoUnderTest } from "../fixtures/contract-engine.ts";
 import { startInboxServer } from "../fixtures/inbox-server.ts";
-import { FAKE_MODEL, FAKE_PROVIDER, startHarness } from "./harness.ts";
+import { FAKE_MODEL, FAKE_PROVIDER, type Harness, startHarness } from "./harness.ts";
 
 type State = { thinkingLevel: string; thinkingLevelSource?: string; model: { id: string }; sessionFile: string };
 
 // Bug 369, D1: a new session of the gateway's engine host starts at the configured default, ahead of the model's own
 // default and never at the shared remembered level.
+/**
+ * Engine 5.1.188 takes a command that changes a session only from a connection that is attached to it (senpi#7598); the gateway opened these.
+ * The attachment ends with `run`: one that stays keeps the session open when main rotates.
+ */
+async function attached<T>({ omo }: Harness, sessionId: string, run: () => Promise<T>): Promise<T> {
+	const { sessions } = await omo.command<{ sessions: { sessionId: string; durableSessionId: string }[] }>("list_sessions", { include_workers: true });
+	await omo.command("attach_session", { sessionId, durableSessionId: sessions.find((session) => session.sessionId === sessionId)!.durableSessionId });
+	try { return await run(); } finally { await omo.command("release_attachment", { sessionId }); }
+}
+
 test("a new gateway session starts at the configured default, not the model default or the shared memory", async () => {
 	const h = await startHarness({ modelDefaultThinkingLevel: "minimal", defaultThinkingLevel: "high",
 		agentState: { modelThinkingLevels: { [`${FAKE_PROVIDER}/${FAKE_MODEL}`]: "low" } } });
@@ -45,7 +55,7 @@ test("gateway conversations keep their own thinking level, apart from the shared
 		expect((await state(mainSessionId)).thinkingLevel).toBe("high");
 
 		// Another OMO process remembers "minimal" for fake-2; it still reads and writes the shared memory.
-		const settingsModule = join(dirname(dirname(dirname(omoUnderTest()))), "node_modules/@code-yeongyu/senpi/dist/core/settings-manager.js");
+		const settingsModule = join(dirname(dirname(dirname(omoUnderTest()))), "node_modules/@code-yeongyu/senpi/dist/bundle/index.js");
 		const terminal = Bun.spawn([process.execPath, "-e", `const { SettingsManager } = await import(${JSON.stringify(settingsModule)});
 			const settings = SettingsManager.create(process.cwd(), process.env.OMO_CODING_AGENT_DIR);
 			if (settings.getModelThinkingLevel("fake", "fake-1") !== "low") throw new Error("terminal_memory_unread");
@@ -66,9 +76,9 @@ test("gateway conversations keep their own thinking level, apart from the shared
 		expect(await state(mainSessionId)).toMatchObject({ model: { id: "fake-2" }, thinkingLevel: "high" });
 
 		// Gateway changes (the remembering RPC path and /efforts) stay in the gateway session.
-		await h.omo.command("set_thinking_level", { sessionId: mainSessionId, level: "low" });
+		await attached(h, mainSessionId, () => h.omo.command("set_thinking_level", { sessionId: mainSessionId, level: "low" }));
 		expect((await state(mainSessionId)).thinkingLevel).toBe("low");
-		await h.omo.command("prompt", { sessionId: mainSessionId, message: "/efforts medium" });
+		await attached(h, mainSessionId, () => h.omo.command("prompt", { sessionId: mainSessionId, message: "/efforts medium" }));
 		expect((await state(mainSessionId)).thinkingLevel).toBe("medium");
 		expect(sharedMemory()).toBe(memory);
 
@@ -128,9 +138,11 @@ test("a fallback rung keeps main's level, and a main rotation and a new work kee
 	const state = (sessionId: string) => h.omo.command<State>("get_state", { sessionId });
 	const mainLevel = async () => ((await (await request("/api/model")).json()) as { thinkingLevel: string }).thinkingLevel;
 	const onFallbackRung = async (sessionId: string) => {
-		const idle = h.waitForEvent("main turn settled", (event) => event.type === "agent_idle" && event.sessionId === sessionId, 60_000);
-		await h.omo.command("prompt", { sessionId, message: "hello" });
-		await idle;
+		await attached(h, sessionId, async () => {
+			const idle = h.waitForEvent("main turn settled", (event) => event.type === "agent_idle" && event.sessionId === sessionId, 60_000);
+			await h.omo.command("prompt", { sessionId, message: "hello" });
+			await idle;
+		});
 		expect(await state(sessionId)).toMatchObject({ model: { id: "fake-2" }, thinkingLevel: "high", thinkingLevelSource: "session" });
 	};
 	try {

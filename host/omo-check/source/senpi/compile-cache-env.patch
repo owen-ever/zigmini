@@ -1,0 +1,14 @@
+diff --git a/packages/coding-agent/src/modes/rpc/host-daemon-env.ts b/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
+index 2bbb5848..a99c539d 100644
+--- a/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
++++ b/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
+@@ -33,6 +33,9 @@ const ALLOWED_ENV_NAMES = [
+ 	/^(SENPI|OMO|PI)_/u,
+ 	/^BSK_(HOME|BIN)$/u,
+ 	/^(HTTPS?_PROXY|NO_PROXY)$/u,
++	// zigmini bug 452: the compile cache folder of the ensuring process (compile-cache.ts publishes it for its children),
++	// so a daemon does not fall back to $TMPDIR/node-compile-cache. A folder path, never a credential.
++	/^NODE_COMPILE_CACHE$/u,
+ 	/^[A-Z0-9_]+_API_KEY$/u,
+ 	/^(ANTHROPIC|OPENAI|GOOGLE|GEMINI|AZURE|AWS|OPENROUTER|XAI|MISTRAL|DEEPSEEK|GROQ|CEREBRAS|MINIMAX)_/u,
+ ] as const;

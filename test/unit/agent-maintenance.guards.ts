@@ -49,11 +49,11 @@ async function inspect(m: Modules, options: {
 	return { reason, calls };
 }
 
-function withContinuity(m: Modules, run: (f: {
+async function withContinuity(m: Modules, run: (f: {
 	ready(): unknown; forced(): unknown; wake(data: unknown): void;
 	readonly context: Continuity.ContinuityContext;
 	readonly goalStoreFile: string;
-}) => void, options: { role?: string; kind?: string; conv?: string } = {}): void {
+}) => Promise<void>, options: { role?: string; kind?: string; conv?: string } = {}): Promise<void> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-maintenance-"));
 	try {
 		const goalStoreFile = join(dir, "goal.json");
@@ -73,7 +73,7 @@ function withContinuity(m: Modules, run: (f: {
 			events: { on(name, handler) { events.set(name, handler); return () => { events.delete(name); }; } },
 			rpc: { handle(name, handler) { rpc.set(name, handler); } },
 		});
-		run({
+		await run({
 			context, goalStoreFile, ready: () => rpc.get("zgw.continuity_readiness")?.(),
 			forced: () => rpc.get("zgw.continuity_readiness_forced")?.(),
 			wake: data => events.get("wake_source_state")?.(data),
@@ -112,40 +112,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((await inspect(m, { readiness: { status: "unknown", reason: "native_wake_ownership" } })).reason, "native_native_wake_ownership");
 		strictEqual((await inspect(m, { state: { pendingMessageCount: 1 } })).reason, "native_state_not_idle");
 	} },
-	{ name: "agent continuity requires initialized task ownership for normal and forced readiness", run(m) {
-		withContinuity(m, f => {
+	{ name: "agent continuity requires initialized task ownership for normal and forced readiness", async run(m) {
+		await withContinuity(m, async f => {
 			for (const check of [f.ready, f.forced]) {
-				deepStrictEqual(check(), { version: 1, status: "unknown", reason: "task_registry_uninitialized", sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
+				deepStrictEqual(await check(), { version: 1, status: "unknown", reason: "task_registry_uninitialized", sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
 			}
 			f.wake({ source: "senpi-task", activeCount: 0 });
 			for (const check of [f.ready, f.forced]) {
-				deepStrictEqual(check(), { version: 1, status: "ready", reason: null, sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
+				deepStrictEqual(await check(), { version: 1, status: "ready", reason: null, sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
 			}
 		});
 	} },
-	{ name: "agent active wake ownership blocks both readiness modes", run(m) {
-		withContinuity(m, f => {
+	{ name: "agent active wake ownership blocks both readiness modes", async run(m) {
+		await withContinuity(m, async f => {
 			f.wake({ source: "senpi-task", activeCount: 1 });
 			for (const check of [f.ready, f.forced]) {
-				deepStrictEqual(check(), { version: 1, status: "unknown", reason: "native_wake_ownership", sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
+				deepStrictEqual(await check(), { version: 1, status: "unknown", reason: "native_wake_ownership", sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
 			}
 		});
 	} },
-	{ name: "agent forced readiness skips durable goal proof but normal readiness does not", run(m) {
-		withContinuity(m, f => {
+	{ name: "agent forced readiness skips durable goal proof but normal readiness does not", async run(m) {
+		await withContinuity(m, async f => {
 			writeFileSync(f.goalStoreFile, JSON.stringify({ version: 1, goal: {
 				id: "goal", threadId: agent.durableSessionId, objective: "fixture", status: "active",
 				tokensUsed: 0, timeUsedSeconds: 0, createdAt: 1, updatedAt: 1,
 			} }));
 			f.wake({ source: "senpi-task", activeCount: 0 });
-			deepStrictEqual(f.ready(), { version: 1, status: "unknown", reason: "unfinished_goal", sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
+			deepStrictEqual(await f.ready(), { version: 1, status: "unknown", reason: "unfinished_goal", sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
 			deepStrictEqual(f.forced(), { version: 1, status: "ready", reason: null, sessionId: agent.durableSessionId, sessionPath: agent.sessionPath });
 		});
 	} },
-	{ name: "continuity still rejects unknown roles workers and missing conversation ownership", run(m) {
+	{ name: "continuity still rejects unknown roles workers and missing conversation ownership", async run(m) {
 		for (const options of [{ role: "unknown" }, { role: "work" }, { kind: "worker" }, { conv: "" }]) {
-			withContinuity(m, f => {
-				strictEqual(f.ready(), undefined);
+			await withContinuity(m, async f => {
+				strictEqual(await f.ready(), undefined);
 				strictEqual(f.forced(), undefined);
 			}, options);
 		}

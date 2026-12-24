@@ -1,0 +1,97 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 1020483a..4e5372c0 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -229,6 +229,10 @@ import {
+ import { createToolHtmlRenderer } from "./export-html/tool-renderer.ts";
+ import { reportExtensionHandlerStall } from "./extension-handler-stall-report.ts";
+ import { ANTHROPIC_SUBSCRIPTION_PROVIDER_ID } from "./extensions/builtin/anthropic-subscription/account-management.ts";
++import {
++	CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW,
++	LEGACY_LONG_CONTEXT_MODEL_IDS,
++} from "./extensions/builtin/anthropic-subscription/context-window.ts";
+ import { TOOL_CALL_WORK_SETTLE_MS, type ToolCallWork } from "./extensions/tool-call-work.ts";
+ import { isSignInAgainError } from "./extensions/builtin/anthropic-subscription/sign-in-again.ts";
+ import { askUserAnswerDisplayText } from "./extensions/builtin/ask-user/format.ts";
+@@ -2749,9 +2753,9 @@ export class AgentSession {
+ 			(!available.some((entry) => entry.provider === model.provider) || available.some((entry) => same(entry, model))) &&
+ 			!this._retryFallback.isSpent(model) &&
+ 			this._modelRuntime.isFallbackEligible(model.provider);
+-		const fits = (model: Model<Api>): boolean => {
+-			const output = Math.min(32768, model.maxTokens > 0 ? model.maxTokens : 32768, Math.floor(model.contextWindow / 2));
+-			return model.contextWindow > 0 && inputTokens + Math.max(settings.reserveTokens, output) <= model.contextWindow;
++		const fits = (model: Model<Api>, window = model.contextWindow): boolean => {
++			const output = Math.min(32768, model.maxTokens > 0 ? model.maxTokens : 32768, Math.floor(window / 2));
++			return window > 0 && inputTokens + Math.max(settings.reserveTokens, output) <= window;
+ 		};
+ 		const designatedPolicy = this.settingsManager.getRetryFallbackSettings().sessionPolicy;
+ 		const inDesignatedChain = (model: Model<Api>): boolean =>
+@@ -2778,24 +2782,50 @@ export class AgentSession {
+ 		// Stable sort keeps registry order within the regular and fast Luna groups.
+ 		preferred.sort((left, right) => Number(/-luna-fast$/.test(left.id)) - Number(/-luna-fast$/.test(right.id)));
+ 		const light = explicit ? [] : [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred];
+-		const own = [...configured, ...light, sessionModel];
+-		// zigmini: with the active provider's models used up or resting, another signed-in model writes the summary, as
+-		// upstream does: a held switch's target, the fallback chain, then any model that fits. A designated session stays in
+-		// its chain. A provider with neither a login nor a key is never chosen.
+-		const away = own.every((model) => this._retryFallback.isSpent(model) || resting(model) !== undefined);
+-		const pending = this._pendingModelSwitch?.model;
+-		const others = away
+-			? [
+-					...(pending ? [pending] : []),
+-					...this._retryFallback.compactionFallbackCandidates(sessionModel, this.thinkingLevel, Number.MAX_SAFE_INTEGER),
+-					...(designatedPolicy ? [] : chat),
+-				].filter((model) => this._modelRuntime.hasConfiguredAuth(model.provider))
+-			: [];
+-		for (const candidate of [...own, ...others]) {
+-			if (usable(candidate) && fits(candidate) && !resting(candidate)) return candidate;
+-		}
+-		const block = own.map(resting).find((entry) => entry !== undefined);
+-		if (away && block) throw summaryUnavailableError(block, inputTokens);
++		// zigmini: a subscription opens a legacy model's 1M window only with usage credits; a native-1M model needs none.
++		const creditFreeWindow = (model: Model<Api>): number =>
++			model.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id)
++				? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW)
++				: model.contextWindow;
++		// Its order: the newest Sonnet of the catalog, the session model, the other Sonnets newest first, then any other
++		// available model of the provider.
++		const subscriptionOrder = (): Model<Api>[] => {
++			const version = (model: Model<Api>): number => {
++				const match = /^claude-sonnet-(\d{1,3})(?:-(\d{1,3}))?(?=-|$)/.exec(model.id);
++				return match ? Number(match[1]) * 1000 + Number(match[2] ?? 0) : 0;
++			};
++			const ofProvider = (model: Model<Api>): boolean =>
++				model.provider === sessionModel.provider && inDesignatedChain(model);
++			const sonnets = chat
++				.filter((model) => ofProvider(model) && family?.test(model.id) === true)
++				.sort((left, right) => version(right) - version(left));
++			return [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available.filter(ofProvider)];
++		};
++		const own =
++			!explicit && sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID
++				? subscriptionOrder()
++				: [...configured, ...light, sessionModel];
++		// The operator's own choice keeps its whole window; the smaller one is for the models picked here.
++		const inWindow = (model: Model<Api>): boolean =>
++			fits(model, overrideModel !== undefined && same(model, overrideModel) ? model.contextWindow : creditFreeWindow(model));
++		const serves = (model: Model<Api>): boolean => usable(model) && inWindow(model) && !resting(model);
++		const chosen = own.find(serves);
++		if (chosen) return chosen;
++		// zigmini: with the session model used up or resting, another signed-in model writes the summary, as upstream does: a
++		// held switch's target, the fallback chain, then any model that fits. A designated session stays in its chain. A
++		// provider with neither a login nor a key is never chosen.
++		if (this._retryFallback.isSpent(sessionModel) || resting(sessionModel) !== undefined) {
++			const pending = this._pendingModelSwitch?.model;
++			const other = [
++				...(pending ? [pending] : []),
++				...this._retryFallback.compactionFallbackCandidates(sessionModel, this.thinkingLevel, Number.MAX_SAFE_INTEGER),
++				...(designatedPolicy ? [] : chat),
++			].find((model) => this._modelRuntime.hasConfiguredAuth(model.provider) && serves(model));
++			if (other) return other;
++		}
++		// The block of the first model that would fit is the cause: it says when to try again.
++		const block = own.filter(inWindow).map(resting).find((entry) => entry !== undefined);
++		if (block) throw summaryUnavailableError(block, inputTokens);
+ 		if (this._retryFallback.isSpent(sessionModel)) return fail("quota");
+ 		return fail(usable(sessionModel) ? "context_budget" : "model_unavailable");
+ 	}

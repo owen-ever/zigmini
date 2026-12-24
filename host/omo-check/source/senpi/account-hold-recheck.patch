@@ -1,0 +1,62 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 5bf4e541738fd786c2a5987a32c7f3ee4cf852c9..07a413f1885cf0e6a62440c1ce4693bfa0c379cd 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -1418,6 +1418,16 @@ function attributionOf(
+ 	});
+ }
+ 
++/**
++ * zigmini bug 354: whether this input rechecks a held provider account the way a person's turn does. The gateway's
++ * connection never declares interactive_user, so all its input is the agent's, yet an input sent with originalInput
++ * (the operator's message, or a work's start or instruction) is a deliberate turn, not an automated loop. Only the
++ * account-hold guard reads it; the input's attribution stays the agent's.
++ */
++function rechecksHeldAccount(options: PromptOptions | undefined): boolean {
++	return attributionOf(options) === "user" || options?.originalInput !== undefined;
++}
++
+ /** A human input about to be queued or admitted (senpi#3811 design 4.4). */
+ export interface HumanInputAdmittedEvent {
+ 	readonly kind: "prompt" | "steer" | "follow_up" | "answer" | "resume";
+@@ -1836,6 +1846,8 @@ export class AgentSession {
+ 	 * message is persisted. Kept off the message itself so it can never reach a provider request.
+ 	 */
+ 	private readonly _userInputSources = new WeakMap<AgentMessage, InputSource>();
++	/** zigmini bug 354: the original-input receipt of a queued user message, kept beside the message and never on it. */
++	private readonly _originalInputs = new WeakMap<AgentMessage, OriginalInputV1>();
+ 	// `queued` then `started` for input queued while a turn runs, keyed by the user message the queue hands over.
+ 	private readonly _queuedInputDispositions = new QueuedInputDispositions((inputId, disposition) =>
+ 		this._emitInputDisposition(inputId, disposition),
+@@ -7644,7 +7656,7 @@ export class AgentSession {
+ 		if (!this.isStreaming) {
+ 			try {
+ 				await this._maybeRestoreFallbackPrimary();
+-				const guarded = this._guardAccountHolds(attributionOf(options));
++				const guarded = this._guardAccountHolds(rechecksHeldAccount(options) ? "user" : "agent");
+ 				claudeRecheckProvider = guarded instanceof Promise ? await guarded : guarded;
+ 			} catch (error) {
+ 				releaseStart(false);
+@@ -8537,6 +8549,7 @@ export class AgentSession {
+ 		// `prompt()` does. Only restored input can lack one (a record written before sources were kept), and it
+ 		// stays unstamped: unknown origin, never defaulted to a trusted source.
+ 		if (input.source !== undefined) this._userInputSources.set(message, input.source);
++		if (input.originalInput !== undefined) this._originalInputs.set(message, input.originalInput);
+ 		// Restored input with no source keeps no mark: an unmarked turn is engine work, never a trusted origin.
+ 		if (input.source !== undefined)
+ 			markInputTurnOrigin(message, inputTurnMark(input), attributionOf(input) === "user");
+@@ -10644,7 +10657,13 @@ export class AgentSession {
+ 	private async _queuedInputUsageHold(): Promise<AccountUsageLimitError | undefined> {
+ 		try {
+ 			await this._maybeRestoreFallbackPrimary();
+-			await this._guardAccountHolds("agent");
++			// zigmini bug 354: a queued original input rechecks the hold as the same input sent to an idle session does. Its
++			// turn starts right after this check, so a hold the Claude pool decides on is released here.
++			const deliberate = this.agent
++				.peekQueuedMessages({ all: true })
++				.some((queued) => this._originalInputs.has(queued));
++			const claudeRecheckProvider = await this._guardAccountHolds(deliberate ? "user" : "agent");
++			if (claudeRecheckProvider !== undefined) this._retryFallback.releaseAccountHold(claudeRecheckProvider);
+ 			return undefined;
+ 		} catch (error) {
+ 			if (error instanceof AccountUsageLimitError) return error;

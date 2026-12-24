@@ -1,11 +1,13 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as HandoffSystemModule from "../../src/update/handoff-system.ts";
 import type * as TextModule from "../../src/server-text.ts";
 import type { SlotRecord } from "../../src/runtime/slots.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { context, fakeSystem } from "./cli-launchd.guards.ts";
+import { makeOmo, makeStore, withTemp, workerText } from "./thread-gateway-schema.guards.ts";
 import { koreanGuards } from "./update-text.guards.ts";
 
 // Bug 512 guard tests for the update handoff's new-generation check (`generationHealth`, src/update/handoff-system.ts).
@@ -87,6 +89,30 @@ async function withEngineHost(plan: (n: number) => Link, run: (host: EngineHost)
 }
 
 const KO_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug-724-the-preflight-refuses-an-engine-that-does-not-state-its-schema-support", run: (m) => withTemp((dir) => {
+		writeFileSync(join(dir, "token"), "stand-in\n");
+		const omo = join(dir, "omo");
+		mkdirSync(omo);
+		makeOmo(omo, "known", workerText(7));
+		makeOmo(omo, "unknown", "var Le=[1,2];");
+		const base = context();
+		const preflight = (engine: string | null, store: number | null, config = "") => {
+			const agent = join(dir, `agent-${store}`);
+			if (store !== null) makeStore(agent, store);
+			const ctx = { ...base, env: { ...base.env, ZGW_OMO_AGENT_DIR: agent }, paths: { ...base.paths, home: dir, omoTokenFile: join(dir, "token"), omo, omoCurrent: join(omo, "current") } };
+			const deps = m.system.systemHandoffDeps(fakeSystem({ files: { [join(dir, "config.env")]: config } }).deps, ctx, {} as HandoffSystemModule.SystemHandoffOptions);
+			return deps.preflight({ slot: "b", state: "starting", port: 18185, version: "3.1.0", snapshot: null, engine, since: "" });
+		};
+		const unknown = "엔진이 지원하는 저장소 스키마를 읽지 못했습니다(schema_check_not_found:node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs)";
+		symlinkSync("known", join(omo, "current"));
+		deepStrictEqual([preflight("unknown", 7), preflight("unknown", null)], [unknown, unknown]);
+		deepStrictEqual([preflight("known", 7), preflight("known", null), preflight(null, 7)], [null, null, null]);
+		deepStrictEqual([preflight("known", 8), preflight(null, 8)], ["저장소 스키마 8 > 엔진 지원 7", "저장소 스키마 8 > 엔진 지원 7"]);
+		strictEqual(preflight("known", 8, "not a setting"), null, "startBridge reports a broken config.env");
+		rmSync(join(omo, "current"));
+		symlinkSync("unknown", join(omo, "current"));
+		strictEqual(preflight(null, 7), unknown);
+	}) },
 	{ name: "bug-512-the-generation-check-waits-for-the-reconnect-after-the-first-link-drops", run: async (m) => {
 		await withEngineHost((n) => n === 1 ? "drop" : "ok", async (host) => {
 			const result = await m.system.generationHealth(host.record, "t", host.dir, host.dir, 8000);
@@ -133,6 +159,7 @@ export const GUARDS = koreanGuards(KO_GUARDS);
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/handoff-system.ts", anchor: "export async function generationHealth(" },
+	{ file: "src/update/handoff-system.ts", anchor: "preflight: (record) => {" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */

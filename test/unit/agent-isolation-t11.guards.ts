@@ -1,21 +1,22 @@
 import { dlopen, FFIType } from "bun:ffi";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
+import { engineSource } from "../fixtures/agent-tool-engine.ts";
+import { verifyPinnedEngine } from "../fixtures/contract-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { agentContext, explicitIdentity, factsPaths, factsRequests, filesBelow, MARK, memoryWorld, personaRequests, startMemoryEngine, textBelow, type MemoryEngine,
 	type MemoryWorld } from "../fixtures/agent-memory-identity.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Guards for plan agent-isolation-review-20261114 todo 11 (memory, onboarding and history bound to the registered identity). An engine
-// mutant changes one '+' line of host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch; ENGINE_GUARDS clone the E2 engine
-// (AGENT_TOOL_ENGINE_SOURCE, read only), apply the candidate patches from the (mutated) tree and drive the real memory and onboarding
-// tools of a real RPC host (test/fixtures/agent-memory-identity.ts) through sessions opened with the Hub's trusted context.
+// Guards for plan agent-isolation-review-20261114 todo 11 (memory, onboarding and history bound to the registered identity).
+// ENGINE_GUARDS clone the engine under test and drive the real memory and onboarding tools of a real RPC host
+// (test/fixtures/agent-memory-identity.ts) through sessions opened with the Hub's trusted context. The engine's side of the change and
+// its mutants are in test/engine-source/agent-isolation-t11.guards.ts.
 
 export interface Modules {
-	/** The candidate engine host of this load (built and started once, on first use) and its synthetic world. */
+	/** The engine host of this load (built and started once, on first use) and its synthetic world. */
 	engine(): Promise<{ readonly world: MemoryWorld; readonly host: () => MemoryEngine; restart(): Promise<void> }>;
 	disposeEngine(): Promise<void>;
 }
@@ -39,45 +40,15 @@ function cloneTree(source: string, target: string): void {
 	if (copy.exitCode !== 0) throw new Error(`t11_engine_clone_failed:${copy.stderr.toString()}`);
 }
 
-/**
- * The E2 engine cloned into `temp` with the candidate manifest's patches from `root` applied by `src`'s applier. The baseline patched
- * hashes and the candidate's original hashes are checked; the patched hashes are not, so a mutated t11 patch is judged by behavior
- * (the unit test checks the candidate's patched hashes through buildEngineClone).
- */
-async function buildEngine(src: string, root: string, temp: string): Promise<string> {
-	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
-	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = isolationBaseRoot();
-	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
-	const manifest = (name: string) => {
-		const dir = join(temp, `manifest-${name}`);
-		mkdirSync(dir);
-		writeFileSync(join(dir, `omo-${version}-gateway-port.manifest.json`), readFileSync(join(root, `test/fixtures/agent-isolation-${name}.manifest.json`)));
-		const read = manifestOf(version, dir);
-		if (!read) throw new Error(`t11_manifest_empty:${name}`);
-		return read;
-	};
-	const baseline = manifest("baseline"), candidate = manifest("candidate");
-	verifyHashes(source, baseline, "patchedSha256");
-	const engine = join(temp, "engine");
-	cloneTree(source, engine);
-	verifyHashes(engine, candidate, "originalSha256");
-	const base = join(engine, candidate.patchRoot);
-	for (const patch of candidate.patches) {
-		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
-			writeFileSync(join(base, path), text);
-		}
-	}
-	return engine;
-}
-
-export async function load(src: string, root: string): Promise<Modules> {
+export async function load(): Promise<Modules> {
 	let built: Promise<{ readonly temp: string; readonly world: MemoryWorld; host: MemoryEngine; readonly engineRoot: string }> | undefined;
 	return {
 		async engine() {
 			built ??= (async () => {
 				const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t11-engine-")));
-				const engineRoot = await buildEngine(src, root, temp);
+				const source = engineSource(), engineRoot = join(temp, "engine");
+				verifyPinnedEngine(source);
+				cloneTree(source, engineRoot);
 				mkdirSync(join(temp, "world"));
 				const world = memoryWorld(join(temp, "world"));
 				return { temp, world, engineRoot, host: await startMemoryEngine(world, engineRoot) };
@@ -253,24 +224,6 @@ export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t11.patch";
-/** Engine regions killed by ENGINE_GUARDS: the '+' lines of the t11 patch (each replace block's new text is one line). */
-export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: PATCH, anchor: "+var tN=\"OMO_MEMORY_HOME\"", lines: 1 },
-	{ file: PATCH, anchor: "+register(a,s,r=zgwMemoryEnv(", lines: 1 },
-	{ file: PATCH, anchor: "+zgwI=r[zgwIdentityKey]", lines: 1 },
-	{ file: PATCH, anchor: "+({recorded:zgwRecorded(", lines: 1 },
-	{ file: PATCH, anchor: "+register(r,i){let zgwAgent=", lines: 1 },
-	{ file: PATCH, anchor: "+y=e=>!zgwAgent&&c0(e)", lines: 1 },
-	{ file: PATCH, anchor: "+r.registerTool({...iR({stateDir:a,", lines: 1 },
-	{ file: PATCH, anchor: "+({scan:zgwAgent?", lines: 1 },
-	{ file: PATCH, anchor: "+factsEnabled:()=>{let t=k5(", lines: 1 },
-	{ file: PATCH, anchor: "+function lce(e,t,n,r={}){let zgwBg=", lines: 1 },
-	{ file: PATCH, anchor: "+let a=(zgwBg?", lines: 1 },
-	{ file: PATCH, anchor: "+function g(e){let t=zgwBg?", lines: 1 },
-];
-
-/** Gateway regions killed by test/unit/agent-session.guards.ts "merged-definition-controls-native-open-and-applied-transcript": the Hub's trusted memory root. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "memoryRoot = join(files.root, conv.agentId, \"memory\");", lines: 1 },
 	{ file: "src/hub.ts", anchor: "...(memoryRoot === null ? {} : { zgw_memory_root: memoryRoot })", lines: 1 },

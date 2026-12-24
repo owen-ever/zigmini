@@ -12,6 +12,7 @@ import type * as ServerTextModule from "../../src/server-text.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as VoiceModule from "../../src/voice-setting.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { makeStore } from "./thread-gateway-schema.guards.ts";
 
 // Mutation guard tests for the small server texts of improvement 253 (manual, question notification title, schema guard
 // notice, repository check notice, security check labels and hold message, untitled question, agent copy suffix). They
@@ -117,6 +118,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(refusal(m, "ko", null).message.includes("버전 알 수 없음"), true);
 		strictEqual(refusal(m, "ko", "5.2.0").message.includes("버전 알 수 없음"), false);
 	} },
+	{ name: "bug-724-an-engine-that-does-not-state-its-schema-support-is-named-in-the-server-language", run: (m) => withTemp((dir) => {
+		makeStore(join(dir, "agent"), 7);
+		const refused = (lang: "en" | "ko") => inLanguage(m, lang, () => {
+			m.guard.guardStart({ agentDir: join(dir, "agent"), run: dir, mode: "enforce", supported: () => { throw new Error("schema_check_not_found:x"); }, bunInstall: dir, now: () => new Date(SAVED_AT) });
+			const saved = m.guard.readGuardState(dir);
+			const notice = m.guard.pendingNotice(saved, "disconnected", null)!;
+			return [notice.title, notice.note, m.guard.attemptRefusal(saved, { slot: null as unknown as string, engine: null, since: SAVED_AT })];
+		});
+		const en = "Could not read which shared folder schema this gateway engine supports (schema_check_not_found:x), so it is unknown whether the engine can read the shared folder. " +
+			"Get another version with `zigmini update`, or run `zigmini setup` if the engine is not installed";
+		deepStrictEqual(refused("en"), ["Engine check failed: the bridge was stopped", en, `The bridge refused to start with engine current. ${en}`]);
+		const ko = "이 게이트웨이 엔진이 지원하는 공유 폴더 스키마를 읽지 못해(schema_check_not_found:x) 엔진이 공유 폴더를 읽을 수 있는지 알 수 없습니다. " +
+			"`zigmini update`로 다른 버전을 받거나, 엔진이 설치되어 있지 않으면 `zigmini setup`을 실행하세요";
+		deepStrictEqual(refused("ko"), ["엔진 확인 실패: 브리지를 멈췄습니다", ko, `브리지가 엔진 current(으)로 시작을 거부했습니다. ${ko}`]);
+	}) },
 	{ name: "repository-check-notice-names-the-label-of-its-language", run: (m) => withTemp((dir) => {
 		const file = join(dir, "repo-security-check");
 		m.voice.writeVoiceSetting(file, false);
@@ -173,7 +189,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/manual.ts", anchor: "message: say(MANUAL_MISSING)", lines: 1 },
 	{ file: "src/question-notifications.ts", anchor: "say(DEFAULT_TITLE)", lines: 1 },
 	{ file: "src/engine/schema-guard.ts", anchor: "export function tooNewMessage(" },
-	{ file: "src/engine/schema-guard.ts", anchor: "title: say(NOTICE_TITLE)", lines: 1 },
+	{ file: "src/engine/schema-guard.ts", anchor: "title: say(saved.state", lines: 1 },
 	{ file: "src/security-check.ts", anchor: "export function countFindings(" },
 	{ file: "src/security-check.ts", anchor: "export function findingSummary(" },
 	{ file: "src/security-check.ts", anchor: "export function blockedMessage(" },

@@ -192,7 +192,7 @@ RPC 연결 생존은 저장소 정상 동작과 별개입니다.
 
 `compaction.model`은 선택 설정입니다. 값이 없거나 `"auto"`이면 게이트웨이에 저장된 기본 제공자가 아니라 현재 세션의 제공자 안에서 적합한 모델을 고릅니다. 기존 설정을 포함한 `provider/model` 직접 지정은 그대로 유지합니다. 다른 제공자를 직접 지정하면 요약 대상 대화를 그 제공자로 전송합니다. 직접 지정한 모델이 잘못되었거나 사용할 수 없으면 실패합니다. 제공자나 모델을 몰래 바꾸지 않습니다. 전역 → 신뢰한 프로젝트 → 실행 중 설정의 우선순위는 유지합니다. `"auto"`는 앞선 고정 설정을 덮을 수 있습니다.
 
-Claude 구독에서 `"auto"`는 가장 새 Sonnet(지금은 Sonnet 5.5)을 먼저 씁니다. 그다음 세션의 main 모델(예: Opus 5.5), 그다음 남은 Sonnet(새 버전부터), 그다음 같은 제공자의 다른 모델을 씁니다. 요약 입력은 각 모델이 사용량 크레딧 없이 여는 창에 들어가야 합니다. 그래서 요약은 크레딧이 필요한 Sonnet 4.6의 1M 창을 요청하지 않습니다. 사용 한도나 계정 차단 기록이 있는 모델(최대 30분)은 건너뜁니다. 요약 요청이 이런 차단으로 멈추면 다음 모델로 한 번 더 시도합니다. 모든 후보가 막혔을 때만 요약이 실패합니다. 이 순서에는 엔진 `5.1.51-zgw.3` 이상이 필요합니다.
+Claude 구독에서 `"auto"`는 가장 새 Sonnet(지금은 Sonnet 5.6)을 먼저 씁니다. 그다음 세션의 main 모델(예: Opus 5.6), 그다음 남은 Sonnet(새 버전부터), 그다음 같은 제공자의 다른 모델을 씁니다. 요약 입력은 각 모델이 사용량 크레딧 없이 여는 창에 들어가야 합니다. 그래서 요약은 크레딧이 필요한 Sonnet 4.6의 1M 창을 요청하지 않습니다. 사용 한도나 계정 차단 기록이 있는 모델(최대 30분)은 건너뜁니다. 요약 요청이 이런 차단으로 멈추면 다음 모델로 한 번 더 시도합니다. 모든 후보가 막혔을 때만 요약이 실패합니다. 이 순서에는 엔진 `5.1.51-zgw.3` 이상이 필요합니다.
 
 작업을 막는 요약은 요청 ID별로 시작 안내 한 개와 종료 안내·오류 한 개를 기존 웹·Android 채팅에 보냅니다. 구조화된 실패는 잘못된 모델, 로그인 없음·만료, 사용 한도, 조직 거부, 모델 사용 불가, 거절, 시간 초과, 불완전·빈 응답, 문맥 예산, 오래된 문맥과 알 수 없는 제공자 실패를 구분합니다. 이전 엔진 오류는 안전한 일반 실패로 표시합니다. 게이트웨이는 원시 SDK 문장으로 원인을 추측하지 않습니다. `account_blocked`는 제공자의 로컬 계정 묶음이 요청을 보내지 않았다는 뜻입니다. 원인이 사용 한도인지 로그인 문제인지는 확정하지 않습니다. 차단형 요약이 실패할 때마다 `gateway.log`에 `compaction_failed {...}` 한 줄을 씁니다. 필드는 `failureKind`, `provider`, `model`, `error`(제공자의 원래 오류 문장. 한 줄로 만들고 512자에서 자릅니다. 자르기 전에 저장소 보안검사가 찾는 값(토큰, 키, 인증 값, 홈 경로, 이메일, 내부 주소, 기기 식별값)을 `[redacted]`로 바꿉니다), `inputTokens`와 `inputTokensSource`(`estimate` 또는 `provider`), `requestSent`(`true`, `false`, `unknown`), 알 때의 `retryAt`입니다. 원인 문장은 남습니다. 게이트웨이의 모델 목록 캐시에 없는 제공자·모델은 `unknown`으로 씁니다. 이 캐시는 클라이언트가 모델 목록을 읽을 때 채워집니다. 그래서 게이트웨이를 다시 띄운 직후의 실패는 목록에 있는 모델도 `unknown`으로 쓸 수 있습니다. 엔진의 `errorMessage`와 대화 내용은 읽지 않습니다. 백그라운드 준비는 채팅 안내를 만들지 않습니다. 세션이 유휴 상태일 때 준비된 요약을 적용하면 시작·종료 이벤트까지 비차단 출처를 유지하므로 사용자 대기 안내를 저장하거나 보내지 않습니다. 직접 실행한 요약과 실제로 작업을 막는 요약은 시작·종료 안내와 요청별 중복 방지를 유지합니다.
 
@@ -267,7 +267,7 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
 
 등록 에이전트는 확인함에서 허용한 권한으로만 도구를 씁니다(개선 294). main, 작업 세션, 일반 CLI 세션의 권한 동작은 바뀌지 않습니다. 사용자 화면의 흐름은 [사용 설명서](manual.ko.md#도구-권한)에 있습니다.
 
-- **어떤 도구인가.** 에이전트가 요청할 수 있는 도구는 일곱 가지입니다(`src/agent/tool-catalog.ts`의 `AGENT_TOOLS`): `zgw_aside`, `web_search`, `webfetch`, `read`, `write`, `edit`, `zgw_agent_history_search`. 운영자는 편집 화면에서 이 일곱 가지에 `thread_close`와 `thread_archive`를 더해 추가할 수 있습니다(`OWNER_GRANT_TOOLS`, `POST /api/agents/:id/tool-permissions/grant`). 그 밖의 도구 이름은 `tool_not_found`를 받습니다. `thread_close`와 `thread_archive`는 에이전트가 만든 스레드에만 동작하고, 자기 세션은 `agent_thread_self_refused`를 받습니다. 엔진 5.1.79에는 `thread_bind`, `thread_unbind`, `thread_rebind`, `thread_bindings`가 없으며, 카탈로그의 이 행은 허용할 수 없습니다. `computer`, `omo_browser_bridge`, `omo_desktop_toolkit`은 강제 어댑터가 없어서 두 목록 어디에도 없습니다.
+- **어떤 도구인가.** 에이전트가 요청할 수 있는 도구는 일곱 가지입니다(`src/agent/tool-catalog.ts`의 `AGENT_TOOLS`): `zgw_aside`, `web_search`, `webfetch`, `read`, `write`, `edit`, `zgw_agent_history_search`. 운영자는 편집 화면에서 이 일곱 가지에 `thread_close`와 `thread_archive`를 더해 추가할 수 있습니다(`OWNER_GRANT_TOOLS`, `POST /api/agents/:id/tool-permissions/grant`). 그 밖의 도구 이름은 `tool_not_found`를 받습니다. `thread_close`와 `thread_archive`는 에이전트가 만든 스레드에만 동작하고, 자기 세션은 `agent_thread_self_refused`를 받습니다. 엔진 5.1.188에는 `thread_bind`, `thread_unbind`, `thread_rebind`, `thread_bindings`가 없으며, 카탈로그의 이 행은 허용할 수 없습니다. `computer`, `omo_browser_bridge`, `omo_desktop_toolkit`은 강제 어댑터가 없어서 두 목록 어디에도 없습니다.
 - **웹 대상.** 사이트를 적지 않은 `webfetch`나 `web_search` 권한은 모든 공개 대상에 적용됩니다. 로컬 이름, 게이트웨이 자신의 origin, 루프백·사설·공유·링크 로컬·예약 주소(IPv4 대응·내장 형식 포함)는 권한과 상관없이 `protected_origin`으로 거절합니다.
 - **권한을 두는 곳.** 권한은 게이트웨이 자체 DB의 행이며 에이전트 ID, 현재 생애, 도구 식별, 대상에 묶입니다. 권한 하나가 그 도구의 모든 동작에 적용됩니다. 게이트웨이는 시작할 때 카탈로그에 있는 도구의 예전 동작별 권한을 도구 전체 권한으로 넓히므로, 이미 준 권한은 사라지지 않습니다. `agent.md`나 `defaults.md`에는 없으므로 그 파일을 고쳐서 권한을 만들 수 없습니다. 엔진의 "항상 허용" 파일은 등록 에이전트에 대해 읽지도 쓰지도 않습니다.
 - **유지 기간.** 권한은 사용자가 줄이거나 회수할 때, 에이전트를 삭제할 때, 도구 등록이 바뀔 때까지 유지됩니다. 도구 등록이 바뀌면 **대상 확인 필요** 상태로 기다립니다. 재시작, 재연결, 이름 변경에는 유지됩니다. 삭제한 에이전트를 복원하거나 복제하면 권한 없이 시작합니다.
@@ -283,7 +283,7 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
 - **자체 도구를 실행하는 모델.** 등록 에이전트는 Cursor CLI 경로(`cursor-cli-oauth`)와 Cursor API 경로(API `cursor-agent`, 다른 제공자 ID로 등록한 경우 포함)를 쓸 수 없습니다. 이런 모델의 저장, 선택, 세션 시작은 `agent_model_lane_unsupported`로 거절합니다. 전에 저장한 모델은 `agent.md`에 남지만 쓰지 않습니다. `devin-agent` 경로는 막지 않습니다. 이 경로의 도구 호출은 게이트웨이 검사로 돌아오기 때문입니다. main과 작업 세션은 바뀌지 않습니다.
 - **백그라운드 기억.** 별도 프로세스의 기억 작업자가 생길 때까지 등록 에이전트 세션에서는 엔진의 자동 백그라운드 기억이 꺼져 있습니다. 사실 추출 세션, 회고 실행, 꿈 실행이 모두 없습니다. 도구 정책이 있든 없든 모든 등록 에이전트에 적용됩니다. 등록 에이전트가 아닌 세션(main, 작업 세션, 일반 CLI 세션)은 그대로이고, kibitzer도 바뀌지 않습니다. 에이전트는 `MEMORY.md`와 기억 도구를 그대로 씁니다. 에이전트 세션의 `/reflect`와 `/dream`은 아무것도 실행하지 않고 짧은 오류로 답합니다.
 - **중단.** 에이전트 대화에서 중단하면 owner 중단을 기록합니다. 엔진은 진행 중인 차례와 세션이 가진 일을 모두 끝내고, 중단 전에 대기하던 입력을 취소합니다. 에이전트가 실행하던 협업 요청과 자기 카드를 기다리던 협업 요청은 끝나고, 요청한 쪽마다 마지막 답이 한 번 갑니다. 중단이 유지되는 동안 이 에이전트에 온 새 협업 요청과 자료 읽기는 대기 상태로 기다립니다. owner의 다음 메시지가 실행되기 직전에 중단을 풉니다(`resume_session`, mode `release`).
-- **엔진 조건.** 릴리스가 설치하는 패치된 OMO 5.1.79 엔진이 필요합니다. `src/engine/compat.json`이 `agent_tool_authority` 기능을 요구하고, `zigmini setup`과 `zigmini update`는 `~/.zigmini/omo/current`를 바꾸기 전에 후보 엔진에서 이 기능을 확인합니다. 기능이 없는 엔진은 활성화 전에 `engine_capability_missing`으로 실패하고, 업데이트는 이전 엔진을 유지합니다.
+- **엔진 조건.** 릴리스가 설치하는 zigmini의 수정이 든 OMO 5.1.188 엔진이 필요합니다. `src/engine/compat.json`이 `agent_tool_authority` 기능을 요구하고, `zigmini setup`과 `zigmini update`는 `~/.zigmini/omo/current`를 바꾸기 전에 후보 엔진에서 이 기능을 확인합니다. 기능이 없는 엔진은 활성화 전에 `engine_capability_missing`으로 실패하고, 업데이트는 이전 엔진을 유지합니다.
 
 ### 업데이트 절차
 
@@ -370,7 +370,7 @@ zigmini rotate-main --force [--wait <초>] [--foreground]
 4. 운영 배포 허가가 있으면 GitHub에서 merge commit으로 PR을 머지합니다. PR의 GitHub Actions CI 결과는 기다리거나 확인하지 않습니다("main 반영 규칙" 3). `main`에 로컬 머지하거나 직접 push하지 않습니다.
 5. `main`의 머지 커밋에 `v<버전>` 태그를 붙여 push합니다(`git push origin v<버전>`, 강제 push 금지).
 6. npm 패키지를 만들고 발행합니다. 이 단계는 릴리스 맥에서 사용자가 합니다.
-   1. 태그 커밋의 깨끗한 체크아웃에서 릴리스 서명 변수(`ZIGMINI_ANDROID_*` 4개)를 정하고 `bun scripts/release-pack.ts`를 실행합니다. 이 스크립트는 작업 트리와 `v<버전>` 태그, 권한 안내문, Android `versionName`을 확인하고, 비밀 값을 검사하고, `./android/build.sh release`로 `assets/android/zigmini.apk`와 `zigmini.apk.json`을 만들고, `npm pack`으로 `dist/release/zigmini-<버전>.tgz`를 만듭니다. tarball을 다시 검사하고(비밀 값 0건, 파일 목록, 60MB 이하, APK sha256) 결과를 `.omo/evidence/release/<버전>/pack.json`에 씁니다. 검사가 하나라도 실패하면 tarball을 지우고 종료 코드 1로 끝납니다. 발행은 하지 않습니다.
+   1. 태그 커밋의 깨끗한 체크아웃에서 릴리스 서명 변수(`ZIGMINI_ANDROID_*` 4개)를 정하고 `bun scripts/release-pack.ts`를 실행합니다. 이 스크립트는 작업 트리와 `v<버전>` 태그, 권한 안내문, 고정 정보의 주소마다 엔진을 받을 수 있는지(주소가 없으면 `engine_address_missing`, 받지 못하는 주소가 있으면 `engine_address_failed`로 멈춤. 아래 "엔진 올리기" 참고), Android `versionName`을 확인하고, 비밀 값을 검사하고, `./android/build.sh release`로 `assets/android/zigmini.apk`와 `zigmini.apk.json`을 만들고, `npm pack`으로 `dist/release/zigmini-<버전>.tgz`를 만듭니다. tarball을 다시 검사하고(비밀 값 0건, 파일 목록, 60MB 이하, APK sha256) 결과를 `.omo/evidence/release/<버전>/pack.json`에 씁니다. 검사가 하나라도 실패하면 tarball을 지우고 종료 코드 1로 끝납니다. 발행은 하지 않습니다.
    2. `npm whoami`로 npm 로그인을 확인합니다. 로그인하지 않았으면 `npm login`을 합니다.
    3. 스크립트가 출력한 명령 `bun scripts/release-publish.ts --publish --otp <코드>`를 실행합니다. `npm publish dist/release/zigmini-<버전>.tgz`는 실행하지 않습니다. 이 명령은 로컬 tarball 경로(홈 폴더와 맥 사용자 이름)를 공개 레지스트리 메타데이터 `_resolved`에 남깁니다(버그 222).
       - 스크립트는 tarball이 `pack.json`의 것과 같은지(sha256) 확인하고, 임시 폴더에 풀어 그 폴더를 발행합니다. 폴더 발행은 같은 바이트를 보내고 위치 필드를 보내지 않습니다.
@@ -438,6 +438,12 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. 엔진 패치 포팅과 제품 코드 수정은 별개입니다.
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 운영 게이트웨이가 쓰는 엔진은 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
+- **엔진을 가져오는 곳.** OMO 5.1.188부터 zigmini는 엔진 원본을 고쳐 한 번 묶고, 그 파일 하나를 SHA-256과 크기로 고정합니다(`host/omo-check/patches/omo-<버전>-gateway-port.manifest.json`). 첫 주소는 npm 꾸러미 `zigmini-engine`이고, 예비 주소는 이 저장소의 GitHub 릴리스입니다. `zigmini setup`과 `zigmini update`는 고정 정보의 주소를 차례로 시도하고, 확인을 통과하기 전에는 파일 안의 어떤 것도 쓰지 않습니다. 그 주소에 닿지 못하는 맥에서는 `ZIGMINI_ENGINE_ARTIFACT`로 다른 주소나 로컬 파일을 지정할 수 있고, 확인은 똑같이 합니다. 고치고 묶는 방법은 `host/omo-check/source/README.md`에 있습니다.
+- **엔진 올리기.** 엔진 revision마다 한 번, 그 엔진을 고정한 게이트웨이를 배포하기 전에 합니다. 올릴 때마다 운영자의 허가가 필요합니다.
+  1. `bun scripts/engine-pack.ts <엔진 파일>`을 실행합니다. 파일을 고정 정보와 대조하고 `dist/release/zigmini-engine-<버전>.tgz`를 만듭니다. npm 꾸러미에는 엔진 파일이 바뀌지 않은 채로 라이선스 글과 함께 들어 있습니다.
+  2. `bun scripts/release-publish.ts --engine --publish --otp <코드>`를 실행합니다. npm에 올라갈 내용을 검사한 뒤 꾸러미를 올립니다.
+  3. GitHub 릴리스 `zigmini-engine-<버전>`을 만들고 엔진 파일을 그대로 붙입니다. 명령은 1번의 스크립트가 출력합니다.
+  4. `bun scripts/engine-pack.ts --check-addresses`를 실행합니다. 주소마다 따로 엔진을 받아 고정 정보와 대조합니다. `release-pack.ts`도 같은 확인을 하고, 받지 못하는 주소가 있으면 멈춥니다.
 - 엔진 버전은 패키지에 묶여 있습니다(1.0.0-beta.1의 `src/engine/compat.json`은 엔진 5.1.51이며 설치된 릴리스는 자체 고정값을 유지합니다). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - 엔진 기능: `compat.json`에 필요한 기능을 적을 수 있습니다(지금은 에이전트 도구 권한을 위한 `agent_tool_authority`). 설치와 업데이트는 활성화 전에 후보 엔진에서 각 기능을 확인하고, 하나라도 실패하면 그 후보를 거절합니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.

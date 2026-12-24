@@ -1,0 +1,18 @@
+diff --git a/packages/coding-agent/src/core/retry-fallback/settings.ts b/packages/coding-agent/src/core/retry-fallback/settings.ts
+index 1c8c467..0695fa0 100644
+--- a/packages/coding-agent/src/core/retry-fallback/settings.ts
++++ b/packages/coding-agent/src/core/retry-fallback/settings.ts
+@@ -145,9 +145,11 @@ export function resolveRetryFallbackSettings(
+ 		modelFallback: typeof settings?.modelFallback === "boolean" ? settings.modelFallback : true,
+ 		chains: resolveFallbackChains(settings?.fallbackChains, options.sessionPolicy === true),
+ 		revertPolicy:
+-			settings?.fallbackRevertPolicy === "never" || settings?.fallbackRevertPolicy === "cooldown-expiry"
++			// zigmini: a limit can last for hours, so a session stays on the fallback model until the first one is free again. Upstream's
++			// default ("turn") starts every turn on the blocked model; it can still be chosen in the settings.
++			settings?.fallbackRevertPolicy === "never" || settings?.fallbackRevertPolicy === "turn"
+ 				? settings.fallbackRevertPolicy
+-				: "turn",
++				: "cooldown-expiry",
+ 		modelConfigFallback: settings?.modelConfigFallback === true,
+ 		sessionPolicy: options.sessionPolicy === true,
+ 		...(options.sessionPolicy && settings?.retryReasons ? { retryReasons: settings.retryReasons } : {}),

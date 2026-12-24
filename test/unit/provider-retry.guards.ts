@@ -211,28 +211,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			queue.disconnect();
 		}
 	} },
-	{ name: "an old run, input revision, deadline or Stop cannot enter native admission", run({ bridge }) {
+	{ name: "an old run, input revision, deadline or Stop cannot enter native admission", async run({ bridge }) {
 		const h = admission(bridge);
 		const clock = Date.now;
 		try {
 			Date.now = () => due - 1;
-			h.invoke(offer);
+			await h.invoke(offer);
 			Date.now = () => due;
-			h.invoke({ ...offer, runId: "different-run" });
-			h.invoke({ ...offer, humanInputRevision: 3 });
+			await h.invoke({ ...offer, runId: "different-run" });
+			await h.invoke({ ...offer, humanInputRevision: 3 });
 			h.snapshot({ ...lifecycle(), lastTurnEnd: { ...lifecycle().lastTurnEnd, providerRetryAtMs: due + 1 } });
-			h.invoke(offer);
+			await h.invoke(offer);
 			h.snapshot(lifecycle());
 			h.gate(false);
-			h.invoke(offer);
+			await h.invoke(offer);
 			h.gate(true);
 			equal(h.seen.length, 0);
-			h.invoke(offer);
-			h.invoke(offer);
+			await h.invoke(offer);
+			await h.invoke(offer);
 			equal(h.seen.length, 1);
 			h.stop();
 			h.snapshot({ ...lifecycle(), runId: "stopped-run" });
-			h.invoke({ ...offer, runId: "stopped-run" });
+			await h.invoke({ ...offer, runId: "stopped-run" });
 			equal(h.seen.length, 1);
 			ok(h.seen[0]?.includes("previous turn"));
 		} finally { Date.now = clock; }

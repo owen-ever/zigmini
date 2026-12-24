@@ -14,6 +14,7 @@ import { agentToolKey } from "../../src/agent/tool-catalog.ts";
 import { enginePolicy, type GrantView, withSessionBaseline } from "../../src/agent/tool-delivery.ts";
 import { object, startAgentToolEngine, STEP_TIMEOUT, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
 const AGENT = "agent-t08";
 const CONV = "conv-t08";
@@ -67,9 +68,9 @@ describe("registered path: webfetch, document MCP, proxy MCP, MCP resources and 
 		h.ok("zgw.agent_tool_policy", { policy: { ...withSessionBaseline(enginePolicy(VIEW, grants, mode)), revision: ++revision, missing: "deny" } });
 	/** One model turn that calls `tool`; returns its tool result text (what the model sees). */
 	async function callTool(tool: string, args: Json): Promise<string> {
-		const before = h.toolResults().length;
+		const before = (await h.toolResults()).length;
 		await h.turn(`CALL ${tool} ${JSON.stringify(args)}`, `t08-input-${++inputs}`);
-		const results = h.toolResults().slice(before);
+		const results = (await h.toolResults()).slice(before);
 		expect(results).toHaveLength(1);
 		return (object(results[0]).content as unknown[]).map(object).map((part) => String(part.text ?? "")).join("\n");
 	}
@@ -115,7 +116,7 @@ describe("registered path: webfetch, document MCP, proxy MCP, MCP resources and 
 		} });
 		servers.push(docsServer);
 		docs = docsServer.port!;
-		fetcher = await import(`${native()}/core/extensions/builtin/webfetch/webfetch/fetcher.js`);
+		fetcher = await engineExports(native(), "agentNetwork");
 		const network = fetcher.agentNetwork as { lookup: (host: string) => Promise<unknown>; isProtectedAddress: (address: string, port: number) => boolean };
 		saved = { lookup: network.lookup, isProtectedAddress: network.isProtectedAddress };
 		const real = network.isProtectedAddress;

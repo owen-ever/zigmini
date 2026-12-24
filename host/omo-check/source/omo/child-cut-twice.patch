@@ -1,0 +1,210 @@
+diff --git a/packages/senpi-task/src/manager/interrupted-turn.ts b/packages/senpi-task/src/manager/interrupted-turn.ts
+index d204cd33..d12f434c 100644
+--- a/packages/senpi-task/src/manager/interrupted-turn.ts
++++ b/packages/senpi-task/src/manager/interrupted-turn.ts
+@@ -123,6 +123,16 @@ export async function sessionTailReconciliation(
+   }
+ }
+ 
++// zigmini child-cut-twice: what a reopened in-process child's last text is worth when nobody continues it. The file is read
++// as the engine reads it for that text: a damaged line is skipped, and only a message is conversation. A last message that
++// leaves its turn open, or that failed, means the text is not the child's answer.
++export async function restoredTurnEvidence(sessionPath: string): Promise<PendingWorkEvidence> {
++  const tail = await readConversationTail(sessionPath, classifyRestoredRecord)
++  if (tail === undefined) return "unrecorded"
++  if (messageNeedsContinuation(tail.lastMessage) || tail.lastMessage.stopReason === "error") return "cut-off"
++  return tail.workEvidence
++}
++
+ // Walk back from the ACTUAL final non-empty JSONL record over bookkeeping entries to the last
+ // conversation turn. The nearest user message is the durable marker for whether this turn is our
+ // own already-delivered continuation, including when another host stop appended an aborted assistant
+@@ -133,7 +143,10 @@ export async function sessionTailReconciliation(
+ // opening user message walks past every other row (a hook's custom_message, an extension's custom
+ // entry), so such a row can never hide our own continuation prompt. A malformed record throws at any
+ // point, which the caller reads as no continuation.
+-async function readConversationTail(sessionPath: string): Promise<ConversationTail | undefined> {
++async function readConversationTail(
++  sessionPath: string,
++  classify: (line: string) => TailVerdict = classifyRecord,
++): Promise<ConversationTail | undefined> {
+   const file = await open(sessionPath, "r")
+   try {
+     const size = (await file.stat()).size
+@@ -157,7 +170,7 @@ async function readConversationTail(sessionPath: string): Promise<ConversationTa
+       for (let index = newEnd - 1; index >= 0; index -= 1) {
+         const line = complete[index]?.trim() ?? ""
+         if (line.length === 0) continue
+-        const verdict = classifyRecord(line)
++        const verdict = classify(line)
+         if (verdict.kind === "end" && endEvent === undefined) endEvent = verdict.event
+         if (verdict.kind === "lifecycle" && lastMessage === undefined && typeof workEvidence === "string")
+           workEvidence = verdict.work ?? "none-pending"
+@@ -204,6 +217,16 @@ function classifyRecord(line: string): TailVerdict {
+   return { kind: "stop" }
+ }
+ 
++function classifyRestoredRecord(line: string): TailVerdict {
++  try {
++    const verdict = classifyRecord(line)
++    return verdict.kind === "stop" ? { kind: "skip" } : verdict
++  } catch (error) {
++    if (error instanceof SyntaxError) return { kind: "skip" }
++    throw error
++  }
++}
++
+ type SessionMessageEntry = {
+   readonly type: "message"
+   readonly id?: string
+diff --git a/packages/senpi-task/src/runners/in-process.ts b/packages/senpi-task/src/runners/in-process.ts
+index 961dba66..f6139f71 100644
+--- a/packages/senpi-task/src/runners/in-process.ts
++++ b/packages/senpi-task/src/runners/in-process.ts
+@@ -28,7 +28,7 @@ import {
+ } from "./in-process/create-child-session"
+ import { assertPinnedModelHonoured } from "./in-process/pin-check"
+ import { assertUsableSessionFile } from "./in-process/session-file-guard"
+-import { sessionTailReconciliation } from "../manager/interrupted-turn"
++import { restoredTurnEvidence } from "../manager/interrupted-turn"
+ import { RunnerError } from "./in-process/runner-error"
+ import type { ChildRetryOverride } from "./in-process/runtime-fallback-settings"
+ import { buildSubagentPrompt } from "./in-process/subagent-prompt"
+@@ -367,11 +367,12 @@ export class InProcessRunner {
+     }
+ 
+     // omo#10487: the file's own lifecycle records decide whether its last answer was a held note.
+-    const tail = await sessionTailReconciliation(sessionPath)
++    // zigmini child-cut-twice: its last message decides whether that answer is this turn's at all.
++    const workEvidence = await restoredTurnEvidence(sessionPath)
+     return createRestoredChildHandle({
+       taskId: spec.taskId,
+       session,
+-      workEvidence: tail?.workEvidence ?? "unrecorded",
++      workEvidence,
+       ...(spec.completion === undefined ? {} : { completion: spec.completion }),
+     })
+   }
+diff --git a/packages/senpi-task/src/runners/pending-async-work.ts b/packages/senpi-task/src/runners/pending-async-work.ts
+index d0c8ac60..5ae4d640 100644
+--- a/packages/senpi-task/src/runners/pending-async-work.ts
++++ b/packages/senpi-task/src/runners/pending-async-work.ts
+@@ -100,8 +100,9 @@ type FailedOutcome = Extract<RunnerOutcome, { readonly status: "error" }>
+  * (omo#10487): the pending work the engine reported, `"none-pending"` when it reported none, or
+  * `"unrecorded"` when it reported nothing at all - an older engine without a lifecycle, the one
+  * documented case read as not held.
++ * zigmini child-cut-twice: `"cut-off"` when the turn after that answer never ended, so it answers an earlier turn.
+  */
+-export type PendingWorkEvidence = PendingAsyncWork | "none-pending" | "unrecorded"
++export type PendingWorkEvidence = PendingAsyncWork | "none-pending" | "unrecorded" | "cut-off"
+ 
+ export function pendingWorkOf(evidence: PendingWorkEvidence): PendingAsyncWork | undefined {
+   return typeof evidence === "string" ? undefined : evidence
+@@ -113,10 +114,22 @@ export function pendingWorkOf(evidence: PendingWorkEvidence): PendingAsyncWork |
+  * so an answer given while that work was pending is the abandoned work, never the result.
+  */
+ export function finishedTurnOutcome(finalResponse: string, evidence: PendingWorkEvidence): RunnerOutcome {
++  if (evidence === "cut-off") return CUT_OFF_OUTCOME
+   const work = pendingWorkOf(evidence)
+   return work === undefined ? { status: "completed", finalResponse } : abandonedAsyncWorkOutcome(work)
+ }
+ 
++// zigmini child-cut-twice: a child whose last turn was cut off and that gets no further continuation. The kind is not a
++// model failure on purpose: that one may start the child again on its next model, from its first prompt.
++export const CUT_OFF_OUTCOME: FailedOutcome = {
++  status: "error",
++  failure: {
++    kind: "session_unavailable",
++    message:
++      "The child was cut off before it finished its turn and gets no further automatic continuation. Any earlier text is a progress note, not its result. Action: inspect task_output, then use task_send to continue the child.",
++  },
++}
++
+ // What a held turn amounts to once the session that owned its work is gone (teardown, a reopened
+ // session): the same typed outcome everywhere, never the interim note.
+ export function abandonedAsyncWorkOutcome(work: PendingAsyncWork): FailedOutcome {
+diff --git a/packages/senpi-task/src/runners/rpc-host/reconcile-turn.test.ts b/packages/senpi-task/src/runners/rpc-host/reconcile-turn.test.ts
+index 31292ff6..98a892ae 100644
+--- a/packages/senpi-task/src/runners/rpc-host/reconcile-turn.test.ts
++++ b/packages/senpi-task/src/runners/rpc-host/reconcile-turn.test.ts
+@@ -7,7 +7,7 @@ import { adaptRpcHandle } from "../../manager/child-handle"
+ import { createTaskRecord } from "../../state"
+ import { runTaskOutput } from "../../tools/output/output"
+ import type { RunnerOutcome } from "../in-process/child-handle"
+-import { finishedTurnOutcome, type PendingWorkEvidence } from "../pending-async-work"
++import { CUT_OFF_OUTCOME, finishedTurnOutcome, type PendingWorkEvidence } from "../pending-async-work"
+ import { isHostSessionHandle } from "../rpc-host"
+ import { childSpec, hostRunnerHarness } from "../rpc-host.test-support"
+ import {
+@@ -75,7 +75,7 @@ function scenario(
+ 
+ describe("host turn reconciliation authority", () => {
+   for (const prompt of [reattachContinuationPrompt(), HOST_RESPAWN_CONTINUATION]) {
+-    test(`idle unanswered ${prompt === HOST_RESPAWN_CONTINUATION ? "respawn" : "reattach"} continuation interrupts instead of empty success, even with an applied receipt`, async () => {
++    test(`idle unanswered ${prompt === HOST_RESPAWN_CONTINUATION ? "respawn" : "reattach"} continuation fails instead of empty success, even with an applied receipt`, async () => {
+       const f = scenario({ receipt: { state: "applied" } })
+       appendFileSync(
+         f.path,
+@@ -85,18 +85,12 @@ describe("host turn reconciliation authority", () => {
+         })}\n`,
+       )
+       expect(await reconcileHostTurn(f.port, {}, f.path)).toBe("interrupted")
+-      expect(f.outcomes).toEqual([{ status: "cancelled" }])
+-      expect(f.notices).toEqual([
+-        {
+-          kind: "interrupted",
+-          reason: expect.any(String),
+-          action: expect.stringContaining("task_send"),
+-        },
+-      ])
++      expect(f.outcomes).toEqual([CUT_OFF_OUTCOME])
++      expect(f.notices).toEqual([])
+     })
+   }
+ 
+-  test("host dies after a delivered continuation before child output and leaves an actionable interrupted task", async () => {
++  test("host dies after a delivered continuation before child output and leaves an actionable failed task", async () => {
+     const recovering = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+     const reopen = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+     let recovery = 0
+@@ -146,9 +140,9 @@ describe("host turn reconciliation authority", () => {
+       await recovering[1]!.promise
+       reopen[1]!.resolve()
+       await handle.getEntries()
+-      expect(await outcome).toEqual({ status: "cancelled" })
+-      const stopped = store.load(record.task_id)
+-      expect(stopped?.status).toBe("interrupted")
++      expect(await outcome).toEqual(CUT_OFF_OUTCOME)
++      const stopped = await manager.waitFor(record.task_id, { signal: AbortSignal.timeout(5_000) })
++      expect(stopped?.status).toBe("error")
+       expect(stopped?.final_response).toBeUndefined()
+       expect(stopped?.error_message).toContain("continuation")
+       expect(stopped?.error_message).toContain("task_send")
+diff --git a/packages/senpi-task/src/runners/rpc-host/reconcile-turn.ts b/packages/senpi-task/src/runners/rpc-host/reconcile-turn.ts
+index e6394232..ca40bdbe 100644
+--- a/packages/senpi-task/src/runners/rpc-host/reconcile-turn.ts
++++ b/packages/senpi-task/src/runners/rpc-host/reconcile-turn.ts
+@@ -4,6 +4,7 @@ import { sessionTailReconciliation } from "../../manager/interrupted-turn"
+ import type { TaskRecord } from "../../state"
+ import {
+   abandonedAsyncWorkOutcome,
++  CUT_OFF_OUTCOME,
+   pendingWorkOf,
+   type PendingWorkEvidence,
+   type UnfinishedOutcome,
+@@ -151,12 +152,9 @@ export async function reconcileHostTurn(
+     return "adopted"
+   }
+   if (outcome === undefined && tail?.endsAtIgnoredUserPrompt === true) {
+-    port.notify({
+-      kind: "interrupted",
+-      reason: "The child's delivered continuation was interrupted before it produced a response.",
+-      action: "Inspect task_output, then use task_send to continue the child.",
+-    })
+-    port.settle({ status: "cancelled" })
++    // zigmini child-cut-twice: an interrupted record without a cause is never announced, so a caller that waits for the
++    // completion notice would wait for ever. The end is an error, which is announced.
++    port.settle(CUT_OFF_OUTCOME)
+     return "interrupted"
+   }
+   if (

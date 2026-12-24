@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type * as MutationModule from "../fixtures/mutation.ts";
 import type { Guard, Mutant, MutantResult, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -59,7 +59,8 @@ export const RUN_REGIONS: readonly MutationRegion[] = [
 export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "test/fixtures/mutation-supervisor.pl",
 	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts", "src/security/repo-scan.ts",
 	"src/security/dex-strings.ts", "src/security/image-text.ts", "src/security/terms.ts", "src/security/baseline.ts", "src/runtime/paths.ts",
-	"src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"] as const;
+	"src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json",
+	"host/omo-check/source/series.json"] as const;
 
 /** Bug 137: the bun the guards start; under the runner's own mutation suite a link in a sandbox, never the real path. */
 const BUN = process.env.ZGW_MUTATION_BUN ?? process.execPath;
@@ -203,7 +204,7 @@ test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spaw
 export function runnerEnv(t: Tree, env: Record<string, string>): Record<string, string | undefined> {
 	const home = join(t.root, "home");
 	const base: Record<string, string | undefined> = { ...process.env, ZIGMINI_HOME: home, ZGW_HOME: home };
-	for (const key of ["ZGW_HEAVY_SLOT", "CI", "ZGW_HEAVY_SLOTS"]) delete base[key];
+	for (const key of ["ZGW_HEAVY_SLOT", "CI", "ZGW_HEAVY_SLOTS", "ZGW_ENGINE_SOURCE"]) delete base[key];
 	return { ...base, ...env };
 }
 
@@ -554,6 +555,31 @@ export const TIMING_GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
+	{
+		// Work 0d5f1d7d: the suites of the engine patches need a checkout of the engine's source; the others must not wait for one.
+		name: "run-script-gives-the-engine-source-to-the-suites-that-run-it",
+		run: (m) => within(async (t) => {
+			const bin = join(t.root, "bin"), cache = join(t.root, "cache"), dir = join(t.root, "source-suites");
+			const { sources } = JSON.parse(readFileSync(join(dirname(m.runScript), "../host/omo-check/source/series.json"), "utf8")) as { sources: Record<"senpi" | "omo", { commit: string }> };
+			const checkout = join(cache, "zgw-engine-source", `${sources.senpi.commit.slice(0, 12)}-${sources.omo.commit.slice(0, 12)}`);
+			for (const folder of [bin, checkout, dir]) mkdirSync(folder, { recursive: true });
+			writeFileSync(join(checkout, "last-used"), "");
+			// The cache folder of the user: getconf on macOS, the temp folder elsewhere.
+			writeFileSync(join(bin, "getconf"), `#!/bin/sh\necho '${cache}'\n`);
+			chmodSync(join(bin, "getconf"), 0o755);
+			// These suites start no engine; without a named one the run would install the pinned engine into this cache.
+			const env = { PATH: `${bin}:${process.env.PATH}`, TMPDIR: cache, ZGW_MUTATION_DIR: dir, ZGW_OMO_BIN: join(bin, "no-engine") };
+			const suite = (name: string) => writeFileSync(join(dir, name), `import { test } from "bun:test";\ntest("shows", () => { console.log("SUITE_SOURCE=" + (process.env.ZGW_ENGINE_SOURCE ?? "none")); });\n`);
+			suite("other.test.ts");
+			const without = await runScript(m, t, env);
+			strictEqual(without.code, 0, without.out);
+			ok(without.out.includes("SUITE_SOURCE=none"), without.out);
+			suite("engine-source-one.test.ts");
+			const given = await runScript(m, t, env);
+			strictEqual(given.code, 0, given.out);
+			ok(given.out.includes(`SUITE_SOURCE=${checkout}\n`), given.out);
+		}),
+	},
 	{
 		name: "run-script-runs-in-a-mutation-slot-and-releases-it-after-a-failing-suite",
 		run: (m) => within(async (t) => {

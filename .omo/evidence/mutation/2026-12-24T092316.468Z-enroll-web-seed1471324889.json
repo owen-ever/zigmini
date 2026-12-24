@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 1471324889,
+  "count": 16,
+  "candidates": 82,
+  "excluded": {},
+  "ms": 1480,
+  "results": [
+    {
+      "id": "web/enroll.js#number-shift#0#if (seconds < 86400) return t(\"enroll.contact.hours\", { count: Math.floor(seconds / 3600) });",
+      "file": "web/enroll.js",
+      "line": 80,
+      "operator": "number-shift",
+      "before": "\tif (seconds < 86400) return t(\"enroll.contact.hours\", { count: Math.floor(seconds / 3600) });",
+      "after": "\tif (seconds < 86401) return t(\"enroll.contact.hours\", { count: Math.floor(seconds / 3600) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (made === null) return;",
+      "file": "web/enroll.js",
+      "line": 135,
+      "operator": "equality-flip",
+      "before": "\t\tif (made === null) return;",
+      "after": "\t\tif (made !== null) return;",
+      "killedBy": "bug 760: 등록 글 복사 puts the text of the shown QR on the clipboard, says how that ended until the QR goes, and does nothing without a QR: null is not an object (evaluating 'made.text')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "file": "web/enroll.js",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "file": "web/enroll.js",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\tif (state.status === \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "after": "\tif (state.status !== \"unset\") return { ...none, message: t(\"qrSlot.unset\") };",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const approved = s.devices.filter((device) => device.status === \"approved\").map((device) => device.id);",
+      "file": "web/enroll.js",
+      "line": 143,
+      "operator": "equality-flip",
+      "before": "\t\tconst approved = s.devices.filter((device) => device.status === \"approved\").map((device) => device.id);",
+      "after": "\t\tconst approved = s.devices.filter((device) => device.status !== \"approved\").map((device) => device.id);",
+      "killedBy": "the QR goes when a phone has enrolled with it, and stays through every other change of the device list: [{\"id\":\"bbbbbbbbbbbbbbbb\",\"name\":\"iPhone · Safari\",\"status\":\"approved\",\"createdAt\":\"2026-10-02T00:00:00.000Z\",\"lastSeen\":\"2026-10-15T11:59:30.000Z\",\"model\":null},{\"id\":\"cccccccccccccccc\",\"name\":\"Old phone\",\"status\":\"denied\",\"createdAt\":\"2026-10-03T00:00:00.000Z\",\"lastSeen\":\"2026-10-15T11:59:59.000Z\",\"model\":\"X\"},{\"id\":\"dddddddddddddddd\",\"name\":\"Waiting\",\"status\":\"pending\",\"createdAt\":\"2026-10-15T11:59:00.000Z\",\"lastSeen\":null,\"model\":null},{\"id\":\"eeeeeeeeeeeeeeee\",\"name\":\"Never seen\",\"status\":\"approved\",\"createdAt\":\"2026-09-01T00:00:00.000Z\",\"lastSeen\":null,\"model\":\"Tab\"},{\"id\":\"ffffffffffffffff\",\"name\":\"New phone\",\"status\":\"pending\",\"createdAt\":\"2026-10-15T12:01:00.000Z\",\"lastSeen\":null,\"model\":\"P\"}]",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/enroll.js#equality-flip#1#if (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`enroll.${state.status}`) };",
+      "file": "web/enroll.js",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\tif (state.status !== \"ready\") return { ...none, renew: state.status !== \"loading\", message: t(`enroll.${state.status}`) };",
+      "after": "\tif (state.status !== \"ready\") return { ...none, renew: state.status === \"loading\", message: t(`enroll.${state.status}`) };",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (armedId(now) !== id) {",
+      "file": "web/enroll.js",
+      "line": 163,
+      "operator": "equality-flip",
+      "before": "\t\tif (armedId(now) !== id) {",
+      "after": "\t\tif (armedId(now) === id) {",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (s.approved !== null && slot.state().status === \"ready\" && approved.some((id) => !s.approved.includes(id))) slot.drop(\"used\");",
+      "file": "web/enroll.js",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\t\tif (s.approved !== null && slot.state().status === \"ready\" && approved.some((id) => !s.approved.includes(id))) slot.drop(\"used\");",
+      "after": "\t\tif (s.approved === null && slot.state().status === \"ready\" && approved.some((id) => !s.approved.includes(id))) slot.drop(\"used\");",
+      "killedBy": "the QR goes when a phone has enrolled with it, and stays through every other change of the device list: null is not an object (evaluating 's.approved.includes')",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "file": "web/enroll.js",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tconst at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "after": "\tconst at = typeof iso !== \"string\" ? Date.parse(iso) : NaN;",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/enroll.js#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/enroll.js",
+      "line": 40,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: null",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#s.devices = s.devices.filter((device) => device.id !== id);",
+      "file": "web/enroll.js",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\t\ts.devices = s.devices.filter((device) => device.id !== id);",
+      "after": "\t\ts.devices = s.devices.filter((device) => device.id === id);",
+      "killedBy": "등록 취소 arms a device for 5 seconds first, then a second press sends DELETE /api/devices/<id> and drops the row: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "file": "web/enroll.js",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "after": "",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: {\"payload\":7,\"expiresAt\":\"2026-10-15T12:10:00.000Z\"}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#if (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "file": "web/enroll.js",
+      "line": 79,
+      "operator": "number-shift",
+      "before": "\tif (seconds < 3600) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "after": "\tif (seconds < 3601) return t(\"enroll.contact.minutes\", { count: Math.floor(seconds / 60) });",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#return { ...none, qr: true, countdown: t(\"enroll.countdown\", { time: formatLeft(state.left) }), error: copied === false, message: t(message) };",
+      "file": "web/enroll.js",
+      "line": 63,
+      "operator": "equality-flip",
+      "before": "\treturn { ...none, qr: true, countdown: t(\"enroll.countdown\", { time: formatLeft(state.left) }), error: copied === false, message: t(message) };",
+      "after": "\treturn { ...none, qr: true, countdown: t(\"enroll.countdown\", { time: formatLeft(state.left) }), error: copied !== false, message: t(message) };",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#return { ...none, qr: true, countdown: t(\"enroll.countdown\", { time: formatLeft(state.left) }), error: copied === false, message: t(message) };",
+      "file": "web/enroll.js",
+      "line": 63,
+      "operator": "boolean-flip",
+      "before": "\treturn { ...none, qr: true, countdown: t(\"enroll.countdown\", { time: formatLeft(state.left) }), error: copied === false, message: t(message) };",
+      "after": "\treturn { ...none, qr: true, countdown: t(\"enroll.countdown\", { time: formatLeft(state.left) }), error: copied === true, message: t(message) };",
+      "killedBy": "the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#logical-flip#0#if (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "file": "web/enroll.js",
+      "line": 42,
+      "operator": "logical-flip",
+      "before": "\tif (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "after": "\tif (typeof payload !== \"string\" && !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: undefined is not an object (evaluating 'payload.startsWith')",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

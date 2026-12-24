@@ -10,12 +10,11 @@ import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { within } from "./harness.ts";
 
 // Improvement 687: which model a category child really asks for. The engine picks it from its built-in category table, not from the
-// parent. Engine revision 22 registered Claude Opus 5.6 and Sonnet 5.6 but left the table on 5.5; the category-models patch puts 5.6
-// first and keeps 5.5 as the next model, and the child-engine patch lets the start check know 5.6. A provider that answers "no such model"
-// for 5.6 must not cost the sub task: the engine starts a task again on its next model, and the table-model-missing patch does the same
-// inside the session for a workpool worker, which the engine does not start again. The real engine host
+// parent. The table is the engine's own (operator decision of 2026-12-23): Opus 5.6 with 5.5 as the next model, and the
+// newest Sonnet the provider lists (its table names 5.5, model-core/src/model-family-matchers.ts goes up from there). A provider
+// that answers "no such model" for 5.6 must not cost the sub task: it goes on with its next model. The real engine host
 // runs the real task tool and the real Claude Code; a local fake provider answers both, so no paid or subscription model is called. The
-// table and the mark are checked in test/unit/engine-5179-category-models.guards.ts and engine-5179-table-model-missing.guards.ts.
+// table and the switch are checked in test/engine-source/upstream-category-models.guards.ts and upstream-table-model-missing.guards.ts.
 
 const OPUS = "claude-opus-5-6";
 const OLD_OPUS = "claude-opus-5-5";
@@ -64,7 +63,7 @@ const wall = createServer((socket) => {
 }).listen(0, "127.0.0.1");
 
 /** Restarts the engine host with one Claude provider (an API key install, or the subscription lane) and the user's omo.json categories. */
-async function restart(name: "anthropic" | "opencode" | typeof LANE, categories: Record<string, unknown> = {}, mode: "process" | "in-process" = "process"): Promise<void> {
+async function restart(name: "anthropic" | typeof LANE, categories: Record<string, unknown> = {}, mode: "process" | "in-process" = "process"): Promise<void> {
 	if (running) await world.stopHost();
 	running = false;
 	const file = join(world.dirs.agentDir, "models.json");
@@ -143,13 +142,6 @@ test("687 API key install: unspecified-high runs on Claude Opus 5.6 and unspecif
 	}
 }, 240_000);
 
-test("687 a provider that does not list 5.6 keeps running on Claude Opus 5.5", async () => {
-	await restart("opencode");
-	const ran = await child("unspecified-high");
-	expect(ran.asked).toEqual([{ model: "claude-opus-5-5", status: 200 }]);
-	expect(ran.turns).toEqual([{ provider: "opencode", model: "claude-opus-5-5", stopReason: "stop" }]);
-}, 240_000);
-
 test("687 a category model the user wrote in omo.json is asked instead of 5.6", async () => {
 	await restart("anthropic", { [HIGH]: { model: `anthropic/${OLD_OPUS}` } });
 	const ran = await child(HIGH);
@@ -188,36 +180,4 @@ test("687 no such model: a workpool worker, which the engine never starts again 
 	await world.exec(parent, "workpool", { op: "push", pool_id: pool.details?.pool_id, items: [{ key: "a", input: "one" }] });
 	await within(answered.promise, "workpool worker answered", 60_000).finally(() => evidence.push({ case: "workpool", asked: [...requests] }));
 	expect(requests.slice(0, 2)).toEqual(HANDED_OVER);
-}, 240_000);
-
-test("687 no such model: a model named in the task call still ends with the error", async () => {
-	missing = [OPUS, SONNET];
-	await restart("anthropic");
-	const ran = await child({ subagent_type: "explore", model: `anthropic/${OPUS}` });
-	expect(ran.asked).toEqual([{ model: OPUS, status: 404 }]);
-	expect(ran.turns.map((turn) => [turn.model, turn.stopReason])).toEqual([[OPUS, "error"]]);
-}, 240_000);
-
-test("687 a sub task recorded before the mark existed opens again and keeps the old rule", async () => {
-	missing = [];
-	await restart("anthropic");
-	const first = await child(HIGH);
-	const { sessionFile } = await world.identity(first.parent);
-	await world.stopHost();
-	running = false;
-	const path = readdirSync(world.dirs.agentDir, { recursive: true, encoding: "utf8" }).find((entry) => entry.endsWith(`/tasks/${first.id}.json`));
-	expect(path).toBeString();
-	const file = join(world.dirs.agentDir, path!);
-	const record = readFileSync(file, "utf8");
-	expect(record).toMatch(/"table":\s*true/);
-	writeFileSync(file, JSON.stringify(JSON.parse(record, (key, value: unknown) => key === "table" ? undefined : value)));
-	await world.startHost();
-	running = true;
-	const parent = await world.open({ managed: false, sessionPath: sessionFile });
-	requests = [];
-	const sent = await world.exec(parent, "task_send", { to: first.id, message: "Reply with one more short line." });
-	expect(sent.isError).toBe(false);
-	const output = await world.exec(parent, "task_output", { task_id: first.id });
-	evidence.push({ case: "old record", sent: sent.text.slice(0, 300), output: output.text.slice(0, 300) });
-	expect(output.isError).toBe(false);
 }, 240_000);

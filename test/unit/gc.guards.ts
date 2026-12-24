@@ -22,6 +22,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function inside", "function guarded", "export function linkTarget"].map((anchor) => ({ file: `${COLLECTORS}/shared.ts`, anchor })),
 	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
 	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
+	{ file: FILE, anchor: "pinnedOmo:", lines: 1 },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
 	{ file: `${COLLECTORS}/update-file.ts`, anchor: "function runningPackages" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning" },
@@ -41,7 +42,7 @@ export interface Fake extends GcDeps { readonly removed: string[]; readonly term
 
 export function fakeDeps(world: {
 	dirs?: Record<string, GcEntry[]>; links?: Record<string, string>; texts?: Record<string, string>; commands?: readonly string[] | null;
-	open?: Record<string, boolean | null>; units?: readonly RpcUnit[] | null; failRemove?: string;
+	open?: Record<string, boolean | null>; units?: readonly RpcUnit[] | null; failRemove?: string; pinned?: string;
 }): Fake {
 	const removed: string[] = [];
 	const terminated: number[] = [];
@@ -50,6 +51,7 @@ export function fakeDeps(world: {
 	return {
 		removed, terminated, sized, calls,
 		now: () => NOW,
+		pinnedOmo: world.pinned ?? "9.9.9",
 		list: (dir) => world.dirs?.[dir] ?? null,
 		size: (path) => { sized.push(path); return 4096; },
 		readlink: (path) => world.links?.[path] ?? null,
@@ -168,6 +170,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual((await omoWorld(m, { commands: null })).found, []);
 		deepStrictEqual((await omoWorld(m, { links: {} })).found, []);
 		deepStrictEqual((await omoWorld(m, { dirs: {} })).found, [], "a readable current link is not enough if the engine directory cannot be listed");
+	} },
+	{ name: "omo-never-lists-the-pinned-stock-folder", run: async (m) => {
+		// Bug 722: the next engine build starts from the stock folder of the pinned version.
+		const { found } = await omoWorld(m, { pinned: "5.1.10", texts: { [`${ROOTS.update}/prev-engine`]: "5.1.19-zgw\n" } });
+		deepStrictEqual(targets(found), [`${ROOTS.omo}/5.0.1`, `${ROOTS.omo}/5.1.10-zgw`]);
+	} },
+	{ name: "omo-pinned-stock-folder-does-not-stand-in-for-the-previous-engine", run: async (m) => {
+		// Bug 722: without a record, the newest other folder is the previous engine, even when the stock folder is newer.
+		const { found } = await omoWorld(m, { pinned: "5.1.30",
+			dirs: { [ROOTS.omo]: [dir("5.1.30-zgw", 1 * DAY), dir("5.1.30", DAY / 2), dir("5.1.19-zgw", 3 * DAY), dir("5.0.1", 30 * DAY)] } });
+		deepStrictEqual(targets(found), [`${ROOTS.omo}/5.0.1`]);
+	} },
+	{ name: "omo-pin-comes-from-the-package-compat-file", run: (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-gc-pin-"));
+		try {
+			mkdirSync(join(root, "src/engine"), { recursive: true });
+			writeFileSync(join(root, "src/engine/compat.json"), JSON.stringify({ omo: "9.8.7" }));
+			strictEqual(m.systemGcDeps(root, {}, fakeTrash(join(root, "Trash"))).pinnedOmo, "9.8.7");
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	} },
 	{ name: "current-link-must-name-a-direct-child", run: (m) => {
 		const link = `${ROOTS.omo}/current`;

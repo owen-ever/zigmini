@@ -104,7 +104,7 @@ const inOrder = (s: Scenario) => stepsRun(s.file("steps")).every(([index], at) =
 const told = (entries: readonly Entry[], text: string) => entries.filter((entry) => entry.customType === "zgw:engine-handoff" && JSON.stringify(entry).includes(text)).length;
 
 test("a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step", () => scenario({
-	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600, env: { SENPI_STEP_HANDOFF_WAIT_MS: "3000" },
+	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600, env: { SENPI_STEP_HANDOFF_WAIT_MS: "3000", SENPI_STEP_HANDOFF_CELL_WAIT_MS: "3000" },
 }, async (s) => {
 	const cut = async (reached: Promise<unknown>, release: () => Promise<unknown>, what: string) => {
 		const resumes = s.resumes(), before = s.ticks("steps");
@@ -120,12 +120,13 @@ test("a step longer than the limit is cut, and the work is told what was cut and
 	const answer = await holdAt(s, "while the answer is written");
 	const expected = { moved: "yes", went: "yes", told: 1, result: "promoted" as const, inOrder: true };
 	expect(await cut(answer.reached, answer.go, "the answer you were writing was cut")).toEqual(expected);
-	// A cell that must not detach keeps its step: the limit ends it.
+	// Engine 5.1.188 puts a cell in the background as soon as the move asks, also one that may not time out (senpi#9412), so its step ends there.
+	// The move waits for the cell until its own limit and then goes on without it (test/engine-source/update-background.guards.ts cuts a tool call).
 	writeFileSync(join(s.probe, "no-detach"), "");
 	const step = s.ticks("steps") + 4;
 	writeFileSync(join(s.probe, `hold-tool-${step}`), "");
 	const tool = await cut(until(`step ${step} runs`, [s.probe], () => s.ticks("steps") === step || undefined, 60_000),
-		async () => { rmSync(join(s.probe, "no-detach")); rmSync(join(s.probe, `hold-tool-${step}`)); }, "the running tool call (eval) was cut");
+		async () => { rmSync(join(s.probe, "no-detach")); rmSync(join(s.probe, `hold-tool-${step}`)); }, "The engine was updated between two steps of your turn");
 	expect(tool).toEqual(expected);
 	expect(commands(s.entries())).toBe(1);
 }), 600_000);

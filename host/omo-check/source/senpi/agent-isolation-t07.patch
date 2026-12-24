@@ -1,0 +1,519 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 148df6f1..6628b3fc 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -39,6 +39,7 @@ import {
+ 	requestExternalToolStart,
+ 	requireExternalPermissionAuthority,
+ 	requiredExternalPermissionAuthority,
++	restrictedExecutor,
+ 	retireAgentBinding,
+ 	settleExternalToolStart,
+ } from "./extensions/builtin/permission-system/dispatch.ts";
+@@ -648,7 +649,7 @@ import type { StuckModuleNotice } from "./tool-dispatch/in-process-module.ts";
+ import { childModuleRoots, offload } from "./tool-dispatch/offload.ts";
+ import { createToolChildRuntime } from "./tool-dispatch/tool-child-runtime.ts";
+ import type { ToolDispatcher } from "./tool-dispatch/tool-dispatcher.ts";
+-import type { BashOperations } from "./tools/bash.ts";
++import { type BashOperations, restrictedShellOperations } from "./tools/bash.ts";
+ import { TranscriptWriteFailures } from "./transcript-write-failures.ts";
+ import {
+ 	AgentDeadlineTracker,
+@@ -17510,12 +17511,19 @@ export class AgentSession {
+ 		const prefix = this.settingsManager.getShellCommandPrefix();
+ 		const shellPath = this.settingsManager.getShellPath();
+ 		const resolvedCommand = prefix ? `${prefix}\n${command}` : command;
++		// zigmini agent isolation todo 7: a managed agent's raw RPC bash runs only in its session's restricted executor; host or
++		// extension operations are never used for it.
++		const restricted = restrictedExecutor(this.sessionManager);
++		const operations =
++			restricted === undefined
++				? (options?.operations ?? this._toolDispatcher.bashOperations({ shellPath }))
++				: restrictedShellOperations(restricted, "rpc");
+ 
+ 		try {
+ 			const result = await executeBashWithOperations(
+ 				resolvedCommand,
+ 				this.sessionManager.getCwd(),
+-				options?.operations ?? this._toolDispatcher.bashOperations({ shellPath }),
++				operations,
+ 				{
+ 					onChunk: (delta) => {
+ 						const callbackResult = onChunk?.(delta);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index 60e916e1..7e8675e3 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -313,6 +313,93 @@ export function hasExternalPermissionAuthority(session: object): boolean {
+ 	return externalAuthorities.has(session);
+ }
+ 
++// Restricted execution of registered agents (zigmini agent isolation todo 7). The gateway's agent extension registers one executor per
++// agent session: each shell, monitor or raw RPC command gets its own launch (an OS-restricted subprocess in an owned scratch root with a
++// constant environment) and releases it once the command ended. A managed session (the host required its authority) never runs a
++// command without one: with no executor registered every launch is refused.
++export type RestrictedLaunchKind = "bash" | "powershell" | "monitor" | "rpc";
++export interface RestrictedLaunchRequest {
++	readonly kind: RestrictedLaunchKind;
++	readonly signal?: AbortSignal;
++}
++/** What a release reports back; its note is shown as the command's last output. */
++export interface RestrictedRelease {
++	readonly note?: string;
++}
++export interface RestrictedLaunch {
++	readonly shell: string;
++	readonly args: readonly string[];
++	readonly cwd: string;
++	readonly env: Readonly<Record<string, string>>;
++	release(outcome: { readonly exitCode: number | null }): Promise<RestrictedRelease | undefined>;
++}
++/** The gateway's executor; what `prepare` returns is checked before anything starts (prepareRestrictedLaunch). */
++export interface RestrictedExecutor {
++	prepare(request: RestrictedLaunchRequest): Promise<unknown>;
++}
++const RESTRICTED_EXECUTION_REGISTRY = Symbol.for("senpi.restrictedExecution");
++function restrictedExecutorRegistry(): WeakMap<object, RestrictedExecutor> {
++	const existing: unknown = Reflect.get(globalThis, RESTRICTED_EXECUTION_REGISTRY);
++	if (existing instanceof WeakMap) return existing as WeakMap<object, RestrictedExecutor>;
++	const created = new WeakMap<object, RestrictedExecutor>();
++	Reflect.set(globalThis, RESTRICTED_EXECUTION_REGISTRY, created);
++	return created;
++}
++const restrictedExecutors = restrictedExecutorRegistry();
++const REFUSING_EXECUTOR: RestrictedExecutor = {
++	prepare: async () => {
++		throw new Error("agent_exec_restricted_unavailable");
++	},
++};
++
++/** The executor a session's commands must use, or undefined for an ordinary session. */
++export function restrictedExecutor(session: unknown): RestrictedExecutor | undefined {
++	if (!isRecord(session)) return undefined;
++	return restrictedExecutors.get(session) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);
++}
++
++const launchText = (value: unknown): value is string => typeof value === "string" && value.length > 0 && !value.includes("\0");
++const absoluteLaunchText = (value: unknown): value is string => launchText(value) && value.startsWith("/");
++function validLaunch(launch: unknown): launch is RestrictedLaunch {
++	if (!isRecord(launch)) return false;
++	const { shell, args, cwd, env, release } = launch;
++	return (
++		absoluteLaunchText(shell) &&
++		Array.isArray(args) &&
++		args.every(launchText) &&
++		absoluteLaunchText(cwd) &&
++		isRecord(env) &&
++		Object.values(env).every((value) => typeof value === "string") &&
++		typeof release === "function"
++	);
++}
++
++/**
++ * One launch of `executor` for a command of `request.kind`. An aborted signal starts nothing, before or after the executor prepared
++ * its root; a launch that is not complete is released (when it has a release) and refused.
++ */
++export async function prepareRestrictedLaunch(
++	executor: RestrictedExecutor,
++	request: RestrictedLaunchRequest,
++): Promise<RestrictedLaunch> {
++	if (request.signal?.aborted) throw new Error("agent_exec_aborted");
++	const launch = await executor.prepare({
++		kind: request.kind,
++		...(request.signal === undefined ? {} : { signal: request.signal }),
++	});
++	if (!validLaunch(launch)) {
++		const release: unknown = isRecord(launch) ? launch.release : undefined;
++		if (typeof release === "function")
++			await (release as (outcome: { readonly exitCode: null }) => unknown).call(launch, { exitCode: null });
++		throw new Error("agent_exec_launch_invalid");
++	}
++	if (request.signal?.aborted) {
++		await launch.release({ exitCode: null });
++		throw new Error("agent_exec_aborted");
++	}
++	return launch;
++}
++
+ /** Synchronous so it can run inside the last fence before dispatch. Any fault refuses. */
+ export function checkExternalToolStart(session: object, call: ExternalToolStart): ExternalToolDecision | undefined {
+ 	const registration = externalAuthorities.get(session);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts
+index d885a885..82ba7bc5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts
+@@ -315,7 +315,7 @@ async function runForeground(
+ ): Promise<TerminalToolResult> {
+ 	if (signal?.aborted) return errorResult("Command aborted");
+ 	const timeoutMs = input.timeout !== undefined ? Math.trunc(input.timeout * 1000) : undefined;
+-	const { id, runtime } = await spawnReportingStall(
++	const { id, runtime, released } = await spawnReportingStall(
+ 		ctx,
+ 		{
+ 			command: input.command,
+@@ -324,6 +324,8 @@ async function runForeground(
+ 			timeoutMs,
+ 			cwd,
+ 			envOverrides: { ...sessionEnvOverrides(ctx, execCtx), ...FOREGROUND_ENV_OVERRIDES },
++			kind: "bash",
++			...(signal === undefined ? {} : { signal }),
+ 		},
+ 		toolCallId,
+ 		execCtx,
+@@ -422,7 +424,17 @@ async function runForeground(
+ 		void ctx.manager.stop(id).catch(() => {});
+ 	}
+ 	const formatted = formatTerminalToolOutput(runtime.fullOutput());
+-	const output = formatted.text;
++	let output = formatted.text;
++	// zigmini agent isolation todo 7: a restricted command's release (its processes stopped, results published, root removed) ends
++	// before its result returns; a failed release is the command's error.
++	if (released !== undefined && outcome === "exited") {
++		try {
++			const note = (await released)?.note;
++			if (note) output = `${output ? `${output}\n` : ""}${note}`;
++		} catch (error) {
++			return errorResult(`${output ? `${output}\n\n` : ""}${error instanceof Error ? error.message : String(error)}`);
++		}
++	}
+ 	// Aborted runs report "Command aborted" (core bash parity) whether the exit
+ 	// settled normally or the kill grace released the wait. `outcome` matters
+ 	// beyond that only for the timeout grace, where exitResult is still null.
+@@ -467,6 +479,7 @@ async function runBackground(
+ 			rows,
+ 			cwd,
+ 			envOverrides: sessionEnvOverrides(ctx, execCtx),
++			kind: "bash",
+ 		},
+ 		toolCallId,
+ 		execCtx,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts
+index 6fceb5ef..33657de6 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts
+@@ -74,6 +74,7 @@ async function createMonitor(
+ 		cwd,
+ 		envOverrides,
+ 		...(timeoutMs === undefined ? {} : { timeoutMs }),
++		kind: "monitor",
+ 	});
+ 	ctx.onMonitorRearmed?.(id);
+ 	registry.register({
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts
+index 3f7efc12..31858fbc 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts
+@@ -4,6 +4,13 @@ import { getShellConfig } from "../../../../../utils/shell.ts";
+ import { commandForShell } from "../../../../tools/windows-nul-redirect.ts";
+ import { createSessionLogger } from "../../../../session-log.ts";
+ import { attestSessionSpawn } from "../../../../session-spawn-attestation.ts";
++import {
++	prepareRestrictedLaunch,
++	type RestrictedExecutor,
++	type RestrictedLaunchKind,
++	type RestrictedRelease,
++	restrictedExecutor,
++} from "../../permission-system/dispatch.ts";
+ import type { CreatedTerminalSession } from "../manager.ts";
+ import type { TerminalExitView, TerminalToolContext } from "./context.ts";
+ 
+@@ -19,6 +26,24 @@ export interface SpawnRequest {
+ 	readonly envOverrides?: Readonly<Record<string, string>>;
+ 	/** The session the command runs for; its pid is attested to that session (senpi#6972). */
+ 	readonly sessionId?: string;
++	/** zigmini agent isolation todo 7: the launch kind a managed agent's restricted executor prepares (default "bash"). */
++	readonly kind?: RestrictedLaunchKind;
++	/** zigmini agent isolation todo 7: an aborted signal starts no restricted launch. */
++	readonly signal?: AbortSignal;
++}
++
++/** A started session; `released` settles once a managed agent's restricted launch was released after the session exited. */
++export interface SpawnedCommandSession extends CreatedTerminalSession {
++	readonly released?: Promise<RestrictedRelease | undefined>;
++}
++
++/** What a command session starts: the shell and its argv, the cwd, the environment, and a command written to stdin. */
++interface SpawnTarget {
++	readonly shell: string;
++	readonly args: readonly string[];
++	readonly cwd: string;
++	readonly env: Record<string, string | undefined>;
++	readonly stdinCommand?: string;
+ }
+ 
+ /**
+@@ -41,7 +66,9 @@ const PTY_GO_SHIM = 'IFS= read -r _go || exit 127; exec "$0" "$@"';
+ export async function spawnCommandSession(
+ 	ctx: TerminalToolContext,
+ 	request: SpawnRequest,
+-): Promise<CreatedTerminalSession> {
++): Promise<SpawnedCommandSession> {
++	const executor = restrictedExecutor(ctx.getSessionContext?.()?.sessionManager);
++	if (executor !== undefined) return spawnRestrictedSession(ctx, request, executor);
+ 	const shell = getShellConfig(ctx.shellPath);
+ 	const command = commandForShell(
+ 		request.command,
+@@ -50,17 +77,30 @@ export async function spawnCommandSession(
+ 	);
+ 	const useStdin = shell.commandTransport === "stdin";
+ 	const args = useStdin ? [...shell.args] : [...shell.args, command];
++	return startCommandSession(ctx, request, {
++		shell: shell.shell,
++		args,
++		cwd: request.cwd ?? ctx.cwd,
++		env: { ...ctx.getEnv(), ...request.envOverrides },
++		...(useStdin ? { stdinCommand: command } : {}),
++	});
++}
+ 
++async function startCommandSession(
++	ctx: TerminalToolContext,
++	request: SpawnRequest,
++	target: SpawnTarget,
++): Promise<CreatedTerminalSession> {
+ 	// A session-spawn record can be written only where `readKernelProcessIdentity` reads a pid, so only there does the
+ 	// command wait for one.
+ 	const attesting = process.platform === "linux" || process.platform === "darwin";
+ 	const gated = ctx.launchBarrier !== undefined || (request.sessionId !== undefined && attesting);
+ 	const goLine = gated ? `~senpi-go-${randomBytes(8).toString("hex")}` : undefined;
+-	const created = await ctx.manager.create(shell.shell, {
+-		command: gated ? "/bin/sh" : shell.shell,
+-		args: gated ? ["-c", PTY_GO_SHIM, shell.shell, ...args] : args,
+-		cwd: request.cwd ?? ctx.cwd,
+-		env: { ...ctx.getEnv(), ...request.envOverrides } as Record<string, string | undefined>,
++	const created = await ctx.manager.create(target.shell, {
++		command: gated ? "/bin/sh" : target.shell,
++		args: gated ? ["-c", PTY_GO_SHIM, target.shell, ...target.args] : [...target.args],
++		cwd: target.cwd,
++		env: target.env,
+ 		cols: request.cols,
+ 		rows: request.rows,
+ 		timeoutMs: request.timeoutMs,
+@@ -93,12 +133,49 @@ export async function spawnCommandSession(
+ 		}
+ 		session.write(`${goLine}\n`);
+ 	}
+-	if (useStdin) {
+-		session.write(`${command}\n`);
++	if (target.stdinCommand !== undefined) {
++		session.write(`${target.stdinCommand}\n`);
+ 	}
+ 	return created;
+ }
+ 
++/**
++ * zigmini agent isolation todo 7: a managed agent's PTY command (bash, a command monitor and its restore). Its launch replaces the
++ * configured shell, the cwd and the environment (no session variables, no overrides); an aborted request starts nothing. The session
++ * keeps upstream's spawn record and launch barrier. The launch is released once the session exited, also when it is stopped or torn
++ * down, or at once when it never started; `released` settles with that release.
++ */
++async function spawnRestrictedSession(
++	ctx: TerminalToolContext,
++	request: SpawnRequest,
++	executor: RestrictedExecutor,
++): Promise<SpawnedCommandSession> {
++	const launch = await prepareRestrictedLaunch(executor, {
++		kind: request.kind ?? "bash",
++		...(request.signal === undefined ? {} : { signal: request.signal }),
++	});
++	let created: CreatedTerminalSession;
++	try {
++		if (request.signal?.aborted) throw new Error("agent_exec_aborted");
++		created = await startCommandSession(ctx, request, {
++			shell: launch.shell,
++			args: [...launch.args, request.command],
++			cwd: launch.cwd,
++			env: { ...launch.env },
++		});
++	} catch (error) {
++		await launch.release({ exitCode: null });
++		throw error;
++	}
++	const runtime = created.runtime;
++	const released = new Promise<void>((resolve) => {
++		runtime.session.onExit(() => resolve());
++	}).then(() => launch.release({ exitCode: runtime.exitResult?.exitCode ?? null }));
++	// A background session's release has no awaiting caller: its failure is reported by the release itself, never unhandled.
++	released.catch(() => {});
++	return { ...created, released };
++}
++
+ /** Snapshot the human-facing exit status of a finished session. */
+ export function describeExit(runtime: Pick<TerminalExitView, "exitResult">): string | null {
+ 	const exit = runtime.exitResult;
+diff --git a/packages/coding-agent/src/core/tools/bash.ts b/packages/coding-agent/src/core/tools/bash.ts
+index e46c7e69..c1f127f4 100644
+--- a/packages/coding-agent/src/core/tools/bash.ts
++++ b/packages/coding-agent/src/core/tools/bash.ts
+@@ -11,6 +11,12 @@ import {
+ 	type ShellConfig,
+ 	trackDetachedChildPid,
+ } from "../../utils/shell.ts";
++import {
++	prepareRestrictedLaunch,
++	type RestrictedExecutor,
++	type RestrictedLaunchKind,
++	restrictedExecutor,
++} from "../extensions/builtin/permission-system/dispatch.ts";
+ import type { ToolDefinition } from "../extensions/types.ts";
+ import { attestSessionSpawn } from "../session-spawn-attestation.ts";
+ import { createShellToolCore } from "./bash-core.ts";
+@@ -93,6 +99,37 @@ export function createLocalBashOperations(options?: { shellPath?: string; machin
+ 	};
+ }
+ 
++/**
++ * zigmini agent isolation todo 7: the shell operations of a session with a restricted executor (a managed agent; see
++ * permission-system/dispatch.ts restrictedExecutor). Each command runs in its own launch on this machine: the launch's shell, scratch
++ * root and constant environment replace the caller's shell, cwd and environment, and the launch is released (its processes stopped,
++ * its results published, its root removed) before the command's result returns. The release's note is the last output.
++ */
++export function restrictedShellOperations(executor: RestrictedExecutor, kind: RestrictedLaunchKind): BashOperations {
++	return {
++		exec: async (command, _cwd, execOptions) => {
++			const launch = await prepareRestrictedLaunch(executor, {
++				kind,
++				...(execOptions.signal === undefined ? {} : { signal: execOptions.signal }),
++			});
++			let exitCode: number | null = null;
++			let failed = false;
++			try {
++				const operations = createLocalShellOperations(kind, () => ({ shell: launch.shell, args: [...launch.args] }));
++				const result = await operations.exec(command, launch.cwd, { ...execOptions, env: { ...launch.env } });
++				exitCode = result.exitCode;
++				return result;
++			} catch (error) {
++				failed = true;
++				throw error;
++			} finally {
++				const released = await launch.release({ exitCode });
++				if (!failed && released?.note) execOptions.onData(Buffer.from(`\n${released.note}\n`));
++			}
++		},
++	};
++}
++
+ /** A tool routed to the session's device by OMO_TOOLS_VIA_DAEMON found no device to run on; it never falls back to local. */
+ export class DeviceUnavailableError extends Error {
+ 	readonly code = "device_unavailable" as const;
+@@ -167,19 +204,34 @@ export function createShellToolDefinition(
+ 				},
+ 			}
+ 		: (options?.operations ?? createLocalBashOperations({ shellPath: options?.shellPath, machine }));
++	// zigmini agent isolation todo 7: the shared core options; a managed agent's command gets the same core with its restricted operations.
++	const coreOptions = {
++		machine,
++		outputSpill: createTempFileSpill,
++		shellEnv: getShellEnv,
++		annotateTrust: annotateShellTrust,
++		redactSecretsInOutput: options?.redactSecretsInOutput,
++		commandPrefix: options?.commandPrefix,
++		exposeSessionEnvironment: options?.exposeSessionEnvironment,
++		spawnHook: options?.spawnHook,
++	};
++	const core = createShellToolCore(cwd, config, { ...coreOptions, operations: ops });
+ 	return {
+ 		...(options?.operations !== undefined || options?.spawnHook !== undefined ? { serverPinned: true } : {}),
+-		...createShellToolCore(cwd, config, {
+-			machine,
+-			operations: ops,
+-			outputSpill: createTempFileSpill,
+-			shellEnv: getShellEnv,
+-			annotateTrust: annotateShellTrust,
+-			redactSecretsInOutput: options?.redactSecretsInOutput,
+-			commandPrefix: options?.commandPrefix,
+-			exposeSessionEnvironment: options?.exposeSessionEnvironment,
+-			spawnHook: options?.spawnHook,
+-		}),
++		...core,
++		execute(toolCallId, params, signal, onUpdate, ctx) {
++			// A managed agent's command never runs on the caller's operations (nor on the session's device): its session's
++			// restricted executor launches it.
++			const restricted = restrictedExecutor(ctx?.sessionManager);
++			const run =
++				restricted === undefined
++					? core
++					: createShellToolCore(cwd, config, {
++							...coreOptions,
++							operations: restrictedShellOperations(restricted, config.name === "powershell" ? "powershell" : "bash"),
++						});
++			return run.execute(toolCallId, params, signal, onUpdate, ctx);
++		},
+ 		...createShellRenderers(config.prompt),
+ 	};
+ }
+diff --git a/packages/senpi-codemode/src/tool/eval-tool.ts b/packages/senpi-codemode/src/tool/eval-tool.ts
+index c5503ffa..e8a044f5 100644
+--- a/packages/senpi-codemode/src/tool/eval-tool.ts
++++ b/packages/senpi-codemode/src/tool/eval-tool.ts
+@@ -56,15 +56,40 @@ export function agentAuthorityGoverns(ctx: unknown): boolean {
+  * A governed session runs code only as JavaScript in the QuickJS isolate. The server sets
+  * `isolate`; the model cannot turn it off or switch to another language or a host kernel.
+  */
+-export function enforceAgentIsolation<Request extends EvalToolRequest>(request: Request, ctx: unknown): Request {
++export function enforceAgentIsolation<Request extends EvalToolRequest>(
++	request: Request,
++	ctx: unknown,
++	params?: unknown,
++): Request {
+ 	if (!agentAuthorityGoverns(ctx) || isEvalControlRequest(request)) return request;
+ 	if (!("language" in request) || request.language !== "js")
+ 		throw new EvalIsolateInvalidError(
+ 			"agent_eval_language_unavailable: registered agents run JavaScript in the QuickJS isolate only",
+ 		);
++	// zigmini agent isolation todo 7: an explicit request to leave the isolate is refused, never silently rewritten
++	// (parseEvalRequest drops `isolate: false`, so the raw params decide).
++	if (typeof params === "object" && params !== null && Reflect.get(params, "isolate") === false)
++		throw new EvalIsolateInvalidError(
++			"agent_eval_isolate_required: registered agents cannot turn the QuickJS isolate off",
++		);
+ 	return { ...request, isolate: true };
+ }
+ 
++/** zigmini agent isolation todo 7: the QuickJS limits of a governed session never exceed the engine defaults, whatever settings or environment say. */
++export const AGENT_SANDBOX_LIMITS = { memoryMb: 64, timeoutSeconds: 300 } as const;
++export function agentSandboxLimits<Sandbox extends { enabled: boolean; memoryMb: number; timeoutSeconds: number }>(
++	sandbox: Sandbox,
++	ctx: unknown,
++): Sandbox {
++	if (!agentAuthorityGoverns(ctx)) return sandbox;
++	return {
++		...sandbox,
++		enabled: true,
++		memoryMb: Math.min(sandbox.memoryMb, AGENT_SANDBOX_LIMITS.memoryMb),
++		timeoutSeconds: Math.min(sandbox.timeoutSeconds, AGENT_SANDBOX_LIMITS.timeoutSeconds),
++	};
++}
++
+ export function createEvalTool(options: CreateEvalToolOptions) {
+ 	const foregroundWindowSeconds = options.foregroundWindowSeconds ?? DEFAULT_FOREGROUND_WINDOW_SECONDS;
+ 	const maxDetachedCells =
+@@ -118,6 +143,7 @@ export function createEvalTool(options: CreateEvalToolOptions) {
+ 		const request = enforceAgentIsolation(
+ 			parseEvalRequest(params, languages, { sandbox, startedLanguages: startedLanguages() }),
+ 			ctx,
++			params,
+ 		);
+ 		if (isEvalControlRequest(request)) return await executeEvalControl(cellManager, request);
+ 		const output = await executeRun(request, toolCallId, signal, onUpdate, ctx);
+diff --git a/packages/senpi-codemode/src/tool/run-eval-cell.ts b/packages/senpi-codemode/src/tool/run-eval-cell.ts
+index 1b4009f9..82f40efb 100644
+--- a/packages/senpi-codemode/src/tool/run-eval-cell.ts
++++ b/packages/senpi-codemode/src/tool/run-eval-cell.ts
+@@ -14,6 +14,7 @@ import type { PackagesInstallEnvironments } from "../environments/packages-insta
+ import { KERNEL_TOOLS_CAPABILITIES, type KernelToolsCapability } from "../kernels/js/kernel-tools-types.ts";
+ import { sandboxCellExecutor, sandboxRuntimeInfo } from "../kernels/sandbox/sandbox-cell.ts";
+ import { modelEnvironmentFrom } from "../kernels/session-env.ts";
++import { agentSandboxLimits } from "./eval-tool.ts";
+ import { TIMEOUT_PAUSE_OP, TIMEOUT_RESUME_OP } from "../timeouts/bridge-timeout.ts";
+ import { cellMayWrite } from "../written-files/cell-may-write.ts";
+ import { withWrittenFiles } from "../written-files/report.ts";
+@@ -315,7 +316,7 @@ async function executeCell(
+ 			const isolated =
+ 				invocation.input.isolate === true && resolveAtStart === undefined
+ 					? sandboxCellExecutor(invocation.input.code, {
+-							sandbox: resolveSandbox(options.settings ?? {}),
++							sandbox: agentSandboxLimits(resolveSandbox(options.settings ?? {}), invocation.ctx),
+ 							executeTool: options.executeTool,
+ 							toolNames: () => (options.listTools?.() ?? []).map((tool) => tool.name),
+ 							describeTool: (name) => options.listTools?.().find((tool) => tool.name === name)?.description,

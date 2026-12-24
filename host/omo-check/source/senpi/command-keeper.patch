@@ -1,0 +1,728 @@
+diff --git a/packages/coding-agent/src/core/agent-session-runtime.ts b/packages/coding-agent/src/core/agent-session-runtime.ts
+index 5f8a57b1..558ccd8f 100644
+--- a/packages/coding-agent/src/core/agent-session-runtime.ts
++++ b/packages/coding-agent/src/core/agent-session-runtime.ts
+@@ -890,7 +890,12 @@ export class AgentSessionRuntime {
+ 		if (options.endActiveRun === true) await this.endActiveRunWithinQuitBudget(options.processExit === true);
+ 		await emitSessionShutdownEvent(
+ 			this.session.extensionRunner,
+-			{ type: "session_shutdown", reason: "quit", ...(this.session.closedOnRequest ? { closed: true } : {}) },
++			{
++				type: "session_shutdown",
++				reason: "quit",
++				...(this.session.closedOnRequest ? { closed: true } : {}),
++				...(this.session.handedOver ? { handoff: true } : {}),
++			},
+ 			options,
+ 		);
+ 		this.beforeSessionInvalidate?.();
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 2e9e3c39..33b4a7b5 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -2321,6 +2321,8 @@ export class AgentSession {
+ 	/** Set when clearQueue({ abortWillFollow: true }) drains queues immediately before abort(). */
+ 	private _hadClearedQueuedMessages = false;
+ 	private _closedOnRequest = false;
++	/** zigmini bug 704: set by the rpc host when this session goes on in another engine; its `session_shutdown` then carries `handoff: true`. */
++	handedOver = false;
+ 	private _extensionEventSignal: AbortSignal | undefined = undefined;
+ 
+ 	// Bash execution state
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+index 3eb40b85..a3aae4fb 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+@@ -397,6 +397,7 @@ export function registerTerminalExtension(pi: ExtensionAPI): void {
+ 		}
+ 		const bundle = state.bundle;
+ 		state.bundle = null;
++		if (event.handoff === true) bundle?.handOver();
+ 		await bundle?.teardown();
+ 		if (sessionKey !== undefined) await teardownParkedBundle(sessionKey);
+ 	});
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/manager.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/manager.ts
+index c2e863f6..9fa9a0d1 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/manager.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/manager.ts
+@@ -1,8 +1,10 @@
++import { extname } from "node:path";
++import { fileURLToPath } from "node:url";
+ import type { SessionRegistry, SessionRegistryCapacityError, TerminalSession } from "@earendil-works/pi-pty";
+-import { processBootAtMs } from "./process-identity.ts";
++import { type KeptCommandRecord, processBootAtMs } from "./process-identity.ts";
+ import { loadedPty, loadPty } from "./pty.lazy.ts";
+-import type { TerminalRuntimeOptions, TerminalRuntimeSession } from "./runtime-session.ts";
+-import { DEFAULT_MAX_SESSIONS } from "./shared.ts";
++import type { KeptCommand, TerminalRuntimeOptions, TerminalRuntimeSession } from "./runtime-session.ts";
++import { DEFAULT_COLS, DEFAULT_MAX_SESSIONS, DEFAULT_ROWS } from "./shared.ts";
+ 
+ export type { SessionRegistryCapacityError };
+ 
+@@ -20,6 +22,49 @@ export interface CreatedTerminalSession {
+ 	readonly runtime: TerminalRuntimeSession;
+ }
+ 
++export interface TerminalCreateOptions extends TerminalRuntimeOptions {
++	/** zigmini bug 704: the command may outlive this engine, so the gateway's command keeper starts it when there is one. */
++	readonly keep?: boolean;
++}
++
++interface KeptStartOptions {
++	readonly command: string;
++	readonly args: readonly string[];
++	readonly cwd?: string;
++	readonly env?: Readonly<Record<string, string | undefined>>;
++	readonly cols: number;
++	readonly rows: number;
++	readonly timeoutMs?: number;
++}
++
++/** The client the gateway loads into this process (KeeperClient of its src/keeper/client.ts); `pty` is the module with TerminalSession. */
++interface CommandKeeper {
++	start(options: KeptStartOptions, pty: string): Promise<KeptCommand>;
++	/** Null when the command is gone. */
++	attach(record: KeptCommandRecord): Promise<KeptCommand | null>;
++}
++
++/**
++ * zigmini bug 704: the gateway's command keeper owns the PTY of a shell command, so the command goes on when an update ends this
++ * process. Without a keeper, or when it cannot start, the command runs in this process as before.
++ */
++function commandKeeper(): CommandKeeper | undefined {
++	return Reflect.get(globalThis, Symbol.for("zgw.commandKeeper")) as CommandKeeper | undefined;
++}
++
++async function startKept(options: KeptStartOptions): Promise<KeptCommand | undefined> {
++	const keeper = commandKeeper();
++	if (keeper === undefined) return undefined;
++	try {
++		// The session module alone: the package's entry would load the screen model into the keeper too.
++		const entry = import.meta.resolve("@earendil-works/pi-pty");
++		return await keeper.start(options, fileURLToPath(new URL(`./session${extname(entry)}`, entry)));
++	} catch (error) {
++		process.stderr.write(`zigmini command keeper unavailable, the command runs in the engine: ${String(error)}\n`);
++		return undefined;
++	}
++}
++
+ /**
+  * Owns the live terminal sessions for one agent session. Delegates id allocation,
+  * capacity caps, LRU-exited pruning, and tree-kill teardown to the pi-pty
+@@ -37,8 +82,8 @@ export class TerminalManager {
+ 	private readonly readBootAtMs: () => Promise<number>;
+ 	private readonly exited = new Set<string>();
+ 	private reservations = 0;
+-	/** Spawns in flight: a teardown joins them, so one that registers during it is stopped with the rest. */
+-	private readonly creations = new Set<Promise<CreatedTerminalSession>>();
++	/** Spawns and attaches in flight: a teardown joins them, so one that registers during it is stopped with the rest. */
++	private readonly creations = new Set<Promise<unknown>>();
+ 	/** Teardowns in progress: no spawn starts while one runs. */
+ 	private closing = 0;
+ 	/** Set by {@link close}: no spawn starts on this manager again. */
+@@ -73,9 +118,13 @@ export class TerminalManager {
+ 	}
+ 
+ 	/** Spawn a new terminal session and register it under an allocated `bash_N` id. */
+-	async create(command: string, options: TerminalRuntimeOptions): Promise<CreatedTerminalSession> {
++	async create(command: string, options: TerminalCreateOptions): Promise<CreatedTerminalSession> {
+ 		this.refuseWhileClosing();
+-		const creation = this.spawn(command, options);
++		return await this.joined(this.spawn(command, options));
++	}
++
++	/** Lets a teardown wait for `creation`. */
++	private async joined<T>(creation: Promise<T>): Promise<T> {
+ 		this.creations.add(creation);
+ 		try {
+ 			return await creation;
+@@ -84,24 +133,31 @@ export class TerminalManager {
+ 		}
+ 	}
+ 
+-	private async spawn(command: string, options: TerminalRuntimeOptions): Promise<CreatedTerminalSession> {
++	private openRegistry(pty: Awaited<ReturnType<typeof loadPty>>): SessionRegistry<TerminalSession> {
++		this.registry ??= new pty.SessionRegistry<TerminalSession>({
++			maxSessions: this.maxSessions,
++			...(this.idScope === undefined ? {} : { idScope: this.idScope }),
++		});
++		return this.registry;
++	}
++
++	private async spawn(command: string, { keep, ...options }: TerminalCreateOptions): Promise<CreatedTerminalSession> {
+ 		const bootAtMs = await this.readBootAtMs();
+ 		const pty = await loadPty();
+ 		this.refuseWhileClosing();
+ 		const release = this.reserve();
+ 		if (!release) throw new pty.SessionRegistryCapacityError(this.maxSessions);
+-		this.registry ??= new pty.SessionRegistry<TerminalSession>({
+-			maxSessions: this.maxSessions,
+-			...(this.idScope === undefined ? {} : { idScope: this.idScope }),
+-		});
+-		const registry = this.registry;
++		const registry = this.openRegistry(pty);
+ 		const runtimeOptions: TerminalRuntimeOptions = { ...options, scrollback: this.scrollback };
+ 		const { TerminalRuntimeSession } = await import("./runtime-session.ts");
+ 		if (this.closed || this.closing > 0) {
+ 			release();
+ 			this.refuseWhileClosing();
+ 		}
+-		const runtime = new TerminalRuntimeSession(command, runtimeOptions, bootAtMs);
++		const { args = [], cwd, env, cols = DEFAULT_COLS, rows = DEFAULT_ROWS, timeoutMs } = options;
++		const start = { command: options.command ?? command, args, cwd, env, cols, rows, timeoutMs };
++		const kept = keep === true ? await startKept(start) : undefined;
++		const runtime = new TerminalRuntimeSession(command, runtimeOptions, bootAtMs, kept);
+ 		let entry: { id: string };
+ 		try {
+ 			entry = await registry.create({ command, session: runtime.session });
+@@ -120,6 +176,59 @@ export class TerminalManager {
+ 		return { id: entry.id, runtime };
+ 	}
+ 
++	/**
++	 * zigmini bug 704: no new session gets one of `ids`. A restore starts watches again before it takes the kept commands back, and
++	 * both share the `bash_N` ids. The registry's own bookkeeping is private; nothing public sets an id.
++	 */
++	async holdIds(ids: readonly string[]): Promise<void> {
++		if (ids.length === 0) return;
++		const registry = this.openRegistry(await loadPty());
++		for (const id of ids) registry["observeId"](id);
++	}
++
++	/** zigmini bug 704: a command an earlier engine left in the keeper is this session's again, under its old id; null when it is gone. */
++	async attach(
++		id: string,
++		command: string,
++		record: KeptCommandRecord,
++		redactSecretsInOutput?: boolean,
++	): Promise<TerminalRuntimeSession | null> {
++		if (this.closed || this.closing > 0) return null;
++		return await this.joined(this.takeBack(id, command, record, redactSecretsInOutput));
++	}
++
++	private async takeBack(
++		id: string,
++		command: string,
++		{ goLine, ...record }: KeptCommandRecord,
++		redactSecretsInOutput: boolean | undefined,
++	): Promise<TerminalRuntimeSession | null> {
++		const kept = await commandKeeper()?.attach(record);
++		if (!kept) return null;
++		const bootAtMs = await this.readBootAtMs();
++		const registry = this.openRegistry(await loadPty());
++		const { TerminalRuntimeSession } = await import("./runtime-session.ts");
++		const { cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = kept;
++		const options = { command, cols, rows, scrollback: this.scrollback, redactSecretsInOutput, goLine };
++		const runtime = new TerminalRuntimeSession(command, options, bootAtMs, kept);
++		registry["addEntry"](id, runtime.session, command);
++		this.runtimes.set(id, runtime);
++		runtime.session.onExit(() => {
++			this.exited.add(id);
++		});
++		return runtime;
++	}
++
++	/** zigmini bug 704: leaves a running kept command for the next engine; anything else stays and is stopped with this session. */
++	leave(id: string): void {
++		const runtime = this.runtimes.get(id);
++		if (runtime?.kept === undefined || runtime.exited) return;
++		runtime.kept.detach();
++		this.registry?.["removeEntry"](id);
++		runtime.dispose();
++		this.runtimes.delete(id);
++	}
++
+ 	/** Look up a live-or-exited session, refreshing its LRU timestamp. */
+ 	get(id: string): TerminalRuntimeSession | null {
+ 		const registry = this.registry;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/process-identity.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/process-identity.ts
+index ccbecf50..6440f89e 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/process-identity.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/process-identity.ts
+@@ -125,10 +125,20 @@ export async function sameBootAsOwn(
+ 	return sameBoot(await read({ fresh: true }), otherBootAtMs);
+ }
+ 
++/** zigmini bug 704: where the gateway's command keeper serves a command, and the token that opens it again. */
++export interface KeptCommandRecord {
++	readonly socket: string;
++	readonly token: string;
++	/** The go-line the command started behind: the keeper hands its output out from the start, so the echo comes again. */
++	readonly goLine?: string;
++}
++
+ export interface ChildProcessIdentity {
+ 	readonly pid: number;
+ 	readonly processGroupId?: number;
+ 	readonly startedAtMs: number;
+ 	readonly bootAtMs: number;
+ 	readonly argv: readonly string[];
++	/** Set when the command goes on without the engine that started it. */
++	readonly kept?: KeptCommandRecord;
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
+index a211b67e..6b1534db 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
+@@ -71,6 +71,9 @@ function sentenceEntry(result: MonitorRestoreResult): string {
+ }
+ 
+ function backgroundEntry(session: BackgroundRestoreResult): string {
++	// zigmini bug 747: told as gone, a command that still runs would be started a second time.
++	if (session.outcome === "unreached")
++		return `${session.id} "${session.command}" could not be reached after the engine changed and may still run (pid ${session.pid}, output not captured; it is stopped when no engine reaches it for 15 minutes). Do not start it again before that process is gone, and check then what it had done`;
+ 	if (session.outcome === "exited") return `${session.id} exited`;
+ 	const pid = session.pid === undefined ? "" : `pid ${session.pid}, `;
+ 	return `${session.id} "${session.command}" still running (${pid}output not captured)`;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
+index 4270bc26..445bc9bd 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-session.ts
+@@ -9,6 +9,7 @@
+ 
+ import { existsSync } from "node:fs";
+ import { encodedSessionId } from "../../../session-sidecar-store.ts";
++import { attestSessionSpawn } from "../../../session-spawn-attestation.ts";
+ import type { ExtensionAPI, ExtensionContext } from "../../types.ts";
+ import { isStaleExtensionContextError } from "../goal/stale-context.ts";
+ import { withTerminalContext } from "./context-lifetime.ts";
+@@ -27,8 +28,9 @@ import { type RestoreDigest, restoreTerminalState } from "./restore.ts";
+ import { buildRestoreDigest, createDigestSlot, type DigestSlot, deliverRestoreDigest } from "./restore-digest.ts";
+ import { restoreHandlers } from "./restore-handlers.ts";
+ import type { TerminalSessionBundle } from "./session-bundle.ts";
+-import { createTerminalManifestStore, TerminalManifestWriter } from "./terminal-manifest.ts";
++import { createTerminalManifestStore, type ManifestBackgroundSession, TerminalManifestWriter } from "./terminal-manifest.ts";
+ import { sweepTerminalStateDir } from "./terminal-state-gc.ts";
++import { trackBackgroundSession } from "./tools/background-auto-reap.ts";
+ import type { TerminalToolContext } from "./tools/context.ts";
+ import { bindTerminalManifestWriter, unbindTerminalManifestWriter } from "./tools/monitor.ts";
+ 
+@@ -120,6 +122,26 @@ function emptyDigest(): RestoreDigest {
+ 	};
+ }
+ 
++/** zigmini bug 704: a background command that went on in the command keeper is this session's again; answers the step that records it, null when it is gone. */
++async function attachKept(
++	toolCtx: TerminalToolContext,
++	bundle: TerminalSessionBundle,
++	sessionId: string,
++	{ id, command, startedAtMs, runtime }: ManifestBackgroundSession,
++): Promise<(() => void) | null> {
++	if (runtime?.kept === undefined) return null;
++	const attached = await bundle.manager.attach(id, command, runtime.kept, toolCtx.redactSecretsInOutput);
++	if (attached === null) return null;
++	const { session, kept } = attached;
++	if (session.pid !== undefined) {
++		// The record that this session started it holds on: its parent is the keeper. This engine now removes it.
++		const attestation = attestSessionSpawn(sessionId, session.pid, { hostPid: kept?.keeperPid });
++		session.onExit(() => void attestation.release());
++	}
++	const start = { description: command, command, startedAtMs, autoReapMinutes: undefined };
++	return () => trackBackgroundSession(toolCtx, id, attached, start);
++}
++
+ interface StartOptions {
+ 	readonly pi: ExtensionAPI;
+ 	readonly state: PersistenceState;
+@@ -156,6 +178,7 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+ 		retire();
+ 	};
+ 
++	const commandsBack = Promise.withResolvers<void>();
+ 	const own = async (lease: AcquireTerminalLeaseResult & { acquired: true }): Promise<void> => {
+ 		state.lease = { path: lease.path, pid: lease.pid, token: lease.token };
+ 		ctx?.ui?.setStatus?.(RESTORE_STATUS_KEY, undefined);
+@@ -169,10 +192,20 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+ 		let restoredFromReadableManifest = false;
+ 		if (bundle !== null && existsSync(writer.store.filePath)) {
+ 			let digest: RestoreDigest;
++			const commands: (() => void)[] = [];
+ 			try {
+ 				digest = await restoreTerminalState({
+ 					manifest: writer.store,
+ 					handlers: restoreHandlers(writer, toolCtx, bundle, restoreSessionTestHooks.graceMs, restoreAbort.signal),
++					keptCommands: {
++						hold: (ids) => bundle.manager.holdIds(ids),
++						attach: async (session) => {
++							const record = await attachKept(toolCtx, bundle, sessionManager.getSessionId(), session);
++							if (record !== null) commands.push(record);
++							return record !== null;
++						},
++						attached: commandsBack.resolve,
++					},
+ 					sessionFile: sessionManager.getSessionFile?.(),
+ 					processStartedAtMs: ownProcessStartedAtMs(),
+ 				});
+@@ -188,6 +221,10 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+ 				// still decides: the session hears it failed, and the lease stays bound for shutdown.
+ 				ctx?.ui?.notify?.(`Terminal restore failed: ${errorText(error)}`, "warning");
+ 				digest = { ...emptyDigest(), storeError: true };
++			} finally {
++				// zigmini bug 747: recorded only now. A record is written at once, and before the watches are back it would leave them out.
++				// Also after a restore that was given up: the session leaves only its own commands to the next engine and ends the others.
++				for (const record of commands) record();
+ 			}
+ 			// A watch that did not come back never runs again: its baseline dir goes with it.
+ 			await Promise.all(
+@@ -268,6 +305,8 @@ export async function startPersistence({ pi, state, toolCtx, sessionKey }: Start
+ 		if (lease === null) return wait(null);
+ 		if (lease.acquired) {
+ 			state.restoreInFlight = own(lease).catch(retired);
++			// zigmini bug 747: the session opens with its commands, so a turn that goes on at once finds them. It does not wait for the watches.
++			await Promise.race([commandsBack.promise, state.restoreInFlight]);
+ 			return;
+ 		}
+ 		wait(lease.holder);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/restore.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/restore.ts
+index 3f1970d8..82b9c405 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/restore.ts
+@@ -67,7 +67,8 @@ export interface MonitorRestoreResult {
+ export interface BackgroundRestoreResult {
+ 	readonly id: string;
+ 	readonly command: string;
+-	readonly outcome: "running" | "exited";
++	/** `unreached` (zigmini bug 747): its command keeper did not answer, and its process may still run. */
++	readonly outcome: "running" | "exited" | "unreached";
+ 	readonly pid?: number;
+ }
+ 
+@@ -93,6 +94,15 @@ export interface RestoreTerminalStateOptions {
+ 	readonly sessionFile?: string;
+ 	readonly processStartedAtMs?: number;
+ 	readonly isBackgroundAlive?: (session: ManifestBackgroundSession) => Promise<boolean>;
++	/** zigmini bug 704: takes back the background commands that went on in the gateway's command keeper. */
++	readonly keptCommands?: {
++		/** No new session gets one of these ids, also when the command behind it is gone. */
++		hold(ids: readonly string[]): Promise<void>;
++		/** False when the command is gone. */
++		attach(session: ManifestBackgroundSession): Promise<boolean>;
++		/** Every command that went on is the session's again; the watches are not back yet. */
++		attached(): void;
++	};
+ }
+ 
+ function emptyDigest(): RestoreDigest {
+@@ -144,6 +154,19 @@ export async function restoreTerminalState(options: RestoreTerminalStateOptions)
+ 	);
+ 	const downtimeMs = Math.max(0, now - lastSeen);
+ 	const handlers: RestoreHandlers = { ...stubRestoreHandlers, ...options.handlers };
++	// zigmini bug 747: the commands come back before the watches. A watch takes up to seconds to start again, and until its
++	// commands are back the session does not find them.
++	const back = new Set<ManifestBackgroundSession>();
++	const { keptCommands } = options;
++	if (keptCommands !== undefined) {
++		await keptCommands.hold(state.backgroundSessions.map((session) => session.id));
++		await Promise.all(
++			state.backgroundSessions.map(async (session) => {
++				if (session.runtime?.kept !== undefined && (await keptCommands.attach(session))) back.add(session);
++			}),
++		);
++		keptCommands.attached();
++	}
+ 
+ 	const results = await Promise.all(
+ 		state.monitors.map(async (monitor): Promise<MonitorRestoreResult> => {
+@@ -168,8 +191,13 @@ export async function restoreTerminalState(options: RestoreTerminalStateOptions)
+ 	);
+ 
+ 	const isAlive = options.isBackgroundAlive ?? defaultBackgroundAlive;
++	// zigmini bug 704: a command that went on is the session's again: nothing to tell, its exit is reported as usual.
++	const others = state.backgroundSessions.filter((session) => !back.has(session));
+ 	const backgroundSessions = await Promise.all(
+-		state.backgroundSessions.map(async (session): Promise<BackgroundRestoreResult> => {
++		others.map(async (session): Promise<BackgroundRestoreResult> => {
++			// zigmini bug 747: a kept command that did not come back is gone only when its process is: its keeper may just have been slow.
++			if (session.runtime?.kept !== undefined && (await confirmOwner(session.runtime, undefined)) !== "dead")
++				return { id: session.id, command: session.command, outcome: "unreached", pid: session.runtime.pid };
+ 			if (session.runtime !== undefined && (await isAlive(session))) {
+ 				return { id: session.id, command: session.command, outcome: "running", pid: session.runtime.pid };
+ 			}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/runtime-session.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/runtime-session.ts
+index c2a9a545..9e3b938f 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/runtime-session.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/runtime-session.ts
+@@ -3,13 +3,15 @@ import type {
+ 	TerminalScreen,
+ 	TerminalScreenSnapshot,
+ 	TerminalSession,
++	TerminalSessionDataHandler,
+ 	TerminalSessionDependencies,
+ 	TerminalSessionExit,
++	TerminalSessionHandle,
+ 	TerminalSessionOptions,
+ } from "@earendil-works/pi-pty";
+ import { SecretOutputRedactor } from "../../../tools/secret-output-redactor.ts";
+ import { GoLineEchoFilter } from "./go-line-echo.ts";
+-import type { ChildProcessIdentity } from "./process-identity.ts";
++import type { ChildProcessIdentity, KeptCommandRecord } from "./process-identity.ts";
+ import { loadPty } from "./pty.lazy.ts";
+ import { DEFAULT_SCROLLBACK, MAX_SESSION_OUTPUT_CHARS } from "./shared.ts";
+ 
+@@ -25,6 +27,27 @@ export interface TerminalRuntimeOptions extends TerminalSessionOptions {
+ 	readonly onTreeKillFallback?: TerminalSessionDependencies["onTreeKillFallback"];
+ }
+ 
++/** zigmini bug 704: a command as the gateway's command keeper runs it (KeptCommand of the gateway's src/keeper/client.ts). */
++export interface KeptCommand {
++	readonly record: KeptCommandRecord;
++	/** The parent process of the command. */
++	readonly keeperPid?: number;
++	readonly cols?: number;
++	readonly rows?: number;
++	handle(onData: TerminalSessionDataHandler): TerminalSessionHandle;
++	/** Leaves the command running for the next engine; its exit is not reported here any more. */
++	detach(): void;
++}
++
++/** The keeper's handle takes the place of the native one: a loaded native module and an empty environment choose that backend. */
++function keptBackend(kept: KeptCommand): TerminalSessionDependencies {
++	return {
++		nativeLoadResult: { native: { PtySession: undefined }, diagnostic: null },
++		env: {},
++		createNativeSession: (_options, onData) => kept.handle(onData),
++	};
++}
++
+ export interface DeltaRead {
+ 	readonly text: string;
+ 	readonly droppedChars: number;
+@@ -70,9 +93,14 @@ export class TerminalRuntimeSession {
+ 
+ 	/** The boot instant this process recorded for its children, resolved by the async creator (the read is async). */
+ 	readonly bootAtMs: number;
++	/** zigmini bug 704: set when the command keeper owns the PTY; without it this process does. */
++	readonly kept: KeptCommand | undefined;
++	private readonly goLine: string | undefined;
+ 
+-	constructor(command: string, options: TerminalRuntimeOptions, bootAtMs: number) {
++	constructor(command: string, options: TerminalRuntimeOptions, bootAtMs: number, kept?: KeptCommand) {
+ 		this.bootAtMs = bootAtMs;
++		this.kept = kept;
++		this.goLine = options.goLine;
+ 		this.redactor = options.redactSecretsInOutput === true ? new SecretOutputRedactor() : undefined;
+ 		this.goLineEcho = options.goLine === undefined ? undefined : new GoLineEchoFilter(options.goLine);
+ 		this.command = command;
+@@ -83,10 +111,10 @@ export class TerminalRuntimeSession {
+ 			rows: options.rows,
+ 			scrollback: options.scrollback ?? DEFAULT_SCROLLBACK,
+ 		});
+-		this.session = new pty.TerminalSession(
+-			options,
+-			options.onTreeKillFallback === undefined ? {} : { onTreeKillFallback: options.onTreeKillFallback },
+-		);
++		this.session = new pty.TerminalSession(options, {
++			...(options.onTreeKillFallback === undefined ? {} : { onTreeKillFallback: options.onTreeKillFallback }),
++			...(kept === undefined ? {} : keptBackend(kept)),
++		});
+ 		this.unsubscribeData = this.session.onData((chunk) => {
+ 			const decoded = this.decoder.decode(chunk, { stream: true });
+ 			const text = this.identityOutput.push(this.goLineEcho ? this.goLineEcho.push(decoded) : decoded);
+@@ -152,9 +180,14 @@ export class TerminalRuntimeSession {
+ 			startedAtMs: this.startedAtMs,
+ 			bootAtMs: this.bootAtMs,
+ 			argv: this.argv,
++			...(this.kept === undefined ? {} : { kept: this.keptRecord(this.kept) }),
+ 		};
+ 	}
+ 
++	private keptRecord({ record }: KeptCommand): KeptCommandRecord {
++		return this.goLine === undefined ? record : { ...record, goLine: this.goLine };
++	}
++
+ 	get exited(): boolean {
+ 		return this.session.exited;
+ 	}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
+index b39c7887..655dced0 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/session-bundle.ts
+@@ -164,6 +164,11 @@ export class TerminalSessionBundle {
+ 		this.#parkedExits.set(id, runtime);
+ 	}
+ 
++	/** zigmini bug 704: the session moves to another engine; its background commands go on there. */
++	handOver(): void {
++		for (const id of this.#backgrounds.keys()) this.manager.leave(id);
++	}
++
+ 	/** One teardown per bundle: a second call joins the first, so it never returns while spawns are still being stopped. */
+ 	teardown(): Promise<void> {
+ 		this.#teardown ??= this.#runTeardown();
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
+index b04c3509..4b90e46e 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/terminal-manifest-parse.ts
+@@ -5,7 +5,7 @@
+  */
+ 
+ import { InvalidSidecarStoreError, type SidecarStoreRef } from "../../../session-sidecar-store.ts";
+-import type { ChildProcessIdentity } from "./process-identity.ts";
++import type { ChildProcessIdentity, KeptCommandRecord } from "./process-identity.ts";
+ import {
+ 	type ManifestBackgroundSession,
+ 	type ManifestMonitor,
+@@ -93,6 +93,17 @@ function fireWindow(raw: unknown): { startMs: number; count: number } {
+ 	return { startMs: num(raw, "startMs"), count: num(raw, "count") };
+ }
+ 
++/** zigmini bug 704: half a record opens nothing, so it is refused like any other malformed field. */
++function keptCommand(raw: Raw, field: string): KeptCommandRecord {
++	const value = raw[field];
++	if (!isObj(value)) invalid(`field ${field} must be an object`);
++	return {
++		socket: str(value, "socket"),
++		token: str(value, "token"),
++		...(value.goLine === undefined ? {} : { goLine: str(value, "goLine") }),
++	};
++}
++
+ function runtimeIdentity(raw: Raw, field: string): ChildProcessIdentity {
+ 	const value = raw[field];
+ 	if (!isObj(value)) invalid(`field ${field} must be an object`);
+@@ -108,6 +119,7 @@ function runtimeIdentity(raw: Raw, field: string): ChildProcessIdentity {
+ 		startedAtMs: num(value, "startedAtMs"),
+ 		bootAtMs: num(value, "bootAtMs"),
+ 		argv,
++		...(value.kept === undefined ? {} : { kept: keptCommand(value, "kept") }),
+ 	};
+ }
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts
+index 2cdd3eb1..4e22652d 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/spawn.ts
+@@ -46,6 +46,8 @@ interface SpawnTarget {
+ 	readonly cwd: string;
+ 	readonly env: Record<string, string | undefined>;
+ 	readonly stdinCommand?: string;
++	/** zigmini bug 704: the command may go on without this engine (the terminal manager's `keep`). */
++	readonly keep?: boolean;
+ }
+ 
+ /**
+@@ -88,6 +90,9 @@ export async function spawnCommandSession(
+ 		cwd: request.cwd ?? ctx.cwd,
+ 		env: { ...ctx.getEnv(), ...request.envOverrides },
+ 		...(useStdin ? { stdinCommand: command } : {}),
++		// zigmini bug 704: a shell command can outlive this engine. A watch starts again by itself, and a restricted command (above)
++		// is released by the engine that prepared it, so both stay here.
++		keep: request.kind === "bash",
+ 	};
+ 	return startCommandSession(ctx, request, target, owning);
+ }
+@@ -114,6 +119,7 @@ async function startCommandSession(
+ 		requestedCommand: request.command,
+ 		redactSecretsInOutput: ctx.redactSecretsInOutput,
+ 		...(goLine === undefined ? {} : { goLine }),
++		keep: target.keep,
+ 		onTreeKillFallback: ({ pid, signal }) =>
+ 			(ctx.sessionLogger ?? createSessionLogger(getAgentDir())).warn("bash_tree_kill_snapshot_unavailable", {
+ 				pid,
+@@ -131,7 +137,7 @@ async function startCommandSession(
+ 	}
+ 	const session = created.runtime.session;
+ 	if (request.sessionId !== undefined && session.pid !== undefined) {
+-		const attestation = attestSessionSpawn(request.sessionId, session.pid);
++		const attestation = attestSessionSpawn(request.sessionId, session.pid, { hostPid: created.runtime.kept?.keeperPid });
+ 		session.onExit(() => void attestation.release());
+ 		await attestation.recorded;
+ 	}
+diff --git a/packages/coding-agent/src/core/extensions/types.ts b/packages/coding-agent/src/core/extensions/types.ts
+index e7721326..2c752a7e 100644
+--- a/packages/coding-agent/src/core/extensions/types.ts
++++ b/packages/coding-agent/src/core/extensions/types.ts
+@@ -1832,6 +1832,8 @@ export interface SessionShutdownEvent {
+ 	 * otherwise restore on a reopen (monitors, loops) and leave state that reads as cleanly stopped.
+ 	 */
+ 	closed?: true;
++	/** zigmini bug 704: the session goes on in another engine, so work that can outlive this process is left running for it. */
++	handoff?: true;
+ 	/**
+ 	 * Per-handler signal the host aborts when this handler exceeds
+ 	 * `sessionShutdownHandlerTimeoutMs`; teardown then continues without it.
+diff --git a/packages/coding-agent/src/core/session-spawn-attestation.ts b/packages/coding-agent/src/core/session-spawn-attestation.ts
+index 18dda68c..e971a0ef 100644
+--- a/packages/coding-agent/src/core/session-spawn-attestation.ts
++++ b/packages/coding-agent/src/core/session-spawn-attestation.ts
+@@ -77,24 +77,29 @@ export interface SessionSpawnStoreOptions {
+ 	readonly dir?: string;
+ }
+ 
++export interface SessionSpawnOptions extends SessionSpawnStoreOptions {
++	/** zigmini bug 704: the process that spawned the child for this one (the gateway's command keeper). Default: this process. */
++	readonly hostPid?: number;
++}
++
+ export function sessionSpawnsDir(agentDir: string = getAgentDir()): string {
+ 	return join(agentDir, SESSION_SPAWNS_DIR);
+ }
+ 
+ let ownIdentity: Promise<KernelProcessIdentity | undefined> | undefined;
+ 
+-/** Records that `pid`, a child this process just spawned, runs for `sessionId`. Never throws. */
++/** Records that `pid`, a child this process (or `options.hostPid`) just spawned, runs for `sessionId`. Never throws. */
+ export function attestSessionSpawn(
+ 	sessionId: string,
+ 	pid: number,
+-	options: SessionSpawnStoreOptions = {},
++	options: SessionSpawnOptions = {},
+ ): SessionSpawnAttestation {
+ 	const identity = readKernelProcessIdentity(pid);
+ 	let path: string | undefined;
+ 	const written = (async () => {
+ 		const dir = options.dir ?? sessionSpawnsDir();
+ 		path = join(dir, `${pid}.json`);
+-		return await writeRecord(dir, path, sessionId, pid, await identity);
++		return await writeRecord(dir, path, sessionId, pid, await identity, options.hostPid ?? process.pid);
+ 	})().catch(() => undefined);
+ 	// Capture the opening now. The kernel read, write and exit can each finish in a different async scope.
+ 	const launch = observeSessionSpawn(sessionId, pid);
+@@ -120,16 +125,18 @@ async function writeRecord(
+ 	sessionId: string,
+ 	pid: number,
+ 	child: KernelProcessIdentity | undefined,
++	hostPid: number,
+ ): Promise<SessionSpawnRecord | undefined> {
+-	const host = await (ownIdentity ??= readKernelProcessIdentity(process.pid));
+-	if (child === undefined || host === undefined || child.ppid !== process.pid) return undefined;
++	const own = hostPid === process.pid;
++	const host = await (own ? (ownIdentity ??= readKernelProcessIdentity(hostPid)) : readKernelProcessIdentity(hostPid));
++	if (child === undefined || host === undefined || child.ppid !== hostPid) return undefined;
+ 	const record: SessionSpawnRecord = {
+ 		version: RECORD_VERSION,
+ 		pid,
+ 		startedAtMs: child.startedAtMs,
+ 		bootId: child.bootId ?? null,
+ 		sessionId,
+-		hostPid: process.pid,
++		hostPid,
+ 		hostStartedAtMs: host.startedAtMs,
+ 	};
+ 	await mkdir(dir, { recursive: true, mode: 0o700 });
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-close.ts b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+index b15dd153..2979f61d 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-close.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+@@ -311,6 +311,8 @@ export async function dispose(host: RouterContext): Promise<void> {
+ 			if (claim.finalizer) {
+ 				if (entry) entry.closeCause = { kind: "host_shutdown" };
+ 				interruptForHostStop(host, sessionId);
++				// zigmini bug 704: the update's deadline ends a draining host; its commands still go on in the next engine.
++				if (host.draining && entry?.runtime) entry.runtime.session.handedOver = true;
+ 				await abortForHostShutdownWithin(sessionId, entry);
+ 				// zigmini restart-contract: only a host draining for a generation handoff (beginDrain) records its stop
+ 				// park for the successor. A plain stop (SIGTERM, idle or empty exit) records nothing, so the next host
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
+index fceee959..48ad8603 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
+@@ -282,6 +282,8 @@ async function evictIdleSession(
+ 	// zigmini bug 511: a question that waits through a handoff is recorded as interrupted before anything ends its run
+ 	// or closes its session, so the successor asks it again instead of reading a cancel.
+ 	const session = retained?.runtime?.session;
++	// zigmini bug 704: only a session that goes to another engine leaves its commands running; a closed or cancelled one stops them.
++	if (handoff && session !== undefined) session.handedOver = true;
+ 	if (
+ 		claim.finalizer &&
+ 		reason === "handoff_parked" &&

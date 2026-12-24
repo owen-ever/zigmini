@@ -1,5 +1,7 @@
+import { test } from "bun:test";
 import { join } from "node:path";
-import { isolatedContract } from "../fixtures/isolated-contract.ts";
+import { GUARDS, load } from "./agent-isolation-t05.guards.ts";
 
-// The guards load a clone of the isolation base engine into the test process, so they run in their own process (bug 715).
-isolatedContract(join(import.meta.dir, "agent-isolation-t05.inproc.ts"), 600_000);
+const ROOT = join(import.meta.dir, "../..");
+const modules = await load(join(ROOT, "src"), ROOT);
+for (const guard of GUARDS) test(guard.name, () => guard.run(modules), 30_000);

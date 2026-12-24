@@ -56,7 +56,8 @@ test("real gateway: a work commit card is delivered after proceed, main gets no 
 	mkdirSync(markers);
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/git-guard-model.ts"),
-		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: String(freePort()) },
+		// The bridge has to win over this limit of the engine: step 4 answers the card after it.
+		inheritedEnv: { ...process.env, ...gitEnv, SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "1000", ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: String(freePort()) },
 	});
 	const sockets: InboxSocket[] = [];
 	const evidence: Record<string, unknown> = {};
@@ -131,12 +132,16 @@ test("real gateway: a work commit card is delivered after proceed, main gets no 
 		expect(lastSubject()).toBe("init");
 		evidence.refused = { scope: card.scope, title: payload.title, committed: false };
 
-		// 4. Bug 401: "Proceed this time" reaches the work's waiting tool call and the card is delivered, not left to review.
+		// 4. A person takes time: the answer comes after the engine's limit for the waiting tool call (omo#14354).
+		// A work that did not wait says so before the answer, so it is listened to from here.
+		const workDone = said("ZGW_GIT_GUARD_WORK_DONE");
+		await Bun.sleep(3000);
+		expect(lastSubject()).toBe("init");
+		// Bug 401: "Proceed this time" reaches the work's waiting tool call and the card is delivered, not left to review.
 		const settled = socket.wait((e) => {
 			const d = decisionOf(e);
 			return d?.id === card.id && ["delivered", "needs_review", "closed"].includes(d.status);
 		}, socket.events.length, 90_000).then((e) => decisionOf(e)!);
-		const workDone = said("ZGW_GIT_GUARD_WORK_DONE");
 		expect((await answer(card, "Proceed this time")).status).toBe(200);
 		const outcome = await settled;
 		expect({ status: outcome.status, reason: outcome.reason }).toMatchObject({ status: "delivered" });

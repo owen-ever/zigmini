@@ -66,6 +66,8 @@ class FakeOmo {
 	readonly results: Promise<unknown>[] = [];
 	streaming = false;
 	persisted = false;
+	/** The sessions this connection is attached to. Null: an engine before 5.1.188, which serves every connection (senpi#7598). */
+	attached: Set<string> | null = null;
 	private serial = 0;
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		const result = this.run<T>(type, params);
@@ -76,8 +78,12 @@ class FakeOmo {
 		this.calls.push({ type, params });
 		this.events.emit("command", { type, params });
 		if (typeof params.sessionId === "string" && !this.sessions.has(params.sessionId)) throw new OmoCommandError(type, "unknown_session");
+		if (type === "extension_request" && this.attached?.has(String(params.sessionId)) === false) throw new OmoCommandError(type, "session_not_attached");
+		if (type === "attach_session" && params.durableSessionId !== `durable-${params.sessionId}`) throw new OmoCommandError(type, "session_identity_mismatch");
+		if (type === "attach_session") this.attached?.add(String(params.sessionId));
+		if (type === "release_attachment") this.attached?.delete(String(params.sessionId));
 		let value: unknown = {};
-		if (type === "list_sessions") value = { sessions: [...this.sessions.values()] };
+		if (type === "list_sessions") value = { sessions: [...this.sessions.values()].map((session) => ({ ...session, durableSessionId: `durable-${session.sessionId}` })) };
 		else if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
 			value = {
 				version: 1, status: "ready", sessionId: `durable-${params.sessionId}`,
@@ -109,6 +115,7 @@ class FakeOmo {
 				this.models.set(String(params.sessionPath), { provider: params.provider, modelId: params.modelId });
 			}
 			this.sessions.set(sessionId, { sessionId, sessionPath: String(params.sessionPath), status: "open", role: context.zgw_role, workId: context.zgw_work, conv: context.zgw_conv });
+			this.attached?.add(sessionId);
 			value = { sessionId, attached: Boolean(existing), state: {
 				sessionId: `durable-${sessionId}`,
 				pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true,
@@ -823,12 +830,14 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	expect((await h.http(h.request("report", { work_id: work.id, entry_id: "invalid", report: invalid.entry.data }, "invalid", work.sessionPath))).status).toBe(409);
 });
 
-test("a work session reports while restart recovery is still on an earlier work (bug 5)", async () => {
+// Engine 5.1.188 answers the identity request only on a connection attached to that session, and recovery has not opened it yet.
+test.each(["every connection", "attached connections only"])("a work session reports while restart recovery is still on an earlier work, on an engine that serves %s (bug 5)", async (served) => {
 	const h = setup();
 	const works = [await h.start("first"), await h.start("second")];
 	for (const { work } of works) await h.router.dispatch(work.id);
 	const sids = h.omo.calls.filter((c) => c.type === "prompt").map((c) => String(c.params.sessionId));
 	await h.router.onStatus("disconnected");
+	if (served === "attached connections only") h.omo.attached = new Set();
 	// Recovery reads works one at a time; hold it on whichever work it reads first.
 	let release!: () => void;
 	let reached!: (sessionId: string) => void;

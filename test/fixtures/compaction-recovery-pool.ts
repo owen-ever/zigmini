@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { engineExports } from "./engine-exports.ts";
 
 type Slot = { name: string; access: string; refresh: string; expires: number; source: string;
 	blockedUntil: number; blockReason: string };
@@ -11,7 +12,8 @@ type Api = { readonly rpc: { handle(name: string, handler: () => unknown): void 
 export default async function recoveryPool(pi: Api): Promise<void> {
 	const binary = process.env.ZGW_OMO_BIN;
 	if (!binary) throw new Error("recovery_candidate_required");
-	const base = join(dirname(dirname(realpathSync(binary))), "../@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription");
+	const dist = join(dirname(dirname(realpathSync(binary))), "../@code-yeongyu/senpi/dist");
+	const { activeBoundary, getSdkBoundary } = await engineExports(dist, "activeBoundary", "getSdkBoundary");
 	let reads = 0, sdkCalls = 0;
 	const retryAt = Date.now() + 3600000;
 	let credential: Credential = { type: "oauth", access: "claude-sdk-oauth-managed",
@@ -19,9 +21,7 @@ export default async function recoveryPool(pi: Api): Promise<void> {
 		slotState: { env: { blockedUntil: retryAt, blockReason: "rate_limit" } },
 		accounts: [{ name: "public-blocked-slot", access: "public-synthetic", refresh: "",
 			expires: 4102444800000, source: "oauth", blockedUntil: retryAt, blockReason: "rate_limit" }] };
-	const auth: { overrideAuthLaneBoundary(boundary: object): void } =
-		await new Function("path", "return import(path)")(join(base, "auth-lane.js"));
-	auth.overrideAuthLaneBoundary({
+	Object.assign(activeBoundary, {
 		env: () => ({}),
 		createStore: () => ({
 			async read() { reads++; return credential; },
@@ -31,8 +31,6 @@ export default async function recoveryPool(pi: Api): Promise<void> {
 			},
 		}),
 	});
-	const sdk: { overrideSdkBoundary(boundary: object): void } =
-		await new Function("path", "return import(path)")(join(base, "sdk-boundary.js"));
-	sdk.overrideSdkBoundary({ query() { sdkCalls++; throw new Error("unexpected_paid_dispatch"); } });
+	Object.assign(getSdkBoundary(), { query() { sdkCalls++; throw new Error("unexpected_paid_dispatch"); } });
 	pi.rpc.handle("zgw.recovery.pool", () => ({ reads, sdkCalls, retryAt }));
 }

@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
-import { closeSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
@@ -9,6 +9,8 @@ import type * as Core from "../../src/agent/file-core.ts";
 import type * as Files from "../../src/agent/files.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeExtension, isBlocked, loadNativeSdk, promptEvent, promptOf, withAgent } from "../fixtures/agent-control.ts";
+import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { engineExports, exposeEngineNames } from "../fixtures/engine-exports.ts";
 import { BASE, download, fixture as apiFixture, load as loadApi, removeFile, request, upload } from "./agent-api.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 4 (one file identity for knowledge and artifact I/O).
@@ -129,6 +131,18 @@ type ScanTool = "grep" | "find" | "glob" | "ls";
 type ScanDefinition = { execute(id: string, input: Record<string, unknown>, signal: undefined, update: undefined, ctx: { cwd: string }): Promise<{ content: { type: string; text?: string }[]; details?: unknown }> };
 type ScanFactory = (cwd: string, options: { filesystemPolicy: Policy }) => ScanDefinition;
 /** The engine's own public folder: the session builds grep, find, glob and ls from these factories (glob is not re-exported). */
+let globTool: Promise<ScanFactory> | undefined;
+/** The engine keeps its glob tool to its own chunk, so it comes from a copy of the engine that exports it. */
+async function loadGlobTool(): Promise<ScanFactory> {
+	const temp = mkdtempSync(join(tmpdir(), "zgw-t04-glob-"));
+	try {
+		const dist = join(buildEngineClone(temp), "node_modules/@code-yeongyu/senpi/dist");
+		exposeEngineNames(dist, "createGlobToolDefinition");
+		return (await engineExports(dist, "createGlobToolDefinition")).createGlobToolDefinition;
+	} finally {
+		rmSync(temp, { recursive: true, force: true });
+	}
+}
 function engineDist(): string {
 	const source = process.env.AGENT_TOOL_ENGINE_SOURCE;
 	return source ? join(source, "node_modules/@code-yeongyu/senpi/dist") : dirname(Bun.resolveSync("@code-yeongyu/senpi", realpathSync(engine.binPath(runtimeHome()))));
@@ -147,7 +161,7 @@ async function builtin(api: FakeExtension, cwd: string, name: ScanTool, fault?: 
 		return decision;
 	};
 	const dist = engineDist();
-	const factory: ScanFactory = name === "glob" ? (await import(join(dist, "core/tools/glob.js"))).createGlobToolDefinition
+	const factory: ScanFactory = name === "glob" ? await (globTool ??= loadGlobTool())
 		: (await import(join(dist, "index.js")))[name === "grep" ? "createGrepToolDefinition" : name === "find" ? "createFindToolDefinition" : "createLsToolDefinition"];
 	return factory(cwd, { filesystemPolicy });
 }

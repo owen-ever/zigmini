@@ -139,7 +139,7 @@
 | 증거 폴더 자동 삭제 | 없음 | 세션 시작 때 프로젝트 `.omo/evidence/`에서 가장 새 파일이 30일 넘은 폴더를 지움. `evidence.retention_days`로 바꾸고 0이면 끔. 설정을 읽지 못하면 지우지 않음 | 확인됨: `omo-188:packages/omo-config-core/src/schema/evidence.ts:5-39`, `omo-188:packages/omo-senpi/src/components/evidence-retention/index.ts:24-47` |
 | GPT 한도 때 다른 모델로 | GPT용 대체 순서 없음. Claude용만 있음(`senpi-old:packages/coding-agent/src/core/retry-fallback/settings.ts:53-59`) | `gpt-6.3-astra` → `gpt-6.2-astra` → `claude-opus-5-6` → `claude-opus-5-5`. `gpt-6.2-astra` → `claude-opus-5-6` → `claude-opus-5-5` | 확인됨: `senpi-188:packages/coding-agent/src/core/retry-fallback/settings.ts:80-90` |
 | 질문 중 입력 | 질문은 열린 채 남고 입력은 따로 처리 | 입력이 그 질문의 답이 됨(`resolvedBy: "typed_message"`). 4.2 참고 | 확인됨: `senpi-188:.../ask-user/extension.ts:77-84`, `.../ask-user/tool.ts:223-232` |
-| 프로젝트 신뢰 | 신뢰 결정 개념 없음 | 신뢰 결정이 없는 세션은 프로젝트를 신뢰하지 않음. 게이트웨이는 `set_project_trust`를 부르지 않음(grep 0건, 확인됨) | 12-19 문서 6절. 5.1.188의 `trust-manager.ts`에 같은 구조가 있음(확인됨: 파일 존재와 `no_inherit` 설명) |
+| 프로젝트 신뢰 | 새 엔진과 같음(2026-12-23 고침, 확인됨: 옛 엔진 `core/project-trust.ts`의 `presetTrustsProject`와 `main.ts`의 신뢰 판정). 처음에는 "신뢰 결정 개념 없음"이라고 잘못 적었음. 메인과 작업은 권한 `full-access`로 열리므로 저장한 답이 없어도 신뢰함 | 신뢰 결정이 없는 세션은 프로젝트를 신뢰하지 않음(권한 `full-access`인 세션은 신뢰함). 게이트웨이는 `set_project_trust`를 부르지 않음(grep 0건, 확인됨) | 12-19 문서 6절. 5.1.188의 `trust-manager.ts`에 같은 구조가 있음(확인됨: 파일 존재와 `no_inherit` 설명) |
 | 하위 작업 종류 통합 | `deep-low`, `deep-high` 따로 | `deep` 하나. 이번 구간에서 4개가 더 삭제됨(4.2) | 확인됨: `legacy-category-names.ts:8-15` |
 
 ### 5.2 이번 구간에서 새로 생긴 변화

@@ -28,15 +28,18 @@ const STATES = ["running", "waiting_input", "waiting", "unresponsive", "broken",
 export let STATE_LABELS = stateLabels();
 /** A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`). */
 export let CHILD_WAIT_LABEL = t("workstatus.state.children");
+/** Bug 765: an unresponsive work of which nothing runs any more; it stopped before it finished (gateway `stopped: true`). */
+let STOPPED_LABEL = t("workstatus.state.stopped");
 
 function stateLabels() {
 	return Object.fromEntries(STATES.map((state) => [state, t(`workstatus.state.${state}`)]));
 }
 
-// The exported labels follow the UI language.
+// The labels follow the UI language.
 onLanguageChange(() => {
 	STATE_LABELS = stateLabels();
 	CHILD_WAIT_LABEL = t("workstatus.state.children");
+	STOPPED_LABEL = t("workstatus.state.stopped");
 });
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
@@ -170,6 +173,7 @@ function parseItem(value) {
 	const childModels = parseChildModels(value.childModels);
 	if (childModels) item.childModels = childModels;
 	if (heavy) item.heavy = heavy;
+	if (state === "unresponsive" && value.stopped === true) item.stopped = true;
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -316,7 +320,7 @@ export function workStatusView(status, conversationTitles, now) {
 		kindLabel: t(KIND_LABELS[item.kind]),
 		title: item.title,
 		state: item.state,
-		stateLabel: item.waitingFor === "children" ? CHILD_WAIT_LABEL : STATE_LABELS[item.state],
+		stateLabel: item.waitingFor === "children" ? CHILD_WAIT_LABEL : item.stopped ? STOPPED_LABEL : STATE_LABELS[item.state],
 		owner: item.kind === "work" ? conversationTitles.get(item.conv) ?? item.conv : null,
 		updatedAt: item.updatedAt,
 		when: relativeTime(item.updatedAt, now),
