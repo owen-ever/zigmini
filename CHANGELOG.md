@@ -14,6 +14,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Stopping a turn also ends the programs its command started, not only the command itself.
   - When a sign-in is refused, other models that use the same sign-in are not tried any more. Another provider can still take over.
   - When other conversations write to a paused conversation, its model now sees all of those messages once it goes on, not only the last one. At most 64 of them wait there. Further ones stay with their sender and arrive later, or expire after 24 hours. Your own messages are not counted.
+  - When the saved summary of a long conversation is damaged, the conversation stops with a message that says so and asks you to start a new one. Before, it went back to an older summary. Everything you wrote stays in the history.
+  - Closing or updating a conversation while its monitors come back no longer stops halfway (bug 766). Before, about one in five such moments left its background commands running for up to 15 minutes. The engine removed a monitor's folder from two places at once, and one of them was refused.
   - A model that does not answer is given up after 5 minutes, and the next one takes over.
   - After long tool output the engine tells the model which language you write in, so its answers should stay in that language. You do not see this line; it adds about 1% to a long conversation.
   - A message you send at the moment an answer ends is started by the engine itself. The note "The message is still in the engine queue" therefore appears less often. The message is still answered once.

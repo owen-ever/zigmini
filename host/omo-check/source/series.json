@@ -59,6 +59,7 @@
     { "repo": "senpi", "name": "listen-startup-notice" },
     { "repo": "senpi", "name": "one-binding" },
     { "repo": "senpi", "name": "run-resume-repeat" },
+    { "repo": "senpi", "name": "state-dir-removal" },
     { "repo": "senpi", "name": "command-keeper" },
     { "repo": "senpi", "name": "task-send-lane" },
     { "repo": "senpi", "name": "update-background" },

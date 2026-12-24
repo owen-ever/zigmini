@@ -90,6 +90,7 @@ prints its path, so a checkout of the release before gives the old one.
 | listen-startup-notice | an engine started with `--listen` no longer writes "startup has not finished" every 10 seconds for as long as it runs |
 | one-binding | two opens of one session at the same time share its binding; before, the session started twice and a child task refused the Resume of its parent (bug 746) |
 | run-resume-repeat | a paused child answers its parent's Resume within 10 seconds, and the same Resume asked again is no refusal; before, a compaction left the child paused for good (bug 448) |
+| state-dir-removal | a monitor's state folder is removed once when two places ask at the same time; Bun refused one of them with EPERM (bug 766) |
 | command-keeper | shell commands that a session left running go on in the gateway's command keeper while an update ends the engine, and the next engine takes them back before its watches (bugs 704 and 747). One that does not answer is told as gone only when its process is |
 | task-send-lane | a message to a sub task that is being compacted waits in its queue at once (bug 711) |
 | stop-session-work | a full stop of a session (`stop_session`, `/stop all`) also ends its workflows, workpools and child tasks |
