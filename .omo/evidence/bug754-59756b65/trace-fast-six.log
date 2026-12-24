@@ -1,0 +1,39 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "40" -- env "TMPDIR=<tmp>" "ZGW_OMO_BIN=<tmp>/fast/node_modules/.bin/omo" bun test test/contract/update-step-handoff.contract.test.ts -t "six updates in a row"
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/contract/update-step-handoff.contract.test.ts:
+BG704_ENV {"HOME":"<tmp>/zgw-contract-cHvrXM/home","ZIGMINI_HOME":"<tmp>/zgw-contract-cHvrXM/gateway-home","prefix":"zgw-test-704","ports":[65084,65085,65087],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.0.2-beta-82cde4045f7f/bin/zigmini"}
+BG704 T+8615ms main: {"state":"moved"}
+BG704 T+8615ms slot a drains
+BG704 T+10277ms update promoted
+BG704 T+10277ms {"moment":"while the answer is written","step":6,"at":5,"moved":"yes","movedMs":610,"went":"yes","wentMs":1662,"result":"promoted"}
+BG704 T+14002ms main: {"state":"moved"}
+BG704 T+14002ms slot b drains
+BG704 T+15664ms update promoted
+BG704 T+15664ms {"moment":"while a cell runs","step":13,"at":13,"moved":"yes","movedMs":372,"went":"yes","wentMs":1662,"result":"promoted"}
+BG704 T+18314ms main: {"state":"moved"}
+BG704 T+18315ms slot a drains
+BG704 T+18421ms update promoted
+BG704 T+19124ms {"moment":"between two steps","step":21,"at":17,"moved":"yes","movedMs":326,"went":"yes","wentMs":809,"result":"promoted"}
+BG704 T+22943ms main: {"state":"moved"}
+BG704 T+22943ms slot b drains
+BG704 T+23457ms update promoted
+BG704 T+23731ms {"moment":"while the answer is written","step":23,"at":22,"moved":"yes","movedMs":635,"went":"yes","wentMs":788,"result":"promoted"}
+BG704 T+27281ms main: {"state":"moved"}
+BG704 T+27281ms slot a drains
+BG704 T+27387ms update promoted
+BG704 T+28068ms {"moment":"while a cell runs","step":28,"at":28,"moved":"yes","movedMs":292,"went":"yes","wentMs":787,"result":"promoted"}
+BG704 T+30855ms main: {"state":"moved"}
+BG704 T+30855ms slot b drains
+BG704 T+31064ms update promoted
+BG704 T+31765ms {"moment":"between two steps","step":34,"at":30,"moved":"yes","movedMs":411,"went":"yes","wentMs":909,"result":"promoted"}
+BG704_STEPS {"rounds":[{"moment":"while the answer is written","step":6,"at":5,"moved":"yes","movedMs":610,"went":"yes","wentMs":1662,"result":"promoted"},{"moment":"while a cell runs","step":13,"at":13,"moved":"yes","movedMs":372,"went":"yes","wentMs":1662,"result":"promoted"},{"moment":"between two steps","step":21,"at":17,"moved":"yes","movedMs":326,"went":"yes","wentMs":809,"result":"promoted"},{"moment":"while the answer is written","step":23,"at":22,"moved":"yes","movedMs":635,"went":"yes","wentMs":788,"result":"promoted"},{"moment":"while a cell runs","step":28,"at":28,"moved":"yes","movedMs":292,"went":"yes","wentMs":787,"result":"promoted"},{"moment":"between two steps","step":34,"at":30,"moved":"yes","movedMs":411,"went":"yes","wentMs":909,"result":"promoted"}],"done":"yes","count":100,"commands":1}
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [56971.34ms]
+
+ 1 pass
+ 11 filtered out
+ 0 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [57.00s]

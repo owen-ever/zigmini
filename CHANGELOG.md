@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Release evidence: 3.1.0-beta publish records (release pack `pack.json`, publish metadata `publish.json`, pre-publish fresh install 9/0 with engine `5.1.79-zgw.24`, setup page 11/0 and 3.0.2-beta to 3.1.0-beta update 10/0; work 59756b65). `gate-cleanup.json` shows the launchd labels of the check over time, that nothing was left right after it and 90 seconds later, and that the production services of this Mac stayed the same. Why: they show which package was published and that it installs and updates in an isolated home. Docs only; no behavior change.
+- Evidence: bug 754 doesn't occur with engine `5.1.79-zgw.24` (work 59756b65, docs only). With engine 5.1.188, a work that an update moves can stay closed when the old engine needs a moment to let its conversation go. Before 3.1.0-beta we forced that order on the engine it ships, in six different ways and 34 moves, and every work opened again. The current engine marks the conversation as moving in the same moment its turn ends, so the gateway never sees a quiet one. Why: the fix stays with the engine upgrade and wasn't added to 3.1.0-beta. No behavior change.
+
 ## 3.1.0-beta - 2026-12-24
 
 Regular release, Android versionCode 62, engine `5.1.79-zgw.24` (was `5.1.79-zgw.23`). MINOR by semantic versioning: it adds features, and what worked before still works. New: moving glass for Ultra send and Swarm send (improvement 709), heavy commands that start by the memory they need (improvement 741), and the heavy-slot rules for every new sub-task (improvement 745). Fixed: bugs 62, 448, 456, 704, 708, 711, 716, 717, 718 (the gateway's part), 720 (your messages to main), 733, 738, 746, 747, 750 and 751. The rest is working rules, patch notes and release evidence.

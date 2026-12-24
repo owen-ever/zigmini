@@ -1,0 +1,46 @@
+1798069331694 pid55675 run_inactive {"handoffEnded":true}
+1798069331725 pid55675 agent_settled_sent
+1798069331725 pid55675 agent_idle_sent
+1798069331726 pid55675 begin_close_first
+1798069331726 pid55675 park_claimed
+1798069339876 pid56341 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069342342 pid56341 run_inactive {"handoffEnded":true}
+1798069342357 pid56341 agent_settled_sent
+1798069342358 pid56341 agent_idle_sent
+1798069342358 pid56341 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:45:57)","at processTicksAndRejections (native:7:39)"]
+1798069342359 pid56341 park_claimed
+1798069344383 pid56614 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069346297 pid56614 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069348940 pid56614 run_inactive {"handoffEnded":true}
+1798069348973 pid56614 agent_settled_sent
+1798069348973 pid56614 agent_idle_sent
+1798069348974 pid56614 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:45:57)","at processTicksAndRejections (native:7:39)"]
+1798069348975 pid56614 park_claimed
+1798069350793 pid56810 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069352760 pid56810 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069355233 pid56810 run_inactive {"handoffEnded":true}
+1798069355261 pid56810 agent_settled_sent
+1798069355262 pid56810 agent_idle_sent
+1798069355262 pid56810 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:45:57)","at processTicksAndRejections (native:7:39)"]
+1798069355263 pid56810 park_claimed
+1798069355658 pid57047 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069357579 pid57047 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069360158 pid57047 run_inactive {"handoffEnded":true}
+1798069360198 pid57047 agent_settled_sent
+1798069360199 pid57047 agent_idle_sent
+1798069360200 pid57047 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:45:57)","at processTicksAndRejections (native:7:39)"]
+1798069360202 pid57047 park_claimed
+1798069360953 pid57314 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069363058 pid57314 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069365521 pid57314 run_inactive {"handoffEnded":true}
+1798069365547 pid57314 agent_settled_sent
+1798069365547 pid57314 agent_idle_sent
+1798069365548 pid57314 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:45:57)","at processTicksAndRejections (native:7:39)"]
+1798069365548 pid57314 park_claimed
+1798069365927 pid57564 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069367818 pid57564 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069370285 pid57564 run_inactive {"handoffEnded":true}
+1798069370312 pid57564 agent_settled_sent
+1798069370313 pid57564 agent_idle_sent
+1798069370313 pid57564 begin_close_first ["core/agent-session.js:3981:67)","core/agent-session.js:4022:18)","modes/rpc/session-router-occupancy.js:45:57)","at processTicksAndRejections (native:7:39)"]
+1798069370314 pid57564 park_claimed
