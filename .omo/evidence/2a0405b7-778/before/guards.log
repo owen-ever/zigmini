@@ -1,0 +1,291 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: tokenizer-tells-regex-literals-comments-and-templates-from-code [0.30ms]
+(pass) mutation select guard: reader-works-out-constant-expressions-and-patterns [152.19ms]
+(pass) mutation select guard: reader-finds-region-objects-in-every-form [17.81ms]
+(pass) mutation select guard: a parenthesised parameter list followed by another operator is no region maker [1.07ms]
+(pass) mutation select guard: closure-follows-relative-test-modules-only [17.39ms]
+(pass) mutation select guard: file-patterns-and-multi-line-anchors [16.66ms]
+(pass) mutation select guard: plan-with-nothing-selected-ends-at-once-and-a-run-records-outcomes [202.69ms]
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [20.23ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [23.61ms]
+(pass) mutation select guard: a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed [24.54ms]
+583 | 			const all = m.select.mutationFiles(dir);
+584 | 			const select = (path: string, ...ranges: LineRange[]) => m.select.selectMutationFiles(rig.repo, dir, all, new Map([[path, ranges]]));
+585 | 			// Still unreadable: selected for every change, also one that no file watches.
+586 | 			const unread = ["exported.test.ts", "partial.test.ts", "unreadable.test.ts"];
+587 | 			const none = select("docs/notes.md", [1, 1]);
+588 | 			deepStrictEqual([names(none), none.unknown], [unread, [
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     'default.test.ts',
+      'exported.test.ts',
++     'one.test.ts',
+      'partial.test.ts',
++     'two.test.ts',
+      'unreadable.test.ts'
+    ],
+    [
+      {
++       name: 'default.test.ts',
++       reasons: [
++         'test/mutation-d/default.test.ts:3 file'
++       ]
++     },
++     {
+        name: 'exported.test.ts',
+        reasons: [
+          'test/mutation-d/exported.test.ts:2 file'
+        ]
+      },
+      {
++       name: 'one.test.ts',
++       reasons: [
++         'test/unit/one.guards.ts:4 file'
++       ]
++     },
++     {
+        name: 'partial.test.ts',
+        reasons: [
++         'test/mutation-d/partial.test.ts:3 file',
+          'test/mutation-d/partial.test.ts:4 file'
+        ]
+      },
+      {
++       name: 'two.test.ts',
++       reasons: [
++         'no region object and no repository path'
++       ]
++     },
++     {
+        name: 'unreadable.test.ts',
+        reasons: [
+          'test/mutation-d/unreadable.test.ts:4 file'
+        ]
+      }
+
+ generatedMessage: true,
+     actual: [
+  [ "default.test.ts", "exported.test.ts", "one.test.ts", "partial.test.ts", "two.test.ts",
+    "unreadable.test.ts"
+  ], [
+    [Object ...], [Object ...], [Object ...], [Object ...], [Object ...], [Object ...]
+  ]
+],
+   expected: [
+  [ "exported.test.ts", "partial.test.ts", "unreadable.test.ts" ], [
+    [Object ...], [Object ...], [Object ...]
+  ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/mutation-selector-778-2a0405b7/test/unit/mutation-select.guards.ts:588:4
+      at within (~/Developer/zigmini-gateway-wt/mutation-selector-778-2a0405b7/test/unit/mutation-select.guards.ts:145:9)
+(fail) mutation select guard: a-file-named-by-a-function-or-a-default-parameter-is-selected-for-its-own-changes-only [20.63ms]
+611 | 		name: "a-file-named-by-a-function-has-its-anchors-checked-and-one-with-an-unread-region-is-still-asked",
+612 | 		run: (m) => within(async (rig) => {
+613 | 			const dir = join(rig.repo, "test/mutation-d");
+614 | 			const check = () => m.select.checkAnchors(rig.repo, dir, m.select.mutationFiles(dir));
+615 | 			const clean = check();
+616 | 			deepStrictEqual([clean.checked, clean.missing, clean.unchecked], [4, [], [
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
++   1,
+-   4,
+    [],
+    [
+      {
+        name: 'exported.test.ts',
+        reasons: [
+...
+      {
++       name: 'one.test.ts',
++       reasons: [
++         'no anchor'
++       ]
++     },
++     {
+        name: 'partial.test.ts',
+        reasons: [
++         'no anchor'
+-         'test/mutation-d/partial.test.ts:4 file'
+        ]
+      },
+      {
+        name: 'two.test.ts',
+        reasons: [
+
+ generatedMessage: true,
+     actual: [ 1, [], [
+    [Object ...], [Object ...], [Object ...], [Object ...], [Object ...]
+  ] ],
+   expected: [ 4, [], [
+    [Object ...], [Object ...], [Object ...], [Object ...]
+  ] ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/mutation-selector-778-2a0405b7/test/unit/mutation-select.guards.ts:616:4
+      at within (~/Developer/zigmini-gateway-wt/mutation-selector-778-2a0405b7/test/unit/mutation-select.guards.ts:145:9)
+(fail) mutation select guard: a-file-named-by-a-function-has-its-anchors-checked-and-one-with-an-unread-region-is-still-asked [17.67ms]
+639 | 				["own(...LIST)", undefined], ["own(pick<WORD, WORD, WORD>(1))", undefined],
+640 | 				["callback(\"own\")", undefined], ["late(\"v\")", undefined], ["LATE", undefined], ["loop(\"x\")", undefined], ["block(\"x\")", undefined],
+641 | 				["upper(\"x\")", undefined], ["object(\"x\")", undefined], ["rest(\"x\")", undefined], ["generic(\"x\", \"y\")", undefined], ["plain(\"x\")", undefined],
+642 | 				["compared(\"x\")", undefined], ["own", undefined], ["own(\"x\") + 1", undefined], ["WORD.own(\"x\")", undefined],
+643 | 			];
+644 | 			deepStrictEqual(cases.map(([expr]) => [expr, reader.value(info, m.select.tokenize(expr))]), cases);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      'own("x")',
++     undefined
+-     'x/word'
+    ],
+    [
+      'own("x", "y")',
++     undefined
+-     'x/y'
+    ],
+    [
+      'own("x", )',
++     undefined
+-     'x/word'
+    ],
+    [
+      'own("x", "y", "more")',
++     undefined
+-     'x/y'
+    ],
+    [
+      'chain("p")',
++     undefined
+-     'p/p'
+    ],
+    [
+      'chain("p", "q")',
++     undefined
+-     'p/q'
+    ],
+    [
+      'outer("q")',
++     undefined
+-     'q/word/z'
+    ],
+    [
+      'after("t")',
++     undefined
+-     'i/word-t'
+    ],
+    [
+      'hides("p")',
++     undefined
+-     'p'
+    ],
+    [
+      'named("senpi", "one")',
++     undefined
+-     'host/series/senpi/one.patch'
+    ],
+    [
+      '[own("x"), b]',
++     undefined
+-     [
+-       'x/word',
+-       'module'
+-     ]
+    ],
+    [
+      'early()',
++     undefined
+-     'word'
+    ],
+    [
+      'own("x", make())',
+      undefined
+    ],
+
+ generatedMessage: true,
+     actual: [
+  [ "own(\"x\")", undefined ], [ "own(\"x\", \"y\")", undefined ], [ "own(\"x\", )", undefined ], [ "own(\"x\", \"y\", \"more\")", undefined ], [ "chain(\"p\")", undefined ], [ "chain(\"p\", \"q\")",
+    undefined
+  ], [ "outer(\"q\")", undefined ], [ "after(\"t\")", undefined ], [ "hides(\"p\")", undefined ], [ "named(\"senpi\", \"one\")", undefined ], [ "[own(\"x\"), b]", undefined ], [
+    "early()", undefined
+  ], [ "own(\"x\", make())", undefined ], [ "own()", undefined ], [ "hides(make())",
+    undefined
+  ], [ "hides()", undefined ], [ "own(\"x\", ...LIST)", undefined ], [ "own(...LIST)",
+    undefined
+  ], [ "own(pick<WORD, WORD, WORD>(1))", undefined ], [ "callback(\"own\")", undefined ], [ "late(\"v\")", undefined ], [ "LATE", undefined ], [ "loop(\"x\")", undefined ], [ "block(\"x\")", undefined ], [ "upper(\"x\")", undefined ], [ "object(\"x\")",
+    undefined
+  ], [ "rest(\"x\")", undefined ], [ "generic(\"x\", \"y\")", undefined ], [ "plain(\"x\")",
+    undefined
+  ], [ "compared(\"x\")", undefined ], [ "own", undefined ], [ "own(\"x\") + 1", undefined ], [ "WORD.own(\"x\")", undefined ]
+],
+   expected: [
+  [ "own(\"x\")", "x/word" ], [ "own(\"x\", \"y\")", "x/y" ], [ "own(\"x\", )", "x/word" ], [
+    "own(\"x\", \"y\", \"more\")", "x/y"
+  ], [ "chain(\"p\")", "p/p" ], [ "chain(\"p\", \"q\")", "p/q" ], [ "outer(\"q\")", "q/word/z" ],
+  [ "after(\"t\")", "i/word-t" ], [ "hides(\"p\")", "p" ], [ "named(\"senpi\", \"one\")", "host/series/senpi/one.patch" ], [ "[own(\"x\"), b]", [ "x/word", "module" ] ], [ "early()", "word" ], [ "own(\"x\", make())",
+    undefined
+  ], [ "own()", undefined ], [ "hides(make())", undefined ], [ "hides()", undefined ], [ "own(\"x\", ...LIST)", undefined ], [ "own(...LIST)", undefined ], [ "own(pick<WORD, WORD, WORD>(1))",
+    undefined
+  ], [ "callback(\"own\")", undefined ], [ "late(\"v\")", undefined ], [ "LATE", undefined ], [ "loop(\"x\")", undefined ], [ "block(\"x\")", undefined ], [ "upper(\"x\")", undefined ], [ "object(\"x\")", undefined ], [ "rest(\"x\")", undefined ], [ "generic(\"x\", \"y\")",
+    undefined
+  ], [ "plain(\"x\")", undefined ], [ "compared(\"x\")", undefined ], [ "own", undefined ], [ "own(\"x\") + 1", undefined ], [ "WORD.own(\"x\")", undefined ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/mutation-selector-778-2a0405b7/test/unit/mutation-select.guards.ts:644:4
+      at within (~/Developer/zigmini-gateway-wt/mutation-selector-778-2a0405b7/test/unit/mutation-select.guards.ts:145:9)
+(fail) mutation select guard: reader-works-out-calls-of-functions-with-one-expression [16.97ms]
+(pass) mutation select guard: plan-prints-and-records-what-it-left-out-and-why [207.68ms]
+(pass) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [22.39ms]
+(pass) mutation select guard: hunks-give-the-changed-lines-of-the-new-file [0.05ms]
+(pass) mutation select guard: changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files [176.81ms]
+(pass) mutation select guard: plan-keeps-names-and-all-as-before [16.74ms]
+(pass) mutation select guard: parses-run-arguments [0.07ms]
+(pass) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [425.35ms]
+(pass) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [408.29ms]
+(pass) mutation select guard: a-file-the-reader-cannot-read-is-asked-itself-and-a-lost-target-fails-the-run-with-and-without-list [646.13ms]
+(pass) mutation select guard: a-file-with-its-own-texts-is-asked-also-when-it-imports-a-module-with-readable-regions [178.37ms]
+(pass) mutation select guard: a-file-that-names-texts-of-its-own-beside-the-shared-mutator-is-asked-too [187.12ms]
+(pass) mutation select guard: a-file-that-gives-no-answer-or-no-candidate-is-an-error-and-one-that-never-ends-is-killed-at-the-limit [458.31ms]
+
+test/unit/mutation-enumerate.test.ts:
+(pass) bug 607 mutant candidate guard: a repeated line gets its own mutants; the first keeps the old id, comments and unbalanced lines give none [0.48ms]
+(pass) bug 607 mutant candidate guard: a line seen again through an overlapping region counts once [0.15ms]
+(pass) bug 607 mutant candidate guard: copies are numbered per file across regions in enumeration order [0.28ms]
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=#copy\d+$ kept=2 of=5
+MUTATION_ID_FILTER pattern=^a#x$ kept=1 of=5
+(pass) bug 607 mutant candidate guard: ZGW_MUTATION_ID returns every candidate with a matching string id, whatever the count [0.18ms]
+(pass) bug 607 mutant candidate guard: without ZGW_MUTATION_ID the sample keeps count candidates and slices cover all once [0.07ms]
+(pass) bug 607 mutant candidate guard: in the anchors-only mode an own operator without a match is an error, a shared one is not [0.46ms]
+(pass) bug 607 mutant candidate guard: a mutant that changes only a type or a comment is no candidate, one beside it on the same line is [0.85ms]
+(pass) bug 607 mutant candidate guard: a repeated line's mutant changes that line only [0.07ms]
+
+3 tests failed:
+(fail) mutation select guard: a-file-named-by-a-function-or-a-default-parameter-is-selected-for-its-own-changes-only [20.63ms]
+(fail) mutation select guard: a-file-named-by-a-function-has-its-anchors-checked-and-one-with-an-unread-region-is-still-asked [17.67ms]
+(fail) mutation select guard: reader-works-out-calls-of-functions-with-one-expression [16.97ms]
+
+ 30 pass
+ 3 fail
+Ran 33 tests across 2 files. [3.31s]
+EXIT 1

@@ -1,0 +1,67 @@
+MOVED_TO_READ engine-source-account-hold-recheck.test.ts real=4 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t02.test.ts real=18 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t03.test.ts real=19 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t05.test.ts real=13 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t07.test.ts real=6 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t08.test.ts real=15 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t09.test.ts real=5 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t10.test.ts real=4 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t11.test.ts real=13 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t12.test.ts real=4 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t13.test.ts real=10 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t14.test.ts real=18 unread=0
+MOVED_TO_READ engine-source-agent-isolation-t16.test.ts real=11 unread=0
+NARROWER engine-source-agent-isolation-t17.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/agent-isolation-t17.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+MOVED_TO_READ engine-source-agent-isolation-t18.test.ts real=7 unread=0
+NARROWER engine-source-agent-isolation-t19.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/agent-isolation-t19.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+MOVED_TO_READ engine-source-agent-tool-authority.test.ts real=24 unread=0
+MOVED_TO_READ engine-source-bridge-drain.test.ts real=1 unread=0
+MOVED_TO_READ engine-source-child-cut-twice.test.ts real=5 unread=0
+MOVED_TO_READ engine-source-compaction-long-context.test.ts real=4 unread=0
+MOVED_TO_READ engine-source-compaction-original-payload.test.ts real=5 unread=0
+MOVED_TO_READ engine-source-compaction-original-reopen.test.ts real=5 unread=0
+MOVED_TO_READ engine-source-compaction-original.test.ts real=11 unread=0
+MOVED_TO_READ engine-source-compaction-port.test.ts real=12 unread=0
+MOVED_TO_READ engine-source-compaction-recovery.test.ts real=14 unread=0
+MOVED_TO_READ engine-source-compile-cache-env.test.ts real=1 unread=0
+MOVED_TO_READ engine-source-extra-usage-release.test.ts real=18 unread=0
+MOVED_TO_READ engine-source-fallback-restore.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-fallback-revert-policy.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-find-unsearched.test.ts real=7 unread=0
+MOVED_TO_READ engine-source-first-turn-plan.test.ts real=1 unread=0
+MOVED_TO_READ engine-source-git-guard-env.test.ts real=4 unread=0
+MOVED_TO_READ engine-source-git-master-original.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-held-queued-input.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-init-deep-advisor.test.ts real=13 unread=0
+MOVED_TO_READ engine-source-listen-startup-notice.test.ts real=1 unread=0
+MOVED_TO_READ engine-source-memory-receipts.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-monitor-wake-pause.test.ts real=7 unread=0
+MOVED_TO_READ engine-source-omo-agent-isolation-t10.test.ts real=3 unread=0
+MOVED_TO_READ engine-source-omo-agent-isolation-t14.test.ts real=8 unread=0
+MOVED_TO_READ engine-source-omo-agent-isolation-t15.test.ts real=3 unread=0
+MOVED_TO_READ engine-source-omo-agent-isolation-t16.test.ts real=12 unread=0
+MOVED_TO_READ engine-source-omo-agent-isolation-t18.test.ts real=1 unread=0
+NARROWER engine-source-omo-agent-isolation-t19.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/omo-agent-isolation-t19.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+MOVED_TO_READ engine-source-omo-review-policy.test.ts real=4 unread=0
+MOVED_TO_READ engine-source-omo-run-resume-repeat.test.ts real=5 unread=0
+MOVED_TO_READ engine-source-omo-stop-session-work.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-original-input.test.ts real=5 unread=0
+MOVED_TO_READ engine-source-provider-failover.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-provider-port.test.ts real=14 unread=0
+MOVED_TO_READ engine-source-refusal-narrow.test.ts real=12 unread=0
+NARROWER engine-source-required-question-safe-point.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/required-question-safe-point.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+NARROWER engine-source-restart-contract.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/restart-contract.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+MOVED_TO_READ engine-source-resume-release-barrier.test.ts real=8 unread=0
+MOVED_TO_READ engine-source-review-policy.test.ts real=3 unread=0
+NARROWER engine-source-rpc-login.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/rpc-login.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+MOVED_TO_READ engine-source-rpc-port.test.ts real=43 unread=0
+MOVED_TO_READ engine-source-run-resume-repeat.test.ts real=5 unread=0
+NARROWER engine-source-session-held-reopen.test.ts path->region lost=host/omo-check/source/series.json,package.json,src/engine/apply-patch.ts,src/engine/compat.json,test/engine-source/session-held-reopen.guards.ts,test/fixtures/mutation-child.ts,test/fixtures/mutation-supervisor.pl now_by_line=
+MOVED_TO_READ engine-source-settle-order.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-slow-command-delivery.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-slow-command-reminder.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-state-dir-removal.test.ts real=1 unread=0
+MOVED_TO_READ engine-source-task-send-lane.test.ts real=2 unread=0
+MOVED_TO_READ engine-source-thinking-scope.test.ts real=14 unread=0
+MOVED_TO_READ engine-source-trim-copies-entries.test.ts real=1 unread=0
+MOVED files=59 anchors=444 unread=0 narrower=7 asked_before=126 asked_after=67
