@@ -1,0 +1,103 @@
+{
+  "seed": 1513743785,
+  "candidates": [
+    "host/omo-check/source/omo/agent-isolation-t11.patch#operator-env-used#0#+      const env = memoryEnvFor(hostPi, baseEnv)",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+      if (env === null) {",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#rootless-skip-dropped#0#+      if (env === null) {",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+  if (context?.[\"zgw_role\"] !== \"agent\") return undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#agent-role-renamed#0#+  if (context?.[\"zgw_role\"] !== \"agent\") return undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#1#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#2#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#3#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#1#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#2#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#root-unchecked#0#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#agent-id-unchecked#0#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+  if (memory === undefined) return env",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+  if (memory === null) return null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#rootless-opened#0#+  if (memory === null) return null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#root-dropped#0#+  return { ...env, [MEMORY_ROOT_ENV_VAR]: memory.root, [AGENT_MEMORY_IDENTITY_ENV]: memory.agent }",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#identity-dropped#0#+  return { ...env, [MEMORY_ROOT_ENV_VAR]: memory.root, [AGENT_MEMORY_IDENTITY_ENV]: memory.agent }",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+      agentIdentity !== undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#identity-ignored#0#+      agentIdentity !== undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#1#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#recorded-reused#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+  const backgroundRuns = options.env[AGENT_MEMORY_IDENTITY_ENV] === undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+        return backgroundRuns && (override?.enabled ?? settings.facts.enabled)",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#facts-kept#0#+        return backgroundRuns && (override?.enabled ?? settings.facts.enabled)",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#runtime-kept#0#+    const used = backgroundRuns ? runtime : withoutBackgroundRuns(runtime)",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#negation-removal#0#+    if (!backgroundRuns) return undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#dream-kept#0#+    if (!backgroundRuns) return undefined",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#reservation-kept#0#+  runtime.store.evaluate = async () => null",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#launch-kept#0#+    launch: async () => {},",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#reconcile-kept#0#+    reconcile: async () => {},",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+      const agentSession = readSessionContext(pi)?.[\"zgw_role\"] === \"agent\"",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#onboarding-role-renamed#0#+      const agentSession = readSessionContext(pi)?.[\"zgw_role\"] === \"agent\"",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+        !agentSession &&",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#negation-removal#0#+        !agentSession &&",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#tour-kept#0#+        !agentSession &&",
+    "host/omo-check/source/omo/agent-isolation-t11.patch#history-kept#0#+          ...(agentSession ? { scanOptions: { homes: [], omoSessionsRoots: [] } } : {}),"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/omo/agent-isolation-t11.patch#reconcile-kept#0#+    reconcile: async () => {},",
+      "file": "host/omo-check/source/omo/agent-isolation-t11.patch",
+      "line": 186,
+      "operator": "reconcile-kept",
+      "killedBy": "t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2108
+    },
+    {
+      "id": "host/omo-check/source/omo/agent-isolation-t11.patch#dream-kept#0#+    if (!backgroundRuns) return undefined",
+      "file": "host/omo-check/source/omo/agent-isolation-t11.patch",
+      "line": 167,
+      "operator": "dream-kept",
+      "killedBy": "t11 an agent's memory reserves, launches and reconciles no reflection run, starts no facts run and has no dream session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2000
+    },
+    {
+      "id": "host/omo-check/source/omo/agent-isolation-t11.patch#equality-flip#0#+      if (env === null) {",
+      "file": "host/omo-check/source/omo/agent-isolation-t11.patch",
+      "line": 35,
+      "operator": "equality-flip",
+      "killedBy": "t11 an agent session without a trusted root registers no memory at all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1467
+    },
+    {
+      "id": "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,",
+      "file": "host/omo-check/source/omo/agent-isolation-t11.patch",
+      "line": 116,
+      "operator": "logical-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1638
+    },
+    {
+      "id": "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#2#+  return agent !== undefined && agent.trim() !== \"\" && root !== undefined && resolve(root) === root ? { agent, root } : null",
+      "file": "host/omo-check/source/omo/agent-isolation-t11.patch",
+      "line": 80,
+      "operator": "logical-flip",
+      "killedBy": "t11 an agent session's memory environment is its trusted root and identity; without a trusted root it gets none: The \"paths[0]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 1801
+    }
+  ],
+  "survivors": [
+    {
+      "id": "host/omo-check/source/omo/agent-isolation-t11.patch#logical-flip#0#+      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,",
+      "file": "host/omo-check/source/omo/agent-isolation-t11.patch",
+      "line": 116,
+      "operator": "logical-flip",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 1638
+    }
+  ]
+}

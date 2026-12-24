@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Main reads your message right away, even while it's writing an answer (bug 719, work 7a5c98a4). Why: main used to finish the answer it was writing before it looked at your message. With a slow model that took up to 88 seconds, and a message like "stop, not that" waited just as long.
+  - The answer ends where it is and stays in the chat. Main reads your message next and answers it.
+  - Commands and sub tasks that run are not stopped. When main is just writing a command, that command is still finished and run once, and your message is read after it.
+  - Only one answer in a row is cut. If you keep sending messages, main writes the next answer to its end, so you always get one.
+  - Reports of works, requests of registered agents and the gateway's own messages don't cut an answer.
+  - What stays: the model still needs time to read and think.
+  - Compatibility: this needs the engine of this release. With an older engine a message waits as before. No data step.
+- The second of two messages can no longer run before the first one while the engine is still starting its turn (engine half of bug 718, work 7a5c98a4). Why: the gateway already sends messages in order, but the engine didn't say that it was starting a turn that the gateway hadn't asked for. Now it says so, and a queued message waits for that turn. No data step.
 - Fix (bug 735, work 8e12c85f): `zigmini doctor` checks the port of the bridge that is in use. Why: after an update the bridge can run in the second slot, which has a port of its own. Doctor still looked at the first port, so it called a healthy bridge broken, and `zigmini doctor --fix` restarted it, which cut off running work, and then still reported the problem. Now a healthy bridge is left alone, and a bridge that is down is still found and started in its own slot. Installs that never recorded a slot work as before. Nothing to migrate.
 - Fix (bugs 739, 743 and 387, work 8e12c85f): you can answer main's question cards after main moves to a new session, and a refused question report is handled once.
   - A card that was open when main's session was replaced only offered "Check the current situation". Its answer goes to main as a new message anyway, so the new session now takes it. Cards that were already stuck this way can be answered in the inbox again; they don't pop up in the chat a second time. Permission cards and Git security cards of the old session still take no answer.

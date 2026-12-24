@@ -1,0 +1,25 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 0b87562..4cc9180 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -8893,6 +8893,8 @@ export class AgentSession {
+ 			if (consumedNextTurnMessages && consumedNextTurnMessages.length > 0) {
+ 				this._pendingNextTurnMessages = [...consumedNextTurnMessages, ...this._pendingNextTurnMessages];
+ 			}
++			// zigmini resume-while-starting: refused this late, the turn did not start either, so the input that joined it runs.
++			messages = undefined;
+ 			preflightResult?.(false);
+ 			throw error;
+ 		} finally {
+@@ -11570,7 +11572,10 @@ export class AgentSession {
+ 		if (queueEpoch !== this.queueEpoch) return { disposition: "stale_epoch" };
+ 		if (!this._queuedInputOrder.some((input) => input.clientInputId === clientInputId))
+ 			return { disposition: "not_queued" };
+-		if (this.isStreaming || this.isCompacting) return { disposition: "busy" };
++		// zigmini resume-while-starting: the turn that a message or a wake-up is starting takes the queue along. Resumed now,
++		// this input would run before the one that starts the turn.
++		if (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)
++			return { disposition: "busy" };
+ 		this._scheduleContinuationAfterCurrentEvent({ retainedInput: { clientInputId, queueEpoch } });
+ 		return { disposition: "scheduled" };
+ 	}

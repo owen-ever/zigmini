@@ -28,6 +28,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "mainUserDispatched(conv: string, messageSeq: number): boolean" },
 	{ file: "src/store.ts", anchor: "reopenMainUser(conv: string, messageSeq: number, reason: string): void" },
 	{ file: "src/hub.ts", anchor: "if (input && !command) rt.unanswered.add(input);", lines: 2 },
+	{ file: "src/hub.ts", anchor: "...(line && rt.responseInterrupt ?", lines: 1 },
+	{ file: "src/hub.ts", anchor: "rt.responseInterrupt = data.state?.responseInterrupt", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (resumable && [...rt.unanswered].some(", lines: 3 },
 	{ file: "src/hub.ts", anchor: "const sending = new Set(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "const onItsWay = !queued && sending.has(input.seq);", lines: 2 },
@@ -559,6 +561,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await sent;
 		for (const end = performance.now() + 1500; aborts() < 2 && performance.now() < end;) await turns(1);
 		strictEqual(aborts(), 2, "and the turn of the message that waited when Stop was pressed");
+	}) },
+	{ name: "the-owner-s-message-asks-to-be-read-at-once-only-of-an-engine-that-can", run: (m) => withRig(m, async (t) => {
+		await t.ready();
+		await t.send("one");
+		t.engine.interruptible = true;
+		t.engine.session = "rpc-2";
+		await t.hub.onEvent({ type: "session_closed", sessionId: "rpc-1" } as never);
+		await t.send("two");
+		// A prompt that is not in the line of the owner's messages: the gateway's own recovery, another agent's request.
+		await (t.hub as unknown as { prompt(conv: string, body: string): Promise<void> }).prompt("main", "recovered");
+		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.interrupts]), [["one", false], ["two", true], ["recovered", false]]);
 	}) },
 	{ name: "a-message-held-behind-one-the-engine-then-refuses-is-resumed", run: (m) => withRig(m, async (t) => {
 		const started = Promise.withResolvers<void>();

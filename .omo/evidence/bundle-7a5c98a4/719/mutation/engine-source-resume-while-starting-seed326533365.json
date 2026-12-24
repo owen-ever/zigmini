@@ -1,0 +1,98 @@
+{
+  "seed": 326533365,
+  "candidates": [
+    "host/omo-check/source/senpi/resume-while-starting.patch#equality-flip#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#logical-flip#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#logical-flip#1#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#logical-flip#2#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#message-start-ignored#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#notice-start-ignored#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#notice-start-inverted#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+    "host/omo-check/source/senpi/resume-while-starting.patch#answer-scheduled#0#+\t\t\treturn { disposition: \"busy\" };",
+    "host/omo-check/source/senpi/resume-while-starting.patch#late-refusal-counts-as-started#0#+\t\t\tmessages = undefined;"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#message-start-ignored#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "message-start-ignored",
+      "killedBy": "an input queued while a message starts a turn is not resumed before that message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3599
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#logical-flip#1#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "logical-flip",
+      "killedBy": "an input queued while a message starts a turn is not resumed before that message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3131
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#notice-start-ignored#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "notice-start-ignored",
+      "killedBy": "an input queued while a notice starts a turn is not resumed before that notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3036
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#notice-start-inverted#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "notice-start-inverted",
+      "killedBy": "an input queued while a notice starts a turn is not resumed before that notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3075
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#late-refusal-counts-as-started#0#+\t\t\tmessages = undefined;",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 10,
+      "operator": "late-refusal-counts-as-started",
+      "killedBy": "an input queued behind a message whose turn is refused late runs without another resume: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3555
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#answer-scheduled#0#+\t\t\treturn { disposition: \"busy\" };",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 22,
+      "operator": "answer-scheduled",
+      "killedBy": "an input queued while a message starts a turn is not resumed before that message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3526
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#logical-flip#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "logical-flip",
+      "killedBy": "an input queued during a running turn is left to that turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3444
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#logical-flip#2#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "logical-flip",
+      "killedBy": "an input queued while a message starts a turn is not resumed before that message: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3710
+    },
+    {
+      "id": "host/omo-check/source/senpi/resume-while-starting.patch#equality-flip#0#+\t\tif (this.isStreaming || this.isCompacting || this._promptStartPending || this._activeWakeTurnClaim !== undefined)",
+      "file": "host/omo-check/source/senpi/resume-while-starting.patch",
+      "line": 21,
+      "operator": "equality-flip",
+      "killedBy": "an input queued while a notice starts a turn is not resumed before that notice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 3593
+    }
+  ],
+  "survivors": []
+}
