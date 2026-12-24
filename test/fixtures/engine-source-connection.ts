@@ -81,6 +81,8 @@ export interface ConnectOptions {
 	readonly modelId?: string;
 	/** The stored accounts, as auth.json holds them. */
 	readonly auth?: Loose;
+	/** The file of a closed session to open again; a new session without it. */
+	readonly sessionFile?: string;
 }
 
 /** One session on the scripted model, driven through the engine's RPC connection handler. */
@@ -115,7 +117,8 @@ export async function connect(m: Modules, options: ConnectOptions = {}) {
 	};
 	const { session } = await fn(m.at("core/sdk.ts"), "createAgentSession")({
 		cwd: dir, agentDir, authStorage, modelRuntime, model, noTools: "builtin", autoTitleSessions: false, settingsManager, resourceLoader,
-		sessionManager: call(m.at("core/session-manager.ts").SessionManager, "create", dir, join(dir, "sessions")),
+		sessionManager: options.sessionFile === undefined ? call(m.at("core/session-manager.ts").SessionManager, "create", dir, join(dir, "sessions"))
+			: call(m.at("core/session-manager.ts").SessionManager, "open", options.sessionFile, undefined, dir),
 	}) as { session: Session & { readonly agent: object } };
 
 	const records: Loose[] = [];
