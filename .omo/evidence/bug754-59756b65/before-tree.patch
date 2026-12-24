@@ -1,0 +1,80 @@
+diff --git a/test/contract/update-step-handoff.contract.test.ts b/test/contract/update-step-handoff.contract.test.ts
+index 55c2f683c..d08c43cfe 100644
+--- a/test/contract/update-step-handoff.contract.test.ts
++++ b/test/contract/update-step-handoff.contract.test.ts
+@@ -255,6 +255,36 @@ test("a work whose turn is compacting when the update asks finishes the compacti
+ 		.toEqual({ before: { compactions: 0, moved: 0 }, moved: "yes", went: "yes", result: "promoted", compacted: true, again: 0, inOrder: true, commands: 1 });
+ }), 600_000);
+ 
++// Bug 754: the turn ends for the move, and the old engine closes the session only when no request runs in it any more. The session is quiet
++// in between. A gateway that read it then took the work for stopped, and after the release it opens only works that were going on.
++test("a work whose session the old engine lets go of only later opens on the new engine and goes on", () => scenario({
++	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600,
++}, async (s) => {
++	await until("the work is inside its turn", [s.probe], () => s.ticks("steps") >= 2 || undefined, 60_000);
++	const { id } = (await s.workItem())!;
++	const { sessions } = await s.h.omo.command<{ sessions: { sessionId: string; sessionPath?: string }[] }>("list_sessions", { include_workers: true });
++	const { sessionId } = sessions.find((session) => session.sessionPath?.includes("zgw-work-"))!;
++	const hold = join(s.probe, "hold-open");
++	writeFileSync(hold, "");
++	const request = s.h.omo.command("extension_request", { sessionId, name: "test.hold_open", data: { probe: s.probe } });
++	await until("the request runs in the session", [s.probe], () => s.file("open.entered"), 30_000);
++	const update = s.update();
++	await update.draining;
++	await until("the turn ended for the move", [s.probe], () => s.file("open.settled"), 60_000);
++	// Main asks for the work's state: the answer comes after the gateway read the quiet session.
++	await s.say(`ZGW_TEST_TOOL ${JSON.stringify({ name: "zgw_work_get", id: "call_bg_get", args: { work_id: id } })}`);
++	const { isStreaming } = await s.h.omo.command<{ isStreaming: boolean }>("get_state", { sessionId });
++	const at = s.ticks("steps"), before = s.resumes();
++	rmSync(hold);
++	await request;
++	const moved = await s.outcome(until("the work opened on the new engine", [s.h.sessionDir], () => s.resumes() === 1 || undefined, 30_000));
++	const went = await s.outcome(until("the work went on", [s.probe], () => s.ticks("steps") > at + 1 || undefined, 30_000));
++	const state = (await s.workItem())?.state;
++	console.log(`BG754 ${JSON.stringify({ isStreaming, at, before, moved, went, state })}`);
++	expect({ isStreaming, before, moved, went, result: await update.done, inOrder: inOrder(s), commands: commands(s.entries()) })
++		.toEqual({ isStreaming: false, before: 0, moved: "yes", went: "yes", result: "promoted", inOrder: true, commands: 1 });
++}), 600_000);
++
+ // The restarted gateway opens the works one by one, and a draining engine opens no session any more. On 2026-12-23 the old engine drained
+ // before all works were open again: the ones left over worked on there, but the gateway refused each of their reports until the end.
+ test("every work that still answers on the old engine can report there while it drains", () => scenario({
+diff --git a/test/fixtures/hold-turn-start.ts b/test/fixtures/hold-turn-start.ts
+index d59fd5806..2ebb64d4e 100644
+--- a/test/fixtures/hold-turn-start.ts
++++ b/test/fixtures/hold-turn-start.ts
+@@ -5,10 +5,13 @@ import { dirname, join } from "node:path";
+ // `hold-turn-start`: a turn an eval cell's notice starts waits in before_agent_start, as in the incident, where the memory
+ // extension's handler still ran when the drained session closed. `hold-between`: a work waits after a step's tool result was
+ // recorded and before the next model request; `between.entered` says that it got there.
++// Bug 754: the request `test.hold_open` runs in a work's session while `hold-open` exists, and an engine lets no session go while a
++// request runs in it. `open.entered` says that it runs, and `open.settled` that the turn ended meanwhile.
+ type Handler<E> = (event: E, ctx: { readonly cwd: string; readonly sessionManager: { getSessionFile(): string | undefined } }) => Promise<void>;
+ interface Api {
+ 	on(event: "before_agent_start", handler: Handler<{ readonly prompt: string }>): void;
+-	on(event: "turn_end", handler: Handler<unknown>): void;
++	on(event: "turn_end" | "agent_settled" | "session_shutdown", handler: Handler<unknown>): void;
++	readonly rpc: { handle(name: string, handler: (data: { readonly probe: string }) => Promise<object>): void };
+ }
+ 
+ async function gone(path: string): Promise<void> {
+@@ -34,4 +37,19 @@ export default function holdTurnStart(pi: Api): void {
+ 		writeFileSync(join(dirname(hold), "between.entered"), "");
+ 		await gone(hold);
+ 	});
++	pi.rpc.handle("test.hold_open", async ({ probe }) => {
++		writeFileSync(join(probe, "open.entered"), "");
++		await gone(join(probe, "hold-open"));
++		return {};
++	});
++	pi.on("session_shutdown", async (_event, ctx) => {
++		const probe = join(ctx.cwd, "..", "probe");
++		if (!existsSync(join(probe, "hold-close")) || !ctx.sessionManager.getSessionFile()?.includes("zgw-work-")) return;
++		writeFileSync(join(probe, "close.entered"), "");
++		await gone(join(probe, "hold-close"));
++	});
++	pi.on("agent_settled", async (_event, ctx) => {
++		const probe = join(ctx.cwd, "..", "probe");
++		if (existsSync(join(probe, "hold-open")) && ctx.sessionManager.getSessionFile()?.includes("zgw-work-")) writeFileSync(join(probe, "open.settled"), "");
++	});
+ }

@@ -1,0 +1,24 @@
+1798069660018 pid63652 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069661182 pid63652 run_inactive {"handoffEnded":true}
+1798069661188 pid63652 begin_close_first
+1798069661189 pid63652 park_claimed
+1798069661197 pid63652 agent_settled_sent
+1798069661198 pid63652 agent_idle_sent
+1798069663917 pid63898 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069664877 pid63898 run_inactive {"handoffEnded":false}
+1798069664905 pid63898 agent_settled_sent
+1798069664906 pid63898 agent_idle_sent
+1798069664907 pid63898 begin_close_first
+1798069676911 pid64309 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069677947 pid64309 run_inactive {"handoffEnded":true}
+1798069677961 pid64309 agent_settled_sent
+1798069677961 pid64309 agent_idle_sent
+1798069677961 pid64309 begin_close_first
+1798069677962 pid64309 park_claimed
+1798069678239 pid64309 sweep_after list_sessions
+1798069678405 pid64309 sweep_after list_sessions (host)
+1798069681617 pid64533 get_state {"isStreaming":true,"lifecycle":"running","waitingOn":{"children":0,"background":[],"human":[]}}
+1798069682545 pid64533 run_inactive {"handoffEnded":false}
+1798069682573 pid64533 agent_settled_sent
+1798069682573 pid64533 agent_idle_sent
+1798069682574 pid64533 begin_close_first

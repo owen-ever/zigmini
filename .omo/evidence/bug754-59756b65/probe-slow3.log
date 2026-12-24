@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run test --clean-env --limit "40" -- env "TMPDIR=<tmp>" "ZGW_OMO_BIN=<tmp>/slow/node_modules/.bin/omo" bun test "test/contract/zz-probe-754.contract.test.ts"
+bun test v1.4.2 (744846f84)
+
+test/contract/zz-probe-754.contract.test.ts:
+BG704_ENV {"HOME":"<tmp>/zgw-contract-hYkD8Q/home","ZIGMINI_HOME":"<tmp>/zgw-contract-hYkD8Q/gateway-home","prefix":"zgw-test-704","ports":[49317,49318,49320],"launchctl":"/bin/launchctl","zigmini":"~/.zigmini/generations/3.0.2-beta-82cde4045f7f/bin/zigmini"}
+BG704 T+8714ms main: {"state":"moved"}
+BG704 T+8715ms slot a drains
+BG704 T+10382ms update promoted
+PROBE754 {"round":1,"at":2,"moved":"yes","state":"waiting","result":"promoted"}
+BG704 T+15319ms main: {"state":"moved"}
+BG704 T+15320ms slot b drains
+BG704 T+16873ms update promoted
+PROBE754 {"round":2,"at":3,"moved":"yes","state":"waiting","result":"promoted"}
+BG704 T+21601ms main: {"state":"moved"}
+BG704 T+21601ms slot a drains
+BG704 T+21707ms update promoted
+PROBE754 {"round":3,"at":4,"moved":"yes","state":"waiting","result":"promoted"}
+BG704 T+26530ms main: {"state":"moved"}
+BG704 T+26530ms slot b drains
+BG704 T+26737ms update promoted
+PROBE754 {"round":4,"at":5,"moved":"yes","state":"waiting","result":"promoted"}
+BG704 T+31893ms main: {"state":"moved"}
+BG704 T+31893ms slot a drains
+BG704 T+32000ms update promoted
+PROBE754 {"round":5,"at":6,"moved":"yes","state":"waiting","result":"promoted"}
+BG704 T+36657ms main: {"state":"moved"}
+BG704 T+36657ms slot b drains
+BG704 T+36763ms update promoted
+PROBE754 {"round":6,"at":7,"moved":"yes","state":"waiting","result":"promoted"}
+(pass) probe 754: moves between two steps with no request of the test in the session [40754.23ms]
+
+ 1 pass
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [40.79s]
