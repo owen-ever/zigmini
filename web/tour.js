@@ -4,20 +4,21 @@ import { TIP_QUIET_ATTR } from "./tooltip.js";
 
 registerStrings(strings);
 
-// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of ten steps in the
-// operator's order. Each step frames one real element in a hole of a dimmed overlay and the user acts on that element to
+// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough for a person who has just
+// installed zigmini. Each step frames one real element in a hole of a dimmed overlay and the user acts on that element to
 // go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or "+ 에이전트". The
 // composer and sidebar steps also show 다음, so a user who does not see that the element is the way on can still go on.
-// The 새 세션 step ends with 다음 only, because the real click would start a new engine session. The profile step
+// A step whose real click would do something ends with 다음 only and shields the element: 새 세션 would start a new engine
+// session, 울트라 전송 and 스웜 전송 a new work, 로그인 a sign-in, a settings switch another setting. The profile step
 // frames the user's own name and leaves it usable: a double-click edits the nickname through the page (the tour saves
-// nothing itself) and 다음 goes on. The 헤비슬롯 step (improvement 514) frames the 헤비슬롯 section of the settings dialog
-// behind a shield, because a real click would change the setting. It says what the settings info icon says (one
-// dictionary key), adds two lines about mutation commands and has a button to the manual section; the manual cannot be
-// read under the tour's shade, so that button ends the tour and the page opens the manual there (app.js). The last step
-// (improvement 477) frames the scheduled runs section inside the settings dialog and ends with 다음, which leaves the
-// dialog open with the focus on its title. Esc skips the rest.
+// nothing itself) and 다음 goes on. The tour stays short: a step with more to say links to its manual section. The
+// manual cannot be read under the tour's shade, so that button ends the tour and the page opens the manual there (app.js).
+// The last step shows where the manual opens and ends with 다음, which leaves the settings dialog open with the focus on
+// its title. Esc skips the rest.
 // A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened
-// as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. While the tour
+// as a drawer) and the page is put back when the step ends. A step whose target the page shows only at times (the two
+// send buttons need a text in the composer) names a stand-in, and a target that does not exist is skipped. The steps about
+// registered agents are left out, and not counted, while the gateway keeps agents locked (improvement 592). While the tour
 // runs it marks the body (F3 V2), so the page draws no hover or focus tip over the bubble (web/tooltip.js).
 // The tour starts once per browser (localStorage zgw.tour.done=1, no server record) and again from the settings
 // button 안내 투어 다시 보기.
@@ -30,27 +31,38 @@ export const HOLE_PAD = 6;
 export const BUBBLE_GAP = 12;
 export const BUBBLE_MARGIN = 8;
 
+/** app.js puts this attribute on the Agents button while the gateway keeps agents locked (improvement 592). */
+export const TOUR_TEXT_ATTR = "data-tour-text";
+const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
+
 /**
- * The steps. `target`: the selector the hole frames (comma-separated selectors frame their union); `advance`: how the
- * step ends - "input" (the user types in the target), "click" (a click on `hit`, by default the target, after the page
- * handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real element
- * shielded). `next`: the step also shows 다음 beside its own way on. `drawer`: a step in the sidebar, which opens the
+ * The steps. `target`: the selector the hole frames (comma-separated selectors frame their union); `or`: what it frames
+ * while the page shows none of the target; `needs`: the step is part of the tour only while the page holds this selector;
+ * `advance`: how the step ends - "input" (the user types in the target), "click" (a click on `hit`, by default the target,
+ * after the page handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real
+ * element shielded). `next`: the step also shows 다음 beside its own way on. `drawer`: a step in the sidebar, which opens the
  * sidebar as a drawer where it is hidden. `opens`: the dialog the step needs open. `within`: where app.js draws a target
  * that index.html does not hold. `text`: the dictionary keys of the step's lines when it shows more than its own sentence
- * `tour.step.<id>`: the first is the sentence, the others stand under it. `link`: the manual section the step links to,
- * as the anchor of that section in the English and in the Korean manual.
+ * `tour.step.<id>`: the first is the sentence, the others stand under it. `site`: a web page the step links to, with the
+ * dictionary key of the link. `link`: the manual section the step links to, as the anchor of that section in the English
+ * and in the Korean manual.
  */
 export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "input", target: "#input", advance: "input", next: true }),
-	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list li, #agent-list li[data-conv]", advance: "click", next: true, drawer: true }),
+	Object.freeze({ id: "aside", target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
+	Object.freeze({ id: "sendModes", target: ".send-modes.open .send-mode", or: "#composer", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.ultra", "tour.step.sendModes.swarm", "tour.step.sendModes.plain"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
+	Object.freeze({ id: "workStatus", target: "#work-status", or: "#toggle-status", advance: "next" }),
+	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list li, #agent-list li[data-conv]", advance: "click", next: true, drawer: true, needs: AGENTS_OPEN }),
 	Object.freeze({ id: "profile", target: "#owner-profile", advance: "edit", drawer: true }),
 	Object.freeze({ id: "newSession", target: "#rotate-session", advance: "next" }),
 	Object.freeze({ id: "inbox", target: "#toggle-inbox", advance: "click" }),
-	Object.freeze({ id: "agents", target: "#toggle-agents", advance: "click" }),
-	Object.freeze({ id: "agentCreate", target: "#pe-new", within: "#agents-body", advance: "click", opens: "agents" }),
+	Object.freeze({ id: "agents", target: "#toggle-agents", advance: "click", needs: AGENTS_OPEN }),
+	Object.freeze({ id: "agentCreate", target: "#pe-new", within: "#agents-body", advance: "click", opens: "agents", needs: AGENTS_OPEN }),
 	Object.freeze({ id: "settings", target: "#toggle-settings", advance: "click" }),
-	Object.freeze({ id: "heavySlots", target: "#heavy-slots-settings", advance: "next", opens: "settings", text: Object.freeze(["settings.heavySlots.explain", "tour.step.heavySlots.mutation", "tour.step.heavySlots.half"]), link: Object.freeze({ en: "heavy-slots", ko: "헤비슬롯" }) }),
+	Object.freeze({ id: "accounts", target: "#accounts", advance: "next", opens: "settings", text: Object.freeze(["tour.step.accounts", "tour.step.accounts.claude", "tour.step.accounts.chatgpt", "tour.step.accounts.other"]), link: Object.freeze({ en: "model-accounts", ko: "모델-계정" }) }),
+	Object.freeze({ id: "heavySlots", target: "#heavy-slots-settings", advance: "next", opens: "settings", text: Object.freeze(["settings.heavySlots.explain"]), link: Object.freeze({ en: "heavy-slots", ko: "헤비슬롯" }) }),
 	Object.freeze({ id: "scheduledRuns", target: "#scheduled-runs-settings", advance: "next", opens: "settings" }),
+	Object.freeze({ id: "manual", target: "#manual-open", advance: "next", opens: "settings", text: Object.freeze(["tour.step.manual", "tour.step.manual.app"]), link: Object.freeze({ en: "11-getting-started", ko: "11-처음-시작하기" }) }),
 ]);
 
 /** The dialogs the tour closes to uncover a target, outermost first, each with the control that closes it. */
@@ -88,7 +100,7 @@ export function tourTransition(state, action, count = TOUR_STEPS.length) {
 	return { at: next, done: false, reason: "running" };
 }
 
-export function stepLabel(at, count = TOUR_STEPS.length) {
+export function stepLabel(at, count) {
 	return t("tour.count", { n: at + 1, total: count });
 }
 
@@ -104,12 +116,6 @@ export function nextShown(mode, step) {
 
 /** The step id while the tour runs; the stylesheet draws the composer's focus outline only while its step is shown. */
 export const TOUR_STEP_ATTR = "data-tour-step";
-
-/**
- * A step's target may carry this attribute: the dictionary key of the sentence the step shows instead of its own, while
- * the target stands for something else (app.js marks the Agents button while agents are locked).
- */
-export const TOUR_TEXT_ATTR = "data-tour-text";
 
 /** The bubble's manual button carries this attribute: the anchor of the manual section it opens. app.js acts on the click. */
 export const MANUAL_ANCHOR_ATTR = "data-manual-anchor";
@@ -193,8 +199,8 @@ function setBox(el, box) {
 	el.style.height = `${Math.max(0, Math.round(box.bottom - box.top))}px`;
 }
 
-function firstSelector(step) {
-	return step.target.split(",")[0].trim();
+function firstSelector(selector) {
+	return selector.split(",")[0].trim();
 }
 
 function visibleBoxes(doc, selector) {
@@ -231,6 +237,10 @@ export function installTour(doc, win, storage) {
 	const more = doc.createElement("div");
 	more.className = "tour-more";
 	more.hidden = true;
+	const site = doc.createElement("a");
+	site.className = "text-btn tour-link";
+	site.setAttribute("target", "_blank");
+	site.setAttribute("rel", "noopener noreferrer");
 	const link = doc.createElement("button");
 	link.type = "button";
 	link.className = "text-btn tour-link";
@@ -278,7 +288,12 @@ export function installTour(doc, win, storage) {
 		}
 	};
 
-	/** Brings the step's target on screen: opens the dialog it needs, closes the ones over it, opens the phone's sidebar drawer. */
+	/** The steps this page offers: one whose `needs` the page does not hold is left out and not counted. */
+	const offered = () => TOUR_STEPS.filter((each) => !each.needs || doc.querySelector(each.needs));
+	/** What the step frames now: its target, or its stand-in while the page shows none of the target. */
+	const framed = () => (step.or && visibleBoxes(doc, step.target).length === 0 ? step.or : step.target);
+
+	/** Brings the step's target (or its stand-in) on screen: opens the dialog it needs, closes the ones over it, opens the phone's sidebar drawer. */
 	const reveal = (current) => {
 		root.hidden = true;
 		if (current.opens === "agents") {
@@ -289,14 +304,17 @@ export function installTour(doc, win, storage) {
 		if (current.opens === "settings" && !doc.querySelector("#settings:not([hidden])")) doc.querySelector("#toggle-settings")?.click();
 		// The step mark goes first: the phone's drawer shows the sidebar foot only for the profile step (style.css).
 		doc.body.setAttribute(TOUR_STEP_ATTR, current.id);
-		const first = firstSelector(current);
-		closeCovers(current.opens, first);
-		if (current.drawer && covered(first)) app()?.classList.add("tour-drawer");
-		doc.querySelector(first)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-		return !covered(first);
+		const shows = (selector) => {
+			const first = firstSelector(selector);
+			closeCovers(current.opens, first);
+			if (current.drawer && covered(first)) app()?.classList.add("tour-drawer");
+			doc.querySelector(first)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+			return !covered(first);
+		};
+		return shows(current.target) || (current.or !== undefined && shows(current.or));
 	};
 
-	const hits = () => (step ? [...doc.querySelectorAll(step.hit ?? step.target)] : []);
+	const hits = () => (step ? [...doc.querySelectorAll(step.hit ?? framed())] : []);
 	const shown = (el) => {
 		const box = el.getBoundingClientRect();
 		return box.width > 0 && box.height > 0;
@@ -316,8 +334,8 @@ export function installTour(doc, win, storage) {
 			}
 		}
 		if (mode === "next") {
-			doc.querySelector(firstSelector(step))?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-			for (const el of doc.querySelectorAll(step.target)) {
+			doc.querySelector(firstSelector(framed()))?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+			for (const el of doc.querySelectorAll(framed())) {
 				if (el.hasAttribute("data-tour-inert")) continue;
 				el.setAttribute("inert", "");
 				el.setAttribute("data-tour-inert", "");
@@ -342,28 +360,30 @@ export function installTour(doc, win, storage) {
 
 	/**
 	 * The step's real elements the keyboard can act on (on the profile step the fields the page opened inside it), then
-	 * 다음 (when shown), then 건너뛰기; a shielded element is never in it. A step's manual button comes last, so the step
-	 * still starts on its own element or on 다음, and Tab reaches the button after 건너뛰기.
+	 * 다음 (when shown), then 건너뛰기; a shielded element is never in it. A step's web page link and its manual button come
+	 * last, so the step still starts on its own element or on 다음, and Tab reaches them after 건너뛰기.
 	 */
 	const focusCycle = () => {
 		const real = mode === "next" ? [] : mode === "edit" ? hits().flatMap((el) => [...el.querySelectorAll(FOCUSABLE)]) : hits();
 		const list = real.filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));
 		if (!next.hidden) list.push(next);
 		list.push(skip);
+		if (step.site) list.push(site);
 		if (step.link) list.push(link);
 		return list;
 	};
 	const placeOf = (el) => {
 		if (!el) return "other";
-		return mode === "next" && el.closest(step.target) ? "shielded"
+		return mode === "next" && el.closest(framed()) ? "shielded"
 			: mode === "input" && el.matches(step.target) ? "input"
 			: mode === "edit" && el.closest(step.target) ? "input"
 			: mode === "click" && el.closest("[data-tour-focus]") ? "row"
 			: "other";
 	};
 
-	const hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));
-	const sentence = () => t(doc.querySelector(firstSelector(step))?.getAttribute(TOUR_TEXT_ATTR) ?? lineKeys(step)[0], { name: subjectName(agentName()) });
+	const hitMode = () => advanceMode(step, hits().some((el) => !el.disabled));
+	const sentence = () => t(lineKeys(step)[0], { name: subjectName(agentName()) });
+	const label = () => stepLabel(offered().indexOf(step), offered().length);
 
 	/** A step whose element became usable or unusable changes mode: every mark of the old mode goes before the new one is drawn. */
 	const switchMode = (wanted) => {
@@ -379,8 +399,9 @@ export function installTour(doc, win, storage) {
 		const wanted = hitMode();
 		if (wanted !== mode) return switchMode(wanted);
 		if (text.textContent !== sentence()) text.textContent = sentence();
+		if (count.textContent !== label()) count.textContent = label();
 		prepareHits();
-		const hole = holeBox(visibleBoxes(doc, step.target), view());
+		const hole = holeBox(visibleBoxes(doc, framed()), view());
 		if (!hole) return;
 		const panels = shadeRects(hole, view());
 		for (const side of Object.keys(panels)) setBox(shades[side], panels[side]);
@@ -397,7 +418,7 @@ export function installTour(doc, win, storage) {
 		frame = win.requestAnimationFrame(paint);
 	};
 
-	/** The lines under the sentence and the manual button of a step that has them; the block is hidden on any other step. */
+	/** The lines under the sentence, the web page link and the manual button of a step that has them; the block is hidden on any other step. */
 	const drawMore = () => {
 		const lines = lineKeys(step).slice(1).map((key) => {
 			const line = doc.createElement("p");
@@ -408,7 +429,11 @@ export function installTour(doc, win, storage) {
 		if (anchor === null) link.removeAttribute(MANUAL_ANCHOR_ATTR);
 		else link.setAttribute(MANUAL_ANCHOR_ATTR, anchor);
 		link.textContent = t("tour.link.manual");
-		more.replaceChildren(...lines, ...(anchor === null ? [] : [link]));
+		if (step.site) {
+			site.setAttribute("href", step.site.href);
+			site.textContent = t(step.site.text);
+		}
+		more.replaceChildren(...lines, ...(step.site ? [site] : []), ...(anchor === null ? [] : [link]));
 		more.hidden = more.children.length === 0;
 	};
 
@@ -417,7 +442,6 @@ export function installTour(doc, win, storage) {
 		text.textContent = sentence();
 		drawMore();
 		hint.textContent = t(hintKey(mode, nextShown(mode, step)));
-		count.textContent = stepLabel(state.at);
 		next.textContent = t("tour.next");
 		skip.textContent = t("tour.skip");
 		root.setAttribute("aria-label", t("tour.label"));
@@ -448,7 +472,7 @@ export function installTour(doc, win, storage) {
 		for (;;) {
 			if (state.done) return finish();
 			step = TOUR_STEPS[state.at];
-			if (reveal(step)) break;
+			if (offered().includes(step) && reveal(step)) break;
 			restore();
 			state = tourTransition(state, "advance");
 		}
@@ -513,18 +537,20 @@ export function installTour(doc, win, storage) {
 		}
 	}, true);
 	doc.addEventListener("keyup", (event) => {
-		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;
+		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(framed())) return;
 		if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
 			event.preventDefault();
 			event.stopPropagation();
 		}
 	}, true);
 	doc.addEventListener("focusin", (event) => {
-		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;
+		if (!state || mode !== "next" || !(event.target instanceof win.Element) || !event.target.closest(framed())) return;
 		next.focus({ preventScroll: true });
 	}, true);
 	win.addEventListener("resize", schedulePaint);
 	win.addEventListener("scroll", schedulePaint, true);
+	// The send buttons grow out of the send button: the hole follows them once they stand.
+	doc.addEventListener("transitionend", schedulePaint);
 	new win.MutationObserver((records) => {
 		if (records.some((record) => !root.contains(record.target))) schedulePaint();
 	}).observe(doc.body, { subtree: true, childList: true, attributes: true });
