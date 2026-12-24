@@ -3575,6 +3575,7 @@
   | `src/housekeeping/auto-clean.ts:82` | 설정 파일을 저장할 때의 들여쓰기를 2칸에서 3칸으로 바꿈 | `housekeeping-auto-clean`, 1967352249 | 저장한 파일의 들여쓰기 칸 수입니다. 읽는 값은 같습니다. |
   | `src/housekeeping/engine.ts:135` | `missing`을 만드는 조건의 부정(`!`)을 없앰 | `housekeeping-auto-clean`, 1967352249 | 정리할 때 찾지 못한 항목의 목록(`missing`)입니다. 변이는 찾은 항목을 거기에 넣습니다. |
 
+- **dev `a12e735cc`에서 다시 본 결과(확인됨, 실행):** 첫째 변이만 남았습니다. 둘째는 제외 목록에 있고, 셋째는 시험이 잡습니다. 둘 다 새 엔진 작업의 커밋 `df0c41d22`에 들어 있습니다.
 - **제품의 결함인지:** 세 곳 모두 제품 코드는 맞습니다.
   1. `install.ts:182`(확인됨, 비교 실행): 원본 함수와 변이 함수에 파일 없음, 깨진 JSON, 빠진 값 같은 입력 10가지를 넣었고 결과가 모두 같았습니다. 동작을 바꾸지 않는 변이입니다.
   2. `auto-clean.ts:82`(확인됨, 코드): 이 파일을 읽는 곳은 `readAutoClean`(70행) 하나이고, JSON으로 풀어 읽습니다. 들여쓰기는 값에 영향을 주지 않습니다.
@@ -3584,7 +3585,9 @@
   2. `housekeeping-auto-clean`은 `engine.ts`의 `clean` 전체를 바꿔 보지만(`test/unit/housekeeping-auto-clean.guards.ts:28`), 이 묶음의 시험은 `missing`을 확인하지 않습니다.
 - **영향 범위:** 지그미니를 쓰는 데는 영향이 없습니다. 시드가 이 변이를 고르면 그 뮤테이션 시험이 실패합니다. 그러면 상관없는 작업의 dev 머지 전 검사가 멈춥니다.
 - **고칠 방향(제안):** 앞의 두 변이는 까닭과 함께 제외 목록에 적습니다. 셋째는 `housekeeping-auto-clean`의 시험이 `missing`도 확인하게 합니다. 변이 대상을 줄이지는 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** `2a0405b7` / 다음 배포 / 수정 완료·배포 대기.
+- **고친 뒤(확인됨, 실행과 코드):** 남은 변이(`return null;`을 지운 것)는 바로 아래의 검사가 같은 `null`을 돌려주어 결과가 같습니다. 그 까닭과 함께 제외 목록에 적었습니다. 예전 시드 780418952와 새 시드에서 변이를 모두 잡았습니다(`.omo/evidence/2a0405b7/after/753-voice-install-seed.log`, `753-voice-install-fresh.log`).
+- **같은 종류의 버그:** 779번(논리 연산자를 바꾼 변이를 놓치는 뮤테이션 시험 5개). 관계없는 시험이 늘 뽑히는 778번 때문에 더 자주 드러납니다.
 - **근거:** `.omo/evidence/update-background-704/mutation-survivor-not-mine.md`, `test/mutation/voice-install.test.ts:12-17`, `test/mutation/housekeeping-auto-clean.test.ts:12`. 들여쓰기 변이를 제외한 앞선 예는 `test/mutation/release-publish.test.ts:25`입니다.
 
 ### 756. 계약 시험의 엔진이 운영 게이트웨이에 요청을 보냄

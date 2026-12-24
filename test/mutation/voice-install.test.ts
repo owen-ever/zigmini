@@ -14,6 +14,9 @@ const EQUIVALENT: Record<string, string> = {
 	"src/voice/install.ts#boolean-flip#1#rmSync(layout.download, { recursive: true, force: true });#copy2":
 		"the last rmSync of installUv (install.ts:180) runs only after existsSync(unpacked) passed (install.ts:176), and unpacked is a path under " +
 		"layout.download; renameSync then moves only that descendant out, so layout.download always exists here and force (which only matters for a missing path) changes nothing",
+	// Bug 753.
+	"src/voice/install.ts#statement-deletion#0#return null;":
+		"the catch of readInstalledMarker: without the statement `parsed` stays undefined, `(parsed ?? {})` gives no uv, and the shape check below returns the same null",
 };
 
 /** Moves a quoted "major.minor" pin such as VOICE_PYTHON ("3.12" -> "3.13"); NUMBER_SHIFT skips digits next to a dot. */
