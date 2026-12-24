@@ -7,7 +7,7 @@ import * as shape from "../../scripts/package-shape.ts";
 import * as ps from "../../src/security/repo-scan.ts";
 import { hashOnlySource, resolveBaselineSource } from "../../src/security/baseline.ts";
 import * as scan from "../../scripts/secret-scan.ts";
-import { collidingArchive, GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guards.ts";
+import { collidingArchive, GUARDS, LISTED, REPO_GUARDS, ROOT, TERM, VERSION_GUARDS } from "./private-strings.guards.ts";
 import { allowBaseline, withAllowRepo } from "./security-scan-cli-allow.guards.ts";
 import { writeBaselineAtomic } from "../../src/security/baseline.ts";
 
@@ -53,7 +53,7 @@ test("f2 actual repository gate agrees with CLI on a repo-allowed Git finding", 
 	expect(child.exitCode).toBe(0);
 }), 120_000);
 
-for (const guard of [...GUARDS, ...REPO_GUARDS]) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
+for (const guard of [...GUARDS, ...REPO_GUARDS, ...VERSION_GUARDS]) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
 
 /** Local checks require real terms; CI must explicitly declare its reduced source. */
 function repositorySet(): ps.LoadedPrivateSet {
@@ -85,10 +85,13 @@ function places(raw: readonly ps.PrivateFinding[], set: ps.LoadedPrivateSet): st
 	return hits.length > 50 ? [...lines, `... ${hits.length} findings`] : lines;
 }
 
+// Bug 770: the two checks below read the files of HEAD once, as `zigmini scan` does (bug 455). Run alone, the second reads all of them.
+const pass: ps.ScanPass = { tracked: new Map() };
+
 // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
 test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
 	const set = repositorySet();
-	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, [
+	expect(places([...ps.scanTracked(ROOT, set, pass), ...ps.scanPrivateFiles(ROOT, [
 		"docs/security-check.md", "src/security/secret-rules.ts",
 		"src/security/terms.ts", "src/security/repo-scan.ts", "src/security/baseline.ts",
 	], set)], set)).toEqual([]);
@@ -99,7 +102,7 @@ test("every commit, tag and file reachable from the refs has no private string, 
 	const gitDir = process.env.ZGW_PRIVATE_SCAN_GIT_DIR
 		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--absolute-git-dir"]).toString().trim();
 	const set = repositorySet();
-	expect(places(ps.scanGitObjects(gitDir, set), set)).toEqual([]);
+	expect(places(ps.scanGitObjects(gitDir, set, undefined, undefined, undefined, pass), set)).toEqual([]);
 }, 300_000);
 
 test("the committed hash file holds only salted hashes, never a plain value", () => {

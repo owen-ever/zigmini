@@ -357,8 +357,10 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 }
 
 /** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"), a
- * picture as the strings of its text-bearing parts. */
-export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
+ * picture as the strings of its text-bearing parts.
+ * Bug 770: `clean` holds the text lines a check of this same name and set already found clean. What a line gives depends only
+ * on the line, the name and the set, so those lines are not checked again, and the lines found clean here are added. */
+export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet, clean?: Set<string>): PrivateFinding[] {
 	if (isZip(file, bytes)) {
 		const findings: PrivateFinding[] = [];
 		for (const entry of zipEntries(bytes)) {
@@ -387,7 +389,12 @@ export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): Pri
 	const body = new TextDecoder().decode(bytes);
 	let offset = 0;
 	body.split("\n").forEach((text, index) => {
-		for (const hit of locatedPrivate(text, set, false, file, body, offset)) findings.push({ ...hit, file, line: index + 1 });
+		if (!clean?.has(text)) {
+			const hits = locatedPrivate(text, set, false, file, body, offset);
+			for (const hit of hits) findings.push({ ...hit, file, line: index + 1 });
+			// An exact copy: a line cut out of `body` would keep the whole version of the file in memory.
+			if (hits.length === 0) clean?.add(Buffer.from(text, "utf16le").toString("utf16le"));
+		}
 		offset += text.length + 1;
 	});
 	return findings;
@@ -623,7 +630,19 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 		if (found === undefined) toRead.push(id);
 		else checkedAs(id, file, found);
 	}
-	for (const batch of objectBatches(toRead, sizes, batchBytes)) {
+	// Bug 770: Git keeps every version of a file, and one version differs from another in a few lines. 1,605 of the 1,966 MB this
+	// check read were such versions, and each of their lines was checked again. The versions of one name are now read one after
+	// another and share the lines found clean, so every line of every version is still compared but a repeated one is checked once.
+	const versions = new Map<string, string[]>();
+	for (const id of toRead) {
+		const file = fileOf(id, types.get(id)!);
+		const ids = versions.get(file);
+		if (ids === undefined) versions.set(file, [id]);
+		else ids.push(id);
+	}
+	let current = "";
+	let clean = new Set<string>();
+	for (const batch of objectBatches([...versions.values()].flat(), sizes, batchBytes)) {
 		const out = git(["cat-file", "--batch"], `${batch.join("\n")}\n`);
 		let at = 0;
 		for (const id of batch) {
@@ -635,7 +654,11 @@ export function scanGitObjects(gitDir: string, set: PrivateSet, exceptions: Read
 			const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
 				index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? " ".repeat(line.length) : line).join("\n")) : body;
 			const file = fileOf(id, type!);
-			checkedAs(id, file, scanBytes(file, content, set));
+			if (file !== current) {
+				current = file;
+				clean = new Set();
+			}
+			checkedAs(id, file, scanBytes(file, content, set, clean));
 		}
 	}
 	for (const id of pending) findings.push(...results.get(id) ?? []);
