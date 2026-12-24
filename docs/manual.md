@@ -488,6 +488,8 @@ If you approved and the page doesn't move on, open **Spare field, only if the ap
 3. Click the address that shows up. Sign in on the ChatGPT page that opens.
 4. When the zigmini page moves on by itself, you're done. If it doesn't, copy the last address the browser opened, paste it into the field and press **Submit**.
 
+zigmini can't show the remaining limit of an account you signed in with **Continue with ChatGPT**. When you send `/usage`, this account shows "Lookup failed". If zigmini answers you, the sign-in works, and you don't need to sign in again.
+
 **Using an API key**
 
 1. Press **Enter API key** in the provider's row. If you don't see the provider, unfold **Other providers**.

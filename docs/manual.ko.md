@@ -484,6 +484,8 @@ Claude 줄(Anthropic Subscription)과 ChatGPT 줄(ChatGPT Subscription)이 먼�
 3. 화면에 나온 주소를 누릅니다. 열린 ChatGPT 페이지에서 로그인합니다.
 4. zigmini 화면이 저절로 넘어가면 끝입니다. 넘어가지 않으면 브라우저가 마지막에 연 주소를 복사해 칸에 붙여 넣고 **보내기**를 누릅니다.
 
+**Continue with ChatGPT** 방식으로 로그인한 계정은 남은 한도를 zigmini에서 볼 수 없습니다. `/usage`를 보내면 이 계정에 "조회 실패"가 나옵니다. zigmini가 답을 잘하면 로그인은 정상이므로 다시 로그인하지 않아도 됩니다.
+
 **API 키로 쓰기**
 
 1. 제공자 줄의 **API 키 입력**을 누릅니다. 제공자가 안 보이면 **기타 제공자**를 펼칩니다.
