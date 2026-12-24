@@ -715,6 +715,8 @@ interface ConvRuntime {
 	/** Bug 357: the session's state reported originalInputProtectionVersion 1, so prompts may carry `originalInput`. */
 	originalInputProtection: boolean;
 	atomicQueuedResume: boolean;
+	/** Bug 719: the engine takes `interruptResponse`: the owner's message ends the answer being written and is read at once. */
+	responseInterrupt: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
 	/** BC1/BC2: the Hub's binding of this agent session's current open; its engine policy commands carry it (null until bound). */
@@ -3828,6 +3830,8 @@ export class Hub {
 				...(!authored ? { sessionTitlePrompt: body } : {}),
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 				...(originalReceipt ? { originalInput: originalReceipt } : {}),
+				// Only the owner's messages have a line; a notice, a registered agent's request or a recovery interrupts nothing.
+				...(line && rt.responseInterrupt ? { interruptResponse: true } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
 			// Mac documents and their read binding belong to the owner's own input only; authored peer inputs never carry them.
@@ -5366,7 +5370,7 @@ export class Hub {
 		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
-			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
+			clientInputIdentity?: boolean; atomicQueuedResume?: boolean; responseInterrupt?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
 			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
@@ -5502,6 +5506,7 @@ export class Hub {
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.originalInputProtection = originalInputProtected(data.state);
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
+				rt.responseInterrupt = data.state?.responseInterrupt === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
@@ -5617,7 +5622,7 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
+				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,

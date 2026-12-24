@@ -102,6 +102,7 @@ prints its path, so a checkout of the release before gives the old one.
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |
 | first-turn-plan | the first work request of a session opens with the todo list on every model, as in 5.1.79; the engine left it out for GPT |
 | slow-command-reminder | the hidden message that tells Opus 5.6 to run the parts of slow commands at the same time asks first, where heavy slots are in use, whether the command belongs in one. The message is in the next request of the turn that ran the command; the released engine only records it, so that turn never reads it |
+| owner-message-first | a message of the owner ends the answer being written and is read at once (bug 719). What was written stays as a normal answer, without unfinished thinking. A tool, a tool call being written and any other input are left alone, and the answer after an interrupted one is written to its end. On the Claude subscription the interrupted turn counts as sent, so Claude Code gets only the new message |
 | **omo** | |
 | evidence-keep-records | the removal of 30-day-old evidence skips folders with files in git, conversation or token records, and folders it cannot check |
 | memory-receipts | agreement receipts do not count as memory size (bug 300) |

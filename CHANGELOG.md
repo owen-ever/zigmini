@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Main reads your message right away, even while it's writing an answer (bug 719, work 7a5c98a4). Why: main used to finish the answer it was writing before it looked at your message. With a slow model that took up to 88 seconds, and a message like "stop, not that" waited just as long.
+  - The answer ends where it is and stays in the chat. Main reads your message next and answers it.
+  - Commands and sub tasks that run are not stopped. When main is just writing a command, that command is still finished and run once, and your message is read after it.
+  - Only one answer in a row is cut. If you keep sending messages, main writes the next answer to its end, so you always get one.
+  - Reports of works, requests of registered agents and the gateway's own messages don't cut an answer.
+  - What stays: the model still needs time to read and think.
+  - Compatibility: this needs the engine of this release. With an older engine a message waits as before. No data step.
 - Work cards now tell apart a work that waits, one that stopped and one that gives no sign of life (bug 765, work f4553ba6). Why: all three read "Unresponsive", so a card didn't say whether anything was wrong. On 2026-12-24 two works had finished their part and waited for their bundle to merge, and both looked dead.
   - **Waiting**: the work finished its part and waits for its merge turn, or for the work whose branch took its commits in. The card names that work. The gateway reads this from the merge queue and from git, not from the words of the report. Main no longer gets an alert after 10 minutes for such a work, only one after 150 minutes.
   - **Stopped** (new): the work reported progress and then stopped, and nothing shows that it waits for a merge. The card says when it stopped and what it last reported. Main is told after 10 minutes, as before. If the gateway can't read git, the work counts as stopped.
