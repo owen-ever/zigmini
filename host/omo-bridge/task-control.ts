@@ -52,7 +52,13 @@ const properties: Record<string, { fields: Params; required: string[]; descripti
 	get: { fields: { work_id: string, before: string, limit: { type: "integer", minimum: 1, maximum: 100 }, include_observations: { type: "boolean" } }, required: ["work_id"],
 		description: "Read a work's latest commands and reports (20 by default). Status observations and the work's own engine notices, such as a background command's age, are excluded unless include_observations is true. Reconciles positive receipt evidence without replaying unknown instructions. Pass next_before as before for older reports." },
 	cancel: { fields: { work_id: string, reason: string, mode: { type: "string", enum: ["cooperative", "interrupt"] } }, required: ["work_id", "reason"], description: "Request cooperative cleanup (default), or interrupt the turn. Acceptance is not proof that children or external work stopped." },
-	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. When a ZGW_WORK_COMMAND recheck names an extension dialog card (such as the git security guard card) whose answer your tool call already received, details {replaces_decision_id, submission_id, answer_consumed:true} without a replacement closes that card. Completion must cover that instruction; cancelled must include actual cleanup evidence." },
+	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, scope: { type: "string", enum: ["instruction", "work"], description: "Required with kind completed, and only used there. instruction: this instruction is done and the work stays open for the next one. work: the goal of the whole work is met and the work is closed." }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. When a ZGW_WORK_COMMAND recheck names an extension dialog card (such as the git security guard card) whose answer your tool call already received, details {replaces_decision_id, submission_id, answer_consumed:true} without a replacement closes that card. A completed report must cover that instruction and names its scope: instruction when the work stays open for the next one, work only when the goal of the whole work is met; cancelled must include actual cleanup evidence." },
+	close: { fields: { work_id: string, summary: string }, required: ["work_id", "summary"],
+		description: "Close an existing work of this conversation as completed when its goal is met, for example after its report finished an instruction and nothing is left to send. " +
+			"summary is the outcome you verified. No instruction is sent and the work session is not woken. Refused while a required question of the work is open (required_decisions_pending) " +
+			"or the receipt of one of its commands is open (unresolved_work_commands), while the work still works or has not reported on its last instruction (work_still_running: wait for the report, or cancel it), " +
+			"and for a failed or cancelled work (work_already_finished). " +
+			"Never close a work only because it has been quiet for long, and use zgw_work_cancel for a work whose goal is not met." },
 	publish: { fields: { update_ids: { type: "array", items: string, minItems: 1 }, text: string }, required: ["update_ids", "text"], description: "Atomically publish unreported results into the main conversation. Do not repeat the published text in a final answer. A mixed already-published batch must be rewritten." },
 	retitle: { fields: { work_id: string, title: string }, required: ["work_id", "title"],
 		description: "Change only the display title of an existing work of this conversation, when its scope changed after zgw_work_start, so its card shows what the work does now. " +
@@ -86,6 +92,16 @@ function reportDetails(details: unknown): unknown {
 		if (error instanceof SyntaxError) return details;
 		throw error;
 	}
+}
+
+/** Bug 767: finishing an instruction and finishing the work are two reports, so a completed one says which it is. */
+function reportScope({ kind, scope }: Params): Params {
+	if (kind !== "completed") return {};
+	if (scope !== "instruction" && scope !== "work") {
+		throw new Error("report_scope_required: a completed report needs scope. Use scope \"instruction\" when this instruction is done and the work stays open for the next one, " +
+			"and scope \"work\" only when the goal of the whole work is met. Nothing was reported; send the report again with a scope.");
+	}
+	return { scope };
 }
 
 function mainDecisionEntry(entries: Entry[], details: unknown): Params {
@@ -285,7 +301,7 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 		const agentName = profile.agentName;
 		const added = `${isMain
 		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself. In this main conversation the question never pauses your turn, even with waitForAnswer true: the gateway keeps it open in the inbox and returns at once with a ZGW_QUESTION_OPEN note. The answer arrives later as a ZGW_DECISION_COMMAND user message. Until then, do not take the action that answer decides, and keep handling every other message."
-		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}\n\n${nicknamePrompt(profile.nickname)}`;
+		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion, and neither is the end of one instruction: report completed with scope "instruction" when an instruction is done and the work stays open, and with scope "work" only when its whole goal is met. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}\n\n${nicknamePrompt(profile.nickname)}`;
 		made?.(added);
 		return { systemPrompt: `${event.systemPrompt}\n\n${added}` };
 	}, { previewSafe: true });
@@ -367,7 +383,7 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 		});
 	}
 
-	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "publish", "report", "retitle"] : ["report"]) {
+	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "close", "publish", "report", "retitle"] : ["report"]) {
 		const spec = isMain && operation === "report" ? {
 			fields: { kind: { type: "string", enum: ["question"] }, summary: string, details: {} },
 			required: ["kind", "summary", "details"],
@@ -399,7 +415,7 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 						kind: "question", summary: params.summary, details,
 					} : {
 						report_id: requestKey, work_id: workId, command_id: command.command_id,
-						kind: params.kind, command_seq: params.command_seq, summary: params.summary, details,
+						kind: params.kind, ...reportScope(params), command_seq: params.command_seq, summary: params.summary, details,
 					};
 					let entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" && record(e.data) && e.data.report_id === requestKey);
 					if (entry && !isDeepStrictEqual(entry.data, data)) throw new Error("report_key_conflict");

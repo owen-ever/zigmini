@@ -71,7 +71,7 @@ function rig(m: Modules) {
 	const report = (work: WorkItem, command: WorkCommand, kind = "completed", id = "report") => ({
 		id, type: "custom", customType: "zgw.work_report", data: {
 			report_id: JSON.stringify([work.sessionPath, id]), work_id: work.id,
-			command_id: command.id, command_seq: command.seq, kind, summary: kind, details: null,
+			command_id: command.id, command_seq: command.seq, kind, ...(kind === "completed" ? { scope: "work" } : {}), summary: kind, details: null,
 		},
 	});
 	const reconnect = async () => {

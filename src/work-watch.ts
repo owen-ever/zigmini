@@ -1,6 +1,6 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+import { type Decision, instructionDone, type Store, type WorkCommand, type WorkItem, type WorkUpdate } from "./store.ts";
 import { asksNoReport } from "./merge/notice.ts";
 import type { MergeWait } from "./merge/queue.ts";
 import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
@@ -77,7 +77,8 @@ export type WatchState = "running" | "waiting" | "waiting_input" | "unresponsive
 
 export interface Verdict {
 	readonly state: WatchState;
-	readonly waitingFor?: "children";
+	/** With state waiting: its sub-tasks, or (bug 767) the next instruction after a report that finished the last one. */
+	readonly waitingFor?: "children" | "instruction";
 	/** Bug 765: with state unresponsive, nothing of the work runs: it stopped before it finished. */
 	readonly stopped?: true;
 	/** Machine-readable basis, e.g. no_activity, status_request_unanswered, model_error. */
@@ -441,8 +442,16 @@ function iso(ms: number): string {
 	return new Date(ms).toISOString();
 }
 
-function storeState(work: WorkItem): WatchState {
-	return work.status === "submitted" ? "running" : work.status;
+/** The stored record as the verdict, while nothing confirms or changes it. A late report on an older command does not end a stored wait. */
+function stored({ work, updates }: JudgeInput, reason: string): Verdict {
+	const report = workReports(updates).reverse().find((update) => update.kind === "waiting");
+	return { state: work.status === "submitted" ? "running" : work.status, ...(work.status === "waiting" && report ? instructionWait(report) : {}),
+		reason, since: Date.parse(work.updatedAt), next: Infinity };
+}
+
+/** Bug 767: what a work waits for whose standing report finished its instruction. */
+function instructionWait(report: WorkUpdate): Pick<Verdict, "waitingFor"> {
+	return instructionDone(report) ? { waitingFor: "instruction" } : {};
 }
 
 /**
@@ -596,7 +605,7 @@ function stallVerdict(input: JudgeInput, config: WatchConfig, reason: StallReaso
 
 /** The card of a stopped work whose report still stands. */
 function reportVerdict(report: WorkUpdate, next: number): Verdict {
-	return { state: "waiting", reason: `reported_${report.kind}`, note: say(NOTE_REPORT, { summary: shorten(report.summary, 80) }), since: Date.parse(report.receivedAt), next };
+	return { state: "waiting", ...instructionWait(report), reason: `reported_${report.kind}`, note: say(NOTE_REPORT, { summary: shorten(report.summary, 80) }), since: Date.parse(report.receivedAt), next };
 }
 
 /**
@@ -648,7 +657,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: work.status as WatchState, reason: "reported", ...(reconciled ? { note: say(reconciled) } : {}), since: base, next: Infinity };
 	}
 	// While OMO is away nothing new can be observed: show the record, judge nothing.
-	if (!input.ready) return { state: storeState(work), reason: "omo_not_ready", since: base, next: Infinity };
+	if (!input.ready) return stored(input, "omo_not_ready");
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
 		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
 	}
@@ -659,7 +668,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 			evidence: { signal: "human_request_without_card", request_ids: [...uncarded.ids], since: iso(uncarded.since) } };
 	}
 	const command = judgedCommand(commands);
-	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
+	if (!command) return stored(input, "no_command");
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
 	// Only a report on the latest command answers it; a late report on an older command does not.
@@ -681,7 +690,7 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 		return { state: "unknown", reason: "command_admission_failed", note: say(NOTE_ADMISSION_FAILED), since: base, next: Infinity };
 	}
 	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
-	if (live.streaming === null) return { state: storeState(work), reason: "runtime_unknown", since: base, next: Infinity };
+	if (live.streaming === null) return stored(input, "runtime_unknown");
 
 	if (live.streaming) {
 		const runStart = live.runStartedAt;
@@ -835,7 +844,8 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 
 export const STATUS_REQUEST_INSTRUCTIONS =
 	"Gateway work watcher: this work stopped without a zgw_work_report since the previous instruction. Do not redo finished work. " +
-	"Report the current state of this work now with zgw_work_report, using this command's command_seq: completed (with the verified outcome), " +
+	"Report the current state of this work now with zgw_work_report, using this command's command_seq: completed with scope \"work\" (the goal of the whole work is met, with the verified outcome), " +
+	"completed with scope \"instruction\" (the last instruction is done and the work stays open for the next one), " +
 	"failed (with the cause), progress or waiting (what is still running or awaited, e.g. sub-tasks or terminal monitors), or question if you are blocked on the user. " +
 	"(게이트웨이 작업 감시자: 지난 지시 뒤 보고 없이 멈췄습니다. 현재 상태(완료·실패·진행 중·차단)를 zgw_work_report로 보고하세요.)";
 

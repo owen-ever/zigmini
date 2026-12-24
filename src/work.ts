@@ -111,7 +111,7 @@ type Opening = ReturnType<typeof Promise.withResolvers<Binding>> & { missed: boo
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; waiting: boolean; quiet: boolean | null; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "close" | "report" | "publish" | "precomment" | "merge" | "retitle" | "schedule_list" | "schedule_propose" | "heavy_order";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -210,11 +210,14 @@ export function staleTerminalReport(kind: WorkUpdateKind, commandSeq: number | n
 	return {
 		work_not_closed: { reason: "stale_command_seq", report_command_seq: commandSeq, latest_command_seq: latest },
 		notice: `This ${kind} report used command_seq ${commandSeq}, but a newer command exists (latest command_seq ${latest}). ` +
-			`The report was stored and the work was NOT closed. Report again with command_seq ${latest} after you have received that command.`,
+			`The report was stored and the work was NOT closed. Report again with command_seq ${latest} after you have received that command. ` +
+			`A completed report closes the work only with scope "work".`,
 	};
 }
 const REPORT_RULE = "Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. " +
 	"After a newer main or user command, a report on an older command_seq does not close the work. " +
+	"A completed report needs a scope. Scope \"instruction\": this instruction is done and the work stays open for the next one, for example after one step of several. " +
+	"Scope \"work\": the goal of the whole work is met and it is closed. A work that gets no later instruction, such as a scheduled run or a scheduled check, ends with scope \"work\". " +
 	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. " +
 	"A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. " +
 	"Use waitForAnswer false only when the work may continue without the answer. " +
@@ -222,6 +225,8 @@ const REPORT_RULE = "Report completed or failed with the highest command_seq of 
 const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask the user with ask_user_question first " +
 	"(waitForAnswer true for a required confirmation, which then needs no kind=question report; " +
 	"waitForAnswer false only if the work may continue without the answer and you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
+const WORK_STILL_RUNNING = "This work is still working: a turn of its session runs, or it has not reported on its last instruction yet. " +
+	"Wait for its report and close it then, or stop it with zgw_work_cancel.";
 const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details must be a JSON object, not a string: " +
 	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id, " +
 	"or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
@@ -250,6 +255,11 @@ export function workNativeNotice(event: OmoEvent, omoCheck: () => boolean):
 		details: { origin: "native_notice", level },
 		alert: level === "error" && omoCheck(),
 	};
+}
+/** Bug 767: the turn these entries end with was cut by a model error or an abort, so the work did not go back to its wait by itself. */
+function turnCut(entries: readonly Entry[]): boolean {
+	const stop = [...entries].reverse().find((entry) => entry.message?.role === "assistant")?.message?.stopReason;
+	return stop === "error" || stop === "aborted";
 }
 function envelope(command: WorkCommand): string {
 	return workEnvelope({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
@@ -477,7 +487,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "close", "report", "publish", "precomment", "merge", "retitle", "schedule_list", "schedule_propose", "heavy_order"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -489,6 +499,7 @@ export class WorkRouter {
 			if (error instanceof HeavyOrderError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
 				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}),
+				...(error.code === "work_still_running" ? { detail: WORK_STILL_RUNNING } : {}),
 				...(error.code === "invalid_replacement_details" ? { detail: INVALID_REPLACEMENT_DETAILS } : {}) },
 			{ status: error.code === "invalid_replacement_details" ? 400 : 409 });
 			if (error instanceof DecisionStoreError) return Response.json({ error: error.code }, {
@@ -759,6 +770,22 @@ export class WorkRouter {
 			console.log(`work ${work.id} retitled: ${JSON.stringify(work.title)} -> ${JSON.stringify(title)}`);
 			this.options.onRetitled?.(renamed);
 			return { work_id: work.id, title, previous_title: work.title, changed: true };
+		}
+		if (request.operation === "close") {
+			// Bug 767: main says that the goal is met. No command goes to the work, so its session is not woken.
+			const summary = required(p.summary);
+			const closed = { work_id: work.id, status: "completed", previous_status: work.status };
+			if (work.status === "completed") return { ...closed, changed: false };
+			// A running turn would go on behind a card that says completed. Between two turns of one run only the lifecycle says that it runs.
+			const binding = this.bindings.get(work.id);
+			const state = binding && await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
+			if (state?.isStreaming === true || state?.lifecycle?.state === "running") throw new WorkStoreError("work_still_running", [work.id]);
+			// The read crosses an asynchronous boundary, as in a send that supersedes a command.
+			if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+			if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
+			this.commit(work, true, () => this.store.completeWork(work.id, request.requestKey, summary));
+			this.options.onWorkEnded?.(work.id);
+			return { ...closed, changed: true };
 		}
 		if (request.operation === "get") {
 			let reconciliationError: string | null = null;
@@ -1290,23 +1317,40 @@ export class WorkRouter {
 		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
 		const command = typeof data.command_seq === "number" ? this.store.workCommandAt(work.id, data.command_seq) : null;
 		if (!command || command.id !== data.command_id) throw new RoutingError("report_command_mismatch");
-		const report: WorkReport = { sourceKey: data.report_id, kind: data.kind as WorkUpdateKind, commandSeq: command.seq, summary: data.summary, details: data.details ?? null };
-		const known = this.store.workUpdateBySource(work.id, report.sourceKey) !== null;
+		const known = this.store.workUpdateBySource(work.id, data.report_id);
+		// Bug 767: only scope "work" ends the work. An engine session older than the scope sends none; that is its instruction done, except in a
+		// scheduled run or an engine check, which get no later instruction. A report stored as completed before the scope existed keeps its kind
+		// when it is read again.
+		const scope = data.scope ?? (this.store.isScheduledWork(work.id) || this.store.isOmoCheckWork(work.id) ? "work" : "instruction");
+		const done = data.kind === "completed" && scope !== "work" && known?.kind !== "completed";
+		const details = data.details ?? null;
+		const report: WorkReport = { sourceKey: data.report_id, kind: done ? "waiting" : data.kind as WorkUpdateKind, commandSeq: command.seq, summary: data.summary,
+			details: done ? { ...(record(details) ? details : { details }), instruction_done: true } : details };
+		return this.commit(work, known === null, () => this.store.recordWorkUpdate(work.id, report, cursor));
+	}
+
+	/** Makes a store change that can end the work and passes on what it changed; `fresh` is false for a report stored before. */
+	private commit<T>(work: WorkItem, fresh: boolean, change: () => T): T {
 		const before = this.store.recentEvents(work.ownerConv, 1).at(-1)?.seq ?? 0;
-		let update;
+		let result: T;
 		try {
-			update = this.store.recordWorkUpdate(work.id, report, cursor);
-			if (!known) {
+			result = change();
+			if (fresh) {
 				for (const event of this.store.eventsOf(work.ownerConv, ["action.request", "action.resolved"], before)) this.options.onPublished(event);
 			}
 		} finally {
 			this.options.onDecisionsChanged?.();
 		}
-		if (!known) this.options.onUpdate?.(this.work(work.id));
-		if (!known && TERMINAL_WORK.has(this.work(work.id).status)) {
+		if (fresh) this.options.onUpdate?.(this.work(work.id));
+		if (fresh && TERMINAL_WORK.has(this.work(work.id).status)) {
 			void this.merges.workEnded().then((notices) => this.sendNotices(notices)).catch((error) => this.fail(error));
 		}
-		return update;
+		return result;
+	}
+
+	/** Bug 767: a work that waits lost no turn with its session, so its wait stands. Any other unfinished work is unknown now. */
+	private sessionLost(work: WorkItem, reason: "session_closed" | "omo_disconnected"): void {
+		if (work.status !== "waiting") this.store.observeWork(work.id, "unknown", reason);
 	}
 
 	async reconcile(workId: string): Promise<void> {
@@ -1475,7 +1519,10 @@ export class WorkRouter {
 			// Not while it moves: a work taken for stopped is not opened again after the release. The next engine shows whether it goes on.
 			const latest = this.store.latestWorkCommand(workId);
 			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
-				this.store.observeWork(workId, "unknown", "runtime_not_running");
+				// Bug 767: a work that reported that it waits goes on waiting after a turn that asked it for nothing (a notice, a wake of its own).
+				const wait = turnCut(entries) ? null : this.store.standingWait(workId);
+				if (wait === null) this.store.observeWork(workId, "unknown", "runtime_not_running");
+				else this.store.observeWork(workId, this.store.requiredWorkDecisionIds(workId).length > 0 ? "waiting_input" : "waiting", wait.summary);
 			}
 		}
 		this.options.onEntriesRead?.(workId, entries);
@@ -1617,7 +1664,7 @@ export class WorkRouter {
 			this.unbind(workId, cut || event.type === "session_parked" || event.reason === "handoff_parked" ? "parked" : "closed");
 			if (cut) this.continueCut(workId);
 			else if (event.type === "session_closed" && event.reason !== "handoff_parked") {
-				this.store.observeWork(workId, "unknown", "session_closed");
+				this.sessionLost(this.work(workId), "session_closed");
 				this.notify(workId);
 			}
 			// Parked (handoff_parked) is not failure, and a generation slot removal is not this session's loss.
@@ -1668,7 +1715,7 @@ export class WorkRouter {
 					(latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
 					// Bug 671: a work that waits for an answer still does: its questions are the gateway's, not the connection's. Marked cut off, it
 					// lost the wait as soon as the operator answered, and the watcher asked it for its state before the answer reached it.
-					if (work.status !== "waiting_input" || this.store.unresolvedWorkDecisions(work.id) === 0) this.store.observeWork(work.id, "unknown", "omo_disconnected");
+					if (work.status !== "waiting_input" || this.store.unresolvedWorkDecisions(work.id) === 0) this.sessionLost(work, "omo_disconnected");
 					affected.push(work.id);
 				}
 			}

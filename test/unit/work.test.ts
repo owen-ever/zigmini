@@ -409,7 +409,7 @@ test("persisted work entry is collected before its native session can park", asy
 });
 function report(command: WorkCommand, sourceSessionPath: string, kind = "completed", reportId = "report-1") {
 	const requestKey = JSON.stringify([sourceSessionPath, reportId]);
-	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, summary: "result", details: { verified: true } };
+	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, ...(kind === "completed" ? { scope: "work" } : {}), summary: "result", details: { verified: true } };
 	return { requestKey, entry: { id: reportId, type: "custom", customType: "zgw.work_report", data } };
 }
 
@@ -2066,10 +2066,10 @@ test("the worker report tool finds a received envelope that OMO extended with an
 	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
 	try {
 		const context = { sessionManager: { getSessionFile: () => "/work.jsonl", getEntries: () => entries } };
-		await expect(tool.execute("unreceived", { kind: "completed", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
+		await expect(tool.execute("unreceived", { kind: "completed", scope: "work", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
 			.rejects.toThrow("report_command_not_received");
 		expect(bodies).toHaveLength(0);
-		await tool.execute("received", { kind: "completed", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
+		await tool.execute("received", { kind: "completed", scope: "work", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
 		expect(entries[1]?.data).toMatchObject({ work_id: workId, command_id: commandId, command_seq: 3, kind: "completed" });
 		expect(bodies).toHaveLength(1);
 	} finally {
