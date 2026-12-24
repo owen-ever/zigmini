@@ -19,6 +19,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private watchSummary(convId: string" },
 	{ file: "src/hub.ts", anchor: "private endSummary(convId: string" },
 	{ file: "src/hub.ts", anchor: "if (line && input && messageSeq !== undefined && this.omoStatus", lines: 7 },
+	{ file: "src/hub.ts", anchor: "const queued = state && data.input_id && state.ordered?.some(", lines: 13 },
+	{ file: "src/hub.ts", anchor: "if (!rt.running && receipt?.disposition === \"queued\") void this.reconcileMainUsers(", lines: 1 },
 	{ file: "src/hub.ts", anchor: "function goesAgain(error: unknown)" },
 	{ file: "src/hub.ts", anchor: "if (line && messageSeq !== undefined && !retired", lines: 9 },
 	{ file: "src/hub.ts", anchor: "if (messageSeq !== undefined && rt.stopMessages.delete(messageSeq))", lines: 1 },
@@ -152,6 +154,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(kinds(t, "user-input-receipt-unknown").length, 1);
 		}, { messageLine: { ...LONG, answerMs: 10 } }),
 	})),
+	{ name: "a-message-left-in-the-queue-of-a-resting-engine-is-told-once-and-then-resumed", run: (m) => withRig(m, async (t) => {
+		t.engine.reply = () => ({ disposition: "queued" });
+		t.engine.state = () => ({ isStreaming: false, queueEpoch: "epoch-1", ordered: t.wires.map((wire) => ({ text: wire.text, mode: "steer", clientInputId: wire.id })) });
+		await t.ready();
+		void t.send("late");
+		await t.shown("user-input-queued");
+		await turns();
+		const seq = t.frames.find((frame) => frame.type === "main.input")!.seq;
+		deepStrictEqual(t.frames.filter((frame) => frame.type === "main.input.resume" || String(frame.data?.kind).startsWith("user-input-"))
+			.map((frame) => [frame.type, frame.data.input_seq]), [["notice", seq], ["main.input.resume", seq]], "told before it is resumed");
+		strictEqual(asks(t, "resume_queued_input"), 1);
+		await t.event("agent_settled", { messages: [] });
+		await turns();
+		strictEqual(kinds(t, "user-input-queued").length, 1, "and not told again");
+	}) },
+	...(["before the answer", "after the answer"] as const).map((taken): Guard<Modules> => ({
+		name: `a-queued-message-the-engine-took-by-itself-${taken.replaceAll(" ", "-")}-is-neither-told-nor-resumed`, run: (m) => withRig(m, async (t) => {
+			const answer = Promise.withResolvers<void>();
+			t.engine.reply = () => ({ disposition: "queued", answer: answer.promise });
+			t.engine.state = () => ({ isStreaming: false, queueEpoch: "epoch-1", ordered: [] });
+			t.engine.entries = () => t.wires.map((wire, index) => ({ type: "message", id: `e${index}`, parentId: null, timestamp: new Date().toISOString(),
+				message: { role: "user", content: [{ type: "text", text: wire.text }], clientInputId: wire.id } }));
+			await t.ready();
+			void t.send("late");
+			await t.written(1);
+			if (taken === "after the answer") answer.resolve();
+			else { await t.event("agent_start"); answer.resolve(); }
+			await turns();
+			if (taken === "after the answer") await t.event("agent_start");
+			for (const type of ["agent_end", "agent_settled"]) await t.event(type, { messages: [] });
+			await turns();
+			deepStrictEqual(t.frames.filter((frame) => String(frame.data?.kind).startsWith("user-input-")), []);
+			strictEqual(asks(t, "resume_queued_input"), 0);
+			strictEqual(t.frames.filter((frame) => frame.type === "main.input.consumed").length, 1);
+		}) })),
 	{ name: "a-summary-that-runs-before-the-answer-is-not-counted", run: (m) => {
 		let compacting = true, asked = 0;
 		return withRig(m, async (t) => {

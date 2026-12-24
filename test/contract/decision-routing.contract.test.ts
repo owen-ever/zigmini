@@ -508,26 +508,34 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		trace.push({ scenario: correlated ? "native-correlated-receipt" : "native-receipt-bound", decisionId: native.id,
 			status: unknown.status, nativeDeliveredClaim: correlated });
 		gate = undefined;
-		const visibleQueued = a.wait((event) => event.type === "notice" &&
-			(event.data as { kind?: string }).kind === "user-input-queued", lateMark);
 		const automatic = gateSession.state?.atomicQueuedResume === true
 			? fixtureTurn(server, a, [lateToken], server.rpcEvents.length) : null;
 		await inputGate("release");
 		expect(await queued).toBe("queued");
-		const queuedNotice = await visibleQueued;
-		const lateInputSeq = (queuedNotice.data as { input_seq: number }).input_seq;
+		// Follow the message by its own input, not by the notice: the engine may run a queued message by itself before the gateway looks at
+		// the queue, and then nothing is left there to tell about.
+		const lateInputSeq = a.events.slice(lateMark).find((event) => event.type === "main.input")!.seq;
 		const priorCompletion = a.events.slice(lateMark).find((event) => event.type === "turn.completed");
 		expect(priorCompletion?.data).toMatchObject({ pending_input_seqs: expect.arrayContaining([lateInputSeq]) });
 		if (automatic) await automatic;
 		else {
 			expect(a.events.slice(a.events.indexOf(priorCompletion!) + 1).some((event) => event.type === "turn.completed")).toBe(false);
-			// Unmodified runtimes still require explicit user continuation.
+			// Unmodified runtimes still require explicit user continuation, and the user is told so.
+			await a.wait((event) => event.type === "notice" && (event.data as { kind?: string; input_seq?: number }).kind === "user-input-queued" &&
+				(event.data as { input_seq?: number }).input_seq === lateInputSeq, lateMark);
 			const continued = fixtureTurn(server, a, [lateToken], server.rpcEvents.length);
 			a.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: "." } }));
 			await continued;
 		}
 		expect(a.events.filter((event) => event.type === "main.input.consumed" &&
 			(event.data as { input_seq?: number }).input_seq === lateInputSeq)).toHaveLength(1);
+		const late = a.events.slice(lateMark);
+		expect(late.filter((event) => event.type === "message.final" && (event.data as { text?: string }).text === lateToken)).toHaveLength(1);
+		// At most one notice, that the message is still queued, and only while it was: never after it ran, and never that its fate is unknown.
+		const told = late.filter((event) => event.type === "notice" && (event.data as { input_seq?: number }).input_seq === lateInputSeq);
+		expect(told.map((event) => (event.data as { kind?: string }).kind)).toEqual(told.length === 0 ? [] : ["user-input-queued"]);
+		if (told[0]) expect(late.indexOf(told[0])).toBeLessThan(late.findIndex((event) => event.type === "main.input.consumed" &&
+			(event.data as { input_seq?: number }).input_seq === lateInputSeq));
 		trace.push({ scenario: "late-queued-input", inputSeq: lateInputSeq, priorRunCarried: true,
 			automaticResume: automatic !== null, explicitContinueCompleted: automatic === null });
 
