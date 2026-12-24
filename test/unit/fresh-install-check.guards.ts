@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { CleanupState, Layout, StepResult } from "../../scripts/fresh-install-check.ts";
 
@@ -20,10 +20,25 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function blockedBy", "export function summarize", "export function cleanupProblems", "export function fakeAgentFiles",
 	"export function parseReleaseGateArgs", "export function parseBrokenVersions", "export function chooseBaseline", "export function promptAnswer",
 	"export function productionUpdaterPlist", "export function chooseServiceBun", "export function zigminiCommand",
-	"export function runProcessIds",
+	"export function runProcessIds", "export function recordFiles", "export function removeRun",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const ID = "20261015141607";
+
+function put(file: string, text: string): void {
+	mkdirSync(dirname(file), { recursive: true });
+	writeFileSync(file, text);
+}
+
+/** A run in a folder of its own instead of ~/.zigmini/qa. */
+function withRun(check: Modules["check"], body: (l: Layout, qa: string) => void): void {
+	const qa = mkdtempSync(join(tmpdir(), "zgw-776-"));
+	try {
+		body(check.layout(ID, qa), qa);
+	} finally {
+		rmSync(qa, { recursive: true, force: true });
+	}
+}
 
 function cleanEnv(check: Modules["check"], l: Layout): Record<string, string> {
 	return check.shellEnv(l, { USER: "qa", LOGNAME: "qa-login", TMPDIR: "/var/folders/qa/T/" });
@@ -324,6 +339,46 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			`PATH='/opt/homebrew/Cellar/bun/1.4.2/bin':"$PATH" zigmini update '1.2.0'`);
 		strictEqual(check.zigminiCommand("/opt/q'a/bin/bun", "--version"), `PATH='/opt/q'\\''a/bin':"$PATH" zigmini --version`);
 	} },
+	{ name: "bug-776-the-run-folder-is-deleted-and-its-conversations-and-token-usage-stay", run: ({ check }) => withRun(check, (l, qa) => {
+		const records = ["home/.omo/agent/sessions/a/child.jsonl", "home/.zigmini/data/gateway.sqlite", "home/.zigmini/data/gateway.sqlite-wal", "home/.zigmini/sessions/main.jsonl"];
+		for (const file of [...records, "home/.zigmini/notes.txt", "home/.zigmini/omo/node_modules/p/data.jsonl", "home/.bun/install/cache/p/data.jsonl"]) put(join(l.root, file), file);
+		const outside = join(qa, "outside");
+		put(join(outside, "other.jsonl"), "not of this run");
+		symlinkSync(outside, join(l.root, "link"));
+		deepStrictEqual(check.recordFiles(l.root).sort(), records);
+		const notes: string[] = [];
+		deepStrictEqual(check.removeRun(l, (line) => notes.push(line)), []);
+		strictEqual(existsSync(l.root), false);
+		const kept = join(qa, "records", readdirSync(join(qa, "records"))[0]!);
+		deepStrictEqual(notes, [`records 4 -> ${kept}`, `delete ${l.root}`]);
+		for (const file of records) strictEqual(readFileSync(join(kept, file), "utf8"), file);
+		strictEqual(readFileSync(join(outside, "other.jsonl"), "utf8"), "not of this run");
+	}) },
+	{ name: "bug-776-a-run-without-records-leaves-no-records-folder-and-a-single-record-is-reported", run: ({ check }) => withRun(check, (l, qa) => {
+		put(join(l.root, "work/app.txt"), "x");
+		const notes: string[] = [];
+		deepStrictEqual(check.removeRun(l, (line) => notes.push(line)), []);
+		deepStrictEqual([notes, existsSync(l.root), existsSync(join(qa, "records"))], [[`delete ${l.root}`], false, false]);
+		put(join(l.root, "only.jsonl"), "x");
+		notes.length = 0;
+		deepStrictEqual(check.removeRun(l, (line) => notes.push(line)), []);
+		deepStrictEqual(notes, [`records 1 -> ${join(qa, "records", readdirSync(join(qa, "records"))[0]!)}`, `delete ${l.root}`]);
+	}) },
+	{ name: "bug-776-a-run-folder-that-links-elsewhere-is-not-deleted", run: ({ check }) => withRun(check, (l, qa) => {
+		const other = join(qa, "other");
+		put(join(other, "main.jsonl"), "theirs");
+		symlinkSync(other, l.root);
+		deepStrictEqual(check.removeRun(l, () => {}), [`run_folder_not_own: ${l.root}`]);
+		deepStrictEqual([readFileSync(join(l.root, "main.jsonl"), "utf8"), existsSync(join(qa, "records"))], ["theirs", false]);
+	}) },
+	{ name: "bug-776-a-record-whose-copy-differs-keeps-the-run-folder", run: ({ check }) => withRun(check, (l) => {
+		const first = join(l.root, "a.jsonl"), second = join(l.root, "b.jsonl");
+		put(first, "whole");
+		put(second, "whole");
+		const cut = (from: string, to: string) => from === second ? writeFileSync(to, "who") : copyFileSync(from, to);
+		deepStrictEqual(check.removeRun(l, () => {}, cut), [`record_not_kept: ${second}`]);
+		deepStrictEqual([readFileSync(first, "utf8"), readFileSync(second, "utf8")], ["whole", "whole"]);
+	}) },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
