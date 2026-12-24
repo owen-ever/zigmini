@@ -40,6 +40,9 @@ function page(m: Modules, pathname: string) {
 	const enrollParts = ["enroll-label", "enroll-qr", "enroll-message", "enroll-actions", "devices-label", "device-list"].map((id) => make("div", id));
 	const access = ["access-label", "access-current", "access-form", "access-message"].map((id) => make("div", id));
 	enroll.append(...enrollParts, ...access);
+	const download = sections.get("app-download")!;
+	const downloadParts = ["apk-label", "apk-qr", "apk-actions", "apk-message"].map((id) => make("div", id));
+	download.append(...downloadParts);
 	const [intro, foot, count, back, skip, next, doneLine] = ["setup-intro", "setup-foot", "setup-count", "setup-back", "setup-skip", "setup-next", "setup-done-line"].map((id) => make(id.endsWith("foot") ? "footer" : "button", id)) as [FakeNode, FakeNode, FakeNode, FakeNode, FakeNode, FakeNode, FakeNode];
 	intro.hidden = true;
 	foot.hidden = true;
@@ -52,18 +55,20 @@ function page(m: Modules, pathname: string) {
 	let opened = 0;
 	const setup = m.onboarding.mountSetup({
 		pathname, navigate: (path) => { visits.push(path); }, open: () => { opened += 1; }, settings, title, intro, foot, count, back, skip, next, doneLine,
-		section: (id) => sections.get(id)!, enroll, access,
+		section: (id) => sections.get(id)!, access,
 	});
 	const current = () => SECTIONS.filter((id) => sections.get(id)!.classList.contains("setup-current"));
 	const buttons = () => ({ back: !back.hidden, skip: !skip.hidden, next: !next.disabled, nextKey: next.getAttribute("data-i18n"), nextText: next.textContent });
-	return { setup, settings, title, intro, foot, count, back, skip, next, doneLine, enroll, enrollParts, access, sections, visits, opened: () => opened, current, buttons };
+	/** What the settings hold from top to bottom: the sections, and what stands in the two sections of the phone step. */
+	const layout = () => ({ sections: settings.children.filter((node) => SECTIONS.includes(node.id as (typeof SECTIONS)[number])).map((node) => node.id), enroll: enroll.children, download: download.children });
+	return { setup, settings, title, intro, foot, count, back, skip, next, doneLine, enrollParts, downloadParts, access, sections, visits, opened: () => opened, current, buttons, layout };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "steps-setup-mode-is-the-setup-path-alone-and-the-steps-are-accounts-phone-done", run: ({ onboarding: m }) => {
 		strictEqual(m.SETUP_PATH, "/setup");
 		deepStrictEqual(["/setup", "/", "", "/setup/", "/setup/x", "/settings", "setup"].map(m.setupWanted), [true, false, false, false, false, false, false]);
-		deepStrictEqual(m.SETUP_STEPS.map((step) => [step.id, [...step.sections]]), [["accounts", ["accounts"]], ["phone", ["enroll", "app-download"]], ["done", ["setup-done"]]]);
+		deepStrictEqual(m.SETUP_STEPS.map((step) => [step.id, [...step.sections]]), [["accounts", ["accounts"]], ["phone", ["app-download", "enroll"]], ["done", ["setup-done"]]]);
 	} },
 	{ name: "steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated", run: ({ onboarding: m }) => {
 		const table: readonly [number, OnboardingWeb.SetupAction, boolean, number][] = [
@@ -79,9 +84,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			back: false, skip: true, next: false, nextKey: "setup.next", finish: false, doneKey: "setup.done.skipped" });
 		deepStrictEqual(m.setupView(0, true), { step: "accounts", sections: ["accounts"], count: t("setup.count", { n: 1, total: 3 }), intro: "setup.intro.accounts",
 			back: false, skip: false, next: true, nextKey: "setup.next", finish: false, doneKey: "setup.done.ready" });
-		deepStrictEqual(m.setupView(1, false), { step: "phone", sections: ["enroll", "app-download"], count: t("setup.count", { n: 2, total: 3 }), intro: "setup.intro.phone",
+		deepStrictEqual(m.setupView(1, false), { step: "phone", sections: ["app-download", "enroll"], count: t("setup.count", { n: 2, total: 3 }), intro: "setup.intro.phone",
 			back: true, skip: false, next: true, nextKey: "setup.next", finish: false, doneKey: "setup.done.skipped" });
-		deepStrictEqual(m.setupView(1, true), { step: "phone", sections: ["enroll", "app-download"], count: t("setup.count", { n: 2, total: 3 }), intro: "setup.intro.phone",
+		deepStrictEqual(m.setupView(1, true), { step: "phone", sections: ["app-download", "enroll"], count: t("setup.count", { n: 2, total: 3 }), intro: "setup.intro.phone",
 			back: true, skip: false, next: true, nextKey: "setup.next", finish: false, doneKey: "setup.done.ready" });
 		deepStrictEqual(m.setupView(2, false), { step: "done", sections: ["setup-done"], count: t("setup.count", { n: 3, total: 3 }), intro: "setup.intro.done",
 			back: true, skip: false, next: true, nextKey: "setup.finish", finish: true, doneKey: "setup.done.skipped" });
@@ -105,9 +110,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await press(p.next);
 		deepStrictEqual([p.settings.className, p.title.getAttribute("data-i18n"), p.title.textContent, p.intro.hidden, p.foot.hidden, p.current(), p.opened(), p.visits, p.next.getAttribute("data-i18n")],
 			["", "settings.title", "Settings", true, true, [], 0, [], null]);
-		deepStrictEqual(p.enroll.children, [...p.enrollParts, ...p.access]);
+		deepStrictEqual(p.layout(), { sections: [...SECTIONS], enroll: [...p.enrollParts, ...p.access], download: p.downloadParts });
 	} },
-	{ name: "mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-the-qr", run: async (m) => {
+	{ name: "mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-both-qrs", run: async (m) => {
 		const { t } = m.i18n;
 		const p = page(m, "/setup");
 		strictEqual(p.setup.active, true);
@@ -122,8 +127,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([p.current(), p.count.textContent, p.intro.getAttribute("data-i18n"), p.intro.textContent], [["accounts"], t("setup.count", { n: 1, total: 3 }), "setup.intro.accounts", t("setup.intro.accounts")]);
 		// Without a usable account: Next is off and the explicit "Skip for now" is the way on.
 		deepStrictEqual(p.buttons(), { back: false, skip: true, next: false, nextKey: "setup.next", nextText: t("setup.next") });
-		// The phone step reads top-down: choose how the phone connects, then scan. The moved nodes keep their own order.
-		deepStrictEqual(p.enroll.children, [...p.access, ...p.enrollParts]);
+		// Bug 759: the phone step reads top-down: choose how the phone connects, download the app, enroll with it. Moved nodes keep their own order.
+		deepStrictEqual(p.layout(), { sections: ["accounts", "app-download", "enroll", "setup-done"], enroll: p.enrollParts, download: [...p.access, ...p.downloadParts] });
 		deepStrictEqual(p.visits, []);
 	} },
 	{ name: "mount-without-an-account-skip-for-now-walks-accounts-then-phone-then-done-and-the-last-button-leads-home", run: async (m) => {

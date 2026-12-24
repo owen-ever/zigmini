@@ -6,6 +6,8 @@
  * counts as the risky action, Enter in #input counts as a send, a sidebar row click re-draws the rows like app.js, and a
  * double-click on #owner-profile opens the nickname field like web/profile.js editNickname (Enter or leaving it saves,
  * Escape keeps the old name). On the phone the sidebar foot shows only in the drawer of the profile step, as in style.css.
+ * A text in #input opens the two send buttons, and a click on one counts as a new work. `locked` is a gateway that keeps
+ * agents locked: app.js then marks the Agents button for the tour.
  */
 export type Rect = { left: number; top: number; right: number; bottom: number };
 export type Listener = (event: FakeEvent) => void;
@@ -377,12 +379,14 @@ export interface TourPage {
 	readonly selected: () => string[];
 	readonly editorOpened: () => number;
 	readonly nicknames: () => string[];
+	readonly sendModes: FakeEl;
+	readonly started: () => string[];
 }
 
 const box = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
 
 /** The parts of web/index.html the tour touches, at 1440x900 or, with phone, 390x844 where the sidebar is hidden. */
-export function tourPage(options: { phone?: boolean } = {}): TourPage {
+export function tourPage(options: { phone?: boolean; locked?: boolean } = {}): TourPage {
 	const phone = options.phone === true;
 	const doc = new FakeDocument();
 	const win = new FakeWindow(phone ? 390 : 1440, phone ? 844 : 900);
@@ -395,7 +399,7 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 		if (text) el.text = text;
 		return el;
 	};
-	const counters = { rotated: 0, sent: [] as string[], selected: [] as string[], editorOpened: 0, nicknames: [] as string[] };
+	const counters = { rotated: 0, sent: [] as string[], selected: [] as string[], editorOpened: 0, nicknames: [] as string[], started: [] as string[] };
 
 	const app = make("div", "", "app dev-hidden", full);
 	const sidebar = make("aside", "", "sidebar", phone ? box(0, 0, 320, 500) : box(0, 0, 512, 900));
@@ -451,7 +455,7 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 		field.focus();
 	});
 	foot.append(ownerProfile, make("div", "", "me-name agent-name", box(300, 840, 400, 860), "Zig"));
-	const status = make("section", "work-status", "work-status", null);
+	const status = make("section", "work-status", "work-status", phone ? null : box(8, 510, 504, 810));
 	status.append(make("button", "status-back", "ws-back", null, "back"));
 	sidebar.append(section, status, foot);
 
@@ -463,10 +467,17 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 	toggleInbox.setAttribute("aria-expanded", "false");
 	const toggleAgents = make("button", "toggle-agents", "text-btn", phone ? box(100, 50, 170, 74) : box(870, 10, 940, 34), "에이전트");
 	toggleAgents.setAttribute("aria-expanded", "false");
+	if (options.locked) toggleAgents.setAttribute("data-tour-text", "agents.locked.side");
 	const toggleSettings = make("button", "toggle-settings", "text-btn", phone ? box(180, 50, 250, 74) : box(950, 10, 1020, 34), "설정");
 	toggleSettings.setAttribute("aria-expanded", "false");
-	head.append(rotate, toggleInbox, toggleAgents, toggleSettings);
-	const composer = make("form", "composer", "composer", phone ? box(0, 780, 390, 844) : box(520, 850, 1430, 896));
+	head.append(make("button", "toggle-status", "head-track", phone ? box(8, 10, 44, 34) : box(520, 6, 556, 42)), rotate, toggleInbox, toggleAgents, toggleSettings);
+	const sendModes = make("div", "send-modes", "send-modes");
+	for (const [i, mode] of ["ultra", "swarm"].entries()) {
+		const button = make("button", `send-${mode}`, `send-mode ${mode}`, phone ? box(230, 660 + 54 * i, 374, 704 + 54 * i) : box(1250, 742 + 54 * i, 1410, 786 + 54 * i), mode);
+		button.onclick = () => { counters.started.push(mode); };
+		sendModes.append(button);
+	}
+	const composer = make("form", "composer", "composer", phone ? box(0, 780, 390, 844) : box(520, 848, 1430, 893));
 	const input = make("textarea", "input", "", phone ? box(8, 784, 382, 820) : box(620, 852, 1300, 892));
 	input.addEventListener("keydown", (event) => {
 		if (event.key === "Enter" && !event.shiftKey) {
@@ -474,8 +485,9 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 			counters.sent.push(input.value);
 		}
 	});
+	input.addEventListener("input", () => { sendModes.classList.toggle("open", input.value.trim() !== ""); });
 	composer.append(input);
-	chat.append(head, composer);
+	chat.append(head, sendModes, composer);
 
 	const inbox = make("aside", "inbox", "inbox", phone ? full : box(1060, 0, 1440, 900));
 	inbox.hidden = true;
@@ -511,7 +523,8 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 	toggleSettings.onclick = () => { if (settings.hidden) { settings.hidden = false; toggleSettings.setAttribute("aria-expanded", "true"); } else settingsClose.onclick!(new FakeEvent("click")); };
 	const settingsTitle = make("h2", "settings-title", "settings-title", phone ? box(16, 10, 200, 34) : box(516, 10, 700, 34), "설정");
 	settingsTitle.tabIndex = -1;
-	settings.append(settingsTitle, settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"),
+	settings.append(settingsTitle, make("button", "manual-open", "text-btn", phone ? box(220, 10, 290, 34) : box(760, 10, 830, 34), "매뉴얼"), settingsClose, make("button", "tour-replay", "text-btn", null, "안내 투어 다시 보기"),
+		make("section", "accounts", "settings-section accounts", phone ? box(0, 60, 390, 190) : box(500, 60, 940, 190)),
 		make("section", "heavy-slots-settings", "settings-section", phone ? box(0, 200, 390, 280) : box(500, 200, 940, 280)),
 		make("section", "scheduled-runs-settings", "settings-section", phone ? box(0, 300, 390, 520) : box(500, 300, 940, 520)));
 
@@ -526,6 +539,6 @@ export function tourPage(options: { phone?: boolean } = {}): TourPage {
 		doc, win, storage: new FakeStorage(), app, input, rotate, toggleInbox, toggleAgents, toggleSettings, agents, settings, inbox, ownerProfile,
 		rows: () => doc.querySelectorAll("#conv-list li, #agent-list li[data-conv]"),
 		rotated: () => counters.rotated, sent: () => [...counters.sent], selected: () => [...counters.selected], editorOpened: () => counters.editorOpened,
-		nicknames: () => [...counters.nicknames],
+		nicknames: () => [...counters.nicknames], sendModes, started: () => [...counters.started],
 	};
 }

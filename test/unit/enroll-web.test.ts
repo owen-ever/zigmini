@@ -26,7 +26,7 @@ test("the vendored qrcode-generator is the unmodified 1.4.4 file and is listed f
 	expect(html.indexOf('<script src="/vendor/qrcode.js"></script>')).toBeLessThan(html.indexOf('<script src="/boot.js"'));
 });
 
-test("the page has the 설정 dialog with the 기기 등록 area: QR box, countdown, 새로 만들기 and the device list", () => {
+test("the page has the 설정 dialog with the 기기 등록 area: the 생성 button in the place of the QR box, countdown and the device list", () => {
 	const html = read("web/index.html");
 	expect(html).toContain('id="toggle-settings"');
 	expect(html).toMatch(/<aside class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>/);
@@ -34,9 +34,14 @@ test("the page has the 설정 dialog with the 기기 등록 area: QR box, countd
 	// The texts are the UI-language dictionary's (web/i18n/main.js), named by key on the elements.
 	expect(html).toMatch(/<button type="button" class="text-btn" id="enroll-renew" data-i18n="settings\.enroll\.renew" hidden>[^<]+<\/button>/);
 	expect(html).toMatch(/<div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings\.enroll\.qrLabel" hidden><\/div>/);
+	// Improvement 762: without a QR the button stands where the QR shows, ahead of the message.
+	expect(html.indexOf('id="enroll-qr"')).toBeLessThan(html.indexOf('id="enroll-renew"'));
+	expect(html.indexOf('id="enroll-renew"')).toBeLessThan(html.indexOf('id="enroll-message"'));
+	// Bug 760: the copy button starts hidden and shows with the QR alone.
+	expect(html).toMatch(/<button type="button" class="text-btn" id="enroll-copy" data-i18n="settings\.enroll\.copy" hidden>[^<]+<\/button>/);
 });
 
-test("app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, renew button, revoke per row", () => {
+test("app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, 생성 button, revoke per row", () => {
 	const app = read("web/app.js");
 	expect(app).toContain('import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";');
 	expect(app).toMatch(/case "device\.list":\n\t\t\trenderDeviceRequests\(e\.data\);\n\t\t\tenrollment\.setDevices\(e\.data\);/);
@@ -45,6 +50,8 @@ test("app.js drives the panel through web/enroll.js: start on open, stop on clos
 	const close = app.slice(app.indexOf("function closeSettings()"), app.indexOf('settings.el.addEventListener("keydown"'));
 	expect(close).toContain("enrollment.stop();");
 	expect(app).toContain("enrollEls.renew.onclick = () => void enrollment.renew();");
+	expect(app).toContain("enrollEls.copy.onclick = () => void enrollment.copy();");
+	expect(app).toContain("\tenrollEls.copy.hidden = !view.qr;\n");
 	expect(app).toContain("revoke.onclick = () => enrollment.revoke(row.id)");
 	expect(app).toContain("qrcode: globalThis.qrcode,");
 	const render = app.slice(app.indexOf("function renderEnrollment("), app.indexOf("const enrollment = createEnrollment("));
@@ -54,7 +61,7 @@ test("app.js drives the panel through web/enroll.js: start on open, stop on clos
 });
 
 test("the enrollment payload the QR carries never appears in any text the view model or the terminal drawing produce", () => {
-	const view = enroll.enrollView({ status: "ready", error: "", enrollment: { payload: PAYLOAD, expiresAt: Date.now() + 60_000 } }, Date.now());
+	const view = enroll.enrollView({ status: "ready", error: "", made: { text: PAYLOAD, expiresAt: Date.now() + 60_000 }, svg: "<svg/>", left: 60 }, true);
 	expect(JSON.stringify(view)).not.toContain("zigmini://");
 	expect(JSON.stringify(view)).not.toContain(new URL(PAYLOAD).searchParams.get("t")!);
 });

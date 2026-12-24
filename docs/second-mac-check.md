@@ -178,8 +178,8 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
 12. When the gateway is ready, the browser opens http://127.0.0.1:8700/setup (**Set up zigmini**, step 1 of 3: "Model accounts"). The terminal prints `Setup complete.` and `Web: http://127.0.0.1:8700`.
 13. In "Model accounts", press **Sign in** on Claude or ChatGPT (whichever account you have) and follow the provider's page. When the section asks for a code or an address, paste it and press **Submit**. When it shows **Signed in**, press **Next**.
     - If you can't sign in now, press **Skip for now** and note it in the comment of section 8.
-14. On the phone step, pick home Wi-Fi in "External access" and save it. If the app port was off, the gateway restarts itself; wait until the QR codes appear. Press **Next**.
-15. On **Done**, press **Start chatting**. The app download and phone registration QR codes stay in "Settings", under "Download the app" and "Device enrollment". They're valid for 10 minutes, and the registration code works only once.
+14. On the phone step, pick home Wi-Fi in "External access" and save it. If the app port was off, the gateway restarts itself; wait until **Create** buttons appear under "Download the app" and "Device enrollment". You make the QR codes in section 6, so don't press them now. Press **Next**.
+15. On **Done**, press **Start chatting**. You can make the app download and phone registration QR codes at any time in "Settings", with **Create** under "Download the app" and "Device enrollment". Each one is valid for 10 minutes. The download code can be used more than once in that time, and the registration code works only once.
 
 ## 6. Log in and chat once
 
@@ -193,11 +193,11 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    - If you have an Android phone or an Android emulator without the zigmini production app, go to step 6.
    - If you have only a phone with the production app, skip the phone steps and go to step 11.
 6. Connect the trial phone to the same Wi-Fi as the other MacBook.
-7. On the MacBook, open http://127.0.0.1:8700, open '설정' (Settings) and then '앱 내려받기' (Download app). Scan the QR code with the camera of the trial phone. Download the APK from the address that opens.
-   - If the QR code has expired, make it again in the same place.
+7. On the MacBook, open http://127.0.0.1:8700, open '설정' (Settings) and then '앱 내려받기' (Download the app). Press '생성' (Create) and scan the QR code with the camera of the trial phone. Download the APK from the address that opens.
+   - The QR code goes away after 10 minutes. If it's gone, press '생성' (Create) again.
 8. Install the APK on the trial phone. If Android asks to allow "unknown apps", allow it.
-9. Open the app on the trial phone. On the first screen of the app, push "QR로 등록" (Register with QR) and scan the QR code in '기기 등록' (Register device) of the web settings.
-   - If the QR code has expired or was already used, make it again in the same place.
+9. In the web settings, press '생성' (Create) under '기기 등록' (Device enrollment). Open the app on the trial phone. On the first screen of the app, push "QR로 등록" (Enroll with a QR code) and scan that QR code.
+   - When the phone has enrolled, the QR code goes away by itself. If it goes away after 10 minutes and the phone isn't enrolled yet, press '생성' (Create) again.
 10. Send 1 chat message (for example `안녕`, "hello") in the app on the trial phone and receive the answer. Go to step 12.
 11. (Only when you skip the phone steps) Open http://127.0.0.1:8700 in a browser on the other MacBook. Send 1 chat message (for example `안녕`) and receive the answer.
 12. Check the result.

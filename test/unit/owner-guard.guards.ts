@@ -128,7 +128,6 @@ function webPage(app: string, answer: Answer) {
 		fetch, $, t: (key: string) => key, updateFlow, updateStep, UPDATE_PATH, UPDATE_CONSENT_PATH, AGENT_TOOL_CLIENT_PATH, AGENT_TOOL_CLIENT_HEADER,
 		interpretClientIssue, ownerHeaders, clientExpired, agentToolClient: null, agentToolClientPromise: null, agentToolClientRefused: false,
 		accessEls, showAccessMessage: (text: string, error: boolean) => { messages.push([text, error]); }, loadAccess: async () => {},
-		enrollment: { renew: async () => {} },
 	};
 	const names = ["ensureAgentToolClient", "macOwnerFetch", "askUpdate", "showUpdateProgress", "requestUpdate"];
 	const start = app.indexOf("accessEls.form.onsubmit = async (ev) => {");

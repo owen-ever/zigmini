@@ -167,7 +167,7 @@
       </section>
       <section class="settings-section tour-settings" id="tour-settings" aria-labelledby="tour-title">
         <div class="section-label"><span id="tour-title" data-i18n="settings.tour.title">Guided tour</span></div>
-        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again in ten steps.</p>
+        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again, one after the other.</p>
         <div class="update-buttons"><button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">Show the tour again</button></div>
       </section>
       <section class="settings-section update" id="update" aria-labelledby="update-title">
@@ -202,8 +202,8 @@
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
         <div class="section-label"><span id="enroll-title" data-i18n="settings.enroll.title">Device enrollment</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
         <div class="enroll-qr" id="enroll-qr" role="img" data-i18n-attr="aria-label:settings.enroll.qrLabel" hidden></div>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" data-i18n="settings.enroll.renew" hidden>Create</button><button type="button" class="text-btn" id="enroll-copy" data-i18n="settings.enroll.copy" hidden>Copy the enrollment text</button></div>
         <p class="enroll-message" id="enroll-message" role="status" aria-live="polite"></p>
-        <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" data-i18n="settings.enroll.renew" hidden>Make a new one</button></div>
         <div class="section-label"><span data-i18n="settings.devices.title">Registered devices</span></div>
         <ul class="device-list" id="device-list" data-i18n-attr="aria-label:settings.devices.title"></ul>
         <div class="section-label"><span id="access-title" data-i18n="settings.access.title">External access</span></div>
@@ -222,9 +222,9 @@
       <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
         <div class="section-label"><span id="apk-title" data-i18n="settings.apk.title">Download the app</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
         <div class="enroll-qr" id="apk-qr" role="img" data-i18n-attr="aria-label:settings.apk.qrLabel" hidden></div>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Create</button></div>
         <p class="apk-version" id="apk-version" hidden></p>
         <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
-        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Make a new one</button></div>
       </section>
       <!-- Bug 377: hidden until improvement 375 (the concurrency test work); see FORMAL_SETTINGS_SHOWN in app.js. -->
       <section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title" hidden>

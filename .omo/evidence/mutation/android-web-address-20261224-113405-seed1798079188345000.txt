@@ -1,0 +1,36 @@
+seed=1798079188345000 mutants=60 excluded=23 chosen=12
+excluded webAddress@ICONST_0#0:0to1: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_0#0:0to-1: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_2#0:2to3: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_2#0:2to1: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_0#1:0to1: dead store to the inline marker $i$f$count, never read
+excluded webAddress@ICONST_0#1:0to-1: dead store to the inline marker $i$f$count, never read
+excluded webAddress@ICONST_0#3:0to1: counts the brackets from the second character on; an address starts with h or w
+excluded webAddress@ICONST_0#4:0to1: dead store to the inline marker $i$a$-count-LinksKt$webAddress$sentence$1, never read
+excluded webAddress@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-count-LinksKt$webAddress$sentence$1, never read
+excluded webAddress@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded webAddress@ICONST_0#6:0to1: dead store to the inline marker $i$f$count, never read
+excluded webAddress@ICONST_0#6:0to-1: dead store to the inline marker $i$f$count, never read
+excluded webAddress@ICONST_0#8:0to1: counts the brackets from the second character on; an address starts with h or w
+excluded webAddress@ICONST_0#9:0to1: dead store to the inline marker $i$a$-count-LinksKt$webAddress$sentence$2, never read
+excluded webAddress@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-count-LinksKt$webAddress$sentence$2, never read
+excluded webAddress@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded webAddress@ICONST_0#11:0to1: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_0#11:0to-1: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_2#1:2to3: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webAddress@ICONST_2#1:2to1: ignoreCase of `in` and startIndex of `find`: the default mask fills this argument in, and the value the call passes for it is that same default
+excluded webUrl@ICONST_1#0:1to2: a boolean that is only tested against zero stays true
+excluded webUrl@ICONST_2#0:2to3: mask bit 1 stands for a parameter that has no default, so nobody reads it
+excluded webUrl@ICONST_2#1:2to3: mask bit 1 stands for a parameter that has no default, so nobody reads it
+webAddress@IFNONNULL#0:negate killed: ComparisonFailure: expected:<...s://example.com/a_(b[)]> but was:<...s://example.com/a_(b[]>
+webAddress@ICONST_0#5:0to-1 killed: ComparisonFailure: expected:<...s://example.com/a_(b[)]> but was:<...s://example.com/a_(b[]>
+webAddress@ICONST_1#3:1to2 killed: ComparisonFailure: https://example.com with ) expected:<https://example.co[m]> but was:<https://example.co[]>
+webUrl@ICONST_1#0:1to0 killed: ComparisonFailure: expected:<[http]://Www.example.com> but was:<[www.example.com]://Www.example.com>
+webAddress@ICONST_1#2:1to0 killed: ComparisonFailure: expected:<...s://example.com/a_(b[)]> but was:<...s://example.com/a_(b[]>
+webAddress@ARETURN#0:returnNull killed: AssertionError: expected:<https://github.com/Dicklesworthstone> but was:<null>
+webAddress@ICONST_0#2:0to1 killed: ComparisonFailure: expected:<...s://example.com/a_(b[)]> but was:<...s://example.com/a_(b[]>
+webAddress@IF_ICMPGE#0:negate killed: ComparisonFailure: https://example.com with ) expected:<https://example.com[]> but was:<https://example.com[)]>
+webAddress@ICONST_0#5:0to1 killed: ComparisonFailure: expected:<...s://example.com/a_(b[)]> but was:<...s://example.com/a_(b[]>
+webAddress@IF_ICMPGE#0:boundary killed: StringIndexOutOfBoundsException: String index out of range: 25
+webAddress@ICONST_1#0:1to0 killed: timeout
+webAddress@ICONST_0#10:0to1 killed: ComparisonFailure: https://example.com with ) expected:<https://example.com[]> but was:<https://example.com[)]>

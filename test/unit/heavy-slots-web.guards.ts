@@ -4,12 +4,14 @@ import { join } from "node:path";
 import { HEAVY_SLOTS_PATH } from "../../src/heavy-switch.ts";
 import type { Dictionary, UiLanguage } from "../../web/i18n.js";
 import type * as WebI18n from "../../web/i18n.js";
+import type * as ManualWeb from "../../web/manual.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Mutation guard tests for the web/app.js side of the 헤비슬롯 settings (improvement 514, todos 14 and 20): the auto-sizing
 // switch that setupSwitch binds to GET/PUT /api/settings/heavy-slots and to the heavy-slots.updated event, and the manual
-// that opens at the section a manual link names (the link of the tour's 헤비슬롯 step, web/tour.js). app.js draws the page
+// that opens at the section a manual link names (the link of the tour's 헤비슬롯 step, web/tour.js) and moves to the
+// section a link inside it names (bug 764). app.js draws the page
 // at import, so the guards take its source text and run the named functions over an injected context, as
 // settings-i18n-web.guards.ts does; the mutation run hands them the mutant's copy.
 
@@ -19,6 +21,8 @@ export interface Modules {
 	readonly i18n: typeof WebI18n;
 	/** The dictionary of web/i18n/main.js. */
 	readonly strings: Dictionary;
+	/** web/manual.js, whose link rules the click listener of the manual uses. */
+	readonly manual: typeof ManualWeb;
 }
 
 const NAME_KEY = "settings.heavySlots.title";
@@ -139,6 +143,37 @@ function manualRig(m: Modules, lang: UiLanguage) {
 		{ manualView, manualEls, Element: FakeTarget, getLanguage: () => lang, loadManual: (...args: unknown[]) => { loads.push(args); } });
 	const state = () => [manualView.open, manualEls.el.hidden, shown.expanded, shown.focused];
 	return { ...fns, loads, state };
+}
+
+/** A link the Markdown renderer drew in the manual, or an element inside it. */
+class FakeLink {
+	constructor(private readonly href: string) {}
+	closest(selector: string): { getAttribute(name: string): string | null } | null {
+		return selector === "a" ? { getAttribute: (name) => (name === "href" ? this.href : null) } : null;
+	}
+}
+
+/** The click listener app.js puts on the drawn manual, and what one click does: the browser's own action, the headings moved to, the loads. */
+function manualClicks(m: Modules, titles: readonly string[]) {
+	const body = new FakeManualBody();
+	body.headings = titles.map((title) => new FakeHeading(title));
+	const { manualSection } = appFunctions<{ manualSection(anchor: string): FakeHeading | null }>(m.app, ["manualSection"], { manualEls: { body } });
+	const listeners: ((event: { target: unknown; preventDefault(): void }) => void)[] = [];
+	const loads: unknown[][] = [];
+	const context: Record<string, unknown> = {
+		...m.manual, manualSection, Element: FakeLink, loadManual: (...args: unknown[]) => { loads.push(args); },
+		manualEls: { body: { addEventListener: (type: string, listener: (typeof listeners)[number]) => { if (type === "click") listeners.push(listener); } } },
+	};
+	const start = m.app.indexOf('manualEls.body.addEventListener("click"'), end = m.app.indexOf('manualEls.el.addEventListener("click"');
+	if (start < 0 || end < start) throw new Error("app.js has no click listener on the manual body");
+	new Function(...Object.keys(context), m.app.slice(start, end))(...Object.values(context));
+	return (target: unknown) => {
+		for (const heading of body.headings) heading.scrolled.length = 0;
+		loads.length = 0;
+		let browser = true;
+		for (const listener of listeners) listener({ target, preventDefault: () => { browser = false; } });
+		return { browser, moved: body.headings.flatMap((heading) => heading.scrolled.map((options) => [heading.textContent, options])), loads: [...loads] };
+	};
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -343,6 +378,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ko.openManualLink({ target: new FakeTarget("헤비슬롯") });
 		deepStrictEqual([ko.state(), ko.loads], [[true, false, "true", 1], [["ko", "헤비슬롯"]]]);
 	} },
+	{ name: "bug 764: a link inside the manual to another of its sections moves there and opens no new tab, the link of the first line switches the language, and any other link stays with the browser", run: (m) => {
+		const click = manualClicks(m, ["zigmini manual", "4.2 Device registration", "Heavy slots", "헤비슬롯"]);
+		const to = (title: string) => ({ browser: false, moved: [[title, { block: "start" }]], loads: [] });
+		deepStrictEqual(click(new FakeLink("#heavy-slots")), to("Heavy slots"));
+		deepStrictEqual(click(new FakeLink("#42-device-registration")), to("4.2 Device registration"));
+		// The Markdown renderer writes a Korean anchor percent-encoded.
+		deepStrictEqual(click(new FakeLink(encodeURI("#헤비슬롯"))), to("헤비슬롯"));
+		// A section that is not there: the page stays where it is, still without a new tab.
+		deepStrictEqual(click(new FakeLink("#no-such-section")), { browser: false, moved: [], loads: [] });
+		deepStrictEqual(click(new FakeLink("manual.ko.md")), { browser: false, moved: [], loads: [["ko"]] });
+		for (const target of [new FakeLink("https://example.com/#heavy-slots"), new FakeTarget("heavy-slots"), null]) {
+			deepStrictEqual(click(target), { browser: true, moved: [], loads: [] });
+		}
+	} },
 	{ name: "the Manual button still opens the manual at its top: shown once and loaded without a section, and a press on an open manual does nothing", run: (m) => {
 		const rig = manualRig(m, "en");
 		rig.openManual();
@@ -357,11 +406,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function manualSection(" },
 	{ file: "web/app.js", anchor: "function showManual(" },
 	{ file: "web/app.js", anchor: "function openManualAt(" },
+	{ file: "web/app.js", anchor: 'manualEls.body.addEventListener("click"' },
 ];
 
-/** The app.js text and the i18n modules of a mutant tree (runMutant copies web/app.js, web/i18n.js and web/i18n/main.js). */
+/** The app.js text, the i18n modules and the manual module of a mutant tree (the `copy` of test/mutation/heavy-slots-web.test.ts). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({
 	app: readFileSync(join(root, "web/app.js"), "utf8"),
 	i18n: await import(join(root, "web/i18n.js")),
 	strings: (await import(join(root, "web/i18n/main.js"))).default as Dictionary,
+	manual: await import(join(root, "web/manual.js")),
 });
