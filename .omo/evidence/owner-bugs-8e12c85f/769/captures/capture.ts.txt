@@ -1,0 +1,232 @@
+// Bug 769, scratch screen capture (not part of the repository), modeled on test/fixtures/setup-qr-web-qa.ts.
+// Usage, inside a heavy test slot: bun capture.ts <worktree> <evidence folder>
+// An isolated gateway serves a copy of web/ with a small script before boot.js that answers the accounts routes in the page
+// (fake answers: no engine sign-in, no account, no credential). Twice: with web/accounts.js of HEAD ("before-fix") and with the
+// file of the worktree ("after-fix"). Each step opens its own tab through the Aside CLI REPL (first in the browser order),
+// starts a Claude sign-in, types into the question's field, changes the language with the settings' own select and captures the
+// panel before and after. Before a tab is closed its viewport override is cleared and compared with a fresh tab.
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const ROOT = resolve(process.argv[2]!);
+const evidenceDir = resolve(process.argv[3]!);
+type Lang = "en" | "ko";
+type Variant = "before-fix" | "after-fix";
+interface Check { readonly name: string; readonly pass: boolean; readonly detail?: unknown }
+interface StepResult { readonly name: string; readonly ok: boolean; readonly checks: Check[]; readonly shots: string[]; readonly error: string | null }
+
+const { startInboxServer } = await import(join(ROOT, "test/fixtures/inbox-server.ts"));
+const { buildContractEngine } = await import(join(ROOT, "test/fixtures/contract-engine.ts"));
+const strings = (await import(join(ROOT, "web/i18n/accounts.js"))).default as Record<Lang, Record<string, string>>;
+const tilde = (text: string) => (process.env.HOME ? text.replaceAll(process.env.HOME, "~") : text);
+/** A made-up word, not a token: it is typed into the question's field and must still be there after the language change. */
+const TYPED = "moonlit-pebble";
+
+const HOOK = `(() => {
+	const plain = window.fetch.bind(window);
+	const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+	const provider = (id, name, authType) => ({ id, name, authType, configured: false, deviceCodeOnly: false, accounts: [] });
+	const providers = [provider("anthropic-subscription", "Anthropic Subscription (Claude Pro/Max)", "oauth"), provider("chatgpt-subscription", "ChatGPT Subscription", "oauth"),
+		provider("zgw-fake-key", "ZGW fake key", "api_key"), provider("zgw-fake-oauth", "ZGW fake OAuth", "oauth")];
+	const asked = { provider: "anthropic-subscription", phase: "prompt", url: "https://example.com/fake-login?state=1", progress: "Waiting for the fake sign-in to finish",
+		prompt: { dialogId: "d-paste", method: "input", title: "Paste the code Anthropic shows after you sign in:", message: "The code is shown once.", placeholder: "https://example.com/manual-code", secret: true } };
+	const qa = window.__qa = { login: null, calls: [] };
+	window.fetch = async (input, init) => {
+		const path = new URL(typeof input === "string" ? input : input.url, location.href).pathname;
+		if (!path.startsWith("/api/accounts")) return plain(input, init);
+		const call = (init?.method ?? "GET") + " " + path;
+		qa.calls.push(call);
+		if (call === "GET /api/accounts/status") return json({ ready: false, unsupported: false, providers: providers.slice(0, 2).map(({ id, name }) => ({ id, name, state: "none" })) });
+		if (call === "GET /api/accounts") return json({ providers, login: qa.login });
+		if (call === "POST /api/accounts/login") { qa.login = asked; return json({ login: qa.login }); }
+		if (call === "GET /api/accounts/login") return json({ login: qa.login });
+		if (call === "GET /api/accounts/terminal") return json({ command: "env A=/agent /bun /engine/omo" });
+		return json({ ok: false, error: "engine_not_ready" }, 503);
+	};
+})();
+`;
+
+async function runStep(name: string, code: string): Promise<StepResult> {
+	const child = Bun.spawn(["aside", "repl", code], { cwd: evidenceDir, stdout: "pipe", stderr: "pipe", stdin: "ignore" });
+	const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+	const exit = await child.exited;
+	const checks: Check[] = [];
+	const shots: string[] = [];
+	let error: string | null = exit === 0 ? null : tilde(`exit ${exit}: ${stderr.trim().split("\n").at(-1) ?? ""}`);
+	for (const line of stdout.split("\n")) {
+		if (line.startsWith("CHECK ")) checks.push(JSON.parse(tilde(line.slice(6))) as Check);
+		else if (line.startsWith("STEP_ERROR ") || line.startsWith("CLEAR_ERROR ")) error = tilde(line);
+		else if (line.startsWith("NOTE ") || line.startsWith("TAB ")) console.log(`CAPTURE_${tilde(line)}`);
+		else if (line.startsWith("SHOT ")) {
+			const [, shot, data] = line.split(" ", 3);
+			if (!shot || !data) continue;
+			writeFileSync(join(evidenceDir, `${shot}.png`), Buffer.from(data, "base64"));
+			shots.push(`${shot}.png`);
+		}
+	}
+	const ok = error === null && checks.length > 0 && checks.every((check) => check.pass);
+	console.log(`CAPTURE_STEP ${name} ok=${ok} shots=${shots.join(",")} checks=${checks.length}${error ? ` error=${error}` : ""}`);
+	for (const check of checks) console.log(`CAPTURE_CHECK ${check.pass ? "pass" : "FAIL"} ${JSON.stringify(check)}`);
+	return { name, ok, checks, shots, error };
+}
+
+/** The page's own texts of the panel in one language, read from the dictionary. */
+const own = (lang: Lang) => ({ line: strings[lang]["accounts.login.prompt"], helper: strings[lang]["accounts.helper.claude.paste"],
+	submit: strings[lang]["accounts.login.submit"], cancel: strings[lang]["accounts.login.cancel"] });
+
+/** Every text of the accounts dictionary in one language, as the page writes it here (two providers stand under Other providers). */
+const words = (lang: Lang) => Object.values(strings[lang]).map((text) => text.replaceAll("{count}", "2"));
+
+const page = (web: string, variant: Variant, from: Lang, to: Lang, size: readonly [number, number], tag: string) => `
+const WEB = ${JSON.stringify(web)};
+const WORDS = ${JSON.stringify(words(to))};
+const FROM = ${JSON.stringify(own(from))};
+const TO = ${JSON.stringify(own(to))};
+const FIXED = ${JSON.stringify(variant === "after-fix")};
+const check = (name, pass, detail) => console.log("CHECK " + JSON.stringify({ name, pass: Boolean(pass), ...(detail === undefined ? {} : { detail }) }));
+const q = (value) => JSON.stringify(value);
+const ev = (expr) => page.evaluate(expr);
+const shown = (selector) => "(() => { const el = document.querySelector(" + q(selector) + "); return Boolean(el) && !el.hidden && el.getClientRects().length > 0; })()";
+/** Page expressions are polled in short evaluates, as the QR fixture does: a tab the REPL opens is a background tab, and one Aside evaluate ends after about 30 s. */
+const until = async (name, expr, timeout = 20000) => { const end = Date.now() + timeout; for (;;) { if (await ev("Boolean(" + expr + ")").catch(() => false)) return; if (Date.now() > end) throw new Error("timeout waiting for " + name); await page.waitForTimeout(200); } };
+const visible = (selector, timeout) => until("visible " + selector, shown(selector), timeout);
+/** A tab the REPL opens is a background tab, where animation frames do not run: the layout is given a short moment instead, as the QR fixture does. */
+const settled = () => page.waitForTimeout(150);
+/** Aside clicks at a point of the screen: the control is brought to the middle first, where neither the head nor the foot of the dialog covers it. */
+const click = async (selector) => { await ev("(() => { document.querySelector(" + q(selector) + ").scrollIntoView({ block: 'center' }); return true; })()"); await settled(); await page.locator(selector).first().click(); };
+const shot = async (name) => { await ev("(() => { document.querySelector('#accounts [data-part=\\"login\\"]').scrollIntoView({ block: 'center' }); return true; })()"); await settled(); const buf = await page.screenshot(); const bytes = buf instanceof Uint8Array ? buf : (buf?.buffer instanceof Uint8Array ? buf.buffer : Buffer.from(buf)); console.log("SHOT " + name + " " + Buffer.from(bytes).toString("base64")); };
+const FIELD = '#accounts [data-part="prompt-form"] input';
+const read = () => ev("(() => { const panel = document.querySelector('#accounts [data-part=\\"login\\"]'); const text = (selector) => panel.querySelector(selector)?.textContent ?? null; const input = document.querySelector(" + q(FIELD) + "); return { lang: document.documentElement.lang, line: text('[data-part=\\"login-line\\"]'), helper: text('[data-part=\\"prompt-helper\\"]'), submit: text('[data-action=\\"answer\\"]'), cancel: text('[data-action=\\"cancel-login\\"]'), engine: [text('[data-part=\\"prompt-title\\"]'), text('[data-part=\\"prompt-message\\"]'), text('[data-part=\\"login-progress\\"]'), text('[data-part=\\"login-link\\"]'), input.placeholder, input.getAttribute('aria-label')], typed: input.value === " + q(${JSON.stringify(TYPED)}) + ", sameField: input.qaMark === true, type: input.type, focused: document.activeElement === input, cursor: input.selectionStart, own: [...document.querySelectorAll('#accounts [data-part=\\"intro\\"], #accounts [data-part=\\"summary\\"], #accounts [data-action], #accounts .device-sub, #accounts [data-part=\\"login-line\\"], #accounts [data-part=\\"prompt-helper\\"], #accounts .accounts-other > summary')].map((el) => el.textContent), wide: [...document.querySelectorAll('#accounts *')].filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > innerWidth + 1).length }; })()");
+const polls = () => ev("window.__qa.calls.filter((call) => call === 'GET /api/accounts/login').length");
+let tab = null;
+let overridden = false;
+try {
+	tab = await openTab(WEB + "/api/health");
+	console.log("TAB " + (tab?.id ?? "id-missing") + " ${tag}");
+	await ev("localStorage.setItem('zgw.tour.done', '1')");
+	await ev("localStorage.setItem('zgw.clap.enabled', '0')");
+	await page.setViewportSize({ width: ${size[0]}, height: ${size[1]} });
+	overridden = true;
+	await page.goto(WEB + "/");
+	check("the page has the width of the step", (await ev("innerWidth")) === ${size[0]}, await ev("[innerWidth, innerHeight, devicePixelRatio]"));
+	await visible("#composer", 60000);
+	await click("#toggle-settings");
+	await visible('#accounts [data-part="primary"]', 60000);
+	await click('#accounts [data-provider="anthropic-subscription"] [data-action="sign-in"]');
+	await visible(FIELD);
+	await page.locator(FIELD).first().fill(${JSON.stringify(TYPED)});
+	await ev("(() => { const input = document.querySelector(" + q(FIELD) + "); input.qaMark = true; input.focus(); input.setSelectionRange(3, 3); return true; })()");
+	const before = await read();
+	check("before the change the panel is in ${from}", before.lang === ${JSON.stringify(from)} && before.line === FROM.line && before.helper === FROM.helper && before.submit === FROM.submit && before.cancel === FROM.cancel, before);
+	await shot("${tag}-1-${from}");
+	const polled = await polls();
+	// The settings' own language select: web/app.js saves the choice on the gateway and switches the page.
+	await ev("(() => { const select = document.getElementById('ui-language'); select.value = " + q(${JSON.stringify(to)}) + "; select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+	await until("the language change", "document.documentElement.lang === " + q(${JSON.stringify(to)}));
+	// One whole poll of the same question after the change: a poll must not be what brings the new language, and must not take it back.
+	await until("two polls after the change", "window.__qa.calls.filter((call) => call === 'GET /api/accounts/login').length > " + (polled + 1));
+	const after = await read();
+	await shot("${tag}-2-${to}");
+	console.log("NOTE " + JSON.stringify({ step: "${tag}", focusStaysInTheField: after.focused, cursorBefore: before.cursor, cursorAfter: after.cursor, elementsWiderThanThePage: { before: before.wide, after: after.wide } }));
+	check("the status line follows the change", after.lang === ${JSON.stringify(to)} && after.line === TO.line, { lang: after.lang, line: after.line });
+	// The texts of the page in the section (not the engine's) that are no text of the ${to} dictionary.
+	const strays = after.own.filter((text) => !WORDS.includes(text));
+	if (FIXED) {
+		check("after the fix the helper, Submit and Cancel are in ${to}", after.helper === TO.helper && after.submit === TO.submit && after.cancel === TO.cancel, { helper: after.helper, submit: after.submit, cancel: after.cancel });
+		check("after the fix every text of the page in the section is a text of the ${to} dictionary", strays.length === 0 && after.own.length >= 8, { read: after.own.length, strays });
+	} else {
+		check("before the fix the helper, Submit and Cancel stay in ${from}: bug 769 in a real browser", after.helper === FROM.helper && after.submit === FROM.submit && after.cancel === FROM.cancel, { helper: after.helper, submit: after.submit, cancel: after.cancel });
+		check("before the fix exactly those three texts are not in ${to}", strays.length === 3, { read: after.own.length, strays });
+	}
+	check("the engine's texts are the same before and after", JSON.stringify(after.engine) === JSON.stringify(before.engine), after.engine);
+	check("the field is the same node, still hidden, with what was typed", after.sameField && after.typed && after.type === "password", { sameField: after.sameField, typed: after.typed, type: after.type });
+} catch (error) {
+	console.log("STEP_ERROR " + JSON.stringify({ name: error?.name ?? null, message: String(error?.message ?? error).slice(0, 400) }));
+} finally {
+	if (tab) {
+		try {
+			// What the step stored for this test address goes; the viewport override of this tab is cleared and compared with a fresh tab before the tab is closed.
+			await ev("(() => { localStorage.clear(); sessionStorage.clear(); return true; })()");
+			if (overridden) { await page.emulate(null); await settled(); }
+			const mine = await ev("[innerWidth, innerHeight, devicePixelRatio]");
+			const fresh = await openTab(WEB + "/api/health");
+			console.log("TAB " + (fresh?.id ?? "id-missing") + " ${tag} reference");
+			const normal = await page.evaluate("[innerWidth, innerHeight, devicePixelRatio]");
+			check("the viewport override is cleared: the tab has the size of a fresh tab", mine[0] === normal[0] && mine[1] === normal[1] && mine[2] === normal[2], { mine, normal });
+			await closeTab(fresh);
+		} catch (error) {
+			console.log("CLEAR_ERROR " + JSON.stringify({ message: String(error?.message ?? error).slice(0, 300) }));
+		}
+		await closeTab(tab).catch(() => {});
+	}
+}
+`;
+
+/** True when a folder holds a session record or a usage record; such a folder is never removed. */
+function holdsRecords(dir: string): boolean {
+	for (const name of readdirSync(dir)) {
+		const path = join(dir, name);
+		if (statSync(path).isDirectory()) { if (holdsRecords(path)) return true; } else if (name.endsWith(".jsonl") || /usage/i.test(name)) return true;
+	}
+	return false;
+}
+
+mkdirSync(evidenceDir, { recursive: true });
+// First the guard lists of the two test files against web/accounts.js of HEAD (before-proof.ts beside this file): the cases that watch bug 769 must fail there.
+const proof = Bun.spawn([process.execPath, join(import.meta.dir, "before-proof.ts"), ROOT], { stdin: "ignore", stdout: "inherit", stderr: "inherit", env: process.env });
+const proofExit = await proof.exited;
+console.log(`BEFORE_FIX_EXIT ${proofExit}`);
+process.env.ZGW_OMO_BIN = await buildContractEngine();
+console.log(`CAPTURE_ENGINE ${tilde(process.env.ZGW_OMO_BIN)}`);
+const results: StepResult[] = [];
+const origins: string[] = [];
+for (const variant of ["before-fix", "after-fix"] as const) {
+	const ownDir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-769-capture-")));
+	const web = join(ownDir, "web");
+	const bin = join(ownDir, "bin");
+	let server: { webUrl: string; stop(): Promise<void> } | undefined;
+	try {
+		// A stand-in launchctl first on PATH and a launchd prefix of this run only, as the QR fixture has them: the test gateway can neither change nor read a real job.
+		mkdirSync(bin);
+		writeFileSync(join(bin, "launchctl"), '#!/bin/sh\ncase "$1" in\nprint) exit 113;;\n*) exit 0;;\nesac\n');
+		chmodSync(join(bin, "launchctl"), 0o755);
+		cpSync(join(ROOT, "web"), web, { recursive: true });
+		if (variant === "before-fix") {
+			const head = Bun.spawnSync(["git", "-C", ROOT, "show", "HEAD:web/accounts.js"], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+			if (head.exitCode !== 0) throw new Error(`git show failed: ${head.stderr.toString().trim()}`);
+			writeFileSync(join(web, "accounts.js"), head.stdout);
+		}
+		console.log(`CAPTURE_VARIANT ${variant} accounts.js ${variant === "before-fix" ? "of HEAD" : "of the worktree"} sameAsWorktree=${readFileSync(join(web, "accounts.js"), "utf8") === readFileSync(join(ROOT, "web/accounts.js"), "utf8")}`);
+		writeFileSync(join(web, "qa-hook.js"), HOOK);
+		const html = readFileSync(join(web, "index.html"), "utf8");
+		const boot = '<script src="/boot.js" type="module"></script>';
+		if (!html.includes(boot)) throw new Error("index.html has no boot.js tag");
+		writeFileSync(join(web, "index.html"), html.replace(boot, `<script src="/qa-hook.js"></script>${boot}`));
+		server = await startInboxServer({ env: { PATH: `${bin}:${process.env.PATH ?? ""}`, ZGW_WEB_DIR: web, ZIGMINI_LAUNCHD_PREFIX: `com.zigmini.qa-769-${process.pid}`, ZGW_HEAVY_SLOTS: "off" } }) as { webUrl: string; stop(): Promise<void> };
+		const live = server;
+		origins.push(live.webUrl);
+		console.log(`CAPTURE_READY ${variant} ${live.webUrl}`);
+		for (const [from, to] of [["ko", "en"], ["en", "ko"]] as const) {
+			for (const size of [[1280, 900], [390, 844]] as const) {
+				const res = await fetch(`${live.webUrl}/api/settings/language`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: from }), signal: AbortSignal.timeout(10_000) });
+				if (!res.ok) throw new Error(`language_put_failed:${res.status}`);
+				const tag = `${variant}-${from}-to-${to}-${size[0]}`;
+				results.push(await runStep(tag, page(live.webUrl, variant, from, to, size, tag)));
+			}
+		}
+	} finally {
+		await server?.stop();
+		if (existsSync(ownDir)) {
+			if (holdsRecords(ownDir)) console.log(`CAPTURE_KEPT ${tilde(ownDir)} holds a session or usage record`);
+			else rmSync(ownDir, { recursive: true, force: true });
+		}
+		console.log(`CAPTURE_CLEANED ${variant} folderGone=${!existsSync(ownDir)}`);
+	}
+}
+// No tab of this run is left: only the tabs of the two test gateways are counted, nothing else is read.
+const left = Bun.spawnSync(["aside", "repl", `const mine = (await listBrowserTabs()).filter((tab) => ${JSON.stringify(origins)}.some((origin) => String(tab.url).startsWith(origin))); console.log("LEFT " + mine.length);`], { cwd: evidenceDir, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+console.log(`CAPTURE_TABS_LEFT ${/LEFT (\d+)/.exec(left.stdout.toString())?.[1] ?? `unknown (exit ${left.exitCode})`}`);
+const pass = results.length === 8 && results.every((result) => result.ok);
+console.log(`CAPTURE_RESULT engine="Aside CLI repl (browser order 1)" pass=${pass} steps=${results.map((result) => `${result.name}:${result.ok}`).join(",")}`);
+process.exit(pass && proofExit === 0 ? 0 : 1);

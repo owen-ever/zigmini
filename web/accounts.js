@@ -5,7 +5,7 @@
 // test/unit/accounts-web.test.ts and the mutation run drive everything without a browser.
 // Secrets: an API key or a pasted code lives only in its password field until it is sent; the field is emptied before the
 // request leaves, and nothing here writes a value to browser storage, to an attribute or to a text node.
-import { onLanguageChange, registerStrings, t } from "./i18n.js";
+import { applyI18n, onLanguageChange, registerStrings, t } from "./i18n.js";
 import strings from "./i18n/accounts.js";
 
 registerStrings(strings);
@@ -209,7 +209,7 @@ export function failureLine(status, body) {
  */
 export function mountAccounts(deps) {
 	const doc = deps.document;
-	const s = { mode: "idle", rows: [], status: null, failure: "", login: null, watching: false, timer: null, busy: false, confirm: null, notes: new Map(), keys: new Map() };
+	const s = { mode: "idle", rows: [], status: null, failure: null, login: null, watching: false, timer: null, busy: false, confirm: null, notes: new Map(), keys: new Map() };
 	// Bug 758: the command that starts this Mac's engine in a terminal, read once when a help block first opens; `failed` is a refused or lost read.
 	const terminal = { command: null, failed: null, reading: false };
 	/** The help blocks: one per provider, "login" for the option of a running sign-in, "unsupported" for an engine without the sign-in commands. */
@@ -227,6 +227,16 @@ export function mountAccounts(deps) {
 		return node;
 	}
 
+	/**
+	 * Bug 769: a text of the page on a node that lives across redraws (a question of the sign-in, an open key form). The node
+	 * carries its key (data-i18n) and every redraw writes the text again (render), so it follows a language change.
+	 */
+	function say(node, key) {
+		node.setAttribute("data-i18n", key);
+		node.textContent = t(key);
+		return node;
+	}
+
 	function button(action, label, className = "text-btn") {
 		const node = make("button", className, label);
 		node.type = "button";
@@ -235,23 +245,28 @@ export function mountAccounts(deps) {
 		return node;
 	}
 
-	/** The info icon of the settings switches: its tip is the full explanation (web/tooltip.js shows only data-tip-keep tips). */
-	function infoTip(text) {
+	/**
+	 * The info icon of the settings switches: its tip is the full explanation (web/tooltip.js shows only data-tip-keep tips).
+	 * Bug 769: the tip and the name carry their keys like say, because the icon beside a sign-in method lives as long as the question.
+	 */
+	function infoTip(key) {
 		const node = make("button", "info-tip", "i");
 		node.type = "button";
 		node.setAttribute("data-tip-keep", "");
-		node.setAttribute("data-tip", text);
+		node.setAttribute("data-i18n-tip", key);
+		node.setAttribute("data-tip", t(key));
+		node.setAttribute("data-i18n-attr", "aria-label:accounts.details");
 		node.setAttribute("aria-label", t("accounts.details"));
 		return node;
 	}
 
-	function field(label, masked = true) {
+	/** A typed field. Its name is the caller's: the engine's title, set once, or a text of the page that each draw writes. */
+	function field(masked = true) {
 		const input = make("input", "access-input");
 		input.type = "password";
 		if (!masked) input.type = "text";
 		input.setAttribute("autocomplete", "off");
 		input.spellcheck = false;
-		input.setAttribute("aria-label", label);
 		return input;
 	}
 
@@ -265,6 +280,7 @@ export function mountAccounts(deps) {
 	const post = (path, body) => ask(deps.request, `${ACCOUNTS_PATH}${path}`,
 		{ method: "POST", ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
 
+	/** A result line under a provider. Bug 769: `text` makes the line at each draw, so it follows a language change. */
 	function note(provider, text, error) {
 		s.notes.set(provider, { text, error });
 	}
@@ -318,7 +334,7 @@ export function mountAccounts(deps) {
 		if (s.timer !== null) deps.clearTimeout(s.timer);
 		s.timer = null;
 		if (view === null) return;
-		note(view.provider, loginPanel(view).line, view.phase !== "done");
+		note(view.provider, () => loginPanel(view).line, view.phase !== "done");
 		await load();
 	}
 
@@ -333,13 +349,13 @@ export function mountAccounts(deps) {
 	}
 
 	async function loginReply(provider, reply) {
-		if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);
+		if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);
 		await acceptLogin(reply.body.login);
 	}
 
 	/** After a change the gateway accepted, the list is read again; a refusal shows its reason under the provider. */
 	async function changed(provider, reply) {
-		if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);
+		if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);
 		await load();
 	}
 
@@ -351,9 +367,9 @@ export function mountAccounts(deps) {
 
 	const saveKey = (provider, key) => act(async () => {
 		const reply = await post("/key", { provider, key });
-		if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);
+		if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);
 		s.keys.delete(provider);
-		note(provider, t("accounts.key.saved", { hint: reply.body.keyHint }), false);
+		note(provider, () => t("accounts.key.saved", { hint: reply.body.keyHint }), false);
 		await load();
 	});
 
@@ -361,16 +377,16 @@ export function mountAccounts(deps) {
 	const remove = (provider, name) => act(async () => {
 		s.confirm = null;
 		const reply = name === null ? await post("/logout", { provider }) : await post("/remove", { provider, name });
-		if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);
-		note(provider, name === null ? t("accounts.key.removed") : t("accounts.removed", { name }), false);
+		if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);
+		note(provider, () => name === null ? t("accounts.key.removed") : t("accounts.removed", { name }), false);
 		await load();
 	});
 
 	const test = (provider, name) => act(async () => {
 		const reply = await post("/test", { provider, name });
-		if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);
+		if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);
 		const check = reply.body.check ?? {};
-		note(provider, t("accounts.test.result", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(" \u00b7 ") }), false);
+		note(provider, () => t("accounts.test.result", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(" \u00b7 ") }), false);
 		await load();
 	});
 
@@ -380,7 +396,7 @@ export function mountAccounts(deps) {
 	}
 
 	function fail(reply) {
-		s.failure = failureLine(reply.status, reply.body);
+		s.failure = reply;
 		show("failed");
 	}
 
@@ -419,11 +435,11 @@ export function mountAccounts(deps) {
 
 	function openKey(row) {
 		if (s.keys.has(row.id)) return;
-		const input = field(t("accounts.key.label", { name: row.name }));
+		const input = field();
 		const form = part(make("form", "access-form account-key"), "key-form");
-		const save = button("save-key", t("accounts.key.save"));
+		const save = say(button("save-key"), "accounts.key.save");
 		save.type = "submit";
-		const close = button("close-key", t("accounts.key.cancel"));
+		const close = say(button("close-key"), "accounts.key.cancel");
 		close.onclick = () => {
 			s.keys.delete(row.id);
 			render();
@@ -436,7 +452,7 @@ export function mountAccounts(deps) {
 			return saveKey(row.id, key);
 		};
 		form.append(input, save, close);
-		s.keys.set(row.id, { form, controls: [save, close] });
+		s.keys.set(row.id, { form, input, controls: [save, close] });
 		render();
 	}
 
@@ -510,7 +526,7 @@ export function mountAccounts(deps) {
 	/** A sign-in only the terminal can finish and the icon that says why, as one group: a narrow row never parts them. */
 	function terminalOnly(control) {
 		const group = make("span", "account-off");
-		group.append(control, infoTip(t("accounts.terminalOnly.tip")));
+		group.append(control, infoTip("accounts.terminalOnly.tip"));
 		return group;
 	}
 
@@ -541,10 +557,11 @@ export function mountAccounts(deps) {
 	 * The name of another Claude account is the exception: it is shown as typed, and emptied the same way.
 	 */
 	function promptForm(prompt) {
-		const input = field(prompt.title, prompt.masked);
+		const input = field(prompt.masked);
+		input.setAttribute("aria-label", prompt.title);
 		input.placeholder = prompt.placeholder ?? "";
 		const form = part(make("form", "access-form"), "prompt-form");
-		const send = button("answer", t("accounts.login.submit"));
+		const send = say(button("answer"), "accounts.login.submit");
 		send.type = "submit";
 		form.onsubmit = (ev) => {
 			ev.preventDefault();
@@ -560,14 +577,14 @@ export function mountAccounts(deps) {
 	function promptNodes(prompt) {
 		const nodes = [part(make("p", "update-line", prompt.title), "prompt-title")];
 		if (prompt.message !== null) nodes.push(part(make("p", "update-note", prompt.message), "prompt-message"));
-		if (prompt.helper !== null) nodes.push(part(make("p", "update-note account-helper", t(prompt.helper)), "prompt-helper"));
+		if (prompt.helper !== null) nodes.push(part(say(make("p", "update-note account-helper"), prompt.helper), "prompt-helper"));
 		if (prompt.kind === "select") nodes.push(...optionButtons(prompt));
 		else if (prompt.kind === "input") nodes.push(promptForm(prompt));
-		else nodes.push(part(make("p", "update-note", t("accounts.login.unsupportedPrompt")), "prompt-unsupported"));
+		else nodes.push(part(say(make("p", "update-note"), "accounts.login.unsupportedPrompt"), "prompt-unsupported"));
 		if (!prompt.spare) return nodes;
 		// Bug 620: the approval at the address ends a Browser login; the code prompt waits closed, for when it does not.
 		const fold = part(make("details", "account-spare"), "prompt-spare");
-		fold.append(make("summary", "", t("accounts.login.spare")), ...nodes);
+		fold.append(say(make("summary"), "accounts.login.spare"), ...nodes);
 		return [fold];
 	}
 
@@ -588,7 +605,7 @@ export function mountAccounts(deps) {
 		}
 		for (const control of login.controls) control.disabled = s.busy;
 		if (login.cancel === null) {
-			login.cancel = button("cancel-login", t("accounts.login.cancel"));
+			login.cancel = say(button("cancel-login"), "accounts.login.cancel");
 			login.cancel.onclick = () => cancel();
 			login.el.append(login.line, login.link, login.progress, login.box, login.cancel);
 		}
@@ -692,13 +709,15 @@ export function mountAccounts(deps) {
 		}
 		const keyForm = s.keys.get(row.id);
 		if (keyForm) {
+			// Bug 769: the field lives across redraws and its name holds the provider's name, which say cannot carry: each draw writes it.
+			keyForm.input.setAttribute("aria-label", t("accounts.key.label", { name: row.name }));
 			for (const control of keyForm.controls) control.disabled = s.busy;
 			item.append(keyForm.form);
 		}
 		if (s.login?.provider === row.id) item.append(loginView());
 		const noted = s.notes.get(row.id);
 		if (noted) {
-			const line = part(make("p", noted.error ? "enroll-message error" : "enroll-message", noted.text), "note");
+			const line = part(make("p", noted.error ? "enroll-message error" : "enroll-message", noted.text()), "note");
 			line.setAttribute("role", "status");
 			item.append(line);
 		}
@@ -720,7 +739,7 @@ export function mountAccounts(deps) {
 	/** Plan D6: a page opened through a front host sees states only, with where to sign in and why not here. */
 	function statusView() {
 		const line = part(make("p", "update-line"), "front-host");
-		line.append(make("span", "", t("accounts.frontHost")), infoTip(t("accounts.frontHost.tip")));
+		line.append(make("span", "", t("accounts.frontHost")), infoTip("accounts.frontHost.tip"));
 		const list = part(make("ul", "device-list"), "status-list");
 		for (const entry of s.status.providers.filter((provider) => PRIMARY_PROVIDERS.includes(provider.id) || provider.state !== "none")) {
 			const item = make("li", "device-row");
@@ -735,7 +754,8 @@ export function mountAccounts(deps) {
 	}
 
 	function failedView() {
-		const line = part(make("p", "enroll-message error", s.failure), "failure");
+		// Bug 769: the line is made from the kept answer at each draw, so it follows a language change.
+		const line = part(make("p", "enroll-message error", failureLine(s.failure.status, s.failure.body)), "failure");
 		line.setAttribute("role", "status");
 		const retry = button("retry", t("accounts.retry"));
 		retry.onclick = () => load();
@@ -763,6 +783,8 @@ export function mountAccounts(deps) {
 		const active = doc.activeElement;
 		deps.body.replaceChildren(...view());
 		drawHelps();
+		// Bug 769: the nodes that live on were drawn in the language of their time; the texts say and infoTip gave them are written again.
+		applyI18n(deps.body);
 		if (active?.isConnected) active.focus();
 	}
 
