@@ -3,9 +3,16 @@ import type { UiLanguage } from "./i18n.js";
 export type TourAdvance = "input" | "click" | "edit" | "next";
 /** The anchor of one manual section in the manual of each UI language. */
 export type TourLink = Readonly<Record<UiLanguage, string>>;
+/** A web page and the dictionary key of the link to it. */
+export interface TourSite {
+	readonly href: string;
+	readonly text: string;
+}
 export interface TourStep {
 	readonly id: string;
 	readonly target: string;
+	readonly or?: string;
+	readonly needs?: string;
 	readonly advance: TourAdvance;
 	readonly next?: boolean;
 	readonly hit?: string;
@@ -13,6 +20,7 @@ export interface TourStep {
 	readonly opens?: "agents" | "settings";
 	readonly within?: string;
 	readonly text?: readonly string[];
+	readonly site?: TourSite;
 	readonly link?: TourLink;
 }
 export interface TourCover {
@@ -50,7 +58,7 @@ export function writeTourDone(storage: Pick<TourStorage, "setItem">): void;
 export function autoStartWanted(storage: Pick<TourStorage, "getItem">): boolean;
 export function startState(): TourState;
 export function tourTransition(state: TourState, action: "advance" | "skip", count?: number): TourState;
-export function stepLabel(at: number, count?: number): string;
+export function stepLabel(at: number, count: number): string;
 export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): TourAdvance;
 export function nextShown(mode: TourAdvance, step: Pick<TourStep, "next">): boolean;
 export const TOUR_STEP_ATTR: string;

@@ -10,7 +10,7 @@ import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { GUARDS, runTour } from "./tour-web.guards.ts";
 
 // Plan agent-ux todo 23: the first-run tour of the app (web/tour.js). The decisions are guarded in tour-web.guards.ts;
-// this file checks the page it is bound to: the ten targets, the settings button, the single start at boot behind the
+// this file checks the page it is bound to: the targets, the settings button, the single start at boot behind the
 // done flag, the stylesheet's stacking and phone drawer, the typings and the dictionary.
 
 const ROOT = join(import.meta.dir, "../..");
@@ -23,17 +23,21 @@ afterEach(() => setLanguage("en"));
 
 for (const guard of GUARDS) test(`tour-web guard: ${guard.name}`, () => guard.run(web));
 
-test("every target of the ten steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog, and every line a step shows exists in both languages", () => {
-	expect(web.TOUR_STEPS).toHaveLength(10);
+test("every target of a step, and its stand-in, is an element of index.html, except + 에이전트, which app.js draws into the agents dialog, and every line a step shows exists in both languages", () => {
 	for (const step of web.TOUR_STEPS) {
-		for (const selector of step.target.split(",").map((part) => part.trim())) {
+		for (const selector of [step.target, step.or ?? ""].flatMap((list) => list.split(",")).map((part) => part.trim()).filter(Boolean)) {
+			if (selector === ".send-modes.open .send-mode") {
+				expect(html).toMatch(/<div class="send-modes"[^>]*>\s*<button type="button" class="send-mode ultra"/);
+				expect(read("web/sendmode.js")).toContain('group.classList.toggle("open", offered.length > 0);');
+				continue;
+			}
 			expect(selector).toMatch(/^#[a-z-]+$/);
 			if (step.within) {
 				expect(html).toContain(`id="${step.within.slice(1)}"`);
 				expect(app).toContain(`"${selector.slice(1)}"`);
 			} else expect(html).toContain(`id="${selector.slice(1)}"`);
 		}
-		for (const key of web.lineKeys(step)) {
+		for (const key of [...web.lineKeys(step), ...(step.site ? [step.site.text] : [])]) {
 			const dictionary = key.startsWith("tour.") ? tourStrings : mainStrings;
 			expect(dictionary.en[key], key).toBeTruthy();
 			expect(dictionary.ko[key], key).toBeTruthy();
@@ -81,7 +85,7 @@ test("the stylesheet draws the tour above every dialog and below the page toolti
 test("gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 다음 and 건너뛰기, and the 새 세션 step never rotates from the keyboard", () => {
 	const page = tourPage();
 	const tour = web.installTour(page.doc as unknown as Document, page.win as unknown as Window & typeof globalThis, page.storage);
-	const count = () => page.doc.querySelector("#zgw-tour .tour-count")?.textContent;
+	const at = () => page.doc.body.getAttribute("data-tour-step");
 	const name = (el: { id: string; className: string; textContent: string; tag: string }) => el.id || (el.tag === "li" ? el.textContent : el.className);
 	const cycle = () => {
 		const start = page.doc.activeElement;
@@ -95,36 +99,44 @@ test("gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter
 	};
 	const enter = () => { press(page.doc, page.doc.activeElement, "Enter"); page.win.flush(); };
 	tour.start();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/10", "input", ["text-btn tour-next", "text-btn tour-skip", "input"]]);
+	const plain = ["text-btn tour-skip", "text-btn tour-next"];
+	const linked = ["text-btn tour-skip", "text-btn tour-link", "text-btn tour-next"];
+	expect([at(), name(page.doc.activeElement), cycle()]).toEqual(["input", "input", ["text-btn tour-next", "text-btn tour-skip", "input"]]);
 	enter();
-	expect([count(), page.sent()]).toEqual(["1/10", []]);
+	expect([at(), page.sent()]).toEqual(["input", []]);
 	typeText(page.doc, page.input, "ㄱ");
 	page.win.flush();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["2/10", "main", ["면접관", "text-btn tour-next", "text-btn tour-skip", "main"]]);
+	expect([at(), name(page.doc.activeElement), cycle()]).toEqual(["aside", "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-link", "text-btn tour-link", "text-btn tour-next"]]);
 	enter();
-	expect([count(), page.selected(), name(page.doc.activeElement), cycle()]).toEqual(["3/10", ["main"], "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
+	expect([at(), name(page.doc.activeElement), cycle()]).toEqual(["sendModes", "text-btn tour-next", linked]);
 	enter();
-	expect([count(), page.nicknames(), name(page.doc.activeElement), cycle()]).toEqual(["4/10", [], "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
+	expect([at(), page.started(), name(page.doc.activeElement), cycle()]).toEqual(["workStatus", [], "text-btn tour-next", plain]);
+	enter();
+	expect([at(), name(page.doc.activeElement), cycle()]).toEqual(["sidebar", "main", ["면접관", "text-btn tour-next", "text-btn tour-skip", "main"]]);
+	enter();
+	expect([at(), page.selected(), name(page.doc.activeElement), cycle()]).toEqual(["profile", ["main"], "text-btn tour-next", plain]);
+	enter();
+	expect([at(), page.nicknames(), name(page.doc.activeElement), cycle()]).toEqual(["newSession", [], "text-btn tour-next", plain]);
 	press(page.doc, page.doc.activeElement, "Tab", true);
 	expect(name(page.doc.activeElement)).toBe("text-btn tour-skip");
 	press(page.doc, page.doc.activeElement, "Tab", true);
 	expect(name(page.doc.activeElement)).toBe("text-btn tour-next");
 	const onShield = press(page.doc, page.rotate, "Enter");
-	expect([onShield.down.defaultPrevented, page.rotated(), count(), page.rotate.hasAttribute("inert")]).toEqual([true, 0, "4/10", true]);
+	expect([onShield.down.defaultPrevented, page.rotated(), at(), page.rotate.hasAttribute("inert")]).toEqual([true, 0, "newSession", true]);
 	enter();
-	expect([count(), page.rotated(), name(page.doc.activeElement), cycle()]).toEqual(["5/10", 0, "toggle-inbox", ["text-btn tour-skip", "toggle-inbox"]]);
+	expect([at(), page.rotated(), name(page.doc.activeElement), cycle()]).toEqual(["inbox", 0, "toggle-inbox", ["text-btn tour-skip", "toggle-inbox"]]);
 	enter();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["6/10", "toggle-agents", ["text-btn tour-skip", "toggle-agents"]]);
+	expect([at(), name(page.doc.activeElement), cycle()]).toEqual(["agents", "toggle-agents", ["text-btn tour-skip", "toggle-agents"]]);
 	enter();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["7/10", "pe-new", ["text-btn tour-skip", "pe-new"]]);
+	expect([at(), name(page.doc.activeElement), cycle()]).toEqual(["agentCreate", "pe-new", ["text-btn tour-skip", "pe-new"]]);
 	enter();
-	expect([count(), page.editorOpened(), name(page.doc.activeElement), cycle()]).toEqual(["8/10", 1, "toggle-settings", ["text-btn tour-skip", "toggle-settings"]]);
+	expect([at(), page.editorOpened(), name(page.doc.activeElement), cycle()]).toEqual(["settings", 1, "toggle-settings", ["text-btn tour-skip", "toggle-settings"]]);
+	for (const [id, stops] of [["accounts", linked], ["heavySlots", linked], ["scheduledRuns", plain], ["manual", linked]] as const) {
+		enter();
+		expect([at(), page.settings.hidden, name(page.doc.activeElement), cycle()]).toEqual([id, false, "text-btn tour-next", [...stops]]);
+	}
 	enter();
-	expect([count(), page.settings.hidden, name(page.doc.activeElement), cycle()]).toEqual(["9/10", false, "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-link", "text-btn tour-next"]]);
-	enter();
-	expect([count(), page.settings.hidden, name(page.doc.activeElement), cycle()]).toEqual(["10/10", false, "text-btn tour-next", ["text-btn tour-skip", "text-btn tour-next"]]);
-	enter();
-	expect([tour.active(), page.settings.hidden, page.storage.getItem("zgw.tour.done"), page.rotated(), page.sent()]).toEqual([false, false, "1", 0, []]);
+	expect([tour.active(), page.settings.hidden, page.storage.getItem("zgw.tour.done"), page.rotated(), page.sent(), page.started()]).toEqual([false, false, "1", 0, [], []]);
 	expect([page.doc.querySelectorAll("[data-tour-focus], [data-tour-inert], [inert]"), page.nicknames()]).toEqual([[], []]);
 });
 
@@ -132,19 +144,17 @@ test("the 헤비슬롯 step says what the settings info icon says through one di
 	const explain = "settings.heavySlots.explain";
 	// One text: the icon's tip and the step's sentence name the same key, and the tour dictionary holds no copy of it.
 	expect(html).toContain(`data-i18n-tip="${explain}"`);
-	expect(web.lineKeys(web.TOUR_STEPS[8]!)[0]).toBe(explain);
+	expect(web.TOUR_STEPS.filter((step) => web.lineKeys(step)[0] === explain).map((step) => step.id)).toEqual(["heavySlots"]);
 	for (const lang of ["en", "ko"] as const) expect(Object.values(tourStrings[lang])).not.toContain(mainStrings[lang][explain]);
 	const run = runTour(web);
-	run.toStep(9);
+	run.to("heavySlots");
 	const shown = () => ({
 		sentence: run.query("#zgw-tour .tour-text")?.textContent,
-		lines: run.doc.querySelectorAll("#zgw-tour .tour-more p").map((line) => line.textContent),
 		link: run.query("#zgw-tour .tour-link")?.textContent,
 		anchor: run.query("#zgw-tour .tour-link")?.getAttribute("data-manual-anchor"),
 	});
 	const told = (lang: "en" | "ko", anchor: string): ReturnType<typeof shown> => ({
 		sentence: mainStrings[lang][explain],
-		lines: [tourStrings[lang]["tour.step.heavySlots.mutation"] ?? "", tourStrings[lang]["tour.step.heavySlots.half"] ?? ""],
 		link: tourStrings[lang]["tour.link.manual"],
 		anchor,
 	});
@@ -187,7 +197,7 @@ test("the tour dictionary has the same keys, no blank text and the same placehol
 	for (const key of Object.keys(tourStrings.en)) expect(names(tourStrings.ko[key]!), key).toEqual(names(tourStrings.en[key]!));
 	expect(Object.keys(tourStrings.en).filter((key) => !key.startsWith("tour."))).toEqual([]);
 	setLanguage("ko");
-	expect(web.stepLabel(2)).toBe("3/10");
+	expect(web.stepLabel(2, 12)).toBe("3/12");
 	setLanguage("en");
-	expect(web.stepLabel(2)).toBe("3/10");
+	expect(web.stepLabel(2, 12)).toBe("3/12");
 });

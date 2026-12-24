@@ -1,0 +1,180 @@
+# first-run tour browser QA
+# engine: Aside CLI repl (browser order 1); isolated gateway (temp home, fake model, agents locked) started by test/fixtures/tour-web-qa.ts
+# result: pass=true at 2026-12-24T01:54:14.003Z
+# captures: png files beside this file; .omo/**/*.png is git-ignored, so they stay on disk only
+
+## desktop-ko: ok=true ms=7356 captures=12
+- [pass] viewport {"size":[1440,900]}
+- [pass] the tour starts by itself on the first visit
+- [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["여기에 궁금한 것이나 부탁할 일을 쓰면 Zig가 답합니다."]}
+- [pass] aside: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["웹에서 할 일도 맡길 수 있습니다. 그때는 zigmini가 도는 맥에 Aside 브라우저를 설치해 쓰기를 추천합니다.","zigmini는 웹에서 일할 때 Aside를 가장 먼저 씁니다. 그러면 Aside에 로그인해 둔 사이트에서도 일할 수 있습니다.","꼭 설치해야 하는 것은 아닙니다. Aside가 없으면 다른 방법으로 사이트를 엽니다."]}
+- [pass] sendModes: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":".send-modes.open .send-mode","coveredPercent":0,"lines":["글을 쓰면 전송 버튼 위에 버튼이 두 개 나옵니다. 둘 다 부탁한 일을 새 작업으로 따로 시작합니다.","울트라 전송: 결과가 꼭 맞아야 하는 일에 쓰세요. 무엇이 되면 끝인지 먼저 정하고, 그대로 됐는지 확인될 때까지 합니다.","스웜 전송: 여러 부분으로 나눌 수 있는 큰 일에 쓰세요. 일을 나눠서 동시에 합니다.","둘 다 그냥 전송보다 토큰을 더 씁니다. 간단한 일은 전송을 누르세요."]}
+- [pass] sendModes: the text in the composer opened the two buttons and the hole is as wide as they are {"ring":{"left":1253,"top":713,"right":1422,"bottom":823},"target":{"left":1259,"top":719,"right":1416,"bottom":817}}
+- [pass] sendModes: a click on the shielded element does nothing
+- [pass] workStatus: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#work-status","coveredPercent":0,"lines":["작업마다 작업 상태에 칸이 하나씩 생기고, 제목과 진행 상태가 나옵니다. 화면이 좁으면 왼쪽 위 얼굴 버튼을 눌러 엽니다."]}
+- [pass] workStatus: frames the panel in the sidebar
+- [pass] profile: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#owner-profile","coveredPercent":0,"lines":["내 이름을 두 번 눌러 닉네임을 정하세요. Zig가 이 이름으로 부릅니다."]}
+- [pass] profile: a double-click opens the nickname field; Esc keeps the name and the tour
+- [pass] newSession: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#rotate-session","coveredPercent":0,"lines":["새 세션은 대화를 새로 시작합니다. 화면의 지난 글은 그대로 남습니다."]}
+- [pass] newSession: a click on the shielded element does nothing
+- [pass] inbox: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-inbox","coveredPercent":0,"lines":["확인함에는 답을 기다리는 질문과 승인 요청이 모입니다."]}
+- [pass] settings: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-settings","coveredPercent":0,"lines":["설정에서 모델 계정, 폰 연결, 언어, 업데이트를 다룹니다. 이 투어도 여기에서 다시 볼 수 있습니다."]}
+- [pass] accounts: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#accounts","coveredPercent":0,"lines":["Zig가 답하려면 모델 계정이 있어야 합니다. Claude나 ChatGPT 옆의 로그인을 누르세요.","Claude: Browser login을 고르고, 화면에 나온 주소를 열어 승인하세요.","ChatGPT: Continue with ChatGPT를 고르고, 화면에 나온 주소를 열어 로그인하세요.","API 키나 다른 회사의 계정은 기타 제공자에서 넣습니다."]}
+- [pass] heavySlots: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#heavy-slots-settings","coveredPercent":0,"lines":["헤비슬롯은 전체 시험, 빌드, 뮤테이션 시험 같은 무거운 명령이 동시에 도는 수를 제한하는 자리입니다. 켜면 지그미니가 CPU, 메모리, 디스크를 재서 헤비슬롯 수를 늘리고 줄입니다. 끄면 에이전트의 무거운 명령이 기다리지 않고 바로 실행됩니다."]}
+- [pass] scheduledRuns: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#scheduled-runs-settings","coveredPercent":0,"lines":["예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다."]}
+- [pass] manual: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#manual-open","coveredPercent":0,"lines":["매뉴얼은 여기에서 엽니다. 대화 화면 위쪽의 설정을 누르고, 설정 창 맨 위의 매뉴얼을 누르세요.","폰 앱에서는 맨 위의 상태 표시를 짧게 누른 뒤 매뉴얼을 누르세요."]}
+- [pass] 다음 on the last step ends the tour, writes the done flag and leaves the settings open
+- [pass] nothing was sent and the draft stays
+- [pass] the page does not overflow sideways
+
+## phone-ko: ok=true ms=6608 captures=12
+- [pass] viewport {"size":[390,844]}
+- [pass] the tour starts by itself on the first visit
+- [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["여기에 궁금한 것이나 부탁할 일을 쓰면 Zig가 답합니다."]}
+- [pass] aside: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["웹에서 할 일도 맡길 수 있습니다. 그때는 zigmini가 도는 맥에 Aside 브라우저를 설치해 쓰기를 추천합니다.","zigmini는 웹에서 일할 때 Aside를 가장 먼저 씁니다. 그러면 Aside에 로그인해 둔 사이트에서도 일할 수 있습니다.","꼭 설치해야 하는 것은 아닙니다. Aside가 없으면 다른 방법으로 사이트를 엽니다."]}
+- [pass] sendModes: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":".send-modes.open .send-mode","coveredPercent":0,"lines":["글을 쓰면 전송 버튼 위에 버튼이 두 개 나옵니다. 둘 다 부탁한 일을 새 작업으로 따로 시작합니다.","울트라 전송: 결과가 꼭 맞아야 하는 일에 쓰세요. 무엇이 되면 끝인지 먼저 정하고, 그대로 됐는지 확인될 때까지 합니다.","스웜 전송: 여러 부분으로 나눌 수 있는 큰 일에 쓰세요. 일을 나눠서 동시에 합니다.","둘 다 그냥 전송보다 토큰을 더 씁니다. 간단한 일은 전송을 누르세요."]}
+- [pass] sendModes: the text in the composer opened the two buttons and the hole is as wide as they are {"ring":{"left":247,"top":623,"right":380,"bottom":733},"target":{"left":253,"top":629,"right":374,"bottom":727}}
+- [pass] sendModes: a click on the shielded element does nothing
+- [pass] workStatus: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-status","coveredPercent":0,"lines":["작업마다 작업 상태에 칸이 하나씩 생기고, 제목과 진행 상태가 나옵니다. 화면이 좁으면 왼쪽 위 얼굴 버튼을 눌러 엽니다."]}
+- [pass] workStatus: frames the face button
+- [pass] profile: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#owner-profile","coveredPercent":0,"lines":["내 이름을 두 번 눌러 닉네임을 정하세요. Zig가 이 이름으로 부릅니다."]}
+- [pass] profile: a double-click opens the nickname field; Esc keeps the name and the tour
+- [pass] newSession: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#rotate-session","coveredPercent":0,"lines":["새 세션은 대화를 새로 시작합니다. 화면의 지난 글은 그대로 남습니다."]}
+- [pass] newSession: a click on the shielded element does nothing
+- [pass] inbox: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-inbox","coveredPercent":0,"lines":["확인함에는 답을 기다리는 질문과 승인 요청이 모입니다."]}
+- [pass] settings: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-settings","coveredPercent":0,"lines":["설정에서 모델 계정, 폰 연결, 언어, 업데이트를 다룹니다. 이 투어도 여기에서 다시 볼 수 있습니다."]}
+- [pass] accounts: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#accounts","coveredPercent":0,"lines":["Zig가 답하려면 모델 계정이 있어야 합니다. Claude나 ChatGPT 옆의 로그인을 누르세요.","Claude: Browser login을 고르고, 화면에 나온 주소를 열어 승인하세요.","ChatGPT: Continue with ChatGPT를 고르고, 화면에 나온 주소를 열어 로그인하세요.","API 키나 다른 회사의 계정은 기타 제공자에서 넣습니다."]}
+- [pass] heavySlots: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#heavy-slots-settings","coveredPercent":0,"lines":["헤비슬롯은 전체 시험, 빌드, 뮤테이션 시험 같은 무거운 명령이 동시에 도는 수를 제한하는 자리입니다. 켜면 지그미니가 CPU, 메모리, 디스크를 재서 헤비슬롯 수를 늘리고 줄입니다. 끄면 에이전트의 무거운 명령이 기다리지 않고 바로 실행됩니다."]}
+- [pass] scheduledRuns: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#scheduled-runs-settings","coveredPercent":0,"lines":["예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다."]}
+- [pass] manual: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#manual-open","coveredPercent":0,"lines":["매뉴얼은 여기에서 엽니다. 대화 화면 위쪽의 설정을 누르고, 설정 창 맨 위의 매뉴얼을 누르세요.","폰 앱에서는 맨 위의 상태 표시를 짧게 누른 뒤 매뉴얼을 누르세요."]}
+- [pass] 다음 on the last step ends the tour, writes the done flag and leaves the settings open
+- [pass] nothing was sent and the draft stays
+- [pass] the page does not overflow sideways
+
+## desktop-en-empty: ok=true ms=7118 captures=12
+- [pass] viewport {"size":[1440,900]}
+- [pass] the tour starts by itself on the first visit
+- [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["Type a question or a job here and Zig answers."]}
+- [pass] aside: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["You can hand over jobs on the web, too. For those we recommend the Aside browser on the Mac that runs zigmini.","zigmini turns to Aside first for work on the web. It can then use the sites you're signed in to in Aside.","You don't have to install it. Without Aside, zigmini opens sites another way."]}
+- [pass] sendModes: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["Once you type, two buttons show above Send. Both start your job as a new work of its own.","Ultra send: for a job whose result has to be right. It first sets what counts as done, then works until that is checked.","Swarm send: for a big job with several parts. It splits the job and does the parts at the same time.","Both use more tokens than a plain send. For something simple, just press Send."]}
+- [pass] sendModes: with an empty composer there are no buttons and the hole frames the composer {"ring":{"left":522,"top":825,"right":1430,"bottom":886},"target":{"left":528,"top":831,"right":1424,"bottom":880}}
+- [pass] sendModes: a click on the shielded element does nothing
+- [pass] workStatus: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#work-status","coveredPercent":0,"lines":["Each work shows as a slot in Work status, with its title and how it's going. On a narrow screen, the face button at the top left opens it."]}
+- [pass] workStatus: frames the panel in the sidebar
+- [pass] profile: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#owner-profile","coveredPercent":0,"lines":["Double-click your name to set your nickname. Zig calls you by this name."]}
+- [pass] profile: a double-click opens the nickname field; Esc keeps the name and the tour
+- [pass] newSession: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#rotate-session","coveredPercent":0,"lines":["New session starts the conversation afresh. What's on the screen stays."]}
+- [pass] newSession: a click on the shielded element does nothing
+- [pass] inbox: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-inbox","coveredPercent":0,"lines":["The inbox collects the questions and approval requests waiting for your answer."]}
+- [pass] settings: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-settings","coveredPercent":0,"lines":["Settings holds your model accounts, the phone connection, the language and updates. You can replay this tour there, too."]}
+- [pass] accounts: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#accounts","coveredPercent":0,"lines":["Zig needs a model account to answer. Press Sign in next to Claude or ChatGPT.","Claude: pick Browser login, open the address it shows and approve.","ChatGPT: pick Continue with ChatGPT, open the address it shows and sign in.","API keys and accounts of other companies are under Other providers."]}
+- [pass] heavySlots: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#heavy-slots-settings","coveredPercent":0,"lines":["Heavy slots limit how many heavy commands, such as full test runs, builds and mutation tests, run at the same time. When on, zigmini measures CPU, memory and disk and raises or lowers the number of heavy slots. When off, agents' heavy commands start right away without waiting."]}
+- [pass] scheduledRuns: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#scheduled-runs-settings","coveredPercent":0,"lines":["Scheduled runs start a work on their own at the times you set. You add, test and switch them here."]}
+- [pass] manual: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#manual-open","coveredPercent":0,"lines":["The manual opens here. Press Settings at the top of the chat, then Manual at the top of the settings window.","In the phone app, tap the status label at the top, then Manual."]}
+- [pass] 다음 on the last step ends the tour, writes the done flag and leaves the settings open
+- [pass] nothing was sent and the draft stays
+- [pass] the page does not overflow sideways
+
+## phone-en-empty: ok=true ms=6789 captures=12
+- [pass] viewport {"size":[390,844]}
+- [pass] the tour starts by itself on the first visit
+- [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["Type a question or a job here and Zig answers."]}
+- [pass] aside: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["You can hand over jobs on the web, too. For those we recommend the Aside browser on the Mac that runs zigmini.","zigmini turns to Aside first for work on the web. It can then use the sites you're signed in to in Aside.","You don't have to install it. Without Aside, zigmini opens sites another way."]}
+- [pass] sendModes: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["Once you type, two buttons show above Send. Both start your job as a new work of its own.","Ultra send: for a job whose result has to be right. It first sets what counts as done, then works until that is checked.","Swarm send: for a big job with several parts. It splits the job and does the parts at the same time.","Both use more tokens than a plain send. For something simple, just press Send."]}
+- [pass] sendModes: with an empty composer there are no buttons and the hole frames the composer {"ring":{"left":2,"top":735,"right":388,"bottom":838},"target":{"left":8,"top":741,"right":382,"bottom":832}}
+- [pass] sendModes: a click on the shielded element does nothing
+- [pass] workStatus: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-status","coveredPercent":0,"lines":["Each work shows as a slot in Work status, with its title and how it's going. On a narrow screen, the face button at the top left opens it."]}
+- [pass] workStatus: frames the face button
+- [pass] profile: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#owner-profile","coveredPercent":0,"lines":["Double-click your name to set your nickname. Zig calls you by this name."]}
+- [pass] profile: a double-click opens the nickname field; Esc keeps the name and the tour
+- [pass] newSession: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#rotate-session","coveredPercent":0,"lines":["New session starts the conversation afresh. What's on the screen stays."]}
+- [pass] newSession: a click on the shielded element does nothing
+- [pass] inbox: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-inbox","coveredPercent":0,"lines":["The inbox collects the questions and approval requests waiting for your answer."]}
+- [pass] settings: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-settings","coveredPercent":0,"lines":["Settings holds your model accounts, the phone connection, the language and updates. You can replay this tour there, too."]}
+- [pass] accounts: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#accounts","coveredPercent":0,"lines":["Zig needs a model account to answer. Press Sign in next to Claude or ChatGPT.","Claude: pick Browser login, open the address it shows and approve.","ChatGPT: pick Continue with ChatGPT, open the address it shows and sign in.","API keys and accounts of other companies are under Other providers."]}
+- [pass] heavySlots: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#heavy-slots-settings","coveredPercent":0,"lines":["Heavy slots limit how many heavy commands, such as full test runs, builds and mutation tests, run at the same time. When on, zigmini measures CPU, memory and disk and raises or lowers the number of heavy slots. When off, agents' heavy commands start right away without waiting."]}
+- [pass] scheduledRuns: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#scheduled-runs-settings","coveredPercent":0,"lines":["Scheduled runs start a work on their own at the times you set. You add, test and switch them here."]}
+- [pass] manual: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#manual-open","coveredPercent":0,"lines":["The manual opens here. Press Settings at the top of the chat, then Manual at the top of the settings window.","In the phone app, tap the status label at the top, then Manual."]}
+- [pass] 다음 on the last step ends the tour, writes the done flag and leaves the settings open
+- [pass] nothing was sent and the draft stays
+- [pass] the page does not overflow sideways
+
+## desktop-ko-light: ok=true ms=7053 captures=12
+- [pass] viewport {"size":[1440,900]}
+- [pass] the Mac asks for a light screen
+- [pass] the web keeps its one dark theme
+- [pass] the tour starts by itself on the first visit
+- [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["여기에 궁금한 것이나 부탁할 일을 쓰면 Zig가 답합니다."]}
+- [pass] aside: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["웹에서 할 일도 맡길 수 있습니다. 그때는 zigmini가 도는 맥에 Aside 브라우저를 설치해 쓰기를 추천합니다.","zigmini는 웹에서 일할 때 Aside를 가장 먼저 씁니다. 그러면 Aside에 로그인해 둔 사이트에서도 일할 수 있습니다.","꼭 설치해야 하는 것은 아닙니다. Aside가 없으면 다른 방법으로 사이트를 엽니다."]}
+- [pass] sendModes: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":".send-modes.open .send-mode","coveredPercent":0,"lines":["글을 쓰면 전송 버튼 위에 버튼이 두 개 나옵니다. 둘 다 부탁한 일을 새 작업으로 따로 시작합니다.","울트라 전송: 결과가 꼭 맞아야 하는 일에 쓰세요. 무엇이 되면 끝인지 먼저 정하고, 그대로 됐는지 확인될 때까지 합니다.","스웜 전송: 여러 부분으로 나눌 수 있는 큰 일에 쓰세요. 일을 나눠서 동시에 합니다.","둘 다 그냥 전송보다 토큰을 더 씁니다. 간단한 일은 전송을 누르세요."]}
+- [pass] sendModes: the text in the composer opened the two buttons and the hole is as wide as they are {"ring":{"left":1253,"top":713,"right":1422,"bottom":823},"target":{"left":1259,"top":719,"right":1416,"bottom":817}}
+- [pass] sendModes: a click on the shielded element does nothing
+- [pass] workStatus: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#work-status","coveredPercent":0,"lines":["작업마다 작업 상태에 칸이 하나씩 생기고, 제목과 진행 상태가 나옵니다. 화면이 좁으면 왼쪽 위 얼굴 버튼을 눌러 엽니다."]}
+- [pass] workStatus: frames the panel in the sidebar
+- [pass] profile: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#owner-profile","coveredPercent":0,"lines":["내 이름을 두 번 눌러 닉네임을 정하세요. Zig가 이 이름으로 부릅니다."]}
+- [pass] profile: a double-click opens the nickname field; Esc keeps the name and the tour
+- [pass] newSession: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#rotate-session","coveredPercent":0,"lines":["새 세션은 대화를 새로 시작합니다. 화면의 지난 글은 그대로 남습니다."]}
+- [pass] newSession: a click on the shielded element does nothing
+- [pass] inbox: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-inbox","coveredPercent":0,"lines":["확인함에는 답을 기다리는 질문과 승인 요청이 모입니다."]}
+- [pass] settings: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-settings","coveredPercent":0,"lines":["설정에서 모델 계정, 폰 연결, 언어, 업데이트를 다룹니다. 이 투어도 여기에서 다시 볼 수 있습니다."]}
+- [pass] accounts: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#accounts","coveredPercent":0,"lines":["Zig가 답하려면 모델 계정이 있어야 합니다. Claude나 ChatGPT 옆의 로그인을 누르세요.","Claude: Browser login을 고르고, 화면에 나온 주소를 열어 승인하세요.","ChatGPT: Continue with ChatGPT를 고르고, 화면에 나온 주소를 열어 로그인하세요.","API 키나 다른 회사의 계정은 기타 제공자에서 넣습니다."]}
+- [pass] heavySlots: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#heavy-slots-settings","coveredPercent":0,"lines":["헤비슬롯은 전체 시험, 빌드, 뮤테이션 시험 같은 무거운 명령이 동시에 도는 수를 제한하는 자리입니다. 켜면 지그미니가 CPU, 메모리, 디스크를 재서 헤비슬롯 수를 늘리고 줄입니다. 끄면 에이전트의 무거운 명령이 기다리지 않고 바로 실행됩니다."]}
+- [pass] scheduledRuns: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#scheduled-runs-settings","coveredPercent":0,"lines":["예약 실행은 정해 둔 시각에 작업을 알아서 시작합니다. 여기에서 추가하고, 시험해 보고, 켜고 끕니다."]}
+- [pass] manual: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#manual-open","coveredPercent":0,"lines":["매뉴얼은 여기에서 엽니다. 대화 화면 위쪽의 설정을 누르고, 설정 창 맨 위의 매뉴얼을 누르세요.","폰 앱에서는 맨 위의 상태 표시를 짧게 누른 뒤 매뉴얼을 누르세요."]}
+- [pass] 다음 on the last step ends the tour, writes the done flag and leaves the settings open
+- [pass] nothing was sent and the draft stays
+- [pass] the page does not overflow sideways
+
+## phone-en-light: ok=true ms=6453 captures=12
+- [pass] viewport {"size":[390,844]}
+- [pass] the Mac asks for a light screen
+- [pass] the web keeps its one dark theme
+- [pass] the tour starts by itself on the first visit
+- [pass] input: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#input","coveredPercent":0,"lines":["Type a question or a job here and Zig answers."]}
+- [pass] aside: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#composer","coveredPercent":0,"lines":["You can hand over jobs on the web, too. For those we recommend the Aside browser on the Mac that runs zigmini.","zigmini turns to Aside first for work on the web. It can then use the sites you're signed in to in Aside.","You don't have to install it. Without Aside, zigmini opens sites another way."]}
+- [pass] sendModes: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":".send-modes.open .send-mode","coveredPercent":0,"lines":["Once you type, two buttons show above Send. Both start your job as a new work of its own.","Ultra send: for a job whose result has to be right. It first sets what counts as done, then works until that is checked.","Swarm send: for a big job with several parts. It splits the job and does the parts at the same time.","Both use more tokens than a plain send. For something simple, just press Send."]}
+- [pass] sendModes: the text in the composer opened the two buttons and the hole is as wide as they are {"ring":{"left":228,"top":623,"right":380,"bottom":733},"target":{"left":234,"top":629,"right":374,"bottom":727}}
+- [pass] sendModes: a click on the shielded element does nothing
+- [pass] workStatus: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-status","coveredPercent":0,"lines":["Each work shows as a slot in Work status, with its title and how it's going. On a narrow screen, the face button at the top left opens it."]}
+- [pass] workStatus: frames the face button
+- [pass] profile: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#owner-profile","coveredPercent":0,"lines":["Double-click your name to set your nickname. Zig calls you by this name."]}
+- [pass] profile: a double-click opens the nickname field; Esc keeps the name and the tour
+- [pass] newSession: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#rotate-session","coveredPercent":0,"lines":["New session starts the conversation afresh. What's on the screen stays."]}
+- [pass] newSession: a click on the shielded element does nothing
+- [pass] inbox: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-inbox","coveredPercent":0,"lines":["The inbox collects the questions and approval requests waiting for your answer."]}
+- [pass] settings: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#toggle-settings","coveredPercent":0,"lines":["Settings holds your model accounts, the phone connection, the language and updates. You can replay this tour there, too."]}
+- [pass] accounts: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#accounts","coveredPercent":0,"lines":["Zig needs a model account to answer. Press Sign in next to Claude or ChatGPT.","Claude: pick Browser login, open the address it shows and approve.","ChatGPT: pick Continue with ChatGPT, open the address it shows and sign in.","API keys and accounts of other companies are under Other providers."]}
+- [pass] heavySlots: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#heavy-slots-settings","coveredPercent":0,"lines":["Heavy slots limit how many heavy commands, such as full test runs, builds and mutation tests, run at the same time. When on, zigmini measures CPU, memory and disk and raises or lowers the number of heavy slots. When off, agents' heavy commands start right away without waiting."]}
+- [pass] scheduledRuns: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#scheduled-runs-settings","coveredPercent":0,"lines":["Scheduled runs start a work on their own at the times you set. You add, test and switch them here."]}
+- [pass] manual: frames its element, the bubble is on the screen, and every line is the dictionary's {"framed":"#manual-open","coveredPercent":0,"lines":["The manual opens here. Press Settings at the top of the chat, then Manual at the top of the settings window.","In the phone app, tap the status label at the top, then Manual."]}
+- [pass] 다음 on the last step ends the tour, writes the done flag and leaves the settings open
+- [pass] nothing was sent and the draft stays
+- [pass] the page does not overflow sideways
+
+## links-ko: ok=true ms=18686 captures=4
+- [pass] viewport {"size":[1440,900]}
+- [pass] the Aside link opens the download page in a new tab {"href":"https://aside.com/download","target":"_blank","rel":"noopener noreferrer","text":"Aside 받기"}
+- [pass] aside: the manual button ends the tour and opens the manual at its section {"text":"5.5 Aside 브라우저 추천","offset":0}
+- [pass] sendModes: the manual button ends the tour and opens the manual at its section {"text":"울트라 전송과 스웜 전송","offset":0}
+- [pass] accounts: the manual button ends the tour and opens the manual at its section {"text":"모델 계정","offset":0}
+- [pass] manual: the manual button ends the tour and opens the manual at its section {"text":"1.1 처음 시작하기","offset":0}
+- [pass] with the done flag a reload does not start the tour
+- [pass] a step whose element is missing (the inbox button hidden) is skipped
+
+## keyboard-en: ok=true ms=960 captures=1
+- [pass] viewport {"size":[1440,900]}
+- [pass] keyboard: the composer has the focus with its outline
+- [pass] keyboard: the cycle at the composer
+- [pass] keyboard: Enter in the composer sends nothing
+- [pass] keyboard: aside cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-link","text-btn tour-link","text-btn tour-next"]}
+- [pass] keyboard: sendModes cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-link","text-btn tour-next"]}
+- [pass] keyboard: workStatus cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-next"]}
+- [pass] keyboard: profile cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-next"]}
+- [pass] keyboard: newSession cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-next"]}
+- [pass] keyboard: inbox cycles its own stops only {"seen":["text-btn tour-skip","toggle-inbox"]}
+- [pass] keyboard: settings cycles its own stops only {"seen":["text-btn tour-skip","toggle-settings"]}
+- [pass] keyboard: accounts cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-link","text-btn tour-next"]}
+- [pass] keyboard: heavySlots cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-link","text-btn tour-next"]}
+- [pass] keyboard: scheduledRuns cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-next"]}
+- [pass] keyboard: manual cycles its own stops only {"seen":["text-btn tour-skip","text-btn tour-link","text-btn tour-next"]}
+- [pass] keyboard: the last Enter ends the tour, leaves no mark behind and focuses the settings title
