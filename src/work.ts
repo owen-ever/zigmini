@@ -89,6 +89,11 @@ function lastLift(store: Store, workId: string): number {
 	return store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === "cancel" && !userStop(c))) &&
 		["accepted", "rejected", "unknown"].includes(c.delivery))?.seq ?? 0;
 }
+/** The session files that the engine lists as open, or null when that is no list. */
+function openSessions(listed: unknown): Set<Session["sessionPath"]> | null {
+	if (!record(listed) || !Array.isArray(listed.sessions)) return null;
+	return new Set((listed.sessions as Session[]).filter((session) => session.status === "open").map((session) => session.sessionPath));
+}
 /** Bug 768: the observations that the session of the ended work was held after that command, and before it that the hold was sent. */
 const ENDED_HOLD_KEY = "ended-hold:", ENDED_HOLD_SENT_KEY = "ended-hold-sent:";
 /** Bug 768: the observation that the engine answered the release of that hold. */
@@ -1203,6 +1208,18 @@ export class WorkRouter {
 		void this.dispatch(workId).catch((error) => this.fail(error));
 	}
 
+	/**
+	 * Bug 768: the hold was refused because the engine closed the session while the hold was on its way. Nothing runs there any more, so that is no
+	 * error. Only believed when the engine does not list the session as open. The hold is not noted: a session that is open again is held at the
+	 * next connection.
+	 */
+	private async closedOnTheWay(workId: string, error: unknown): Promise<boolean> {
+		if (!(error instanceof OmoCommandError) || error.code !== "session_not_attached") return false;
+		const open = await answered(this.omo.command("list_sessions", { include_workers: true }), "list_sessions", READ_TIMEOUT_MS)
+			.then(openSessions, () => null); // The refusal itself is reported then.
+		return open !== null && !open.has(this.work(workId).sessionPath);
+	}
+
 	/** Sends the hold that is due, if any. A failed one is not recorded, so the next end of a turn or the next connection sends it again. */
 	private async holdEnded(workId: string): Promise<boolean> {
 		const lift = this.holdsDue.get(workId);
@@ -1220,7 +1237,8 @@ export class WorkRouter {
 				console.error(`work ${workId}: this engine cannot hold the session of an ended work`);
 			}
 		});
-		await answered(held, `hold of work ${workId}`, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS).catch((error) => this.fail(error));
+		await answered(held, `hold of work ${workId}`, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS)
+			.catch(async (error) => { if (!(await this.closedOnTheWay(workId, error))) this.fail(error); });
 		return true;
 	}
 
@@ -1922,11 +1940,10 @@ export class WorkRouter {
 		if (!this.ready || generation !== this.generation) return;
 		this.attached = true;
 		// Bug 768: a work may have ended while nobody could hold its session. Only a session that is open now can go on by itself.
-		const sessions = record(listed) && Array.isArray(listed.sessions) ? listed.sessions as Session[] : [];
-		const open = new Set(sessions.filter((session) => session.status === "open").map((session) => session.sessionPath));
+		const open = openSessions(listed);
 		for (const work of this.allWorks()) {
 			if (generation !== this.generation) return;
-			if (open.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);
+			if (open?.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);
 		}
 		// A completed report may precede the final assistant reply. Enabled notifications must recover that tail even when command
 		// delivery already reached its terminal state. Only this visits works that ended, so it waits until the others are back.

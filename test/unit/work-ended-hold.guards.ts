@@ -53,7 +53,8 @@ function fixture(m: Modules, kind: Kind) {
 				case "open_session": return { sessionId: SESSION };
 				case "list_sessions":
 					if (engine.listError) throw engine.listError;
-					return { sessions: [{ sessionId: SESSION, sessionPath: workPath, status: engine.open ? "open" : "parked", attached: true }, { sessionId: MAIN, sessionPath: mainPath, status: "open", attached: true }] };
+					// A work's session is a worker: the engine leaves it out unless it is asked for.
+					return { sessions: [...params.include_workers === true ? [{ sessionId: SESSION, sessionPath: workPath, status: engine.open ? "open" : "parked", attached: true }] : [], { sessionId: MAIN, sessionPath: mainPath, status: "open", attached: true }] };
 				case "extension_request":
 					if (params.name === "zgw.work_identity") return params.sessionId === MAIN ? { role: "main", conv: "main", sessionPath: mainPath } : { role: "work", workId: work.id, sessionPath: workPath };
 					if (params.name === "omo.task.list") return [];
@@ -527,6 +528,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported",
+		async run(m) {
+			const refusals = (["session_not_attached", "host_draining"] as const).map((code) => new m.client.OmoCommandError("interrupt", code));
+			for (const [refusal, open, listError, reported768] of [
+				[refusals[0]!, false, null, false], [refusals[0]!, true, null, true], [refusals[0]!, false, new Error("fixture list"), true], [refusals[1]!, false, null, true],
+			] as const) {
+				await reported("failed", async (f, router) => {
+					f.engine.onHold = async () => { throw refusal; };
+					Object.assign(f.engine, { open, listError });
+					await f.turnGoesOn(router);
+					const noted = f.store["listWorkUpdates"](f.work.id).some((update) => update.sourceKey.startsWith("ended-hold:"));
+					deepStrictEqual([f.errors, noted], [reported768 ? [refusal] : [], false], `${refusal.code}, open ${open}, list ${listError}`);
+					// Open again at the next connection, it can go on by itself: it is held then.
+					Object.assign(f.engine, { open: true, listError: null, isStreaming: false, onHold: async () => {} });
+					router.stop();
+					const next = await f.connect();
+					deepStrictEqual([f.engine.held, f.control()], [true, ["interrupt:hold", "interrupt:hold"]]);
+					next.stop();
+				})(m);
+			}
+		},
+	},
+	{
 		// The engine took the hold but its answer never came: without the release the instruction would be kept as a notice.
 		name: "a hold without an answer blocks no instruction, and the next one still releases it",
 		run: reported("failed", async (f, router) => {
@@ -582,7 +606,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: WORK, anchor: "private async holdEnded(" },
 	{ file: WORK, anchor: "if (state.isStreaming === false) this.endTurnOver(workId);", lines: 1 },
 	{ file: WORK, anchor: 'if (event.type === "agent_end" && event.willRetry !== true) this.endTurnOver(workId);', lines: 1 },
-	{ file: WORK, anchor: "const sessions = record(listed) && Array.isArray(listed.sessions)", lines: 6 },
+	{ file: WORK, anchor: "function openSessions(" },
+	{ file: WORK, anchor: "const open = openSessions(listed);", lines: 5 },
+	{ file: WORK, anchor: "private async closedOnTheWay(" },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "hold-becomes-stop", pattern: /background: "hold"/g, replace: () => 'background: "session"' },
@@ -593,5 +619,7 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "continue-dropped", pattern: /\)\) continue;/g, replace: () => ")) return;" },
 	{ name: "bound-dropped", pattern: /await answered\(held, .*?ACK_TIMEOUT_MS\)/g, replace: () => "await held" },
 	{ name: "recover-dropped", pattern: /await this\.recover\(work\.id, generation\);/g, replace: () => ";" },
+	{ name: "every-refusal-closed", pattern: / \|\| error\.code !== "session_not_attached"/g, replace: () => "" },
+	{ name: "open-session-closed", pattern: / && !open\.has\(this\.work\(workId\)\.sessionPath\)/g, replace: () => "" },
 	{ name: "any-session-open", pattern: /\.filter\(\(session\) => session\.status === "open"\)/g, replace: () => "" },
 ];

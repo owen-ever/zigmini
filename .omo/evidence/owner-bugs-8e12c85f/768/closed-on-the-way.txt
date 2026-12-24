@@ -1,0 +1,157 @@
+Bug 768, work 8e12c85f, 2026-12-25 KST: a hold that reaches a session while the engine closes it.
+
+test:all on 6e726ac0e: 9084 passed, 1 failed (test/contract/work-routing.contract.test.ts, "production task tools route ten durable starts ..."):
+the router reported "interrupt: session_not_attached".
+
+The engine first lets go of a session's connections and tells that it is closed when the cleaning up is done. A hold that comes in between is refused.
+It isn't only the order of a test: with the hold sent 0.4 s late, a real gateway (src/main.ts) got that refusal twice in the second in which its engine
+went away. Until now it left a line in the gateway's log; it was never on a screen or a card.
+
+Now the gateway asks the engine for its sessions after such a refusal. When the session isn't open, that is no error. An open session, a list that can't be
+read and every other refusal are reported as before. Nothing is noted as held, so a session that opens again is held at the next connection.
+
+===== Before the fix: the new unit check =====
+commit: 6e726ac0e
+start: 2026-12-25 06:30:50 KST
+(fail) guard (unmutated) work ended hold: a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported [19.98ms
+ 28 pass
+ 1 fail
+Ran 29 tests across 1 file. [588.00ms]
+EXIT 1
+end: 2026-12-25 06:30:51 KST
+
+===== Holds that failed in the diagnosis (time in UTC) =====
+2026-12-24T21:34:10.220Z pid 5171 src/main.ts FAILED interrupt: session_not_attached
+2026-12-24T21:34:10.221Z pid 5171 src/main.ts FAILED interrupt: session_not_attached
+2026-12-24T21:34:10.535Z pid 5171 src/main.ts FAILED omo_not_connected
+2026-12-24T21:34:10.535Z pid 5171 src/main.ts FAILED omo_not_connected
+
+===== Diagnosis: 29 contract files in which a work ends, old code, every hold sent and answered 0.4 s late =====
+commit: 6e726ac0e
+start: 2026-12-25 06:23:24 KST
+### bun test ./test/contract/account-hold-recovery.contract.test.ts ./test/contract/accounts-model-handoff.contract.test.ts ./test/contract/blocked-main-question.contract
+(fail) background work of an ended turn survives an update, and the work goes on by itself [72608.66ms]
+(fail) a command goes on through two updates in a row, and the work's kill_bash ends it on the third engine [40068.34ms]
+(fail) the operator's Stop on the new engine ends a command that the old engine started [9620.04ms]
+(fail) right after an update `bash_1` is still the command, and the watch beside it can be ended, too [9512.48ms]
+(fail) the end of the bridge ends the command and its keeper [6764.50ms]
+(fail) reconnect readiness avoids fifty finished native sessions [101765.66ms]
+(fail) production task tools route ten durable starts through real authenticated HTTP and recover a lost report HTTP response [13041.54ms]
+ 87 pass
+ 1 skip
+ 7 fail
+Ran 95 tests across 29 files. [900.86s]
+EXIT 1
+ALL 1
+end: 2026-12-25 06:38:25 KST
+One failure is the product's (production task tools, the same as in test:all). Six come from the way of the diagnosis: update-background and
+update-command-keeper ran with a long TMPDIR ("keeper_socket_path_too_long"; with a short one they pass, below), and the reconnect test was told of the
+answer 0.4 s before the diagnosis let it be noted.
+commit: 6e726ac0e
+start: 2026-12-25 06:29:19 KST
+### env TMPDIR=/tmp/zgw-8e12c85f-slow/ bun test ./test/contract/update-background.contract.test.ts ./test/contract/update-command-keeper.contract.test.ts
+ 7 pass
+ 0 fail
+Ran 7 tests across 2 files. [78.23s]
+EXIT 0
+ALL 0
+end: 2026-12-25 06:30:38 KST
+
+===== After the fix: the whole file three times, every hold sent 0.4 s late =====
+ 39 pass
+ 0 fail
+Ran 39 tests across 1 file. [146.13s]
+EXIT 0
+ALL done
+
+===== After the fix: the whole file four times =====
+commit: 6e726ac0e
+start: 2026-12-25 06:31:20 KST
+### env TMPDIR=/tmp/zgw-8e12c85f-slow/ bun test ./test/contract/work-routing.contract.test.ts
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [50.68s]
+EXIT 0
+Ran 13 tests across 1 file. [56.89s]
+Ran 13 tests across 1 file. [55.14s]
+Ran 13 tests across 1 file. [56.80s]
+ALL 0
+end: 2026-12-25 06:35:01 KST
+
+===== After the fix: type check, unit files =====
+commit: 6e726ac0e
+start: 2026-12-25 06:31:20 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/unit/work-ended-hold.test.ts
+ 29 pass
+ 0 fail
+Ran 29 tests across 1 file. [637.00ms]
+### bun test ./test/unit/work-ended-hold.test.ts ./test/unit/agent-isolation-t18.test.ts ./test/unit/work-refused-resend.test.ts ./test/unit/work-recovery.test.ts ./test/
+ 526 pass
+Ran 526 tests across 15 files. [29.49s]
+ALL 0
+end: 2026-12-25 06:31:52 KST
+commit: 6e726ac0e
+start: 2026-12-25 06:37:59 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/unit/work-ended-hold.test.ts
+ 29 pass
+ 0 fail
+Ran 29 tests across 1 file. [671.00ms]
+ALL 0
+end: 2026-12-25 06:38:01 KST
+
+===== Mutation, first run: one mutant lived. The engine of the test ignored include_workers; it now leaves a work's session out without it =====
+MUTANT {"id":"src/work.ts#boolean-flip#0#const open = await answered(this.omo.command(\"list_sessions\", { include_workers: true }), \"list_sessions\", READ_TIMEOUT_MS)","file":"src/work.ts","line":1218,"operator":"boolean-flip","before":"\t\tconst open = awai
+### bun run test:mutation --list
+EXIT 0
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=1/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=14/14 ms=9721
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=2/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=14/14 ms=8725
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=3/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=14/14 ms=18213
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=4/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=13/14 ms=28240
+EXIT 1
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=5/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=14/14 ms=8614
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=6/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=14/14 ms=20890
+### env ZGW_MUTATION_SEED=886267982 ZGW_MUTATION_SLICE=7/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=886267982 killed=13/13 ms=17980
+### bun run test:mutation work-instruction-done
+MUTATION_RESULT seed=1971589070 killed=129/129 ms=94744
+### bun run test:mutation agent-isolation-t18
+MUTATION_RESULT seed=440652079 killed=24/24 ms=6907
+MUTATION_RESULT seed=706926221 killed=4/4
+MUTATION_RESULT seed=1988016916 killed=2/2
+### bun run test:mutation work-reconnect
+MUTATION_RESULT seed=418001611 killed=8/8 ms=2377
+### bun run test:mutation work-refused-resend
+MUTATION_RESULT seed=105020250 killed=16/16 ms=56552
+### bun run test:mutation decision-reconcile.test.ts reconcile-work.test.ts stale-report.test.ts
+MUTATION_RESULT seed=2132379554 killed=16/16 ms=4598
+MUTATION_RESULT seed=827218269 killed=20/20 ms=5630
+MUTATION_RESULT seed=372451049 killed=12/12 ms=2336
+ALL 1
+
+===== Mutation, second run: every mutant of the changed lines, a new random seed =====
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=1/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=14/14 ms=17492
+EXIT 0
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=2/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=14/14 ms=8152
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=3/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=14/14 ms=16701
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=4/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=14/14 ms=27744
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=5/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=14/14 ms=17803
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=6/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=14/14 ms=7663
+### env ZGW_MUTATION_SEED=2004381945 ZGW_MUTATION_SLICE=7/7 bun run test:mutation work-ended-hold
+MUTATION_RESULT seed=2004381945 killed=13/13 ms=7900
+ALL 0
