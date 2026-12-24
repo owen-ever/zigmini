@@ -1,0 +1,364 @@
+command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- bun run test:mutation accounts-web accounts-sign-in-language
+worktree ($WT): ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-769, branch fix/owner-bugs-8e12c85f-769
+commit: c129defc5, with uncommitted fix (the same web/accounts.js and tests as in after.txt)
+engine: OMO 5.1.188 / senpi 2026.12.23-4 (src/engine/compat.json). The new file and the accounts and setup bundles run web code only; the route bundle starts its own test gateways.
+time: 2026-12-24 21:59 KST (run end; the command waited for a mutation slot from 21:23 KST)
+note: the raw output follows the summary. The home folder would be replaced with ~; it does not occur in this output.
+
+seeds: new random seeds, one per file
+  accounts-sign-in-language.test.ts  seed=279390196   (replay with ZGW_MUTATION_SEED=279390196)
+  accounts-web.test.ts               seed=1462283513  (replay with ZGW_MUTATION_SEED=1462283513)
+
+result: 79 mutants, 79 killed, 0 survived
+  accounts-sign-in-language.test.ts (new, bug 769): 15 mutants, 15 killed. The file has 15 target statements of web/accounts.js with two ways of
+    breaking each (30 candidates); the seed picks one of the two for each statement. They are killed by the language guards of
+    test/unit/accounts-web.guards.ts (the guards whose names start with "panel-a-language-change-").
+  accounts-web.test.ts: bundle accounts 30 of 261 candidates, bundle setup 24 of 31, bundle route 10 of 14: 64 mutants, 64 killed.
+survivors: none
+equivalent mutants excluded: none (EQUIVALENT is empty in accounts-web.test.ts; the new file has no such list)
+every mutant: the MUTANT lines in the raw output (file, line, operator, before, after, killedBy). The same records as JSON are in this folder:
+  2026-12-24T125920.738Z-accounts-sign-in-language-seed279390196.json and web-onboarding-login-task-7-seed1462283513.json
+  (the tool wrote them into .omo/evidence/mutation/; they were moved here).
+
+which mutation tests ran, and which were left out
+  'bun run test:mutation --list' (2026-12-24 21:01 KST, base a12e735cc; its record is 2026-12-24T120127.152Z-mutation-select.json in this folder)
+  picked 67 of 459 files and found every anchor (MUTATION_ANCHORS checked=3647 missing=0).
+  run, by name:
+    accounts-web.test.ts: its regions cover web/accounts.js lines 210 to 792; every changed line but the import line is inside them.
+    accounts-sign-in-language.test.ts: new; it targets web/accounts.js.
+  left out: 65 files that the tool picks whatever changed, because it cannot read what they watch ("targets unknown"). Nothing they watch changed:
+    accounts-api.test.ts: its regions are in src/accounts/api.ts and src/model-accounts.ts (test/unit/accounts-api.guards.ts). This change has no file under src/.
+    64 files engine-source-*.test.ts: their regions are in the engine patch files (the PATCH constants of test/engine-source/*.guards.ts).
+      This change has no engine patch and no file under host/ or test/engine-source/.
+  not run: the 392 files the tool did not pick (no file they watch changed).
+
+files of this change: web/accounts.js, test/unit/accounts-web.guards.ts, test/unit/accounts-sign-in-language.guards.ts and .test.ts,
+  test/mutation/accounts-sign-in-language.test.ts.
+
+==== raw output ====
+START 2026-12-24 21:23:57 KST
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation accounts-web accounts-sign-in-language
+헤비슬롯 대기: mutation 13번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 3/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 3/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 10번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 5번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 0/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/3, 메모리 압박, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/2, 메모리 압박, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/2, 메모리 압박, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 0/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: mutation 1번째 (사용 중 1/1, 스왑 증가, 예상 없음)
+$ bun scripts/mutation-run.ts accounts-web accounts-sign-in-language
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-sign-in-language.test.ts:
+MUTATION_SEED seed=279390196 sample=15 candidates=30 excluded=0
+MUTATION_CONTROL ms=118 limit=10000 base=10000
+MUTANT {"file":"web/accounts.js","line":787,"operator":"language-0-1","before":"applyI18n(deps.body);","after":"applyI18n(login.box);","killedBy":"panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again: d-paste"}
+MUTANT {"file":"web/accounts.js","line":235,"operator":"language-1-0","before":"node.setAttribute(\"data-i18n\", key);","after":"","killedBy":"panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again: d-paste"}
+MUTANT {"file":"web/accounts.js","line":256,"operator":"language-2-0","before":"node.setAttribute(\"data-i18n-tip\", key);","after":"node.setAttribute(\"data-i18n-tip\", \"\");","killedBy":"panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/accounts.js","line":258,"operator":"language-3-1","before":"node.setAttribute(\"data-i18n-attr\", \"aria-label:accounts.details\");","after":"node.setAttribute(\"aria-label\", t(\"accounts.details\"));","killedBy":"panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/accounts.js","line":713,"operator":"language-4-0","before":"keyForm.input.setAttribute(\"aria-label\", t(\"accounts.key.label\", { name: row.name }));","after":"","killedBy":"panel-a-language-change-writes-the-texts-of-an-open-key-form-again-and-keeps-the-field-with-the-typed-key: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/accounts.js","line":399,"operator":"language-5-1","before":"s.failure = reply;","after":"s.failure = { status: reply.status, body: null };","killedBy":"panel-a-language-change-reaches-what-was-off-the-page-once-it-is-back: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/accounts.js","line":337,"operator":"language-6-0","before":"note(view.provider, () => loginPanel(view).line, view.phase !== \"done\");","after":"note(view.provider, ((made) => () => made)(loginPanel(view).line), view.phase !== \"done\");","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: The sign-in was cancelled."}
+MUTANT {"file":"web/accounts.js","line":352,"operator":"language-7-0","before":"if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);","after":"if (reply.status !== 200) return note(provider, ((made) => () => made)(failureLine(reply.status, reply.body)), true);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Another screen is signing in right now. Finish or cancel that sign-in first."}
+MUTANT {"file":"web/accounts.js","line":358,"operator":"language-8-1","before":"if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);","after":"if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: noted.text is not a function. (In 'noted.text()', 'noted.text' is \"The engine reported an error: account_pin: busy\")"}
+MUTANT {"file":"web/accounts.js","line":370,"operator":"language-9-1","before":"if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);","after":"if (reply.status !== 200) return note(provider, failureLine(reply.status, reply.body), true);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: noted.text is not a function. (In 'noted.text()', 'noted.text' is \"The provider rejected this key. Check it and enter it again.\")"}
+MUTANT {"file":"web/accounts.js","line":372,"operator":"language-10-0","before":"note(provider, () => t(\"accounts.key.saved\", { hint: reply.body.keyHint }), false);","after":"note(provider, ((made) => () => made)(t(\"accounts.key.saved\", { hint: reply.body.keyHint })), false);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Saved. The key ends in 3a91."}
+MUTANT {"file":"web/accounts.js","line":380,"operator":"language-11-0","before":"if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);","after":"if (reply.status !== 200) return note(provider, ((made) => () => made)(failureLine(reply.status, reply.body)), true);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Accounts cannot be read or changed while the gateway updates or is under maintenance. Try again in a moment."}
+MUTANT {"file":"web/accounts.js","line":381,"operator":"language-12-0","before":"note(provider, () => name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name }), false);","after":"note(provider, ((made) => () => made)(name === null ? t(\"accounts.key.removed\") : t(\"accounts.removed\", { name })), false);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: work was removed."}
+MUTANT {"file":"web/accounts.js","line":387,"operator":"language-13-0","before":"if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);","after":"if (reply.status !== 200) return note(provider, ((made) => () => made)(failureLine(reply.status, reply.body)), true);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Only Claude accounts can be tested."}
+MUTANT {"file":"web/accounts.js","line":389,"operator":"language-14-0","before":"note(provider, () => t(\"accounts.test.result\", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(\" \\u00b7 \") }), false);","after":"note(provider, ((made) => () => made)(t(\"accounts.test.result\", { name, outcome: [check.outcome, check.reason].filter(Boolean).join(\" \\u00b7 \") })), false);","killedBy":"panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote: Test of default: failed · auth_error"}
+MUTATION_RESULT seed=279390196 killed=15/15 ms=1572
+MUTATION_EVIDENCE ./.omo/evidence/mutation/2026-12-24T125920.738Z-accounts-sign-in-language-seed279390196.json
+(pass) the language guards kill a seeded mutant of every statement that keeps a text of the page current (web/accounts.js, bug 769) [1574.10ms]
+
+ 1 pass
+ 0 fail
+ 16 expect() calls
+Ran 1 test across 1 file. [1.59s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/accounts-web.test.ts:
+MUTATION_SEED seed=1462283513
+MUTATION_BUNDLE accounts seed=1462283513 sample=30 candidates=261 excluded=0
+MUTATION_CONTROL ms=231 limit=10000 base=10000
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":84,"operator":"statement-deletion","before":"return [...rows.values()];","after":"","killedBy":"rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order: undefined is not an object (evaluating 'rows.map')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":753,"operator":"statement-deletion","before":"return [line, list];","after":"","killedBy":"panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: Spread syntax requires ...iterable not be null or undefined"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":415,"operator":"equality-flip","before":"if (list.status === 403 && list.body?.code === \"mac_only\") return show(\"status\");","after":"if (list.status !== 403 && list.body?.code === \"mac_only\") return show(\"status\");","killedBy":"panel-the-front-host-gets-the-status-only-with-the-mac-or-phone-line-its-tooltip-and-no-sign-in-control: missing [data-part=\"front-host\"]"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":640,"operator":"statement-deletion","before":"if (view.readOnly) return item;","after":"","killedBy":"panel-accounts-show-their-state-and-offer-test-only-on-claude-labelled-as-one-short-request: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":478,"operator":"equality-flip","before":"if (terminal.command === null) return [part(make(\"p\", \"update-note\", t(\"accounts.loading\")), \"terminal-loading\")];","after":"if (terminal.command !== null) return [part(make(\"p\", \"update-note\", t(\"accounts.loading\")), \"terminal-loading\")];","killedBy":"panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: missing [data-part=\"terminal-loading\"]"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":687,"operator":"logical-flip","before":"enter.disabled = s.busy || s.login?.provider === row.id;","after":"enter.disabled = s.busy && s.login?.provider === row.id;","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":112,"operator":"equality-flip","before":"canTest: provider.id === CLAUDE_PROVIDER && account.store === \"claude-cli\",","after":"canTest: provider.id === CLAUDE_PROVIDER && account.store !== \"claude-cli\",","killedBy":"rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":147,"operator":"statement-deletion","before":"if (prompt.method === \"select\") return `accounts.helper.${brand}.select`;","after":"","killedBy":"login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":135,"operator":"logical-flip","before":"return usable.length === 1 && usable[0] === `${provider}/${name ?? \"\"}`;","after":"return usable.length === 1 || usable[0] === `${provider}/${name ?? \"\"}`;","killedBy":"rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":264,"operator":"boolean-flip","before":"function field(masked = true) {","after":"function field(masked = false) {","killedBy":"panel-an-api-key-goes-through-a-password-field-that-is-emptied-at-submit-and-a-rejected-key-shows-the-error: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":702,"operator":"equality-flip","before":"const confirming = s.confirm?.provider === row.id ? s.confirm : null;","after":"const confirming = s.confirm?.provider !== row.id ? s.confirm : null;","killedBy":"panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":580,"operator":"equality-flip","before":"if (prompt.helper !== null) nodes.push(part(say(make(\"p\", \"update-note account-helper\"), prompt.helper), \"prompt-helper\"));","after":"if (prompt.helper === null) nodes.push(part(say(make(\"p\", \"update-note account-helper\"), prompt.helper), \"prompt-helper\"));","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: null is not an object (evaluating '(strings[current][key] ?? strings.en[key] ?? key).replace')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":73,"operator":"boolean-flip","before":"row.signIn = true;","after":"row.signIn = false;","killedBy":"rows-one-row-per-provider-with-claude-and-chatgpt-first-and-the-rest-in-the-engines-order: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":584,"operator":"statement-deletion","before":"if (!prompt.spare) return nodes;","after":"","killedBy":"panel-a-claude-browser-login-shows-the-approve-line-and-the-link-and-folds-the-code-field-as-a-spare: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":328,"operator":"boolean-flip","before":"s.watching = false;","after":"s.watching = true;","killedBy":"panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":508,"operator":"boolean-flip","before":"const help = { open: false, key: false, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };","after":"const help = { open: false, key: true, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };","killedBy":"panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":111,"operator":"equality-flip","before":"blocked: account.blocked === true ? account.blockedReason ?? \"\" : null, unused: account.unused === true,","after":"blocked: account.blocked === true ? account.blockedReason ?? \"\" : null, unused: account.unused !== true,","killedBy":"rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":705,"operator":"equality-flip","before":"if (help !== null) item.append(help.place);","after":"if (help === null) item.append(help.place);","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 'help.place')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":133,"operator":"equality-flip","before":"return names.length === 0 ? [`${row.id}/`] : names.map((used) => `${row.id}/${used}`);","after":"return names.length !== 0 ? [`${row.id}/`] : names.map((used) => `${row.id}/${used}`);","killedBy":"rows-the-last-usable-account-is-the-only-used-account-of-the-only-ok-provider: Expected values to be strictly equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":344,"operator":"statement-deletion","before":"if (reply.status !== 200) return schedule();","after":"","killedBy":"panel-a-login-that-ended-before-this-page-watched-it-shows-nothing-and-a-running-one-keeps-exactly-one-poll: undefined is not an object (evaluating 'view.provider')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":112,"operator":"equality-flip","before":"canTest: provider.id === CLAUDE_PROVIDER && account.store === \"claude-cli\",","after":"canTest: provider.id !== CLAUDE_PROVIDER && account.store === \"claude-cli\",","killedBy":"rows-an-account-offers-test-only-for-a-claude-cli-login-and-nothing-for-an-environment-account: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":681,"operator":"equality-flip","before":"if (help !== null) {","after":"if (help === null) {","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 'help.key = row.key')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":465,"operator":"number-shift","before":"if (reply.status === 200) terminal.command = reply.body.command;","after":"if (reply.status === 201) terminal.command = reply.body.command;","killedBy":"panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":189,"operator":"negation-removal","before":"masked: !namePrompt(login.provider, prompt),","after":"masked: namePrompt(login.provider, prompt),","killedBy":"login-the-view-keeps-prompts-verbatim-links-only-https-and-marks-the-device-code-option: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":380,"operator":"number-shift","before":"if (reply.status !== 200) return note(provider, () => failureLine(reply.status, reply.body), true);","after":"if (reply.status !== 201) return note(provider, () => failureLine(reply.status, reply.body), true);","killedBy":"panel-removing-asks-first-names-the-shared-folder-warns-on-the-last-usable-account-and-only-then-removes: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":717,"operator":"equality-flip","before":"if (s.login?.provider === row.id) item.append(loginView());","after":"if (s.login?.provider !== row.id) item.append(loginView());","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: null is not an object (evaluating 'view.line')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":221,"operator":"equality-flip","before":"if (text !== undefined) node.textContent = text;","after":"if (text === undefined) node.textContent = text;","killedBy":"panel-before-any-account-the-section-lists-claude-and-chatgpt-with-sign-in-and-the-rest-under-other: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":508,"operator":"boolean-flip","before":"const help = { open: false, key: false, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };","after":"const help = { open: true, key: false, copied: null, option, toggle: button(\"terminal-only\", \"\", className), copy: button(\"copy-command\", \"\"), place: make(\"div\", \"account-prompt\") };","killedBy":"panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":604,"operator":"equality-flip","before":"login.box.replaceChildren(...(view.prompt === null ? [] : promptNodes(view.prompt)));","after":"login.box.replaceChildren(...(view.prompt !== null ? [] : promptNodes(view.prompt)));","killedBy":"panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer: null is not an object (evaluating 'prompt.title')"}
+MUTANT {"bundle":"accounts","file":"web/accounts.js","line":768,"operator":"boolean-flip","before":"help.open = true;","after":"help.open = false;","killedBy":"panel-an-engine-without-the-sign-in-commands-explains-it-and-shows-the-terminal-help-open: missing [data-part=\"terminal-help\"]"}
+(pass) accounts guards kill every seeded mutant of their source [2651.87ms]
+MUTATION_BUNDLE setup seed=1462283513 sample=24 candidates=31 excluded=0
+MUTATION_CONTROL ms=54 limit=10000 base=10000
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":39,"operator":"number-shift","before":"step: step.id, sections: step.sections, count: t(\"setup.count\", { n: at + 1, total: SETUP_STEPS.length }), intro: `setup.intro.${step.id}`,","after":"step: step.id, sections: step.sections, count: t(\"setup.count\", { n: at + 2, total: SETUP_STEPS.length }), intro: `setup.intro.${step.id}`,","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":25,"operator":"equality-flip","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"return SETUP_STEPS[at].id !== \"accounts\" && !ready;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":40,"operator":"negation-removal","before":"back: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","after":"back: at > 0, skip: gated(at, ready), next: gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":32,"operator":"statement-deletion","before":"return at + 1;","after":"","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":37,"operator":"equality-flip","before":"const last = at === SETUP_STEPS.length - 1;","after":"const last = at !== SETUP_STEPS.length - 1;","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":53,"operator":"boolean-flip","before":"const s = { at: 0, ready: false, started: false };","after":"const s = { at: 0, ready: false, started: true };","killedBy":"mount-outside-setup-the-settings-stay-as-they-are: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":25,"operator":"logical-flip","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"return SETUP_STEPS[at].id === \"accounts\" || !ready;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":88,"operator":"boolean-flip","before":"deps.intro.hidden = false;","after":"deps.intro.hidden = true;","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-both-qrs: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":25,"operator":"statement-deletion","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":31,"operator":"statement-deletion","before":"if (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;","after":"","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":40,"operator":"number-shift","before":"back: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","after":"back: at > 1, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":68,"operator":"negation-removal","before":"deps.skip.hidden = !view.skip;","after":"deps.skip.hidden = view.skip;","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-both-qrs: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":82,"operator":"negation-removal","before":"if (!active) return;","after":"if (active) return;","killedBy":"mount-outside-setup-the-settings-stay-as-they-are: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":53,"operator":"boolean-flip","before":"const s = { at: 0, ready: false, started: false };","after":"const s = { at: 0, ready: true, started: false };","killedBy":"mount-the-steps-walk-forward-and-back-one-section-group-at-a-time-and-finish-leaves-setup: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":63,"operator":"equality-flip","before":"for (const step of SETUP_STEPS) for (const id of step.sections) deps.section(id).classList.toggle(\"setup-current\", step.id === view.step);","after":"for (const step of SETUP_STEPS) for (const id of step.sections) deps.section(id).classList.toggle(\"setup-current\", step.id !== view.step);","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-both-qrs: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":37,"operator":"number-shift","before":"const last = at === SETUP_STEPS.length - 1;","after":"const last = at === SETUP_STEPS.length - 2;","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":31,"operator":"equality-flip","before":"if (action === \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;","after":"if (action !== \"skip\" ? !gated(at, ready) : gated(at, ready)) return at;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":53,"operator":"number-shift","before":"const s = { at: 0, ready: false, started: false };","after":"const s = { at: 1, ready: false, started: false };","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-both-qrs: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":20,"operator":"equality-flip","before":"return pathname === SETUP_PATH;","after":"return pathname !== SETUP_PATH;","killedBy":"steps-setup-mode-is-the-setup-path-alone-and-the-steps-are-accounts-phone-done: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":83,"operator":"boolean-flip","before":"s.started = true;","after":"s.started = false;","killedBy":"mount-the-steps-walk-forward-and-back-one-section-group-at-a-time-and-finish-leaves-setup: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":25,"operator":"negation-removal","before":"return SETUP_STEPS[at].id === \"accounts\" && !ready;","after":"return SETUP_STEPS[at].id === \"accounts\" && ready;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next false"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":32,"operator":"number-shift","before":"return at + 1;","after":"return at + 2;","killedBy":"steps-the-accounts-step-goes-on-with-a-usable-account-or-an-explicit-skip-and-no-other-step-is-gated: 0 next true"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":40,"operator":"relational-flip","before":"back: at > 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","after":"back: at >= 0, skip: gated(at, ready), next: !gated(at, ready), nextKey: last ? \"setup.finish\" : \"setup.next\", finish: last,","killedBy":"steps-the-view-offers-skip-only-while-the-accounts-step-waits-and-finish-on-the-last-step: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"setup","file":"web/onboarding.js","line":69,"operator":"negation-removal","before":"deps.next.disabled = !view.next;","after":"deps.next.disabled = view.next;","killedBy":"mount-setup-opens-the-settings-on-the-accounts-step-with-the-access-choice-ahead-of-both-qrs: Expected values to be strictly deep-equal:"}
+(pass) setup guards kill every seeded mutant of their source [1589.48ms]
+MUTATION_BUNDLE route seed=1462283513 sample=10 candidates=14 excluded=0
+MUTATION_CONTROL ms=320 limit=90000 base=90000
+MUTANT {"bundle":"route","file":"src/main.ts","line":1073,"operator":"equality-flip","before":"if (url.pathname === \"/api/notify\" && req.method === \"POST\") {","after":"if (url.pathname === \"/api/notify\" && req.method !== \"POST\") {","killedBy":"an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1073,"operator":"logical-flip","before":"if (url.pathname === \"/api/notify\" && req.method === \"POST\") {","after":"if (url.pathname === \"/api/notify\" || req.method === \"POST\") {","killedBy":"the-token-setting-and-routine-test-routes-are-gone-for-the-mac-and-the-phone: mac: POST /api/settings/notion-token answered 400 {\"error\":\"title_required\"}"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":922,"operator":"equality-flip","before":"const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","after":"const rel = pathname === \"/\" || pathname !== SETUP_PATH ? \"index.html\" : pathname.slice(1);","killedBy":"setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1075,"operator":"logical-flip","before":"if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","after":"if (typeof body?.title !== \"string\" && !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","killedBy":"an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1075,"operator":"equality-flip","before":"if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","after":"if (typeof body?.title === \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","killedBy":"an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1076,"operator":"statement-deletion","before":"return Response.json(reminders.notify(body.title.trim(), typeof body.note === \"string\" ? body.note : \"\", Date.now()));","after":"","killedBy":"an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: Expected values to be strictly equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1075,"operator":"negation-removal","before":"if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","after":"if (typeof body?.title !== \"string\" || body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","killedBy":"an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {\"title\":\"  \"}"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":922,"operator":"logical-flip","before":"const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","after":"const rel = pathname === \"/\" && pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","killedBy":"setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":922,"operator":"equality-flip","before":"const rel = pathname === \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","after":"const rel = pathname !== \"/\" || pathname === SETUP_PATH ? \"index.html\" : pathname.slice(1);","killedBy":"setup-serves-the-web-app-and-no-other-path-does: Expected values to be strictly deep-equal:"}
+MUTANT {"bundle":"route","file":"src/main.ts","line":1075,"operator":"statement-deletion","before":"if (typeof body?.title !== \"string\" || !body.title.trim()) return Response.json({ error: \"title_required\" }, { status: 400 });","after":"","killedBy":"an-old-planned-reminder-is-never-sent-and-a-notice-reaches-the-phone-once: {}"}
+(pass) route guards kill every seeded mutant of their source [3261.94ms]
+MUTATION_EVIDENCE ./.omo/evidence/mutation/web-onboarding-login-task-7-seed1462283513.json
+MUTATION_RESULT seed=1462283513 mutants=64 killed=64 survived=0
+
+ 3 pass
+ 0 fail
+ 3 expect() calls
+Ran 3 tests across 1 file. [7.54s]
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=9
+END 2026-12-24 21:59:28 KST
+HEAVY_EXIT=0

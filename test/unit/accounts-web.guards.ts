@@ -1024,6 +1024,189 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		m.i18n.setLanguage("en", null);
 		deepStrictEqual([idle.body.children, idle.calls], [[], []]);
 	} },
+	{ name: "panel-a-language-change-writes-every-text-of-the-page-in-an-open-question-again", run: async (m) => {
+		// Bug 769: the question's nodes are made once per question (its field keeps what is typed), so every text of the page in it
+		// stayed in the language of that moment. One question per helper line, and the kind this page cannot answer.
+		const naming: Login = { provider: CLAUDE_PROVIDER, phase: "prompt", prompt: { dialogId: "d-name", method: "input", title: `${CLAUDE_ACCOUNT_NAME_PROMPT_PREFIX}default; press Enter to add account-2)`, secret: true } };
+		const odd: Login = { provider: OAUTH, phase: "prompt", prompt: { dialogId: "d-odd", method: "confirm", title: "Continue?", secret: false } };
+		const cases: readonly (readonly [Login, Readonly<Record<string, string>>])[] = [
+			[CLAUDE_BROWSER, { '[data-part="login-line"]': "accounts.login.browser", summary: "accounts.login.spare", '[data-part="prompt-helper"]': "accounts.helper.claude.paste",
+				'[data-action="answer"]': "accounts.login.submit", '[data-action="cancel-login"]': "accounts.login.cancel" }],
+			[naming, { '[data-part="login-line"]': "accounts.login.prompt", '[data-part="prompt-helper"]': "accounts.helper.claude.name", '[data-action="answer"]': "accounts.login.submit" }],
+			[{ ...SELECT, provider: CLAUDE_PROVIDER }, { '[data-part="prompt-helper"]': "accounts.helper.claude.select" }],
+			[METHODS, { '[data-part="prompt-helper"]': "accounts.helper.chatgpt.select" }],
+			[{ ...PASTE, provider: CHATGPT_PROVIDER }, { '[data-part="prompt-helper"]': "accounts.helper.chatgpt.paste" }],
+			[odd, { '[data-part="prompt-unsupported"]': "accounts.login.unsupportedPrompt", '[data-action="cancel-login"]': "accounts.login.cancel" }],
+		];
+		for (const [login, texts] of cases) {
+			const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, login))] });
+			await r.controller.start();
+			const panel = one(row(r.body, login.provider), '[data-part="login"]');
+			const read = () => Object.keys(texts).map((selector) => one(panel, selector).textContent);
+			const want = () => Object.values(texts).map((key) => m.i18n.t(key));
+			const english = read();
+			deepStrictEqual(english, want(), login.prompt!.dialogId);
+			m.i18n.setLanguage("ko", null);
+			try {
+				deepStrictEqual(read(), want(), login.prompt!.dialogId);
+				for (const [at, selector] of Object.keys(texts).entries()) notStrictEqual(read()[at], english[at], selector);
+			} finally {
+				m.i18n.setLanguage("en", null);
+			}
+		}
+	} },
+	{ name: "panel-a-language-change-keeps-the-questions-field-with-what-was-typed-its-fold-and-the-engines-texts", run: async (m) => {
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, CLAUDE_BROWSER))], [`GET ${LOGIN}`]: [answer({ login: CLAUDE_BROWSER })] });
+		await r.controller.start();
+		const panel = one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]');
+		const spare = one(panel, '[data-part="prompt-spare"]') as FakeNode & { open?: boolean };
+		const field = one(spare, "input");
+		spare.open = true;
+		field.value = CODE;
+		const kept = () => [one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]') === panel, one(panel, '[data-part="prompt-spare"]') === spare, spare.open, one(spare, "input") === field, field.value, field.type];
+		m.i18n.setLanguage("ko", null);
+		try {
+			// Bug 769: the new language is written on the nodes that are there. The fold stays as the user left it, and the field keeps
+			// what was typed and stays hidden.
+			deepStrictEqual(kept(), [true, true, true, true, CODE, "password"]);
+			strictEqual(one(spare, '[data-action="answer"]').textContent, m.i18n.t("accounts.login.submit"));
+			// What the engine sent stays as it sent it, and what was typed is in no attribute and no text.
+			deepStrictEqual([one(spare, '[data-part="prompt-title"]').textContent, field.getAttribute("aria-label"), field.placeholder, one(panel, '[data-part="login-link"]').textContent],
+				[CLAUDE_PASTE.title, CLAUDE_PASTE.title, CLAUDE_PASTE.placeholder, SELECT.url]);
+			ok(held(r.document.body).every((text) => !text.includes(CODE)), "what was typed reached an attribute or a text");
+			// The next poll of the same question changes none of it.
+			await r.live()[0]!.run();
+			deepStrictEqual([...kept(), one(spare, '[data-action="answer"]').textContent], [true, true, true, true, CODE, "password", m.i18n.t("accounts.login.submit")]);
+		} finally {
+			m.i18n.setLanguage("en", null);
+		}
+	} },
+	{ name: "panel-a-language-change-writes-the-info-icon-of-a-terminal-only-method-again-and-keeps-the-engines-labels-and-the-open-help", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, METHODS))], [TERMINAL]: [answer({ command: COMMAND })] });
+		await r.controller.start();
+		const panel = one(row(r.body, CHATGPT_PROVIDER), '[data-part="login"]');
+		await press(toggle(panel));
+		const tip = one(panel, ".info-tip");
+		const texts = () => [tip.getAttribute("data-tip"), tip.getAttribute("aria-label")];
+		const want = () => [t("accounts.terminalOnly.tip"), t("accounts.details")];
+		const english = texts();
+		deepStrictEqual(english, want());
+		m.i18n.setLanguage("ko", null);
+		try {
+			// Bug 769: the icon beside the option lives as long as the question; its tip and its name follow, on the same icon.
+			deepStrictEqual([one(panel, ".info-tip") === tip, texts(), tip.textContent, tip.getAttribute("data-tip-keep")], [true, want(), "i", ""]);
+			for (const [at, text] of texts().entries()) notStrictEqual(text, english[at]);
+			// The engine's title and labels are as it sent them, and the help the user opened stays open.
+			const options = panel.querySelectorAll("[data-option]");
+			deepStrictEqual([one(panel, '[data-part="prompt-title"]').textContent, options.map((option) => option.getAttribute("data-option")), options[0]!.textContent, toggle(panel).getAttribute("aria-expanded"), helps(panel).length],
+				["Select login method:", [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label], CHATGPT_LOGIN_METHODS.browser.label, "true", 1]);
+		} finally {
+			m.i18n.setLanguage("en", null);
+		}
+	} },
+	{ name: "panel-a-language-change-makes-every-result-line-again-and-keeps-a-sentence-the-gateway-wrote", run: async (m) => {
+		const { t } = m.i18n;
+		// Bug 769: a result line was kept as the sentence of its moment. Every place of web/accounts.js that stores one is passed
+		// here in the order of the file, and after each the language changes once.
+		const cancelled: Login = { provider: OAUTH, phase: "failed", error: "cancelled" };
+		const page = listing({ [`${CLAUDE_PROVIDER}/oauth`]: { configured: true, accounts: CLAUDE_ACCOUNTS }, [`${KEY}/api_key`]: { configured: true, keyHint: "3a91" } });
+		const r = rig(m, {
+			[STATUS]: [answer(status({ [CLAUDE_PROVIDER]: "ok", [KEY]: "ok" }))], [LIST]: [answer({ ...page, login: WAITING }), answer(page)], [`POST ${LOGIN}/cancel`]: [answer({ login: cancelled })],
+			[`POST ${LOGIN}`]: [answer({ ok: false, error: "login_in_progress" }, 409), answer({ ok: false, error: "device_code_unsupported", message: "Needs a device code" }, 409)],
+			[`POST ${ACCOUNTS_PATH}/pin`]: [answer({ ok: false, error: "engine_error", message: "account_pin: busy" }, 502)],
+			[`POST ${ACCOUNTS_PATH}/key`]: [answer({ ok: false, error: "key_rejected" }, 400), answer({ ok: true, keyHint: "3a91" })],
+			[`POST ${ACCOUNTS_PATH}/remove`]: [answer({ ok: false, error: "accounts_busy" }, 409), answer({ ok: true })], [`POST ${ACCOUNTS_PATH}/logout`]: [answer({ ok: true })],
+			[`POST ${ACCOUNTS_PATH}/test`]: [answer({ ok: false, error: "test_unsupported" }, 409), answer({ ok: true, check: { outcome: "failed", reason: "auth_error" } })],
+		});
+		await r.controller.start();
+		const on = (name: string, action: string) => one(account(r.body, CLAUDE_PROVIDER, name), `[data-action="${action}"]`);
+		const signIn = () => press(one(row(r.body, CHATGPT_PROVIDER), '[data-action="sign-in"]'));
+		const confirmed = async (ask: FakeNode) => { await press(ask); await press(one(r.body, '[data-action="confirm-remove"]')); };
+		const typed = async (key: string) => { one(row(r.body, KEY), "input").value = key; await submit(one(row(r.body, KEY), '[data-part="key-form"]')); };
+		/** One step: the provider whose line it writes, what the user does, the line, and whether the page words that line. */
+		const steps: readonly (readonly [string, () => Promise<unknown>, () => string, boolean])[] = [
+			[OAUTH, () => press(one(row(r.body, OAUTH), '[data-action="cancel-login"]')), () => t("accounts.login.failed.cancelled"), true],
+			[CHATGPT_PROVIDER, signIn, () => t("accounts.error.login_in_progress"), true],
+			[CHATGPT_PROVIDER, signIn, () => "Needs a device code", false],
+			[CLAUDE_PROVIDER, () => press(on("work", "pin")), () => t("accounts.error.engine_error", { message: "account_pin: busy" }), true],
+			[KEY, async () => { await press(one(row(r.body, KEY), '[data-action="key"]')); await typed("wrong-key"); }, () => t("accounts.error.key_rejected"), true],
+			[KEY, () => typed(SECRET), () => t("accounts.key.saved", { hint: "3a91" }), true],
+			[CLAUDE_PROVIDER, () => confirmed(on("work", "remove")), () => t("accounts.error.accounts_busy"), true],
+			[CLAUDE_PROVIDER, () => confirmed(on("work", "remove")), () => t("accounts.removed", { name: "work" }), true],
+			[KEY, () => confirmed(one(row(r.body, KEY), '[data-action="remove-key"]')), () => t("accounts.key.removed"), true],
+			[CLAUDE_PROVIDER, () => press(on("default", "test")), () => t("accounts.error.test_unsupported"), true],
+			[CLAUDE_PROVIDER, () => press(on("default", "test")), () => t("accounts.test.result", { name: "default", outcome: "failed \u00b7 auth_error" }), true],
+		];
+		for (const [id, act, want, worded] of steps) {
+			await act();
+			const line = () => one(row(r.body, id), '[data-part="note"]').textContent;
+			const english = line();
+			strictEqual(english, want());
+			m.i18n.setLanguage("ko", null);
+			try {
+				strictEqual(line(), want(), english);
+				// The gateway's own sentence is the same in both languages; a line the page words is not.
+				strictEqual(line() !== english, worded, english);
+			} finally {
+				m.i18n.setLanguage("en", null);
+			}
+		}
+	} },
+	{ name: "panel-a-language-change-writes-the-texts-of-an-open-key-form-again-and-keeps-the-field-with-the-typed-key", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())] });
+		await r.controller.start();
+		await press(one(row(r.body, KEY), '[data-action="key"]'));
+		const form = one(row(r.body, KEY), '[data-part="key-form"]');
+		const field = one(form, "input");
+		field.value = SECRET;
+		const texts = () => [field.getAttribute("aria-label"), one(form, '[data-action="save-key"]').textContent, one(form, '[data-action="close-key"]').textContent];
+		const want = () => [t("accounts.key.label", { name: NAMES[KEY]! }), t("accounts.key.save"), t("accounts.key.cancel")];
+		const english = texts();
+		deepStrictEqual(english, want());
+		m.i18n.setLanguage("ko", null);
+		try {
+			// Bug 769: the form lives until it is closed (its field holds the key being typed), so its texts are written again on it.
+			deepStrictEqual(texts(), want());
+			for (const [at, text] of texts().entries()) notStrictEqual(text, english[at]);
+			deepStrictEqual([one(row(r.body, KEY), '[data-part="key-form"]') === form, one(form, "input") === field, field.value, field.type], [true, true, SECRET, "password"]);
+			ok(held(r.document.body).every((text) => !text.includes(SECRET)), "a typed key reached an attribute or a text");
+		} finally {
+			m.i18n.setLanguage("en", null);
+		}
+	} },
+	{ name: "panel-a-language-change-reaches-what-was-off-the-page-once-it-is-back", run: async (m) => {
+		const { t } = m.i18n;
+		const asked: Login = { provider: CLAUDE_PROVIDER, phase: "prompt", url: SELECT.url, prompt: CLAUDE_PASTE };
+		// Bug 769: while the list cannot be read, a running sign-in and an open key form are off the page, where no redraw reaches
+		// them; the redraw that brings them back writes their texts.
+		const r = rig(m, { [STATUS]: [answer(status()), answer({ ok: false, error: "engine_not_ready" }, 503), answer(status())], [LIST]: [answer(listing({}, asked))] });
+		await r.controller.start();
+		await press(one(row(r.body, KEY), '[data-action="key"]'));
+		const panel = one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]');
+		const form = one(row(r.body, KEY), '[data-part="key-form"]');
+		one(panel, "input").value = CODE;
+		one(form, "input").value = SECRET;
+		// The settings open again while the gateway cannot answer: only the reason and Retry are on the page.
+		await r.controller.start();
+		const failure = () => one(r.body, '[data-part="failure"]').textContent;
+		const english = failure();
+		deepStrictEqual([english, r.body.querySelectorAll('[data-part="login"], [data-part="key-form"]')], [t("accounts.error.engine_not_ready"), []]);
+		m.i18n.setLanguage("ko", null);
+		try {
+			// The reason is made again from the answer the page kept.
+			deepStrictEqual([failure(), one(r.body, '[data-action="retry"]').textContent], [t("accounts.error.engine_not_ready"), t("accounts.retry")]);
+			notStrictEqual(failure(), english);
+			await press(one(r.body, '[data-action="retry"]'));
+			deepStrictEqual([one(row(r.body, CLAUDE_PROVIDER), '[data-part="login"]') === panel, one(row(r.body, KEY), '[data-part="key-form"]') === form], [true, true]);
+			deepStrictEqual([one(panel, '[data-part="prompt-helper"]'), one(panel, '[data-action="answer"]'), one(panel, '[data-action="cancel-login"]'), one(form, '[data-action="save-key"]'), one(form, '[data-action="close-key"]')].map((node) => node.textContent),
+				["accounts.helper.claude.paste", "accounts.login.submit", "accounts.login.cancel", "accounts.key.save", "accounts.key.cancel"].map((key) => t(key)));
+			deepStrictEqual([one(form, "input").getAttribute("aria-label"), one(panel, "input").value, one(form, "input").value], [t("accounts.key.label", { name: NAMES[KEY]! }), CODE, SECRET]);
+		} finally {
+			m.i18n.setLanguage("en", null);
+		}
+	} },
 	{ name: "source-the-module-keeps-nothing-in-storage-writes-no-markup-and-logs-nothing", run: ({ source }) => {
 		for (const banned of ["localStorage", "sessionStorage", "indexedDB", "document.cookie", "innerHTML", "outerHTML", "insertAdjacentHTML", "console."]) ok(!source.includes(banned), banned);
 	} },

@@ -1,0 +1,935 @@
+command: cd "$HOME/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f" && perl -e 'alarm shift; exec @ARGV' 5400 bun run heavy test --clean-env -- bun test ./test/unit/accounts-sign-in-language.test.ts
+commit: a12e735cc
+engine: OMO 5.1.188 / senpi 2026.12.23-4 (the run uses the web code only; no engine is started)
+time: 2026-12-24 19:15 KST (run end)
+note: raw output; only the home folder was replaced with ~
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/accounts-sign-in-language.test.ts
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/accounts-sign-in-language.test.ts:
+
+=== text-entry-claude-paste-code | ko -> en | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="로그인 과정에서 묻습니다:" after="The sign-in asks:" after-poll="The sign-in asks:" fresh="The sign-in asks:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-message] (text)
+             before="The code is shown once." after="The code is shown once." after-poll="The code is shown once." fresh="The code is shown once."
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." after="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." after-poll="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." fresh="Sign in on the Claude page, then paste the code it shows."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (placeholder)
+             before="https://example.com/manual-code" after="https://example.com/manual-code" after-poll="https://example.com/manual-code" fresh="https://example.com/manual-code"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             before="보내기" after="보내기" after-poll="보내기" fresh="Submit"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== text-entry-claude-paste-code | en -> ko | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="The sign-in asks:" after="로그인 과정에서 묻습니다:" after-poll="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-message] (text)
+             before="The code is shown once." after="The code is shown once." after-poll="The code is shown once." fresh="The code is shown once."
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Sign in on the Claude page, then paste the code it shows." after="Sign in on the Claude page, then paste the code it shows." after-poll="Sign in on the Claude page, then paste the code it shows." fresh="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (placeholder)
+             before="https://example.com/manual-code" after="https://example.com/manual-code" after-poll="https://example.com/manual-code" fresh="https://example.com/manual-code"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             before="Submit" after="Submit" after-poll="Submit" fresh="보내기"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: text-entry-claude-paste-code [5.71ms]
+
+=== text-entry-claude-account-name | ko -> en | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="로그인 과정에서 묻습니다:" after="The sign-in asks:" after-poll="The sign-in asks:" fresh="The sign-in asks:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Name for this account (existing: default; press Enter to use account-2):" after="Name for this account (existing: default; press Enter to use account-2):" after-poll="Name for this account (existing: default; press Enter to use account-2):" fresh="Name for this account (existing: default; press Enter to use account-2):"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다." after="새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다." after-poll="새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다." fresh="Type a name for the new account, or leave it empty to take the suggested name."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             before="Name for this account (existing: default; press Enter to use account-2):" after="Name for this account (existing: default; press Enter to use account-2):" after-poll="Name for this account (existing: default; press Enter to use account-2):" fresh="Name for this account (existing: default; press Enter to use account-2):"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             before="보내기" after="보내기" after-poll="보내기" fresh="Submit"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== text-entry-claude-account-name | en -> ko | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="The sign-in asks:" after="로그인 과정에서 묻습니다:" after-poll="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Name for this account (existing: default; press Enter to use account-2):" after="Name for this account (existing: default; press Enter to use account-2):" after-poll="Name for this account (existing: default; press Enter to use account-2):" fresh="Name for this account (existing: default; press Enter to use account-2):"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Type a name for the new account, or leave it empty to take the suggested name." after="Type a name for the new account, or leave it empty to take the suggested name." after-poll="Type a name for the new account, or leave it empty to take the suggested name." fresh="새 계정의 이름을 입력하세요. 비워 두면 제안된 이름을 씁니다."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             before="Name for this account (existing: default; press Enter to use account-2):" after="Name for this account (existing: default; press Enter to use account-2):" after-poll="Name for this account (existing: default; press Enter to use account-2):" fresh="Name for this account (existing: default; press Enter to use account-2):"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             before="Submit" after="Submit" after-poll="Submit" fresh="보내기"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: text-entry-claude-account-name [1.52ms]
+
+=== text-entry-chatgpt-redirect | ko -> en | panel ===
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-line] (text)
+             before="로그인 과정에서 묻습니다:" after="The sign-in asks:" after-poll="The sign-in asks:" fresh="The sign-in asks:"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Paste the authorization code or full redirect URL:" after="Paste the authorization code or full redirect URL:" after-poll="Paste the authorization code or full redirect URL:" fresh="Paste the authorization code or full redirect URL:"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="ChatGPT 페이지에서 로그인하세요. 이 화면이 저절로 넘어가지 않으면 브라우저가 마지막에 연 주소를 붙여 넣으세요." after="ChatGPT 페이지에서 로그인하세요. 이 화면이 저절로 넘어가지 않으면 브라우저가 마지막에 연 주소를 붙여 넣으세요." after-poll="ChatGPT 페이지에서 로그인하세요. 이 화면이 저절로 넘어가지 않으면 브라우저가 마지막에 연 주소를 붙여 넣으세요." fresh="Sign in on the ChatGPT page. If this page does not move on by itself, paste the address the browser ends on."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             before="Paste the authorization code or full redirect URL:" after="Paste the authorization code or full redirect URL:" after-poll="Paste the authorization code or full redirect URL:" fresh="Paste the authorization code or full redirect URL:"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             before="보내기" after="보내기" after-poll="보내기" fresh="Submit"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== text-entry-chatgpt-redirect | en -> ko | panel ===
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-line] (text)
+             before="The sign-in asks:" after="로그인 과정에서 묻습니다:" after-poll="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Paste the authorization code or full redirect URL:" after="Paste the authorization code or full redirect URL:" after-poll="Paste the authorization code or full redirect URL:" fresh="Paste the authorization code or full redirect URL:"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Sign in on the ChatGPT page. If this page does not move on by itself, paste the address the browser ends on." after="Sign in on the ChatGPT page. If this page does not move on by itself, paste the address the browser ends on." after-poll="Sign in on the ChatGPT page. If this page does not move on by itself, paste the address the browser ends on." fresh="ChatGPT 페이지에서 로그인하세요. 이 화면이 저절로 넘어가지 않으면 브라우저가 마지막에 연 주소를 붙여 넣으세요."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             before="Paste the authorization code or full redirect URL:" after="Paste the authorization code or full redirect URL:" after-poll="Paste the authorization code or full redirect URL:" fresh="Paste the authorization code or full redirect URL:"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             before="Submit" after="Submit" after-poll="Submit" fresh="보내기"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: text-entry-chatgpt-redirect [2.53ms]
+
+=== choice-claude-method | ko -> en | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="로그인 과정에서 묻습니다:" after="The sign-in asks:" after-poll="The sign-in asks:" fresh="The sign-in asks:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Select Anthropic login method:" after="Select Anthropic login method:" after-poll="Select Anthropic login method:" fresh="Select Anthropic login method:"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다." after="Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다." after-poll="Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다." fresh="Browser login finishes in this Mac's browser. Copy code login shows a code on the Claude page, which you paste here."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>div>button[Browser login (default)] (text)
+             before="Browser login (default)" after="Browser login (default)" after-poll="Browser login (default)" fresh="Browser login (default)"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>div>button[Copy code login (headless)] (text)
+             before="Copy code login (headless)" after="Copy code login (headless)" after-poll="Copy code login (headless)" fresh="Copy code login (headless)"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== choice-claude-method | en -> ko | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="The sign-in asks:" after="로그인 과정에서 묻습니다:" after-poll="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Select Anthropic login method:" after="Select Anthropic login method:" after-poll="Select Anthropic login method:" fresh="Select Anthropic login method:"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Browser login finishes in this Mac's browser. Copy code login shows a code on the Claude page, which you paste here." after="Browser login finishes in this Mac's browser. Copy code login shows a code on the Claude page, which you paste here." after-poll="Browser login finishes in this Mac's browser. Copy code login shows a code on the Claude page, which you paste here." fresh="Browser login은 이 맥의 브라우저에서 끝납니다. Copy code login은 Claude 페이지에 나오는 코드를 여기에 붙여 넣는 방식입니다."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>div>button[Browser login (default)] (text)
+             before="Browser login (default)" after="Browser login (default)" after-poll="Browser login (default)" fresh="Browser login (default)"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>div>button[Copy code login (headless)] (text)
+             before="Copy code login (headless)" after="Copy code login (headless)" after-poll="Copy code login (headless)" fresh="Copy code login (headless)"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: choice-claude-method [1.31ms]
+
+=== choice-chatgpt-method-with-terminal-help-open | ko -> en | panel ===
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-line] (text)
+             before="로그인 과정에서 묻습니다:" after="The sign-in asks:" after-poll="The sign-in asks:" fresh="The sign-in asks:"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Select ChatGPT Subscription login method:" after="Select ChatGPT Subscription login method:" after-poll="Select ChatGPT Subscription login method:" fresh="Select ChatGPT Subscription login method:"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Continue with ChatGPT를 고르면 브라우저에서 로그인합니다. Device code login은 지금은 터미널에서만 됩니다." after="Continue with ChatGPT를 고르면 브라우저에서 로그인합니다. Device code login은 지금은 터미널에서만 됩니다." after-poll="Continue with ChatGPT를 고르면 브라우저에서 로그인합니다. Device code login은 지금은 터미널에서만 됩니다." fresh="Continue with ChatGPT signs in through the browser. Device code login only works in the terminal for now."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>button[Browser login (default)] (text)
+             before="Browser login (default)" after="Browser login (default)" after-poll="Browser login (default)" fresh="Browser login (default)"
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button[terminal-only] (text)
+             before="Device code login (headless) · 터미널 전용 (지원 예정)" after="Device code login (headless) · Terminal only (planned)" after-poll="Device code login (headless) · Terminal only (planned)" fresh="Device code login (headless) · Terminal only (planned)"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (text)
+             before="i" after="i" after-poll="i" fresh="i"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (data-tip)
+             before="이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다." after="이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다." after-poll="이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다." fresh="This sign-in shows a device code, and the gateway can't show that code yet. Press the button to see how to sign in with the terminal."
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (aria-label)
+             before="자세히" after="자세히" after-poll="자세히" fresh="Details"
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>div>div#1>div[terminal-help]>p[terminal-steps] (text)
+             before="이 맥에서 터미널 앱을 열고, 아래 명령을 붙여 넣은 뒤 Return 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요." after="Open the Terminal app on this Mac, paste the command below and press Return. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser." after-poll="Open the Terminal app on this Mac, paste the command below and press Return. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser." fresh="Open the Terminal app on this Mac, paste the command below and press Return. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>div#1>div[terminal-help]>pre[terminal-command] (text)
+             before="env A=/agent /bun /engine/omo" after="env A=/agent /bun /engine/omo" after-poll="env A=/agent /bun /engine/omo" fresh="env A=/agent /bun /engine/omo"
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>div>div#1>div[terminal-help]>button[copy-command] (text)
+             before="명령 복사" after="Copy the command" after-poll="Copy the command" fresh="Copy the command"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== choice-chatgpt-method-with-terminal-help-open | en -> ko | panel ===
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-line] (text)
+             before="The sign-in asks:" after="로그인 과정에서 묻습니다:" after-poll="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-title] (text)
+             before="Select ChatGPT Subscription login method:" after="Select ChatGPT Subscription login method:" after-poll="Select ChatGPT Subscription login method:" fresh="Select ChatGPT Subscription login method:"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+             before="Continue with ChatGPT signs in through the browser. Device code login only works in the terminal for now." after="Continue with ChatGPT signs in through the browser. Device code login only works in the terminal for now." after-poll="Continue with ChatGPT signs in through the browser. Device code login only works in the terminal for now." fresh="Continue with ChatGPT를 고르면 브라우저에서 로그인합니다. Device code login은 지금은 터미널에서만 됩니다."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>button[Browser login (default)] (text)
+             before="Browser login (default)" after="Browser login (default)" after-poll="Browser login (default)" fresh="Browser login (default)"
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button[terminal-only] (text)
+             before="Device code login (headless) · Terminal only (planned)" after="Device code login (headless) · 터미널 전용 (지원 예정)" after-poll="Device code login (headless) · 터미널 전용 (지원 예정)" fresh="Device code login (headless) · 터미널 전용 (지원 예정)"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (text)
+             before="i" after="i" after-poll="i" fresh="i"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (data-tip)
+             before="This sign-in shows a device code, and the gateway can't show that code yet. Press the button to see how to sign in with the terminal." after="This sign-in shows a device code, and the gateway can't show that code yet. Press the button to see how to sign in with the terminal." after-poll="This sign-in shows a device code, and the gateway can't show that code yet. Press the button to see how to sign in with the terminal." fresh="이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다."
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (aria-label)
+             before="Details" after="Details" after-poll="Details" fresh="자세히"
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>div>div#1>div[terminal-help]>p[terminal-steps] (text)
+             before="Open the Terminal app on this Mac, paste the command below and press Return. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser." after="이 맥에서 터미널 앱을 열고, 아래 명령을 붙여 넣은 뒤 Return 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요." after-poll="이 맥에서 터미널 앱을 열고, 아래 명령을 붙여 넣은 뒤 Return 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요." fresh="이 맥에서 터미널 앱을 열고, 아래 명령을 붙여 넣은 뒤 Return 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div[login]>div>div#1>div[terminal-help]>pre[terminal-command] (text)
+             before="env A=/agent /bun /engine/omo" after="env A=/agent /bun /engine/omo" after-poll="env A=/agent /bun /engine/omo" fresh="env A=/agent /bun /engine/omo"
+follows      >ul[primary]>li[chatgpt-subscription]>div[login]>div>div#1>div[terminal-help]>button[copy-command] (text)
+             before="Copy the command" after="명령 복사" after-poll="명령 복사" fresh="명령 복사"
+STAYS        >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (data-tip)
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (aria-label)
+ko->en >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>div>p[prompt-helper] (text)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (data-tip)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>div>div>span>button (aria-label)
+en->ko >ul[primary]>li[chatgpt-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: choice-chatgpt-method-with-terminal-help-open [2.72ms]
+
+=== claude-browser-login-spare-field | ko -> en | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다." after="Open the address below and approve. That finishes the sign-in, and this page moves on by itself." after-poll="Open the address below and approve. That finishes the sign-in, and this page moves on by itself." fresh="Open the address below and approve. That finishes the sign-in, and this page moves on by itself."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>summary (text)
+             before="승인이 끝나지 않을 때만 쓰는 예비 칸" after="승인이 끝나지 않을 때만 쓰는 예비 칸" after-poll="승인이 끝나지 않을 때만 쓰는 예비 칸" fresh="Spare field, only if the approval does not finish"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-title] (text)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-message] (text)
+             before="The code is shown once." after="The code is shown once." after-poll="The code is shown once." fresh="The code is shown once."
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-helper] (text)
+             before="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." after="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." after-poll="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." fresh="Sign in on the Claude page, then paste the code it shows."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>input (aria-label)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>input (placeholder)
+             before="https://example.com/manual-code" after="https://example.com/manual-code" after-poll="https://example.com/manual-code" fresh="https://example.com/manual-code"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>button[answer] (text)
+             before="보내기" after="보내기" after-poll="보내기" fresh="Submit"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== claude-browser-login-spare-field | en -> ko | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="Open the address below and approve. That finishes the sign-in, and this page moves on by itself." after="아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다." after-poll="아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다." fresh="아래 주소를 눌러 승인하면 끝납니다. 이 화면은 저절로 넘어갑니다."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>summary (text)
+             before="Spare field, only if the approval does not finish" after="Spare field, only if the approval does not finish" after-poll="Spare field, only if the approval does not finish" fresh="승인이 끝나지 않을 때만 쓰는 예비 칸"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-title] (text)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-message] (text)
+             before="The code is shown once." after="The code is shown once." after-poll="The code is shown once." fresh="The code is shown once."
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-helper] (text)
+             before="Sign in on the Claude page, then paste the code it shows." after="Sign in on the Claude page, then paste the code it shows." after-poll="Sign in on the Claude page, then paste the code it shows." fresh="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>input (aria-label)
+             before="Paste the code Anthropic shows after you sign in:" after="Paste the code Anthropic shows after you sign in:" after-poll="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>input (placeholder)
+             before="https://example.com/manual-code" after="https://example.com/manual-code" after-poll="https://example.com/manual-code" fresh="https://example.com/manual-code"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>button[answer] (text)
+             before="Submit" after="Submit" after-poll="Submit" fresh="보내기"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>summary (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-helper] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>button[answer] (text)
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>summary (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>p[prompt-helper] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>div>details[prompt-spare]>form[prompt-form]>button[answer] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: claude-browser-login-spare-field [2.44ms]
+
+=== unsupported-question-kind | ko -> en | panel ===
+follows      >details[other]>ul>li[zgw-fake-oauth]>div[login]>p[login-line] (text)
+             before="로그인 과정에서 묻습니다:" after="The sign-in asks:" after-poll="The sign-in asks:" fresh="The sign-in asks:"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div[login]>div>p[prompt-title] (text)
+             before="Continue the fake sign-in?" after="Continue the fake sign-in?" after-poll="Continue the fake sign-in?" fresh="Continue the fake sign-in?"
+STAYS        >details[other]>ul>li[zgw-fake-oauth]>div[login]>div>p[prompt-unsupported] (text)
+             before="이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요." after="이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요." after-poll="이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요." fresh="This page cannot answer this kind of question. Cancel, then sign in in the terminal."
+STAYS        >details[other]>ul>li[zgw-fake-oauth]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== unsupported-question-kind | en -> ko | panel ===
+follows      >details[other]>ul>li[zgw-fake-oauth]>div[login]>p[login-line] (text)
+             before="The sign-in asks:" after="로그인 과정에서 묻습니다:" after-poll="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div[login]>div>p[prompt-title] (text)
+             before="Continue the fake sign-in?" after="Continue the fake sign-in?" after-poll="Continue the fake sign-in?" fresh="Continue the fake sign-in?"
+STAYS        >details[other]>ul>li[zgw-fake-oauth]>div[login]>div>p[prompt-unsupported] (text)
+             before="This page cannot answer this kind of question. Cancel, then sign in in the terminal." after="This page cannot answer this kind of question. Cancel, then sign in in the terminal." after-poll="This page cannot answer this kind of question. Cancel, then sign in in the terminal." fresh="이 화면에서는 이런 질문에 답할 수 없습니다. 취소한 뒤 터미널에서 로그인하세요."
+STAYS        >details[other]>ul>li[zgw-fake-oauth]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >details[other]>ul>li[zgw-fake-oauth]>div[login]>div>p[prompt-unsupported] (text)
+ko->en >details[other]>ul>li[zgw-fake-oauth]>div[login]>button[cancel-login] (text)
+en->ko >details[other]>ul>li[zgw-fake-oauth]>div[login]>div>p[prompt-unsupported] (text)
+en->ko >details[other]>ul>li[zgw-fake-oauth]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: unsupported-question-kind [2.35ms]
+
+=== waiting-for-the-browser-no-question | ko -> en | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="아래 주소를 열어 로그인하세요. 이 화면이 진행 상황을 따라갑니다." after="Open the address below and sign in. This page follows along." after-poll="Open the address below and sign in. This page follows along." fresh="Open the address below and sign in. This page follows along."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="로그인 취소" after="로그인 취소" after-poll="로그인 취소" fresh="Cancel sign-in"
+
+=== waiting-for-the-browser-no-question | en -> ko | panel ===
+follows      >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             before="Open the address below and sign in. This page follows along." after="아래 주소를 열어 로그인하세요. 이 화면이 진행 상황을 따라갑니다." after-poll="아래 주소를 열어 로그인하세요. 이 화면이 진행 상황을 따라갑니다." fresh="아래 주소를 열어 로그인하세요. 이 화면이 진행 상황을 따라갑니다."
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             before="https://example.com/fake-login?state=1" after="https://example.com/fake-login?state=1" after-poll="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+same-in-both >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             before="Waiting for the fake sign-in to finish" after="Waiting for the fake sign-in to finish" after-poll="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             before="Cancel sign-in" after="Cancel sign-in" after-poll="Cancel sign-in" fresh="로그인 취소"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: waiting-for-the-browser-no-question [1.68ms]
+
+=== second sign-in on the same page | ko -> en | panel ===
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             shown="The sign-in asks:" fresh="The sign-in asks:"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             shown="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             shown="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             shown="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-message] (text)
+             shown="The code is shown once." fresh="The code is shown once."
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             shown="Sign in on the Claude page, then paste the code it shows." fresh="Sign in on the Claude page, then paste the code it shows."
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             shown="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (placeholder)
+             shown="https://example.com/manual-code" fresh="https://example.com/manual-code"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             shown="Submit" fresh="Submit"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             shown="로그인 취소" fresh="Cancel sign-in"
+
+=== second sign-in on the same page | en -> ko | panel ===
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>p[login-line] (text)
+             shown="로그인 과정에서 묻습니다:" fresh="로그인 과정에서 묻습니다:"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>a[login-link] (text)
+             shown="https://example.com/fake-login?state=1" fresh="https://example.com/fake-login?state=1"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>p[login-progress] (text)
+             shown="Waiting for the fake sign-in to finish" fresh="Waiting for the fake sign-in to finish"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-title] (text)
+             shown="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-message] (text)
+             shown="The code is shown once." fresh="The code is shown once."
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>p[prompt-helper] (text)
+             shown="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요." fresh="Claude 페이지에서 로그인한 뒤 화면에 나온 코드를 붙여 넣으세요."
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (aria-label)
+             shown="Paste the code Anthropic shows after you sign in:" fresh="Paste the code Anthropic shows after you sign in:"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>input (placeholder)
+             shown="https://example.com/manual-code" fresh="https://example.com/manual-code"
+ok           >ul[primary]>li[anthropic-subscription]>div[login]>div>form[prompt-form]>button[answer] (text)
+             shown="보내기" fresh="보내기"
+STAYS        >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+             shown="Cancel sign-in" fresh="로그인 취소"
+236 | 				const verdict = got.get(key) === want ? "ok" : "STAYS";
+237 | 				if (verdict === "STAYS") stale.push(`${from}->${to} ${key}`);
+238 | 				console.log(`${verdict.padEnd(12)} ${key}\n             shown=${JSON.stringify(got.get(key))} fresh=${JSON.stringify(want)}`);
+239 | 			}
+240 | 		}
+241 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>div[login]>button[cancel-login] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:241:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: a-second-sign-in-started-after-the-change-is-drawn-in-the-new-language [2.79ms]
+
+=== around-the-panel-while-a-question-is-open | ko -> en | around ===
+follows      >p[intro] (text)
+             before="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after-poll="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." fresh="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac."
+follows      >p[summary] (text)
+             before="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after-poll="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." fresh="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+follows      >details[other]>summary (text)
+             before="기타 제공자 (2)" after="Other providers (2)" after-poll="Other providers (2)" fresh="Other providers (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="API 키 입력" after="Enter API key" after-poll="Enter API key" fresh="Enter API key"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+
+=== around-the-panel-while-a-question-is-open | en -> ko | around ===
+follows      >p[intro] (text)
+             before="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after-poll="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." fresh="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다."
+follows      >p[summary] (text)
+             before="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after-poll="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." fresh="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+follows      >details[other]>summary (text)
+             before="Other providers (2)" after="기타 제공자 (2)" after-poll="기타 제공자 (2)" fresh="기타 제공자 (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="Enter API key" after="API 키 입력" after-poll="API 키 입력" fresh="API 키 입력"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+(pass) accounts sign-in language: around-the-panel-while-a-question-is-open [2.61ms]
+
+=== around-the-panel-result-line-of-a-refused-answer | ko -> en | around ===
+follows      >p[intro] (text)
+             before="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after-poll="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." fresh="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac."
+follows      >p[summary] (text)
+             before="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after-poll="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." fresh="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+STAYS        >ul[primary]>li[anthropic-subscription]>p[note] (text)
+             before="로그인 과정이 이 답을 받지 않았습니다." after="로그인 과정이 이 답을 받지 않았습니다." after-poll="로그인 과정이 이 답을 받지 않았습니다." fresh="The sign-in did not accept this answer."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+follows      >details[other]>summary (text)
+             before="기타 제공자 (2)" after="Other providers (2)" after-poll="Other providers (2)" fresh="Other providers (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="API 키 입력" after="Enter API key" after-poll="Enter API key" fresh="Enter API key"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+
+=== around-the-panel-result-line-of-a-refused-answer | en -> ko | around ===
+follows      >p[intro] (text)
+             before="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after-poll="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." fresh="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다."
+follows      >p[summary] (text)
+             before="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after-poll="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." fresh="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+STAYS        >ul[primary]>li[anthropic-subscription]>p[note] (text)
+             before="The sign-in did not accept this answer." after="The sign-in did not accept this answer." after-poll="The sign-in did not accept this answer." fresh="로그인 과정이 이 답을 받지 않았습니다."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+follows      >details[other]>summary (text)
+             before="Other providers (2)" after="기타 제공자 (2)" after-poll="기타 제공자 (2)" fresh="기타 제공자 (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="Enter API key" after="API 키 입력" after-poll="API 키 입력" fresh="API 키 입력"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>p[note] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>p[note] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: around-the-panel-result-line-of-a-refused-answer [2.96ms]
+
+=== around-the-panel-result-line-after-cancel | ko -> en | around ===
+follows      >p[intro] (text)
+             before="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after-poll="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." fresh="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac."
+follows      >p[summary] (text)
+             before="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after-poll="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." fresh="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+STAYS        >ul[primary]>li[anthropic-subscription]>p[note] (text)
+             before="로그인을 취소했습니다." after="로그인을 취소했습니다." after-poll="로그인을 취소했습니다." fresh="The sign-in was cancelled."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+follows      >details[other]>summary (text)
+             before="기타 제공자 (2)" after="Other providers (2)" after-poll="Other providers (2)" fresh="Other providers (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="API 키 입력" after="Enter API key" after-poll="Enter API key" fresh="Enter API key"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+
+=== around-the-panel-result-line-after-cancel | en -> ko | around ===
+follows      >p[intro] (text)
+             before="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after-poll="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." fresh="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다."
+follows      >p[summary] (text)
+             before="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after-poll="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." fresh="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+STAYS        >ul[primary]>li[anthropic-subscription]>p[note] (text)
+             before="The sign-in was cancelled." after="The sign-in was cancelled." after-poll="The sign-in was cancelled." fresh="로그인을 취소했습니다."
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+follows      >details[other]>summary (text)
+             before="Other providers (2)" after="기타 제공자 (2)" after-poll="기타 제공자 (2)" fresh="기타 제공자 (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="Enter API key" after="API 키 입력" after-poll="API 키 입력" fresh="API 키 입력"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >ul[primary]>li[anthropic-subscription]>p[note] (text)
+en->ko >ul[primary]>li[anthropic-subscription]>p[note] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: around-the-panel-result-line-after-cancel [3.10ms]
+
+=== around-the-panel-open-api-key-form | ko -> en | around ===
+follows      >p[intro] (text)
+             before="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after-poll="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." fresh="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac."
+follows      >p[summary] (text)
+             before="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after-poll="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." fresh="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+follows      >details[other]>summary (text)
+             before="기타 제공자 (2)" after="Other providers (2)" after-poll="Other providers (2)" fresh="Other providers (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="API 키 입력" after="Enter API key" after-poll="Enter API key" fresh="Enter API key"
+STAYS        >details[other]>ul>li[zgw-fake-key]>form[key-form]>input (aria-label)
+             before="zgw-fake-key API 키" after="zgw-fake-key API 키" after-poll="zgw-fake-key API 키" fresh="API key for zgw-fake-key"
+STAYS        >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[save-key] (text)
+             before="확인하고 저장" after="확인하고 저장" after-poll="확인하고 저장" fresh="Verify and save"
+STAYS        >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[close-key] (text)
+             before="취소" after="취소" after-poll="취소" fresh="Cancel"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="로그인 안 됨" after="Not signed in" after-poll="Not signed in" fresh="Not signed in"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="로그인" after="Sign in" after-poll="Sign in" fresh="Sign in"
+
+=== around-the-panel-open-api-key-form | en -> ko | around ===
+follows      >p[intro] (text)
+             before="Sign in so zigmini can answer. Accounts are stored in the engine's agent folder on this Mac." after="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." after-poll="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다." fresh="zigmini가 답하려면 모델 계정에 로그인해야 합니다. 계정은 이 맥의 엔진 에이전트 폴더에 저장됩니다."
+follows      >p[summary] (text)
+             before="No model account yet. Sign in to Claude or ChatGPT, or pick another provider under Other providers." after="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." after-poll="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요." fresh="아직 모델 계정이 없습니다. Claude나 ChatGPT에 로그인하거나, 기타 제공자에서 다른 제공자를 고르세요."
+same-in-both >ul[primary]>li[anthropic-subscription]>div>div>span (text)
+             before="anthropic-subscription" after="anthropic-subscription" after-poll="anthropic-subscription" fresh="anthropic-subscription"
+follows      >ul[primary]>li[anthropic-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[anthropic-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+same-in-both >ul[primary]>li[chatgpt-subscription]>div>div>span (text)
+             before="chatgpt-subscription" after="chatgpt-subscription" after-poll="chatgpt-subscription" fresh="chatgpt-subscription"
+follows      >ul[primary]>li[chatgpt-subscription]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >ul[primary]>li[chatgpt-subscription]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+follows      >details[other]>summary (text)
+             before="Other providers (2)" after="기타 제공자 (2)" after-poll="기타 제공자 (2)" fresh="기타 제공자 (2)"
+same-in-both >details[other]>ul>li[zgw-fake-key]>div>div>span (text)
+             before="zgw-fake-key" after="zgw-fake-key" after-poll="zgw-fake-key" fresh="zgw-fake-key"
+follows      >details[other]>ul>li[zgw-fake-key]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-key]>div>button[key] (text)
+             before="Enter API key" after="API 키 입력" after-poll="API 키 입력" fresh="API 키 입력"
+STAYS        >details[other]>ul>li[zgw-fake-key]>form[key-form]>input (aria-label)
+             before="API key for zgw-fake-key" after="API key for zgw-fake-key" after-poll="API key for zgw-fake-key" fresh="zgw-fake-key API 키"
+STAYS        >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[save-key] (text)
+             before="Verify and save" after="Verify and save" after-poll="Verify and save" fresh="확인하고 저장"
+STAYS        >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[close-key] (text)
+             before="Cancel" after="Cancel" after-poll="Cancel" fresh="취소"
+same-in-both >details[other]>ul>li[zgw-fake-oauth]>div>div>span (text)
+             before="zgw-fake-oauth" after="zgw-fake-oauth" after-poll="zgw-fake-oauth" fresh="zgw-fake-oauth"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>div>span#1 (text)
+             before="Not signed in" after="로그인 안 됨" after-poll="로그인 안 됨" fresh="로그인 안 됨"
+follows      >details[other]>ul>li[zgw-fake-oauth]>div>button[sign-in] (text)
+             before="Sign in" after="로그인" after-poll="로그인" fresh="로그인"
+176 | }
+177 | 
+178 | function step(name: string, scope: Scope, scenario: Scenario): Guard<Modules> {
+179 | 	return { name, run: async (m) => {
+180 | 		const stale = await stays(m, name, scope, scenario);
+181 | 		ok(stale.length === 0, `elements that stay in the old language:\n${stale.join("\n")}`);
+        ^
+AssertionError: elements that stay in the old language:
+ko->en >details[other]>ul>li[zgw-fake-key]>form[key-form]>input (aria-label)
+ko->en >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[save-key] (text)
+ko->en >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[close-key] (text)
+en->ko >details[other]>ul>li[zgw-fake-key]>form[key-form]>input (aria-label)
+en->ko >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[save-key] (text)
+en->ko >details[other]>ul>li[zgw-fake-key]>form[key-form]>button[close-key] (text)
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.guards.ts:181:3
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f/test/unit/accounts-sign-in-language.test.ts:17:104
+(fail) accounts sign-in language: around-the-panel-open-api-key-form [3.53ms]
+unsent value d-paste ko -> en: same field=true value="zgw-unsent-value"
+unsent value d-paste en -> ko: same field=true value="zgw-unsent-value"
+(pass) accounts sign-in language: an-unsent-typed-code-survives-the-change [3.03ms]
+unsent value d-name ko -> en: same field=true value="zgw-unsent-value"
+unsent value d-name en -> ko: same field=true value="zgw-unsent-value"
+(pass) accounts sign-in language: an-unsent-typed-account-name-survives-the-change [2.50ms]
+
+ 3 pass
+ 12 fail
+Ran 15 tests across 1 file. [57.00ms]
+error: script "heavy" exited with code 1
+EXIT 1
