@@ -163,6 +163,10 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 					const records = (entry.details as { protectedOriginal: Snapshot }).protectedOriginal.records;
 					return forged(m, entry, [...records].reverse().map((record, index) => ({ ...record, order: index + 1 })));
 				}],
+				["entry", (entry) => {
+					const records = (entry.details as { protectedOriginal: Snapshot }).protectedOriginal.records;
+					return forged(m, entry, records.map((record, index) => index === 0 ? { ...record, entryId: "another-entry" } : record));
+				}],
 			];
 			for (const [name, edit] of edits) {
 				await withSession(m, async (file) => {

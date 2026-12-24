@@ -1,0 +1,186 @@
+{
+  "target": "bug 765 merge wait (src/work-watch.ts)",
+  "seed": 1391845686,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 44305,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (stall?.merge === undefined) return stopped;",
+      "file": "src/work-watch.ts",
+      "line": 618,
+      "operator": "equality-flip",
+      "before": "\tif (stall?.merge === undefined) return stopped;",
+      "after": "\tif (stall?.merge !== undefined) return stopped;",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 408
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (answer.wait === null) return { ...stopped, ...ask };",
+      "file": "src/work-watch.ts",
+      "line": 625,
+      "operator": "equality-flip",
+      "before": "\tif (answer.wait === null) return { ...stopped, ...ask };",
+      "after": "\tif (answer.wait !== null) return { ...stopped, ...ask };",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 450
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#sourceKey: `watch:${verdict.state === \"waiting\" ? \"wait\" : \"stall\"}:${work.id}:${verdict.evidence?.last_record_at}`,",
+      "file": "src/work-watch.ts",
+      "line": 1335,
+      "operator": "equality-flip",
+      "before": "\t\t\tsourceKey: `watch:${verdict.state === \"waiting\" ? \"wait\" : \"stall\"}:${work.id}:${verdict.evidence?.last_record_at}`,",
+      "after": "\t\t\tsourceKey: `watch:${verdict.state !== \"waiting\" ? \"wait\" : \"stall\"}:${work.id}:${verdict.evidence?.last_record_at}`,",
+      "killedBy": "a work that stopped with nothing that took it in is stopped: the card says since when and its last report, and main is woken once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 776
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return { ...waiting, next, action: action!, alert: `${waiting.note} · ${alert}`, evidence: evidence! };",
+      "file": "src/work-watch.ts",
+      "line": 608,
+      "operator": "statement-deletion",
+      "before": "\treturn { ...waiting, next, action: action!, alert: `${waiting.note} · ${alert}`, evidence: evidence! };",
+      "after": "",
+      "killedBy": "a merge wait past the outside-slot limit keeps its card and tells main once; a stop after it still wakes main: undefined is not an object (evaluating 'verdict.reason')",
+      "verdict": "killed",
+      "ms": 2616
+    },
+    {
+      "id": "src/work-watch.ts#return-change#0#return null;",
+      "file": "src/work-watch.ts",
+      "line": 1349,
+      "operator": "return-change",
+      "before": "\t\t\treturn null;",
+      "after": "\t\t\treturn \"context_changed\";",
+      "killedBy": "a merge queue that can't be read proves nothing, so main is woken: undefined is not an object (evaluating 'text.replace')",
+      "verdict": "killed",
+      "ms": 1463
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.mergeAsked.delete(workId);",
+      "file": "src/work-watch.ts",
+      "line": 1351,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.mergeAsked.delete(workId);",
+      "after": "",
+      "killedBy": "a work that stopped with nothing that took it in is stopped: the card says since when and its last report, and main is woken once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 782
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (!this.hooks.mergeWait || this.mergeAsked.has(workId)) return;",
+      "file": "src/work-watch.ts",
+      "line": 1345,
+      "operator": "logical-flip",
+      "before": "\t\tif (!this.hooks.mergeWait || this.mergeAsked.has(workId)) return;",
+      "after": "\t\tif (!this.hooks.mergeWait && this.mergeAsked.has(workId)) return;",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 414
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (!this.hooks.mergeWait || this.mergeAsked.has(workId)) return;",
+      "file": "src/work-watch.ts",
+      "line": 1345,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.hooks.mergeWait || this.mergeAsked.has(workId)) return;",
+      "after": "\t\tif (this.hooks.mergeWait || this.mergeAsked.has(workId)) return;",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 407
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const answer = stall.merge?.record === stopped.since ? stall.merge : null;",
+      "file": "src/work-watch.ts",
+      "line": 619,
+      "operator": "equality-flip",
+      "before": "\tconst answer = stall.merge?.record === stopped.since ? stall.merge : null;",
+      "after": "\tconst answer = stall.merge?.record !== stopped.since ? stall.merge : null;",
+      "killedBy": "timeout: no verdict in 27360 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 27397
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (answer.wait === null) return { ...stopped, ...ask };",
+      "file": "src/work-watch.ts",
+      "line": 625,
+      "operator": "statement-deletion",
+      "before": "\tif (answer.wait === null) return { ...stopped, ...ask };",
+      "after": "",
+      "killedBy": "a work that stopped with nothing that took it in is stopped: the card says since when and its last report, and main is woken once: Cannot destructure property 'kind' from null or undefined value",
+      "verdict": "killed",
+      "ms": 691
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#const stale = answer === null || now >= answer.at + config.stallMs;",
+      "file": "src/work-watch.ts",
+      "line": 622,
+      "operator": "relational-flip",
+      "before": "\tconst stale = answer === null || now >= answer.at + config.stallMs;",
+      "after": "\tconst stale = answer === null || now > answer.at + config.stallMs;",
+      "killedBy": "a work that stopped with nothing that took it in is stopped: the card says since when and its last report, and main is woken once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 697
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (stall?.merge === undefined) return stopped;",
+      "file": "src/work-watch.ts",
+      "line": 618,
+      "operator": "statement-deletion",
+      "before": "\tif (stall?.merge === undefined) return stopped;",
+      "after": "",
+      "killedBy": "the judge asks the merge queue once a work looks stopped, once per quiet period, and again after the stall time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2216
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return null;",
+      "file": "src/work-watch.ts",
+      "line": 1349,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn null;",
+      "after": "",
+      "killedBy": "a merge queue that can't be read proves nothing, so main is woken: Cannot destructure property 'kind' from null or undefined value",
+      "verdict": "killed",
+      "ms": 1275
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.mergeAsked.add(workId);",
+      "file": "src/work-watch.ts",
+      "line": 1346,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.mergeAsked.add(workId);",
+      "after": "",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 396
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (answer === null) return { ...reportVerdict(report, Infinity), ...ask };",
+      "file": "src/work-watch.ts",
+      "line": 624,
+      "operator": "equality-flip",
+      "before": "\tif (answer === null) return { ...reportVerdict(report, Infinity), ...ask };",
+      "after": "\tif (answer !== null) return { ...reportVerdict(report, Infinity), ...ask };",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: null is not an object (evaluating 'answer.wait')",
+      "verdict": "killed",
+      "ms": 353
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const stale = answer === null || now >= answer.at + config.stallMs;",
+      "file": "src/work-watch.ts",
+      "line": 622,
+      "operator": "equality-flip",
+      "before": "\tconst stale = answer === null || now >= answer.at + config.stallMs;",
+      "after": "\tconst stale = answer !== null || now >= answer.at + config.stallMs;",
+      "killedBy": "bdff6bd7: a finished work whose commit is in a bundle that has not merged yet waits, and main is not woken: null is not an object (evaluating 'answer.at')",
+      "verdict": "killed",
+      "ms": 337
+    }
+  ],
+  "survivors": []
+}

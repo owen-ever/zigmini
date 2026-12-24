@@ -76,6 +76,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const clone = "/tmp/zgw-compaction-policy-A/node_modules/@code-yeongyu/senpi";
 			await check(m, bundled, [chunk(core)], [chunk(clone), "/repo/dist/bundle.js"]).run();
 			await rejects(check(m, bundled, [chunk(clone)], [chunk(core)]).run(), FOUND);
+			// A loaded file may export nothing: it owns nothing, and the check does not fail on it.
+			deepStrictEqual(m.bundleOwners(bundled, { [chunk(core)]: { exports: null }, [chunk(other)]: undefined }), new Set());
 		} finally {
 			rmSync(copy, { recursive: true, force: true });
 		}

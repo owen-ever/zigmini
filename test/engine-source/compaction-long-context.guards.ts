@@ -306,6 +306,13 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a model of another provider writes the summary only while the session model rests",
+		run(m) {
+			strictEqual(pick(m, { session: SONNET_45, available: [SONNET_45, ASTRA], inputTokens: 50_000, blocked: [SONNET_45] }), "gpt-6-astra");
+			throws(() => pick(m, { session: SONNET_45, available: [SONNET_45, ASTRA], inputTokens: LARGE }), /No usable compaction model/);
+		},
+	},
+	{
 		name: "only a limit moves the summary on, an explicit model's to the session model as upstream does, and a model offered again is not asked twice",
 		async run(m) {
 			// Both engines pick the same first model here: an explicit one, or ChatGPT's light model.

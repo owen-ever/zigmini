@@ -156,6 +156,24 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a session whose last source is gone leaves no entry behind in the registry",
+		run(m) {
+			const owned = registry(m), id = sessionId(), maps: Map<unknown, unknown>[] = [];
+			const source = (item: string) => async () => ({ stopped: [{ id: item }], failed: [] });
+			// Nothing the registry returns shows an empty entry, so its own map is caught while the session is entered.
+			const set = Map.prototype.set;
+			Map.prototype.set = function (this: Map<unknown, unknown>, key: unknown, value: unknown) { if (key === id) maps.push(this); return set.call(this, key, value); };
+			let drops: (() => void)[];
+			try { drops = [owned.register(id, "terminal", source("bash_1")), owned.register(id, "eval", source("cell_1"))]; } finally { Map.prototype.set = set; }
+			const [entries] = maps;
+			ok(entries !== undefined && maps.every((map) => map === entries), "the registry's own map");
+			drops[0]!();
+			strictEqual(entries.has(id), true);
+			drops[1]!();
+			strictEqual(entries.has(id), false);
+		},
+	},
+	{
 		name: "a session Stop that names the turn of an idle session holds and cancels the queue, and stops nothing",
 		async run(m) {
 			const session = fakeSession(false);

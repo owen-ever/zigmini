@@ -272,6 +272,9 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(h.continuationAnswer(failed, "r1", command, ACCEPTED), { ...failed, command });
 			const event = { type: "message_update", id: "r1" };
 			strictEqual(h.continuationAnswer(event, "r1", command, ACCEPTED), event);
+			// Data that is no object names no field: the letters of a text do not become fields of the answer.
+			deepStrictEqual((h.continuationAnswer({ id: "r1", type: "response", command: "prompt", success: true, data: "text" }, "r1", command, ACCEPTED) as Loose).data,
+				{ operationId: "op-1", continuationId: "cont-1", accepted: true, duplicate: false });
 			const other = { ...admitted, id: "r2" };
 			strictEqual(h.continuationAnswer(other, "r1", command, ACCEPTED), other);
 		},

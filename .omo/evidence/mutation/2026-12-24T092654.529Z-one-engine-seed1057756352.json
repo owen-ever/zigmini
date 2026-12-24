@@ -1,0 +1,189 @@
+{
+  "target": "bug 715 one engine per test process (test/fixtures/one-engine.ts)",
+  "seed": 1057756352,
+  "count": 16,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 1298,
+  "results": [
+    {
+      "id": "test/fixtures/one-engine.ts#equality-flip#0#if (registered === null) return;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\t\tif (registered === null) return;",
+      "after": "\t\tif (registered !== null) return;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#statement-deletion#0#return existsSync(core) && basename(path).endsWith(`-${createHash(\"sha256\").update(realpathSync(core)).digest(\"hex\").slice(0, 12)}`);",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn existsSync(core) && basename(path).endsWith(`-${createHash(\"sha256\").update(realpathSync(core)).digest(\"hex\").slice(0, 12)}`);",
+      "after": "",
+      "killedBy": "a copy whose folder the test removed is still known by its name: the engine under test passes, another one fails: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#return-change#0#if (!omo) return null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 14,
+      "operator": "return-change",
+      "before": "\tif (!omo) return null;",
+      "after": "\tif (!omo) return \"context_changed\";",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#logical-flip#1#if (cores.size > 0 && [...cores].every((path) => path === core || copyOf(core, path))) return;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 71,
+      "operator": "logical-flip",
+      "before": "\t\tif (cores.size > 0 && [...cores].every((path) => path === core || copyOf(core, path))) return;",
+      "after": "\t\tif (cores.size > 0 && [...cores].every((path) => path === core && copyOf(core, path))) return;",
+      "killedBy": "a bundled engine registers modules of its own files: the engine under test passes, also from its copy in an agent folder, and another one fails: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#boolean-flip#0#let reported = false;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 63,
+      "operator": "boolean-flip",
+      "before": "\tlet reported = false;",
+      "after": "\tlet reported = true;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#statement-deletion#0#return existsSync(file) ? realpathSync(file) : null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "\treturn existsSync(file) ? realpathSync(file) : null;",
+      "after": "",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#statement-deletion#0#return owners;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\treturn owners;",
+      "after": "",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: Spread syntax requires ...iterable not be null or undefined",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#boolean-flip#0#reported = true;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 74,
+      "operator": "boolean-flip",
+      "before": "\t\treported = true;",
+      "after": "\t\treported = false;",
+      "killedBy": "the test that registered another engine fails, and the tests after it do not: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#negation-removal#0#if (!omo) return null;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 14,
+      "operator": "negation-removal",
+      "before": "\tif (!omo) return null;",
+      "after": "\tif (omo) return null;",
+      "killedBy": "the package of an omo is its real file, and there is none without an omo or without the package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#statement-deletion#0#return existsSync(marker) ? (JSON.parse(readFileSync(marker, \"utf8\")) as { readonly installPackageDir: string }).installPackageDir : root;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\t\treturn existsSync(marker) ? (JSON.parse(readFileSync(marker, \"utf8\")) as { readonly installPackageDir: string }).installPackageDir : root;",
+      "after": "",
+      "killedBy": "a bundled engine registers modules of its own files: the engine under test passes, also from its copy in an agent folder, and another one fails: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#logical-flip#2#if (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\t\tif (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "after": "\t\tif (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" && module.exports === null) continue;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#equality-flip#0#if (Object.keys(own).every((name) => own[name] === registered[name])) return;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\t\tif (Object.keys(own).every((name) => own[name] === registered[name])) return;",
+      "after": "\t\tif (Object.keys(own).every((name) => own[name] !== registered[name])) return;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#logical-flip#0#return existsSync(core) && basename(path).endsWith(`-${createHash(\"sha256\").update(realpathSync(core)).digest(\"hex\").slice(0, 12)}`);",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\treturn existsSync(core) && basename(path).endsWith(`-${createHash(\"sha256\").update(realpathSync(core)).digest(\"hex\").slice(0, 12)}`);",
+      "after": "\treturn existsSync(core) || basename(path).endsWith(`-${createHash(\"sha256\").update(realpathSync(core)).digest(\"hex\").slice(0, 12)}`);",
+      "killedBy": "a bundled engine registers modules of its own files: the engine under test passes, also from its copy in an agent folder, and another one fails: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#equality-flip#0#if (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\tif (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "after": "\t\tif (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports === \"object\" || module.exports === null) continue;",
+      "killedBy": "a bundled engine registers modules of its own files: the engine under test passes, also from its copy in an agent folder, and another one fails: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#logical-flip#0#if (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\t\tif (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "after": "\t\tif (at < 0 && owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;",
+      "killedBy": "a bundled engine registers modules of its own files: the engine under test passes, also from its copy in an agent folder, and another one fails: another_engine_in_test_process: this test registered the modules of another engine than 5.1.79-zgw.23; run its file with isolatedContract (bug 715)",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/one-engine.ts#logical-flip#0#if (cores.size > 0 && [...cores].every((path) => path === core || copyOf(core, path))) return;",
+      "file": "test/fixtures/one-engine.ts",
+      "line": 71,
+      "operator": "logical-flip",
+      "before": "\t\tif (cores.size > 0 && [...cores].every((path) => path === core || copyOf(core, path))) return;",
+      "after": "\t\tif (cores.size > 0 || [...cores].every((path) => path === core || copyOf(core, path))) return;",
+      "killedBy": "a test passes when no engine or the engine under test registered its modules: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": [
+    "test/fixtures/one-engine.ts#logical-flip#2#if (at < 0 || owners.has(path.slice(0, at)) || typeof module?.exports !== \"object\" || module.exports === null) continue;"
+  ]
+}

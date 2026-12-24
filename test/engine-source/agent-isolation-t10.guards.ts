@@ -92,6 +92,8 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(covers(["origin:https://docs.example"], "origin:https://docs.example/a"), "deny");
 			strictEqual(covers(["path:/work/proj"], "origin:https://docs.example"), "deny");
 			strictEqual(covers(["origin:/work/proj"], "path:/work/proj/a.ts"), "deny");
+			// The widest folder covers paths only: read as a path, a resource of another kind would lie inside it.
+			for (const other of ["origin:https://docs.example", "mcp:docs"]) strictEqual(covers(["path:/"], other), "deny", other);
 			strictEqual(covers(["path:/work/a", "path:/work/proj"], "path:/work/proj/x"), "allow");
 		},
 	},

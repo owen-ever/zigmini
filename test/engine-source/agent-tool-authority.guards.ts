@@ -396,6 +396,9 @@ const SESSION_GUARDS: readonly Guard<Modules>[] = [
 			h.attach(route.id, String(held));
 			const refused = async (type: string, params: Loose): Promise<unknown> => (await route.send(type, params)).error;
 			strictEqual(await refused("zgw.agent_tool_policy", { sessionId: other, policy: REVOKED }), "host_draining");
+			// The engine's own commands still reach that session, and a command nobody knows does not.
+			strictEqual((await route.send("get_state", { sessionId: held })).success, true);
+			strictEqual(await refused("zgw.not_a_command", { sessionId: held }), "host_draining");
 			strictEqual(await refused("zgw.agent_tool_execute", { sessionId: held, operationId: "op-1" }), "agent_tool_operation_unknown");
 			strictEqual(await refused("zgw.agent_tool_resume", { sessionId: held, operationId: "op-1", continuationId: "cont-1" }), "agent_tool_result_missing");
 			strictEqual((await route.send("zgw.agent_tool_policy", { sessionId: held, policy: REVOKED })).success, true);
