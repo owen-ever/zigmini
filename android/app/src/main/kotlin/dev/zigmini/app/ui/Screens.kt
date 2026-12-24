@@ -434,7 +434,8 @@ internal fun PillButton(
         } else {
             Column {
                 Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-                OptionMarkdown(description, Color.White.copy(alpha = if (enabled) 0.85f else 0.38f))
+                // A link keeps the white of its text here: the link color is not readable on a filled button.
+                OptionMarkdown(description, Color.White.copy(alpha = if (enabled) 0.85f else 0.38f), link = Color.Unspecified)
             }
         }
         trailing?.invoke(this)
@@ -1279,10 +1280,10 @@ private fun MessageList(
                     item.documents.forEach { document ->
                         SentHostDocument(document, sentDocuments[document.grantId], hostSupported, actions.downloadHostDocument, actions.loadSentDocument, actions.revokeHostDocument)
                     }
-                    if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
+                    if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { LinkedText(remember(item.text) { typedLite(item.text) }, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
                 is ChatItem.Bot -> if (item.precomment) MessageRow(profile.agentName, agent, clock(item.ts), sx("screens.tag.note"), nameColor = Zig.botName, messageKey = item.key) {
-                    Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
+                    LinkedText(remember(item.text) { typedLite(item.text) }, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
                 } else MessageRow(profile.agentName, agent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
                         AnswerDiagramText(item.text, serverUrl, item.streaming)
