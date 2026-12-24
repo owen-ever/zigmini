@@ -782,7 +782,7 @@ export function systemDeps(): LaunchdDeps {
 		out: (text) => { process.stdout.write(text); },
 		err: (text) => { process.stderr.write(text); },
 		schemaGuard: (env, paths) => guardStart({ agentDir: agentDir(env), run: paths.run, mode: guardMode(env),
-			supported: () => engine.supportedThreadSchema(paths.home), bunInstall: bunInstallDir(env), now: () => new Date() }),
+			supported: () => engine.supportedThreadSchema(paths.home), override: Boolean(env.ZGW_OMO_BIN), bunInstall: bunInstallDir(env), now: () => new Date() }),
 	};
 }
 

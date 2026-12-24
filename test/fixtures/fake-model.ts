@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { isSummaryRequest } from "./summary-request.ts";
 
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
@@ -195,7 +196,7 @@ Bun.serve({
 				tools,
 			})}\n`);
 		}
-		if (body.tool_choice === "none") {
+		if (isSummaryRequest(body.tool_choice, messages)) {
 			// Bug 704: the gate `compaction` holds a compaction's summary request.
 			const held = gates.get("compaction");
 			held?.entered.resolve();
@@ -356,6 +357,10 @@ Bun.serve({
 			const originalSeq = earlier.find((e) => e.payload.instructions === "fixture:silent-original")?.command_seq;
 			// fixture:mute: the work ends this turn and every later status request of the watcher without a report.
 			const muted = command.payload.instructions === "fixture:mute" || earlier.some((e) => e.payload.instructions === "fixture:mute");
+			// fixture:refuse: the provider refuses the request for its content, in the words of a usage policy block.
+			if (command.payload.instructions?.startsWith("fixture:refuse")) {
+				return Response.json({ error: { message: "fake-1's safeguards flagged this message", type: "invalid_request_error" } }, { status: 400 });
+			}
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const background = /^fixture:(background|watch|steps|command|paired|kill|kill-watch):(.+)$/.exec(command.payload.instructions ?? "");

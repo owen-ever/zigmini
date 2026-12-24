@@ -19,13 +19,13 @@ export default function continuityProbe(pi: Api): void {
 	pi.on("session_start", (_event, ctx) => {
 		context = ctx;
 	});
-	pi.rpc.handle("zgw.contract.continuity_state", () => {
+	pi.rpc.handle("zgw.contract.continuity_state", async () => {
 		if (!context?.goalStoreFile) throw new Error("fixture context unavailable");
 		return {
 			sessionId: context.sessionManager.getSessionId(),
 			sessionPath: context.sessionManager.getSessionFile(),
 			goal: JSON.parse(readFileSync(context.goalStoreFile, "utf8")),
-			branch: context.sessionManager.getBranch(),
+			branch: await context.sessionManager.getBranch(),
 		};
 	});
 }

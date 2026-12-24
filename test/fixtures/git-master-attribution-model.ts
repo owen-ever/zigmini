@@ -2,8 +2,8 @@
 // - "GM569_PARENT_READ <skill>": the session reads the git-master SKILL.md with the read tool (omo.js tool_result hook),
 //   then answers "GM569_READ_DONE <verdict>" about the read result it got back;
 // - "GM569_PARENT_TASK": the session starts one background category child (task, category quick) with
-//   load_skills ["git-master"] (omo-task.js skill loader); the child answers "GM569_CHILD_DONE <verdict>" about the
-//   <skill name="git-master"> block of its own request.
+//   load_skills ["git"] (omo-task.js skill loader); the child answers "GM569_CHILD_DONE <verdict>" about the
+//   <skill name="git"> block of its own request.
 // The verdict says only whether each marker is there and whether the skill text is byte-equal to the SKILL.md file
 // (true/false), never the text. The read result must equal the whole file; the loaded skill must equal the file without
 // its front matter, which the engine's skill loader strips from every skill (omo-task.js I6).
@@ -42,7 +42,7 @@ function body(file: string): string {
 	const end = text.indexOf("\n---", 4);
 	return end < 0 ? file : text.slice(end + 4).replace(/^\n/, "").trim();
 }
-const SKILL_BLOCK = /<skill name="git-master" location="([^"]+)">\nReferences are relative to [^\n]*\n\n([\s\S]*?)\n<\/skill>/;
+const SKILL_BLOCK = /<skill name="git" location="([^"]+)">\nReferences are relative to [^\n]*\n\n([\s\S]*?)\n<\/skill>/;
 function childVerdict(messages: readonly Message[]): string {
 	for (const message of messages) {
 		const block = SKILL_BLOCK.exec(text(message));
@@ -76,7 +76,7 @@ Bun.serve({
 		}
 		const taskId = `gm569_task_${users.length}`;
 		if (last.includes("GM569_PARENT_TASK") && !result(taskId)) {
-			return tool(taskId, "task", { category: "quick", run_in_background: true, load_skills: ["git-master"], prompt: "GM569_CHILD_PROMPT",
+			return tool(taskId, "task", { category: "quick", run_in_background: true, load_skills: ["git"], prompt: "GM569_CHILD_PROMPT",
 				description: "Bug 569 child", task_summary: "Bug 569 fixture child" });
 		}
 		return answer("GM569_PARENT_IDLE");

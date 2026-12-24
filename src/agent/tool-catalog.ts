@@ -52,11 +52,12 @@ const ENGINE_ROWS: readonly Row[] = [
 ];
 
 /**
- * Audited engine tools (T054-T057) the engine baseline OMO 5.1.79 no longer registers (operator decision 2026-11-21, command_seq 64:
- * "not provided by 5.1.79"). Their rows keep the audited class, but they are never grantable and have no adapter, so a
+ * Audited engine tools the engine no longer registers: T054-T057 since OMO 5.1.79 (operator decision 2026-11-21, command_seq 64: "not
+ * provided by 5.1.79"), and the report, outbox and answer tools of threads since 5.1.188. Their rows keep the audited class, but they are never grantable and have no adapter, so a
  * registration of the same identity is neither granted nor run.
  */
-export const NOT_PROVIDED_TOOLS: readonly string[] = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
+export const NOT_PROVIDED_TOOLS: readonly string[] = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings",
+	"thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"];
 
 /**
  * Engine browser and desktop tools with no enforcing adapter for a registered agent (bug 549; todo 26,
@@ -88,6 +89,10 @@ export const CATALOG: readonly CatalogEntry[] = [
 	entry("mcp", "builtin", "engine", "mcp", "mcp_proxy", "control", ["invoke"], "mcp_proxy", "registered", { grantable: false }),
 	// New in OMO 5.1.79 (T096): the JS eval kernel's prelude carrier. Prohibited for registered agents by role: no grant lets an agent call it.
 	entry("js_kernel_guard", "builtin", "engine", "js_kernel_guard", "exec", "execution", ["execute"], "role_only", "registered", { roleOnly: "work" }),
+	// New in OMO 5.1.188, and never for a registered agent: a restarted thread runs without its creator's authority (the engine refuses it
+	// both thread tools), stop_session ends the work of the whole session, and the last two list the operator's computers and other agents.
+	...["thread_restart", "thread_retract", "stop_session"].map((name) => entry(name, "builtin", "engine", name, "session", "control", ["control_owned"], "not_grantable", "registered", { grantable: false })),
+	...["devices", "harnesses"].map((name) => entry(name, "builtin", "engine", name, "discovery", "read", ["search_metadata"], "not_grantable", "registered", { grantable: false })),
 	mcpEntry("mcp_context7_query-docs", "context7", "query-docs", "mcp_docs", "read", ["query"], "web_origin"),
 	mcpEntry("mcp_context7_resolve-library-id", "context7", "resolve-library-id", "mcp_docs", "read", ["query"], "web_origin"),
 	mcpEntry("mcp_grep_app_searchGitHub", "grep_app", "searchGitHub", "mcp_docs", "read", ["query"], "web_origin"),

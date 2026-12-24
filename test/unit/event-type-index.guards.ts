@@ -134,8 +134,8 @@ export const COUNTED: readonly Guard<Modules>[] = [
 		ok(all.length > 400, `the lookups were found: ${all.length}`);
 		const [few, many] = doubled(m, () => plainStore(m), (store) => costs(store, all));
 		const unknown = all.filter((_, i) => few[i * 2] === null || many[i * 2] === null);
-		deepStrictEqual(unknown.map(({ sql }) => flat(sql)), ["SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id"],
-			"only the lookup of a column that old databases had cannot run here");
+		deepStrictEqual(unknown.map(({ sql }) => flat(sql)), ["SELECT value FROM gateway_meta WHERE key = 'reader_floor'", "SELECT id, persona_id FROM conversations WHERE agent_id IS NULL AND persona_id IS NOT NULL ORDER BY id"],
+			"only a lookup in the engine's own store (engine/schema-guard.ts) and the one of a column that old databases had cannot run here");
 		// The key expression names every keyed type, so it would match the exceptions of any of them.
 		const growing = all.map(({ where, sql }, i) => ({ where, sql: flat(sql).replaceAll(m.eventRef.EVENT_REF, "EVENT_REF").replaceAll(m.eventRef.E_REF, "EVENT_REF"), more: Math.max(...[0, 1].map((j) => (many[i * 2 + j] ?? 0) - (few[i * 2 + j] ?? 0))) }))
 			.filter(({ more }) => more >= FEW);

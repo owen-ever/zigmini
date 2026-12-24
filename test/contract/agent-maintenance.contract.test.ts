@@ -3,6 +3,7 @@ import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { maintenanceRequest, nativeMaintenanceBlocker, type MaintenanceLease } from "../../src/maintenance.ts";
+import { whileAttached } from "../../src/omo/generations.ts";
 import { cleanupInbox, startInboxServer } from "../fixtures/inbox-server.ts";
 
 test("main and agent permit maintenance while mismatched agent ownership and unknown roles fail closed", async () => {
@@ -27,7 +28,7 @@ test("main and agent permit maintenance while mismatched agent ownership and unk
 		const commands = await fetch(`${server.webUrl}/api/commands?conv=${agent.convId}`, { signal: AbortSignal.timeout(30_000) });
 		expect(commands.status).toBe(200);
 		const listed = await server.harness.omo.command<{
-			sessions: { sessionId: string; sessionPath: string; kind: string; context: { zgw_role: string } }[];
+			sessions: { sessionId: string; durableSessionId: string; sessionPath: string; kind: string; context: { zgw_role: string } }[];
 		}>("list_sessions", { include_workers: true });
 		expect(listed.sessions.map(row => row.context.zgw_role).sort()).toEqual(["agent", "main"]);
 		const agentRow = listed.sessions.find(row => row.context.zgw_role === "agent");
@@ -47,9 +48,15 @@ test("main and agent permit maintenance while mismatched agent ownership and unk
 		console.log('AGENT_MAINTENANCE_QA {"scenario":"main-plus-agent","phase":"held","readinessRequests":2,"cancelled":true}');
 
 		// An incorrect owner map is input to the real admission function, not a changed native registry.
+		// The gateway opened these sessions; the engine takes a request from this connection only while it is attached (senpi#7598).
+		const call = <T>(type: string, params?: Record<string, unknown>) => {
+			const row = listed.sessions.find(({ sessionId }) => sessionId === params?.sessionId);
+			const ask = () => server.harness.omo.command<T>(type, params);
+			return row === undefined ? ask() : whileAttached(server.harness.omo, row, ask);
+		};
 		const owners = new Map(listed.sessions.map(row => [row.sessionId, row.sessionPath]));
 		owners.set(agentRow.sessionId, join(server.harness.sessionDir, "wrong-owner.jsonl"));
-		expect(await nativeMaintenanceBlocker((type, params) => server.harness.omo.command(type, params), owners, AbortSignal.timeout(10_000)))
+		expect(await nativeMaintenanceBlocker(call, owners, AbortSignal.timeout(10_000)))
 			.toBe("native_owner_unverified");
 		console.log('AGENT_MAINTENANCE_QA {"scenario":"agent-owner-path-mismatch","reason":"native_owner_unverified"}');
 
@@ -60,7 +67,7 @@ test("main and agent permit maintenance while mismatched agent ownership and unk
 		});
 		owners.set(agentRow.sessionId, agentRow.sessionPath);
 		owners.set(unknown.sessionId, unknownPath);
-		expect(await nativeMaintenanceBlocker((type, params) => server.harness.omo.command(type, params), owners, AbortSignal.timeout(10_000)))
+		expect(await nativeMaintenanceBlocker(call, owners, AbortSignal.timeout(10_000)))
 			.toBe("native_owner_unverified");
 		console.log('AGENT_MAINTENANCE_QA {"scenario":"unknown-role-matching-owner","reason":"native_owner_unverified"}');
 		expect(server.harness.fakeModelRequests()).toHaveLength(0);

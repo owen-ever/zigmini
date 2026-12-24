@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 import { bridgeLiveness, GenerationRouter } from "../../src/omo/generations.ts";
 import { writeRegistry, type SlotRecord } from "../../src/runtime/slots.ts";
+import { leaveUnclassified } from "../fixtures/parked-session.ts";
 import { freePort, startHarness, within } from "./harness.ts";
 
 // Bug 151: after a zero-downtime handoff the new engine host reopens a parked session with no connection, so the
@@ -97,6 +98,7 @@ test("a session the new engine host reopened without a connection asks one struc
 		expect(response.status).toBe(200);
 		await mainParked;
 		await exited;
+		leaveUnclassified(join(h.sessionDir, "main.jsonl"));
 
 		// The next engine host on the same socket reopens the parked session by itself, with no connection.
 		const nextPort = freePort();

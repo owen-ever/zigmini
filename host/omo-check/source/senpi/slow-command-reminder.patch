@@ -1,0 +1,70 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/slow-command-reminder/index.ts b/packages/coding-agent/src/core/extensions/builtin/slow-command-reminder/index.ts
+index c698c322..487a93bd 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/slow-command-reminder/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/slow-command-reminder/index.ts
+@@ -4,7 +4,10 @@
+ // prompt, so the claude-opus-5-6 preset does not carry it (senpi#9393).
+ // https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6#slow-commands
+ 
++import { existsSync, readFileSync } from "node:fs";
++import { join } from "node:path";
+ import type { ExtensionAPI } from "../../types.ts";
++import { restrictedExecutor } from "../permission-system/dispatch.ts";
+ import { isClaudeOpus56Model } from "../prompt-preset/matchers.ts";
+ 
+ export const SLOW_COMMAND_REMINDER_CUSTOM_TYPE = "slow-command:reminder";
+@@ -14,8 +17,23 @@ export const SLOW_COMMAND_REMINDER_INTERVAL_MS = 60_000;
+ /** Tools that run commands or scripts; a command nested in an eval cell reports its own execution events. */
+ const COMMAND_TOOLS: ReadonlySet<string> = new Set(["bash", "powershell", "eval"]);
+ 
+-const SLOW_COMMAND_REMINDER = `<system-reminder>
+-One of your commands was slow. From now on, make slow commands finish sooner. Still run every test and check you normally would, just as often, including the slow ones. Split slow commands, such as test suites, into parts that don't depend on each other and run them at the same time in one tool call. When you write a script to check or measure something, make it finish in about a minute, unless you need a longer run to get a reliable answer. Don't save time in a way that could overload the computer, damage the user's project, or make the results less reliable. Before deleting something you didn't create, look at what it contains, and ask first if it holds anything the user didn't mention. Still ask for authorization when you normally would, and keep working if the user asked you to.
++/**
++ * zigmini: the gateway names its heavy slot folder. The user's switch is the file in it (no file means on, src/heavy-switch.ts there), read for
++ * every reminder. A restricted session (a registered agent) has no `zigmini` command.
++ */
++function heavySlotsInUse(session: object): boolean {
++	const dir = process.env.ZGW_HEAVY_SLOTS_DIR;
++	if (!dir || !existsSync(dir) || restrictedExecutor(session) !== undefined) return false;
++	const file = join(dir, ".switch");
++	return !existsSync(file) || readFileSync(file, "utf8").trim() !== "off";
++}
++
++/** zigmini: heavy commands run one after another in the gateway's slots, so whether a command is one of them is decided before anything is split. */
++const HEAVY_SLOT_FIRST =
++	"First decide whether a slow command belongs in a heavy slot. A command that can be heavy, such as a check, a build, a test suite or bulk processing, belongs there unless a measurement shows that it is light; `zigmini heavy check -- <command>` tells you. Run it with `zigmini heavy <test|build|mutation> -- <command>`, and don't split it to run parts at the same time. Split only the other slow commands into";
++
++const slowCommandReminder = (heavySlots: boolean): string => `<system-reminder>
++One of your commands was slow. From now on, make slow commands finish sooner. Still run every test and check you normally would, just as often, including the slow ones. ${heavySlots ? HEAVY_SLOT_FIRST : "Split slow commands, such as test suites, into"} parts that don't depend on each other and run them at the same time in one tool call. When you write a script to check or measure something, make it finish in about a minute, unless you need a longer run to get a reliable answer. Don't save time in a way that could overload the computer, damage the user's project, or make the results less reliable. Before deleting something you didn't create, look at what it contains, and ask first if it holds anything the user didn't mention. Still ask for authorization when you normally would, and keep working if the user asked you to.
+ </system-reminder>`;
+ 
+ export default function slowCommandReminderExtension(pi: ExtensionAPI): void {
+@@ -40,9 +58,13 @@ export default function slowCommandReminderExtension(pi: ExtensionAPI): void {
+ 		if (ctx.model === undefined || !isClaudeOpus56Model(ctx.model.id)) return;
+ 		if (lastReminderAt !== undefined && now - lastReminderAt < SLOW_COMMAND_REMINDER_INTERVAL_MS) return;
+ 		lastReminderAt = now;
++		// zigmini: the engine only records a message with `triggerTurn: false`, so the turn that ran the command never read it. Steered while the
++		// call still runs, it is in the next request. A command of a cell that went to the background can end when the turn is over or the model
++		// writes its last answer, and a steer would bring a second answer then: that reminder is only recorded, for the next turn.
++		const inRunningCall = event.parentToolCallId === undefined || startedAt.has(event.parentToolCallId);
+ 		pi.sendMessage(
+-			{ customType: SLOW_COMMAND_REMINDER_CUSTOM_TYPE, content: SLOW_COMMAND_REMINDER, display: false },
+-			{ triggerTurn: false, deliverAs: "steer" },
++			{ customType: SLOW_COMMAND_REMINDER_CUSTOM_TYPE, content: slowCommandReminder(heavySlotsInUse(ctx.sessionManager)), display: false },
++			inRunningCall ? { deliverAs: "steer" } : { triggerTurn: false, deliverAs: "steer" },
+ 		);
+ 	});
+ }
+diff --git a/packages/coding-agent/src/modes/rpc/host-daemon-env.ts b/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
+index e84e4436..4b438571 100644
+--- a/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
++++ b/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
+@@ -36,6 +36,8 @@ const ALLOWED_ENV_NAMES = [
+ 	// zigmini bug 452: the compile cache folder of the ensuring process (compile-cache.ts publishes it for its children),
+ 	// so a daemon does not fall back to $TMPDIR/node-compile-cache. A folder path, never a credential.
+ 	/^NODE_COMPILE_CACHE$/u,
++	// zigmini: the gateway's heavy slot folder, which the slow command reminder reads. A folder path, never a credential.
++	/^ZGW_HEAVY_SLOTS_DIR$/u,
+ 	/^[A-Z0-9_]+_API_KEY$/u,
+ 	/^(ANTHROPIC|OPENAI|GOOGLE|GEMINI|AZURE|AWS|OPENROUTER|XAI|MISTRAL|DEEPSEEK|GROQ|CEREBRAS|MINIMAX)_/u,
+ ] as const;

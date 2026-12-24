@@ -1,0 +1,60 @@
+diff --git a/packages/coding-agent/src/modes/rpc/host-daemon-env.ts b/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
+index a99c539d..e84e4436 100644
+--- a/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
++++ b/packages/coding-agent/src/modes/rpc/host-daemon-env.ts
+@@ -107,6 +107,38 @@ const TRANSIENT_ENV_NAMES = new Set([
+ 	"SENPI_ENGINE_TRUST_HOP",
+ ]);
+ 
++/**
++ * zigmini bug 499: the gateway's git security guard. Its bridge points the engine's git at the guard hooks with one
++ * command-scope git config entry (GIT_CONFIG_KEY_<n> = core.hooksPath, n = ZGW_GIT_GUARD_BASE_COUNT) and ZGW_GIT_GUARD_*
++ * values, so the git of a task host (process children) must get them too. Only that entry passes, renumbered to the first
++ * one; every other GIT_CONFIG_* entry of the ensuring process stays dropped. A process without the guard gets nothing.
++ */
++const GIT_GUARD_VALUE_NAMES = [
++	"ZGW_GIT_GUARD_STATE",
++	"ZGW_GIT_GUARD_PACKAGE",
++	"ZGW_GIT_GUARD_MEMORY_ROOT",
++	"ZGW_GIT_GUARD_PORT",
++] as const;
++
++function gitGuardEnvironment(processEnv: Readonly<Record<string, string | undefined>>): Record<string, string> {
++	const base = processEnv.ZGW_GIT_GUARD_BASE_COUNT;
++	if (base === undefined || !/^(0|[1-9][0-9]*)$/u.test(base)) return {};
++	if (!(Number(processEnv.GIT_CONFIG_COUNT) > Number(base))) return {};
++	const hooks = processEnv[`GIT_CONFIG_VALUE_${base}`];
++	if (processEnv[`GIT_CONFIG_KEY_${base}`] !== "core.hooksPath" || !hooks || !processEnv.ZGW_GIT_GUARD_STATE) return {};
++	const env: Record<string, string> = {
++		GIT_CONFIG_COUNT: "1",
++		GIT_CONFIG_KEY_0: "core.hooksPath",
++		GIT_CONFIG_VALUE_0: hooks,
++		ZGW_GIT_GUARD_BASE_COUNT: "0",
++	};
++	for (const name of GIT_GUARD_VALUE_NAMES) {
++		const value = processEnv[name];
++		if (value !== undefined) env[name] = value;
++	}
++	return env;
++}
++
+ /** A name one session or one host generation owns; a caller may never pass it to a child either (senpi#4381). */
+ export function isTransientDaemonEnvName(name: string): boolean {
+ 	return TRANSIENT_ENV_NAMES.has(name);
+@@ -162,6 +194,7 @@ export function daemonEnvironment(
+ 	for (const [name, value] of Object.entries(processEnv)) {
+ 		if (value !== undefined && daemonEnvIsAllowed(name, platform)) env[name] = value;
+ 	}
++	Object.assign(env, gitGuardEnvironment(processEnv));
+ 	for (const [name, value] of Object.entries(overrides)) {
+ 		if (!daemonEnvIsAllowed(name, platform)) continue;
+ 		deleteEnvironmentName(env, name, platform);
+@@ -182,7 +215,7 @@ export function daemonEnvKeys(
+ ): string[] {
+ 	const kept = Object.keys(processEnv).filter((name) => daemonEnvIsAllowed(name, platform));
+ 	const explicit = Object.keys(specEnv).filter((name) => daemonEnvIsAllowed(name, platform));
+-	return [...new Set([...kept, ...explicit])].sort();
++	return [...new Set([...kept, ...explicit, ...Object.keys(gitGuardEnvironment(processEnv))])].sort();
+ }
+ 
+ /**

@@ -21,8 +21,16 @@ const STRINGS = [
 	["accounts.signIn", "Sign in", "로그인"],
 	["accounts.addAccount", "Add an account", "계정 추가"],
 	["accounts.terminalOnly", "Terminal only (planned)", "터미널 전용 (지원 예정)"],
-	["accounts.terminalOnly.tip", "This sign-in shows a device code, and the gateway cannot show that code yet. Until it can, run omo in the terminal and type /login.",
-		"이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 그때까지는 터미널에서 omo를 실행한 뒤 /login을 입력하세요."],
+	["accounts.terminalOnly.tip", "This sign-in shows a device code, and the gateway can't show that code yet. Press the button to see how to sign in with the terminal.",
+		"이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 버튼을 누르면 터미널로 로그인하는 방법이 나옵니다."],
+	// Bug 758: the help under a terminal-only sign-in; the gateway gives the command, since setup installs no global omo
+	["accounts.terminal.steps", "Open the Terminal app on this Mac, paste the command below and press Return. When the screen opens, type /login and choose the account. If it shows a code, enter that code in your browser.",
+		"이 맥에서 터미널 앱을 열고, 아래 명령을 붙여 넣은 뒤 Return 키를 누르세요. 화면이 열리면 /login을 입력하고 로그인할 계정을 고르세요. 화면에 코드가 나오면 브라우저에 넣으세요."],
+	["accounts.terminal.copy", "Copy the command", "명령 복사"],
+	["accounts.terminal.copied", "Copied. Paste it into the Terminal app.", "복사했습니다. 터미널 앱에 붙여 넣으세요."],
+	["accounts.terminal.copyFailed", "Could not copy. Select the command and copy it yourself.", "복사하지 못했습니다. 명령을 직접 선택해 복사하세요."],
+	["accounts.terminal.key", "You can also use this account without the terminal: press Enter API key. An API key can be billed separately from a subscription.",
+		"터미널 없이 API 키로도 쓸 수 있습니다. API 키 입력을 누르세요. API 키 요금은 구독과 따로 나올 수 있습니다."],
 	// API keys
 	["accounts.key.enter", "Enter API key", "API 키 입력"],
 	["accounts.key.replace", "Replace key", "키 바꾸기"],
@@ -98,8 +106,8 @@ const STRINGS = [
 	["accounts.frontHost.tip", "This page is open through a remote address. Sign-in, keys and account changes are accepted only in the gateway web page on the Mac itself (http://127.0.0.1) or in the phone app, so that nothing on the way can read them.",
 		"이 화면은 원격 주소로 열려 있습니다. 로그인, 키 입력, 계정 변경은 맥 자체의 게이트웨이 웹 화면(http://127.0.0.1)이나 폰 앱에서만 받습니다. 중간 경로에서 읽히지 않게 하기 위해서입니다."],
 	["accounts.unsupported", "The installed engine cannot sign in from this page.", "설치된 엔진은 이 화면에서 로그인할 수 없습니다."],
-	["accounts.unsupported.hint", "Update zigmini to get an engine that can. Until then, run omo in the terminal and type /login.",
-		"zigmini를 업데이트하면 이 화면에서 로그인할 수 있는 엔진이 설치됩니다. 그때까지는 터미널에서 omo를 실행한 뒤 /login을 입력하세요."],
+	["accounts.unsupported.hint", "Update zigmini to get an engine that can. Until then, you can sign in with the terminal.",
+		"zigmini를 업데이트하면 이 화면에서 로그인할 수 있는 엔진이 설치됩니다. 그때까지는 터미널로 로그인할 수 있습니다."],
 	// A chat line that a new sign-in fixes
 	["accounts.chat.relogin", "Sign in again", "다시 로그인"],
 	// The setup steps of /setup

@@ -1,0 +1,320 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 12e3e007..148df6f1 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -579,7 +579,16 @@ import {
+ 	type SettingsManager,
+ 	type SettingsSourceSelection,
+ } from "./settings-manager.ts";
+-import { BlockedSkillLinkError, readSkillFileChecked } from "./skill-access.ts";
++import {
++	BlockedSkillLinkError,
++	boundSkill,
++	readSkillFileChecked,
++	SKILL_BINDING_EVENT,
++	type SkillBinding,
++	SkillBindingError,
++	skillBindingOf,
++	skillTextDigest,
++} from "./skill-access.ts";
+ import {
+ 	formatSkillInvocationPrompt,
+ 	formatSkillReferenceBody,
+@@ -3207,6 +3216,8 @@ export class AgentSession {
+ 	private _retireAgentToolPolicy: (() => void) | undefined;
+ 	private readonly _agentToolRunning = new Set<string>();
+ 	private _agentToolQueue: Promise<unknown> = Promise.resolve();
++	// zigmini agent isolation todo 5: the applied skill manifests by session id (skill-access.ts SKILL_BINDING_EVENT).
++	private readonly _skillBindings = new Map<string, SkillBinding>();
+ 	// zigmini agent isolation todo 2: the managed session's installed policy and the bindings it replaced.
+ 	private _agentToolPolicy: AgentPolicyState | undefined;
+ 	private _agentToolFence: AgentPolicyFenceState | undefined;
+@@ -8843,6 +8854,8 @@ export class AgentSession {
+ 			syntax: SkillInvocationSyntax;
+ 		}> = [];
+ 		const removedTokens: SkillInvocationToken[] = [];
++		// zigmini agent isolation todo 5: with an applied skill manifest only its skills expand, and only from bytes with the bound digest.
++		const binding = this._skillBindings.get(this.sessionManager.getSessionId());
+ 
+ 		for (const token of invocationTokens) {
+ 			const skill = skills.find((candidate) => candidate.name === token.name);
+@@ -8850,6 +8863,8 @@ export class AgentSession {
+ 				if (token.position === "leading") break;
+ 				continue;
+ 			}
++			const bound = binding === undefined ? undefined : boundSkill(binding, skill);
++			if (binding !== undefined && bound === undefined) throw new SkillBindingError(skill.name, "not_applied");
+ 
+ 			// A repeat of an already expanded skill adds no context and keeps its positional marker; it is
+ 			// handled, not an error, so it goes to the session debug log rather than the user.
+@@ -8863,6 +8878,8 @@ export class AgentSession {
+ 
+ 			try {
+ 				const content = await readSkillFileChecked(skill.filePath, skill.provenance, skill.allowedSet);
++				if (bound !== undefined && skillTextDigest(content) !== bound.digest)
++					throw new SkillBindingError(skill.name, "changed");
+ 				const body = stripFrontmatter(content).trim();
+ 				// Every invoked skill loads; past the inline budget it loads as a reference to its file.
+ 				const inline = inlinedChars === 0 || inlinedChars + body.length <= SKILL_INLINE_BUDGET_CHARS;
+@@ -8880,6 +8897,7 @@ export class AgentSession {
+ 					syntax: token.syntax,
+ 				});
+ 			} catch (err) {
++				if (err instanceof SkillBindingError) throw err;
+ 				if (err instanceof BlockedSkillLinkError) {
+ 					this.securityNotices.add({ category: "skill-link-blocked", message: err.message, path: skill.filePath });
+ 				}
+@@ -16261,6 +16279,12 @@ export class AgentSession {
+ 		this._filesystemPolicy = runtime.filesystemPolicy;
+ 		this._baseToolDefinitions = runtime.baseToolDefinitions;
+ 		this._extensionRunner = runtime.extensionRunner;
++		// zigmini agent isolation todo 5: the applied skill manifests the session's extensions bind, by session id; kept across reloads.
++		// The load's bus is the one its extensions' `pi.events` emit on (the resource loader always sets it) and the runner is given.
++		extensionsResult.eventBus?.on(SKILL_BINDING_EVENT, (data) => {
++			const binding = skillBindingOf(data);
++			if (binding !== undefined) this._skillBindings.set(binding.sessionId, binding);
++		});
+ 		this._adoptToolSearchService(extensionsResult.runtime);
+ 		if (this._extensionRunnerRef) {
+ 			this._extensionRunnerRef.current = this._extensionRunner;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts
+index 6ab83474..5217d6e9 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/index.ts
+@@ -20,7 +20,8 @@ import { getMcpService, McpService } from "./service.ts";
+ import { createMcpSkillReveal } from "./skill-reveal.ts";
+ import { UNTRUSTED_SKILL_SERVER_REFUSAL_PREFIX } from "./skill-server.ts";
+ import type { SkillLike } from "./skills.ts";
+-import { reportMcpAsyncError, wrapAsync } from "./wrap.ts";
++import { boundSkill, type SkillBinding, SKILL_BINDING_EVENT, skillBindingOf } from "../../../skill-access.ts";
++import { reportMcpAsyncError, safeEventBusOn, wrapAsync } from "./wrap.ts";
+ 
+ const MCP_BUILTIN_EXTENSION_PATH = "<builtin:mcp>";
+ 
+@@ -35,7 +36,17 @@ export function createMcpExtension(service: McpService, sessionOwned = true): Ex
+ 		const scopeAttaches = new WeakMap<object, Promise<void>>();
+ 		const runtimeKey = {};
+ 		const contextKey = (ctx: ExtensionContext): object => ctx.sessionManager ?? runtimeKey;
+-		const disposeControlInventory = forwardMcpControlInventory(pi.events, service, attachedSessionIds);
++		const disposeInventoryForwarding = forwardMcpControlInventory(pi.events, service, attachedSessionIds);
++		// zigmini agent isolation todo 5: the applied skill manifest of each session on this bus (skill-access.ts SKILL_BINDING_EVENT).
++		const skillBindings = new Map<string, SkillBinding>();
++		const unsubscribeSkillBinding = safeEventBusOn(pi.events, SKILL_BINDING_EVENT, (data) => {
++			const binding = skillBindingOf(data);
++			if (binding !== undefined) skillBindings.set(binding.sessionId, binding);
++		});
++		const disposeControlInventory = (): void => {
++			disposeInventoryForwarding();
++			unsubscribeSkillBinding();
++		};
+ 		const sink = {
+ 			logger: {
+ 				error(message: string, data?: unknown): void {
+@@ -168,9 +179,15 @@ export function createMcpExtension(service: McpService, sessionOwned = true): Ex
+ 					service.bindMcpMrtrPresentation(pi, ctx.ui, ctx.sessionManager);
+ 					service.noteMcpTurnStart(pi);
+ 				}
+-				const skills = preview ? [] : ((event.systemPromptOptions.skills ?? []) as readonly SkillLike[]);
+-				if (skills.length > 0) {
+-					const skillDecls = skillReveal.startTurn(contextKey(ctx), skills);
++				// zigmini agent isolation todo 5: a session with an applied skill manifest discovers the servers of its bound skills only,
++				// from their bound declarations; with no bound skill nothing stays revealable.
++				const sessionId = ctx.sessionManager?.getSessionId?.();
++				const binding = sessionId === undefined ? undefined : skillBindings.get(sessionId);
++				const registered = preview ? [] : ((event.systemPromptOptions.skills ?? []) as readonly SkillLike[]);
++				const skills =
++					binding === undefined ? registered : registered.filter((skill) => boundSkill(binding, skill) !== undefined);
++				if (skills.length > 0 || (binding !== undefined && !preview)) {
++					const skillDecls = skillReveal.startTurn(contextKey(ctx), skills, binding);
+ 					const warnings = [
+ 						...skillDecls.warnings,
+ 						...(skillDecls.servers.size > 0 ? await service.attachSkillMcpServers(skillDecls.servers, pi) : []),
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/skill-reveal.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/skill-reveal.ts
+index fb8c28fe..53650975 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/skill-reveal.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/skill-reveal.ts
+@@ -1,3 +1,4 @@
++import type { SkillBinding } from "../../../skill-access.ts";
+ import {
+ 	parseSkillMcpDeclarations,
+ 	type SkillLike,
+@@ -15,7 +16,8 @@ interface McpSkillRevealState {
+ 
+ export interface McpSkillReveal {
+ 	/** The skills this scope's turn lists; its declarations are returned so the caller attaches their servers. */
+-	startTurn(scope: object, skills: readonly SkillLike[]): SkillMcpDeclarations;
++	/** `binding`: the scope's applied skill manifest (zigmini agent isolation todo 5), or undefined for an unmanaged session. */
++	startTurn(scope: object, skills: readonly SkillLike[], binding?: SkillBinding): SkillMcpDeclarations;
+ 	/** The skills this scope's turn listed, to recognize a read of a skill's own file. */
+ 	skills(scope: object): Iterable<[string, SkillLike]>;
+ 	/** Reveal one skill for this scope: a skill it never listed, or already revealed, reveals nothing again. */
+@@ -44,10 +46,10 @@ export function createMcpSkillReveal(options: {
+ 		return created;
+ 	};
+ 	return {
+-		startTurn(scope, skills) {
++		startTurn(scope, skills, binding) {
+ 			const state = stateOf(scope);
+ 			state.skills = new Map(skills.map((skill) => [skill.name, skill]));
+-			state.declarations = parseSkillMcpDeclarations(skills);
++			state.declarations = parseSkillMcpDeclarations(skills, binding);
+ 			return state.declarations;
+ 		},
+ 		skills(scope) {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/mcp/skills.ts b/packages/coding-agent/src/core/extensions/builtin/mcp/skills.ts
+index 85319f4d..739405b4 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/mcp/skills.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/mcp/skills.ts
+@@ -19,9 +19,12 @@ import { parseFrontmatter } from "../../../../utils/frontmatter.ts";
+ import {
+ 	authorizeSkillPath,
+ 	BlockedSkillLinkError,
++	boundSkill,
+ 	readSkillFileCheckedSync,
+ 	type SkillAllowedSet,
++	type SkillBinding,
+ 	type SkillProvenance,
++	skillTextDigest,
+ } from "../../../skill-access.ts";
+ import type { SourceScope } from "../../../source-info.ts";
+ import type { RawConfig } from "./config-schema.ts";
+@@ -58,11 +61,13 @@ export interface SkillMcpDeclarations {
+ 	warnings: string[];
+ }
+ 
+-export function parseSkillMcpDeclarations(skills: readonly SkillLike[]): SkillMcpDeclarations {
++/** `binding`: the session's applied skill manifest (skill-access.ts SKILL_BINDING_EVENT), or undefined for an unmanaged session. */
++export function parseSkillMcpDeclarations(skills: readonly SkillLike[], binding?: SkillBinding): SkillMcpDeclarations {
+ 	const servers = new Map<string, SkillServerDecl>();
+ 	const warnings: string[] = [];
+ 	for (const skill of skills) {
+-		const { declared, sourcePath, warning } = readSkillServers(skill);
++		const { declared, sourcePath, warning } =
++			binding === undefined ? readSkillServers(skill) : readBoundSkillServers(skill, binding);
+ 		if (warning !== undefined) warnings.push(warning);
+ 		for (const [name, raw] of Object.entries(declared)) {
+ 			const globs = normalizeGlobs(raw.includeTools);
+@@ -166,6 +171,44 @@ function readSkillServersFromDisk(skill: SkillLike): SkillServers {
+ 	}
+ }
+ 
++/**
++ * zigmini agent isolation todo 5: the declaration read of a session with an applied skill manifest. Only a bound skill declares servers,
++ * and only from the bytes it bound: the mcp.json sidecar (or, without one, SKILL.md's frontmatter) must still have the bound digest,
++ * and a sidecar that appeared or vanished since the binding is a change. Read every turn and never cached, so a change registers nothing.
++ */
++function readBoundSkillServers(skill: SkillLike, binding: SkillBinding): SkillServers {
++	const entry = boundSkill(binding, skill);
++	if (entry === undefined) return { declared: {}, sourcePath: skill.filePath };
++	const sidecarPath = join(skill.baseDir, "mcp.json");
++	const sidecar = existsSync(sidecarPath);
++	const sourcePath = sidecar ? sidecarPath : skill.filePath;
++	const changed: SkillServers = {
++		declared: {},
++		sourcePath,
++		warning: `Skill '${skill.name}' changed since it was applied; its MCP servers were not registered.`,
++	};
++	if (sidecar !== (entry.sidecar !== null)) return changed;
++	let text: string;
++	try {
++		text = readSkillFileCheckedSync(sourcePath, skill.provenance, skill.allowedSet);
++	} catch {
++		return changed;
++	}
++	if (skillTextDigest(text) !== (sidecar ? entry.sidecar : entry.digest)) return changed;
++	try {
++		return {
++			declared: unwrapServerMap(sidecar ? JSON.parse(text) : parseFrontmatter<{ mcp?: unknown }>(text).frontmatter.mcp),
++			sourcePath,
++		};
++	} catch {
++		return {
++			declared: {},
++			sourcePath,
++			warning: `Skill '${skill.name}': its applied MCP declaration is invalid; no server was registered.`,
++		};
++	}
++}
++
+ function unwrapServerMap(value: unknown): Record<string, RawServer & { includeTools?: string[] }> {
+ 	if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+ 	const record = value as Record<string, unknown>;
+diff --git a/packages/coding-agent/src/core/skill-access.ts b/packages/coding-agent/src/core/skill-access.ts
+index 61a76d85..d2da287c 100644
+--- a/packages/coding-agent/src/core/skill-access.ts
++++ b/packages/coding-agent/src/core/skill-access.ts
+@@ -251,3 +251,74 @@ export async function readSkillFileChecked(
+ 		await handle.close();
+ 	}
+ }
++
++/**
++ * zigmini agent isolation todo 5: the applied skill manifest of a managed agent session. The gateway's agent extension emits it on the
++ * session's event bus at every definition application ({ sessionId, skills: [{ name, filePath, digest, sidecar }] }, digests are
++ * sha256 hex of the bound bytes). While a session holds one, only its skills are used, and only with the bytes it bound: an invocation
++ * expands a bound body whose digest still matches, and skill MCP discovery reads a bound declaration whose digest still matches.
++ */
++export const SKILL_BINDING_EVENT = "zgw.skill_binding";
++const SKILL_DIGEST = /^[0-9a-f]{64}$/;
++export interface BoundSkillEntry {
++	readonly filePath: string;
++	readonly digest: string;
++	readonly sidecar: string | null;
++}
++export interface SkillBinding {
++	readonly sessionId: string;
++	readonly skills: ReadonlyMap<string, BoundSkillEntry>;
++}
++
++const skillDigest = (value: unknown): value is string => typeof value === "string" && SKILL_DIGEST.test(value);
++const boundSkillEntry = (entry: unknown): entry is { readonly name: string } & BoundSkillEntry =>
++	typeof entry === "object" &&
++	entry !== null &&
++	typeof Reflect.get(entry, "name") === "string" &&
++	typeof Reflect.get(entry, "filePath") === "string" &&
++	skillDigest(Reflect.get(entry, "digest")) &&
++	(Reflect.get(entry, "sidecar") === null || skillDigest(Reflect.get(entry, "sidecar")));
++
++/** A binding from the bus, or undefined when it names no session. A malformed skill list binds no skill, so nothing is used. */
++export function skillBindingOf(value: unknown): SkillBinding | undefined {
++	if (typeof value !== "object" || value === null) return undefined;
++	const sessionId: unknown = Reflect.get(value, "sessionId");
++	if (typeof sessionId !== "string" || sessionId === "") return undefined;
++	const list: unknown = Reflect.get(value, "skills");
++	const skills = new Map<string, BoundSkillEntry>();
++	if (Array.isArray(list) && list.every(boundSkillEntry)) {
++		for (const entry of list) skills.set(entry.name, { filePath: entry.filePath, digest: entry.digest, sidecar: entry.sidecar });
++	}
++	return { sessionId, skills };
++}
++
++/** The binding of a registered skill: its name bound to the same canonical file, else undefined (not applied). */
++export function boundSkill(
++	binding: SkillBinding,
++	skill: { readonly name: string; readonly filePath: string },
++): BoundSkillEntry | undefined {
++	const entry = binding.skills.get(skill.name);
++	if (entry === undefined) return undefined;
++	try {
++		return realpathSync(skill.filePath) === entry.filePath ? entry : undefined;
++	} catch {
++		return undefined;
++	}
++}
++
++export function skillTextDigest(text: string): string {
++	return createHash("sha256").update(text, "utf8").digest("hex");
++}
++
++/** An invocation the applied manifest refuses: `reason` is not_applied (no binding for the skill) or changed (other bytes). */
++export class SkillBindingError extends Error {
++	readonly skillName: string;
++	readonly reason: "not_applied" | "changed";
++
++	constructor(skillName: string, reason: "not_applied" | "changed") {
++		super(`skill_${reason}: ${skillName}`);
++		this.name = "SkillBindingError";
++		this.skillName = skillName;
++		this.reason = reason;
++	}
++}

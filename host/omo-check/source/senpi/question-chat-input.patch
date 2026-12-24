@@ -1,0 +1,22 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/extension.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/extension.ts
+index b5437b6d..98fc7475 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/ask-user/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/extension.ts
+@@ -73,15 +73,8 @@ export default function askUserExtension(pi: ExtensionAPI): void {
+ 		if (ctx.afterSessionStart) ctx.afterSessionStart(recover);
+ 		else recover();
+ 	});
+-	// While a blocking question waits, a message the user submits is its answer, on every surface
+-	// (senpi#3774). Commands, `!` input and extension messages keep their own routing.
+-	pi.on("input", (event, ctx) => {
+-		if (event.source === "extension" || /^[/!]/.test(event.text.trimStart())) return { action: "continue" };
+-		const blocking = getPendingQuestions(ctx.sessionManager.getSessionId()).find(
+-			(entry) => entry.request.waitForAnswer,
+-		);
+-		return blocking?.answerWithMessage(event.text, event.images) ? { action: "handled" } : { action: "continue" };
+-	});
++	// zigmini: upstream's "input" handler is left out (senpi#3774). It makes any message that arrives while a blocking question
++	// waits its answer, also one of another session (senpi#3786). The gateway asks with a card, and only the card's answer ends it.
+ 	pi.on("model_select", async (event, ctx) => {
+ 		sync(ctx, event.model);
+ 	});

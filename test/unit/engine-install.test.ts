@@ -32,6 +32,17 @@ test("a registry failure leaves no stock install or partial folder", async () =>
 	} finally { await server.stop(true); f.clean(); }
 });
 
+test("bug 723: a version the registry does not have fails with the registry's answer and without its credentials", async () => {
+	const f = installFixture();
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("", { status: 404 }) });
+	const password = ["pa", "ss", "w0rd"].join("");
+	try {
+		const error = await installer.installStock("2.0.0", f.omo, `http://someone:${password}@127.0.0.1:${server.port}/`).then(() => null, (reason: Error) => reason.message);
+		expect(error).toMatch(/^engine_command_failed:1: .*404/);
+		expect(error).not.toContain(password);
+	} finally { await server.stop(true); f.clean(); }
+});
+
 test("failed smoke leaves current unchanged and removes its temporary resources", async () => {
 	const f = installFixture();
 	try {

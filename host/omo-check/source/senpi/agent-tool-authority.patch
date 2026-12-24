@@ -1,0 +1,776 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 7aed0686..bca4d0b2 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -18,6 +18,18 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+ import { rm } from "node:fs/promises";
+ import { dirname } from "node:path";
+ import { isDeepStrictEqual } from "node:util";
++import {
++	type AgentToolPolicyAuthority,
++	checkExternalToolStart,
++	createPolicyPermissionAuthority,
++	hasExternalPermissionAuthority,
++	registerExternalPermissionAuthority as registerExternalAuthorityFor,
++	requestExternalToolStart,
++	settleExternalToolStart,
++} from "./extensions/builtin/permission-system/dispatch.ts";
++import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.ts";
++import type { ExternalPermissionAuthority, ExternalToolStart } from "./extensions/types.ts";
++import type { CustomEntry } from "./session-manager.ts";
+ import { bindPipelineWitness } from "./execution/pipeline-witness.ts";
+ import { runExecuteToolOnHost } from "./execute-tool-on-host.ts";
+ import { carryPreflightFacts } from "./execution/preflight-carry.ts";
+@@ -683,6 +695,54 @@ export {
+ 	type SkillInvocationToken,
+ } from "./skill-invocation.ts";
+ 
++// Registered-agent tool operations (zigmini 294). Durable custom entries make a held call,
++// its single execution and its single continuation idempotent across restarts.
++const AGENT_TOOL_OPERATION_ENTRY = "agent_tool_operation";
++const AGENT_TOOL_STARTED_ENTRY = "agent_tool_started";
++const AGENT_TOOL_RESULT_ENTRY = "agent_tool_result";
++const AGENT_TOOL_RESUME_ENTRY = "agent_tool_resume";
++/** zigmini 294: how a tool start reaches the registered-agent authority. */
++interface AgentToolStartOptions {
++	readonly parentToolCallId?: string;
++	/** The held operation a host-approved run executes: its start is decided again and never held a second time. */
++	readonly agentToolOperationId?: string;
++	readonly agentToolPath?: ExternalToolStart["path"];
++}
++interface AgentToolOperationData {
++	readonly operationId: string;
++	readonly requestId: string;
++	readonly toolName: string;
++	readonly toolCallId: string;
++	readonly input: unknown;
++	readonly path: ExternalToolStart["path"];
++}
++interface AgentToolStoredResult {
++	readonly content: AgentToolResult<unknown>["content"];
++	readonly details?: unknown;
++}
++interface AgentToolResultData {
++	readonly operationId: string;
++	readonly isError: boolean;
++	readonly result: AgentToolStoredResult;
++}
++/** The answer of `zgw.agent_tool_execute`; field order is the wire order. */
++export interface AgentToolOperationOutcome {
++	readonly operationId: string;
++	readonly executed: boolean;
++	readonly state: "succeeded" | "failed" | "started" | "outcome_unknown" | "not_granted";
++	readonly reason?: string;
++	readonly result?: AgentToolStoredResult;
++}
++/** The answer of `zgw.agent_tool_resume`; the caller admits `message` only when `accepted` is true. */
++export interface AgentToolContinuation {
++	readonly operationId: string;
++	readonly continuationId: string;
++	readonly accepted: boolean;
++	readonly duplicate: boolean;
++	readonly message?: string;
++}
++const agentToolRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
++
+ export interface CommandInvocation {
+ 	name: string;
+ 	source: "extension" | "prompt";
+@@ -3013,7 +3073,14 @@ export class AgentSession {
+ 	async preflightToolCall(
+ 		toolCall: AgentToolCall,
+ 		args: unknown,
+-		options: { waitForEventQueue?: boolean; parentToolCallId?: string; signal?: AbortSignal; execBridge?: boolean } = {},
++		options: {
++			waitForEventQueue?: boolean;
++			parentToolCallId?: string;
++			signal?: AbortSignal;
++			execBridge?: boolean;
++			agentToolOperationId?: string;
++			agentToolPath?: ExternalToolStart["path"];
++		} = {},
+ 	): Promise<ToolCallEventResult | undefined> {
+ 		// The model issued this call through the exec channel: it counts as model-issued until the bridge releases it when
+ 		// the call ends, however it ends (senpi#6915, senpi#6919).
+@@ -3050,6 +3117,10 @@ export class AgentSession {
+ 			if ((await this._waitForToolBarrier(toolCall, signal)) && signal?.aborted) {
+ 				return { block: true, reason: "Operation aborted" };
+ 			}
++			// zigmini 294: the registered-agent authority runs before every hook, so no preset, internal-tool
++			// exemption or extension answer can start a call it has not allowed.
++			const external = await this._checkAgentToolStart(toolCall, args, options);
++			if (external !== undefined) return external;
+ 
+ 			const runner = this._extensionRunner;
+ 			const event: ToolCallEvent = {
+@@ -3076,6 +3147,214 @@ export class AgentSession {
+ 		}
+ 	}
+ 
++	// zigmini 294: the registered-agent tool authority. Session reads are asynchronous, so every read-then-write of the
++	// durable operation entries runs in this session's agent-tool queue: two calls never both find "no entry" and both
++	// write one. A start's decision is synchronous and comes before any wait.
++	private _retireAgentToolPolicy: (() => void) | undefined;
++	private readonly _agentToolRunning = new Set<string>();
++	private _agentToolQueue: Promise<unknown> = Promise.resolve();
++
++	/** Install the authority that decides every tool start of this session. Returns its retirement. */
++	registerExternalPermissionAuthority(authority: ExternalPermissionAuthority): () => void {
++		return registerExternalAuthorityFor(this.sessionManager, authority);
++	}
++
++	hasExternalPermissionAuthority(): boolean {
++		return hasExternalPermissionAuthority(this.sessionManager);
++	}
++
++	/** A host-pushed policy replaces the previous one; the acknowledged revision is returned. */
++	applyAgentToolPolicy(policy: unknown): ReturnType<AgentToolPolicyAuthority["describe"]> {
++		const authority = createPolicyPermissionAuthority(policy);
++		this._retireAgentToolPolicy?.();
++		this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(authority);
++		return authority.describe();
++	}
++
++	private _agentToolSource(toolName: string, args: unknown): Pick<ExternalToolStart, "sourceKind" | "ownerPath" | "identity"> {
++		const info = this._toolDefinitions.get(toolName);
++		if (info === undefined) return { sourceKind: "unknown" };
++		const identity = agentToolRecord(args) ? getDispatchIdentity(info.definition.parameters, args) : undefined;
++		return {
++			sourceKind: info.sourceInfo?.source ?? "unknown",
++			...(info.sourceInfo?.path === undefined ? {} : { ownerPath: info.sourceInfo.path }),
++			...(identity === undefined ? {} : { identity: { owner: identity.owner, operation: identity.operation } }),
++		};
++	}
++
++	/** Decide one start against the external authority; undefined when none is registered or it allows. */
++	async _checkAgentToolStart(
++		toolCall: { readonly id: string; readonly name: string },
++		args: unknown,
++		options: AgentToolStartOptions = {},
++	): Promise<ToolCallEventResult | undefined> {
++		if (!hasExternalPermissionAuthority(this.sessionManager)) return undefined;
++		const operationId = options.agentToolOperationId ?? `agent-op:${toolCall.id}`;
++		const call: ExternalToolStart = {
++			path: options.agentToolPath ?? (options.parentToolCallId ? "nested" : "direct"),
++			toolName: toolCall.name,
++			toolCallId: toolCall.id,
++			operationId,
++			input: args,
++			...(options.parentToolCallId ? { parentToolCallId: options.parentToolCallId } : {}),
++			...this._agentToolSource(toolCall.name, args),
++		};
++		const decision = checkExternalToolStart(this.sessionManager, call);
++		if (decision === undefined || decision.action === "allow") return undefined;
++		if (decision.action === "deny" || options.agentToolOperationId !== undefined) {
++			return { block: true, reason: `agent_tool_denied: ${decision.reason ?? decision.action}` };
++		}
++		// Held: record the exact call once and end this tool call with one pending result. The native toolCall is not
++		// kept open; the host continues the logical work later. A read or record that fails refuses the call.
++		try {
++			return await this._inAgentToolQueue(() => this._holdAgentToolStart(call, operationId));
++		} catch (error) {
++			return { block: true, reason: `agent_tool_denied: ${error instanceof Error ? error.message : String(error)}` };
++		}
++	}
++
++	private async _holdAgentToolStart(call: ExternalToolStart, operationId: string): Promise<ToolCallEventResult> {
++		const pending = await this._findAgentToolEntry<AgentToolOperationData>(AGENT_TOOL_OPERATION_ENTRY, operationId);
++		let requestId = pending?.data?.requestId;
++		if (pending === undefined) {
++			const requested = requestExternalToolStart(this.sessionManager, call);
++			requestId = requested.requestId;
++			const data: AgentToolOperationData = {
++				operationId,
++				requestId: requested.requestId,
++				toolName: call.toolName,
++				toolCallId: call.toolCallId,
++				input: call.input,
++				path: call.path,
++			};
++			this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_OPERATION_ENTRY, data));
++		}
++		return { block: true, reason: JSON.stringify({ state: "permission_pending", requestId, operationId }) };
++	}
++
++	/** Runs `run` after every earlier agent-tool read-then-write of this session settled. */
++	private _inAgentToolQueue<T>(run: () => Promise<T>): Promise<T> {
++		const turn = this._agentToolQueue.then(run);
++		this._agentToolQueue = turn.catch(() => undefined);
++		return turn;
++	}
++
++	/** The first entry of `customType` whose `field` is `key`, read from the session; a failed read rejects. */
++	private async _findAgentToolEntry<T>(
++		customType: string,
++		key: string,
++		field = "operationId",
++	): Promise<CustomEntry<T> | undefined> {
++		for await (const entry of this.sessionManager.entries()) {
++			if (entry.type === "custom" && entry.customType === customType && agentToolRecord(entry.data) && entry.data[field] === key)
++				return entry as CustomEntry<T>;
++		}
++		return undefined;
++	}
++
++	/**
++	 * Run a held operation exactly once through the common tool pipeline (preflight included).
++	 * A stored result is returned again without running the tool; a start without a result is
++	 * reported as outcome_unknown and never repeated.
++	 */
++	async executeAgentToolOperation(operationId: string, options: { signal?: AbortSignal } = {}): Promise<AgentToolOperationOutcome> {
++		const admitted = await this._inAgentToolQueue(() => this._admitAgentToolOperation(operationId));
++		if ("outcome" in admitted) return admitted.outcome;
++		const { toolName, input } = admitted.operation;
++		try {
++			let result: AgentToolStoredResult;
++			let isError = false;
++			try {
++				const output = await this.executeTool(toolName, input, {
++					...(options.signal === undefined ? {} : { signal: options.signal }),
++					activateInactiveTool: true,
++					agentToolOperationId: operationId,
++				});
++				result = { content: output.content ?? [], ...(output.details === undefined ? {} : { details: output.details }) };
++				isError = output.isError === true || (agentToolRecord(output.details) && output.details.isError === true);
++			} catch (error) {
++				result = { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }] };
++				isError = true;
++			}
++			const stored: AgentToolResultData = { operationId, isError, result };
++			this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_RESULT_ENTRY, stored));
++			settleExternalToolStart(this.sessionManager, { operationId, state: isError ? "failed" : "succeeded" });
++			return { operationId, executed: true, state: isError ? "failed" : "succeeded", result };
++		} finally {
++			this._agentToolRunning.delete(operationId);
++		}
++	}
++
++	/** In the agent-tool queue: the stored answer of `operationId`, or its operation after its start was recorded. */
++	private async _admitAgentToolOperation(
++		operationId: string,
++	): Promise<{ readonly outcome: AgentToolOperationOutcome } | { readonly operation: AgentToolOperationData }> {
++		const stored = await this._findAgentToolEntry<AgentToolResultData>(AGENT_TOOL_RESULT_ENTRY, operationId);
++		if (stored !== undefined) {
++			return {
++				outcome: { operationId, executed: false, state: stored.data?.isError ? "failed" : "succeeded", result: stored.data?.result },
++			};
++		}
++		const operation = await this._findAgentToolEntry<AgentToolOperationData>(AGENT_TOOL_OPERATION_ENTRY, operationId);
++		if (operation?.data === undefined) throw new Error("agent_tool_operation_unknown");
++		if (
++			this._agentToolRunning.has(operationId) ||
++			(await this._findAgentToolEntry(AGENT_TOOL_STARTED_ENTRY, operationId)) !== undefined
++		) {
++			return {
++				outcome: { operationId, executed: false, state: this._agentToolRunning.has(operationId) ? "started" : "outcome_unknown" },
++			};
++		}
++		const { toolName, input, toolCallId } = operation.data;
++		const decision = checkExternalToolStart(this.sessionManager, {
++			path: "operation",
++			toolName,
++			toolCallId,
++			operationId,
++			input,
++			...this._agentToolSource(toolName, input),
++		});
++		if (decision !== undefined && decision.action !== "allow") {
++			return { outcome: { operationId, executed: false, state: "not_granted", reason: decision.reason ?? decision.action } };
++		}
++		this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_STARTED_ENTRY, { operationId }));
++		this._agentToolRunning.add(operationId);
++		return { operation: operation.data };
++	}
++
++	/**
++	 * Accept one managed continuation for a stored result. The same continuation id returns
++	 * the first acceptance; the caller submits `message` only when `accepted` is true.
++	 */
++	async acceptAgentToolContinuation(operationId: string, continuationId: unknown): Promise<AgentToolContinuation> {
++		if (typeof continuationId !== "string" || continuationId.length === 0 || continuationId.length > 128)
++			throw new Error("agent_tool_continuation_invalid");
++		return await this._inAgentToolQueue(async () => {
++			const previous = await this._findAgentToolEntry<{ operationId: string }>(AGENT_TOOL_RESUME_ENTRY, continuationId, "continuationId");
++			if (previous !== undefined) {
++				if (previous.data?.operationId !== operationId) throw new Error("agent_tool_continuation_conflict");
++				return { operationId, continuationId, accepted: false, duplicate: true };
++			}
++			if ((await this._findAgentToolEntry(AGENT_TOOL_RESUME_ENTRY, operationId)) !== undefined)
++				return { operationId, continuationId, accepted: false, duplicate: true };
++			const stored = await this._findAgentToolEntry<AgentToolResultData>(AGENT_TOOL_RESULT_ENTRY, operationId);
++			if (stored?.data === undefined) throw new Error("agent_tool_result_missing");
++			const operation = await this._findAgentToolEntry<AgentToolOperationData>(AGENT_TOOL_OPERATION_ENTRY, operationId);
++			this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_RESUME_ENTRY, { operationId, continuationId }));
++			const text = (stored.data.result.content ?? []).flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
++			const message = `[agent_tool_permission] ${JSON.stringify({
++				origin: "agent_tool_permission",
++				operationId,
++				continuationId,
++				requestId: operation?.data?.requestId,
++				toolName: operation?.data?.toolName,
++				state: stored.data.isError ? "failed" : "succeeded",
++				result: text,
++			})}`;
++			return { operationId, continuationId, accepted: true, duplicate: false, message };
++		});
++	}
++
+ 	private async _emitAfterToolCallHooks(
+ 		toolCall: AgentToolCall,
+ 		args: unknown,
+@@ -6753,6 +7032,10 @@ export class AgentSession {
+ 		const beforeResult = await this.preflightToolCall(prepared.toolCall, prepared.args, {
+ 			waitForEventQueue: this._toolExecutionDepth === 0,
+ 			...(options?.signal === undefined ? {} : { signal: options.signal }),
++			// zigmini 294: a host-approved held operation is decided as that operation.
++			...(options?.agentToolOperationId === undefined
++				? {}
++				: { agentToolOperationId: options.agentToolOperationId, agentToolPath: "operation" as const }),
+ 		});
+ 		if (beforeResult?.block) {
+ 			throw new ExecuteToolError(
+diff --git a/packages/coding-agent/src/core/cursor-exec-bridge.ts b/packages/coding-agent/src/core/cursor-exec-bridge.ts
+index 44a8ba13..a4fb4c78 100644
+--- a/packages/coding-agent/src/core/cursor-exec-bridge.ts
++++ b/packages/coding-agent/src/core/cursor-exec-bridge.ts
+@@ -188,7 +188,10 @@ async function executeTool(
+ 			// The bridge's preflight runs the session's tool_call chain on this object too (senpi#5795).
+ 			afterToolFreeze: carryPreflightFacts,
+ 			beforeToolCall: async ({ args: input }) => {
+-				const preflight = await options.preflightToolCall?.({
++				// zigmini 294: without a preflight hook nothing could refuse the call (the agent authority included): fail closed.
++				if (options.preflightToolCall === undefined)
++					return { block: true, reason: "Tool permission preflight is unavailable" };
++				const preflight = await options.preflightToolCall({
+ 					type: "tool_call",
+ 					toolCallId,
+ 					toolName,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index 22e22501..f07c1da8 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -1,4 +1,9 @@
+-import type { ExtensionContext } from "../../types.ts";
++import type {
++	ExtensionContext,
++	ExternalPermissionAuthority,
++	ExternalToolDecision,
++	ExternalToolStart,
++} from "../../types.ts";
+ import { DeniedError } from "./types.ts";
+ 
+ export interface DispatchIdentity {
+@@ -48,6 +53,150 @@ const authorizers = new WeakMap<object, DispatchRegistration>();
+ // Identical calls, including calls with duplicate provider IDs, get distinct objects.
+ const approvals = new WeakMap<object, Approval>();
+ 
++// Registered-agent authority (zigmini 294). One registry per process, shared by the
++// session, the MCP dispatch fence and in-process extensions such as codemode.
++interface ExternalRegistration {
++	readonly authority: ExternalPermissionAuthority;
++	retired: boolean;
++}
++const EXTERNAL_AUTHORITY_REGISTRY = Symbol.for("senpi.externalPermissionAuthority");
++const EXTERNAL_AUTHORITY_METHODS = ["describe", "request", "checkStart", "settle"] as const;
++function externalAuthorityRegistry(): WeakMap<object, ExternalRegistration> {
++	const existing: unknown = Reflect.get(globalThis, EXTERNAL_AUTHORITY_REGISTRY);
++	if (existing instanceof WeakMap) return existing as WeakMap<object, ExternalRegistration>;
++	const created = new WeakMap<object, ExternalRegistration>();
++	Reflect.set(globalThis, EXTERNAL_AUTHORITY_REGISTRY, created);
++	return created;
++}
++const externalAuthorities = externalAuthorityRegistry();
++
++const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
++
++/**
++ * Compose an external authority with this session's dispatch authorization. While it is
++ * registered every tool start asks `checkStart` first; native presets cannot skip it.
++ * Retirement keeps a refusing registration, so a lost authority never reads as "none".
++ */
++export function registerExternalPermissionAuthority(session: object, authority: ExternalPermissionAuthority): () => void {
++	for (const method of EXTERNAL_AUTHORITY_METHODS) {
++		if (typeof Reflect.get(authority, method) !== "function") throw new TypeError(`external_authority_${method}_missing`);
++	}
++	const registration: ExternalRegistration = { authority, retired: false };
++	externalAuthorities.set(session, registration);
++	return () => {
++		registration.retired = true;
++	};
++}
++
++export function hasExternalPermissionAuthority(session: object): boolean {
++	return externalAuthorities.has(session);
++}
++
++/** Synchronous so it can run inside the last fence before dispatch. Any fault refuses. */
++export function checkExternalToolStart(session: object, call: ExternalToolStart): ExternalToolDecision | undefined {
++	const registration = externalAuthorities.get(session);
++	if (registration === undefined) return undefined;
++	if (registration.retired) return { action: "deny", reason: "agent_authority_retired" };
++	let decision: unknown;
++	try {
++		decision = registration.authority.checkStart(call);
++	} catch {
++		return { action: "deny", reason: "agent_authority_failed" };
++	}
++	if (isRecord(decision) && (decision.action === "allow" || decision.action === "deny" || decision.action === "hold"))
++		return decision as ExternalToolDecision;
++	return { action: "deny", reason: "agent_authority_invalid_decision" };
++}
++
++/** Ask the authority to record a held call. The request id names the pending card. */
++export function requestExternalToolStart(session: object, call: ExternalToolStart): { requestId: string } {
++	const registration = externalAuthorities.get(session);
++	if (registration === undefined || registration.retired) throw new Error("agent_authority_unavailable");
++	const requested: unknown = registration.authority.request(call);
++	if (!isRecord(requested) || typeof requested.requestId !== "string" || requested.requestId.length === 0)
++		throw new Error("agent_authority_request_invalid");
++	return requested as { requestId: string };
++}
++
++export function settleExternalToolStart(
++	session: object,
++	outcome: { operationId: string; state: "succeeded" | "failed" },
++): void {
++	const registration = externalAuthorities.get(session);
++	if (registration === undefined || registration.retired) return;
++	try {
++		registration.authority.settle(outcome);
++	} catch (error) {
++		console.error(`agent authority settle failed: ${error instanceof Error ? error.message : String(error)}`);
++	}
++}
++
++interface AgentToolGrant {
++	readonly toolName: string;
++	readonly owner?: string;
++	readonly operation?: string;
++}
++export interface AgentToolPolicy {
++	readonly revision: number;
++	readonly grants: readonly AgentToolGrant[];
++	readonly missing?: "hold" | "deny";
++}
++export interface AgentToolPolicyAuthority extends ExternalPermissionAuthority {
++	describe(): { revision: number; grants: number; missing: "hold" | "deny" };
++}
++
++function policyGrantMatches(grant: AgentToolGrant, call: ExternalToolStart): boolean {
++	return (
++		grant.toolName === call.toolName &&
++		(grant.owner === undefined || grant.owner === call.identity?.owner) &&
++		(grant.operation === undefined || grant.operation === call.identity?.operation)
++	);
++}
++
++const isGrant = (grant: unknown): grant is AgentToolGrant =>
++	isRecord(grant) &&
++	typeof grant.toolName === "string" &&
++	grant.toolName.length > 0 &&
++	(grant.owner === undefined || typeof grant.owner === "string") &&
++	(grant.operation === undefined || typeof grant.operation === "string");
++
++/** The policy a host pushed over RPC, checked field by field; anything else throws the old refusal names. */
++export function agentToolPolicyOf(policy: unknown): AgentToolPolicy {
++	if (!isRecord(policy) || !Number.isSafeInteger(policy.revision) || (policy.revision as number) < 1)
++		throw new TypeError("agent_policy_revision_invalid");
++	if (!Array.isArray(policy.grants) || !policy.grants.every(isGrant)) throw new TypeError("agent_policy_grants_invalid");
++	if (policy.missing !== undefined && policy.missing !== "hold" && policy.missing !== "deny")
++		throw new TypeError("agent_policy_missing_invalid");
++	return policy as unknown as AgentToolPolicy;
++}
++
++/**
++ * The authority a host pushes over RPC: an acknowledged policy revision with exact grants.
++ * A call without a grant is held for consent (or refused when `missing` is "deny").
++ */
++export function createPolicyPermissionAuthority(input: unknown): AgentToolPolicyAuthority {
++	const policy = agentToolPolicyOf(input);
++	const grants = policy.grants.map((grant) => ({ ...grant }));
++	const missing = policy.missing ?? "hold";
++	return {
++		describe: () => ({ revision: policy.revision, grants: grants.length, missing }),
++		request: (call) => ({ requestId: `agent-tool-request:${call.operationId ?? call.toolCallId}` }),
++		checkStart: (call) =>
++			grants.some((grant) => policyGrantMatches(grant, call)) ? { action: "allow" } : { action: missing, reason: "no_grant" },
++		settle: () => undefined,
++	};
++}
++
++function externalDispatchCall(request: DispatchRequest): ExternalToolStart {
++	return {
++		path: "mcp",
++		toolName: request.toolName,
++		toolCallId: request.toolCallId,
++		input: request.input,
++		identity: { owner: request.identity.owner, operation: request.identity.operation },
++	};
++}
++
+ /** Retirement cannot remove the authorizer installed by a newer extension load. */
+ export function registerDispatchAuthorizer(
+ 	session: object,
+@@ -170,6 +319,10 @@ export async function authorizeToolDispatch(
+ 	signal: AbortSignal | undefined,
+ ): Promise<() => boolean> {
+ 	signal?.throwIfAborted();
++	// zigmini 294: the registered-agent authority decides before the authorizer prepares or asks.
++	const external = checkExternalToolStart(session, externalDispatchCall(request));
++	if (external !== undefined && external.action !== "allow")
++		throw new Error(`agent_tool_denied: ${external.reason ?? external.action}`);
+ 	const registration = authorizers.get(session);
+ 	if (!registration) throw new Error("Permission authorizer is unavailable");
+ 	registration.retired.signal.throwIfAborted();
+@@ -192,6 +345,9 @@ export async function authorizeToolDispatch(
+ 		if (signal?.aborted || registration.retired.signal.aborted || authorizers.get(session) !== registration)
+ 			return false;
+ 		if (JSON.stringify(request.input) !== approvedInput) return false;
++		// zigmini 294: the authority's latest answer, in the last synchronous fence before dispatch.
++		const latest = checkExternalToolStart(session, externalDispatchCall(request));
++		if (latest !== undefined && latest.action !== "allow") return false;
+ 		const current = registration.authorizer.policy(request, ctx);
+ 		if (current.action === "deny") return false;
+ 		return current.action === "allow" || matches(approvals.get(request.input), registration, request, current);
+diff --git a/packages/coding-agent/src/core/extensions/types.ts b/packages/coding-agent/src/core/extensions/types.ts
+index 9e9632cd..d7f2adc4 100644
+--- a/packages/coding-agent/src/core/extensions/types.ts
++++ b/packages/coding-agent/src/core/extensions/types.ts
+@@ -4152,6 +4152,8 @@ export interface ExecuteToolOptions<TDetails = unknown> {
+ 	 * directly and cannot run tool_search first.
+ 	 */
+ 	activateInactiveTool?: boolean;
++	/** zigmini 294: the held operation this run executes; its start is decided as that operation, never held again. */
++	agentToolOperationId?: string;
+ }
+ 
+ export type ExecuteToolResult<TDetails = unknown> = AgentToolResult<TDetails>;
+@@ -4591,3 +4593,42 @@ export class DeviceMachineConflictError extends Error {
+ 		this.attemptedBy = attemptedBy;
+ 	}
+ }
++
++/** One tool start as the registered-agent authority sees it (zigmini 294). */
++export interface ExternalToolStart {
++	path: "direct" | "nested" | "operation" | "mcp" | "rpc";
++	toolName: string;
++	toolCallId: string;
++	operationId?: string;
++	input: unknown;
++	parentToolCallId?: string;
++	sourceKind?: string;
++	ownerPath?: string;
++	/** The dispatch identity of an MCP call; `owner` is the identity's owner as the dispatch registry holds it. */
++	identity?: {
++		owner: unknown;
++		operation: string | undefined;
++	};
++}
++
++export type ExternalToolDecision =
++	| {
++			action: "allow";
++	  }
++	| {
++			action: "deny" | "hold";
++			reason?: string;
++	  };
++
++/**
++ * Registered with `registerExternalPermissionAuthority`. `checkStart` is synchronous so it can
++ * run in the last fence before dispatch; a thrown error or unknown answer refuses the call.
++ */
++export interface ExternalPermissionAuthority {
++	describe(): unknown;
++	request(call: ExternalToolStart): {
++		requestId: string;
++	};
++	checkStart(call: ExternalToolStart): ExternalToolDecision;
++	settle(outcome: { operationId: string; state: "succeeded" | "failed" }): void;
++}
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 46b0feaa..489cf67f 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -389,6 +389,22 @@ function loadedExtensionName(path: string): string {
+ 	return parentName === "src" || parentName === "dist" ? basename(dirname(parent)) : parentName;
+ }
+ 
++/** zigmini 294: the host-only commands of the registered-agent tool authority, outside the typed RpcCommand union. */
++const AGENT_TOOL_COMMANDS = ["zgw.agent_tool_policy", "zgw.agent_tool_execute", "zgw.agent_tool_resume"] as const;
++interface AgentToolRpcCommand {
++	readonly id: string | undefined;
++	readonly type: (typeof AGENT_TOOL_COMMANDS)[number];
++	readonly record: Readonly<Record<string, unknown>>;
++}
++export function agentToolRpcCommand(value: unknown): AgentToolRpcCommand | undefined {
++	if (typeof value !== "object" || value === null) return undefined;
++	const type: unknown = Reflect.get(value, "type");
++	const found = AGENT_TOOL_COMMANDS.find((name) => name === type);
++	if (found === undefined) return undefined;
++	const id: unknown = Reflect.get(value, "id");
++	return { id: typeof id === "string" ? id : undefined, type: found, record: value as Readonly<Record<string, unknown>> };
++}
++
+ function loadedExtensions(session: AgentSession): RpcLoadedExtension[] {
+ 	return session.resourceLoader.getExtensions().extensions.map((extension) => ({
+ 		name: loadedExtensionName(extension.path),
+@@ -1478,6 +1494,45 @@ export function createRpcConnectionHandler(
+ 		setSessionFastMode: (enabled) => session.setSessionFastMode(enabled),
+ 	});
+ 
++	// Registered-agent tool authority (zigmini 294). Host-only commands on the authenticated RPC channel;
++	// the model cannot name an operation or change its input.
++	const handleAgentToolCommand = async ({ id, type, record }: AgentToolRpcCommand): Promise<RpcResponse | undefined> => {
++		const answer = (data: unknown): RpcResponse => ({ id, type: "response", command: type, success: true, data }) as unknown as RpcResponse;
++		try {
++			switch (type) {
++				case "zgw.agent_tool_policy":
++					return answer(session.applyAgentToolPolicy(record.policy));
++				case "zgw.agent_tool_execute":
++					if (typeof record.operationId !== "string" || record.operationId.length === 0)
++						return error(id, type, "agent_tool_operation_invalid");
++					return answer(await session.executeAgentToolOperation(record.operationId));
++				case "zgw.agent_tool_resume": {
++					const operationId = typeof record.operationId === "string" ? record.operationId : "";
++					const accepted = await session.acceptAgentToolContinuation(operationId, record.continuationId);
++					if (!accepted.accepted || accepted.message === undefined) return answer(accepted);
++					turnRequested = true;
++					const admission = handleClientInput(
++						session,
++						{
++							id,
++							type: "prompt",
++							message: accepted.message,
++							clientInputId: accepted.continuationId,
++							streamingBehavior: "followUp",
++						},
++						{ output, promptCalls, preflights },
++						{ interactiveUser: false, connectionOrigin: turnOrigin() },
++					);
++					promptCalls.add(admission);
++					void admission.finally(() => promptCalls.delete(admission));
++					return undefined;
++				}
++			}
++		} catch (err) {
++			return error(id, type, err instanceof Error ? err.message : String(err));
++		}
++	};
++
+ 	// Handle a single command
+ 	const handleCommand = async (
+ 		command: RpcCommand,
+@@ -1529,6 +1584,7 @@ export function createRpcConnectionHandler(
+ 								PERSON_INPUTS_CAPABILITY,
+ 								ENTRIES_TAIL_CAPABILITY,
+ 								SET_PERMISSION_PRESET_CAPABILITY,
++								"agent_tool_authority",
+ 								DELIVERY_NOTICE_CAPABILITY,
+ 								...(options.retryFallbackCommand
+ 									? [RETRY_FALLBACK_COMMAND_CAPABILITY, RETRY_FALLBACK_REASONS_CAPABILITY]
+@@ -2177,6 +2233,15 @@ export function createRpcConnectionHandler(
+ 						`${RPC_ERROR_TOOLS_DISABLED}: this session was opened with no tools`,
+ 						RPC_ERROR_TOOLS_DISABLED,
+ 					);
++				// zigmini 294: a registered agent's raw shell must pass the same authority as its tool calls.
++				if (session.hasExternalPermissionAuthority()) {
++					const denied = await session._checkAgentToolStart(
++						{ id: command.executionId ?? `rpc-bash-${id ?? "anonymous"}`, name: "bash" },
++						{ command: command.command },
++						{ agentToolPath: "rpc", agentToolOperationId: `rpc-bash:${id ?? "anonymous"}` },
++					);
++					if (denied !== undefined) return error(id, "bash", denied.reason ?? "agent_tool_denied");
++				}
+ 				if (routingSessionId !== undefined) outputEvent({ type: "bash_start" });
+ 				try {
+ 					const eventResult = await session.extensionRunner.emitUserBash({
+@@ -2841,6 +2906,8 @@ export function createRpcConnectionHandler(
+ 			}
+ 
+ 			default: {
++				const agentTool = agentToolRpcCommand(command);
++				if (agentTool !== undefined) return await handleAgentToolCommand(agentTool);
+ 				const unknownCommand = command as { type: string; sessionId?: string };
+ 				// senpi#5748: a connection that reaches this handler with one of these has no compact transport.
+ 				if (COMPACT_TRANSPORT_METHODS.has(unknownCommand.type))
+diff --git a/packages/coding-agent/src/modes/rpc/session-command-router.ts b/packages/coding-agent/src/modes/rpc/session-command-router.ts
+index 1938a76c..48a8070d 100644
+--- a/packages/coding-agent/src/modes/rpc/session-command-router.ts
++++ b/packages/coding-agent/src/modes/rpc/session-command-router.ts
+@@ -1,5 +1,6 @@
+ import { withSessionStoreLocks } from "../../core/file-lock.ts";
+ import type { DeferredDetach } from "./connection-detach.ts";
++import { agentToolRpcCommand } from "./connection-handler.ts";
+ import type { HandoverParkedEntry } from "./host-handover-parked.ts";
+ import type { InheritedHandover } from "./host-handover-reopen.ts";
+ import type { RpcCommand, RpcHostKernelMemory, RpcResponse } from "./rpc-types.ts";
+@@ -83,7 +84,8 @@ export class SessionCommandRouter {
+ 						this.context.handoffClosed.has(record.sessionId) ||
+ 						(ATTACH_GATE_EXEMPT.has(record.type as RpcCommand["type"]) &&
+ 							this.context.registry.peek(record.sessionId)?.state === "open")) &&
+-					classifyRpcMethod(record) !== undefined
++					// zigmini: the host rules a registered agent's session on its old host too; these commands have no method class.
++					(classifyRpcMethod(record) !== undefined || agentToolRpcCommand(record) !== undefined)
+ 				);
+ 		}
+ 	}
+diff --git a/packages/coding-agent/src/modes/rpc/session-drain-late-input.ts b/packages/coding-agent/src/modes/rpc/session-drain-late-input.ts
+index 8b5ae02b..5932f604 100644
+--- a/packages/coding-agent/src/modes/rpc/session-drain-late-input.ts
++++ b/packages/coding-agent/src/modes/rpc/session-drain-late-input.ts
+@@ -31,6 +31,8 @@ export function lateTurnRefusal(host: RouterContext, command: RpcCommand): RpcRe
+ type TurnInput = Extract<RpcCommand, { type: "prompt" | "steer" | "follow_up" }>;
+ 
+ function startsTurn(command: RpcCommand): command is TurnInput {
++	// zigmini: the continuation of a registered agent's held call is a prompt of its own. It has no entry in RpcCommand.
++	if ((command.type as string) === "zgw.agent_tool_resume") return true;
+ 	if (command.type === "prompt") return true;
+ 	return (command.type === "steer" || command.type === "follow_up") && command.whenIdle === "start";
+ }
+diff --git a/packages/senpi-codemode/src/tool/eval-tool.ts b/packages/senpi-codemode/src/tool/eval-tool.ts
+index 4b6d5756..c5503ffa 100644
+--- a/packages/senpi-codemode/src/tool/eval-tool.ts
++++ b/packages/senpi-codemode/src/tool/eval-tool.ts
+@@ -42,6 +42,29 @@ type EvalExecuteArgs<Request extends EvalToolRequest> = Parameters<
+ >;
+ type RunArgs = EvalExecuteArgs<EvalToolInput>;
+ 
++const EXTERNAL_AUTHORITY_REGISTRY = Symbol.for("senpi.externalPermissionAuthority");
++
++/** True when a registered-agent authority governs the calling session (zigmini 294). */
++export function agentAuthorityGoverns(ctx: unknown): boolean {
++	const registry: unknown = Reflect.get(globalThis, EXTERNAL_AUTHORITY_REGISTRY);
++	const session: unknown =
++		typeof ctx === "object" && ctx !== null && "sessionManager" in ctx ? ctx.sessionManager : undefined;
++	return registry instanceof WeakMap && typeof session === "object" && session !== null && registry.has(session);
++}
++
++/**
++ * A governed session runs code only as JavaScript in the QuickJS isolate. The server sets
++ * `isolate`; the model cannot turn it off or switch to another language or a host kernel.
++ */
++export function enforceAgentIsolation<Request extends EvalToolRequest>(request: Request, ctx: unknown): Request {
++	if (!agentAuthorityGoverns(ctx) || isEvalControlRequest(request)) return request;
++	if (!("language" in request) || request.language !== "js")
++		throw new EvalIsolateInvalidError(
++			"agent_eval_language_unavailable: registered agents run JavaScript in the QuickJS isolate only",
++		);
++	return { ...request, isolate: true };
++}
++
+ export function createEvalTool(options: CreateEvalToolOptions) {
+ 	const foregroundWindowSeconds = options.foregroundWindowSeconds ?? DEFAULT_FOREGROUND_WINDOW_SECONDS;
+ 	const maxDetachedCells =
+@@ -92,7 +115,10 @@ export function createEvalTool(options: CreateEvalToolOptions) {
+ 	async function execute(
+ 		...[toolCallId, params, signal, onUpdate, ctx]: EvalExecuteArgs<EvalToolRequest>
+ 	): Promise<AgentToolResult<EvalResultDetails>> {
+-		const request = parseEvalRequest(params, languages, { sandbox, startedLanguages: startedLanguages() });
++		const request = enforceAgentIsolation(
++			parseEvalRequest(params, languages, { sandbox, startedLanguages: startedLanguages() }),
++			ctx,
++		);
+ 		if (isEvalControlRequest(request)) return await executeEvalControl(cellManager, request);
+ 		const output = await executeRun(request, toolCallId, signal, onUpdate, ctx);
+ 		if (request.language_inferred === undefined) return output;

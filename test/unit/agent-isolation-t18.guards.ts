@@ -2,24 +2,18 @@ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { buildEngineTree, GUARD_TEMPS } from "./agent-isolation-t13.guards.ts";
 import { asidePermits } from "../../host/omo-bridge/agent-aside-tool.ts";
 import { GATEWAY, setup as asideSetup } from "./agent-tool-aside.guards.ts";
 import { LIFECYCLE_GUARDS } from "./work-watch-stall.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 18 (Stop, cancel and rotation bound to evidence that owned execution stopped).
 // GUARDS drive the gateway's own modules (the watcher's cancel judgement and its lifecycle wiring, the router's Stop receipt, the
-// store's late-success rule); ENGINE_GUARDS import the engine modules the t18 patch changes with every candidate patch applied to the
-// E2 files (the todo 13 loader). The real engine and the real producers are covered by work-stop-evidence.contract.test.ts.
-export { GUARD_TEMPS };
+// store's late-success rule). The engine's side is guarded in test/engine-source (agent-isolation-t18 and omo-agent-isolation-t18); the
+// real engine and the real producers are covered by work-stop-evidence.contract.test.ts.
+/** Temp folders the guards create; the unit file removes them afterwards. */
+export const GUARD_TEMPS: string[] = [];
 
-const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t18.patch";
-const JOBS = "@code-yeongyu/senpi/dist/core/run-background-jobs.js";
-const CONTROL = "@code-yeongyu/senpi/dist/modes/rpc/session-control-actions-data.js";
-const VALIDATION = "@code-yeongyu/senpi/dist/modes/rpc/pause-command-validation.js";
-const INPUT_GATE = "@code-yeongyu/senpi/dist/modes/rpc/automatic-input-gate.js";
 const CLASSIFIER = "src/housekeeping/reconcile/work.ts";
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -53,19 +47,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CLASSIFIER, anchor: "if (latest.kind === \"cancel\" && state?.quiet === false)", lines: 1 },
 	{ file: CLASSIFIER, anchor: "if (latest.kind === \"cancel\" && latest.delivery !== \"accepted\" && ((idle", lines: 1 },
 ];
-export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: PATCH, anchor: "+function ownedExecutionRegistry() {" },
-	{ file: PATCH, anchor: "+    async stopAll() {" },
-	{ file: PATCH, anchor: "+    const wholeSession = background === \"session\";", lines: 6 },
-	{ file: PATCH, anchor: "+    return { interrupted: true, turnId, background: wholeSession", lines: 1 },
-	{ file: PATCH, anchor: "+    if (value.type === \"interrupt\" && value.background !== undefined", lines: 1 },
-	// Attempt 2, operator decision q1: a held registered agent refuses input that is not the interactive user's.
-	{ file: PATCH, anchor: "+export function stoppedAgentInputRefusal(session, command, interactiveUser) {" },
-	// Attempt 3: a session Stop holds and cancels queued inputs before its turn stops.
-	{ file: PATCH, anchor: "+    holdForUserStop() {", lines: 4 },
-	// Attempt 4: the Stop's answer names the inputs it cancelled.
-	{ file: PATCH, anchor: "+    const held = wholeSession && (requestedTurnId", lines: 3 },
-];
 
 export interface Modules {
 	readonly root: string;
@@ -79,21 +60,9 @@ export interface Modules {
 	readonly classifier: typeof import("../../src/housekeeping/reconcile/work.ts");
 	readonly hub: typeof import("../../src/hub.ts");
 	readonly approvals: typeof import("../../src/approvals.ts");
-	readonly engine: () => Promise<EngineT18>;
-}
-
-type Receipt = { stopped: { kind?: string; id: string }[]; failed: { kind?: string; id: string; reason: string }[] };
-interface EngineT18 {
-	ownedExecution: { register(sessionId: string, kind: string, stop: () => Promise<Receipt>): () => void; stop(sessionId: string): Promise<Receipt> };
-	RunBackgroundJobs: new () => { register(turnId: string, job: { kind: string; id: string; stop(turnId: string): Promise<void> }): () => void;
-		stopAll(): Promise<Receipt>; stop(turnId: string): Promise<Receipt> };
-	interruptRunningTurn(session: unknown, turnId: string | undefined, stop: () => Promise<void>, background: string | undefined): Promise<Record<string, unknown>>;
-	validatePauseCommand(value: Record<string, unknown>): string | undefined;
-	stoppedAgentInputRefusal(session: unknown, command: Record<string, unknown>, interactiveUser: boolean): string | undefined;
 }
 
 export async function load(_src: string, root: string): Promise<Modules> {
-	let engine: Promise<EngineT18> | undefined;
 	return {
 		root,
 		watch: await import(join(root, "src/work-watch.ts")),
@@ -106,16 +75,6 @@ export async function load(_src: string, root: string): Promise<Modules> {
 		classifier: await import(join(root, CLASSIFIER)),
 		hub: await import(join(root, "src/hub.ts")),
 		approvals: await import(join(root, "src/approvals.ts")),
-		engine: () => engine ??= (async () => {
-			const applier = await import(join(root, "src/engine/apply-patch.ts")) as typeof ApplyPatch;
-			const tree = buildEngineTree(root, applier, [JOBS, CONTROL, VALIDATION, INPUT_GATE],
-				["@code-yeongyu/senpi/dist/core/thinking-levels.js", "@earendil-works/pi-ai"], "node_modules");
-			const jobs = await import(join(tree, JOBS)) as Pick<EngineT18, "ownedExecution" | "RunBackgroundJobs">;
-			const control = await import(join(tree, CONTROL)) as Pick<EngineT18, "interruptRunningTurn">;
-			const validation = await import(join(tree, VALIDATION)) as Pick<EngineT18, "validatePauseCommand">;
-			const gate = await import(join(tree, INPUT_GATE)) as Pick<EngineT18, "stoppedAgentInputRefusal">;
-			return { ...jobs, ...control, ...validation, ...gate };
-		})(),
 	};
 }
 
@@ -142,6 +101,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const other = { ...receiptUpdate(at), sourceKey: "watch:error:1" };
 		strictEqual(cancelJudge(m, "interrupt", [other], { lifecycle: { quiet: true, at: at + 10 } }).reason, "cancel_receipt_pending", "another observation is no receipt");
 		strictEqual(cancelJudge(m, "interrupt", [], { lifecycle: { quiet: true, at: T0 + 9000 } }, T0 + 10 * 86_400_000).state, "unknown", "time alone never closes");
+		strictEqual(cancelJudge(m, "interrupt", [{ ...receiptUpdate(at), sourceKey: "owned-stop:earlier" }], { lifecycle: { quiet: true, at: at + 10 } }).reason, "cancel_receipt_pending",
+			"the receipt of another cancel");
+		strictEqual(cancelJudge(m, "interrupt", [{ ...receiptUpdate(at), kind: "progress" }], { lifecycle: { quiet: true, at: at + 10 } }).reason, "cancel_receipt_pending",
+			"a report the work itself filed under the receipt's key");
 		const failed = cancelJudge(m, "interrupt", [receiptUpdate(at, [{ kind: "eval", id: "cell-1", reason: "blocked" }])], { lifecycle: { quiet: true, at: at + 10 } });
 		deepStrictEqual([failed.state, failed.reason], ["broken", "cancel_stop_failed"]);
 		deepStrictEqual((failed.evidence?.failed as unknown[]).length, 1);
@@ -649,86 +612,4 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(classify(evidence("instruct", false, "accepted")).kind, "confirm");
 	} },
 	...LIFECYCLE_GUARDS,
-];
-
-export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
-	{ name: "T18 engine: owned-execution sources answer per session; a source's failure or throw is a failed receipt, never a success", run: async (m) => {
-		const e = await m.engine();
-		const calls: string[] = [];
-		const offA = e.ownedExecution.register("t18-a", "terminal", async () => { calls.push("a-terminal"); return { stopped: [{ id: "bash_1" }], failed: [] }; });
-		const offB = e.ownedExecution.register("t18-b", "terminal", async () => { calls.push("b-terminal"); return { stopped: [{ id: "bash_9" }], failed: [] }; });
-		const offEval = e.ownedExecution.register("t18-a", "eval", async () => { calls.push("a-eval"); return { stopped: [], failed: [{ id: "cell", reason: "blocked" }] }; });
-		const offTask = e.ownedExecution.register("t18-a", "task", async () => { calls.push("a-task"); throw new Error("host gone"); });
-		try {
-			deepStrictEqual(await e.ownedExecution.stop("t18-a"), {
-				stopped: [{ kind: "terminal", id: "bash_1" }],
-				failed: [{ kind: "eval", id: "cell", reason: "blocked" }, { kind: "task", id: "task", reason: "host gone" }],
-			});
-			deepStrictEqual(calls, ["a-terminal", "a-eval", "a-task"], "another session's source is never asked");
-			offEval();
-			deepStrictEqual((await e.ownedExecution.stop("t18-a")).failed, [{ kind: "task", id: "task", reason: "host gone" }], "one source leaving keeps the others");
-			offTask();
-			offA();
-			// A source registered again after the session's sources were all gone survives a repeated unregister of an old one.
-			const offAgain = e.ownedExecution.register("t18-a", "eval", async () => ({ stopped: [{ id: "cell-2" }], failed: [] }));
-			offA();
-			offEval();
-			deepStrictEqual(await e.ownedExecution.stop("t18-a"), { stopped: [{ kind: "eval", id: "cell-2" }], failed: [] });
-			offAgain();
-			deepStrictEqual(await e.ownedExecution.stop("t18-a"), { stopped: [], failed: [] });
-			deepStrictEqual(await e.ownedExecution.stop("t18-b"), { stopped: [{ kind: "terminal", id: "bash_9" }], failed: [] });
-		} finally {
-			offB();
-		}
-	} },
-	{ name: "T18 engine: stopAll stops the jobs of every turn once, with a receipt each", run: async (m) => {
-		const e = await m.engine();
-		const jobs = new e.RunBackgroundJobs();
-		const stopped: string[] = [];
-		const job = (id: string, fail = false) => ({ kind: "bash", id, async stop(turnId: string) { stopped.push(`${turnId}:${id}`); if (fail) throw new Error("still running"); } });
-		jobs.register("1", job("a"));
-		jobs.register("2", job("b", true));
-		const release = jobs.register("2", job("c"));
-		release();
-		deepStrictEqual(await jobs.stopAll(), { stopped: [{ kind: "bash", id: "a" }], failed: [{ kind: "bash", id: "b", reason: "still running" }] });
-		deepStrictEqual(stopped, ["1:a", "2:b"]);
-		deepStrictEqual(await jobs.stopAll(), { stopped: [], failed: [] });
-	} },
-	{ name: "T18 engine: interrupt background session stops the turn first, then every owned execution, also when no turn runs", run: async (m) => {
-		const e = await m.engine();
-		const order: string[] = [];
-		const receipt = { stopped: [{ kind: "eval", id: "c" }], failed: [] };
-		const session = (streaming: boolean) => ({
-			isStreaming: streaming, retryAttempt: 0, externalAdmission: { turnEpoch: 7 },
-			holdForUserStop() { order.push("hold"); return [{ clientMessageId: "queued-1" }, { text: "no client id" }]; },
-			async stopOwnedExecution(idle: boolean) { order.push(`owned:${idle}`); return receipt; },
-			async stopRunBackgroundJobs(turnId: string) { order.push(`turn:${turnId}`); return { stopped: [], failed: [] }; },
-		});
-		const stop = async () => { order.push("stop"); };
-		deepStrictEqual(await e.interruptRunningTurn(session(false), undefined, stop, "session"), { interrupted: false, background: receipt, cancelledInputs: ["queued-1"] });
-		deepStrictEqual(order.splice(0), ["hold", "owned:true"]);
-		deepStrictEqual(await e.interruptRunningTurn(session(false), undefined, stop, "stop"), { interrupted: false, background: { stopped: [], failed: [] } });
-		deepStrictEqual(await e.interruptRunningTurn(session(false), undefined, stop, undefined), { interrupted: false });
-		deepStrictEqual(await e.interruptRunningTurn(session(false), "7", stop, "session"), { interrupted: false, background: { stopped: [], failed: [] }, cancelledInputs: ["queued-1"] });
-		deepStrictEqual(order.splice(0), ["hold"]);
-		deepStrictEqual(await e.interruptRunningTurn(session(true), undefined, stop, "session"), { interrupted: true, turnId: "7", background: receipt, cancelledInputs: ["queued-1"] });
-		// Attempt 3 (verifier F-WORKWAKE/F-STEER): the hold and the cancel of queued inputs come before the turn stops.
-		deepStrictEqual(order.splice(0), ["hold", "stop", "owned:false"]);
-		deepStrictEqual(await e.interruptRunningTurn(session(true), undefined, stop, "stop"), { interrupted: true, turnId: "7", background: { stopped: [], failed: [] } });
-		deepStrictEqual(order.splice(0), ["stop", "turn:7"]);
-		deepStrictEqual(await e.interruptRunningTurn(session(true), "6", stop, "session"), { interrupted: false, turnId: "7", background: { stopped: [], failed: [] } });
-		deepStrictEqual(order.splice(0), []);
-		strictEqual(e.validatePauseCommand({ type: "interrupt", background: "session" }), undefined);
-		strictEqual(e.validatePauseCommand({ type: "interrupt", background: "stop" }), undefined);
-		ok(e.validatePauseCommand({ type: "interrupt", background: "all" }));
-	} },
-	{ name: "T18 q1 engine: a held registered agent refuses input that is not the interactive user's; nothing else is refused", run: async (m) => {
-		const e = await m.engine();
-		const session = (governed: boolean, held: boolean) => ({ hasExternalPermissionAuthority: () => governed, automaticInputHoldLive: () => held });
-		ok(e.stoppedAgentInputRefusal(session(true, true), {}, false)?.startsWith("agent_session_stopped"));
-		strictEqual(e.stoppedAgentInputRefusal(session(true, true), {}, true), undefined);
-		strictEqual(e.stoppedAgentInputRefusal(session(true, true), { expectedTurnId: "3" }, false), undefined);
-		strictEqual(e.stoppedAgentInputRefusal(session(false, true), {}, false), undefined);
-		strictEqual(e.stoppedAgentInputRefusal(session(true, false), {}, false), undefined);
-	} },
 ];

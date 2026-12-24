@@ -37,7 +37,7 @@ const SCOPE_TARGETS = ["@code-yeongyu/senpi/dist/core/sdk.js", "@code-yeongyu/se
 const SEPARATE_TARGETS: readonly string[] = [...TERRA_TARGETS, ...RECEIPTS_TARGETS, ...SCOPE_TARGETS];
 // Improvement 357 (revision 8): the two compaction-original patches are replayed here for every file this fixture holds,
 // so those whole-file hashes still bind. Their 14 files outside the fixture (and sdk.js) are bound against the real stock
-// tree by engine-compaction-original-package.guards.ts.
+// tree by engine-compaction-original-package.guards.ts until 5.1.188 (Git history).
 const ORIGINAL_PATCHES = ["omo-5.1.51-compaction-original.patch", "omo-5.1.51-compaction-original-payload.patch"] as const;
 const ORIGINAL_NEW_FILES = 14;
 

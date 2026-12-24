@@ -50,6 +50,10 @@ const NO_ANSWER: Text = { en: "no response", ko: "응답 없음" };
 const HEALTH_DETAIL: Text = { en: "omo={omo}, version {version}", ko: "omo={omo}, 버전 {version}" };
 const UPDATED: Text = { en: "Updated to {to}", ko: "{to}으로 업데이트했습니다" };
 const UPDATE_FAILED: Text = { en: "Update failed: {failure}.", ko: "업데이트에 실패했습니다: {failure}." };
+const BRIDGE_STOPPED: Text = {
+	en: "The running gateway was not restarted. The bridge was stopped to put the engine's store back, and the installation was rolled back to {from}.",
+	ko: "실행 중인 게이트웨이는 다시 시작하지 않았습니다. 엔진의 저장소를 되돌리려고 브리지를 멈췄고, 설치를 {from}으로 되돌렸습니다.",
+};
 const NOT_RESTARTED: Text = { en: "The running gateway and bridge were not restarted, and the installation was rolled back to {from}.", ko: "실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 {from}으로 되돌렸습니다." };
 const ROLLED_BACK: Text = { en: "Rolled back to {from}. {lost}", ko: "{from}으로 되돌렸습니다. {lost}" };
 const ROLLBACK_PARTLY_FAILED: Text = { en: "Rollback also partly failed: {problems}. Check the log and run `zigmini doctor`.", ko: "되돌리기도 일부 실패했습니다: {problems}. 로그를 확인하고 `zigmini doctor`를 실행하세요." };
@@ -305,7 +309,7 @@ function restoreEngineLink(deps: HelperDeps): void {
 	if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
 }
 
-/** Improvement 77: nothing running was restarted, so only the package, the engine link and the consent go back. */
+/** Improvement 77: the running gateway was not restarted, so only the package, the engine link and the consent go back. */
 async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: RollbackSteps & { readonly failure: UntouchedFailure }): Promise<UpdateResult> {
 	ctx.phase("rollback");
 	const problems: string[] = [];
@@ -316,7 +320,7 @@ async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: 
 	await attempt(STEP_RESTORE_CONSENT, () => restorePrev(deps.home));
 	const probe = await deps.probe();
 	const message = [say(UPDATE_FAILED, { failure: ctx.failure.message }),
-		problems.length === 0 ? say(NOT_RESTARTED, { from: request.from })
+		problems.length === 0 ? say(ctx.failure.bridgeStopped === true ? BRIDGE_STOPPED : NOT_RESTARTED, { from: request.from })
 			: say(ROLLBACK_PARTLY_FAILED, { problems: problems.join("; ") })].join(" ");
 	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo: probe?.omo ?? null, message });
 }

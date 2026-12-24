@@ -1,6 +1,6 @@
-import { deepStrictEqual, notStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
@@ -14,17 +14,14 @@ import type * as Definition from "../../src/agent/definition.ts";
 import type * as HubModule from "../../src/hub.ts";
 import type * as Approvals from "../../src/approvals.ts";
 import type * as Files from "../../src/agent/files.ts";
-import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeExtension, fakeSdk, withAgent } from "../fixtures/agent-control.ts";
-import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
 import { OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 2 (managed session pending-deny and the policy receiving boundary).
-// The modules are parameters so the mutation run loads mutated copies of src/, host/omo-bridge/ and the t02 engine patch.
+// The modules are parameters so the mutation run loads mutated copies of src/ and host/omo-bridge/.
 // Agent-control guards go through its real registration (the rpc handlers and hooks agentControl installs); Hub guards go through
-// a real Hub with a scripted engine connection; engine guards import the E2 dispatch.js with the t02 patch applied by the
-// gateway's own applier. No guard copies a helper.
+// a real Hub with a scripted engine connection. The engine side is test/engine-source/agent-isolation-t02. No guard copies a helper.
 export interface Modules {
 	readonly delivery: typeof Delivery;
 	readonly control: typeof Control;
@@ -35,16 +32,12 @@ export interface Modules {
 	readonly definition: typeof Definition;
 	/** Loaded on first use: the Hub module graph is only needed by HUB_GUARDS. */
 	readonly hub: () => Promise<{ readonly hub: typeof HubModule; readonly approvals: typeof Approvals; readonly files: typeof Files }>;
-	/** Loaded on first use: E2 permission-system/dispatch.js with this tree's t02 patch applied (ENGINE_GUARDS). */
-	readonly engine: () => Promise<EngineDispatch>;
 }
 
 const DELIVERY = "src/agent/tool-delivery.ts";
 const CONTROL = "host/omo-bridge/agent-control.ts";
 const PERMISSIONS = "src/agent/tool-permissions.ts";
 const HUB = "src/hub.ts";
-const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch";
-const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js";
 
 /** Gateway regions killed by GUARDS: the policy boundary in tool-delivery, the ledger ACK in tool-permissions, agent-control's exposure. */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -74,58 +67,13 @@ export const HUB_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: HUB, anchor: "\tisCurrent(convId: string, incarnation: string): boolean {", lines: 1 },
 	{ file: HUB, anchor: "\tisLive(convId: string, incarnation: string): boolean {", lines: 1 },
 ];
-/** Engine regions killed by ENGINE_GUARDS: the '+' lines of the t02 patch's dispatch.js decisions (pending-deny, binding, fence, activation). */
-export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: PATCH, anchor: "+    if (!Number.isSafeInteger(policy?.revision) || policy.revision < 0)", lines: 1 },
-	{ file: PATCH, anchor: "+export function createPendingPermissionAuthority() {" },
-	{ file: PATCH, anchor: "+export function agentToolBinding(value, required, durableSessionId) {" },
-	{ file: PATCH, anchor: "+export function agentPolicyFence(state, push, fence) {" },
-	{ file: PATCH, anchor: "+export function retireAgentBinding(state, binding, fence) {" },
-	{ file: PATCH, anchor: "+export function agentPolicyActivation(state, activate) {" },
-	{ file: PATCH, anchor: "+export function managedAgentAuthority(sessionContext, entries) {" },
-];
-
-/** The E2 engine source (the 5.1.79 revision-1 build, read only). */
-export const engineSource = () => isolationBaseRoot();
-
-export interface EngineDispatch {
-	createPolicyPermissionAuthority(policy: unknown): { describe(): Record<string, unknown> };
-	createPendingPermissionAuthority(): { describe(): unknown; request(): unknown; checkStart(): unknown; settle(): unknown };
-	agentToolBinding(value: unknown, required: unknown, durableSessionId: string): Record<string, unknown>;
-	agentBindingDigest(binding: unknown): string;
-	agentPolicyDigest(policy: unknown): string;
-	agentPolicyFence(state: unknown, push: unknown, fence: unknown): "install" | "duplicate";
-	retireAgentBinding(state: unknown, binding: unknown, fence: { bindings: Set<string>; generations: Set<string> }): void;
-	agentPolicyActivation(state: unknown, activate: unknown): "activate" | "duplicate";
-	managedAgentAuthority(context: unknown, entries: unknown): unknown;
-}
-
-/** E2 dispatch.js with `root`'s t02 patch applied by `root`'s applier, after the E2 file hash matches the candidate's original hash. */
-async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<EngineDispatch> {
-	const source = engineSource();
-	const candidate = JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8")) as
-		{ files: { path: string; originalSha256: string }[] };
-	const dir = join(source, "node_modules", DISPATCH, "..");
-	const base = readFileSync(join(source, "node_modules", DISPATCH));
-	strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${DISPATCH}`)?.originalSha256, "E2 dispatch.js");
-	const patched = applier.applyPatch(readFileSync(join(root, PATCH), "utf8"), (path) => readFileSync(join(source, "node_modules", path), "utf8")).get(DISPATCH);
-	if (patched === undefined) throw new Error("t02_patch_dispatch_missing");
-	const temp = mkdtempSync(join(tmpdir(), "zgw-t02-engine-"));
-	try {
-		writeFileSync(join(temp, "dispatch.js"), patched);
-		copyFileSync(join(dir, "types.js"), join(temp, "types.js"));
-		return await import(join(temp, "dispatch.js")) as EngineDispatch;
-	} finally { rmSync(temp, { recursive: true, force: true }); }
-}
-
 export async function load(_src: string, root: string): Promise<Modules> {
-	let hub: ReturnType<Modules["hub"]> | undefined, engine: Promise<EngineDispatch> | undefined;
+	let hub: ReturnType<Modules["hub"]> | undefined;
 	return {
 		delivery: await import(join(root, DELIVERY)), control: await import(join(root, CONTROL)), catalog: await import(join(root, "src/agent/tool-catalog.ts")),
 		tools: await import(join(root, PERMISSIONS)), store: await import(join(root, "src/store.ts")), decisions: await import(join(root, "src/decisions.ts")),
 		definition: await import(join(root, "src/agent/definition.ts")),
 		hub: () => hub ??= (async () => ({ hub: await import(join(root, HUB)), approvals: await import(join(root, "src/approvals.ts")), files: await import(join(root, "src/agent/files.ts")) }))(),
-		engine: () => engine ??= (async () => loadEngine(root, await import(join(root, "src/engine/apply-patch.ts"))))(),
 	};
 }
 
@@ -175,8 +123,10 @@ export class Api extends FakeExtension {
 	}
 }
 /** A managed agent session inside withAgent's isolated home and definition server, started through agentControl itself. */
-export async function managed(m: Pick<Modules, "control">, home: string, knowledge: string): Promise<Api> {
-	const manager = { getSessionId: () => "session-a", getSessionFile: () => join(home, "session-a.jsonl"), getEntries: () => api.sessionEntries };
+export async function managed(m: Pick<Modules, "control">, home: string, knowledge: string, asyncReads = false): Promise<Api> {
+	// Work 0d5f1d7d: engine 5.1.188 answers a session read with a Promise, 5.1.79 with the value.
+	const manager = { getSessionId: () => "session-a", getSessionFile: () => join(home, "session-a.jsonl"),
+		getEntries: () => asyncReads ? Promise.resolve(api.sessionEntries) : api.sessionEntries };
 	const api: Api = new Api({ cwd: knowledge, sessionManager: manager }, "interactive", CONTEXT);
 	m.control.default(api, async () => fakeSdk);
 	await api.emit("session_start");
@@ -667,125 +617,3 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([bindings.isCurrent("c", second.identity.sessionIncarnation), bindings.isLive("c", second.identity.sessionIncarnation)], [false, false]);
 	} },
 ];
-
-const E_BINDING = { role: "agent", agentId: "a", convId: "c", convEpoch: 1, lifecycleEpoch: 2, durableSessionId: "s", sessionIncarnation: "i1", gatewayGeneration: "g1" };
-const fence = () => ({ bindings: new Set<string>(), generations: new Set<string>() });
-async function engineState(m: Modules, binding: Record<string, unknown> = E_BINDING, extra: Record<string, unknown> = {}) {
-	const e = await m.engine();
-	return { binding, bindingDigest: e.agentBindingDigest(binding), sequence: 4, revision: 3, digest: "d3", active: true, ...extra };
-}
-async function push(m: Modules, binding: Record<string, unknown>) {
-	const e = await m.engine();
-	return { binding, bindingDigest: e.agentBindingDigest(binding), revision: 3, digest: "d3", rebind: false };
-}
-const thrown = (run: () => unknown) => { try { return run(); } catch (error) { return error instanceof Error ? error.message : String(error); } };
-
-export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
-	{ name: "T02 engine: a policy revision is a whole number from 0 (the store's first state); anything else is refused", run: async (m) => {
-		const e = await m.engine();
-		deepStrictEqual(e.createPolicyPermissionAuthority({ revision: 0, grants: [] }).describe(), { revision: 0, grants: 0, missing: "hold" });
-		strictEqual((e.createPolicyPermissionAuthority({ revision: 1, grants: [] }).describe() as { revision: number }).revision, 1);
-		for (const revision of [-1, 1.5, "1", null]) strictEqual(thrown(() => e.createPolicyPermissionAuthority({ revision, grants: [] })), "agent_policy_revision_invalid", String(revision));
-	} },
-	{ name: "T02 engine: the pending authority refuses every start and records no held call", run: async (m) => {
-		const pending = (await m.engine()).createPendingPermissionAuthority();
-		deepStrictEqual([pending.describe(), pending.checkStart(), thrown(() => pending.request())], [{ state: "pending" }, { action: "deny", reason: "agent_authority_pending" }, "agent_authority_pending"]);
-	} },
-	{ name: "T02 engine: a policy binding has exactly the eight fields of its own durable session and managed identity", run: async (m) => {
-		const e = await m.engine();
-		const required = { role: "agent", agentId: "a", convId: "c" };
-		deepStrictEqual(Object.keys(e.agentToolBinding({ ...E_BINDING }, required, "s")), Object.keys(E_BINDING));
-		strictEqual(thrown(() => e.agentToolBinding(undefined, required, "s")), "agent_policy_binding_required");
-		const { role: _role, ...noRole } = E_BINDING;
-		for (const value of [[], "binding", { ...E_BINDING, extra: 1 }, noRole, { ...noRole, other: "agent" }, { ...E_BINDING, role: "" }, { ...E_BINDING, agentId: 7 }, { ...E_BINDING, convId: "" },
-			{ ...E_BINDING, convEpoch: -1 }, { ...E_BINDING, lifecycleEpoch: 1.5 }, { ...E_BINDING, durableSessionId: "" }, { ...E_BINDING, sessionIncarnation: "" },
-			{ ...E_BINDING, gatewayGeneration: 7 }, { ...E_BINDING, agentId: "a".repeat(513) }, Object.assign(() => 0, E_BINDING)])
-			strictEqual(thrown(() => e.agentToolBinding(value, required, "s")), "agent_policy_binding_invalid", JSON.stringify(value));
-		strictEqual(thrown(() => e.agentToolBinding(E_BINDING, required, "other")), "agent_policy_session_mismatch");
-		for (const key of ["role", "agentId", "convId"]) strictEqual(thrown(() => e.agentToolBinding({ ...E_BINDING, [key]: "x" }, required, "s")), "agent_policy_binding_mismatch", key);
-		deepStrictEqual(Object.keys(e.agentToolBinding({ ...E_BINDING, role: "x" }, undefined, "s")), Object.keys(E_BINDING));
-	} },
-	{ name: "T02 engine fence: within one binding revisions only rise; the same revision is idempotent only with the same content", run: async (m) => {
-		const e = await m.engine();
-		const state = await engineState(m);
-		strictEqual(e.agentPolicyFence(undefined, await push(m, E_BINDING), fence()), "install");
-		strictEqual(e.agentPolicyFence(state, await push(m, E_BINDING), fence()), "duplicate");
-		strictEqual(thrown(() => e.agentPolicyFence(state, { ...state, digest: "other" }, fence())), "agent_policy_revision_conflict");
-		strictEqual(thrown(() => e.agentPolicyFence(state, { ...state, revision: 2 }, fence())), "agent_policy_revision_stale");
-		strictEqual(e.agentPolicyFence(state, { ...state, revision: 4, digest: "d4" }, fence()), "install");
-	} },
-	{ name: "T02 engine fence: another binding replaces only as an explicit rebind of a newer open; an older or retired open is stale", run: async (m) => {
-		const e = await m.engine();
-		const state = await engineState(m);
-		strictEqual(thrown(() => e.agentPolicyFence(state, reopenSync(e, { rebind: false, sequence: 5 }), fence())), "agent_policy_binding_mismatch");
-		// Same gateway generation: the open's bind sequence orders it; missing, equal or lower is an older open.
-		for (const sequence of [undefined, 4, 3, 1.5, "5"]) strictEqual(thrown(() => e.agentPolicyFence(state, reopenSync(e, { sequence }), fence())), "agent_policy_binding_stale", String(sequence));
-		strictEqual(e.agentPolicyFence(state, reopenSync(e, { sequence: 5 }), fence()), "install");
-		strictEqual(e.agentPolicyFence({ ...state, sequence: undefined }, reopenSync(e, { sequence: 1 }), fence()), "install");
-		// Epochs are the store's monotonic numbers: a lower one is an older open, an equal or higher one may replace.
-		strictEqual(thrown(() => e.agentPolicyFence(state, reopenSync(e, { sequence: 5 }, { lifecycleEpoch: 1 }), fence())), "agent_policy_binding_stale");
-		strictEqual(thrown(() => e.agentPolicyFence(state, reopenSync(e, { sequence: 5 }, { convEpoch: 0 }), fence())), "agent_policy_binding_stale");
-		strictEqual(e.agentPolicyFence(state, reopenSync(e, { sequence: 5 }, { lifecycleEpoch: 3, convEpoch: 2 }), fence()), "install");
-		// Another gateway generation (a restarted gateway) is not ordered by number: its sequence starts again.
-		strictEqual(e.agentPolicyFence(state, reopenSync(e, { sequence: 1 }, { gatewayGeneration: "g2" }), fence()), "install");
-		// A binding or gateway generation this session already replaced never comes back.
-		const retired = fence();
-		retired.bindings.add(e.agentBindingDigest({ ...E_BINDING, sessionIncarnation: "i2" }));
-		strictEqual(thrown(() => e.agentPolicyFence(state, reopenSync(e, { sequence: 9 }), retired)), "agent_policy_binding_stale");
-		const oldGeneration = fence();
-		oldGeneration.generations.add("g0");
-		strictEqual(thrown(() => e.agentPolicyFence(state, reopenSync(e, { sequence: 9 }, { gatewayGeneration: "g0" }), oldGeneration)), "agent_policy_binding_stale");
-		strictEqual(thrown(() => e.agentPolicyFence(undefined, reopenSync(e, { sequence: 9 }, { gatewayGeneration: "g0" }), oldGeneration)), "agent_policy_binding_stale");
-	} },
-	{ name: "T02 engine fence: a replaced binding is retired for good, and its gateway generation too when the new open has another", run: async (m) => {
-		const e = await m.engine();
-		const state = await engineState(m);
-		const f1 = fence();
-		e.retireAgentBinding(state, { ...E_BINDING, sessionIncarnation: "i2" }, f1);
-		deepStrictEqual([[...f1.bindings], [...f1.generations]], [[state.bindingDigest], []]);
-		const f2 = fence();
-		e.retireAgentBinding(state, { ...E_BINDING, sessionIncarnation: "i2", gatewayGeneration: "g2" }, f2);
-		deepStrictEqual([[...f2.bindings], [...f2.generations]], [[state.bindingDigest], ["g1"]]);
-		const f3 = fence();
-		e.retireAgentBinding(state, E_BINDING, f3);
-		e.retireAgentBinding(undefined, E_BINDING, f3);
-		deepStrictEqual([f3.bindings.size, f3.generations.size], [0, 0]);
-	} },
-	{ name: "T02 engine activation: only the installed policy's exact binding, revision and digest activates it; an active one is idempotent", run: async (m) => {
-		const e = await m.engine();
-		const installed = await engineState(m, E_BINDING, { active: false });
-		const exact = { bindingDigest: installed.bindingDigest, revision: 3, digest: "d3" };
-		strictEqual(thrown(() => e.agentPolicyActivation(undefined, exact)), "agent_policy_not_installed");
-		for (const wrong of [{ ...exact, bindingDigest: "x" }, { ...exact, revision: 2 }, { ...exact, revision: 4 }, { ...exact, digest: "d4" }])
-			strictEqual(thrown(() => e.agentPolicyActivation(installed, wrong)), "agent_policy_activate_mismatch", JSON.stringify(wrong));
-		strictEqual(e.agentPolicyActivation(installed, exact), "activate");
-		strictEqual(e.agentPolicyActivation({ ...installed, active: true }, exact), "duplicate");
-	} },
-	{ name: "T02 engine digests: the engine's binding and policy digests equal the gateway's, so an ACK names exactly what the Hub pushed", run: async (m) => {
-		const e = await m.engine();
-		strictEqual(e.agentBindingDigest(m.delivery.engineBinding(BINDING as never)), m.delivery.bindingDigest(BINDING as never));
-		const pushed = m.delivery.withSessionBaseline(POLICY);
-		strictEqual(e.agentPolicyDigest(pushed), m.delivery.enginePolicyDigest(pushed));
-		strictEqual(e.agentPolicyDigest({ revision: 0, grants: [] }), m.delivery.enginePolicyDigest({ revision: 0, grants: [], missing: "hold" }));
-	} },
-	{ name: "T02 engine: a session is managed by its host's creation context or by the marker a policy left in its file; a conflict or a malformed one refuses", run: async (m) => {
-		const e = await m.engine();
-		const identity = { role: "agent", agentId: "a", convId: "c" };
-		const marker = (data: unknown) => ({ type: "custom", customType: "agent_tool_authority", data });
-		deepStrictEqual(e.managedAgentAuthority({ zgw_tool_binding: JSON.stringify(identity) }, []), identity);
-		deepStrictEqual(e.managedAgentAuthority(undefined, [marker(identity)]), identity);
-		deepStrictEqual(e.managedAgentAuthority(undefined, [marker(identity), { type: "custom", customType: "agent_tool_operation", data: { operationId: "x" } }, { type: "message" }]), identity);
-		deepStrictEqual(e.managedAgentAuthority({ zgw_tool_binding: JSON.stringify(identity) }, [marker(identity)]), identity);
-		strictEqual(e.managedAgentAuthority({}, []), undefined);
-		strictEqual(thrown(() => e.managedAgentAuthority({ zgw_tool_binding: "{" }, [])), "agent_authority_binding_invalid");
-		strictEqual(thrown(() => e.managedAgentAuthority({ zgw_tool_binding: JSON.stringify({ role: "agent" }) }, [])), "agent_authority_binding_invalid");
-		strictEqual(thrown(() => e.managedAgentAuthority(undefined, [marker({ role: "agent" })])), "agent_authority_marker_invalid");
-		strictEqual(thrown(() => e.managedAgentAuthority({ zgw_tool_binding: JSON.stringify(identity) }, [marker({ ...identity, agentId: "b" })])), "agent_authority_binding_conflict");
-	} },
-];
-
-/** A rebind push of another incarnation of E_BINDING (revision 0 of a new open). */
-function reopenSync(e: EngineDispatch, extra: Record<string, unknown>, change: Record<string, unknown> = {}) {
-	const binding = { ...E_BINDING, sessionIncarnation: "i2", ...change };
-	return { binding, bindingDigest: e.agentBindingDigest(binding), revision: 0, digest: "d0", rebind: true, ...extra };
-}

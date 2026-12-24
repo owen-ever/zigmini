@@ -1,12 +1,13 @@
-import { realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { FACTS } from "./compaction-policy.ts";
+import { engineExports } from "./engine-exports.ts";
 import { REQUEST_RULES_TAG } from "../../src/agent-request-rules.ts";
 
 type User = { readonly uuid?: string; readonly message: { readonly role: string; readonly content: unknown } };
 type Query = { readonly prompt: AsyncIterable<User>; readonly options: {
 	readonly sessionId?: string; readonly resume?: string; readonly extraArgs?: Readonly<Record<string, unknown>>;
-	readonly systemPrompt?: unknown;
+	readonly systemPrompt?: unknown; readonly env?: Readonly<Record<string, string | undefined>>;
 } };
 type Context = { readonly sessionManager: { getSessionId(): string } };
 type Api = {
@@ -16,27 +17,30 @@ type Api = {
 type Resident = { readonly generation: number; readonly sdkSessionId: string; readonly state: string;
 	readonly pendingForkReason: string | null; readonly taintedReason: string | null; readonly sentCount: number };
 
+/** The conversation a query resumes: engine 5.1.188 writes the earlier messages to Claude Code's transcript and sends only the last one. */
+function resumedText({ resume, env }: Query["options"]): string {
+	const root = env?.CLAUDE_CONFIG_DIR ?? join(env?.HOME ?? "", ".claude");
+	if (resume === undefined || !existsSync(root)) return "";
+	const [file] = new Bun.Glob(`projects/*/${resume}.jsonl`).scanSync({ cwd: root, absolute: true });
+	return file === undefined ? "" : readFileSync(file, "utf8");
+}
+
 /** Narrow SDK seam only: CLI factory, auth preparation, adapter and resident registry stay real. */
 export default async function sdkProbe(pi: Api): Promise<void> {
 	const binary = process.env.ZGW_OMO_BIN;
 	if (!binary) throw new TypeError("candidate_binary_required");
-	const core = join(dirname(dirname(realpathSync(binary))), "../@code-yeongyu/senpi/dist/core");
-	const base = join(core, "extensions/builtin/anthropic-subscription");
-	const sdk: { overrideSdkBoundary(input: { query(input: Query): AsyncIterable<object> & {
-		close(): void; interrupt(): Promise<void>;
-	} }): void } = await new Function("specifier", "return import(specifier)")(join(base, "sdk-boundary.js"));
-	const registry: { getSession(id: string): Resident | undefined } =
-		await new Function("specifier", "return import(specifier)")(join(base, "session-registry.js"));
+	const dist = join(dirname(dirname(realpathSync(binary))), "../@code-yeongyu/senpi/dist");
+	const { getSdkBoundary, getSession } = await engineExports(dist, "getSdkBoundary", "getSession");
 	let context: Context | undefined;
 	let mode = "normal";
 	let held = false;
 	let entered = Promise.withResolvers<void>();
 	let released = Promise.withResolvers<void>();
-	const requests: { readonly resident: boolean; readonly content: unknown; readonly ruleCount: number; readonly snapshot: unknown }[] = [];
+	const requests: { readonly resident: boolean; readonly resumed: string; readonly content: unknown; readonly ruleCount: number; readonly snapshot: unknown }[] = [];
 	let starts = 0;
 	let closes = 0;
-	sdk.overrideSdkBoundary({
-		query(input) {
+	Object.assign(getSdkBoundary(), {
+		query(input: Query) {
 			starts += 1;
 			const resident = Object.hasOwn(input.options.extraArgs ?? {}, "replay-user-messages");
 			const closed = Promise.withResolvers<void>();
@@ -51,7 +55,7 @@ export default async function sdkProbe(pi: Api): Promise<void> {
 						if (next.done || stopped) return;
 						const user = next.value;
 						const prompt = input.options.systemPrompt;
-						requests.push({ resident, content: user.message.content,
+						requests.push({ resident, resumed: resumedText(input.options), content: user.message.content,
 							ruleCount: JSON.stringify([prompt, user.message.content]).split(`<${REQUEST_RULES_TAG}>`).length - 1,
 							snapshot: typeof prompt === "object" && prompt !== null && "snapshot" in prompt ? prompt.snapshot : null });
 						if (resident) yield { ...user, type: "user", isReplay: true };
@@ -89,7 +93,7 @@ export default async function sdkProbe(pi: Api): Promise<void> {
 			case "release": released.resolve(); return { released: true };
 			case "state":
 				if (!context) throw new TypeError("sdk_probe_context_unavailable");
-				const entry = registry.getSession(context.sessionManager.getSessionId());
+				const entry: Resident | undefined = getSession(context.sessionManager.getSessionId());
 				return { starts, closes, requests, resident: entry ? { generation: entry.generation,
 					sdkSessionId: entry.sdkSessionId, state: entry.state, sentCount: entry.sentCount,
 					pendingForkReason: entry.pendingForkReason, taintedReason: entry.taintedReason } : null };

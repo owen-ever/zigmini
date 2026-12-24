@@ -1,0 +1,54 @@
+import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { AgentContentFiles } from "../../src/agent/file-core.ts";
+import { CollaborationAdmission } from "../../src/agent/collaboration-admission.ts";
+import { gapsRig, record, type Observation } from "../fixtures/agent-collaboration-gaps-rig.ts";
+
+const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
+const question = { waitForAnswer: true, questions: [{ header: "Detail", question: "Which detail?", multiSelect: false, options: [{ label: "Short" }, { label: "Long" }] }] };
+const evidence = (name: string, value: unknown, home: string) => console.log(`GAPS_EVIDENCE ${name} ${JSON.stringify(value).replaceAll(home, "<fixture>")}`);
+const of = (rows: readonly Observation[], actor: string, phase: string) => rows.filter(row => row.actor === actor && row.phase === phase);
+const starts = (rows: readonly Observation[], actor: string, phase: string) => of(rows, actor, phase).filter(row => row.ordinal === 0);
+const json = (text: string | undefined): Record<string, unknown> => {
+	const value: unknown = JSON.parse(text ?? "null");
+	if (!record(value)) throw new TypeError(`tool_result_not_object:${text}`);
+	return value;
+};
+
+
+test("an owner message that arrives while a reply is bound to the requester", async () => {
+	let overlap: string | undefined, sent: Promise<unknown> | undefined;
+	const rig = await gapsRig("zzoverlap", async (call, forward) => {
+		const data = call.params.data;
+		if (call.type === "extension_request" && call.params.name === "zgw.agent_collaboration_reservation" && record(data) && data.action === "arm" &&
+			record(data.identity) && data.identity.convId === overlap) {
+			const conv = overlap!; overlap = undefined;
+			const answer = await forward(), before = rig.store.lastSeq(conv, "message.user");
+			sent = rig.owner(conv, "Q13_SECOND");
+			await rig.waitUntil("the owner's message is stored", () => rig.store.lastSeq(conv, "message.user") !== before);
+			return answer;
+		}
+		return forward();
+	});
+	try {
+		const b = rig.define("B", []), a = rig.define("A", [b]);
+		const convA = rig.hub().createConversation("A", a); rig.hub().createConversation("B", b);
+		await rig.script({
+			"A:Q13_FIRST": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "First question." } }],
+			"A:Q13_SECOND": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "Second question." } }],
+			"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "B ANSWER" } }],
+		});
+		await rig.connect();
+		overlap = convA.id;
+		await rig.owner(convA.id, "Q13_FIRST");
+		const requests = () => rig.store.listAgentRequests(convA.id).requests.filter(r => r.requesterConv === convA.id);
+		await rig.waitUntil("both requests completed", () => requests().length === 2 && requests().every(r => r.state === "completed"));
+		await sent;
+		const replies = () => requests().map(r => ({ text: r.payload.text, replies: rig.store.agentActivations(r.id).filter(x => x.direction === "reply").map(x => [x.state, x.quiesced]) }));
+		const arrived = await rig.waitUntil("both replies arrived", () => requests().every(r => rig.store.agentActivations(r.id).some(x => x.direction === "reply" && x.quiesced)), 40_000).then(() => true, () => false);
+		console.log("OVERLAP_DIAG", JSON.stringify({ overlapped: overlap === undefined, arrived, replies: replies(), blocked: rig.store.eventsAfter(convA.id, 0, -1).filter(e => e.type === "agent.collaboration.blocked").map(e => e.data) }));
+		expect(arrived).toBe(true);
+	} finally { await rig.stop(); }
+}, 300_000);

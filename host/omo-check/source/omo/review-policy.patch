@@ -1,0 +1,60 @@
+diff --git a/packages/senpi-task/src/runners/in-process/child-loader.ts b/packages/senpi-task/src/runners/in-process/child-loader.ts
+index 52a7aab2..5671682f 100644
+--- a/packages/senpi-task/src/runners/in-process/child-loader.ts
++++ b/packages/senpi-task/src/runners/in-process/child-loader.ts
+@@ -23,8 +23,13 @@ export type ChildResourceLoaderOptions = {
+   // Tools an engine-owned worker may run without asking (its own task tools); the preset itself is left to the
+   // permission system's resolver.
+   readonly allowTools?: readonly string[]
++  // zigmini: a reviewer child (curated read-only or ulw reviewer) loads the permission system, so the operator's rules
++  // hold for its research tool; without it every call runs unchecked, so its start fails instead.
++  readonly reviewPolicy?: boolean
+ }
+ 
++const PERMISSION_SYSTEM = "builtin:permission-system"
++
+ // Use senpi's own loader as the single source of truth for builtin extensions, but suppress every
+ // discovered path/resource. This matches a process child launched with --no-extensions while never
+ // re-running the parent's agentDir/project extensions (including omo-senpi itself) in-process.
+@@ -35,6 +40,7 @@ export function createChildResourceLoader(options: ChildResourceLoaderOptions):
+     agentDir: options.agentDir ?? senpi.getAgentDir(),
+     settingsManager: options.settingsManager,
+     noExtensions: true,
++    ...(options.reviewPolicy === true ? { additionalExtensionPaths: [PERMISSION_SYSTEM] } : {}),
+     noSkills: true,
+     noPromptTemplates: true,
+     noThemes: true,
+@@ -69,6 +75,12 @@ export function createChildResourceLoader(options: ChildResourceLoaderOptions):
+         }),
+     ...(options.systemPrompt === undefined ? {} : { systemPrompt: options.systemPrompt }),
+     extensionsOverride: (loaded) => {
++      if (
++        options.reviewPolicy === true &&
++        !loaded.extensions.some((extension) => extension.path === `<${PERMISSION_SYSTEM}>` || extension.path === PERMISSION_SYSTEM)
++      ) {
++        throw new Error("Reviewer unavailable: permission-system is not loaded")
++      }
+       // Process children are launched with --no-ask-user. Set the same builtin flag before the
+       // AgentSession consumes the loaded extension set so ask_user remains parent-only.
+       loaded.runtime.flagValues.set("no-ask-user", true)
+diff --git a/packages/senpi-task/src/runners/in-process/child-options.ts b/packages/senpi-task/src/runners/in-process/child-options.ts
+index ececd520..f21a1d88 100644
+--- a/packages/senpi-task/src/runners/in-process/child-options.ts
++++ b/packages/senpi-task/src/runners/in-process/child-options.ts
+@@ -1,6 +1,6 @@
+ import type { CreateAgentSessionOptions, SessionManager, ToolDefinition } from "@code-yeongyu/senpi"
+ 
+-import { BUILTIN_AGENTS, CURATED_READONLY_AGENT_NAMES } from "../../agents/builtin"
++import { BUILTIN_AGENTS, CURATED_READONLY_AGENT_NAMES, ULW_REVIEWER_AGENT_NAMES } from "../../agents/builtin"
+ import { childModelScope } from "../../child-model-scope"
+ import type { KernelToolBindingRegistry } from "../../kernel-tools/bindings"
+ import { senpiBarrel } from "../../lazy/senpi-barrel"
+@@ -172,6 +172,8 @@ export function buildChildSessionOptions(input: BuildChildSessionOptionsInput):
+       ...(spec.agentDir === undefined ? {} : { agentDir: spec.agentDir }),
+       ...(spec.systemPrompt === undefined ? {} : { systemPrompt: spec.systemPrompt }),
+       ...(spec.ownApprovalMode === undefined ? {} : { allowTools: spec.ownApprovalMode.allowTools }),
++      // zigmini: every reviewer child runs under the permission system (review-policy).
++      reviewPolicy: curated || (spec.agentType !== undefined && ULW_REVIEWER_AGENT_NAMES.has(spec.agentType)),
+     }),
+     customTools,
+     ...(spec.agentDir !== undefined && { agentDir: spec.agentDir }),

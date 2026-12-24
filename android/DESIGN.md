@@ -225,6 +225,14 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   item, and for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may go
   on without an answer or stop, with 질문 취소하고 삭제. 그대로 두기 closes it. No swipe gesture.
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
+- **Links in texts** (`ui/LinkedText.kt`, found by `inline` in `ui/Theme.kt`, the address rules in core `Links.kt`): web
+  addresses in the user's messages, in answers and their tables, in short notices, in question cards and in the manual are
+  `botName` and underlined. On a filled option pill a link keeps the pill's white, because `botName` is not readable there. A
+  tap on the letters opens the address in the phone's browser through Compose's `UriHandler`, like a tapped chat image. Only
+  `http`, `https` and `www.` addresses become links; code, file paths, a permission card's command and other schemes stay text.
+  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
+  The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
+  a link as on any other text. TalkBack finds the link inside its message.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
   header row with at least one `|`, a delimiter row with the same number of cells (`---`, `:--`, `:-:` or `--:` per column,
   outer pipes optional) and the pipe rows after it until a blank line, a line without a pipe or a code fence; `\|` is a

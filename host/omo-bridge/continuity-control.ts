@@ -22,8 +22,9 @@ export type ContinuityContext = {
 	readonly sessionManager: {
 		getSessionId(): string;
 		getSessionFile(): string | undefined;
-		getEntries(): Entry[];
-		getBranch(): Entry[];
+		// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
+		getEntries(): Entry[] | Promise<Entry[]>;
+		getBranch(): Entry[] | Promise<Entry[]>;
 	};
 };
 
@@ -122,10 +123,10 @@ function readGoal(ctx: ContinuityContext): GoalState {
 
 type TodoState = { readonly todos: TakeoverCarry["todos"] } | { readonly unknown: string };
 
-function readTodos(ctx: ContinuityContext): TodoState {
+async function readTodos(ctx: ContinuityContext): Promise<TodoState> {
 	let todo: unknown;
 	let sawTodo = false;
-	for (const entry of ctx.sessionManager.getBranch()) {
+	for (const entry of await ctx.sessionManager.getBranch()) {
 		if (entry.type === "custom" && entry.customType === "senpi.todo-state") {
 			sawTodo = true;
 			todo = entry.data;
@@ -171,14 +172,14 @@ function unresolvedToolCalls(entries: readonly Entry[]): { id: string; name: str
 	return open;
 }
 
-function durableReadiness(ctx: ContinuityContext): string | null {
+async function durableReadiness(ctx: ContinuityContext): Promise<string | null> {
 	const goal = readGoal(ctx);
 	if ("unknown" in goal) return goal.unknown;
 	if (goal.goal !== null) return "unfinished_goal";
-	const todos = readTodos(ctx);
+	const todos = await readTodos(ctx);
 	if ("unknown" in todos) return todos.unknown;
 	if (todos.todos.length > 0) return "unfinished_todo";
-	return unresolvedToolCalls(ctx.sessionManager.getEntries()).length > 0 ? "tool_result_unresolved" : null;
+	return unresolvedToolCalls(await ctx.sessionManager.getEntries()).length > 0 ? "tool_result_unresolved" : null;
 }
 
 function resultText(result: unknown): string {
@@ -236,15 +237,23 @@ export default function continuityControl<Context extends ContinuityContext>(
 	};
 	// Bug 72 proposal 4: a forced rotation (session file or compaction limit) still needs an idle native with no queued
 	// input, no compaction and no active wake owner, but not the durable goal, todo and tool-history proofs.
-	const readiness = (durable: boolean) => {
-		if (!runtime) return result("gateway_main_unavailable");
-		const busy = nativeBusy(runtime);
-		if (busy !== null) return result(busy);
-		if (wakeEvidenceInvalid || !wakes.has("senpi-task")) return result("task_registry_uninitialized");
+	const liveReadiness = (ctx: ContinuityContext | undefined): string | null => {
+		if (!ctx) return "gateway_main_unavailable";
+		const busy = nativeBusy(ctx);
+		if (busy !== null) return busy;
+		if (wakeEvidenceInvalid || !wakes.has("senpi-task")) return "task_registry_uninitialized";
 		// Bug 153: a terminal monitor never holds a rotation. close_session stops it with the session; it does not move to
 		// another process (work 2cd97c9e probe1), so a forced new session lists it as stopped.
-		if ([...wakes.entries()].some(([source, count]) => source !== "terminal-monitors" && count > 0)) return result("native_wake_ownership");
-		return result(durable ? durableReadiness(runtime) : null);
+		if ([...wakes.entries()].some(([source, count]) => source !== "terminal-monitors" && count > 0)) return "native_wake_ownership";
+		return null;
+	};
+	// Work 0d5f1d7d: the durable proofs await their session reads, so the live state is checked again after them; a run,
+	// queued input or wake owner that started meanwhile wins, and a replaced session is not answered with the old one's proofs.
+	const readiness = async () => {
+		const ctx = runtime, live = liveReadiness(ctx);
+		if (live !== null || !ctx) return result(live);
+		const durable = await durableReadiness(ctx);
+		return result(runtime !== ctx ? "gateway_main_unavailable" : liveReadiness(ctx) ?? durable);
 	};
 	/**
 	 * A child's kind from its record snapshot (engine-behavior.md E6). Bug 633: a process child is "starting" until its launch
@@ -309,11 +318,11 @@ export default function continuityControl<Context extends ContinuityContext>(
 			const items = wakeLists.get(source) ?? [];
 			other.push(...(items.length > 0 ? items.map((item) => ({ ...item, label: item.label ? `${source}: ${item.label}` : source })) : [{ id: source, label: source }]));
 		}
-		const tools = unresolvedToolCalls(ctx.sessionManager.getEntries()).slice(0, LIST_MAX);
+		const tools = unresolvedToolCalls(await ctx.sessionManager.getEntries()).slice(0, LIST_MAX);
 		if (tools.length > 0) waiting.push("tool_calls");
 		const goal = readGoal(ctx);
 		if ("unknown" in goal && goal.unknown !== "goal_store_unavailable") unknown.push("goal");
-		const todos = readTodos(ctx);
+		const todos = await readTodos(ctx);
 		if ("unknown" in todos) unknown.push("todo");
 		return {
 			waiting,
@@ -333,8 +342,8 @@ export default function continuityControl<Context extends ContinuityContext>(
 		const items = await takeoverItems(runtime);
 		return { ...result(nativeBusy(runtime)), ...items };
 	};
-	pi.rpc.handle("zgw.continuity_readiness", () => readiness(true));
-	pi.rpc.handle("zgw.continuity_readiness_forced", () => readiness(false));
+	pi.rpc.handle("zgw.continuity_readiness", readiness);
+	pi.rpc.handle("zgw.continuity_readiness_forced", () => result(liveReadiness(runtime)));
 	pi.rpc.handle("zgw.continuity_readiness_takeover", takeover);
 	// Work 6f7ef2d9 (G5): the new main session sends each category child of the closed one a cross-session task_send, so the
 	// child's later results and completion notices come to this session (engine-behavior.md E1, E2).

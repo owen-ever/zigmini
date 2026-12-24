@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { whileAttached } from "./omo/generations.ts";
 import { entryNotFound, PAGE_BYTES, readBackward, readForward, type TailRead } from "./omo/session-entries.ts";
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
@@ -39,7 +40,7 @@ const RECHECK_MAX_MS = 600_000;
 const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
 type RecordValue = Record<string, unknown>;
-type Session = { sessionId: string; sessionPath?: string; status: string };
+type Session = { sessionId: string; durableSessionId?: string; sessionPath?: string; status: string };
 type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
@@ -135,6 +136,8 @@ export interface WorkRouterOptions {
 	onInterrupted?(owner: WorkSessionOwner): void;
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
+	/** Bug 754: whether the session is still in the engine an update leaves. It is quiet there because it moves. */
+	moving?(sessionId: string): boolean;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
 	/** Bug 426: the session's answered UI requests, read with its state; a dialog card whose answer reply was lost is delivered here. */
 	onDialogAnswers?(owner: WorkSessionOwner, receipts: readonly { uiRequestId: string; answerId?: string }[]): void;
@@ -558,7 +561,8 @@ export class WorkRouter {
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		const session = sessions.find((s) => s.status === "open" && s.sessionPath === sourceSessionPath);
 		if (!session) throw new RoutingError("source_session_not_current", 403);
-		const identity = await this.omo.command<{ role?: string; conv?: string; workId?: string; sessionPath?: string }>("extension_request", { sessionId: session.sessionId, name: "zgw.work_identity" });
+		const identity = await whileAttached(this.omo, session, () => this.omo.command<{ role?: string; conv?: string; workId?: string; sessionPath?: string }>(
+			"extension_request", { sessionId: session.sessionId, name: "zgw.work_identity" }));
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		if (identity.sessionPath !== sourceSessionPath) throw new RoutingError("source_session_mismatch", 403);
@@ -1467,7 +1471,8 @@ export class WorkRouter {
 			this.store.observeWork(workId, "running", "streaming_state");
 		} else if (state.isStreaming === false && sessionWaiting(state)) {
 			if (["submitted", "running", "unknown"].includes(observed.status)) this.store.observeWork(workId, "running", "session_waiting");
-		} else if (state.isStreaming === false) {
+		} else if (state.isStreaming === false && !this.options.moving?.(binding.sessionId)) {
+			// Not while it moves: a work taken for stopped is not opened again after the release. The next engine shows whether it goes on.
 			const latest = this.store.latestWorkCommand(workId);
 			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
 				this.store.observeWork(workId, "unknown", "runtime_not_running");

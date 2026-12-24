@@ -27,12 +27,12 @@ const codeOf = (error: unknown) => String((error as { code?: unknown })?.code ??
 async function settle(promise: Promise<ProductionDelivery>): Promise<Json> {
 	try { return { ...(await promise) }; } catch (error) { return { rejected: error instanceof FixtureCrash ? `crash:${error.point}` : codeOf(error) }; }
 }
-const counts = (operationId: string) => ({
-	started: h.countFor("agent_tool_started", operationId),
-	results: h.countFor("agent_tool_result", operationId),
-	resumes: h.countFor("agent_tool_resume", operationId),
+const counts = async (operationId: string) => ({
+	started: await h.countFor("agent_tool_started", operationId),
+	results: await h.countFor("agent_tool_result", operationId),
+	resumes: await h.countFor("agent_tool_resume", operationId),
 });
-const pendingResults = (operationId: string) => h.toolResults().filter((entry: Json) =>
+const pendingResults = async (operationId: string) => (await h.toolResults()).filter((entry: Json) =>
 	JSON.stringify(entry.content ?? "").includes(`\\"operationId\\":\\"${operationId}\\"`)).length;
 
 const resultText = (entry: Json) => String(object((object(entry).content as unknown[])[0]).text);
@@ -43,15 +43,15 @@ function pendingOf(entry: Json): Json {
 /** The model calls `tool` with no grant pushed: the engine holds it once; the gateway records the request card. */
 async function held(label: string, tool: string, args: Json, agentId = AGENT, push = true) {
 	if (push) await h.ok("zgw.agent_tool_policy", { policy: { revision: Math.max(h.store.toolPermissions.policyGrants(agentId).view.policyRevision, 1), grants: [] } });
-	const before = h.toolResults().length;
+	const before = (await h.toolResults()).length;
 	await h.turn(`run ${label}: CALL ${tool} ${JSON.stringify(args)}`, `input-${label}`);
-	const results = h.toolResults().slice(before);
+	const results = (await h.toolResults()).slice(before);
 	if (results.length !== 1) throw new Error(`held_call_results:${results.length}:${h.modelInputs.slice(-3).join(" | ")}`);
 	const pending = pendingOf(results[0]);
 	expect(pending.state).toBe("permission_pending");
 	const operationId = String(pending.operationId);
 	// Agent isolation todo 3: the Hub's card is signed for the native tool call and bound to the input of the call's turn.
-	const toolCallId = String(object(object(h.entries("agent_tool_operation").find((entry: Json) => object(entry.data).operationId === operationId)).data).toolCallId);
+	const toolCallId = String(object(object((await h.entries("agent_tool_operation")).find((entry: Json) => object(entry.data).operationId === operationId)).data).toolCallId);
 	const request = h.store.createAgentToolRequest({ agentId, convId: CONV, originInputSeq: 1, originKind: "user", originClientInputId: `input-${label}`, durableSessionId: h.sessionId(),
 		logicalCallId: operationId, sourceToolCallId: toolCallId, toolKey: toolKey(tool), operation: tool, args, scope: { paths: [label] } });
 	return { operationId, request, toolCallId };
@@ -114,9 +114,9 @@ test("Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers
 	expect(cancelled.result).toMatchObject({ outcome: "cancelled", grantId: null, invocationId: null });
 	expect(h.store.toolPermissions["grants"](AGENT)).toHaveLength(grantsBefore);
 	expect([runs("q01.txt"), runs("q03.txt")]).toEqual([0, 0]);
-	expect(counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
+	expect(await counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
 	evidence.push({ id: "Q01/Q03", operationId, targetIo: 0, freeText, denied: denied.result, cancelled: cancelled.result, reaskSameCard: true,
-		grantsAdded: h.store.toolPermissions["grants"](AGENT).length - grantsBefore, engineCounts: counts(operationId) });
+		grantsAdded: h.store.toolPermissions["grants"](AGENT).length - grantsBefore, engineCounts: await counts(operationId) });
 }, 180_000);
 
 test("Q04: a resent answer reuses its receipt, a changed one is 409; concurrent deliveries run the call exactly once", async () => {
@@ -134,7 +134,7 @@ test("Q04: a resent answer reuses its receipt, a changed one is 409; concurrent 
 	expect(changed).toBe("submission_conflict");
 	const invocationId = first.result!.invocationId!;
 	expect(h.store.toolPermissions.invocationByRequest(request.id)!.id).toBe(invocationId);
-	const finalsBefore = h.finals().length;
+	const finalsBefore = (await h.finals()).length;
 	const executeBefore = h.engineCalls["zgw.agent_tool_execute"] ?? 0;
 	// Gateway A is stopped after its reserve; a second call on A and a second gateway generation B race it.
 	const gate = h.barriers.arm("before_start");
@@ -149,11 +149,11 @@ test("Q04: a resent answer reuses its receipt, a changed one is 409; concurrent 
 	expect(otherGeneration).toEqual({ rejected: "invocation_conflict" });
 	expect(winner).toMatchObject({ state: "resumed" });
 	expect(runs("q04.txt")).toBe(1);
-	expect(counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
+	expect(await counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
 	expect((h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore).toBe(1);
-	expect(h.finals().length - finalsBefore).toBe(1);
+	expect((await h.finals()).length - finalsBefore).toBe(1);
 	evidence.push({ id: "Q04", operationId, resentReceipt: { fresh: resent.fresh }, changedPayload: changed, sameProcess, otherGeneration, winner,
-		toolRuns: runs("q04.txt"), engineCounts: counts(operationId), executeCommands: (h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore, finalsAdded: 1 });
+		toolRuns: runs("q04.txt"), engineCounts: await counts(operationId), executeCommands: (h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore, finalsAdded: 1 });
 }, 180_000);
 
 /**
@@ -189,7 +189,7 @@ test.each([...BARRIER_POINTS])("Q05/Q07/Q08 crash at %s: after the restart the s
 	seed(file);
 	const { operationId, request } = await held(file, "edit", editArgs(file));
 	const { invocationId } = allow(request);
-	const finalsBefore = h.finals().length;
+	const finalsBefore = (await h.finals()).length;
 	const executeBefore = h.engineCalls["zgw.agent_tool_execute"] ?? 0;
 	const gate = h.barriers.arm(point);
 	const crashed = settle(h.deliverer().deliver(invocationId));
@@ -197,7 +197,7 @@ test.each([...BARRIER_POINTS])("Q05/Q07/Q08 crash at %s: after the restart the s
 	gate.crash();
 	const lostResponse = point === "before_execute" || point === "after_execute";
 	expect(await bounded(crashed, `crash:${point}`)).toEqual(lostResponse ? { state: "outcome_unknown", reason: "execute_response_lost" } : { rejected: `crash:${point}` });
-	const atCrash = { ledger: state(invocationId), runs: runs(file), engine: counts(operationId), continuation: continuationState(invocationId) };
+	const atCrash = { ledger: state(invocationId), runs: runs(file), engine: await counts(operationId), continuation: continuationState(invocationId) };
 	h.restartGateway();
 	await h.restartEngine();
 	// The production trigger of a new gateway process: the conversation's session opens (Hub.bindAgentTools -> deliverReady).
@@ -210,20 +210,20 @@ test.each([...BARRIER_POINTS])("Q05/Q07/Q08 crash at %s: after the restart the s
 	const second = await bounded(h.deliverer().deliverReady(CONV), `again:${point}`);
 	expect(second).toEqual([]);
 	expect(runs(file)).toBe(expected.runs);
-	expect(counts(operationId)).toEqual(expected.engine);
-	expect(h.finals().length - finalsBefore).toBe(expected.finals);
+	expect(await counts(operationId)).toEqual(expected.engine);
+	expect((await h.finals()).length - finalsBefore).toBe(expected.finals);
 	expect(state(invocationId)).toBe(expected.ledger);
 	expect((h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore).toBe(expected.executeCommands);
-	expect(pendingResults(operationId)).toBe(1);
+	expect(await pendingResults(operationId)).toBe(1);
 	expect(h.store.toolPermissions.readyInvocations(CONV)).not.toContain(invocationId);
 	expect(continuationState(invocationId)).toBe(expected.ledger === "succeeded" ? "continued" : null);
 	const review = h.store.getDecisionBySource({ scope: `conv:${CONV}`, sourceSessionPath: null, sourceRequestId: `agent-tool-outcome:${invocationId}` });
 	expect(review === null ? null : { status: review.status, reason: (review.payload as { reason?: unknown }).reason, invocationId: (review.payload as { invocationId?: unknown }).invocationId })
 		.toEqual(expected.review === null ? null : { status: "needs_review", reason: expected.review, invocationId });
 	evidence.push({ id: `crash:${point}`, operationId, atCrash, trigger: "deliverReady (session open) of a new generation", recovered: first, secondOpen: second,
-		toolRuns: runs(file), engineCounts: counts(operationId), executeCommands: (h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore,
-		finalsAdded: h.finals().length - finalsBefore, ledger: state(invocationId), continuation: continuationState(invocationId),
-		review: review && { status: review.status, reason: (review.payload as { reason?: unknown }).reason }, originalToolCallResults: pendingResults(operationId) });
+		toolRuns: runs(file), engineCounts: await counts(operationId), executeCommands: (h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore,
+		finalsAdded: (await h.finals()).length - finalsBefore, ledger: state(invocationId), continuation: continuationState(invocationId),
+		review: review && { status: review.status, reason: (review.payload as { reason?: unknown }).reason }, originalToolCallResults: await pendingResults(operationId) });
 }, 180_000);
 
 test("Q06: a revoke or revoke-all that commits before the start CAS gives zero runs and the delivery reports cancelled", async () => {
@@ -252,9 +252,9 @@ test("Q06: a revoke or revoke-all that commits before the start CAS gives zero r
 		expect(outcome).toEqual({ state: "cancelled", reason: "cancelled" });
 		expect(state(invocationId)).toBe("cancelled");
 		expect(runs(file)).toBe(0);
-		expect(counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
+		expect(await counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
 		expect((h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore).toBe(0);
-		outcomes.push({ label, operationId, outcome, cancelled: revoked.cancelled.length, running: revoked.running.length, toolRuns: runs(file), engineCounts: counts(operationId) });
+		outcomes.push({ label, operationId, outcome, cancelled: revoked.cancelled.length, running: revoked.running.length, toolRuns: runs(file), engineCounts: await counts(operationId) });
 	}
 	evidence.push({ id: "Q06-revoke-before-start", outcomes });
 }, 300_000);
@@ -271,7 +271,7 @@ test("Q06/Q12: a revoke after the start CAS reports the call running and does no
 		const { invocationId, grantId } = allow(request);
 		const startedFlag = Promise.withResolvers<void>();
 		const watcher = watch(h.work, (_event, name) => { if (name === "q06-started.flag") startedFlag.resolve(); });
-		const finalsBefore = h.finals().length;
+		const finalsBefore = (await h.finals()).length;
 		let delivery: Promise<Json>;
 		try {
 			delivery = settle(h.deliverer().deliver(invocationId));
@@ -290,12 +290,12 @@ test("Q06/Q12: a revoke after the start CAS reports the call running and does no
 		expect(outcome).toMatchObject({ state: "resumed" });
 		expect(readFileSync(join(h.work, "q06-runs.txt"), "utf8")).toBe("ran\n");
 		expect(state(invocationId)).toBe("succeeded");
-		expect(counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
-		expect(h.finals().length - finalsBefore).toBe(1);
+		expect(await counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
+		expect((await h.finals()).length - finalsBefore).toBe(1);
 		// The next call of the same tool is held again, and raw RPC bash meets the same authority.
-		const before = h.toolResults().length;
+		const before = (await h.toolResults()).length;
 		await h.turn(`after revoke: CALL bash ${JSON.stringify({ command: "echo after >> q06-after.txt" })}`, "input-q06-after");
-		const after = pendingOf(h.toolResults().slice(before)[0]);
+		const after = pendingOf((await h.toolResults()).slice(before)[0]);
 		expect(after.state).toBe("permission_pending");
 		expect(existsSync(join(h.work, "q06-after.txt"))).toBe(false);
 		const raw = await h.rpc("bash", { command: "echo raw > q12-rpc.txt" });
@@ -303,7 +303,7 @@ test("Q06/Q12: a revoke after the start CAS reports the call running and does no
 		expect(String(raw.error)).toContain("agent_tool_denied");
 		expect(existsSync(join(h.work, "q12-rpc.txt"))).toBe(false);
 		evidence.push({ id: "Q06-revoke-after-start", operationId, revokeRunning: revoked.running.length, revokeCancelled: revoked.cancelled.length, outcome,
-			toolRuns: readFileSync(join(h.work, "q06-runs.txt"), "utf8").trim().split("\n").length, engineCounts: counts(operationId), finalsAdded: 1,
+			toolRuns: readFileSync(join(h.work, "q06-runs.txt"), "utf8").trim().split("\n").length, engineCounts: await counts(operationId), finalsAdded: 1,
 			nextCall: after.state, rawRpcBash: String(raw.error).slice(0, 80) });
 	} finally { closeSync(writer); }
 }, 180_000);
@@ -316,16 +316,16 @@ test("Q02: after one grant a second call in the same scope runs directly: one gr
 	const grants = h.store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active").length;
 	const cards = h.store.toolPermissions.list(AGENT, null).pending.length;
 	await pushCurrentPolicy(AGENT);
-	const before = h.toolResults().length;
+	const before = (await h.toolResults()).length;
 	await h.turn(`again: CALL edit ${JSON.stringify(editArgs("q02.txt"))}`, "input-q02-again");
-	const direct = resultText(h.toolResults().slice(before)[0]);
+	const direct = resultText((await h.toolResults()).slice(before)[0]);
 	expect(direct).not.toContain("permission_pending");
 	expect(runs("q02.txt")).toBe(2);
 	expect(h.store.toolPermissions["grants"](AGENT).filter((grant) => grant.state === "active")).toHaveLength(grants);
 	expect(h.store.toolPermissions.list(AGENT, null).pending).toHaveLength(cards);
-	expect(pendingResults(operationId)).toBe(1);
-	expect(counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
-	evidence.push({ id: "Q02", operationId, activeGrants: grants, realResults: runs("q02.txt"), secondCards: 0, originalToolCallResults: pendingResults(operationId) });
+	expect(await pendingResults(operationId)).toBe(1);
+	expect(await counts(operationId)).toEqual({ started: 1, results: 1, resumes: 1 });
+	evidence.push({ id: "Q02", operationId, activeGrants: grants, realResults: runs("q02.txt"), secondCards: 0, originalToolCallResults: await pendingResults(operationId) });
 }, 180_000);
 
 test("Q09: a restore racing the start CAS cancels the call; the old lifecycle's grant never returns and a clone has none", async () => {
@@ -344,7 +344,7 @@ test("Q09: a restore racing the start CAS cancels the call; the old lifecycle's 
 	const outcome = await bounded(delivery, "q09:delivery");
 	expect(outcome).toEqual({ state: "cancelled", reason: "lifecycle_epoch_mismatch" });
 	expect(runs("q09.txt")).toBe(0);
-	expect(counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
+	expect(await counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
 	const restored = h.store.toolPermissions.policyGrants("agent-q09");
 	expect(enginePolicy(restored.view, restored.grants).grants).toEqual([]);
 	const clone = h.store.toolPermissions.policyGrants("agent-q09-clone");

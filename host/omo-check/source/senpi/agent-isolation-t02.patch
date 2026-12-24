@@ -1,0 +1,512 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index bca4d0b2..b360d6c8 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -19,12 +19,27 @@ import { rm } from "node:fs/promises";
+ import { dirname } from "node:path";
+ import { isDeepStrictEqual } from "node:util";
+ import {
++	AGENT_AUTHORITY_MARKERS,
++	AGENT_TOOL_AUTHORITY_ENTRY,
++	type AgentPolicyFenceState,
++	type AgentPolicyPush,
++	type AgentPolicyState,
+ 	type AgentToolPolicyAuthority,
++	agentBindingDigest,
++	agentPolicyActivation,
++	agentPolicyDigest,
++	agentPolicyFence,
++	agentToolBinding,
++	agentToolPolicyOf,
+ 	checkExternalToolStart,
++	createPendingPermissionAuthority,
+ 	createPolicyPermissionAuthority,
+ 	hasExternalPermissionAuthority,
+ 	registerExternalPermissionAuthority as registerExternalAuthorityFor,
+ 	requestExternalToolStart,
++	requireExternalPermissionAuthority,
++	requiredExternalPermissionAuthority,
++	retireAgentBinding,
+ 	settleExternalToolStart,
+ } from "./extensions/builtin/permission-system/dispatch.ts";
+ import { getDispatchIdentity } from "./extensions/builtin/permission-system/dispatch-metadata.ts";
+@@ -715,7 +730,21 @@ interface AgentToolOperationData {
+ 	readonly toolCallId: string;
+ 	readonly input: unknown;
+ 	readonly path: ExternalToolStart["path"];
++	readonly identity?: ExternalToolStart["identity"];
+ }
++/** zigmini agent isolation todo 2: what `zgw.agent_tool_policy` carries besides the policy. */
++interface AgentToolPolicyOptions {
++	readonly binding?: unknown;
++	readonly rebind?: boolean;
++	readonly bindSequence?: unknown;
++}
++/** The answer of `zgw.agent_tool_policy` and `zgw.agent_tool_activate` for a managed session; field order is the wire order. */
++type AgentToolPolicyAck = ReturnType<AgentToolPolicyAuthority["describe"]> & {
++	readonly digest: string;
++	readonly binding: string;
++	readonly phase: "installed" | "active";
++	readonly duplicate?: true;
++};
+ interface AgentToolStoredResult {
+ 	readonly content: AgentToolResult<unknown>["content"];
+ 	readonly details?: unknown;
+@@ -3153,6 +3182,9 @@ export class AgentSession {
+ 	private _retireAgentToolPolicy: (() => void) | undefined;
+ 	private readonly _agentToolRunning = new Set<string>();
+ 	private _agentToolQueue: Promise<unknown> = Promise.resolve();
++	// zigmini agent isolation todo 2: the managed session's installed policy and the bindings it replaced.
++	private _agentToolPolicy: AgentPolicyState | undefined;
++	private _agentToolFence: AgentPolicyFenceState | undefined;
+ 
+ 	/** Install the authority that decides every tool start of this session. Returns its retirement. */
+ 	registerExternalPermissionAuthority(authority: ExternalPermissionAuthority): () => void {
+@@ -3163,12 +3195,91 @@ export class AgentSession {
+ 		return hasExternalPermissionAuthority(this.sessionManager);
+ 	}
+ 
+-	/** A host-pushed policy replaces the previous one; the acknowledged revision is returned. */
+-	applyAgentToolPolicy(policy: unknown): ReturnType<AgentToolPolicyAuthority["describe"]> {
+-		const authority = createPolicyPermissionAuthority(policy);
++	/**
++	 * A host-pushed policy (zgw.agent_tool_policy). An unmanaged session without a binding applies it at once as before. A managed
++	 * session (the host marked it before creation, or a binding arrives now) only installs a policy bound to its own durable session
++	 * and managed identity, under agentPolicyFence: the install refuses every start (pending-deny) until the host activates exactly
++	 * this policy (activateAgentToolPolicy). The install ACK names the binding and content digests the host must store first.
++	 */
++	async applyAgentToolPolicy(
++		input: unknown,
++		options: AgentToolPolicyOptions = {},
++	): Promise<ReturnType<AgentToolPolicyAuthority["describe"]> | AgentToolPolicyAck> {
++		const authority = createPolicyPermissionAuthority(input);
++		let required = requiredExternalPermissionAuthority(this.sessionManager);
++		if (required === undefined && options.binding === undefined) {
++			this._retireAgentToolPolicy?.();
++			this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(authority);
++			return authority.describe();
++		}
++		const policy = agentToolPolicyOf(input);
++		const binding = agentToolBinding(options.binding, required, this.sessionManager.getSessionId());
++		const push: AgentPolicyPush = {
++			binding,
++			bindingDigest: agentBindingDigest(binding),
++			revision: policy.revision,
++			digest: agentPolicyDigest(policy),
++			rebind: options.rebind === true,
++			sequence: options.bindSequence,
++		};
++		const fence = (this._agentToolFence ??= { bindings: new Set(), generations: new Set() });
++		const state = this._agentToolPolicy;
++		const ack = (phase: AgentToolPolicyAck["phase"], duplicate?: true): AgentToolPolicyAck => ({
++			...authority.describe(),
++			digest: push.digest,
++			binding: push.bindingDigest,
++			phase,
++			...(duplicate === undefined ? {} : { duplicate }),
++		});
++		// The marker keeps a reopen of this file managed. The state below changes before any wait, so a concurrent push or activate sees
++		// this install; only the marker's read-then-write waits in the agent-tool queue. A repeated push writes a marker that failed before.
++		const keepManaged = (marker: NonNullable<typeof required>): Promise<void> =>
++			this._inAgentToolQueue(async () => {
++				const markers = await this.sessionManager.reduceHistory(AGENT_AUTHORITY_MARKERS);
++				if (markers.some((entry) => agentToolRecord(entry.data) && entry.data.agentId === marker.agentId)) return;
++				const data = { role: marker.role, agentId: marker.agentId, convId: marker.convId };
++				this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_AUTHORITY_ENTRY, data));
++			});
++		if (agentPolicyFence(state, push, fence) === "duplicate") {
++			if (required !== undefined) await keepManaged(required);
++			return ack(state?.active ? "active" : "installed", true);
++		}
++		if (required === undefined) {
++			required = { role: binding.role, agentId: binding.agentId, convId: binding.convId };
++			requireExternalPermissionAuthority(this.sessionManager, required);
++		}
++		retireAgentBinding(state, binding, fence);
+ 		this._retireAgentToolPolicy?.();
+-		this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(authority);
+-		return authority.describe();
++		this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(createPendingPermissionAuthority());
++		const sequence = state !== undefined && state.bindingDigest === push.bindingDigest ? state.sequence : push.sequence;
++		this._agentToolPolicy = { binding, bindingDigest: push.bindingDigest, sequence, revision: push.revision, digest: push.digest, authority, active: false };
++		await keepManaged(required);
++		return ack("installed");
++	}
++
++	/**
++	 * The host's trusted activate (zgw.agent_tool_activate), sent after it stored the install ACK: only the installed policy's exact
++	 * binding, revision and digest makes it decide tool starts. A repeat of an active policy answers again without a change.
++	 */
++	activateAgentToolPolicy(options: { readonly binding?: unknown; readonly revision?: unknown; readonly digest?: unknown } = {}): AgentToolPolicyAck {
++		const required = requiredExternalPermissionAuthority(this.sessionManager);
++		if (required === undefined) throw new Error("agent_policy_not_installed");
++		const binding = agentToolBinding(options.binding, required, this.sessionManager.getSessionId());
++		const state = this._agentToolPolicy;
++		const step = agentPolicyActivation(state, { bindingDigest: agentBindingDigest(binding), revision: options.revision, digest: options.digest });
++		if (state === undefined) throw new Error("agent_policy_not_installed");
++		if (step === "activate") {
++			this._retireAgentToolPolicy?.();
++			this._retireAgentToolPolicy = this.registerExternalPermissionAuthority(state.authority);
++			state.active = true;
++		}
++		return {
++			...state.authority.describe(),
++			digest: state.digest,
++			binding: state.bindingDigest,
++			phase: "active",
++			...(step === "duplicate" ? { duplicate: true as const } : {}),
++		};
+ 	}
+ 
+ 	private _agentToolSource(toolName: string, args: unknown): Pick<ExternalToolStart, "sourceKind" | "ownerPath" | "identity"> {
+@@ -3226,6 +3337,7 @@ export class AgentSession {
+ 				toolCallId: call.toolCallId,
+ 				input: call.input,
+ 				path: call.path,
++				...(call.identity === undefined ? {} : { identity: call.identity }),
+ 			};
+ 			this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_OPERATION_ENTRY, data));
+ 		}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index f07c1da8..60e916e1 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -1,3 +1,5 @@
++import { createHash } from "node:crypto";
++import { foldAtLoad, type LoadReducer } from "../../../session-history-reduce.ts";
+ import type {
+ 	ExtensionContext,
+ 	ExternalPermissionAuthority,
+@@ -53,6 +55,225 @@ const authorizers = new WeakMap<object, DispatchRegistration>();
+ // Identical calls, including calls with duplicate provider IDs, get distinct objects.
+ const approvals = new WeakMap<object, Approval>();
+ 
++// Managed agent sessions (zigmini agent isolation todo 2). The host marks a session managed before it is created: until the host
++// activates a policy of that session's binding every tool start is refused (pending-deny), a reopen of its file stays managed, and
++// only a policy for its own durable session, agent, conversation and role can replace the refusal. A policy is installed first
++// (the install ACK opens nothing), then activated by the host once it stored that ACK.
++export const AGENT_TOOL_AUTHORITY_ENTRY = "agent_tool_authority";
++const AGENT_BINDING_KEYS = ["role", "agentId", "convId", "convEpoch", "lifecycleEpoch", "durableSessionId", "sessionIncarnation", "gatewayGeneration"] as const;
++export interface ManagedAgentConstraint {
++	readonly role: string;
++	readonly agentId: string;
++	readonly convId: string;
++}
++export interface AgentToolBinding extends ManagedAgentConstraint {
++	readonly convEpoch: number;
++	readonly lifecycleEpoch: number;
++	readonly durableSessionId: string;
++	readonly sessionIncarnation: string;
++	readonly gatewayGeneration: string;
++}
++/** A session's installed managed policy; `active` turns true at the host's exact activate. */
++export interface AgentPolicyState {
++	readonly binding: AgentToolBinding;
++	readonly bindingDigest: string;
++	readonly sequence: unknown;
++	readonly revision: number;
++	readonly digest: string;
++	readonly authority: AgentToolPolicyAuthority;
++	active: boolean;
++}
++export interface AgentPolicyPush {
++	readonly binding: AgentToolBinding;
++	readonly bindingDigest: string;
++	readonly revision: number;
++	readonly digest: string;
++	readonly rebind: boolean;
++	readonly sequence: unknown;
++}
++/** The binding digests and gateway generations a session already replaced; they never come back. */
++export interface AgentPolicyFenceState {
++	readonly bindings: Set<string>;
++	readonly generations: Set<string>;
++}
++interface AgentAuthorityMarker {
++	readonly type: string;
++	readonly customType?: string;
++	readonly data?: unknown;
++}
++const requiredAuthorities = new WeakMap<object, ManagedAgentConstraint>();
++const bindingText = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 512;
++const bindingEpoch = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
++
++function managedConstraint(value: unknown): ManagedAgentConstraint | undefined {
++	if (!isRecord(value) || !bindingText(value.role) || !bindingText(value.agentId) || !bindingText(value.convId)) return undefined;
++	return { role: value.role, agentId: value.agentId, convId: value.convId };
++}
++
++/** The last managed marker of a session file, folded while the file loads, so an open reads nothing for it. */
++export const AGENT_AUTHORITY_MARKERS: LoadReducer<readonly AgentAuthorityMarker[]> = {
++	initial: () => [],
++	add: (state, entry) =>
++		entry.type === "custom" && entry.customType === AGENT_TOOL_AUTHORITY_ENTRY
++			? [{ type: entry.type, customType: entry.customType, data: entry.data }]
++			: state,
++	mayMatchLine: (line) => line.includes(AGENT_TOOL_AUTHORITY_ENTRY),
++};
++foldAtLoad(AGENT_AUTHORITY_MARKERS);
++
++/** The managed identity a session must keep: the host's creation context, else the marker a previous policy left in its file. */
++export function managedAgentAuthority(
++	sessionContext: Readonly<Record<string, string>> | undefined,
++	entries: readonly AgentAuthorityMarker[] | undefined,
++): ManagedAgentConstraint | undefined {
++	let fromContext: ManagedAgentConstraint | undefined;
++	const text = sessionContext?.zgw_tool_binding;
++	if (text !== undefined) {
++		let parsed: unknown;
++		try {
++			parsed = JSON.parse(text);
++		} catch {
++			parsed = undefined;
++		}
++		fromContext = managedConstraint(parsed);
++		if (fromContext === undefined) throw new Error("agent_authority_binding_invalid");
++	}
++	const marker = [...(entries ?? [])]
++		.reverse()
++		.find((entry) => entry?.type === "custom" && entry.customType === AGENT_TOOL_AUTHORITY_ENTRY);
++	const fromFile = marker === undefined ? undefined : managedConstraint(marker.data);
++	if (marker !== undefined && fromFile === undefined) throw new Error("agent_authority_marker_invalid");
++	if (fromContext !== undefined && fromFile !== undefined && JSON.stringify(fromContext) !== JSON.stringify(fromFile))
++		throw new Error("agent_authority_binding_conflict");
++	return fromContext ?? fromFile;
++}
++
++/** The refusal a managed session holds until its first policy: no start runs and no held call is recorded. */
++export function createPendingPermissionAuthority(): ExternalPermissionAuthority {
++	return {
++		describe: () => ({ state: "pending" }),
++		request: () => {
++			throw new Error("agent_authority_pending");
++		},
++		checkStart: () => ({ action: "deny", reason: "agent_authority_pending" }),
++		settle: () => undefined,
++	};
++}
++
++/** Mark a session managed and refuse every start until a policy of its binding is applied. A managed session never becomes unmanaged. */
++export function requireExternalPermissionAuthority(session: object, constraint: ManagedAgentConstraint): void {
++	requiredAuthorities.set(session, constraint);
++	registerExternalPermissionAuthority(session, createPendingPermissionAuthority());
++}
++
++export function requiredExternalPermissionAuthority(session: object): ManagedAgentConstraint | undefined {
++	return requiredAuthorities.get(session);
++}
++
++/** The exact binding of a managed policy push, in canonical order, checked against the session's own durable id and managed identity. */
++export function agentToolBinding(
++	value: unknown,
++	required: ManagedAgentConstraint | undefined,
++	durableSessionId: string,
++): AgentToolBinding {
++	if (value === undefined || value === null) throw new Error("agent_policy_binding_required");
++	if (
++		!isRecord(value) ||
++		Array.isArray(value) ||
++		Object.keys(value).length !== AGENT_BINDING_KEYS.length ||
++		!AGENT_BINDING_KEYS.every((key) => Object.hasOwn(value, key)) ||
++		!bindingText(value.role) ||
++		!bindingText(value.agentId) ||
++		!bindingText(value.convId) ||
++		!bindingEpoch(value.convEpoch) ||
++		!bindingEpoch(value.lifecycleEpoch) ||
++		!bindingText(value.durableSessionId) ||
++		!bindingText(value.sessionIncarnation) ||
++		!bindingText(value.gatewayGeneration)
++	)
++		throw new Error("agent_policy_binding_invalid");
++	if (value.durableSessionId !== durableSessionId) throw new Error("agent_policy_session_mismatch");
++	if (required !== undefined && (value.role !== required.role || value.agentId !== required.agentId || value.convId !== required.convId))
++		throw new Error("agent_policy_binding_mismatch");
++	return Object.fromEntries(AGENT_BINDING_KEYS.map((key) => [key, value[key]])) as unknown as AgentToolBinding;
++}
++
++const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
++export function agentBindingDigest(binding: AgentToolBinding): string {
++	return sha256(JSON.stringify(binding));
++}
++
++/** The applied content's digest: revision, missing, then each grant's set fields in the order toolName, owner, operation, resources. */
++export function agentPolicyDigest(policy: AgentToolPolicy): string {
++	return sha256(
++		JSON.stringify({
++			revision: policy.revision,
++			missing: policy.missing ?? "hold",
++			grants: policy.grants.map((grant) => ({
++				toolName: grant.toolName,
++				...(grant.owner === undefined ? {} : { owner: grant.owner }),
++				...(grant.operation === undefined ? {} : { operation: grant.operation }),
++				...(grant.resources === undefined ? {} : { resources: grant.resources }),
++			})),
++		}),
++	);
++}
++
++const safeInteger = (value: unknown): value is number => Number.isSafeInteger(value);
++
++/**
++ * The fence of one managed policy push. Within one binding revisions only rise and the same revision is idempotent only with the
++ * same content. Another binding replaces it only as an explicit rebind of a newer open: the store's epochs must not go down, and
++ * within one gateway generation the open's bind sequence must rise. Another generation is not ordered by number (its sequence
++ * starts again); a replaced binding or generation never comes back. Returns "duplicate" or "install".
++ */
++export function agentPolicyFence(
++	state: AgentPolicyState | undefined,
++	push: AgentPolicyPush,
++	fence: AgentPolicyFenceState,
++): "duplicate" | "install" {
++	if (fence.bindings.has(push.bindingDigest) || fence.generations.has(push.binding.gatewayGeneration))
++		throw new Error("agent_policy_binding_stale");
++	if (state === undefined) return "install";
++	if (state.bindingDigest === push.bindingDigest) {
++		if (push.revision < state.revision) throw new Error("agent_policy_revision_stale");
++		if (push.revision > state.revision) return "install";
++		if (push.digest !== state.digest) throw new Error("agent_policy_revision_conflict");
++		return "duplicate";
++	}
++	if (push.rebind !== true) throw new Error("agent_policy_binding_mismatch");
++	if (push.binding.lifecycleEpoch < state.binding.lifecycleEpoch || push.binding.convEpoch < state.binding.convEpoch)
++		throw new Error("agent_policy_binding_stale");
++	if (
++		push.binding.gatewayGeneration === state.binding.gatewayGeneration &&
++		!(safeInteger(push.sequence) && (state.sequence === undefined || (safeInteger(state.sequence) && push.sequence > state.sequence)))
++	)
++		throw new Error("agent_policy_binding_stale");
++	return "install";
++}
++
++/** `state`'s binding is replaced by `binding` for good, and its gateway generation too when the new binding has another one. */
++export function retireAgentBinding(
++	state: AgentPolicyState | undefined,
++	binding: AgentToolBinding,
++	fence: AgentPolicyFenceState,
++): void {
++	if (state === undefined || state.bindingDigest === agentBindingDigest(binding)) return;
++	fence.bindings.add(state.bindingDigest);
++	if (state.binding.gatewayGeneration !== binding.gatewayGeneration) fence.generations.add(state.binding.gatewayGeneration);
++}
++
++/** Only the installed policy's exact binding, revision and digest activates it; an active policy answers again as a duplicate. */
++export function agentPolicyActivation(
++	state: AgentPolicyState | undefined,
++	activate: { readonly bindingDigest: string; readonly revision: unknown; readonly digest: unknown },
++): "activate" | "duplicate" {
++	if (state === undefined) throw new Error("agent_policy_not_installed");
++	if (activate.bindingDigest !== state.bindingDigest || activate.revision !== state.revision || activate.digest !== state.digest)
++		throw new Error("agent_policy_activate_mismatch");
++	return state.active ? "duplicate" : "activate";
++}
++
+ // Registered-agent authority (zigmini 294). One registry per process, shared by the
+ // session, the MCP dispatch fence and in-process extensions such as codemode.
+ interface ExternalRegistration {
+@@ -135,6 +356,8 @@ interface AgentToolGrant {
+ 	readonly toolName: string;
+ 	readonly owner?: string;
+ 	readonly operation?: string;
++	/** zigmini agent isolation todo 2: part of the policy digest; agent isolation todo 8 checks it. */
++	readonly resources?: unknown;
+ }
+ export interface AgentToolPolicy {
+ 	readonly revision: number;
+@@ -162,7 +385,7 @@ const isGrant = (grant: unknown): grant is AgentToolGrant =>
+ 
+ /** The policy a host pushed over RPC, checked field by field; anything else throws the old refusal names. */
+ export function agentToolPolicyOf(policy: unknown): AgentToolPolicy {
+-	if (!isRecord(policy) || !Number.isSafeInteger(policy.revision) || (policy.revision as number) < 1)
++	if (!isRecord(policy) || !Number.isSafeInteger(policy.revision) || (policy.revision as number) < 0)
+ 		throw new TypeError("agent_policy_revision_invalid");
+ 	if (!Array.isArray(policy.grants) || !policy.grants.every(isGrant)) throw new TypeError("agent_policy_grants_invalid");
+ 	if (policy.missing !== undefined && policy.missing !== "hold" && policy.missing !== "deny")
+diff --git a/packages/coding-agent/src/main.ts b/packages/coding-agent/src/main.ts
+index 56242859..41a98d81 100644
+--- a/packages/coding-agent/src/main.ts
++++ b/packages/coding-agent/src/main.ts
+@@ -112,6 +112,11 @@ import {
+ 	type SessionCwdIssue,
+ } from "./core/session-cwd.ts";
+ import { sessionExtensionFlagValues } from "./core/session-extension-flags.ts";
++import {
++	AGENT_AUTHORITY_MARKERS,
++	managedAgentAuthority,
++	requireExternalPermissionAuthority,
++} from "./core/extensions/builtin/permission-system/dispatch.ts";
+ import { grantedResourceLoaderOptions } from "./core/session-grants.ts";
+ import { SessionManager, sessionFileNameId } from "./core/session-manager.ts";
+ import { personaToolsUnsupported, withSessionPersona } from "./core/session-persona.ts";
+@@ -1114,6 +1119,13 @@ export function createCliRuntimeFactory(
+ 			persona === requestedProfile?.persona
+ 				? requestedProfile
+ 				: Object.freeze({ ...(requestedProfile ?? { cwd }), persona });
++		// zigmini agent isolation todo 2: a managed agent session refuses every tool start from before it is created until its host
++		// applies a policy of its binding; a reopen of its file without the host context stays managed.
++		const managedAuthority = managedAgentAuthority(
++			launchProfile?.sessionContext,
++			await sessionManager.reduceHistory(AGENT_AUTHORITY_MARKERS),
++		);
++		if (managedAuthority !== undefined) requireExternalPermissionAuthority(sessionManager, managedAuthority);
+ 		const isInitialRuntime = sessionStartEvent === undefined;
+ 		const markSwitch = (label: string): void => {
+ 			if (sessionStartEvent?.reason === "resume") time(label, "switch");
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 489cf67f..8180edd2 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -390,7 +390,12 @@ function loadedExtensionName(path: string): string {
+ }
+ 
+ /** zigmini 294: the host-only commands of the registered-agent tool authority, outside the typed RpcCommand union. */
+-const AGENT_TOOL_COMMANDS = ["zgw.agent_tool_policy", "zgw.agent_tool_execute", "zgw.agent_tool_resume"] as const;
++const AGENT_TOOL_COMMANDS = [
++	"zgw.agent_tool_policy",
++	"zgw.agent_tool_activate",
++	"zgw.agent_tool_execute",
++	"zgw.agent_tool_resume",
++] as const;
+ interface AgentToolRpcCommand {
+ 	readonly id: string | undefined;
+ 	readonly type: (typeof AGENT_TOOL_COMMANDS)[number];
+@@ -1501,7 +1506,18 @@ export function createRpcConnectionHandler(
+ 		try {
+ 			switch (type) {
+ 				case "zgw.agent_tool_policy":
+-					return answer(session.applyAgentToolPolicy(record.policy));
++					return answer(
++						await session.applyAgentToolPolicy(record.policy, {
++							binding: record.binding,
++							rebind: record.rebind === true,
++							bindSequence: record.bindSequence,
++						}),
++					);
++				// zigmini agent isolation todo 2: the host activates a managed session's installed policy after it stored the install ACK.
++				case "zgw.agent_tool_activate":
++					return answer(
++						session.activateAgentToolPolicy({ binding: record.binding, revision: record.revision, digest: record.digest }),
++					);
+ 				case "zgw.agent_tool_execute":
+ 					if (typeof record.operationId !== "string" || record.operationId.length === 0)
+ 						return error(id, type, "agent_tool_operation_invalid");
+@@ -1585,6 +1601,7 @@ export function createRpcConnectionHandler(
+ 								ENTRIES_TAIL_CAPABILITY,
+ 								SET_PERMISSION_PRESET_CAPABILITY,
+ 								"agent_tool_authority",
++								"agent_tool_authority_binding",
+ 								DELIVERY_NOTICE_CAPABILITY,
+ 								...(options.retryFallbackCommand
+ 									? [RETRY_FALLBACK_COMMAND_CAPABILITY, RETRY_FALLBACK_REASONS_CAPABILITY]
+diff --git a/packages/coding-agent/src/modes/rpc/host-capabilities.ts b/packages/coding-agent/src/modes/rpc/host-capabilities.ts
+index 47efb6ab..13efe8a8 100644
+--- a/packages/coding-agent/src/modes/rpc/host-capabilities.ts
++++ b/packages/coding-agent/src/modes/rpc/host-capabilities.ts
+@@ -279,6 +279,8 @@ export function multiSessionHostCapabilities(options: {
+ 			TELEMETRY_CONSENT_CAPABILITY,
+ 			ACCEPT_EDITS_PERMISSION_PRESET_CAPABILITY,
+ 			AUTO_PERMISSION_PRESET_CAPABILITY,
++			// zigmini agent isolation todo 2: a managed session is pending-deny from creation and takes only binding-fenced policies.
++			"agent_tool_authority_binding",
+ 			// Only an in-process runtime shares the loop a warm loads into (senpi#2314).
+ 			...(options.warm ? [WARM_CAPABILITY] : []),
+ 			...(options.parkClaim ? [PARK_CLAIM_CAPABILITY] : []),

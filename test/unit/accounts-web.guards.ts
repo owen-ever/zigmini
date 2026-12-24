@@ -65,6 +65,9 @@ const answer = (body: unknown, code = 200): Answer => ({ status: code, body });
 const STATUS = `GET ${ACCOUNTS_STATUS_PATH}`;
 const LIST = `GET ${ACCOUNTS_PATH}`;
 const LOGIN = `${ACCOUNTS_PATH}/login`;
+const TERMINAL = `GET ${ACCOUNTS_PATH}/terminal`;
+/** Stands for the command of src/cli/setup.ts loginCommand. */
+const COMMAND = "env A=/agent /bun /engine/omo";
 
 function rig(m: Modules, script: Record<string, Answer[]>) {
 	const document = new FakeDocument();
@@ -73,6 +76,8 @@ function rig(m: Modules, script: Record<string, Answer[]>) {
 	const calls: Call[] = [];
 	const timers: Timer[] = [];
 	const statuses: unknown[] = [];
+	const copies: string[] = [];
+	const clipboard = { works: true };
 	const via = (kind: Call["via"]) => async (path: string, init: { method?: string; body?: string } = {}) => {
 		const method = init.method ?? "GET";
 		calls.push({ via: kind, method, path, body: init.body === undefined ? null : JSON.parse(init.body) as Record<string, unknown>, typed: body.querySelectorAll("input").map((input) => input.value) });
@@ -92,11 +97,12 @@ function rig(m: Modules, script: Record<string, Answer[]>) {
 		},
 		clearTimeout: (timer) => { (timer as Timer).cancelled = true; },
 		onStatus: (read) => { statuses.push(read); },
+		copy: async (text) => { copies.push(text); return clipboard.works; },
 	});
 	const sent = () => calls.filter((call) => call.method !== "GET").map((call) => [call.via, call.method, call.path, call.body]);
 	/** The timers still waiting: neither cancelled nor run. */
 	const live = () => timers.filter((timer) => !timer.cancelled && !timer.fired);
-	return { document, body, calls, timers, statuses, controller, script, sent, live };
+	return { document, body, calls, timers, statuses, copies, clipboard, controller, script, sent, live };
 }
 
 function one(root: FakeNode, selector: string): FakeNode {
@@ -108,6 +114,11 @@ function one(root: FakeNode, selector: string): FakeNode {
 const row = (root: FakeNode, id: string) => one(root, `[data-provider="${id}"]`);
 const account = (root: FakeNode, id: string, name: string) => one(row(root, id), `[data-account="${name}"]`);
 const actions = (root: FakeNode) => root.querySelectorAll("[data-action]").map((node) => node.getAttribute("data-action"));
+const toggle = (root: FakeNode) => one(root, '[data-action="terminal-only"]');
+const helps = (root: FakeNode) => root.querySelectorAll('[data-part="terminal-help"]');
+/** What a help block holds, in order: each child's data-part, or its data-action for the button. */
+const helpParts = (root: FakeNode) => one(root, '[data-part="terminal-help"]').children.map((node) => node.getAttribute("data-part") ?? node.getAttribute("data-action"));
+const commandReads = (calls: readonly Call[]) => calls.filter((call) => `${call.method} ${call.path}` === TERMINAL).map((call) => call.via);
 const event = (target: FakeNode, type = "click"): FakeEvent => ({ type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
 
 /** A press on an enabled control, waited to its end; a disabled control takes none, like the browser. */
@@ -144,6 +155,11 @@ const DONE: Login = { provider: OAUTH, phase: "done", url: SELECT.url, progress:
 /** Bug 620: the code prompt the engine opens in a Claude login, in a Browser login too (oauth-login.js signInThroughCli). */
 const CLAUDE_PASTE = { dialogId: "d-paste", method: "input", title: "Paste the code Anthropic shows after you sign in:", placeholder: "https://example.com/manual-code", secret: true } as const;
 const CLAUDE_BROWSER: Login = { provider: CLAUDE_PROVIDER, phase: "prompt", method: CLAUDE_LOGIN_METHODS.browser.id, url: SELECT.url, prompt: CLAUDE_PASTE };
+/** The ChatGPT method select, whose second option only the terminal can finish. */
+const METHODS: Login = { provider: CHATGPT_PROVIDER, phase: "prompt", prompt: { dialogId: "d-methods", method: "select", title: "Select login method:", secret: false,
+	options: [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label] } };
+/** Two device-code providers: xAI takes an API key too, the fake OAuth one does not. */
+const TWO_TERMINAL = { [`${OAUTH}/oauth`]: { deviceCodeOnly: true } };
 const CLAUDE_ACCOUNTS: readonly Account[] = [
 	{ name: "default", pinned: true, store: "claude-cli", signIn: "needs_sign_in" }, { name: "work", pinned: false, store: "claude-cli", signIn: "signed_in" },
 	{ name: "env-1", pinned: false, source: "env" }, { name: "held", pinned: false, blocked: true, blockedReason: "auth_error" }, { name: "spare", pinned: false, unused: true },
@@ -397,44 +413,170 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await ready.controller.start();
 		strictEqual(one(ready.body, '[data-part="summary"]').textContent, t("accounts.summary.ready"));
 	} },
-	{ name: "panel-a-device-code-provider-and-a-device-code-option-are-disabled-as-terminal-only-with-a-tooltip-naming-omo-and-login", run: async (m) => {
+	{ name: "panel-a-terminal-only-provider-opens-and-closes-a-help-block-with-the-command-read-once", run: async (m) => {
 		const { t } = m.i18n;
-		const methods: Login = { provider: CHATGPT_PROVIDER, phase: "prompt", prompt: { dialogId: "d-methods", method: "select", title: "Select login method:", secret: false,
-			options: [CHATGPT_LOGIN_METHODS.browser.label, CHATGPT_LOGIN_METHODS.deviceCode.label] } };
-		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())], [`POST ${LOGIN}`]: [answer({ login: methods })], [`POST ${LOGIN}/answer`]: [answer({ login: { provider: CHATGPT_PROVIDER, phase: "starting" } })] });
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing(TWO_TERMINAL))], [TERMINAL]: [answer({ command: COMMAND })] });
 		await r.controller.start();
-		const xai = row(r.body, XAI);
-		const off = one(xai, '[data-action="terminal-only"]');
-		deepStrictEqual([off.tagName, off.disabled, off.textContent], ["button", true, t("accounts.terminalOnly")]);
-		const tip = one(xai, ".info-tip");
+		const xai = () => row(r.body, XAI);
+		const press1 = toggle(xai());
+		deepStrictEqual([press1.tagName, press1.type, press1.disabled, press1.textContent, press1.getAttribute("aria-expanded"), press1.classList.contains("text-btn")],
+			["button", "button", false, t("accounts.terminalOnly"), "false", true]);
+		const tip = one(xai(), ".info-tip");
 		deepStrictEqual([tip.tagName, tip.type, tip.getAttribute("data-tip-keep"), tip.getAttribute("data-tip"), tip.getAttribute("aria-label"), tip.textContent],
 			["button", "button", "", t("accounts.terminalOnly.tip"), t("accounts.details"), "i"]);
-		// The disabled control and its icon are one group, so a narrow row wraps them together and the icon never lands beside another button.
-		deepStrictEqual([off.parentNode === tip.parentNode, off.parentNode!.className, off.parentNode!.children.length], [true, "account-off", 2]);
-		// The tooltip names the terminal way with its two commands, in both languages.
+		// The toggle and its icon are one group, so a narrow row wraps them together and the icon never lands beside another button.
+		deepStrictEqual([press1.parentNode === tip.parentNode, press1.parentNode!.className, press1.parentNode!.children.length], [true, "account-off", 2]);
+		// Bug 758: setup installs no global omo, so no text may tell the user to run one; the command comes from the gateway.
 		for (const lang of ["en", "ko"] as const) {
 			m.i18n.setLanguage(lang, null);
-			ok(m.i18n.t("accounts.terminalOnly.tip").includes("omo") && m.i18n.t("accounts.terminalOnly.tip").includes("/login"), lang);
+			for (const key of ["accounts.terminalOnly.tip", "accounts.unsupported.hint", "accounts.terminal.steps"]) ok(!/\bomo\b/.test(m.i18n.t(key)), `${lang} ${key}`);
 		}
 		m.i18n.setLanguage("en", null);
-		await press(off);
-		deepStrictEqual(r.sent(), []);
+		// Nothing is open and nothing was read before a press.
+		deepStrictEqual([helps(r.body), commandReads(r.calls)], [[], []]);
+		const first = press(press1);
+		deepStrictEqual([toggle(xai()).getAttribute("aria-expanded"), helpParts(xai()), one(xai(), '[data-part="terminal-loading"]').textContent],
+			["true", ["terminal-steps", "terminal-loading", "terminal-key"], t("accounts.loading")]);
+		// A second block that opens while the read runs waits for the same answer.
+		await Promise.all([first, press(toggle(row(r.body, OAUTH)))]);
+		deepStrictEqual(commandReads(r.calls), ["owner"]);
+		deepStrictEqual([helpParts(xai()), helpParts(row(r.body, OAUTH))], [["terminal-steps", "terminal-command", "copy-command", "terminal-key"], ["terminal-steps", "terminal-command", "copy-command"]]);
+		const command = one(xai(), '[data-part="terminal-command"]');
+		deepStrictEqual([command.tagName, command.className, command.textContent], ["pre", "update-ask-text", COMMAND]);
+		const steps = one(xai(), '[data-part="terminal-steps"]');
+		const key = one(xai(), '[data-part="terminal-key"]');
+		deepStrictEqual([steps.className, steps.textContent, key.className, key.textContent], ["update-note", t("accounts.terminal.steps"), "update-note", t("accounts.terminal.key")]);
+		const copy = one(xai(), '[data-action="copy-command"]');
+		deepStrictEqual([copy.type, copy.disabled, copy.textContent, copy.classList.contains("text-btn")], ["button", false, t("accounts.terminal.copy"), true]);
+		// A press closes this block only, and opening it again reads nothing.
+		await press(toggle(xai()));
+		deepStrictEqual([toggle(xai()).getAttribute("aria-expanded"), helps(xai()), helps(row(r.body, OAUTH)).length], ["false", [], 1]);
+		await press(toggle(xai()));
+		deepStrictEqual([one(xai(), '[data-part="terminal-command"]').textContent, commandReads(r.calls).length], [COMMAND, 1]);
+		// An open block survives a new read of the list, and its toggle keeps the focus.
+		r.document.activeElement = toggle(xai());
+		toggle(xai()).focused = false;
+		await r.controller.reload();
+		deepStrictEqual([toggle(xai()).getAttribute("aria-expanded"), helpParts(xai()).length, toggle(xai()).focused, commandReads(r.calls).length], ["true", 4, true, 1]);
 		// Its API key stays usable: only the device-code sign-in is the terminal's.
-		strictEqual(one(xai, '[data-action="key"]').disabled, false);
-		// The same rule inside a login: the ChatGPT device-code method is shown, disabled, with the same tooltip.
+		deepStrictEqual([one(xai(), '[data-action="key"]').disabled, r.sent()], [false, []]);
+	} },
+	{ name: "panel-the-terminal-command-is-copied-and-the-line-under-it-says-whether-that-worked", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())], [TERMINAL]: [answer({ command: COMMAND })] });
+		await r.controller.start();
+		const xai = () => row(r.body, XAI);
+		await press(toggle(xai()));
+		const copied = () => one(xai(), '[data-part="terminal-copied"]');
+		const copy = one(xai(), '[data-action="copy-command"]');
+		r.document.activeElement = copy;
+		await press(copy);
+		deepStrictEqual([r.copies, helpParts(xai())], [[COMMAND], ["terminal-steps", "terminal-command", "copy-command", "terminal-copied", "terminal-key"]]);
+		deepStrictEqual([copied().textContent, copied().getAttribute("role"), copied().classList.contains("error")], [t("accounts.terminal.copied"), "status", false]);
+		// The pressed button is still the one on the page, with the focus.
+		deepStrictEqual([one(xai(), '[data-action="copy-command"]') === copy, copy.focused], [true, true]);
+		r.clipboard.works = false;
+		await press(copy);
+		deepStrictEqual([copied().textContent, copied().classList.contains("error"), r.copies.length], [t("accounts.terminal.copyFailed"), true, 2]);
+		// Closing the block or opening the settings again takes the result line away.
+		await press(toggle(xai()));
+		await press(toggle(xai()));
+		deepStrictEqual(xai().querySelectorAll('[data-part="terminal-copied"]'), []);
+		await press(copy);
+		await r.controller.start();
+		deepStrictEqual([xai().querySelectorAll('[data-part="terminal-copied"]'), helps(xai()).length, r.sent()], [[], 1, []]);
+	} },
+	{ name: "panel-a-refused-terminal-read-shows-its-reason-and-the-next-opening-reads-again", run: async (m) => {
+		const { t } = m.i18n;
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())], [TERMINAL]: [answer({ ok: false, error: "engine_not_ready" }, 503), answer({ command: COMMAND })] });
+		await r.controller.start();
+		const xai = () => row(r.body, XAI);
+		await press(toggle(xai()));
+		const failure = one(xai(), '[data-part="terminal-failure"]');
+		deepStrictEqual([helpParts(xai()), failure.textContent, failure.classList.contains("error"), failure.getAttribute("role")],
+			[["terminal-steps", "terminal-failure", "terminal-key"], t("accounts.error.engine_not_ready"), true, "status"]);
+		await press(toggle(xai()));
+		strictEqual(commandReads(r.calls).length, 1);
+		const again = press(toggle(xai()));
+		// The new read is under way: the old reason is gone.
+		deepStrictEqual(helpParts(xai()), ["terminal-steps", "terminal-loading", "terminal-key"]);
+		await again;
+		deepStrictEqual([one(xai(), '[data-part="terminal-command"]').textContent, commandReads(r.calls).length], [COMMAND, 2]);
+		// A lost connection reads the same way.
+		const lost = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())] });
+		await lost.controller.start();
+		await press(toggle(row(lost.body, XAI)));
+		strictEqual(one(lost.body, '[data-part="terminal-failure"]').textContent, t("accounts.error.network"));
+	} },
+	{ name: "panel-a-terminal-command-that-arrives-after-the-block-was-closed-changes-nothing-visible", run: async (m) => {
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing())], [TERMINAL]: [answer({ command: COMMAND })] });
+		await r.controller.start();
+		// Both presses and the look at the page happen before the answer can arrive: nothing is awaited in between.
+		const reading = press(toggle(row(r.body, XAI)));
+		const closing = press(toggle(row(r.body, XAI)));
+		const intro = one(r.body, '[data-part="intro"]');
+		const before = held(r.body);
+		await Promise.all([reading, closing]);
+		deepStrictEqual([held(r.body), helps(r.body), one(r.body, '[data-part="intro"]') === intro], [before, [], true]);
+		// The answer is kept: the next opening shows it at once.
+		await press(toggle(row(r.body, XAI)));
+		deepStrictEqual([one(r.body, '[data-part="terminal-command"]').textContent, commandReads(r.calls).length], [COMMAND, 1]);
+	} },
+	{ name: "panel-the-chatgpt-device-code-option-opens-the-same-help-inside-the-sign-in-and-never-sends-an-answer", run: async (m) => {
+		const { t } = m.i18n;
+		const next: Login = { ...METHODS, prompt: { ...METHODS.prompt!, dialogId: "d-again" } };
+		const r = rig(m, {
+			[STATUS]: [answer(status())], [LIST]: [answer(listing())], [TERMINAL]: [answer({ command: COMMAND })],
+			[`POST ${LOGIN}`]: [answer({ login: { provider: CHATGPT_PROVIDER, phase: "starting" } })], [`GET ${LOGIN}`]: [answer({ login: METHODS })], [`POST ${LOGIN}/answer`]: [answer({ login: next })],
+		});
+		await r.controller.start();
 		await press(one(row(r.body, CHATGPT_PROVIDER), '[data-action="sign-in"]'));
+		// The question arrives with a poll, which draws the sign-in alone.
+		await r.live()[0]!.run();
 		const panel = one(row(r.body, CHATGPT_PROVIDER), '[data-part="login"]');
 		const options = panel.querySelectorAll("[data-option]");
-		deepStrictEqual(options.map((option) => [option.getAttribute("data-option"), option.disabled, option.textContent]), [
-			[CHATGPT_LOGIN_METHODS.browser.label, false, CHATGPT_LOGIN_METHODS.browser.label],
-			[CHATGPT_LOGIN_METHODS.deviceCode.label, true, `${CHATGPT_LOGIN_METHODS.deviceCode.label} · ${t("accounts.terminalOnly")}`],
+		deepStrictEqual(options.map((option) => [option.getAttribute("data-option"), option.getAttribute("data-action"), option.disabled, option.getAttribute("aria-expanded"), option.className, option.textContent]), [
+			[CHATGPT_LOGIN_METHODS.browser.label, null, false, null, "update-run", CHATGPT_LOGIN_METHODS.browser.label],
+			[CHATGPT_LOGIN_METHODS.deviceCode.label, "terminal-only", false, "false", "update-run", `${CHATGPT_LOGIN_METHODS.deviceCode.label} · ${t("accounts.terminalOnly")}`],
 		]);
 		deepStrictEqual(panel.querySelectorAll(".info-tip").map((node) => [node.getAttribute("data-tip-keep"), node.getAttribute("data-tip")]), [["", t("accounts.terminalOnly.tip")]]);
 		deepStrictEqual([options[0]!.parentNode!.className, options[1]!.parentNode!.className, options[1]!.parentNode!.querySelectorAll(".info-tip").length], ["update-buttons", "account-off", 1]);
+		const started = [["owner", "POST", LOGIN, { provider: CHATGPT_PROVIDER }]];
 		await press(options[1]!);
-		deepStrictEqual(r.sent(), [["owner", "POST", LOGIN, { provider: CHATGPT_PROVIDER }]]);
+		// ChatGPT has no API key way here, so the block has no key line.
+		deepStrictEqual([r.sent(), options[1]!.getAttribute("aria-expanded"), helpParts(panel), one(panel, '[data-part="terminal-command"]').textContent],
+			[started, "true", ["terminal-steps", "terminal-command", "copy-command"], COMMAND]);
+		// A poll with the same question leaves the open block alone, so a selected command stays selected.
+		const block = helps(panel)[0]!;
+		await r.live()[0]!.run();
+		strictEqual(helps(panel)[0] === block, true);
+		await press(options[1]!);
+		deepStrictEqual([r.sent(), options[1]!.getAttribute("aria-expanded"), helps(panel)], [started, "false", []]);
+		await press(options[1]!);
 		await press(options[0]!);
 		deepStrictEqual(r.sent()[1], ["owner", "POST", `${LOGIN}/answer`, { dialogId: "d-methods", value: CHATGPT_LOGIN_METHODS.browser.label }]);
+		// A new question starts with its help closed.
+		deepStrictEqual([toggle(panel).getAttribute("aria-expanded"), helps(panel), commandReads(r.calls).length], ["false", [], 1]);
+	} },
+	{ name: "panel-a-language-change-redraws-the-open-terminal-help-blocks", run: async (m) => {
+		const r = rig(m, { [STATUS]: [answer(status())], [LIST]: [answer(listing({}, METHODS))], [TERMINAL]: [answer({ command: COMMAND })] });
+		await r.controller.start();
+		for (const id of [XAI, CHATGPT_PROVIDER]) {
+			await press(toggle(row(r.body, id)));
+			await press(one(row(r.body, id), '[data-action="copy-command"]'));
+		}
+		const texts = (id: string) => [toggle(row(r.body, id)).textContent, ...one(row(r.body, id), '[data-part="terminal-help"]').children.map((node) => node.textContent)];
+		const want = (label: string, last: readonly string[]) => [label, m.i18n.t("accounts.terminal.steps"), COMMAND, m.i18n.t("accounts.terminal.copy"), m.i18n.t("accounts.terminal.copied"), ...last];
+		const english = texts(XAI);
+		m.i18n.setLanguage("ko", null);
+		try {
+			deepStrictEqual(texts(XAI), want(m.i18n.t("accounts.terminalOnly"), [m.i18n.t("accounts.terminal.key")]));
+			deepStrictEqual(texts(CHATGPT_PROVIDER), want(`${CHATGPT_LOGIN_METHODS.deviceCode.label} · ${m.i18n.t("accounts.terminalOnly")}`, []));
+			notStrictEqual(texts(XAI)[1], english[1]);
+			strictEqual(commandReads(r.calls).length, 1);
+		} finally {
+			m.i18n.setLanguage("en", null);
+		}
 	} },
 	{ name: "panel-an-oauth-sign-in-shows-the-address-as-a-link-polls-once-a-second-and-ends-with-the-account-listed", run: async (m) => {
 		const { t } = m.i18n;
@@ -783,7 +925,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const body = document.createElement("div");
 		const posts: string[] = [];
 		const controller = m.accounts.mountAccounts({
-			document, body, fetch: async () => Response.json(status()), setTimeout: () => 0, clearTimeout: () => {}, onStatus: () => {},
+			document, body, fetch: async () => Response.json(status()), setTimeout: () => 0, clearTimeout: () => {}, onStatus: () => {}, copy: async () => true,
 			request: async (path, init) => {
 				if (init?.method !== "POST") return Response.json(listing({ [`${OAUTH}/oauth`]: { configured: true, accounts: [{ name: "default", pinned: false }] } }));
 				posts.push(path);
@@ -825,17 +967,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await other.controller.start();
 		deepStrictEqual([other.body.querySelectorAll('[data-part="front-host"]'), one(other.body, '[data-part="failure"]').textContent], [[], t("accounts.error.http", { status: 403 })]);
 	} },
-	{ name: "panel-an-engine-without-the-sign-in-commands-explains-it-and-shows-the-terminal-hint", run: async (m) => {
+	{ name: "panel-an-engine-without-the-sign-in-commands-explains-it-and-shows-the-terminal-help-open", run: async (m) => {
 		const { t } = m.i18n;
-		const r = rig(m, { [STATUS]: [answer(status({}, true))], [LIST]: [answer({ ok: false, error: "engine_error", message: "Unknown command" }, 502)] });
+		const r = rig(m, { [STATUS]: [answer(status({}, true))], [LIST]: [answer({ ok: false, error: "engine_error", message: "Unknown command" }, 502)],
+			[TERMINAL]: [answer({ ok: false, error: "engine_not_ready" }, 503), answer({ command: COMMAND })] });
 		await r.controller.start();
 		deepStrictEqual([one(r.body, '[data-part="unsupported"]').textContent, one(r.body, '[data-part="terminal-hint"]').textContent], [t("accounts.unsupported"), t("accounts.unsupported.hint")]);
-		for (const lang of ["en", "ko"] as const) {
-			m.i18n.setLanguage(lang, null);
-			ok(m.i18n.t("accounts.unsupported.hint").includes("omo") && m.i18n.t("accounts.unsupported.hint").includes("/login"), lang);
-		}
-		m.i18n.setLanguage("en", null);
-		deepStrictEqual([r.body.querySelectorAll('[data-action], input, [data-part="failure"], [data-part="primary"]'), r.statuses], [[], [status({}, true)]]);
+		deepStrictEqual([helpParts(r.body), one(r.body, '[data-part="terminal-failure"]').textContent], [["terminal-steps", "terminal-failure"], t("accounts.error.engine_not_ready")]);
+		// Opening the settings again reads the command again. The block needs no toggle and offers no API key.
+		await r.controller.start();
+		deepStrictEqual([helpParts(r.body), one(r.body, '[data-part="terminal-command"]').textContent, actions(r.body)], [["terminal-steps", "terminal-command", "copy-command"], COMMAND, ["copy-command"]]);
+		await press(one(r.body, '[data-action="copy-command"]'));
+		deepStrictEqual([r.copies, one(r.body, '[data-part="terminal-copied"]').textContent], [[COMMAND], t("accounts.terminal.copied")]);
+		deepStrictEqual([r.body.querySelectorAll('input, [data-part="failure"], [data-part="primary"]'), r.statuses, commandReads(r.calls)], [[], [status({}, true), status({}, true)], ["owner", "owner"]]);
 	} },
 	{ name: "panel-a-refused-or-lost-read-shows-its-reason-and-retry-reads-again", run: async (m) => {
 		const { t } = m.i18n;

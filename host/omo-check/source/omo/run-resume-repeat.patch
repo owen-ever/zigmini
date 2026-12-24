@@ -1,0 +1,156 @@
+diff --git a/packages/senpi-task/src/manager/run-pause.ts b/packages/senpi-task/src/manager/run-pause.ts
+index 5f3495f5..46ac5bb8 100644
+--- a/packages/senpi-task/src/manager/run-pause.ts
++++ b/packages/senpi-task/src/manager/run-pause.ts
+@@ -30,7 +30,7 @@ export class RunPauseAdmissionHeld extends Error {
+   }
+ }
+ export type ResumeTaskResult =
+-  { readonly turnId: string } | { readonly otherHoldLive: true; readonly childSeq?: number }
++  { readonly turnId: string | undefined } | { readonly otherHoldLive: true; readonly childSeq?: number }
+ 
+ export type LostResumeResult = ResumeTaskResult | { readonly notHeld: true }
+ // `childSeqCutoff` is the hold the run already observed; without it the engine is asked.
+diff --git a/packages/senpi-task/src/pause/native-child-pause.ts b/packages/senpi-task/src/pause/native-child-pause.ts
+index b555fcd1..18472c99 100644
+--- a/packages/senpi-task/src/pause/native-child-pause.ts
++++ b/packages/senpi-task/src/pause/native-child-pause.ts
+@@ -5,8 +5,9 @@ export type NativeResumeResult =
+   | { readonly released: false; readonly reason: "stale" | "not_held" | "wrong_parent" }
+   // Released, but the child stays held (a newer child Stop or another hold): no turn started.
+   | { readonly released: true; readonly otherHoldLive: true }
+-  // The engine started the resumed turn; `outcome` settles with that turn's result only.
+-  | { readonly released: true; readonly turnId: string; readonly outcome: Promise<RunnerOutcome> }
++  // The engine started the resumed turn, or starts it later when it answers without a turn id (zigmini bug 448); `outcome`
++  // settles with that turn's result only.
++  | { readonly released: true; readonly turnId: string | undefined; readonly outcome: Promise<RunnerOutcome> }
+ 
+ /**
+  * A child's own engine pause controls. Present only when the child's engine implements the
+diff --git a/packages/senpi-task/src/pause/ports.ts b/packages/senpi-task/src/pause/ports.ts
+index 62c07806..95acde06 100644
+--- a/packages/senpi-task/src/pause/ports.ts
++++ b/packages/senpi-task/src/pause/ports.ts
+@@ -44,7 +44,7 @@ export type EngineHoldChangedEvent = EnginePauseState & {
+ }
+ 
+ export type ResumedChildTurn = {
+-  readonly turnId: string
++  readonly turnId: string | undefined
+   readonly outcome: Promise<RunnerOutcome>
+ }
+ 
+diff --git a/packages/senpi-task/src/pause/run-controller.ts b/packages/senpi-task/src/pause/run-controller.ts
+index d75c1dbb..a7d03ba3 100644
+--- a/packages/senpi-task/src/pause/run-controller.ts
++++ b/packages/senpi-task/src/pause/run-controller.ts
+@@ -33,7 +33,7 @@ export type RunPauseEffects = {
+     request: ResumeParticipantRequest,
+     credential: ResumeCredential | undefined,
+   ): Promise<
+-    | { readonly kind: "resumed"; readonly turnId?: string }
++    | { readonly kind: "resumed"; readonly turnId?: string | undefined }
+     | { readonly kind: "held_by_user"; readonly childSeq: number }
+     | { readonly kind: "settled" }
+   >
+@@ -324,7 +324,11 @@ export class RunPauseController {
+         key: participant.key,
+         reason,
+       })
+-      this.registry.update(parentSessionId, pauseSeq, participant.key, { state: "lost", lostReason: reason })
++      // zigmini run-resume-repeat (bug 448): a retry that fails keeps the reason the child was lost for.
++      this.registry.update(parentSessionId, pauseSeq, participant.key, {
++        state: "lost",
++        lostReason: participant.lostReason ?? reason,
++      })
+       if (!current()) return "superseded"
+       const code =
+         error instanceof NativeResumeRefusedError ||
+diff --git a/packages/senpi-task/src/runners/in-process/native-run-pause.ts b/packages/senpi-task/src/runners/in-process/native-run-pause.ts
+index 5e24524c..0fcd9604 100644
+--- a/packages/senpi-task/src/runners/in-process/native-run-pause.ts
++++ b/packages/senpi-task/src/runners/in-process/native-run-pause.ts
+@@ -50,7 +50,7 @@ export function createInProcessRunPause(
+           watch.cancel()
+           return { released: false, reason: result.reason }
+         }
+-        if (result.turnId === undefined) {
++        if (result.otherHoldLive) {
+           watch.cancel()
+           return { released: true, otherHoldLive: true }
+         }
+diff --git a/packages/senpi-task/src/runners/rpc-host/handle.ts b/packages/senpi-task/src/runners/rpc-host/handle.ts
+index a4452fd3..c373324c 100644
+--- a/packages/senpi-task/src/runners/rpc-host/handle.ts
++++ b/packages/senpi-task/src/runners/rpc-host/handle.ts
+@@ -454,6 +454,7 @@ export function createHostSessionHandle(options: HostSessionHandleOptions): Host
+     runPause: createRpcRunPause({
+       taskId,
+       claimNextTurn: claims.claim,
++      beginTurn,
+       currentOutcome: () => waiters.waitForOutcome(turnOutcome, outcome, finalText, tracking.evidence()),
+       control: () => {
+         const wire = client.taskParentWire?.()
+diff --git a/packages/senpi-task/src/runners/rpc/handle.ts b/packages/senpi-task/src/runners/rpc/handle.ts
+index 0fa826ae..22412a57 100644
+--- a/packages/senpi-task/src/runners/rpc/handle.ts
++++ b/packages/senpi-task/src/runners/rpc/handle.ts
+@@ -239,6 +239,7 @@ export function createRpcChildHandle(options: CreateRpcChildHandleOptions): Trac
+     control: () => control,
+     currentOutcome: waitForOutcome,
+     claimNextTurn: claims.claim,
++    beginTurn,
+   })
+ 
+   return {
+diff --git a/packages/senpi-task/src/runners/rpc/native-run-pause.ts b/packages/senpi-task/src/runners/rpc/native-run-pause.ts
+index 6a74feba..21b31bfc 100644
+--- a/packages/senpi-task/src/runners/rpc/native-run-pause.ts
++++ b/packages/senpi-task/src/runners/rpc/native-run-pause.ts
+@@ -13,7 +13,8 @@ type TaskParentControl = ReturnType<typeof createTaskParentControl>
+ export function createRpcRunPause(input: {
+   readonly taskId: string
+   control(): TaskParentControl
+-  claimNextTurn(): () => void
++  claimNextTurn(): () => boolean
++  beginTurn(): void
+   currentOutcome(): Promise<RunnerOutcome>
+ }): NativeRunPause {
+   const unsupported = async <T>(run: (control: TaskParentControl) => Promise<T>): Promise<T> => {
+@@ -35,11 +36,14 @@ export function createRpcRunPause(input: {
+           releaseClaim()
+           return receipt
+         }
+-        if (receipt.otherHoldLive === true || receipt.turnId === undefined) {
++        if (receipt.otherHoldLive === true) {
+           releaseClaim()
+           return { released: true, otherHoldLive: true }
+         }
+         // The engine answers after the turn's agent_start, which this connection already delivered.
++        // zigmini run-resume-repeat (bug 448): without a turn id the child is released, but its turn waits behind a
++        // compaction. The turn is tracked from here, as after a prompt, so its end or the child's exit is its outcome.
++        if (receipt.turnId === undefined && releaseClaim()) input.beginTurn()
+         return { released: true, turnId: receipt.turnId, outcome: input.currentOutcome() }
+       } catch (error) {
+         releaseClaim()
+diff --git a/packages/senpi-task/src/runners/rpc/turn-claim.ts b/packages/senpi-task/src/runners/rpc/turn-claim.ts
+index 501c5e9c..58529dc3 100644
+--- a/packages/senpi-task/src/runners/rpc/turn-claim.ts
++++ b/packages/senpi-task/src/runners/rpc/turn-claim.ts
+@@ -5,11 +5,14 @@
+ export function createTurnClaim() {
+   let claimed: object | undefined
+   return {
+-    claim(): () => void {
++    /** The returned function gives the claim up; it answers whether the turn had not started yet. */
++    claim(): () => boolean {
+       const claim = {}
+       claimed = claim
+       return () => {
+-        if (claimed === claim) claimed = undefined
++        if (claimed !== claim) return false
++        claimed = undefined
++        return true
+       }
+     },
+     consume(): boolean {

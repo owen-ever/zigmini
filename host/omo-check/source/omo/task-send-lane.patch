@@ -1,0 +1,984 @@
+diff --git a/packages/omo-senpi/src/components/task/dag-tool-contract.ts b/packages/omo-senpi/src/components/task/dag-tool-contract.ts
+index d7771d65..3effed9e 100644
+--- a/packages/omo-senpi/src/components/task/dag-tool-contract.ts
++++ b/packages/omo-senpi/src/components/task/dag-tool-contract.ts
+@@ -59,7 +59,7 @@ export type DagToolError = {
+   readonly node_ids: readonly string[]
+ }
+ 
+-/** How the engine delivered a send: steered into a live turn, revived a resident child, or queued. */
++/** What a send did: started a turn of a live child, revived a finished one, or queued (its model has not read it). */
+ export type DagToolSendDelivery = "steer" | "revive" | "queued" | "uncertain" | "guidance" | "held"
+ 
+ export type DagToolSendOutcome = {
+diff --git a/packages/omo-senpi/src/components/task/dag-tool-control.ts b/packages/omo-senpi/src/components/task/dag-tool-control.ts
+index 9bade91a..2ab940fb 100644
+--- a/packages/omo-senpi/src/components/task/dag-tool-control.ts
++++ b/packages/omo-senpi/src/components/task/dag-tool-control.ts
+@@ -82,8 +82,12 @@ export async function sendAction(deps: DagToolDeps, params: DagToolInput, runId:
+         : sent.delivery === "uncertain"
+           ? `uncertain: the host did not acknowledge the message to dag node ${sent.nodeId}; it may still be delivered. omo will confirm by itself; do not resend the same text. Effect id: ${sent.effectId}`
+           : sent.delivery === "queued"
+-            ? `Queued the message for dag node ${sent.nodeId}; pending host delivery.`
+-            : `Delivered the message to dag node ${sent.nodeId} (${sent.delivery}).`
++            ? sent.queuePosition === undefined
++              ? `Queued the message for dag node ${sent.nodeId}. Its model has not read it yet; it reads it at its next step. Do not send it again.`
++              : `Queued the message for dag node ${sent.nodeId}; pending host delivery.`
++            : sent.delivery === "steer"
++              ? `Started a turn of dag node ${sent.nodeId} with the message.`
++              : `Revived dag node ${sent.nodeId} with the message.`
+   return toolResult(text, {
+     kind: "sent",
+     run_id: runId,
+diff --git a/packages/senpi-task/src/dag/node-send.ts b/packages/senpi-task/src/dag/node-send.ts
+index 09bb5419..cb34aca3 100644
+--- a/packages/senpi-task/src/dag/node-send.ts
++++ b/packages/senpi-task/src/dag/node-send.ts
+@@ -14,6 +14,7 @@ import type { DagNode, DagNodeId, DagRunId } from "./types"
+ export type DagNodeSendResult = {
+   readonly nodeId: DagNodeId
+   readonly taskId?: string
++  /** `queued` with a `queuePosition`: the child has not taken it yet; without one: its model has not read it yet. */
+   readonly delivery: "steer" | "revive" | "queued" | "uncertain" | "guidance" | "held"
+   readonly guidanceId?: string
+   readonly effectId?: string
+@@ -80,6 +81,7 @@ export async function sendToDagNode(
+       message,
+       callerSessionId: record.parentSessionId,
+       allScope: true,
++      deliverAs: "steer",
+     })
+     // From a revived child on, the send never gives the lease back: the revive watcher owns its end.
+     revived = outcome.kind === "revived"
+@@ -125,14 +127,14 @@ function foldSendOutcome(
+       controlJournal(options, record, undefined, steerRecordRefused(options, nodeId)).append(
+         dagNodeSteeredEvent({ nodeId, taskId, delivery: "steer" }),
+       )
+-      return { nodeId, taskId, delivery: "steer" }
++      return { nodeId, taskId, delivery: outcome.waiting === true ? "queued" : "steer" }
+     case "revived": {
+       // The child runs now: its watcher is armed before any fallible write and owns the lease's end.
+       const settled = watchRevived?.(nodeId, taskId) ?? watchRevivedTask(options, nodeId, taskId)
+       const journal = controlJournal(options, record)
+       journal.append(dagNodeSteeredEvent({ nodeId, taskId, delivery: "revive" }))
+       journal.append(dagNodeTransitionedEvent({ nodeId, from: node.state, to: "running", reason: { kind: "revived" } }))
+-      return { nodeId, taskId, delivery: "revive", settled }
++      return { nodeId, taskId, delivery: outcome.waiting === true ? "queued" : "revive", settled }
+     }
+     case "delivery_uncertain":
+       throw new DagNodeControlError({
+diff --git a/packages/senpi-task/src/eval-handles/run-after-engine.ts b/packages/senpi-task/src/eval-handles/run-after-engine.ts
+index e5754b41..2bf47e8a 100644
+--- a/packages/senpi-task/src/eval-handles/run-after-engine.ts
++++ b/packages/senpi-task/src/eval-handles/run-after-engine.ts
+@@ -7,7 +7,7 @@ import { assertCurrentRun, isSettled, loadFencedTask, taskSnapshot, type TaskRea
+ export const SEND_HOST_STATUS = {
+   /** The run ended while the message was delivered; a follow-up turn would be a newer epoch, so re-fetch to follow it. */
+   deliveredAfterEnd: "delivered_after_run_ended",
+-  /** The message was durably accepted locally but the host has not received it yet: never a delivery. */
++  /** The message waits: here until the host takes it, or in the child until its model reads it. Never a delivery. */
+   queued: "queued",
+ } as const
+ 
+@@ -65,7 +65,7 @@ class RunAfterEngine {
+     return taskSnapshot(this.#record, target)
+   }
+ 
+-  /** The reply for a message only queued locally: it stays `queued` even when the run ended before this read. */
++  /** The reply for a message that still waits: it stays `queued` even when the run ended before this read. */
+   queued(ref: HandleRef): HandleSnapshot {
+     const target = this.#settledRun(ref)
+     if ("host_status" in target) return target
+diff --git a/packages/senpi-task/src/eval-handles/steer-refs.ts b/packages/senpi-task/src/eval-handles/steer-refs.ts
+index cf426626..9994b186 100644
+--- a/packages/senpi-task/src/eval-handles/steer-refs.ts
++++ b/packages/senpi-task/src/eval-handles/steer-refs.ts
+@@ -58,6 +58,7 @@ export async function sendRef(
+     message,
+     callerSessionId: ctx.ownerSessionId,
+     expectedRunEpoch: ref.run_epoch,
++    deliverAs: "steer",
+   })
+   const runAt = prior.reread(deps.tasks, "not_found")
+   switch (outcome.kind) {
+@@ -69,8 +70,10 @@ export async function sendRef(
+         `${outcome.reason}: ${outcome.detail}. Action: ${outcome.action}.`,
+       )
+     case "revived":
++      if (outcome.waiting === true) return runAt(outcome.run_epoch).queued(ref)
+       return runAt(outcome.run_epoch).delivered(ref, `revived as epoch ${outcome.run_epoch}`)
+     case "steered":
++      if (outcome.waiting === true) return runAt(ref.run_epoch).queued(ref)
+       return runAt(ref.run_epoch).delivered(ref, undefined)
+     case "held":
+       return runAt(ref.run_epoch).delivered(ref, "held until the run resumes")
+diff --git a/packages/senpi-task/src/index.ts b/packages/senpi-task/src/index.ts
+index fa2db97b..6c3f1ce2 100644
+--- a/packages/senpi-task/src/index.ts
++++ b/packages/senpi-task/src/index.ts
+@@ -501,7 +501,7 @@ export type {
+ } from "./lifecycle"
+ export { deferralOutlookFor } from "./lifecycle/deferred-revival-reasons"
+ export type { DeferralOutlook } from "./lifecycle/deferred-revival-reasons"
+-export { DEFAULT_SEND_DELIVERY, createSteeringEngine } from "./steering"
++export { createSteeringEngine } from "./steering"
+ export type {
+   CancelOutcome,
+   DestructionCause,
+diff --git a/packages/senpi-task/src/manager/child-handle.ts b/packages/senpi-task/src/manager/child-handle.ts
+index 2da8b445..e2302b9b 100644
+--- a/packages/senpi-task/src/manager/child-handle.ts
++++ b/packages/senpi-task/src/manager/child-handle.ts
+@@ -4,6 +4,7 @@ import { finishedTurnOutcome } from "../runners/pending-async-work"
+ import type { HostSessionChildHandle } from "../runners/rpc-host/handle-port"
+ import type { HostSessionReplaced } from "../runners/rpc-host/session-client"
+ import type {
++  InputAnswer,
+   InputIdentity,
+   RpcChildHandle,
+   RpcEntriesResult,
+@@ -89,7 +90,8 @@ export type ManagedChildHandle = {
+   stopWhenReachable?(): Promise<void>
+   // `identity` names the input by the caller's own durable id (a queued steer's entry id), which the
+   // child then holds it under (#2838 step 4); without it the runner mints one.
+-  steer(text: string, identity?: InputIdentity): Promise<void>
++  // A steer reaches the model at its next step; one to a child at rest starts a turn. The answer says which.
++  steer(text: string, identity?: InputIdentity): Promise<InputAnswer>
+   followUp(text: string, identity?: InputIdentity): Promise<void>
+   abort(): Promise<void>
+   subscribe(listener: ManagedChildListener): () => void
+diff --git a/packages/senpi-task/src/manager/manager-contract.ts b/packages/senpi-task/src/manager/manager-contract.ts
+index 53e8370b..647d8fb0 100644
+--- a/packages/senpi-task/src/manager/manager-contract.ts
++++ b/packages/senpi-task/src/manager/manager-contract.ts
+@@ -38,7 +38,7 @@ export type TaskManager = {
+   findOwnedTasks(owner: DagTaskOwnerScope): readonly TaskRecord[]
+   /** A refused self-started turn of this task is not confirmed stopped yet: the task still counts as live. */
+   selfResumeStopPending?(taskId: string): boolean
+-  continueTask(taskIdOrName: string, prompt: string, deliverAs?: "steer" | "followUp"): Promise<ContinueResult>
++  continueTask(taskIdOrName: string, prompt: string, deliverAs: "steer" | "followUp"): Promise<ContinueResult>
+   sendToTask(input: SendInput): Promise<SendOutcome>
+   interruptTask(idOrName: string, options?: InterruptOptions): Promise<InterruptOutcome>
+   cancelTask(idOrName: string, reason?: string, options?: CancelOptions): Promise<CancelOutcome>
+diff --git a/packages/senpi-task/src/manager/manager.ts b/packages/senpi-task/src/manager/manager.ts
+index 5002e027..3d7b96f3 100644
+--- a/packages/senpi-task/src/manager/manager.ts
++++ b/packages/senpi-task/src/manager/manager.ts
+@@ -446,7 +446,13 @@ class TaskManagerImpl implements TaskManager {
+         launch: (context) => this.#launch(context),
+         revive: (record, message, reservation) =>
+           this.#steering.sendToTask(
+-            { idOrName: record.task_id, message, callerSessionId: record.parent_session_id },
++            // An item starts the next job of a resting worker; it must never enter a job that still runs.
++            {
++              idOrName: record.task_id,
++              message,
++              callerSessionId: record.parent_session_id,
++              deliverAs: "followUp",
++            },
+             reservation,
+           ),
+         trackRevive: (taskId, epoch) => {
+@@ -819,7 +825,7 @@ class TaskManagerImpl implements TaskManager {
+   async continueTask(
+     taskIdOrName: string,
+     prompt: string,
+-    deliverAs: "steer" | "followUp" = "followUp",
++    deliverAs: "steer" | "followUp",
+   ): Promise<ContinueResult> {
+     const outcome = await this.#steering.sendToTask({ idOrName: taskIdOrName, message: prompt, deliverAs })
+     return toContinueResult(outcome)
+diff --git a/packages/senpi-task/src/runners/in-process/child-handle.ts b/packages/senpi-task/src/runners/in-process/child-handle.ts
+index 580dedbd..038ce42a 100644
+--- a/packages/senpi-task/src/runners/in-process/child-handle.ts
++++ b/packages/senpi-task/src/runners/in-process/child-handle.ts
+@@ -3,7 +3,7 @@ import { reportedEffectiveModel, type CatalogModelIdentity, type EffectiveModel
+ 
+ import type { TaskInterruptCause } from "../../state/record-types"
+ import type { NativeRunPause } from "../../pause/native-child-pause"
+-import type { InputIdentity } from "../types"
++import type { InputAnswer, InputIdentity } from "../types"
+ import { createInProcessRunPause, type EngineTurnWatch, type RunHoldSession } from "./native-run-pause"
+ import type { TaskStartFailureKind, TaskStartFailureReason } from "../../state/start-failure"
+ import { createInProcessAsyncWork, type AsyncWorkSession, type InProcessAsyncWorkOptions } from "./async-work-turn"
+@@ -14,9 +14,6 @@ import { shutDownChildSession } from "./child-session-shutdown"
+ /** How the engine settled a steer/follow-up: delivered to the running turn, or queued behind it. */
+ export type QueuedInputDisposition = Awaited<ReturnType<AgentSession["steer"]>>
+ 
+-// ChildHandle.steer settles with no value: the manager does not consume the engine disposition.
+-const ignoreQueuedInputDisposition = (_disposition: QueuedInputDisposition): void => undefined
+-
+ export type ChildSessionEvent = {
+   readonly type: string
+   readonly message?: unknown
+@@ -40,6 +37,9 @@ export type ChildSession = RunHoldSession &
+     readonly sessionId: string
+     readonly model?: CatalogModelIdentity
+     readonly effectiveServiceTier?: string
++    /** Absent on fakes; a live AgentSession says whether a run or a compaction is in progress. */
++    readonly isStreaming?: boolean
++    readonly isCompacting?: boolean
+     prompt(text: string, options?: InputIdentity): Promise<void>
+     steer(text: string, images?: undefined, options?: InputIdentity): Promise<QueuedInputDisposition>
+     followUp(text: string, images?: undefined, options?: InputIdentity): Promise<QueuedInputDisposition>
+@@ -124,7 +124,7 @@ export type ChildHandle = {
+   readonly runPause?: NativeRunPause
+   /** The model the child session is ACTUALLY on, read live - the post-start record's source (#9722). */
+   effectiveModel(): EffectiveModel | undefined
+-  steer(text: string, identity?: InputIdentity): Promise<void>
++  steer(text: string, identity?: InputIdentity): Promise<InputAnswer>
+   followUp(text: string, identity?: InputIdentity): Promise<void>
+   abort(): Promise<void>
+   // A cancel was accepted: a turn held on the child's own work ends cancelled now (omo#10487).
+@@ -284,7 +284,14 @@ function createTrackedChildHandle(
+     sessionId: session.sessionId,
+     ...(runPause === undefined ? {} : { runPause }),
+     effectiveModel: () => reportedEffectiveModel(session.model, session.effectiveServiceTier),
+-    steer: (text, identity) => session.steer(text, undefined, identity).then(ignoreQueuedInputDisposition),
++    steer: async (text, identity) => {
++      // A child at rest reads its queue only with its next prompt, so the message starts that turn, as a task host
++      // does for `whenIdle: "start"`: the parent steers a child until it has recorded its end (zigmini bug 711).
++      if (turnActive || session.isStreaming === true || session.isCompacting === true)
++        return session.steer(text, undefined, identity)
++      beginTurn(text, identity)
++      return "started"
++    },
+     followUp: async (text, identity) => {
+       // While a turn is running, a follow-up is queued and delivered when the agent settles. Once
+       // the child is idle/resident, a follow-up REVIVES it: drive a fresh turn and re-arm tracking.
+diff --git a/packages/senpi-task/src/runners/input-delivery.ts b/packages/senpi-task/src/runners/input-delivery.ts
+index ea28cb4b..4e76af48 100644
+--- a/packages/senpi-task/src/runners/input-delivery.ts
++++ b/packages/senpi-task/src/runners/input-delivery.ts
+@@ -1,5 +1,6 @@
+ import { InputUncertainError, type InputEffects } from "./input-effects"
+ import { isBusyChildRejection, type RpcStreamingBehavior } from "./rpc/delivery-semantics"
++import type { InputAnswer } from "./types"
+ 
+ /** One queueing policy for identified inputs on either transport. A busy refusal is not an admission. */
+ export function createInputDelivery(input: {
+@@ -36,10 +37,10 @@ export function createInputDelivery(input: {
+         throw error
+       }
+     },
+-    async steer(message: string, clientMessageId?: string): Promise<void> {
++    async steer(message: string, clientMessageId?: string): Promise<InputAnswer> {
+       input.beginTurn()
+       try {
+-        await input.effects.send({
++        return await input.effects.send({
+           type: "steer",
+           message,
+           ...(clientMessageId === undefined ? {} : { clientMessageId }),
+diff --git a/packages/senpi-task/src/runners/input-effects.ts b/packages/senpi-task/src/runners/input-effects.ts
+index ff85bdde..1f45e34d 100644
+--- a/packages/senpi-task/src/runners/input-effects.ts
++++ b/packages/senpi-task/src/runners/input-effects.ts
+@@ -1,6 +1,7 @@
+ import { log } from "@oh-my-opencode/utils"
+ import type { TaskRecordStore } from "../store"
+ import { RpcRequestTimeout } from "./rpc/errors"
++import type { InputAnswer } from "./types"
+ 
+ export type InputCommand = {
+   readonly type: "prompt" | "steer" | "follow_up"
+@@ -52,7 +53,7 @@ export type InputEffects = ReturnType<typeof createInputEffects>
+ export function createInputEffects(input: {
+   readonly taskId: string
+   readonly store?: TaskRecordStore
+-  readonly send: (command: IdentifiedInput) => Promise<void>
++  readonly send: (command: IdentifiedInput) => Promise<InputAnswer>
+   /**
+    * The child's admission read (#2838 step 4). With it, an unacknowledged input is resolved by its id before
+    * anything is resent: admitted settles it, not_admitted resends the SAME id, an unreadable answer keeps it
+@@ -153,7 +154,7 @@ export function createInputEffects(input: {
+   }
+ 
+   return {
+-    async send(command: InputCommand, write = input.send): Promise<void> {
++    async send(command: InputCommand, write = input.send): Promise<InputAnswer> {
+       const own = command.clientMessageId
+       let id = own ?? `${taskId}:0:${++localSeq}`
+       let runEpoch: number | undefined
+@@ -172,7 +173,7 @@ export function createInputEffects(input: {
+       })
+       const identified: IdentifiedInput = { ...command, clientMessageId: id }
+       try {
+-        await write(identified)
++        return await write(identified)
+       } catch (error) {
+         if (isConflict(error)) throw new InputConflictError(id)
+         if (!isUnacknowledged(error)) throw error
+diff --git a/packages/senpi-task/src/runners/rpc-host/handle-port.ts b/packages/senpi-task/src/runners/rpc-host/handle-port.ts
+index 632a6c96..1f15d459 100644
+--- a/packages/senpi-task/src/runners/rpc-host/handle-port.ts
++++ b/packages/senpi-task/src/runners/rpc-host/handle-port.ts
+@@ -2,6 +2,7 @@ import type { RunnerOutcome } from "../in-process/child-handle"
+ import type { ChildExtensionListener } from "../child-extension-events"
+ import type {
+   ChildEventListener,
++  InputAnswer,
+   RpcChildHandle,
+   RpcEntriesResult,
+   RpcSwitchSessionResult,
+@@ -54,7 +55,7 @@ export interface HostSessionLiveness {
+ export interface HostSessionPort {
+   readonly socketPath: string
+   readonly transportGone: Promise<unknown>
+-  send(command: HostSessionCommand): Promise<void>
++  send(command: HostSessionCommand): Promise<InputAnswer>
+   // The run hold commands over this connection; absent on ports that cannot carry them.
+   taskParentWire?(): TaskParentWire
+   getState(): Promise<HostSessionLiveness>
+diff --git a/packages/senpi-task/src/runners/rpc-host/handle-recovery.ts b/packages/senpi-task/src/runners/rpc-host/handle-recovery.ts
+index 40355b25..fb434522 100644
+--- a/packages/senpi-task/src/runners/rpc-host/handle-recovery.ts
++++ b/packages/senpi-task/src/runners/rpc-host/handle-recovery.ts
+@@ -18,9 +18,10 @@ import {
+   type TransportRecoveryOptions,
+ } from "./transport-recovery"
+ import { InputUncertainError } from "../input-effects"
++import type { InputAnswer } from "../types"
+ 
+ export interface HandleRecoveryHost {
+-  continueInput?(command: import("../input-effects").InputCommand): Promise<void>
++  continueInput?(command: import("../input-effects").InputCommand): Promise<InputAnswer>
+   readonly taskId: string
+   readonly reattach: HostSessionReattach | undefined
+   readonly events: HostShardEvents | undefined
+@@ -50,7 +51,7 @@ export interface HandleRecoveryHost {
+ }
+ 
+ export interface HandleRecovery {
+-  issue(command: HostSessionCommand): Promise<void>
++  issue(command: HostSessionCommand): Promise<InputAnswer>
+   onTransportGone(lost: HostSessionPort): void
+   settled(): Promise<void>
+   currentPort(): Promise<HostSessionPort>
+@@ -75,18 +76,18 @@ export function createHandleRecovery(host: HandleRecoveryHost): HandleRecovery {
+   let reattaching: Promise<void> | undefined
+   let deliveries = 0
+ 
+-  const issue = async (command: HostSessionCommand): Promise<void> => {
++  const issue = async (command: HostSessionCommand): Promise<InputAnswer> => {
+     await reattaching
+     const live = host.port()
+     deliveries += 1
+     try {
+-      await live.send(command)
++      return await live.send(command)
+     } catch (error) {
+       if (!isTransportLossError(error) || host.reattach === undefined || !host.alive()) throw error
+       await live.transportGone
+       await reattaching
+       if (!host.alive()) throw error
+-      await host.port().send(command)
++      return await host.port().send(command)
+     } finally {
+       deliveries -= 1
+     }
+diff --git a/packages/senpi-task/src/runners/rpc-host/handle-teardown.ts b/packages/senpi-task/src/runners/rpc-host/handle-teardown.ts
+index 1cbb8fc2..917d8409 100644
+--- a/packages/senpi-task/src/runners/rpc-host/handle-teardown.ts
++++ b/packages/senpi-task/src/runners/rpc-host/handle-teardown.ts
+@@ -130,7 +130,7 @@ export type ConfirmedCloseOutcome =
+  * callers can also race a fresh-connection retry in parallel and call `cancel()` once either wins.
+  */
+ export async function endSessionOnHostConfirmed(input: HostTeardownInput): Promise<ConfirmedCloseOutcome> {
+-  const bestEffort = async (work: () => Promise<void>, step: string): Promise<void> => {
++  const bestEffort = async (work: () => Promise<unknown>, step: string): Promise<void> => {
+     try {
+       await work()
+     } catch (error) {
+@@ -179,7 +179,7 @@ export async function endSessionOnHostConfirmed(input: HostTeardownInput): Promi
+ // Bounded teardown: a daemon that never answers must not hold the parent's shutdown open, and a
+ // session is never ended with a signal.
+ export async function endSessionOnHost(input: HostTeardownInput, next: "closed" | "terminated"): Promise<boolean> {
+-  const bestEffort = async (work: () => Promise<void>, step: string): Promise<void> => {
++  const bestEffort = async (work: () => Promise<unknown>, step: string): Promise<void> => {
+     try {
+       await work()
+     } catch (error) {
+diff --git a/packages/senpi-task/src/runners/rpc-host/handle.ts b/packages/senpi-task/src/runners/rpc-host/handle.ts
+index c373324c..d61d864f 100644
+--- a/packages/senpi-task/src/runners/rpc-host/handle.ts
++++ b/packages/senpi-task/src/runners/rpc-host/handle.ts
+@@ -416,10 +416,10 @@ export function createHostSessionHandle(options: HostSessionHandleOptions): Host
+     onLiveness: heartbeat.subscribe,
+     // A child whose cancel is waiting on its lost connection is stopped by that cancel: an abort (a
+     // parent shutting down suspends it) must not wait out the whole recovery for nothing.
+-    abort: () => {
++    abort: async () => {
+       abortedByUser = true
+-      if (stop.requested() && recovery.recovering()) return Promise.resolve()
+-      return recovery.issue({ type: "abort" })
++      if (stop.requested() && recovery.recovering()) return
++      await recovery.issue({ type: "abort" })
+     },
+     transportRecovering: () => recovery.recovering() && outcome === undefined,
+     markStopping: stop.markStopping,
+diff --git a/packages/senpi-task/src/runners/rpc-host/host-command-dispatch.ts b/packages/senpi-task/src/runners/rpc-host/host-command-dispatch.ts
+index 6b122954..119b2d6f 100644
+--- a/packages/senpi-task/src/runners/rpc-host/host-command-dispatch.ts
++++ b/packages/senpi-task/src/runners/rpc-host/host-command-dispatch.ts
+@@ -1,7 +1,8 @@
++import type { InputAnswer } from "../types"
+ import type { HostSessionCommand } from "./session-client-contract"
+ import type { HostPromptDisposition, HostQueuedInputDisposition, HostRpcClient } from "./session-transport"
+ 
+-// The runner does not consume the host's input disposition, so a delivered command settles with no value.
++// Only a steer answers with the host's input disposition; every other delivered command settles with no value.
+ const ignoreHostDisposition = (_disposition: HostPromptDisposition | HostQueuedInputDisposition): void => undefined
+ 
+ /** Issue one child command on the engine client that holds the child's session. */
+@@ -9,7 +10,7 @@ export function dispatchHostCommand(
+   client: HostRpcClient,
+   routingId: string | undefined,
+   command: HostSessionCommand,
+-): Promise<void> {
++): Promise<InputAnswer> {
+   switch (command.type) {
+     case "prompt":
+       return client
+@@ -19,9 +20,9 @@ export function dispatchHostCommand(
+         })
+         .then(ignoreHostDisposition)
+     case "steer":
+-      return client
+-        .steer(command.message, undefined, { clientMessageId: command.clientMessageId })
+-        .then(ignoreHostDisposition)
++      // The parent still steers a child whose last answer it has not recorded yet. A plain steer would wait there for a
++      // next prompt that never comes, so the host starts a turn when the session is at rest (zigmini bug 711).
++      return client.steer(command.message, undefined, { clientMessageId: command.clientMessageId, whenIdle: "start" })
+     case "followUp":
+       return client
+         .followUp(command.message, undefined, { clientMessageId: command.clientMessageId })
+diff --git a/packages/senpi-task/src/runners/rpc-host/open-session.ts b/packages/senpi-task/src/runners/rpc-host/open-session.ts
+index 4bb96fb9..a3e00b16 100644
+--- a/packages/senpi-task/src/runners/rpc-host/open-session.ts
++++ b/packages/senpi-task/src/runners/rpc-host/open-session.ts
+@@ -28,7 +28,7 @@ export async function openTaskHostSession(input: {
+     open(request: HostSessionOpenInput): Promise<OpenedHostSession>
+     getState?(): Promise<HostSessionLiveness>
+     getAvailableModels?(): Promise<readonly unknown[]>
+-    send?(command: HostSessionCommand): Promise<void>
++    send?(command: HostSessionCommand): Promise<unknown>
+     close?(): Promise<unknown>
+   }
+   readonly spec: RpcRunnerSpec
+diff --git a/packages/senpi-task/src/runners/rpc-host/session-client-connection.ts b/packages/senpi-task/src/runners/rpc-host/session-client-connection.ts
+index 06be50c2..de9c3d6f 100644
+--- a/packages/senpi-task/src/runners/rpc-host/session-client-connection.ts
++++ b/packages/senpi-task/src/runners/rpc-host/session-client-connection.ts
+@@ -12,7 +12,7 @@ import { log } from "@oh-my-opencode/utils"
+ import type { SenpiHostProtocolInfo } from "../../lazy/senpi-barrel"
+ import type { AutoAnswerableUiRequest } from "../rpc/ui-auto-answer"
+ import { ChildParentLink } from "../parent-link"
+-import type { ChildEventListener, RpcEntriesResult, RpcSwitchSessionResult } from "../types"
++import type { ChildEventListener, InputAnswer, RpcEntriesResult, RpcSwitchSessionResult } from "../types"
+ import { createChildExtensionEvents } from "../child-extension-events"
+ import { SESSION_PARKED_CAUSE } from "./exit-mapping"
+ import { dispatchHostCommand } from "./host-command-dispatch"
+@@ -115,7 +115,7 @@ export class HostSessionClient {
+   }
+ 
+   // Every Promise-returning command is async so a detached connection rejects; callers guard them with .catch() (#8462).
+-  async send(command: HostSessionCommand): Promise<void> {
++  async send(command: HostSessionCommand): Promise<InputAnswer> {
+     if (command.type === "abort") this.parent.turnAborted()
+     return dispatchHostCommand(this.connected(command.type), this.routingId, command)
+   }
+diff --git a/packages/senpi-task/src/runners/rpc-host/session-transport.ts b/packages/senpi-task/src/runners/rpc-host/session-transport.ts
+index 68998811..124b9267 100644
+--- a/packages/senpi-task/src/runners/rpc-host/session-transport.ts
++++ b/packages/senpi-task/src/runners/rpc-host/session-transport.ts
+@@ -11,7 +11,7 @@ import { loadSenpiBarrel, senpiProbeHost, senpiRpcClient, type SenpiHostProtocol
+ import type { SenpiThinkingLevel } from "../../senpi/thinking-level"
+ import { designatedChainOf } from "../designated-fallback-profile"
+ import { personaPolicy, type PersonaPolicy } from "../rpc/persona-args"
+-import type { RpcEntriesResult, RpcPersona, RpcSwitchSessionResult } from "../types"
++import type { InputAnswer, RpcEntriesResult, RpcPersona, RpcSwitchSessionResult } from "../types"
+ import { HostUnavailableError, TASK_DAEMON_PROTOCOL_VERSION, TASK_DAEMON_REQUIRED_CAPABILITIES } from "./daemon"
+ import type { HostRunHoldClient } from "./task-parent-wire"
+ 
+@@ -40,11 +40,12 @@ export interface HostRpcClient extends HostRunHoldClient {
+     message: string,
+     options?: { streamingBehavior?: "steer" | "followUp"; clientMessageId?: string },
+   ): Promise<HostPromptDisposition>
++  /** With `whenIdle: "start"` a session at rest starts a turn with the message instead of keeping it queued. */
+   steer(
+     message: string,
+     images?: undefined,
+-    recovery?: { clientMessageId?: string },
+-  ): Promise<HostQueuedInputDisposition>
++    recovery?: { clientMessageId?: string; whenIdle?: "start" },
++  ): Promise<InputAnswer>
+   followUp(
+     message: string,
+     images?: undefined,
+diff --git a/packages/senpi-task/src/runners/rpc/handle.ts b/packages/senpi-task/src/runners/rpc/handle.ts
+index 22412a57..d44ac37f 100644
+--- a/packages/senpi-task/src/runners/rpc/handle.ts
++++ b/packages/senpi-task/src/runners/rpc/handle.ts
+@@ -6,6 +6,7 @@ import type { RunnerOutcome } from "../in-process/child-handle"
+ import type {
+   ChildEventListener,
+   ChildExitOutcome,
++  InputAnswer,
+   RpcChildHandle,
+   RpcTerminalAssistantMessage,
+   TerminateOptions,
+@@ -21,7 +22,7 @@ import { finishedTurnOutcome, pendingWorkOf } from "../pending-async-work"
+ import { exitTurnOutcome, extractAssistantText, promptFailureOutcome } from "./turn-outcome"
+ import { sessionIsIdle, type TurnSettlementScheduler } from "./turn-settlement"
+ import { createTurnTracking } from "./turn-tracking"
+-import { createInputEffects } from "../input-effects"
++import { createInputEffects, type IdentifiedInput } from "../input-effects"
+ import { readStdioAdmissions } from "../input-admission-read"
+ import { createInputDelivery } from "../input-delivery"
+ import { createRpcRunPause } from "./native-run-pause"
+@@ -198,10 +199,18 @@ export function createRpcChildHandle(options: CreateRpcChildHandleOptions): Trac
+     const response = await client.send(command)
+     assertOk(response, label)
+   }
++  // As on a task host (rpc-host/host-command-dispatch.ts): a steer to a session at rest starts a turn.
++  const writeInput = async (command: IdentifiedInput): Promise<InputAnswer> => {
++    const response = await client.send(
++      command.type === "steer" ? { ...command, type: "steer", whenIdle: "start" } : command,
++    )
++    assertOk(response, command.type)
++    return response.success && response.command === "steer" ? response.data?.disposition : undefined
++  }
+   const inputEffects = createInputEffects({
+     taskId,
+     store: options.inputStore,
+-    send: (command) => writeCommand(command, command.type),
++    send: writeInput,
+     read: (ids) => readStdioAdmissions(client, ids),
+   })
+ 
+diff --git a/packages/senpi-task/src/runners/types.ts b/packages/senpi-task/src/runners/types.ts
+index 58c0181c..dff7facf 100644
+--- a/packages/senpi-task/src/runners/types.ts
++++ b/packages/senpi-task/src/runners/types.ts
+@@ -85,6 +85,12 @@ export type ChildEventListener = (event: AgentSessionEvent) => void
+ /** The durable id an input is sent under: the child holds it under this id (#2838 step 4). */
+ export type InputIdentity = { readonly clientMessageId: string }
+ 
++/**
++ * What the child did with an input: it started a turn with it, keeps it queued for its model, or handled it
++ * without one. Nothing when the child did not say.
++ */
++export type InputAnswer = "started" | "queued" | "handled" | undefined | void
++
+ export type ChildHandle = {
+   reconcileInputs?(): Promise<void>
+   readonly task_id: string
+@@ -93,7 +99,7 @@ export type ChildHandle = {
+   readonly pid: number | undefined
+   /** The model the child actually opened on, when its open path observed one (host get_state; #9722). */
+   readonly reportedModel?: EffectiveModel
+-  steer(text: string, identity?: InputIdentity): Promise<void>
++  steer(text: string, identity?: InputIdentity): Promise<InputAnswer>
+   followUp(text: string, identity?: InputIdentity): Promise<void>
+   abort(): Promise<void>
+   subscribe(listener: ChildEventListener): () => void
+diff --git a/packages/senpi-task/src/steering/engine.ts b/packages/senpi-task/src/steering/engine.ts
+index f5a3ac5a..cd79704a 100644
+--- a/packages/senpi-task/src/steering/engine.ts
++++ b/packages/senpi-task/src/steering/engine.ts
+@@ -3,15 +3,7 @@ import { isTransportLostMessage, messageability } from "../state"
+ import { isColdRevivalCandidate } from "../lifecycle/revive-policy"
+ import type { TaskRecord } from "../state"
+ import { runMoved, staleSend } from "./stale-run"
+-import {
+-  DEFAULT_SEND_DELIVERY,
+-  type SendDelivery,
+-  type SendInput,
+-  type SendOutcome,
+-  type ReviveReservation,
+-  type SteeringEngine,
+-  type SteeringPort,
+-} from "./types"
++import type { SendInput, SendOutcome, ReviveReservation, SteeringEngine, SteeringPort } from "./types"
+ import {
+   evictionRefusal,
+   uncertainDeliveryDenial,
+@@ -21,7 +13,7 @@ import {
+ } from "./engine-policy"
+ import { reviveDetachedTerminalOnSend, reviveTerminal } from "./revive"
+ import { resolveSendTarget, resolveTask, type TaskLookup } from "./scope-resolver"
+-import { reviveRunningOnSend } from "./revive-running"
++import { deliverInto, reviveRunningOnSend, waitingFor } from "./revive-running"
+ import { createSteeringControls } from "./controls"
+ import { createPendingSteering } from "./pending-steering"
+ import { endDroppedSteering } from "../state/queued-steering"
+@@ -80,8 +72,7 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+     const held = port.sendWhileRunHeld?.(record, input.message)
+     if (held !== undefined) return held
+ 
+-    const deliverAs = input.deliverAs ?? DEFAULT_SEND_DELIVERY
+-    const queue = () => enqueuePending(record, input, deliverAs)
++    const queue = () => enqueuePending(record, input)
+     if (record.status === "pending") return queue()
+     // A first launch the host has not admitted yet (#10042): no session has ever existed for this
+     // task, so there is nothing to revive. Queue the message; the launch drains it once the child starts.
+@@ -114,7 +105,7 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+         record.host_session !== undefined &&
+         record.residency_state === "rpc_detached"
+       ) {
+-        return reviveRunningOnSend(port, record, input.message, beginSend, endSend, queue)
++        return reviveRunningOnSend(port, record, input, beginSend, endSend, queue)
+       }
+       return queue()
+     }
+@@ -146,7 +137,7 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+     if (cold) {
+       coldRevivals.add(record.task_id)
+       try {
+-        return await reviveDetachedTerminalOnSend(port, record, input.message, nowIso, beginSend, endSend, reservation)
++        return await reviveDetachedTerminalOnSend(port, record, input, nowIso, beginSend, endSend, reservation)
+       } finally {
+         coldRevivals.delete(record.task_id)
+       }
+@@ -154,7 +145,7 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+     const handle = port.liveHandle(record.task_id)
+     if (handle === undefined) {
+       if (record.residency_state === "rpc_detached" && record.execution_mode === "process") {
+-        return reviveDetachedTerminalOnSend(port, record, input.message, nowIso, beginSend, endSend, reservation)
++        return reviveDetachedTerminalOnSend(port, record, input, nowIso, beginSend, endSend, reservation)
+       }
+       return {
+         kind: "not_continuable",
+@@ -199,22 +190,17 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+     if (mode === "steer" && ((record.pending_steering?.length ?? 0) > 0 || isDraining(record.task_id))) {
+       return queue()
+     }
+-    if (mode === "steer") return steerRunning(record, handle, input, deliverAs)
++    if (mode === "steer") return steerRunning(record, handle, input)
+     return reviveTerminal(port, record, handle, input.message, nowIso, beginSend, endSend, reservation)
+   }
+ 
+-  async function steerRunning(
+-    record: TaskRecord,
+-    handle: ManagedChildHandle,
+-    input: SendInput,
+-    deliverAs: SendDelivery,
+-  ): Promise<SendOutcome> {
++  async function steerRunning(record: TaskRecord, handle: ManagedChildHandle, input: SendInput): Promise<SendOutcome> {
+     if (!beginSend(record.task_id)) return evictionRefusal(record.task_id)
++    let waiting: ReturnType<typeof waitingFor>
+     try {
+-      if (deliverAs === "steer") await handle.steer(input.message)
+-      else await handle.followUp(input.message)
++      waiting = waitingFor(await deliverInto(handle, input))
+     } catch (error) {
+-      if (error instanceof HostSessionUnresponsiveError) return enqueuePending(record, input, deliverAs)
++      if (error instanceof HostSessionUnresponsiveError) return enqueuePending(record, input)
+       if (error instanceof InputUncertainError)
+         return { kind: "uncertain", task_id: record.task_id, effect_id: error.effectId, reason: error.message }
+       if (error instanceof InputConflictError)
+@@ -238,7 +224,7 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+         }
+       }
+       const reason = error instanceof SessionHeldElsewhereError ? "host_draining" : "daemon_unavailable"
+-      const queued = enqueuePending(record, input, deliverAs, reason)
++      const queued = enqueuePending(record, input, reason)
+       if (queued.kind === "queued" && port.liveHandle(record.task_id) === handle) {
+         await port.destruction.destroyResidentTask(record.task_id, "recovery_detach")
+       }
+@@ -250,9 +236,15 @@ export function createSteeringEngine(port: SteeringPort): SteeringEngine {
+     // and counting sends per epoch is what keeps a new run's messages off the prior run's tally.
+     port.store.appendEvent(record.task_id, {
+       type: "steered",
+-      payload: { delivered: deliverAs, run_epoch: record.notification.run_epoch },
++      payload: { delivered: input.deliverAs, run_epoch: record.notification.run_epoch },
+     })
+-    return { kind: "steered", task_id: record.task_id, status: record.status, delivered: deliverAs }
++    return {
++      kind: "steered",
++      task_id: record.task_id,
++      status: record.status,
++      delivered: input.deliverAs,
++      ...waiting,
++    }
+   }
+ 
+   function beginSend(taskId: string): boolean {
+diff --git a/packages/senpi-task/src/steering/index.ts b/packages/senpi-task/src/steering/index.ts
+index 9e2e7f07..97da5c64 100644
+--- a/packages/senpi-task/src/steering/index.ts
++++ b/packages/senpi-task/src/steering/index.ts
+@@ -1,7 +1,6 @@
+ export { createSteeringEngine } from "./engine"
+ export { redispatchNotFound, sendNotFound } from "./engine-policy"
+ export { resolveSendTarget } from "./scope-resolver"
+-export { DEFAULT_SEND_DELIVERY } from "./types"
+ export type {
+   CallerScope,
+   CancelOptions,
+diff --git a/packages/senpi-task/src/steering/pending-steering.ts b/packages/senpi-task/src/steering/pending-steering.ts
+index 6dc98f74..fcdfeddd 100644
+--- a/packages/senpi-task/src/steering/pending-steering.ts
++++ b/packages/senpi-task/src/steering/pending-steering.ts
+@@ -9,7 +9,7 @@ import {
+ } from "../runners/rpc-host/session-wire"
+ import { sendNotFound } from "./engine-policy"
+ import { runMoved, staleSend } from "./stale-run"
+-import type { SendDelivery, SendInput, SendOutcome, SteeringPort } from "./types"
++import type { SendInput, SendOutcome, SteeringPort } from "./types"
+ 
+ const TASK_OUTPUT_SUGGESTION = "Use task_output to read the final result."
+ // A drain re-reads the queue after each delivered batch, so a child whose deliveries keep queueing
+@@ -29,7 +29,6 @@ export function createPendingSteering(port: SteeringPort, tryLoad: (taskId: stri
+   function enqueuePending(
+     record: TaskRecord,
+     input: SendInput,
+-    deliverAs: SendDelivery,
+     detachReason?: "host_draining" | "daemon_unavailable",
+   ): SendOutcome {
+     let position = 0
+@@ -54,7 +53,7 @@ export function createPendingSteering(port: SteeringPort, tryLoad: (taskId: stri
+         // delivered id would then also drop the later entry that reused it.
+         id: `ps-${port.now()}-${randomUUID()}`,
+         message: input.message,
+-        deliver_as: deliverAs,
++        deliver_as: input.deliverAs,
+       }
+       const queue = [...(fresh.pending_steering ?? []), entry]
+       position = queue.length
+@@ -76,7 +75,7 @@ export function createPendingSteering(port: SteeringPort, tryLoad: (taskId: stri
+     }
+     port.store.appendEvent(record.task_id, {
+       type: "steer_queued",
+-      payload: { queue_position: position, deliverAs, run_epoch: updated.notification.run_epoch },
++      payload: { queue_position: position, deliverAs: input.deliverAs, run_epoch: updated.notification.run_epoch },
+     })
+     if (updated.residency_state === "resident" && port.liveHandle(record.task_id) !== undefined) {
+       void notifyStarted(record.task_id)
+diff --git a/packages/senpi-task/src/steering/revive-running.ts b/packages/senpi-task/src/steering/revive-running.ts
+index 4dbcf946..9b4b1d79 100644
+--- a/packages/senpi-task/src/steering/revive-running.ts
++++ b/packages/senpi-task/src/steering/revive-running.ts
+@@ -4,16 +4,27 @@ import { getLifecycleDetachedRevival } from "../lifecycle/port"
+ import type { TaskRecord } from "../state"
+ import { evictionRefusal, lazyRevivalFailure } from "./engine-policy"
+ import { bestEffortRollback } from "./revival-rollback"
+-import type { SendOutcome, SteeringPort } from "./types"
++import type { SendInput, SendOutcome, SteeringPort } from "./types"
+ import { InputUncertainError, InputConflictError } from "../runners/input-effects"
++import type { InputAnswer } from "../runners/types"
+ 
+ const UNUSED_RESERVATION = { ok: true as const, commit: (): void => undefined, release: (): void => undefined }
+ 
++/** Hands the message of a send to a running child, into the queue the sender named. */
++export function deliverInto(handle: ManagedChildHandle, input: SendInput): Promise<InputAnswer> {
++  return input.deliverAs === "steer" ? handle.steer(input.message) : handle.followUp(input.message)
++}
++
++/** Only a child that started a turn with the message has read it; in every other case the message still waits. */
++export function waitingFor(answer: InputAnswer): { readonly waiting?: true } {
++  return answer === "started" ? {} : { waiting: true }
++}
++
+ /**
+  * A parked daemon child that was still RUNNING is reopened, not revived into a new run: the revival's
+  * own reattach opens the run's next epoch and takes its lane slot. Reserving a slot here first made
+  * that reattach refuse the very slot this send held, so every send answered `lane_capacity` even on
+- * an empty lane (omo#9403). The message is then delivered to the reopened session as a follow-up.
++ * an empty lane (omo#9403). The message then goes into the queue its sender named, as for a connected child.
+  *
+  * Delivery is fenced like every other revival: the reopened run must still be this send's - running,
+  * resident, uncancelled, same owner and epoch, same live handle - before the message goes out and
+@@ -22,7 +33,7 @@ const UNUSED_RESERVATION = { ok: true as const, commit: (): void => undefined, r
+ export async function reviveRunningOnSend(
+   port: SteeringPort,
+   record: TaskRecord,
+-  message: string,
++  input: SendInput,
+   beginSend: (taskId: string) => boolean,
+   endSend: (taskId: string) => void,
+   queueRecovery?: () => SendOutcome,
+@@ -49,8 +60,9 @@ export async function reviveRunningOnSend(
+     if (reopened === null || handle === undefined) return lazyRevivalFailure(record, "child handle is unavailable")
+     if (!stillReopened(port, reopened, reopened, handle))
+       return lazyRevivalFailure(record, "task ownership or status changed before delivery")
++    let waiting: ReturnType<typeof waitingFor>
+     try {
+-      await handle.followUp(message)
++      waiting = waitingFor(await deliverInto(handle, input))
+     } catch (error) {
+       if (error instanceof InputUncertainError)
+         return { kind: "uncertain", task_id: record.task_id, effect_id: error.effectId, reason: error.message }
+@@ -74,9 +86,9 @@ export async function reviveRunningOnSend(
+     }
+     port.store.appendEvent(record.task_id, {
+       type: "steered",
+-      payload: { delivered: "followUp", run_epoch: reopened.notification.run_epoch },
++      payload: { delivered: input.deliverAs, run_epoch: reopened.notification.run_epoch },
+     })
+-    return { kind: "revived", task_id: record.task_id, run_epoch: reopened.notification.run_epoch }
++    return { kind: "revived", task_id: record.task_id, run_epoch: reopened.notification.run_epoch, ...waiting }
+   } finally {
+     endSend(record.task_id)
+   }
+diff --git a/packages/senpi-task/src/steering/revive.ts b/packages/senpi-task/src/steering/revive.ts
+index 71236ae2..f27dd365 100644
+--- a/packages/senpi-task/src/steering/revive.ts
++++ b/packages/senpi-task/src/steering/revive.ts
+@@ -13,7 +13,7 @@ import {
+ } from "./engine-policy"
+ import { bestEffortRollback } from "./revival-rollback"
+ import { reviveRunningOnSend } from "./revive-running"
+-import type { ReviveReservation, SendOutcome, SteeringPort } from "./types"
++import type { ReviveReservation, SendInput, SendOutcome, SteeringPort } from "./types"
+ import { InputUncertainError, InputConflictError } from "../runners/input-effects"
+ 
+ export async function reviveTerminal(
+@@ -64,14 +64,14 @@ export async function reviveTerminal(
+ export async function reviveDetachedTerminalOnSend(
+   port: SteeringPort,
+   record: TaskRecord,
+-  message: string,
++  input: SendInput,
+   nowIso: () => string,
+   beginSend: (taskId: string) => boolean,
+   endSend: (taskId: string) => void,
+   granted?: ReviveReservation,
+ ): Promise<SendOutcome> {
+   if (record.status === "running" && granted === undefined) {
+-    return reviveRunningOnSend(port, record, message, beginSend, endSend)
++    return reviveRunningOnSend(port, record, input, beginSend, endSend)
+   }
+   if (!beginSend(record.task_id)) return evictionRefusal(record.task_id)
+   try {
+@@ -105,7 +105,7 @@ export async function reviveDetachedTerminalOnSend(
+       reservation.release()
+       return lazyRevivalFailure(record, "child handle is unavailable")
+     }
+-    return deliverRevivedTerminal(port, fresh, handle, message, nowIso, reservation, true, record)
++    return deliverRevivedTerminal(port, fresh, handle, input.message, nowIso, reservation, true, record)
+   } finally {
+     endSend(record.task_id)
+   }
+diff --git a/packages/senpi-task/src/steering/types.ts b/packages/senpi-task/src/steering/types.ts
+index a9a790db..2d8e12ad 100644
+--- a/packages/senpi-task/src/steering/types.ts
++++ b/packages/senpi-task/src/steering/types.ts
+@@ -68,7 +68,9 @@ export type SendDelivery = "steer" | "followUp"
+ export type SendInput = {
+   readonly idOrName: string
+   readonly message: string
+-  readonly deliverAs?: SendDelivery
++  // Every sender names the queue: the child's model reads "steer" after its current step, "followUp" only once it
++  // has nothing left to do. A default sent messages for the running work there unsaid (zigmini bug 711).
++  readonly deliverAs: SendDelivery
+   readonly callerSessionId?: string
+   readonly allScope?: boolean
+   // Deliver only to the run a handle minted at this epoch names (fenceRun): any other run answers
+@@ -76,10 +78,8 @@ export type SendInput = {
+   readonly expectedRunEpoch?: number
+ }
+ 
+-// The SEND DEFAULT is "followUp": codex's followup_task routes a send to a running child as a
+-// follow-up prompt, not an interrupting steer. "steer" is opt-in for polite mid-turn injection.
+-export const DEFAULT_SEND_DELIVERY: SendDelivery = "followUp"
+-
++// `waiting`: the child keeps the message queued, or did not say, so its model has not read it yet. Absent: a turn
++// started with the message.
+ export type SendOutcome =
+   | { readonly kind: "unresponsive"; readonly task_id: string; readonly retryable: true; readonly reason: string }
+   | { readonly kind: "uncertain"; readonly task_id: string; readonly effect_id: string; readonly reason: string }
+@@ -97,8 +97,9 @@ export type SendOutcome =
+       readonly task_id: string
+       readonly status: TaskStatus
+       readonly delivered: SendDelivery
++      readonly waiting?: true
+     }
+-  | { readonly kind: "revived"; readonly task_id: string; readonly run_epoch: number }
++  | { readonly kind: "revived"; readonly task_id: string; readonly run_epoch: number; readonly waiting?: true }
+   | {
+       readonly kind: "delivery_uncertain"
+       readonly task_id: string
+diff --git a/packages/senpi-task/src/tools/control/renderers.ts b/packages/senpi-task/src/tools/control/renderers.ts
+index f3c1aff7..1d59706e 100644
+--- a/packages/senpi-task/src/tools/control/renderers.ts
++++ b/packages/senpi-task/src/tools/control/renderers.ts
+@@ -159,7 +159,7 @@ function taskSendResultRow(details: SendResultDetails): ResultRow {
+     case "steered":
+       return {
+         color: statusThemeColor(details.status),
+-        text: `task_send delivered ${details.task_id} as ${details.delivered} (${details.status})`,
++        text: `task_send ${details.waiting === true ? "queued for" : "started a turn of"} ${details.task_id} (${details.status})`,
+       }
+     case "revived":
+       return { color: "success", text: `task_send revived ${details.task_id} epoch ${details.run_epoch}` }
+diff --git a/packages/senpi-task/src/tools/control/send-results.ts b/packages/senpi-task/src/tools/control/send-results.ts
+index f02bfec3..d7fae12a 100644
+--- a/packages/senpi-task/src/tools/control/send-results.ts
++++ b/packages/senpi-task/src/tools/control/send-results.ts
+@@ -7,6 +7,8 @@ export type SendToolScope = { readonly callerSessionId: string | undefined; read
+ // The same sentence on every not-found answer of a call without all_scope, whatever exists.
+ const OTHER_SESSION_HINT = "A task of another session is reached only with all_scope: true."
+ 
++const UNREAD = "Its model has not read it yet; it reads it at its next step. Do not send it again."
++
+ export function mapRedispatchOutcome(
+   manager: SendManager,
+   outcome: RedispatchOutcome,
+@@ -74,19 +76,30 @@ export function mapSendOutcome(outcome: Awaited<ReturnType<SendManager["sendToTa
+       if (outcome.delivered !== "steer") {
+         throw new Error(`task_send invariant violated: expected steer delivery, received ${outcome.delivered}`)
+       }
+-      return toolResult(`Delivered to ${outcome.task_id} as ${outcome.delivered}.`, {
++      const text =
++        outcome.waiting === undefined
++          ? `Started a turn of ${outcome.task_id} with the message.`
++          : `Queued for ${outcome.task_id} as ${outcome.delivered}. ${UNREAD}`
++      return toolResult(text, {
+         kind: "steered",
+         task_id: outcome.task_id,
+         status: outcome.status,
+         delivered: outcome.delivered,
++        ...(outcome.waiting === undefined ? {} : { waiting: outcome.waiting }),
+       })
+     }
+-    case "revived":
+-      return toolResult(`Revived ${outcome.task_id} (run epoch ${outcome.run_epoch}).`, {
++    case "revived": {
++      const text =
++        outcome.waiting === true
++          ? `Queued for ${outcome.task_id}. ${UNREAD}`
++          : `Revived ${outcome.task_id} (run epoch ${outcome.run_epoch}).`
++      return toolResult(text, {
+         kind: "revived",
+         task_id: outcome.task_id,
+         run_epoch: outcome.run_epoch,
++        ...(outcome.waiting === undefined ? {} : { waiting: outcome.waiting }),
+       })
++    }
+     case "delivery_uncertain":
+       return toolResult(`${outcome.reason} ${outcome.suggestion}`, {
+         kind: "delivery_uncertain",
+diff --git a/packages/senpi-task/src/tools/control/types.ts b/packages/senpi-task/src/tools/control/types.ts
+index d5b57f72..1a3c3683 100644
+--- a/packages/senpi-task/src/tools/control/types.ts
++++ b/packages/senpi-task/src/tools/control/types.ts
+@@ -34,8 +34,15 @@ export type SendResultDetails =
+       readonly action: string
+     }
+   | { readonly kind: ColdRevivalFailureCode; readonly task_id: string; readonly reason: string }
+-  | { readonly kind: "steered"; readonly task_id: string; readonly status: TaskStatus; readonly delivered: "steer" }
+-  | { readonly kind: "revived"; readonly task_id: string; readonly run_epoch: number }
++  // `waiting`: the child keeps the message queued and its model has not read it yet.
++  | {
++      readonly kind: "steered"
++      readonly task_id: string
++      readonly status: TaskStatus
++      readonly delivered: "steer"
++      readonly waiting?: true
++    }
++  | { readonly kind: "revived"; readonly task_id: string; readonly run_epoch: number; readonly waiting?: true }
+   | {
+       readonly kind: "delivery_uncertain"
+       readonly task_id: string

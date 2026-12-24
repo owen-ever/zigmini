@@ -16,6 +16,12 @@ export interface OriginalInputV1 {
 	readonly textBlocks: readonly string[];
 }
 
+/**
+ * Work 0d5f1d7d: in the engine's error for a stored summary whose protected record does not check out after a reopen (patch
+ * compaction-original-reopen, session-manager.ts checkpointProtectionError). Its guard holds the two texts together.
+ */
+export const SUMMARY_DAMAGED = "protected_original_mismatch (checkpoint ";
+
 /** True only for exactly version 1; a missing or other value proves no support. */
 export function originalInputProtected(state: unknown): boolean {
 	return typeof state === "object" && state !== null &&

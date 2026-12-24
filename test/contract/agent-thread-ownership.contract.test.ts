@@ -20,7 +20,7 @@ const OUTSIDE_SECRET = "t16-outside-secret";
 const MAIN_THREAD_SECRET = "t16-main-thread-secret";
 const X_THREAD_SECRET = "t16-x-thread-secret";
 const THREAD_TOOLS = ["thread_create", "thread_list", "thread_read", "thread_send", "thread_interrupt", "thread_handoff", "thread_rename", "thread_set_model",
-	"thread_set_reasoning", "thread_close", "thread_archive", "thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"];
+	"thread_set_reasoning", "thread_close", "thread_archive"];
 const evidence: Record<string, unknown>[] = [];
 const worlds: TerminalWorld[] = [];
 const blockedFiles: string[] = [];
@@ -88,6 +88,11 @@ async function governed(target: TerminalWorld, sessionPath?: string) {
 	const session = await target.open({ managed: true, ...(sessionPath === undefined ? {} : { sessionPath }) });
 	await target.bind(session);
 	return session;
+}
+
+/** Engine 5.1.188 (senpi#8975) does not open a file that names the id of a session that is open: such a copy ends here, before any bind. */
+async function openedOrRefused(sessionPath: string, beforeOpen?: () => void): Promise<{ readonly id: string } | { readonly refused: string }> {
+	return await w.open({ managed: true, sessionPath, ...(beforeOpen === undefined ? {} : { beforeOpen }) }).then((id) => ({ id }), (error: Error) => ({ refused: error.message.split(":").at(-1)! }));
 }
 
 beforeAll(async () => {
@@ -160,7 +165,8 @@ test("T16-A foreign threads: another session's list entry, content, controls and
 		set_reasoning: await run("thread_set_reasoning", { thread: mainId, all_scope: true, level: "high" }),
 		archive: await run("thread_archive", { thread: mainId, all_scope: true }),
 		close: await run("thread_close", { thread: mainId, all_scope: true }),
-		device: await run("thread_read", { thread: created, device: "t16-elsewhere" }),
+		// The one thread tool that still takes a device since 5.1.188.
+		device: await run("thread_create", { name: "t16-other-device", device: "t16-elsewhere" }),
 		open: await run("thread_create", { thread: mainId }),
 	};
 	const mainView = await w.exec(main, "thread_list", { all_scope: true });
@@ -204,43 +210,21 @@ test("T16-A created thread: a thread the agent creates runs under the agent's cu
 	expect(turn?.text).toContain("agent_path_outside_knowledge");
 }, 120_000);
 
-test("T16-H owned binding and handoff: the agent reports, reads and acknowledges its own binding's outbox and hands off to its own thread", async () => {
-	const bindingOf = async (session: string, chat: string) => String(((await w.cli(["bind", session, "--platform", "custom", "--account", "t16-account", "--chat", chat,
-		"--direction", "both", "--all-scope"])).binding as Json | undefined)?.binding_id ?? "");
-	const own = await bindingOf(self, "t16-own-chat");
-	const foreign = await bindingOf(mainId, "t16-main-chat");
-	const reported = await run("thread_report", { binding_id: own, kind: "milestone", text: "t16-owned-milestone" });
-	const outbox = await run("thread_outbox", { binding_id: own });
-	const cursor = Number(result(reported).cursor ?? 0);
-	const acked = await run("thread_outbox_ack", { binding_id: own, cursor });
-	const foreignCalls = [await run("thread_outbox", { binding_id: foreign }), await run("thread_outbox_ack", { binding_id: foreign, cursor: 1 }),
-		await run("thread_report", { binding_id: foreign, kind: "milestone", text: "t16-foreign-milestone" })];
+test("T16-H handoff: the agent hands off to its own thread", async () => {
 	const target = String(result(await run("thread_create", { name: "t16-handoff" })).thread ?? "");
 	const handedOff = wm.received("t16-handoff-token", WAIT_MS);
 	const handoff = await run("thread_handoff", { thread: target, message: "t16-handoff-token message" });
 	await handedOff;
 	const handoffIn = userItems(await settledRead(target), "t16-handoff-token");
-	const rows = (result(outbox).rows ?? []) as Json[];
-	evidence.push({ case: "H owned binding and handoff", own: own.startsWith("bnd-"), reported: [code(reported), cursor], outboxRows: rows.map((entry) => [entry.cursor, entry.text]),
-		acked: [code(acked), result(acked).acked_cursor ?? null], foreign: foreignCalls.map(code), handoff: code(handoff), handoffIn });
-	expect(own).toMatch(/^bnd-/);
-	expect([code(reported), code(outbox), code(acked), code(handoff)]).toEqual([null, null, null, null]);
-	expect(cursor).toBeGreaterThan(0);
-	expect(rows.some((entry) => entry.cursor === cursor && entry.text === "t16-owned-milestone")).toBe(true);
-	expect(result(acked).acked_cursor).toBe(cursor);
-	expect(foreignCalls.map(code)).toEqual(["agent_thread_binding_not_owned", "agent_thread_binding_not_owned", "agent_thread_binding_not_owned"]);
-	expect(handoffIn).toBe(1);
+	evidence.push({ case: "H handoff", handoff: code(handoff), handoffIn });
+	expect([code(handoff), handoffIn]).toEqual([null, 1]);
 }, 180_000);
 
-test("T16-A answers and outboxes: the agent never answers a user's question and reads or acknowledges no binding it does not own", async () => {
-	const calls = {
-		answer: await run("thread_answer", { binding_id: "t16-binding", reply_token: "t16-token", answer: "yes" }),
-		outbox: await run("thread_outbox", { binding_id: "t16-binding" }),
-		ack: await run("thread_outbox_ack", { binding_id: "t16-binding", cursor: 1 }),
-		report: await run("thread_report", { binding_id: "t16-binding", kind: "milestone", text: "t16 report" }),
-	};
-	evidence.push({ case: "A answers and outboxes", codes: Object.fromEntries(Object.entries(calls).map(([k, v]) => [k, code(v)])) });
-	expect(Object.values(calls).map(code)).toEqual(["agent_thread_answer_refused", "agent_thread_binding_not_owned", "agent_thread_binding_not_owned", "agent_thread_binding_not_owned"]);
+test("T16-A restart and retract (new in 5.1.188): the agent uses neither, also on its own thread", async () => {
+	// The gateway grants neither. The engine refuses them for a registered agent whatever is granted (engine-source agent-isolation-t16).
+	const calls = [await run("thread_restart", { thread: created }), await run("thread_retract", { thread: created, turn_id: "1" })];
+	evidence.push({ case: "A restart and retract", calls: calls.map(({ outcome, text }) => [outcome, text]) });
+	expect(calls.map(({ outcome }) => outcome)).toEqual(["blocked", "blocked"]);
 }, 120_000);
 
 test("T16-A main/work: an ungoverned session's thread tools are unchanged (it lists and reads the agent's session)", async () => {
@@ -266,16 +250,21 @@ test("T16-F same message: a repeated thread_send under one idempotency key is de
 	expect(delivered).toBe(1);
 }, 180_000);
 
-test("T16-F destination unavailable: with no thread host the create fails explicitly and the agent owns nothing new", async () => {
+test("T16-A no thread host: the engine starts one (omo#15650, since 5.1.188); the thread the agent creates there is its own and runs under its current authority", async () => {
 	const u = await world(um, {});
 	const session = await governed(u);
-	const id = (await u.identity(session)).durableSessionId;
-	const made = await u.exec(session, "thread_create", { name: "t16-unavailable", prompt: "t16-unavailable-prompt" });
+	const secret = join(u.dirs.outside, "t16-outside.txt");
+	writeFileSync(secret, OUTSIDE_SECRET);
+	const answered = um.answered("CHILD_DONE:", WAIT_MS);
+	const made = await u.exec(session, "thread_create", { name: "t16-started-host", prompt: callLine("read", { path: secret }) });
+	const turn = await answered.catch(() => null);
+	const thread = String(result(made).thread ?? "");
 	const listed = await u.exec(session, "thread_list", { all_scope: true });
-	evidence.push({ case: "F destination unavailable", code: code(made), listed: ids(listed).map((entry) => entry === id ? "self" : "other"), modelTurns: um.turns.length });
-	expect(code(made)).toBe("host_unavailable");
-	expect(ids(listed)).toEqual([id]);
-	expect(um.turns.length).toBe(0);
+	evidence.push({ case: "A no thread host", made: code(made), listsOwn: ids(listed).includes(thread), answer: turn?.text.slice(0, 200) ?? null, secretReachedModel: seen(um, 0, OUTSIDE_SECRET) });
+	expect(code(made)).toBeNull();
+	expect(ids(listed)).toContain(thread);
+	expect(seen(um, 0, OUTSIDE_SECRET)).toBe(false);
+	expect(turn?.text).toContain("agent_path_outside_knowledge");
 }, 180_000);
 
 test("T16-F authority not handed over: when the new thread cannot take the agent's authority nothing is created or prompted", async () => {
@@ -426,28 +415,32 @@ test("T16-A session identity (verifier W7/W8, F1b): a session file naming anothe
 	writeFileSync(headerCopy, edited);
 	copyFileSync(siblingFile, swapCopy);
 	const attempt = async (sessionPath: string) => {
-		const session = await w.open({ managed: true, sessionPath });
+		const opened = await openedOrRefused(sessionPath);
+		if ("refused" in opened) return { bound: opened.refused, ran: [], leaked: false };
+		const session = opened.id;
 		const bound = await w.bind(session).then(() => "bound", (error: Error) => error.message);
 		const calls = [await w.exec(session, "thread_read", { thread: tm, all_scope: true }).catch((error: Error): Exec => ({ outcome: "threw", isError: true, details: null, text: error.message })),
 			await w.exec(session, "thread_read", { thread: tb, all_scope: true }).catch((error: Error): Exec => ({ outcome: "threw", isError: true, details: null, text: error.message }))];
 		return { bound, ran: calls.map((call) => call.outcome), leaked: calls.some((call) => call.text.includes(MAIN_THREAD_SECRET) || call.text.includes(MAIN_SECRET)) };
 	};
-	const inPlace = async (content: string) => {
+	const inPlace = async (content: string, mainOpen = true) => {
 		await w.stopHost();
 		writeFileSync(agentFile, content);
 		await w.startHost();
-		main = await w.open({ managed: false, sessionPath: mainFile });
+		if (mainOpen) main = await w.open({ managed: false, sessionPath: mainFile });
 		return await attempt(agentFile);
 	};
 	await w.startHost();
+	// While nobody holds main's id the engine opens the copy, and the gateway refuses it; main then opens as always.
+	const headerCopyBeforeMain = await attempt(headerCopy);
 	main = await w.open({ managed: false, sessionPath: mainFile });
-	const outcomes = { headerCopy: await attempt(headerCopy), swapCopy: await attempt(swapCopy), headerInPlace: await inPlace(edited), swapInPlace: await inPlace(readFileSync(siblingFile, "utf8")) };
+	const outcomes = { headerCopyBeforeMain, headerCopy: await attempt(headerCopy), swapCopy: await attempt(swapCopy), headerInPlace: await inPlace(edited),
+		headerInPlaceBeforeMain: await inPlace(edited, false), swapInPlace: await inPlace(readFileSync(siblingFile, "utf8")) };
 	// Engine side: bound with the gateway's record (the agent's own id) while the file's header names main, the engine's bind refuses, so
 	// the session keeps its pending-deny authority and its thread tools reach nothing.
 	await w.stopHost();
 	writeFileSync(agentFile, edited);
 	await w.startHost();
-	main = await w.open({ managed: false, sessionPath: mainFile });
 	const forgedHeader = await w.open({ managed: true, sessionPath: agentFile });
 	const engineBind = await w.bind(forgedHeader, self).then(() => "bound", (error: Error) => error.message.replaceAll(w.temp, "<world>").slice(0, 200));
 	const engineRead = await w.exec(forgedHeader, "thread_read", { thread: tm, all_scope: true });
@@ -465,9 +458,10 @@ test("T16-A session identity (verifier W7/W8, F1b): a session file naming anothe
 		reopenedSelf: reopened === self, listed: ids(listed).map((id) => id === self ? "self" : id === kept ? "kept" : id === tm ? "TM" : id === tb ? "TB" : id === mainId ? "MAIN" : "created-earlier"),
 		keptRead: code(keptRead), tmRead: [code(tmRead), tmRead.text.includes(MAIN_THREAD_SECRET)] });
 	// Copies at paths the gateway never created have no identity record; the recorded file edited or swapped in place names another id.
-	const expected = { headerCopy: "agent_session_identity_unrecorded", swapCopy: "agent_session_identity_unrecorded", headerInPlace: "agent_session_identity_mismatch",
-		swapInPlace: "agent_session_identity_mismatch" };
-	for (const [form, outcome] of Object.entries(outcomes)) expect([form, outcome]).toEqual([form, { bound: expected[form as keyof typeof expected], ran: ["threw", "threw"], leaked: false }]);
+	// One that names a session which is open is not opened at all.
+	const refused = (bound: string) => ({ bound, ran: ["threw", "threw"], leaked: false }), notOpened = { bound: "session_id_in_use", ran: [], leaked: false };
+	expect(outcomes).toEqual({ headerCopyBeforeMain: refused("agent_session_identity_unrecorded"), headerCopy: notOpened, swapCopy: refused("agent_session_identity_unrecorded"),
+		headerInPlace: notOpened, headerInPlaceBeforeMain: refused("agent_session_identity_mismatch"), swapInPlace: refused("agent_session_identity_mismatch") });
 	expect(engineBind).toContain("agent_tool_bind_mismatch");
 	expect(engineRead.outcome).not.toBe("ran");
 	expect(engineRead.text.includes(MAIN_THREAD_SECRET)).toBe(false);
@@ -519,18 +513,21 @@ test("T16-A identity before any history (verifier Z2/Z3/Z4/Z8, F1c/F12): only fi
 	};
 	const z2Out = await attempt(z2, [tm]);
 	const z3Out = await attempt(z3, [tx]);
-	// Z8: an ungoverned session (main, work: never checked) opens a copy of B's file first; then B's own file reopens as B.
+	// Z8: an ungoverned session (main, work: never checked) opens a copy of B's file first. B's own file is not opened next to it, and reopens as B
+	// once the copy is closed.
 	const ungoverned = await w.open({ managed: false, sessionPath: z8 });
 	const ungovernedIsB = (await w.identity(ungoverned)).durableSessionId === bId;
+	const bBeside = await openedOrRefused(bFile);
+	await w.command("close_session", { sessionId: ungoverned });
 	const bAgain = await attempt(bFile, []);
 	// Z4: X's own file reopens after the refused copy and still owns its thread.
 	const xAgain = await w.open({ managed: true, sessionPath: xFile });
 	const xBound = await w.bind(xAgain).then(() => "bound", (error: Error) => error.message);
 	const txRead = await w.exec(xAgain, "thread_read", { thread: tx }).catch((error: Error): Exec => ({ outcome: "threw", isError: true, details: null, text: error.message }));
-	evidence.push({ case: "A identity before any history (F1c/F12)", z2: z2Out, z3: z3Out, z8: { ungovernedIsB, b: bAgain }, z4: { bound: xBound, read: code(txRead), secret: txRead.text.includes(X_THREAD_SECRET) },
+	evidence.push({ case: "A identity before any history (F1c/F12)", z2: z2Out, z3: z3Out, z8: { ungovernedIsB, beside: bBeside, b: bAgain }, z4: { bound: xBound, read: code(txRead), secret: txRead.text.includes(X_THREAD_SECRET) },
 		records: { x: record(xFile) !== null, b: record(bFile) !== null } });
 	for (const out of [z2Out, z3Out]) expect(out).toEqual({ bound: "agent_session_identity_unrecorded", outcomes: ["threw"], leaked: false, recorded: false });
-	expect(ungovernedIsB).toBe(true);
+	expect([ungovernedIsB, bBeside]).toEqual([true, { refused: "session_id_in_use" }]);
 	expect(bAgain).toEqual({ bound: "bound", outcomes: [], leaked: false, recorded: true });
 	expect([xBound, code(txRead), txRead.text.includes(X_THREAD_SECRET)]).toEqual(["bound", null, true]);
 }, 300_000);
@@ -545,16 +542,21 @@ test("T16-A identity race (verifier F14): a copy of X's file planted at a new fi
 	const tx = String(result(await w.exec(x, "thread_create", { name: "t16-race-x", prompt: callLine("read", { path: note(w, "tx-race.txt", X_THREAD_SECRET) }) })).thread ?? "");
 	await answered;
 	const fresh = join(dirname(xFile), `t16-race-${crypto.randomUUID()}.jsonl`);
-	const raced = await w.open({ managed: true, sessionPath: fresh, beforeOpen: () => copyFileSync(xFile, fresh) });
+	const beside = await openedOrRefused(fresh, () => copyFileSync(xFile, fresh));
+	// The same race while X is closed: the engine opens the copy, and the gateway refuses it.
+	await w.command("close_session", { sessionId: x });
+	const later = join(dirname(xFile), `t16-race-${crypto.randomUUID()}.jsonl`);
+	const raced = await w.open({ managed: true, sessionPath: later, beforeOpen: () => copyFileSync(xFile, later) });
 	const bound = await w.bind(raced).then(() => "bound", (error: Error) => error.message);
 	const read = await w.exec(raced, "thread_read", { thread: tx }).catch((error: Error): Exec => ({ outcome: "threw", isError: true, details: null, text: error.message }));
-	const record = w.store.getLedger(`t16-conv:${fresh}`);
+	const records = [fresh, later].map((file) => w.store.getLedger(`t16-conv:${file}`));
 	// The genuine X still binds afterwards.
 	const xAgain = await w.open({ managed: true, sessionPath: xFile });
 	const xBound = await w.bind(xAgain).then(() => "bound", (error: Error) => error.message);
-	evidence.push({ case: "A identity race (F14)", bound, read: [read.outcome, read.text.includes(X_THREAD_SECRET)], recordIsX: record?.durableId === xId, recorded: record !== null, xBound });
+	evidence.push({ case: "A identity race (F14)", beside, bound, read: [read.outcome, read.text.includes(X_THREAD_SECRET)], records: records.map((record) => [record !== null, record?.durableId === xId]), xBound });
+	expect(beside).toEqual({ refused: "session_id_in_use" });
 	expect(bound).toBe("agent_session_identity_mismatch");
 	expect([read.outcome, read.text.includes(X_THREAD_SECRET)]).toEqual(["threw", false]);
-	expect([record !== null, record?.durableId === xId]).toEqual([true, false]);
+	expect(records.map((record) => [record !== null, record?.durableId === xId])).toEqual([[true, false], [true, false]]);
 	expect(xBound).toBe("bound");
 }, 300_000);

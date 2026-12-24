@@ -1,0 +1,175 @@
+{
+  "target": "agent isolation todo 16: src/agent/tool-catalog.ts adapterReadyOf (GUARDS); src/hub.ts admitAgentSessionIdentity and its ensureSession call (HUB_GUARDS)",
+  "seed": 1573960603,
+  "counts": {
+    "catalog": {
+      "candidates": 5,
+      "sample": 5
+    },
+    "hub": {
+      "candidates": 35,
+      "sample": 8
+    }
+  },
+  "excluded": {},
+  "ms": 2803,
+  "results": [
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#: row.availability !== \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 162,
+      "operator": "equality-flip",
+      "before": "\t: row.availability !== \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "after": "\t: row.availability === \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "killedBy": "T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53,
+      "suite": "catalog"
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === \"browser_target\" ? row.sourceKind === \"gateway\"",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === \"browser_target\" ? row.sourceKind === \"gateway\"",
+      "after": "const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter !== \"browser_target\" ? row.sourceKind === \"gateway\"",
+      "killedBy": "T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53,
+      "suite": "catalog"
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#logical-flip#0#: row.availability !== \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 162,
+      "operator": "logical-flip",
+      "before": "\t: row.availability !== \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "after": "\t: row.availability !== \"not_provided\" || row.restrictionAdapter !== \"not_grantable\";",
+      "killedBy": "T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54,
+      "suite": "catalog"
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#1#const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === \"browser_target\" ? row.sourceKind === \"gateway\"",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === \"browser_target\" ? row.sourceKind === \"gateway\"",
+      "after": "const adapterReadyOf = (row: CatalogEntry) => row.restrictionAdapter === \"browser_target\" ? row.sourceKind !== \"gateway\"",
+      "killedBy": "T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53,
+      "suite": "catalog"
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#1#: row.availability !== \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 162,
+      "operator": "equality-flip",
+      "before": "\t: row.availability !== \"not_provided\" && row.restrictionAdapter !== \"not_grantable\";",
+      "after": "\t: row.availability !== \"not_provided\" && row.restrictionAdapter === \"not_grantable\";",
+      "killedBy": "T16 catalog: thread_close, thread_archive and the relocation tools have their adapter and reach the engine policy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53,
+      "suite": "catalog"
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "file": "src/hub.ts",
+      "line": 5939,
+      "operator": "logical-flip",
+      "before": "\tif (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "after": "\tif (recorded !== null || recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "killedBy": "T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file: null is not an object (evaluating 'recorded.sessionPath')",
+      "verdict": "killed",
+      "ms": 179,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);",
+      "file": "src/hub.ts",
+      "line": 2725,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);",
+      "after": "",
+      "killedBy": "T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "file": "src/hub.ts",
+      "line": 5939,
+      "operator": "statement-deletion",
+      "before": "\tif (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "after": "",
+      "killedBy": "T16 Hub identity (F14, F15): the recorded id is the one the gateway chose; admission names unrecorded and mismatched files apart: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 252,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (recorded === null || recorded.sessionPath !== sessionPath) return AGENT_SESSION_IDENTITY_UNRECORDED;",
+      "file": "src/hub.ts",
+      "line": 5953,
+      "operator": "equality-flip",
+      "before": "\tif (recorded === null || recorded.sessionPath !== sessionPath) return AGENT_SESSION_IDENTITY_UNRECORDED;",
+      "after": "\tif (recorded !== null || recorded.sessionPath !== sessionPath) return AGENT_SESSION_IDENTITY_UNRECORDED;",
+      "killedBy": "T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file: agent_session_identity_unrecorded",
+      "verdict": "killed",
+      "ms": 178,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return recorded.durableId === reported ? null : AGENT_SESSION_IDENTITY_MISMATCH;",
+      "file": "src/hub.ts",
+      "line": 5954,
+      "operator": "statement-deletion",
+      "before": "\treturn recorded.durableId === reported ? null : AGENT_SESSION_IDENTITY_MISMATCH;",
+      "after": "",
+      "killedBy": "T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file: ",
+      "verdict": "killed",
+      "ms": 178,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);",
+      "file": "src/hub.ts",
+      "line": 2725,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused === from)) return this.retireRefusedAgentFile(convId, reason, from);",
+      "after": "\t\t\tif (this.unrecordedAgentFile(conv) || (from !== null && rt.identityRefused !== from)) return this.retireRefusedAgentFile(convId, reason, from);",
+      "killedBy": "T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 184,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "file": "src/hub.ts",
+      "line": 5939,
+      "operator": "equality-flip",
+      "before": "\tif (recorded !== null && recorded.sessionPath === sessionPath) return recorded.durableId;",
+      "after": "\tif (recorded !== null && recorded.sessionPath !== sessionPath) return recorded.durableId;",
+      "killedBy": "T16 Hub identity (F14, F15): a new file gets the id the Hub chose and recorded before the open; a file planted in that gap, an edited file and a pre-change file are refused; a rotation recovers without opening the refused file: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 186,
+      "suite": "hub"
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (error instanceof Error && (error.message === AGENT_SESSION_IDENTITY_MISMATCH || error.message === AGENT_SESSION_IDENTITY_UNRECORDED)) {",
+      "file": "src/hub.ts",
+      "line": 2731,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (error instanceof Error && (error.message === AGENT_SESSION_IDENTITY_MISMATCH || error.message === AGENT_SESSION_IDENTITY_UNRECORDED)) {",
+      "after": "\t\t\t\tif (error instanceof Error && (error.message === AGENT_SESSION_IDENTITY_MISMATCH || error.message !== AGENT_SESSION_IDENTITY_UNRECORDED)) {",
+      "killedBy": "T16 Hub recovery (F15): an unrecorded file is retired without any open; a mismatched one through its refused open; a genuine file and other failures are never retired: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 253,
+      "suite": "hub"
+    }
+  ],
+  "survivors": []
+}

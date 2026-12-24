@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MarkdownLiteCacheTest {
-    private val answer = "# 제목\r\n- 항목 **굵게**\n  * 안쪽 `코드`\n> 인용\n\n```kotlin\nval x = 1\n# 펜스 안\n```\n#\n끝 줄\r\rCR 줄\n"
+    private val answer = "# 제목\r\n- 항목 **굵게**\n  * 안쪽 `코드`\n> 인용\n[글](https://example.com/a) https://example.com/b에서\n\n```kotlin\nval x = 1\n# 펜스 안\n```\n#\n끝 줄\r\rCR 줄\n"
 
     @Test
     fun aGrowingAnswerRendersExactlyAsAFullParseAtEveryLength() {

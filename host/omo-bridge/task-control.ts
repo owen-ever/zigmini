@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { localRequest } from "../../src/local-request.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
-import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { applyRequestRules, loadRequestRules, type ProviderRequestEvent, TurnInstructions } from "../../src/agent-request-rules.ts";
 import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 import { appendSubTaskRules } from "../../src/sub-task-rules.ts";
@@ -17,7 +17,8 @@ import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
-type Context = { sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] }; readonly cwd?: string; readonly model?: unknown; readonly thinkingLevel?: string };
+// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited.
+type Context = { sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] | Promise<Entry[]> }; readonly cwd?: string; readonly model?: unknown; readonly thinkingLevel?: string };
 type Params = Record<string, unknown>;
 type Tool = {
 	name: string; label: string; description: string; parameters: unknown;
@@ -30,8 +31,8 @@ interface ExtensionApi {
 	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void; emit(name: string, data: unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void };
 	on(event: "session_start", handler: (event: unknown, ctx: Context) => void): void;
-	on(event: "before_agent_start", handler: (event: { systemPrompt: string }) => unknown, options: { previewSafe: boolean }): void;
-	on(event: "before_provider_request", handler: (event: ProviderRequestEvent) => unknown): void;
+	on(event: "before_agent_start", handler: (event: { systemPrompt: string; preview?: boolean }) => unknown, options: { previewSafe: boolean }): void;
+	on(event: "before_provider_request", handler: (event: ProviderRequestEvent, ctx: { getSystemPrompt(): string }) => unknown): void;
 	on(event: "input", handler: (event: { inputId: string; text: string }) => unknown): void;
 	on(event: "session_abort" | "session_shutdown" | "agent_settled", handler: () => void): void;
 	on(event: "tool_call", handler: (event: { toolName: string; input?: unknown }, ctx: { sessionManager: { getSessionId(): string } }) => unknown): void;
@@ -263,7 +264,8 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	pi.on("tool_call", (event, ctx) => appendSubTaskRules(event, rules.subTasks,
 		() => ({ dirs: taskStateDirs(pi.cwd ?? process.cwd()), sessionId: ctx.sessionManager.getSessionId() })));
 	const requestRules = loadRequestRules();
-	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
+	const instructions = new TurnInstructions();
+	pi.on("before_provider_request", (event, ctx) => applyRequestRules({ ...event, payload: instructions.apply(event, () => ctx.getSystemPrompt()) }, requestRules));
 
 	for (const kind of ["asked", "replied"] as const) {
 		pi.events.on(`permission_${kind}`, (data) => {
@@ -278,11 +280,14 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	// Read every turn so profile changes also reach already-open main and work sessions.
 	let profile: PromptProfile = { nickname: undefined, agentName: DEFAULT_AGENT_NAME };
 	pi.on("before_agent_start", async (event) => {
+		const made = event.preview ? undefined : instructions.begin();
 		profile = await readPromptProfile(profile);
 		const agentName = profile.agentName;
-		return { systemPrompt: `${event.systemPrompt}\n\n${isMain
+		const added = `${isMain
 		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself. In this main conversation the question never pauses your turn, even with waitForAnswer true: the gateway keeps it open in the inbox and returns at once with a ZGW_QUESTION_OPEN note. The answer arrives later as a ZGW_DECISION_COMMAND user message. Until then, do not take the action that answer decides, and keep handling every other message."
-		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}\n\n${nicknamePrompt(profile.nickname)}` };
+		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}\n\n${nicknamePrompt(profile.nickname)}`;
+		made?.(added);
+		return { systemPrompt: `${event.systemPrompt}\n\n${added}` };
 	}, { previewSafe: true });
 
 	if (isMain) {
@@ -386,8 +391,8 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 					}
 					const details = reportDetails(params.details);
 					const command = isMain
-						? mainDecisionEntry(ctx.sessionManager.getEntries(), details)
-						: commandEntry(ctx.sessionManager.getEntries(), workId as string, params.command_seq);
+						? mainDecisionEntry(await ctx.sessionManager.getEntries(), details)
+						: commandEntry(await ctx.sessionManager.getEntries(), workId as string, params.command_seq);
 					const data = isMain ? {
 						report_id: requestKey, owner_conv: conv, work_id: null,
 						command_id: command.submission_id, command_seq: null,
@@ -396,11 +401,11 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 						report_id: requestKey, work_id: workId, command_id: command.command_id,
 						kind: params.kind, command_seq: params.command_seq, summary: params.summary, details,
 					};
-					let entry = ctx.sessionManager.getEntries().find((e) => e.type === "custom" && e.customType === "zgw.work_report" && record(e.data) && e.data.report_id === requestKey);
+					let entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" && record(e.data) && e.data.report_id === requestKey);
 					if (entry && !isDeepStrictEqual(entry.data, data)) throw new Error("report_key_conflict");
 					if (!entry) {
 						pi.appendEntry("zgw.work_report", data);
-						entry = ctx.sessionManager.getEntries().find((e) => e.type === "custom" && e.customType === "zgw.work_report" && record(e.data) && e.data.report_id === requestKey);
+						entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" && record(e.data) && e.data.report_id === requestKey);
 					}
 					if (!entry) throw new Error("work_report_entry_missing");
 					payload = {

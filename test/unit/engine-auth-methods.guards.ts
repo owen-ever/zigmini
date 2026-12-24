@@ -35,7 +35,7 @@ const ENGINE = contractEngineRoot();
 const SENPI = join(ENGINE, "node_modules/@code-yeongyu/senpi/dist");
 const PI_AI = join(ENGINE, "node_modules/@earendil-works/pi-ai/dist");
 const read = (path: string) => readFileSync(path, "utf8");
-const OPTION = /\{ id: "([^"]+)", label: "([^"]+)" \}/g;
+const OPTION = /\{\s*id:\s*"([^"]+)",\s*label:\s*"([^"]+)"\s*\}/g;
 
 function between(text: string, start: string, end: string, label: string): string {
 	const from = text.indexOf(start);
@@ -48,12 +48,18 @@ function options(block: string): { id: string; label: string }[] {
 	return [...block.matchAll(OPTION)].map((match) => ({ id: match[1] as string, label: match[2] as string }));
 }
 
-/** Engine anthropic-subscription/oauth-login.js: the login method select and the account name prompt of a later login. */
+/**
+ * Engine anthropic-subscription/oauth-login.ts: the login method select and the account name prompt of a later login. The engine
+ * ships its own code only as minified chunks, so the chunk that holds that prompt is looked up.
+ */
 export function deriveClaude(): { methods: { id: string; label: string }[]; namePrefix: string } {
-	const text = read(join(SENPI, "core/extensions/builtin/anthropic-subscription/oauth-login.js"));
-	const prefix = /`(Name for this account \(existing: )\$\{/.exec(text)?.[1];
-	if (prefix === undefined) throw new Error("engine_fact_missing:claude_name_prompt");
-	return { methods: options(between(text, "export const ANTHROPIC_LOGIN_METHOD_PROMPT = {", "};", "claude_methods")), namePrefix: prefix };
+	const chunks = join(SENPI, "bundle/chunks");
+	for (const name of readdirSync(chunks).filter((file) => file.endsWith(".js"))) {
+		const text = read(join(chunks, name));
+		const prefix = /`(Name for this account \(existing: )\$\{/.exec(text)?.[1];
+		if (prefix !== undefined) return { methods: options(between(text, "ANTHROPIC_LOGIN_METHOD_PROMPT={", "]", "claude_methods")), namePrefix: prefix };
+	}
+	throw new Error("engine_fact_missing:claude_name_prompt");
 }
 
 /** Engine pi-ai providers/chatgpt-subscription.js route select, then auth/oauth/chatgpt-subscription.js legacy method select. */

@@ -1,0 +1,118 @@
+{
+  "seed": 100211831,
+  "candidates": [
+    "host/omo-check/source/senpi/find-unsearched.patch#statement-dropped#0#+\t\t\t\t\t\t\tunsearched = left;",
+    "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\t\t\t\t\t\tunsearched.length === 0",
+    "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\t\t\t\t\t\t\t\t\tunsearchedNotice === undefined",
+    "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\t\t\t\t\tif (unsearchedNotice !== undefined) notices.push(unsearchedNotice);",
+    "host/omo-check/source/senpi/find-unsearched.patch#statement-dropped#0#+\t\t\t\t\t\tif (unsearchedNotice !== undefined) notices.push(unsearchedNotice);",
+    "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\tguard.folders.length === 0 ? found : { ...found, unsearched: guard.folders };",
+    "host/omo-check/source/senpi/find-unsearched.patch#result-untold#0#+\t\tguard.folders.length === 0 ? found : { ...found, unsearched: guard.folders };",
+    "host/omo-check/source/senpi/find-unsearched.patch#statement-dropped#0#+\t\tfolders.push(dir);",
+    "host/omo-check/source/senpi/find-unsearched.patch#negation-removal#0#+\t\tfolders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),",
+    "host/omo-check/source/senpi/find-unsearched.patch#inner-only#0#+\t\tfolders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),",
+    "host/omo-check/source/senpi/find-unsearched.patch#some-to-every#0#+\t\tfolders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#statement-dropped#0#+\t\tfolders.push(dir);",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 99,
+      "operator": "statement-dropped",
+      "killedBy": "a search names the folders it left out, and a folder inside one of them not again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1183
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#result-untold#0#+\t\tguard.folders.length === 0 ? found : { ...found, unsearched: guard.folders };",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 61,
+      "operator": "result-untold",
+      "killedBy": "a search names the folders it left out, and a folder inside one of them not again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1142
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\t\t\t\t\t\tunsearched.length === 0",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 25,
+      "operator": "equality-flip",
+      "killedBy": "the find tool tells the model, with matches elsewhere and without any (macOS): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1185
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#some-to-every#0#+\t\tfolders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 105,
+      "operator": "some-to-every",
+      "killedBy": "a search names the folders it left out, and a folder inside one of them not again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1179
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\tguard.folders.length === 0 ? found : { ...found, unsearched: guard.folders };",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 61,
+      "operator": "equality-flip",
+      "killedBy": "a search names the folders it left out, and a folder inside one of them not again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1203
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\t\t\t\t\t\t\t\t\tunsearchedNotice === undefined",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 34,
+      "operator": "equality-flip",
+      "killedBy": "the find tool tells the model, with matches elsewhere and without any (macOS): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1214
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#equality-flip#0#+\t\t\t\t\t\tif (unsearchedNotice !== undefined) notices.push(unsearchedNotice);",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 47,
+      "operator": "equality-flip",
+      "killedBy": "the find tool tells the model, with matches elsewhere and without any (macOS): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1199
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#inner-only#0#+\t\tfolders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 105,
+      "operator": "inner-only",
+      "killedBy": "a search names the folders it left out, and a folder inside one of them not again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1160
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#statement-dropped#0#+\t\t\t\t\t\tif (unsearchedNotice !== undefined) notices.push(unsearchedNotice);",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 47,
+      "operator": "statement-dropped",
+      "killedBy": "the find tool tells the model, with matches elsewhere and without any (macOS): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1232
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#statement-dropped#0#+\t\t\t\t\t\t\tunsearched = left;",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 16,
+      "operator": "statement-dropped",
+      "killedBy": "the find tool tells the model, with matches elsewhere and without any (macOS): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1185
+    },
+    {
+      "id": "host/omo-check/source/senpi/find-unsearched.patch#negation-removal#0#+\t\tfolders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),",
+      "file": "host/omo-check/source/senpi/find-unsearched.patch",
+      "line": 105,
+      "operator": "negation-removal",
+      "killedBy": "a search names the folders it left out, and a folder inside one of them not again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1149
+    }
+  ],
+  "survivors": []
+}

@@ -1,5 +1,5 @@
 {
- "about": "Real AgentSession.getAllTools() registrations of engine E2 (OMO 5.1.79-zgw, manifest 5.1.79 revision 1), dumped on session_start and on MCP inventory changes by a -e extension in an isolated home with no auth. <engine> is the engine root. identity.operation is getDispatchIdentity(parameters, args).operation, the value the engine attaches to the authority call (agent-session.js _agentToolSource). context7 and grep_app are served by a local stdio fixture under the bundled server names; _ast_grep is the bundled server. keys is the ToolInfo key list every tool has; displayKeys (renderCall, renderResult, evalOnly) are display-only ToolInfo keys with no gateway reader, listed per tool and placed in keyOrder. test/contract/agent-tool-registry.contract.test.ts checks this file against a live dump.",
+ "about": "Real AgentSession.getAllTools() registrations of our engine 5.1.188-zgw, dumped on session_start and on MCP inventory changes by a -e extension in an isolated home with no auth. <engine> is the engine root. identity.operation is getDispatchIdentity(parameters, args).operation, the value the engine attaches to the authority call (agent-session.js _agentToolSource). context7 and grep_app are served by a local stdio fixture under the bundled server names; _ast_grep is the bundled server. keys is the ToolInfo key list every tool has; displayKeys (renderCall, renderResult, evalOnly) are display-only ToolInfo keys with no gateway reader, listed per tool and placed in keyOrder. test/contract/agent-tool-registry.contract.test.ts checks this file against a live dump.",
  "keys": [
   "name",
   "label",
@@ -1189,74 +1189,6 @@
    ]
   },
   {
-   "name": "thread_report",
-   "label": "Report to chat thread",
-   "exposure": "eval",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   },
-   "displayKeys": [
-    "renderCall",
-    "renderResult",
-    "evalOnly"
-   ]
-  },
-  {
-   "name": "thread_outbox",
-   "label": "Read chat outbox",
-   "exposure": "eval",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   },
-   "displayKeys": [
-    "renderCall",
-    "renderResult",
-    "evalOnly"
-   ]
-  },
-  {
-   "name": "thread_outbox_ack",
-   "label": "Acknowledge chat outbox",
-   "exposure": "eval",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   },
-   "displayKeys": [
-    "renderCall",
-    "renderResult",
-    "evalOnly"
-   ]
-  },
-  {
-   "name": "thread_answer",
-   "label": "Answer relayed question",
-   "exposure": "eval",
-   "sourceInfo": {
-    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
-    "source": "cli",
-    "scope": "system",
-    "origin": "top-level",
-    "baseDir": "<engine>/node_modules/omo-ai/plugin"
-   },
-   "displayKeys": [
-    "renderCall",
-    "renderResult",
-    "evalOnly"
-   ]
-  },
-  {
    "name": "memory",
    "label": "Memory",
    "exposure": "direct",
@@ -1270,6 +1202,85 @@
    "displayKeys": [
     "renderCall",
     "renderResult"
+   ]
+  },
+  {
+   "name": "devices",
+   "label": "List devices",
+   "exposure": "eval",
+   "sourceInfo": {
+    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
+    "source": "cli",
+    "scope": "system",
+    "origin": "top-level",
+    "baseDir": "<engine>/node_modules/omo-ai/plugin"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
+  },
+  {
+   "name": "harnesses",
+   "label": "List harnesses",
+   "exposure": "eval",
+   "sourceInfo": {
+    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
+    "source": "cli",
+    "scope": "system",
+    "origin": "top-level",
+    "baseDir": "<engine>/node_modules/omo-ai/plugin"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
+  },
+  {
+   "name": "stop_session",
+   "label": "Stop Session",
+   "exposure": "search",
+   "sourceInfo": {
+    "path": "<builtin:stop>",
+    "source": "builtin",
+    "scope": "system",
+    "origin": "top-level"
+   }
+  },
+  {
+   "name": "thread_restart",
+   "label": "Restart session on installed engine",
+   "exposure": "eval",
+   "sourceInfo": {
+    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
+    "source": "cli",
+    "scope": "system",
+    "origin": "top-level",
+    "baseDir": "<engine>/node_modules/omo-ai/plugin"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ]
+  },
+  {
+   "name": "thread_retract",
+   "label": "Withdraw queued follow-up",
+   "exposure": "eval",
+   "sourceInfo": {
+    "path": "<engine>/node_modules/omo-ai/plugin/extensions/omo.js",
+    "source": "cli",
+    "scope": "system",
+    "origin": "top-level",
+    "baseDir": "<engine>/node_modules/omo-ai/plugin"
+   },
+   "displayKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
    ]
   }
  ]

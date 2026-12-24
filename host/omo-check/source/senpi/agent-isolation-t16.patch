@@ -1,0 +1,193 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+index d2b9341c..48fe7f84 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/dispatch.ts
+@@ -1647,6 +1647,142 @@ export async function agentRefresh(session: object): Promise<void> {
+ 	}
+ }
+ 
++// Threads and relocation of a managed agent session (zigmini agent isolation todo 16). A governed session's thread tools reach only the
++// threads it owns: itself (agentSelfThreadOwned) and the threads the engine's thread store records as created by it (the caller passes
++// that list in). Nothing in the session file grants ownership. Another session, main and work threads, other devices and names are
++// refused before anything runs, and so is a thread tool this list does not know. A thread it creates takes its current authority and
++// starts on the creator's model, and a model change stays inside the creator's model and allowed fallbacks. A move to another computer
++// needs a grant that names that destination. Ordinary sessions (CLI, main, work) are unchanged.
++export interface AgentThreadRefusal {
++	readonly code: string;
++	readonly message: string;
++}
++/** What the thread tools ask through the lineage registry. */
++interface AgentThreadFences {
++	threadRefusal(sessionId: string, toolName: string, args: unknown, created: unknown): AgentThreadRefusal | undefined;
++	threadOwned(sessionId: string, threadId: unknown, created: unknown): boolean;
++	threadModel(sessionId: string): AgentModelRef | undefined;
++	threadModelRefusal(sessionId: string, model: AgentModelRef | undefined): AgentThreadRefusal | undefined;
++}
++
++const AGENT_THREAD_TARGETS = new Set([
++	"thread_read",
++	"thread_send",
++	"thread_handoff",
++	"thread_interrupt",
++	"thread_retract",
++	"thread_close",
++	"thread_unload",
++	"thread_rename",
++	"thread_set_model",
++	"thread_set_reasoning",
++	"thread_archive",
++]);
++/** Tools that end or put away the running session they name. */
++const AGENT_THREAD_ENDS = new Set(["thread_close", "thread_unload", "thread_archive"]);
++const AGENT_THREAD_NOT_OWNED: AgentThreadRefusal = {
++	code: "agent_thread_not_owned",
++	message: "A registered agent reaches only itself and the threads it created, by their id.",
++};
++
++/** The live governed session of this id, or undefined (no such session, or no external authority governs it). */
++function agentThreadSession(sessionId: unknown): AgentLineageSession | undefined {
++	const session = typeof sessionId === "string" ? agentLineage.sessions.get(sessionId) : undefined;
++	return session !== undefined && externalAuthorities.has(session) ? session : undefined;
++}
++
++/**
++ * The one decision point for a registered agent's own session ("self" or its own id), operator decision 3755c9bf (2026-11-26): it closes,
++ * unloads or archives only threads it created, never its own session (closing itself mid-turn ended the turn and removed the session the
++ * operator stops). Every other thread tool (rename, read, send, model, ...) may act on itself.
++ */
++export function agentSelfThreadOwned(toolName: string): boolean {
++	return !AGENT_THREAD_ENDS.has(toolName);
++}
++
++/** Whether the session of `sessionId` may act on thread `threadId`: always for an ungoverned caller, else itself or one it created. */
++export function agentThreadOwned(sessionId: string, threadId: unknown, created: unknown): boolean {
++	const session = agentThreadSession(sessionId);
++	if (session === undefined || threadId === session.getSessionId()) return true;
++	return typeof threadId === "string" && Array.isArray(created) && created.includes(threadId);
++}
++
++/**
++ * Why a thread tool call of the governed caller is refused before it runs, or undefined. Targets are addressed by "self" (an omitted
++ * thread means self) or the exact id of a thread it created (`created`, the thread store's record); a name, alias, link, fuzzy match or
++ * device is never resolved for it. thread_restart reopens a thread without its creator's authority, so nothing could run in it after.
++ */
++export function agentThreadRefusal(
++	sessionId: string,
++	toolName: string,
++	args: unknown,
++	created: unknown,
++): AgentThreadRefusal | undefined {
++	const session = agentThreadSession(sessionId);
++	if (session === undefined) return undefined;
++	const input = isRecord(args) ? args : {};
++	const targeted = AGENT_THREAD_TARGETS.has(toolName);
++	if (!targeted && toolName !== "thread_create" && toolName !== "thread_list")
++		return { code: "agent_thread_tool_refused", message: `A registered agent does not use ${toolName}.` };
++	if (input.device !== undefined)
++		return { code: "agent_thread_device_refused", message: "A registered agent's threads stay on this device." };
++	if (toolName === "thread_handoff" && input.match === "fuzzy")
++		return {
++			code: "agent_thread_not_owned",
++			message: "A registered agent addresses its own threads by id, never by a fuzzy name.",
++		};
++	const opened = toolName === "thread_create" ? [input.thread, input.fork_from].filter((target) => target !== undefined) : [];
++	const targets = targeted ? [input.thread ?? "self"] : opened;
++	for (const target of targets) {
++		if (target === "self" || target === session.getSessionId()) {
++			if (agentSelfThreadOwned(toolName)) continue;
++			return {
++				code: "agent_thread_self_refused",
++				message: "A registered agent closes, unloads or archives only threads it created, never its own session.",
++			};
++		}
++		if (!agentThreadOwned(sessionId, target, created)) return AGENT_THREAD_NOT_OWNED;
++	}
++	return undefined;
++}
++
++/** The model a thread the governed caller creates starts on: the caller's own current model. Undefined for an ungoverned caller. */
++export function agentThreadModel(sessionId: string): AgentModelRef | undefined {
++	const session = agentThreadSession(sessionId);
++	return session === undefined ? undefined : agentAllowedModels(session)[0];
++}
++
++/** Why the governed caller may not put a thread on `model`: it is outside the caller's model and allowed fallbacks. */
++export function agentThreadModelRefusal(
++	sessionId: string,
++	model: AgentModelRef | undefined,
++): AgentThreadRefusal | undefined {
++	const session = agentThreadSession(sessionId);
++	if (session === undefined || agentModelAllowed(session, model)) return undefined;
++	return {
++		code: "agent_thread_model_outside_ceiling",
++		message: `A registered agent's thread stays on its own model and allowed fallbacks, never ${model?.provider}/${model?.id}.`,
++	};
++}
++
++const agentThreadFences: AgentThreadFences = {
++	threadRefusal: agentThreadRefusal,
++	threadOwned: agentThreadOwned,
++	threadModel: agentThreadModel,
++	threadModelRefusal: agentThreadModelRefusal,
++};
++Object.assign(agentLineage, agentThreadFences);
++
++/** Whether a governed session may move to `target`: its relocate_session grant must name relocation:<target>. True when ungoverned. */
++export function agentRelocationAllowed(
++	ctx: Pick<ExtensionContext, "sessionManager"> | undefined,
++	toolCallId: string,
++	target: string,
++): boolean {
++	const guard = agentToolGuard(ctx, "relocate_session", toolCallId);
++	return guard === undefined || agentResourceAllowed(guard, `relocation:${target}`);
++}
++
+ /** Retirement cannot remove the authorizer installed by a newer extension load. */
+ export function registerDispatchAuthorizer(
+ 	session: object,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/relocate-session/index.ts b/packages/coding-agent/src/core/extensions/builtin/relocate-session/index.ts
+index 8d4a1a1c..61202766 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/relocate-session/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/relocate-session/index.ts
+@@ -6,6 +6,7 @@ import {
+ 	type RelocationTargetsResult,
+ } from "../../session-control-types.ts";
+ import type { AgentToolResult, ExtensionAPI } from "../../types.ts";
++import { agentRelocationAllowed } from "../permission-system/dispatch.ts";
+ 
+ function toolText<T>(text: string, details: T): AgentToolResult<T> {
+ 	return { content: [{ type: "text", text }], details };
+@@ -77,8 +78,13 @@ export default function relocateSessionExtension(pi: ExtensionAPI): void {
+ 		parameters: Type.Object({}, { additionalProperties: false }),
+ 		exposure: "search",
+ 		allowLazyActivation: false,
+-		async execute(_toolCallId, _params, signal) {
+-			const result = await pi.session.relocationTargets(signal);
++		async execute(toolCallId, _params, signal, _onUpdate, ctx) {
++			const offered = await pi.session.relocationTargets(signal);
++			// zigmini agent isolation todo 16: a registered agent sees only the destinations its grant names.
++			const result: RelocationTargetsResult =
++				offered.status === "listed"
++					? { ...offered, targets: offered.targets.filter((target) => agentRelocationAllowed(ctx, toolCallId, target.name)) }
++					: offered;
+ 			return toolText(targetsText(result), result);
+ 		},
+ 	});
+@@ -98,7 +104,16 @@ export default function relocateSessionExtension(pi: ExtensionAPI): void {
+ 		),
+ 		exposure: "search",
+ 		allowLazyActivation: false,
+-		async execute(_toolCallId, params, signal) {
++		async execute(toolCallId, params, signal, _onUpdate, ctx) {
++			// zigmini agent isolation todo 16: a registered agent moves only to a destination its grant names; nothing is asked otherwise.
++			if (!agentRelocationAllowed(ctx, toolCallId, params.target)) {
++				const refusal: RelocationRequestResult = {
++					status: "refused",
++					reason: "agent_relocation_target_not_granted",
++					detail: `moving to ${params.target} is not granted to this agent`,
++				};
++				return toolText(requestText(refusal), refusal);
++			}
+ 			const result = await pi.session.requestRelocation({ target: params.target, reason: params.reason }, signal);
+ 			return toolText(requestText(result), result);
+ 		},

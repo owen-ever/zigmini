@@ -8,6 +8,7 @@ import { Store } from "../../src/store.ts";
 import { setServerLanguage } from "../../src/server-text.ts";
 import { DEFAULT_WATCH, isWatchAlert, judge, newLive, RECONCILE_CONFIRM_SUMMARIES, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
 import { WATCH_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
+import { SUMMARY_DAMAGED } from "../../src/engine/original-input.ts";
 
 for (const guard of WATCH_GUARDS) test(`compaction watcher guard: ${guard.name}`, async () =>
 	guard.run(await loadCompactionGuards(join(import.meta.dir, "../../src"))));
@@ -309,6 +310,19 @@ test("a session stuck with isStreaming=true goes unresponsive, then broken with 
 	expect(t.verdict(id).state).toBe("broken");
 	expect(t.calls.alerts).toBe(1);
 	expect(t.calls.requests).toHaveLength(0);
+});
+
+test("a work whose saved summary is damaged says so in plain words", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "error", errorMessage: `${SUMMARY_DAMAGED}cp-1)` } });
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	const { note } = t.verdict(id);
+	expect(note).toStartWith("Model error: ");
+	expect(note).not.toContain(SUMMARY_DAMAGED);
+	expect(t.calls.alerts).toBe(1);
 });
 
 test("a turn that ends on a model error, or on a second failed compaction in a row, is broken, and a new run reverts it", () => {

@@ -29,7 +29,9 @@ export interface CollaborationApi {
 	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void };
 	registerTool(tool: CollaborationTool): void;
 }
-type Native = ManagedNativeContext & { readonly sessionManager: ManagedNativeContext["sessionManager"] & { getEntries(): readonly unknown[] } };
+// Engine 5.1.188 reads entries asynchronously, 5.1.79 synchronously (work 0d5f1d7d): every read is awaited, and state read
+// before the wait is checked again after it.
+type Native = ManagedNativeContext & { readonly sessionManager: ManagedNativeContext["sessionManager"] & { getEntries(): readonly unknown[] | Promise<readonly unknown[]> } };
 type Bound = {
 	readonly identity: ManagedCallIdentity; readonly binding: CollaborationBinding;
 	readonly requestId: string | null; readonly rootId: string | null; readonly secret: ReturnType<typeof createSecretKey>;
@@ -212,7 +214,7 @@ export class CollaborationControl {
 		return this.identity();
 	}
 	/** Only an exact, unarmed reservation can be released. An empty transcript is not enough. */
-	reservation(data: unknown) {
+	async reservation(data: unknown) {
 		if (!record(data) || !text(data.reservationId) || !this.runtime) return fail("reservation_conflict");
 		const saved = this.reservations.get(data.reservationId);
 		const identity = parseManagedCallIdentity(data.identity);
@@ -224,9 +226,10 @@ export class CollaborationControl {
 				saved.state = "armed";
 				return { inputId: identity.inputId, state: saved.state };
 			case "release":
-				if (saved.state !== "reserved") return fail("reservation_conflict");
-				if (this.runtime.sessionManager.getEntries().some(entry => record(entry) && entry.type === "message" &&
+				if ((await this.runtime.sessionManager.getEntries()).some(entry => record(entry) && entry.type === "message" &&
 					record(entry.message) && entry.message.clientInputId === identity.inputId)) return fail("reservation_conflict");
+				// An arm, release or new session during the read decided first.
+				if (saved.state !== "reserved" || this.reservations.get(data.reservationId) !== saved || this.runtime?.sessionManager.getSessionFile() !== identity.sessionPath) return fail("reservation_conflict");
 				if (this.bound === saved.bound) this.revoke();
 				saved.state = "released";
 				this.releasedInputs.set(identity.inputId, identity);
@@ -249,20 +252,26 @@ export class CollaborationControl {
 	 * input has not reached the session yet stays: its prompt was bound while this run was finishing and the next run consumes it
 	 * (todo 23 F9: an owner input queued behind a stage continuation run).
 	 */
-	settle(): void {
-		const bound = this.bound;
-		if (bound?.inputEvidence === "client_entry" && !this.consumed && !this.runtime?.sessionManager.getEntries().some(entry =>
-			record(entry) && entry.type === "message" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) return;
-		this.revoke();
+	async settle(): Promise<void> {
+		const bound = this.bound, runtime = this.runtime;
+		if (bound?.inputEvidence !== "client_entry" || this.consumed) { this.revoke(); return; }
+		if (!runtime) return;
+		const entries = await runtime.sessionManager.getEntries();
+		// A bind, input or revoke during the read owns the binding now: the settled run no longer decides it.
+		if (this.bound !== bound || this.consumed) return;
+		if (entries.some(entry => record(entry) && entry.type === "message" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) this.revoke();
 	}
 	/** Tool admission runs after native persisted the real input and assistant tool call. */
-	observeClientInput(): void {
+	async observeClientInput(): Promise<void> {
 		const bound = this.bound, runtime = this.runtime;
 		if (!bound || bound.inputEvidence !== "client_entry" || !runtime) return;
 		const manager = runtime.sessionManager;
 		if (!("getLeafId" in manager) || typeof manager.getLeafId !== "function") return fail("native_context_mismatch");
+		// The leaf and the entries are taken in one turn, so the walk reads one tree.
 		let cursor: unknown = manager.getLeafId();
-		const entries = new Map(manager.getEntries().filter(record).map(entry => [entry.id, entry]));
+		const read = manager.getEntries();
+		const entries = new Map((await read).filter(record).map(entry => [entry.id, entry]));
+		if (this.bound !== bound || this.runtime !== runtime) return fail("binding_missing");
 		const seen = new Set<string>();
 		while (text(cursor) && !seen.has(cursor)) {
 			seen.add(cursor);
@@ -312,13 +321,15 @@ export class CollaborationControl {
 		if (captured.binding.readContinuationId) return fail("read_only_continuation");
 		return captured;
 	}
-	private clientInvocation(ctx: Native, id: string, operation: Operation): string | undefined {
+	private async clientInvocation(ctx: Native, id: string, operation: Operation): Promise<string | undefined> {
 		const bound = this.bound;
 		if (bound?.inputEvidence !== "client_entry") return undefined;
 		const manager = ctx.sessionManager;
 		if (manager !== this.runtime?.sessionManager || !("getLeafId" in manager) || typeof manager.getLeafId !== "function") return fail("native_context_mismatch");
 		let cursor: unknown = manager.getLeafId(), logical: string | undefined;
-		const seen = new Set<string>(), entries = new Map(manager.getEntries().filter(record).map(entry => [entry.id, entry]));
+		const read = manager.getEntries();
+		const seen = new Set<string>(), entries = new Map((await read).filter(record).map(entry => [entry.id, entry]));
+		if (this.bound !== bound) return fail("binding_missing");
 		while (text(cursor) && !seen.has(cursor)) {
 			seen.add(cursor);
 			const entry = entries.get(cursor);
@@ -343,7 +354,9 @@ export class CollaborationControl {
 	async execute(call: { readonly id: string; readonly params: Record<string, unknown>; readonly signal: AbortSignal | undefined; readonly ctx: unknown; readonly operation: Operation }): Promise<unknown> {
 		payload(call.operation, call.params);
 		const ctx = native(call.ctx);
-		const clientLogical = this.clientInvocation(ctx, call.id, call.operation);
+		const clientLogical = await this.clientInvocation(ctx, call.id, call.operation);
+		// Both reads end before the checks below: from capture to the frozen result nothing waits, so two calls cannot both pass.
+		const entries = clientLogical ? [] : await ctx.sessionManager.getEntries();
 		const capture = this.capture();
 		if (call.signal?.aborted || ctx.sessionManager !== this.runtime?.sessionManager) return fail("native_context_mismatch");
 		if (capture.binding.readContinuationId && !(call.operation === "files" && isDeepStrictEqual(call.params, capture.read))) return fail("read_only_continuation");
@@ -354,7 +367,7 @@ export class CollaborationControl {
 			call.params.agentId === capture.identity.agentId || (capture.identity.activationId !== null && capture.requestId === null))) return fail("request_forbidden");
 		if (call.operation === "result" && (capture.requestId === null || call.params.requestId !== capture.requestId)) return fail("binding_conflict");
 		let logical = clientLogical;
-		for (const entry of clientLogical ? [] : ctx.sessionManager.getEntries()) {
+		for (const entry of entries) {
 			if (!record(entry) || !text(entry.id) || entry.type !== "message" || !record(entry.message) || entry.message.role !== "assistant" || !Array.isArray(entry.message.content)) continue;
 			const ordinal = entry.message.content.findIndex((item: unknown) => record(item) && item.type === "toolCall" && item.id === call.id && item.name === `zgw_agent_${call.operation}`);
 			if (ordinal >= 0) logical = JSON.stringify([capture.identity.durableSessionId, entry.id, ordinal]);

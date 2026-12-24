@@ -611,8 +611,8 @@ class AppModel internal constructor(
     fun dismissNotice() = _ui.update { it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) }
 
     /**
-     * Enrolls with a gateway typed in by hand: its [url] and the enrollment [code] the gateway's device screen shows (the
-     * token, or the whole `zigmini://enroll` text, whose own address then wins).
+     * Enrolls by hand, without the camera. [code] is the `zigmini://enroll` text that "Copy the enrollment text" on the Mac's
+     * device enrollment page copies; its own address wins, so [url] can be empty. A bare token still works with a [url].
      */
     fun addGateway(url: String, code: String) {
         val text = code.trim()

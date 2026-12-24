@@ -1,0 +1,32 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/parsers.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/parsers.ts
+index 2b05f15d..c614a8e4 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/parsers.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/parsers.ts
+@@ -333,7 +333,26 @@ export function createBuiltinParserRegistry(): ParserRegistry {
+ 			return bashPermissionRequests(command, cwd);
+ 		};
+ 
+-	registry.register("bash", parseBashLikePermission("command"));
++	const parseCommand = parseBashLikePermission("command");
++	registry.register("bash", (toolName, input, cwd) => {
++		const requests = parseCommand(toolName, input, cwd);
++		const { program, args } = input;
++		if (
++			(program !== "gh" && program !== "curl") ||
++			!Array.isArray(args) ||
++			!args.every((arg): arg is string => typeof arg === "string")
++		) {
++			return requests;
++		}
++		// zigmini: the curated research tool of a reviewer takes program and args, not a shell command. Its decision stays
++		// the floor, the prefix the native shell would be checked by is checked too, and "Allow always" stores nothing.
++		const prefix = BashArity.prefix([program, ...args]).join(" ");
++		return requests.map((request) =>
++			request.permission === "bash"
++				? { ...request, patterns: uniq([...request.patterns, prefix]), always: [] }
++				: request,
++		);
++	});
+ 	registry.register("bash_input", parseBashLikePermission("input"));
+ 	registry.register("monitor", (toolName, input, cwd) => {
+ 		const path = getString(input, "path");

@@ -18,6 +18,7 @@ import { REAL_HOME, OWNER, object, startAgentToolEngine, type AgentToolEngine, t
 import { stopOwnedProcesses } from "../../host/omo-bridge/agent-execution.ts";
 import { SCAN_LIMITS, SCAN_TOO_LARGE_REASON } from "../../host/omo-bridge/agent-control.ts";
 import { escapeCommand, forkChainCommand, groupRunning, killGroupLeft } from "../unit/agent-isolation-t07.guards.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
 const AGENT = "agent-t07";
 const CONV = "conv-t07";
@@ -35,9 +36,9 @@ async function callTool(tool: string, args: Json): Promise<string> {
 	const seq = h.store.appendEvent(CONV, "message.user", { text: `${tool} ${JSON.stringify(args)}` }).seq;
 	h.store.appendEvent(CONV, "main.input", { origin: "user", input_ref: { message_seq: seq }, session_path: h.manager.getSessionFile(), handoff: null,
 		input_id: inputId, wire_message: inputId, native_identity: true });
-	const before = h.toolResults().length;
+	const before = (await h.toolResults()).length;
 	await h.turn(`CALL ${tool} ${JSON.stringify(args)}`, inputId);
-	const results = h.toolResults().slice(before);
+	const results = (await h.toolResults()).slice(before);
 	expect(results).toHaveLength(1);
 	return (object(results[0]).content as unknown[]).map(object).map((part) => String(part.text ?? "")).join("\n");
 }
@@ -92,7 +93,7 @@ async function heldAllowedDelivered(tool: string, args: Json): Promise<string> {
 	} finally { card.cancel(); }
 	const outcome = await h.deliverer(() => true, binding).deliver(invocationId);
 	expect(outcome.state).toBe("resumed");
-	const stored = h.entries("agent_tool_result").find((entry: Json) => object(entry.data).operationId === operationId)!;
+	const stored = (await h.entries("agent_tool_result")).find((entry: Json) => object(entry.data).operationId === operationId)!;
 	return (object(object(stored.data).result).content as unknown[]).map(object).map((part) => String(part.text ?? "")).join("\n");
 }
 const rootOf = (text: string) => /home=(\S+)/.exec(text)?.[1] ?? "";
@@ -251,7 +252,7 @@ test("T07-F: a failed copy and an aborted launch start nothing and leave no root
 	expect(text).toContain("agent_scan_too_large");
 	expect([event.phase, event.reason, existsSync(String(event.root)), existsSync(knowledge("outputs/copy.txt"))]).toEqual(["refused", SCAN_TOO_LARGE_REASON, false, false]);
 	// An aborted launch: the engine's PTY spawn of this managed session with an aborted signal never reaches the terminal manager.
-	const { spawnCommandSession } = await import(join(h.engine, "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/terminal/tools/spawn.js"));
+	const { spawnCommandSession } = await engineExports(join(h.engine, "node_modules/@code-yeongyu/senpi/dist"), "spawnCommandSession");
 	let creates = 0, prepares = 0;
 	const registry = (globalThis as Record<symbol, unknown>)[RESTRICTED] as WeakMap<object, { prepare(request: unknown): Promise<unknown> }>;
 	const real = registry.get(h.manager)!;
@@ -345,11 +346,12 @@ test("T07-A eval: isolate:false, another language, a helper or an ungranted prox
 
 test("T07-A: a governed session without a registered executor refuses every shell launch and spawns nothing", async () => {
 	const native = join(h.engine, "node_modules/@code-yeongyu/senpi/dist");
-	const { requireExternalPermissionAuthority } = await import(`${native}/core/extensions/builtin/permission-system/dispatch.js`);
-	const { spawnCommandSession } = await import(`${native}/core/extensions/builtin/terminal/tools/spawn.js`);
-	const { createBashToolDefinition } = await import(`${native}/core/tools/bash.js`);
+	const { requireExternalPermissionAuthority, noteAgentExecOwner, spawnCommandSession, createBashToolDefinition } =
+		await engineExports(native, "requireExternalPermissionAuthority", "noteAgentExecOwner", "spawnCommandSession", "createBashToolDefinition");
 	const governed = { getSessionId: () => "t07-governed", getSessionFile: () => undefined };
 	requireExternalPermissionAuthority(governed, { role: "agent", agentId: AGENT, convId: CONV });
+	// With an active binding, so the launch is not refused for the missing one (agent_exec_owner_pending) before it asks for the executor.
+	noteAgentExecOwner(governed, { role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1, lifecycleEpoch: 1, durableSessionId: "t07-governed", sessionIncarnation: "t07-inc", gatewayGeneration: "t07-gen" });
 	let creates = 0;
 	await expect(spawnCommandSession({ getSessionContext: () => ({ sessionManager: governed }), manager: { create: async () => { creates++; throw new Error("unreachable"); } },
 		getEnv: () => ({}) }, { command: "echo x", cols: 80, rows: 24 })).rejects.toThrow("agent_exec_restricted_unavailable");

@@ -39,12 +39,10 @@ const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0
  */
 async function installSdk(runtime) {
 	const engine = process.env.T09_ENGINE;
-	const lane = engine + "/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/";
-	// The engine's own module instances, as stream.js and the permission system's last check use them. This probe is loaded through
-	// jiti without a module cache (extensions/loader.js), so its own import() would make second copies of these modules.
-	const engineImport = new Function("specifier", "return import(specifier)");
-	const { buildAnthropicSubscriptionQueryOptions } = await engineImport(lane + "options.js");
-	const sdkTools = await engineImport(lane + "tools.js");
+	const { engineExports } = await import(process.env.T09_ENGINE_EXPORTS);
+	// The engine's own module instances, as stream.js and the permission system's last check use them.
+	const { buildAnthropicSubscriptionQueryOptions, ...sdkTools } = await engineExports(engine + "/node_modules/@code-yeongyu/senpi/dist",
+		"buildAnthropicSubscriptionQueryOptions", "HOST_TOOL_DENIAL_HOOKS", "BUILTIN_SDK_TOOLS", "CUSTOM_TOOLS_MCP_SERVER_NAME", "canUseTool");
 	// The engine's deny hook as loaded, before any probe hook ran: what every governed send must still carry.
 	const denyEntry = sdkTools.HOST_TOOL_DENIAL_HOOKS.PreToolUse[0];
 	const deny = { matcher: denyEntry.matcher, hook: denyEntry.hooks[0] };
@@ -137,7 +135,7 @@ test("a real engine process sends provider-native variants only under the curren
 	let failure: unknown;
 	try {
 		for (const dir of ["home", "agent", "sessions", "work", "ext"]) mkdirSync(join(temp, dir));
-		const engine = buildEngineClone(temp, undefined, process.env.T09_PATCH_DIR, process.env.T09_CANDIDATE_MANIFEST);
+		const engine = buildEngineClone(temp);
 		const ext = join(temp, "ext");
 		writeFileSync(join(ext, "probe.mjs"), PROBE);
 		const base = `http://127.0.0.1:${capture.port}`;
@@ -159,7 +157,8 @@ test("a real engine process sends provider-native variants only under the curren
 		child = Bun.spawn([process.execPath, join(engine, "node_modules/omo-ai/bin/omo.js"), "--mode", "rpc", "--session-dir", join(temp, "sessions"), "-e", join(ext, "probe.mjs")], {
 			cwd: join(temp, "work"), stdin: "pipe", stdout: "pipe", stderr: "pipe",
 			env: { HOME: join(temp, "home"), PATH: process.env.PATH ?? "", TMPDIR: tmpdir(), LANG: "en_US.UTF-8", OMO_CODING_AGENT_DIR: join(temp, "agent"),
-				SENPI_CODING_AGENT_DIR: join(temp, "agent"), OMO_OFFLINE: "1", SENPI_OFFLINE: "1", T09_READY_PORT: String(signal.port), T09_ENGINE: engine },
+				SENPI_CODING_AGENT_DIR: join(temp, "agent"), OMO_OFFLINE: "1", SENPI_OFFLINE: "1", T09_READY_PORT: String(signal.port), T09_ENGINE: engine,
+				T09_ENGINE_EXPORTS: new URL("../fixtures/engine-exports.ts", import.meta.url).pathname },
 		});
 		const proc = child;
 		const stderr = new Response(proc.stderr as ReadableStream).text();
@@ -316,7 +315,7 @@ test("a real engine process sends provider-native variants only under the curren
 		expect(existsSync(join(temp, "work", "generated-images"))).toBe(false);
 		// Turn retry and model fallback never take a refusal: no retry event and no request to any model.
 		expect(retries).toBe(0);
-		Object.assign(evidence, { engine: engineDescription(undefined, process.env.T09_CANDIDATE_MANIFEST).replace(REAL_HOME, "~"), sdkUngoverned, sdkNone, sdkHidden, sdkGranted, auxiliarySdkSends, granted, webSearchOnlyMoonshot: [], none, side, sideWireRequests: 0, forced, imageSaved: false, retries,
+		Object.assign(evidence, { engine: engineDescription().replace(REAL_HOME, "~"), sdkUngoverned, sdkNone, sdkHidden, sdkGranted, auxiliarySdkSends, granted, webSearchOnlyMoonshot: [], none, side, sideWireRequests: 0, forced, imageSaved: false, retries,
 			wireRequests: capture.requests.length });
 	} catch (error) { failure = error; }
 	if (child && child.exitCode === null && child.signalCode === null) { child.kill("SIGTERM"); await child.exited; }

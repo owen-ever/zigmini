@@ -24,7 +24,7 @@ const targets = [
 		values: ["true", "data.input_id.length > 0"], guard: "authored source remains" },
 	{ anchor: 'if (typeof input !== "string" && (!isDeepStrictEqual(fresh, input.fresh)', pattern: /!isDeepStrictEqual\(fresh, input\.fresh\)/g,
 		values: ["false", "fresh.inputId.length === 0"], guard: "artifact admission rejects an unapproved" },
-	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: 'if (saved.state !== "reserved") return', pattern: /saved\.state !== "reserved"/g,
+	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: 'if (saved.state !== "reserved" || this.reservations.get', pattern: /saved\.state !== "reserved"/g,
 		values: ["false", 'saved.state === "reserved"'], guard: "R1 armed but unconsumed" },
 	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: "record(entry.message) && entry.message.clientInputId", pattern: /entry\.message\.clientInputId === identity\.inputId/g,
 		values: ["false", "entry.message.clientInputId === undefined"], guard: "R1 persisted input" },

@@ -102,6 +102,7 @@ async function output(command: string[], env?: Record<string, string>): Promise<
 export function systemGcDeps(packageRoot: string, rpcEnv: Record<string, string | undefined>, trash: Trash = moveToTrash): GcDeps {
 	return {
 		now: Date.now,
+		pinnedOmo: (JSON.parse(readFileSync(join(packageRoot, "src/engine/compat.json"), "utf8")) as { omo: string }).omo,
 		list: (dir) => {
 			try {
 				return readdirSync(dir).map((name) => entryType(join(dir, name))).filter((entry) => entry !== null);

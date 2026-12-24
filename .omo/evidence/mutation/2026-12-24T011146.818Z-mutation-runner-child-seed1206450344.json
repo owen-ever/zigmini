@@ -1,0 +1,60 @@
+{
+  "target": "bug 121 mutation runner (child)",
+  "seed": 1206450344,
+  "count": 4,
+  "candidates": 13,
+  "excluded": {
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 28898,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (error) throw new Error(error.slice(ERROR_PREFIX.length));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 326,
+      "operator": "statement-deletion",
+      "before": "\tif (error) throw new Error(error.slice(ERROR_PREFIX.length));",
+      "after": "",
+      "killedBy": "load-failure-kills-and-only-filters-guards: error ",
+      "verdict": "killed",
+      "ms": 1924
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 287,
+      "operator": "equality-flip",
+      "before": "\t\treturn await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);",
+      "after": "\t\treturn await verdictWithTemp(input, temp, limitMs, temp !== null ? owned : [...owned, temp]);",
+      "killedBy": "bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs: temp dirs left after the parent died: zgw-mutant-tmp-FhbP3B",
+      "verdict": "killed",
+      "ms": 15769
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#{ cwd: ROOT, env: temp === null ? process.env : { ...process.env, TMPDIR: temp }, stdin: \"pipe\", stdout: \"pipe\", stderr: \"pipe\" });",
+      "file": "test/fixtures/mutation.ts",
+      "line": 310,
+      "operator": "equality-flip",
+      "before": "\t\t{ cwd: ROOT, env: temp === null ? process.env : { ...process.env, TMPDIR: temp }, stdin: \"pipe\", stdout: \"pipe\", stderr: \"pipe\" });",
+      "after": "\t\t{ cwd: ROOT, env: temp !== null ? process.env : { ...process.env, TMPDIR: temp }, stdin: \"pipe\", stdout: \"pipe\", stderr: \"pipe\" });",
+      "killedBy": "timeout-kills-the-grandchildren-and-removes-the-tree: mutant tree left behind",
+      "verdict": "killed",
+      "ms": 3699
+    },
+    {
+      "id": "test/fixtures/mutation.ts#boolean-flip#0#timedOut = true;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 316,
+      "operator": "boolean-flip",
+      "before": "\t\ttimedOut = true;",
+      "after": "\t\ttimedOut = false;",
+      "killedBy": "sync-spin-mutant-ends-as-timeout-within-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1639
+    }
+  ],
+  "survivors": []
+}

@@ -140,7 +140,39 @@ function held(): Error {
 	return Object.assign(new Error("open_session: session_held"), { command: "open_session", code: "session_held", errorData: { holders: [{ pid: 4242 }] } });
 }
 
+/** Engine 5.1.188 (senpi #8975): the host already has a session open with this file's session id. */
+function idInUse(): Error {
+	return Object.assign(new Error("open_session: session_id_in_use"), { command: "open_session", code: "session_id_in_use" });
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "engine-5188-session-id-in-use-fails-at-once-and-says-why-on-either-generation", run: async ({ router }) => {
+		for (const active of ["a", "b"] as const) {
+			const h = harness(router, ["a", "b"], active);
+			const refusal = idInUse();
+			const gen = active === "a" ? h.a() : h.b();
+			gen.openErrors = [refusal];
+			await rejects(h.r.command("open_session", { sessionPath: "/s/work.jsonl" }), (thrown: unknown) => {
+				ok(thrown instanceof router.SessionIdInUseError, String(thrown));
+				const error = thrown as InstanceType<typeof router.SessionIdInUseError>;
+				strictEqual(error.code, "session_id_in_use");
+				strictEqual(error.command, "open_session");
+				strictEqual(error.refusal, refusal);
+				ok(error.message.startsWith("open_session: session_id_in_use: ") && error.message.length > refusal.message.length, error.message);
+				return true;
+			});
+			deepStrictEqual(h.clock.waits, []);
+			strictEqual(gen.commands.filter(([type]) => type === "open_session").length, 1);
+			strictEqual(h.logs.filter((line) => line.includes(`slot ${active} refused the open with session_id_in_use`)).length, 1);
+			strictEqual(h.r.ownerOf("rpc-1"), undefined);
+		}
+		strictEqual(router.sessionPathRetryMs(idInUse()), null);
+		const other = Object.assign(new Error("open_session: session_closing"), { code: "session_closing" });
+		const h = harness(router, ["a"], "a");
+		h.a().openErrors = [other];
+		await rejects(h.r.command("open_session", { sessionPath: "/s/work.jsonl" }), (error) => error === other);
+		deepStrictEqual(h.logs, []);
+	} },
 	{ name: "registry-accepts-one-active-and-distinct-slots-only", run: ({ slots }) => {
 		ok(slots.parseRegistry({ schema: 1, slots: [record("a", "active")] }));
 		ok(slots.parseRegistry({ schema: 1, slots: [record("a", "draining"), record("b", "active")] }));
@@ -616,6 +648,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(h.clock.waits, [router.SESSION_PATH_RETRY_MS, router.SESSION_PATH_RETRY_MS]);
 		strictEqual(h.r.ownerOf("rpc-1"), "a");
 		strictEqual(router.sessionPathRetryMs(held()), router.SESSION_PATH_RETRY_MS);
+		// Bug 749: only the refusal of an open that waited for another one passes; a broken store does not.
+		const store = (action?: string) => Object.assign(new Error("x"), { code: "retirement_store_unavailable", errorData: action && { store: "s", action } });
+		deepStrictEqual([store("check_retirement_store_and_retry"), store("repair_retirement_store"), store()].map((error) => router.sessionPathRetryMs(error)), [router.SESSION_PATH_RETRY_MS, null, null]);
+	} },
+	{ name: "a-session-this-connection-does-not-hold-is-attached-for-one-request-and-let-go", run: async ({ router }) => {
+		const refusal = (code: string) => Object.assign(new Error(code), { code });
+		const session = { sessionId: "rpc-1", durableSessionId: "native-1" };
+		const asked = async (answers: (Error | string)[], failing?: string) => {
+			const calls: string[] = [];
+			const omo = { command: async (type: string, params: object = {}) => {
+				calls.push(`${type} ${JSON.stringify(params)}`);
+				if (type === failing) throw refusal("session_identity_mismatch");
+				return {} as never;
+			} };
+			const outcome = await router.whileAttached(omo, session, async () => {
+				calls.push("run");
+				const answer = answers.shift()!;
+				if (typeof answer !== "string") throw answer;
+				return answer;
+			}).catch((error: { code: string }) => error.code);
+			return [outcome, calls];
+		};
+		const attach = `attach_session ${JSON.stringify(session)}`, release = 'release_attachment {"sessionId":"rpc-1"}';
+		deepStrictEqual(await asked(["held already"]), ["held already", ["run"]]);
+		deepStrictEqual(await asked([refusal("session_not_attached"), "answer"]), ["answer", ["run", attach, "run", release]]);
+		deepStrictEqual(await asked([refusal("session_not_attached"), refusal("later")]), ["later", ["run", attach, "run", release]]);
+		deepStrictEqual(await asked([refusal("other")]), ["other", ["run"]]);
+		// Another session took the handle meanwhile: nothing is asked of it.
+		deepStrictEqual(await asked([refusal("session_not_attached")], "attach_session"), ["session_identity_mismatch", ["run", attach]]);
 	} },
 	{ name: "bug134-a-held-session-is-never-taken-and-fails-at-the-wait-limit", run: async ({ router }) => {
 		const h = harness(router, ["a"], "a");
@@ -793,6 +854,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },
 	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },
+	{ file: "src/omo/generations.ts", anchor: "export async function whileAttached<T>(" },
+	{ file: "src/omo/generations.ts", anchor: "function sessionIdInUse(" },
 	{ file: "src/omo/generations.ts", anchor: "function isLocalBridge(" },
 	{ file: "src/omo/generations.ts", anchor: "export function startupGenerations(" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async seed(gen: Generation): Promise<void> {" },

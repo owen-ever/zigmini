@@ -1,0 +1,713 @@
+diff --git a/packages/agent/src/agent.ts b/packages/agent/src/agent.ts
+index 6220fd2d..a04ffec2 100644
+--- a/packages/agent/src/agent.ts
++++ b/packages/agent/src/agent.ts
+@@ -553,6 +553,11 @@ export class Agent {
+ 		return this.steeringQueue.hasItems() || this.followUpQueue.hasItems();
+ 	}
+ 
++	/** Whether a message waits for the running turn's next step (zigmini update-background). */
++	hasSteeringMessages(): boolean {
++		return this.steeringQueue.hasItems();
++	}
++
+ 	/** Preview next-turn messages, or both queues with { all: true }, without consuming them. */
+ 	peekQueuedMessages(options?: { all?: boolean }): AgentMessage[] {
+ 		// `all` is every queued message: in `one-at-a-time` mode a queue's next drain is only its head (omo#14428).
+diff --git a/packages/coding-agent/src/core/agent-session-runtime.ts b/packages/coding-agent/src/core/agent-session-runtime.ts
+index 558ccd8f..d069f01f 100644
+--- a/packages/coding-agent/src/core/agent-session-runtime.ts
++++ b/packages/coding-agent/src/core/agent-session-runtime.ts
+@@ -535,6 +535,7 @@ export class AgentSessionRuntime {
+ 				reason,
+ 			};
+ 		}
++		this.session.beginClose();
+ 		await emitSessionShutdownEvent(oldRunner, {
+ 			type: "session_shutdown",
+ 			reason,
+@@ -888,6 +889,7 @@ export class AgentSessionRuntime {
+ 		// `session_shutdown` tears extension resources down under a running tool and the loop sends that failure
+ 		// to the model in one more request. Host closes keep their own bounded abort handling.
+ 		if (options.endActiveRun === true) await this.endActiveRunWithinQuitBudget(options.processExit === true);
++		this.session.beginClose();
+ 		await emitSessionShutdownEvent(
+ 			this.session.extensionRunner,
+ 			{
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 33b4a7b5..53abebac 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -549,7 +549,7 @@ import {
+ 	type RunHoldOwner,
+ 	RunHolds,
+ } from "./run-holds.ts";
+-import { HOST_DRAIN_HOLD_KEY, restartHoldData, restartRelease } from "./host-restart-continuation.ts";
++import { gatewayAskedToContinue, HOST_DRAIN_HOLD_KEY, restartHoldData, restartRelease } from "./host-restart-continuation.ts";
+ import { startRunResumeTurn } from "./run-resume-turn.ts";
+ import { SecurityNoticeSnapshot } from "./security-notices.ts";
+ import { isSessionBusySnapshot, type SessionActivitySnapshot, WakeSourceTracker } from "./session-activity.ts";
+@@ -1901,6 +1901,25 @@ function sameItems(a: readonly string[], b: readonly string[]): boolean {
+ 	return left.length === right.length && left.every((id, index) => id === right[index]);
+ }
+ 
++/** zigmini update-background: how long a move to another engine waits for one step (an answer, a compaction, a tool), then for eval cells. */
++const STEP_HANDOFF_WAIT_MS = Number(process.env.SENPI_STEP_HANDOFF_WAIT_MS) || 600_000;
++const STEP_HANDOFF_CELL_WAIT_MS = Number(process.env.SENPI_STEP_HANDOFF_CELL_WAIT_MS) || 120_000;
++/** How a turn ended for the move: at a step boundary, with `cut` stopped after the wait, or with `unstarted` calls that waited for a permission. */
++interface StepHandoffEnd {
++	readonly cut?: string;
++	readonly unstarted?: string;
++}
++/** The next engine delivers this after it opened a session whose turn ended for the move. */
++function stepHandoffNotice({ cut, unstarted }: StepHandoffEnd): string {
++	const what =
++		unstarted !== undefined
++			? `The engine was updated while a permission request of your turn was open. These tool calls had not started and did nothing: ${unstarted}. The request is withdrawn. Make each call again if you still need it; the user is then asked again.`
++			: cut === undefined
++				? "The engine was updated between two steps of your turn. Everything up to the last tool result is above."
++				: `The engine was updated during a step of your turn, and ${cut} was cut after a wait of ${Math.round(STEP_HANDOFF_WAIT_MS / 60_000)} minutes. Check what it already did before you repeat it.`;
++	return `<system-reminder>${what} Variables of earlier eval cells are gone; build again what you need. Go on with the work from here, do not repeat finished steps, and do not answer this notice.</system-reminder>`;
++}
++
+ export class AgentSession {
+ 	readonly agent: Agent;
+ 	readonly sessionManager: SessionManager;
+@@ -1989,6 +2008,16 @@ export class AgentSession {
+ 	private _handOver = { reopenedDrained: false, inputRestored: false, ran: false };
+ 	/** Set by `holdAutomaticTurns`: this process drains the session for a successor. A reopened hold record never sets it. */
+ 	private _drainingHere = false;
++	// zigmini update-background: the move to another engine (requestStepHandoff), the close (beginClose), the open (awaitOpenAnswer).
++	private _stepHandoffAskedAt: number | undefined;
++	private _stepHandoffEnded: StepHandoffEnd | undefined;
++	private readonly _stepHandoffListeners = new Set<() => void>();
++	/** Tool calls whose permission is still being decided. */
++	private _toolPreflights = 0;
++	private _closing = false;
++	private _closeBegunAt: number | undefined;
++	private _openAnswer: Promise<boolean> | undefined;
++	private _openTurn: PromiseWithResolvers<void> | undefined;
+ 	private readonly _engineTurnHold: EngineTurnHold;
+ 	/** Consecutive policy refusals on one model (senpi#8003); two for different inputs mean the history is refused. */
+ 	private readonly _policyRefusals = new PolicyRefusalStreak();
+@@ -3167,6 +3196,7 @@ export class AgentSession {
+ 		this.agent.afterToolFreeze = carryPreflightFacts;
+ 		this.agent.beforeToolCall = async ({ toolCall, args, assistantMessage }, signal) => {
+ 			this._toolExecutionDepth++;
++			this._toolPreflights++;
+ 			this._toolCallIssuers.set(toolCall.id, assistantMessage);
+ 			try {
+ 				const result = await this.preflightToolCall(toolCall, args, { signal });
+@@ -3179,6 +3209,8 @@ export class AgentSession {
+ 				this._toolExecutionDepth--;
+ 				this._toolCallIssuers.delete(toolCall.id);
+ 				throw err;
++			} finally {
++				this._toolPreflights--;
+ 			}
+ 		};
+ 
+@@ -3960,6 +3992,16 @@ export class AgentSession {
+ 			const extensionContinue = await this._dispatchTurnEndBoundary(turn.message, turn.toolResults);
+ 			const previousDecision = await previousFinishTurn?.(turn, signal);
+ 			if (previousDecision?.action === "end") return previousDecision;
++			// zigmini update-background: this session moves to another engine. Every message of this step is recorded, so the run
++			// ends here and the next engine goes on from it. Steering that already waits is taken into one more step first.
++			if (
++				this._stepHandoffAskedAt !== undefined &&
++				turn.toolResults.length > 0 &&
++				!this.agent.hasSteeringMessages()
++			) {
++				this._stepHandoffEnded ??= {};
++				return { action: "end" };
++			}
+ 			if (extensionContinue || previousDecision?.action === "continue") return { action: "continue" };
+ 			return undefined;
+ 		};
+@@ -4638,11 +4680,17 @@ export class AgentSession {
+ 			this._extensionRunner.createContext(),
+ 			signal,
+ 			{
+-				pending: () => this._steeringMessages.length > 0,
+-				subscribe: (onSteer) =>
+-					this.subscribe((event) => {
++				pending: () => this._steeringMessages.length > 0 || this._stepHandoffAskedAt !== undefined,
++				subscribe: (onSteer) => {
++					const unsubscribe = this.subscribe((event) => {
+ 						if (event.type === "queue_update" && event.steering.length > 0) onSteer();
+-					}),
++					});
++					this._stepHandoffListeners.add(onSteer);
++					return () => {
++						this._stepHandoffListeners.delete(onSteer);
++						unsubscribe();
++					};
++				},
+ 			},
+ 			this._toolContextDisposers,
+ 		);
+@@ -5136,6 +5184,7 @@ export class AgentSession {
+ 			throw new Error("The previous run was interrupted. Human input or Resume is required before another turn.");
+ 		deferredTurnClaim?.resolve("started");
+ 		this._beginAgentRun();
++		this._openTurn?.resolve();
+ 		try {
+ 			onTurnAdmitted?.();
+ 			// A new turn admitted: arm the inactivity lease and the hard max-runtime cap.
+@@ -5157,6 +5206,7 @@ export class AgentSession {
+ 			this.agent.abortServerSideFallback =
+ 				this.settingsManager.getAbortServerSideFallback() && this._retryFallback.hasConfiguredChain();
+ 			if (!this.agent.state.isStreaming) this._flushModelSwitchMarkers();
++			if (this._openAnswer !== undefined && !(await this._openAnswer)) throw new Error("The session did not open.");
+ 			await this.agent.prompt(messages);
+ 			// AgentSession's subscriber intentionally queues event work instead of
+ 			// blocking Agent core. Wait for this run's queued recovery decision
+@@ -9668,6 +9718,11 @@ export class AgentSession {
+ 			if (admission === "unknown") throw new CustodyViolation(ticket);
+ 			return;
+ 		}
++		if (this._closing && ticket !== undefined && itemized !== undefined && options?.triggerTurn === true && !this.isStreaming) {
++			deferredTurnClaim?.resolve("finished-without-start");
++			itemized.failed(new DeliveryTicketRefused(ticket, "session_closing"));
++			return;
++		}
+ 		// A re-send of a queued ticket must not replace the payload that queued message will write (senpi#4106).
+ 		const queuedCarrier = ticket === undefined ? undefined : this._queuedTicketCarrier(ticket);
+ 		// A carrier restored after a restart has no watcher; its custody payload still records the batch's items.
+@@ -9705,6 +9760,11 @@ export class AgentSession {
+ 					};
+ 		try {
+ 			const startsTurn = options?.triggerTurn === true && !this.isStreaming;
++			// zigmini update-background: see beginClose. The message stays queued in durable custody.
++			if (startsTurn && this._closing) {
++				deferredTurnClaim?.resolve("finished-without-start");
++				return;
++			}
+ 			if (startsTurn) this._pendingCustomTurnHeaders++;
+ 			try {
+ 				await this.sessionManager.persistHeaderNow();
+@@ -10046,6 +10106,8 @@ export class AgentSession {
+ 						} else if (!releasedWake) this._noteHeldWake(appMessage, options.ticket);
+ 						return;
+ 					}
++					// zigmini update-background: the session began to close while this turn was being prepared.
++					if (this._closing) return;
+ 					if (releasedWake && !releasedWake()) {
+ 						// The refused release still lives in the hold ledger. Its synthetic carrier must not
+ 						// remain queued for replay independently of that ledger after a restart.
+@@ -10597,13 +10659,104 @@ export class AgentSession {
+ 		this._engineTurnHold.addHold("unattended", { key: HOST_DRAIN_HOLD_KEY });
+ 	}
+ 
++	/**
++	 * zigmini update-background: this session goes to another engine as soon as its running step is recorded. The host asks on
++	 * every pass until the session has left. A foreground eval cell detaches at the first call, as for steering, so a long
++	 * command does not hold the step. A step that lasts longer than STEP_HANDOFF_WAIT_MS is cut, and the next engine names what
++	 * was cut. Automatic turns are held from the first call on, and input a person sends meanwhile goes along to the next engine.
++	 */
++	requestStepHandoff(): void {
++		if (this._stepHandoffAskedAt === undefined) {
++			this._stepHandoffAskedAt = Date.now();
++			this.holdAutomaticTurns();
++			for (const listener of [...this._stepHandoffListeners]) listener();
++		}
++		const overdue = Date.now() - this._stepHandoffAskedAt >= STEP_HANDOFF_WAIT_MS;
++		if (!this._isAgentRunActive) {
++			this.beginClose();
++			if (overdue && this.isCompacting) this.abortCompaction();
++		} else if (overdue && this._stepHandoffEnded === undefined) {
++			const pending = this.agent.state.pendingToolCalls;
++			const calls = (this._findLastAssistantMessage()?.content ?? []).filter((part) => part.type === "toolCall");
++			const running = calls.filter((call) => pending.has(call.id));
++			const [first] = running;
++			const names = (parts: readonly { readonly name: string }[]) => parts.map((part) => part.name).join(", ");
++			// A message's calls are all prepared before the first one runs, so while one waits for its permission none after it has started.
++			if (this._toolPreflights > 0 && first !== undefined)
++				this._stepHandoffEnded = { unstarted: names(calls.slice(calls.indexOf(first))) };
++			else
++				this._stepHandoffEnded = {
++					cut:
++						first !== undefined
++							? `the running tool call (${names(running)})`
++							: this.isCompacting
++								? "a compaction"
++								: "the answer you were writing",
++				};
++			this.abortForHostShutdown().catch((error: unknown) =>
++				this._sessionLogger.warn("step_handoff_cut_failed", { error: String(error) }),
++			);
++		}
++	}
++
++	/** An eval cell cannot move with the session: the park waits for a running one, at most STEP_HANDOFF_CELL_WAIT_MS after the turn. */
++	get awaitsCellsForHandoff(): boolean {
++		return (
++			this._stepHandoffAskedAt !== undefined &&
++			Date.now() - (this._closeBegunAt ?? Date.now()) < STEP_HANDOFF_CELL_WAIT_MS &&
++			this._wakeSources.activeSources.includes("senpi-codemode")
++		);
++	}
++
++	/**
++	 * zigmini update-background: the close of this session has begun. From here on no automatic message starts a turn: dispose()
++	 * cannot stop a turn that is still being prepared, and such a turn went on calling the model with nothing recorded. The
++	 * message stays in durable custody, and the reopened session delivers it. A turn that ended for the move goes on there too.
++	 */
++	beginClose(): void {
++		this._closing = true;
++		const ended = this._stepHandoffEnded;
++		if (ended !== undefined || this._closeBegunAt === undefined) this._closeBegunAt = Date.now();
++		if (ended === undefined) return;
++		this._stepHandoffEnded = undefined;
++		this.sendCustomMessage(
++			{ customType: "zgw:engine-handoff", content: stepHandoffNotice(ended), display: false },
++			{ triggerTurn: true },
++		).catch((error: unknown) => this._sessionLogger.warn("step_handoff_notice_failed", { error: String(error) }));
++	}
++
++	/**
++	 * zigmini update-background: a turn that the open itself starts (custody it delivers) asks the model only after the host
++	 * answered the open: until then the client has no session, and the turn's own calls back to it were refused. The answer
++	 * already says that the session runs. Returns how the host reports the answer.
++	 */
++	awaitOpenAnswer(): (opened: boolean) => void {
++		const answer = Promise.withResolvers<boolean>();
++		this._openAnswer = answer.promise;
++		this._openTurn = Promise.withResolvers<void>();
++		return (opened) => {
++			if (opened) this._openAnswer = undefined;
++			answer.resolve(opened);
++		};
++	}
++
++	/** Settles when the first turn after this open starts; undefined when no host waits for an open. */
++	get openTurnStarted(): Promise<void> | undefined {
++		return this._openTurn?.promise;
++	}
++
+ 	/**
+ 	 * A session reopened because it was live when its previous host ended continues as that host left it (senpi#7020):
+ 	 * it releases the holds the restart caused, through the ordinary Resume when they are the only ones, so the wakes
+ 	 * held during a drain are delivered, a goal resumes and an engine-started run the restart cut continues once.
+ 	 */
+ 	private _continueAfterHostRestart(): void {
+-		if (this._sessionStartEvent.continued !== true || this._restartContinued) return;
++		// zigmini update-background: the gateway opens a session it moved by itself, often before this host's own reopen does. The
++		// drain's hold or the handoff notice in the file says so, whoever opens it.
++		const moved =
++			this._engineTurnHold.getHold(HOST_DRAIN_HOLD_KEY) !== undefined ||
++			gatewayAskedToContinue(this._engineTurnHold.holds);
++		if ((this._sessionStartEvent.continued !== true && !moved) || this._restartContinued) return;
+ 		this._restartContinued = true;
+ 		const release = restartRelease(this._engineTurnHold.holds, () => this.sessionManager.getBranchStructure());
+ 		if (release === undefined) return;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
+index 6b1534db..cdfeaf00 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts
+@@ -47,11 +47,11 @@ export interface DigestSlot {
+ 	flush(deliver: (message: RestoreDigestMessage) => boolean): boolean;
+ }
+ 
+-/** Wake the agent only when something needs a decision: a lost watch, an orphan, a live background job. */
++/** Wake the agent only when something needs a decision: a lost watch, an orphan, a background job (zigmini update-background: also one that ended with the previous process). */
+ export function isActionable(digest: Pick<RestoreDigest, "results" | "backgroundSessions">): boolean {
+ 	return (
+ 		digest.results.some((result) => result.outcome === "lost" || result.orphan !== undefined) ||
+-		digest.backgroundSessions.some((session) => session.outcome === "running")
++		digest.backgroundSessions.length > 0
+ 	);
+ }
+ 
+@@ -74,7 +74,8 @@ function backgroundEntry(session: BackgroundRestoreResult): string {
+ 	// zigmini bug 747: told as gone, a command that still runs would be started a second time.
+ 	if (session.outcome === "unreached")
+ 		return `${session.id} "${session.command}" could not be reached after the engine changed and may still run (pid ${session.pid}, output not captured; it is stopped when no engine reaches it for 15 minutes). Do not start it again before that process is gone, and check then what it had done`;
+-	if (session.outcome === "exited") return `${session.id} exited`;
++	if (session.outcome === "exited")
++		return `${session.id} "${session.command}" was cut when the previous engine process ended (it is not started again; check what it had done before you run it again)`;
+ 	const pid = session.pid === undefined ? "" : `pid ${session.pid}, `;
+ 	return `${session.id} "${session.command}" still running (${pid}output not captured)`;
+ }
+diff --git a/packages/coding-agent/src/core/host-restart-continuation.ts b/packages/coding-agent/src/core/host-restart-continuation.ts
+index 0eb50011..bbd82902 100644
+--- a/packages/coding-agent/src/core/host-restart-continuation.ts
++++ b/packages/coding-agent/src/core/host-restart-continuation.ts
+@@ -24,7 +24,7 @@ const GATEWAY_CONTINUATION_SOURCE = "zgw:engine-handoff";
+  * never decides that itself (senpi#7020, senpi#8501): the run waits under the interrupted-run hold until the gateway
+  * resumes it, sends input, or has left its message, still held here, when it moved the session to another generation.
+  */
+-function gatewayAskedToContinue(holds: readonly SessionHold[]): boolean {
++export function gatewayAskedToContinue(holds: readonly SessionHold[]): boolean {
+ 	return holds.some((hold) => (hold.sourceCounts[GATEWAY_CONTINUATION_SOURCE] ?? 0) > 0);
+ }
+ 
+diff --git a/packages/coding-agent/src/core/lifecycle-session-binding.ts b/packages/coding-agent/src/core/lifecycle-session-binding.ts
+index 10b62c05..854cfdd4 100644
+--- a/packages/coding-agent/src/core/lifecycle-session-binding.ts
++++ b/packages/coding-agent/src/core/lifecycle-session-binding.ts
+@@ -1,5 +1,6 @@
+ import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import type { AgentSession } from "./agent-session.ts";
++import { DeferredTurnClaim } from "./agent-settled-delivery.ts";
+ import { collectGoalLifecycleFacts, onGoalLifecycleChange } from "./extensions/builtin/goal/lifecycle-facts.ts";
+ import { goalStoreRef } from "./extensions/builtin/goal/store-ref.ts";
+ import { classifyTurnEnd } from "./extensions/builtin/goal/turn-end-liveness.ts";
+@@ -392,19 +393,31 @@ export class LifecycleSessionBinding {
+ 						}
+ 						markInputTurnOrigin(message, record.external.turnMark);
+ 					}
+-					await this.session.sendCustomMessage(message, {
+-						triggerTurn: true,
+-						deliverAs: record.payload.deliverAs,
+-						ticket,
+-					});
++					// zigmini update-background: an open answers once this delivery's turn has started (or it is queued or held), not
++					// when that turn ends. The turn asks the model after the answer (AgentSession.awaitOpenAnswer), so once any turn
++					// has started, a delivery that joins it is not waited for: it would wait for a turn that waits for this open.
++					const claim = new DeferredTurnClaim();
++					const sent = this.session
++						.sendCustomMessage(
++							message,
++							{ triggerTurn: true, deliverAs: record.payload.deliverAs, ticket },
++							claim,
++						)
++						.catch((error: unknown) => this.replayLater(ticket, action, error));
++					const { openTurnStarted } = this.session;
++					await Promise.race([claim.disposition, sent, ...(openTurnStarted === undefined ? [] : [openTurnStarted])]);
+ 				} catch (error) {
+-					this.pendingReplay.set(ticket, action);
+-					this.host.replayFailed(ticket, error);
++					this.replayLater(ticket, action, error);
+ 				}
+ 			}),
+ 		);
+ 	}
+ 
++	private replayLater(ticket: string, action: "send" | "cancel-duplicate", error: unknown): void {
++		this.pendingReplay.set(ticket, action);
++		this.host.replayFailed(ticket, error);
++	}
++
+ 	private async recordInterruptedTools(transcriptEntryId: string | undefined): Promise<void> {
+ 		if (!transcriptEntryId) return;
+ 		let started = false;
+diff --git a/packages/coding-agent/src/core/work-obligations.ts b/packages/coding-agent/src/core/work-obligations.ts
+index d44f46fa..8d336b3c 100644
+--- a/packages/coding-agent/src/core/work-obligations.ts
++++ b/packages/coding-agent/src/core/work-obligations.ts
+@@ -22,7 +22,7 @@ export const ENGINE_CUSTODY_KEY_PREFIXES = [ENGINE_DELIVERY_KEY_PREFIX, WAKE_SOU
+ export type TicketAdmission = "admitted" | "unknown" | "closed" | "consumed" | "delivering";
+ 
+ /** Why a send's ticket was refused: its admission, or a re-send whose items differ from the queued message's. */
+-export type DeliveryTicketRefusal = Exclude<TicketAdmission, "admitted"> | "different_items";
++export type DeliveryTicketRefusal = Exclude<TicketAdmission, "admitted"> | "different_items" | "session_closing";
+ 
+ /** A send whose delivery ticket was refused before anything was written. */
+ export class DeliveryTicketRefused extends Error {
+diff --git a/packages/coding-agent/src/modes/rpc/host-capabilities.ts b/packages/coding-agent/src/modes/rpc/host-capabilities.ts
+index 13efe8a8..c6e0fcf9 100644
+--- a/packages/coding-agent/src/modes/rpc/host-capabilities.ts
++++ b/packages/coding-agent/src/modes/rpc/host-capabilities.ts
+@@ -281,6 +281,7 @@ export function multiSessionHostCapabilities(options: {
+ 			AUTO_PERMISSION_PRESET_CAPABILITY,
+ 			// zigmini agent isolation todo 2: a managed session is pending-deny from creation and takes only binding-fenced policies.
+ 			"agent_tool_authority_binding",
++			"zgw_handoff_session",
+ 			// Only an in-process runtime shares the loop a warm loads into (senpi#2314).
+ 			...(options.warm ? [WARM_CAPABILITY] : []),
+ 			...(options.parkClaim ? [PARK_CLAIM_CAPABILITY] : []),
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
+index bcbc72d6..632402ed 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
+@@ -143,6 +143,7 @@ export const HOST_RECORD_SCHEMAS = {
+ 		force: OptBool,
+ 		expectSessionId: OptId,
+ 	}),
++	zgw_handoff_session: command("zgw_handoff_session", { sessionId: Id }),
+ 	unload_session: command("unload_session", {
+ 		sessionId: Id,
+ 		effectId: OptId,
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes.ts b/packages/coding-agent/src/modes/rpc/method-classes.ts
+index 97ca8bcb..bfa234ef 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes.ts
+@@ -282,6 +282,7 @@ export const RPC_METHOD_CLASS = {
+ 	// By id only, like a by-id open_session: it names no host path and answers none (oh-my-openagent#15268).
+ 	retire_session: "thread",
+ 	unload_session: "thread",
++	zgw_handoff_session: "thread",
+ 	set_session_context: "thread",
+ 	set_telemetry_consent: "thread",
+ 	attach_session: "thread",
+diff --git a/packages/coding-agent/src/modes/rpc/method-effects.ts b/packages/coding-agent/src/modes/rpc/method-effects.ts
+index f3d49fa4..43dd9aee 100644
+--- a/packages/coding-agent/src/modes/rpc/method-effects.ts
++++ b/packages/coding-agent/src/modes/rpc/method-effects.ts
+@@ -95,6 +95,7 @@ export const RPC_METHOD_EFFECT = {
+ 	close_session: "other",
+ 	retire_session: "other",
+ 	unload_session: "other",
++	zgw_handoff_session: "other",
+ 	set_session_context: "other",
+ 	set_telemetry_consent: "other",
+ 	attach_session: "other",
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
+index 69eec0bb..e964846d 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
+@@ -261,6 +261,15 @@ type RpcCommandBody =
+ 			 */
+ 			dryRun?: boolean;
+ 	  }
++	| {
++			id?: string;
++			/**
++			 * zigmini update-background: the session leaves this host at its next step boundary, as in a drain, while the host
++			 * serves the others: `session_closed { reason: "handoff_parked" }`. Capability `zgw_handoff_session`.
++			 */
++			type: "zgw_handoff_session";
++			sessionId: string;
++	  }
+ 	| {
+ 			id?: string;
+ 			/**
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts b/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts
+index 18c3bd68..7780f15c 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts
+@@ -94,6 +94,7 @@ export type RpcHostCommandResponse =
+ 			};
+ 	  }
+ 	| { id?: string; type: "response"; command: "close_session"; success: true; data: Record<string, never> }
++	| { id?: string; type: "response"; command: "zgw_handoff_session"; success: true; data: Record<string, never> }
+ 	| {
+ 			id?: string;
+ 			type: "response";
+diff --git a/packages/coding-agent/src/modes/rpc/session-drain.ts b/packages/coding-agent/src/modes/rpc/session-drain.ts
+index df87e216..b11a8443 100644
+--- a/packages/coding-agent/src/modes/rpc/session-drain.ts
++++ b/packages/coding-agent/src/modes/rpc/session-drain.ts
+@@ -73,7 +73,8 @@ export function drainActivity(
+ 		const session = entry.runtime?.session;
+ 		const snapshot = session?.activitySnapshot;
+ 		if (entry.worker?.handoffBusy === true) return "busy";
+-		if (session === undefined || snapshot === undefined || !isHandoffBusy(snapshot)) return "idle";
++		if (session === undefined || snapshot === undefined || !isHandoffBusy(snapshot))
++			return session?.awaitsCellsForHandoff === true ? "busy" : "idle";
+ 		return waitsOnlyOnRequiredQuestions(session, snapshot) ? "question" : "busy";
+ 	} catch (cause) {
+ 		unreadable(sessionId, cause);
+diff --git a/packages/coding-agent/src/modes/rpc/session-registry.ts b/packages/coding-agent/src/modes/rpc/session-registry.ts
+index 3bcc79fc..7dd98795 100644
+--- a/packages/coding-agent/src/modes/rpc/session-registry.ts
++++ b/packages/coding-agent/src/modes/rpc/session-registry.ts
+@@ -4,6 +4,7 @@ import { assertValidSessionId } from "../../core/session-manager.ts";
+ import { createRegistryWarm, type HostWarm, waitForWarms } from "./host-warm.ts";
+ import { refreshesSessionActivity } from "./session-command-activity.ts";
+ import { publishedSessionContext } from "./session-context-patch.ts";
++import { hostInstanceId } from "./protocol-identity.ts";
+ import { attachLiveSession, markPathAttached } from "./session-live-attachment.ts";
+ import {
+ 	beginPendingClaim,
+@@ -39,6 +40,13 @@ export {
+ 	sessionIdentity,
+ } from "./session-registry-types.ts";
+ 
++/**
++ * zigmini update-background: the handle names its host. Two hosts run at the same time during an update, each counted from
++ * `rpc-1`, and the gateway chooses the host of a command by the handle alone: main on the new host and a work on the old one
++ * were both `rpc-2`.
++ */
++export const sessionHandle = (serial: number): string => `rpc-${hostInstanceId().slice(0, 13)}-${serial}`;
++
+ /** Process-local lifecycle owner for multi-session RPC runtimes. */
+ export class RpcSessionRegistry {
+ 	readonly supportsCompact: (profile?: RpcSessionLaunchProfile) => boolean;
+@@ -114,7 +122,7 @@ export class RpcSessionRegistry {
+ 		return [...this.entries.values()].filter((entry) => !entry.speculative).length;
+ 	}
+ 	reserveHandle(): string {
+-		return `rpc-${++this.nextHandle}`;
++		return sessionHandle(++this.nextHandle);
+ 	}
+ 
+ 	/** Commit the ledger's exclusive claim after its existing runtime has acquired a persistent file. */
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
+index 48ad8603..2f9b26d1 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
+@@ -1,12 +1,14 @@
++import type { AgentSession } from "../../core/agent-session.ts";
+ import { hasBlockingQuestion } from "../../core/extensions/builtin/ask-user/registry.ts";
+ import { interruptRequiredQuestionsForHostShutdown } from "../../core/extensions/builtin/ask-user/resume.ts";
+-import type { RpcSessionClosedReason } from "./rpc-types.ts";
++import type { RpcCommand, RpcResponse, RpcSessionClosedReason } from "./rpc-types.ts";
+ 
+ import { drainActivity, readDrainVerdicts } from "./session-drain.ts";
+ import { holdDrainedTurns } from "./session-drain-hold.ts";
+ import { forgetSessionOwnership } from "./session-router-attachments.ts";
+ import { abortForHostShutdownWithin, finalizeClose, tryClaimClose } from "./session-router-close.ts";
+ import type { RouterContext } from "./session-router-context.ts";
++import { code, error } from "./session-router-errors.ts";
+ import { parkRecordCompletable } from "./host-handover-parked-complete.ts";
+ import { recordRetainedSession } from "./session-router-residency.ts";
+ import { removedSessionDirectories, sessionDirectoryRemovedIn } from "./session-path-on-this-machine.ts";
+@@ -77,6 +79,9 @@ async function drainOnce(host: RouterContext): Promise<void> {
+ 	const opening = host.activeRequests.has(undefined) || host.opensInFlight > 0;
+ 	if (opening && host.refusedParks.size === 0) return;
+ 	const refused = new Set(host.refusedParks);
++	// zigmini update-background: a running turn ends at its next step boundary, not at its own end; the next engine goes on with it.
++	for (const { sessionId, status } of sweepRows(host.registry))
++		if (status === "open") host.registry.peek(sessionId)?.runtime?.session.requestStepHandoff?.();
+ 	// A pass that failed as a whole is retried by the drain timer armed before it (senpi#2285).
+ 	const verdicts = readDrainVerdicts(
+ 		host.registry,
+@@ -152,12 +157,47 @@ function drainRequestInFlight(host: RouterContext, sessionId: string): boolean {
+ 	return host.activeRequests.has(sessionId) || (host.bindings.get(sessionId)?.openPreflights?.().length ?? 0) > 0;
+ }
+ 
++/**
++ * zigmini update-background `zgw_handoff_session`: one session leaves this host at its next step boundary while the host goes on
++ * serving the others, so an update can move the main conversation first and check the new engine before any running work
++ * follows. The park is the drain's own (`session_closed { reason: "handoff_parked" }`), and this host may open the file again.
++ */
++export function handOffSession(
++	host: RouterContext,
++	command: Extract<RpcCommand, { type: "zgw_handoff_session" }>,
++): RpcResponse {
++	if (host.draining) return error(command.id, command.type, "host_draining");
++	const { sessionId } = command;
++	let session: AgentSession | undefined;
++	try {
++		session = host.registry.getForCommand(sessionId, command.type).runtime?.session;
++	} catch (cause) {
++		return error(command.id, command.type, code(cause));
++	}
++	if (session === undefined) return error(command.id, command.type, "handoff_unsupported");
++	const leaving = session;
++	const timer = setInterval(() => {
++		const entry = host.registry.peek(sessionId);
++		// A drain that began meanwhile asks this session, too.
++		if (host.draining || entry === undefined) {
++			clearInterval(timer);
++			return;
++		}
++		if (entry.state !== "open") return;
++		leaving.requestStepHandoff();
++		if (drainRequestInFlight(host, sessionId) || drainActivity(entry, sessionId, () => {}) === "busy") return;
++		parkForHandoff(host, sessionId, "handoff_parked");
++	}, DRAIN_SWEEP_MS);
++	timer.unref?.();
++	return { id: command.id, type: "response", command: command.type, success: true, data: {} };
++}
++
+ function parkForHandoff(
+ 	host: RouterContext,
+ 	sessionId: string,
+ 	reason: "handoff_parked" | "session_dir_removed",
+ ): void {
+-	host.handoffClosed.add(sessionId);
++	if (host.draining) host.handoffClosed.add(sessionId);
+ 	host.handoffParks++;
+ 	void evictIdleSession(host, sessionId, reason)
+ 		.catch((cause: unknown) => {
+@@ -165,7 +205,7 @@ function parkForHandoff(
+ 		})
+ 		.finally(() => {
+ 			host.handoffParks--;
+-			void sweepDrain(host);
++			if (host.draining) void sweepDrain(host);
+ 		});
+ }
+ 
+@@ -333,7 +373,8 @@ async function evictIdleSession(
+ 	}
+ 	if (handoff) {
+ 		forgetSessionOwnership(host, sessionId);
+-		await host.onHandoffParked?.(owners.filter((connection) => !host.sessionsByConnection.has(connection)));
++		if (host.draining)
++			await host.onHandoffParked?.(owners.filter((connection) => !host.sessionsByConnection.has(connection)));
+ 	}
+ }
+ 
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-open.ts b/packages/coding-agent/src/modes/rpc/session-router-open.ts
+index e1edd898..872c5ae6 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-open.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-open.ts
+@@ -114,6 +114,7 @@ export async function open(
+ 	// An ordinary drain still routes opens to the next generation (senpi#7098).
+ 	host.opensInFlight++;
+ 	let opened: OpenRpcSession | undefined;
++	let answered: ((opened: boolean) => void) | undefined;
+ 	let retirement: Awaited<ReturnType<typeof admitRetirement>>;
+ 	const timer = startOpenTimer(`host-open:${command.id ?? "-"}`);
+ 	const assertSessionNotHeld = sessionHeldCheck(
+@@ -173,6 +174,8 @@ export async function open(
+ 			});
+ 		}
+ 		const entry = host.registry.getForCommand(openedSession.sessionId, "open_session");
++		// zigmini update-background: a turn this open starts waits for the answer below before it asks the model.
++		if (!opened.attached) answered = entry.runtime?.session.awaitOpenAnswer?.();
+ 		if (!opened.attached && options?.contextOverlay !== undefined) entry.contextOverlay = options.contextOverlay;
+ 		const state = entry.worker?.snapshot?.state;
+ 		await retirement?.check(entry.runtime?.session.sessionId ?? state?.sessionId ?? entry.durableSessionId);
+@@ -237,6 +240,7 @@ export async function open(
+ 		);
+ 		return undefined;
+ 	} catch (cause) {
++		answered?.(false);
+ 		await retirement?.rollback();
+ 		retirement = undefined;
+ 		if (opened) {
+@@ -295,6 +299,7 @@ export async function open(
+ 		}
+ 		return error(command.id, "open_session", code(cause), detail(cause));
+ 	} finally {
++		answered?.(true);
+ 		host.opensInFlight--;
+ 		await retirement?.release();
+ 		if (host.draining) void sweepDrain(host);
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-routing.ts b/packages/coding-agent/src/modes/rpc/session-router-routing.ts
+index 425cf164..f6609af0 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-routing.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-routing.ts
+@@ -32,7 +32,7 @@ import { claimDormantEnd, clearRetiredParks, type DormantEnd } from "./session-r
+ import { code, detail, error } from "./session-router-errors.ts";
+ import { answerListSessions, answerProtocolInfo, answerSubscriptionLimits } from "./session-router-host-reads.ts";
+ import { acknowledgePrompt, otherRequestsSettled } from "./session-router-observation.ts";
+-import { sweepDrain } from "./session-router-occupancy.ts";
++import { handOffSession, sweepDrain } from "./session-router-occupancy.ts";
+ import { lateTurnRefusal } from "./session-drain-late-input.ts";
+ import { openWithBarrier } from "./session-router-open.ts";
+ import { claimSession, parkSession } from "./session-router-park.ts";
+@@ -191,6 +191,7 @@ async function dispatch(
+ 			},
+ 			command,
+ 		);
++	if (command.type === "zgw_handoff_session") return handOffSession(host, command);
+ 	if (command.type === "move_session") return routeMoveSession(host, command);
+ 	if (command.type === "unload_session") {
+ 		if (end) {
+diff --git a/packages/coding-agent/src/modes/rpc/worker-session-registry.ts b/packages/coding-agent/src/modes/rpc/worker-session-registry.ts
+index 620366e0..ff58480d 100644
+--- a/packages/coding-agent/src/modes/rpc/worker-session-registry.ts
++++ b/packages/coding-agent/src/modes/rpc/worker-session-registry.ts
+@@ -16,6 +16,7 @@ import {
+ 	type RpcSessionOpenOptions,
+ 	RpcSessionRegistryError,
+ 	type RpcSessionRow,
++	sessionHandle,
+ } from "./session-registry.ts";
+ import { SessionWorkerClient } from "./session-worker-client.ts";
+ import type { SessionWriteGrant } from "./session-worker-protocol.ts";
+@@ -65,7 +66,7 @@ export class WorkerSessionRegistry {
+ 		return this.entries.size;
+ 	}
+ 	reserveHandle(): string {
+-		return `rpc-${++this.serial}`;
++		return sessionHandle(++this.serial);
+ 	}
+ 
+ 	holderPids(observedStarts?: ReadonlyMap<number, number | undefined>): Promise<readonly number[]> {

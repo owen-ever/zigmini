@@ -59,6 +59,8 @@ export interface HarnessOptions {
 	/** Browser QA can move its stopped temporary root to Trash instead of deleting it. */
 	readonly cleanupRoot?: (root: string) => Promise<void>;
 	/** Copy a candidate registry model's full production geometry into the HTTP fake. */
+	/** More model ids of the fake provider, for what the engine does by a model's name. */
+	readonly moreModels?: readonly string[];
 	readonly modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	/** Recovery tests must switch between different real model budgets. */
 	readonly secondModelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
@@ -219,7 +221,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				baseUrl: `http://127.0.0.1:${modelPort}/v1`,
 				api: "openai-completions",
 				apiKey: "fake",
-				models: [FAKE_MODEL, SECOND_FAKE_MODEL].map((id) => ({
+				models: [FAKE_MODEL, SECOND_FAKE_MODEL, ...(options.moreModels ?? [])].map((id) => ({
 					id, reasoning: true,
 					...(options.modelGeometry === undefined ? {} : {
 						contextWindow: options.modelGeometry.contextWindow, maxTokens: options.modelGeometry.maxTokens,
@@ -664,9 +666,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
  */
 export { omoUnderTest };
 
+/** The upstream omo version, as src/engine/compat.json pins it (an engine zigmini builds prints 5.1.188-zgw.1), and the senpi version the engine tells. */
 export function installedVersions(): { omo: string; senpi: string } {
 	const out = Bun.spawnSync([omoUnderTest(), "--version"]).stdout.toString();
 	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
 	if (!m) throw new Error(`unrecognised omo --version output: ${out}`);
-	return { omo: m[1] as string, senpi: m[2] as string };
+	return { omo: (m[1] as string).replace(/-zgw\.\d+$/, ""), senpi: m[2] as string };
 }

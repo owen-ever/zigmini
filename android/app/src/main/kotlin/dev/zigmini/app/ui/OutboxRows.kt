@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -33,7 +33,7 @@ private fun OutboxRow(entry: OutboxEntry, serverUrl: String, actions: AppActions
         MessageRow(userName, { LetterAvatar(userName, Zig.ok) }, clock(entry.createdAt), stateText, mode = entry.mode) {
             entry.references.forEach { ReferenceTag(it) }
             if (entry.images.isNotEmpty()) UserImages(entry.images, serverUrl)
-            if (entry.text.isNotBlank()) CopyOnSelect { Text(entry.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
+            if (entry.text.isNotBlank()) CopyOnSelect { LinkedText(remember(entry.text) { typedLite(entry.text) }, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
             if (entry.state != OutboxState.Sending) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(tr(ScreensStrings, "screens.outbox.resend"), Zig.accent, modifier = Modifier.testTag("outbox-resend-${entry.id}")) { actions.resendText(entry.id) }
                 PillButton(tr(ScreensStrings, "screens.outbox.discard"), Zig.neutral, modifier = Modifier.testTag("outbox-discard-${entry.id}")) { actions.discardText(entry.id) }

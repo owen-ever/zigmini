@@ -1,0 +1,37 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/prompt-preset/contract.ts b/packages/coding-agent/src/core/extensions/builtin/prompt-preset/contract.ts
+index 2c6cd636..4c91a54f 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/prompt-preset/contract.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/prompt-preset/contract.ts
+@@ -192,27 +192,12 @@ export function presetHandoffCueKind(
+ }
+ 
+ /**
+- * Presets whose model plans after it has read. The first-turn plan opener (a hidden reminder and,
+- * under `force`, a named `todo` tool_choice) made GPT sessions write a list before they had read
+- * what the request points at (senpi#7101), and every measured DeepSeek V4.1 Flash session opened with
+- * that list as a text-less call (senpi#7100), so an unset `todo.firstTurnPlan` means `off` under these
+- * presets and `force` under every other preset and the default prompt. A value the user set wins.
++ * What an unset `todo.firstTurnPlan` means. zigmini: every model opens a session's first work request with the todo list, as in engine 5.1.79
++ * (operator decision, 2026-12-24). Upstream leaves it out for the GPT presets and deepseek-v4-1-flash (senpi#7100, senpi#7101). A value the
++ * user set wins.
+  */
+-const PLAN_AFTER_READING_PRESETS: ReadonlySet<ResolvedPresetName> = new Set<ResolvedPresetName>([
+-	"gpt-6.3",
+-	"gpt-6.2",
+-	"gpt-6-astra",
+-	"gpt-5.6",
+-	"gpt-5.5",
+-	"gpt-5.4",
+-	"gpt-5.3-codex",
+-	"gpt-5.2",
+-	"gpt-5",
+-	"deepseek-v4-1-flash",
+-]);
+-
+-export function presetFirstTurnPlanDefault(name: ResolvedPresetName | undefined): TodoFirstTurnPlan {
+-	return name !== undefined && PLAN_AFTER_READING_PRESETS.has(name) ? "off" : "force";
++export function presetFirstTurnPlanDefault(_name: ResolvedPresetName | undefined): TodoFirstTurnPlan {
++	return "force";
+ }
+ 
+ /**

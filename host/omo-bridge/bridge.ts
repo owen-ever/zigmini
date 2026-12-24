@@ -8,6 +8,7 @@ import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
+import { DRAIN_REQUEST_VARIABLE, drainRequestFile, requestDrain } from "../../src/engine/drain-request.ts";
 import { dropLeftParks } from "../../src/engine/left-parks.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
@@ -18,6 +19,7 @@ import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
 import { COMPILE_CACHE_PRUNE_EVERY_MS, compileCacheDir, pruneCompileCache } from "../../src/runtime/compile-cache.ts";
 import { engineMemoryRoot, guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
 import { keeperDir } from "../../src/keeper/protocol.ts";
+import { heavySlotsDir } from "../../src/heavy-slots.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -49,14 +51,16 @@ if (slotMode) {
 	if (!process.env.ZGW_OMO_BIN) engineRoot = join(paths.omo, process.env.ZGW_RUNTIME_ENGINE || basename(realpathSync(paths.omoCurrent)));
 }
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
-// Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it).
+// Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it). Bug 724: so
+// does a pinned engine whose support cannot be read; with ZGW_OMO_BIN the pin is not the engine that runs, so that is only logged.
 const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
 	origin: { slot: slotMode ? paths.slot : null, engine: engineRoot ? basename(engineRoot) : null },
-	supported: () => engine.supportedThreadSchema(home, engineRoot), bunInstall: bunInstallDir(process.env), now: () => new Date() });
+	supported: () => engine.supportedThreadSchema(home, engineRoot), override: Boolean(process.env.ZGW_OMO_BIN), bunInstall: bunInstallDir(process.env), now: () => new Date() });
 if (schemaGuard.log !== null) console.error(`${new Date().toISOString()} ${schemaGuard.log}`);
 if (schemaGuard.refuse) process.exit(0);
 const sessionDir = paths.sessions;
 const socketPath = paths.bridgeSocket;
+const drainRequest = drainRequestFile(socketPath);
 const tokenFile = paths.omoTokenFile;
 const port = paths.ports.bridge;
 // stop.sh / doctor.sh 가 이 파일의 PID만 골라 끕니다 (이름 매칭 pkill 은 bridge.ts 를 연 편집기까지 죽임).
@@ -101,7 +105,12 @@ function logBridgeError(message: string): void {
  * host, which gets the guard entries but not ZGW_PORT, asks this gateway for the baseline revision).
  */
 function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
-	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run), ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
+	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run),
+		// The engine's reminder about slow commands names `zigmini heavy` while the slots are on; Windows has no slots.
+		ZGW_HEAVY_SLOTS_DIR: process.platform === "win32" ? undefined : heavySlotsDir(process.env), ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
+		// The engine gives up an extension's tool_result handler after two minutes (omo#14354), also one that waits for a person: the
+		// answer to the card of a refused commit (git-guard.ts) came to nothing after that. 0 waits as before; a Stop ends the wait.
+		SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "0" };
 	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web) };
 }
 
@@ -112,6 +121,7 @@ function spawnOmo(): Subprocess {
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);
 	if (existsSync(socketPath)) rmSync(socketPath);
+	rmSync(drainRequest, { force: true });
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
 		// Improvement 474: the agent authority guard comes first, so a call it refuses reaches no other extension's tool_call hook.
@@ -121,7 +131,7 @@ function spawnOmo(): Subprocess {
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,
-		env: engineEnv(omoPath),
+		env: { ...engineEnv(omoPath), [DRAIN_REQUEST_VARIABLE]: drainRequest },
 		stdout: "inherit",
 		stderr: "inherit",
 	});
@@ -490,8 +500,9 @@ const server = Bun.serve<Link>({
 			const body: unknown = await req.json().catch(() => null);
 			const action = record(body) ? body.action : undefined;
 			if (action === "drain" || action === "terminate") {
+				if (action === "drain") requestDrain(drainRequest);
 				draining = true;
-				// SIGUSR1 is the native handoff drain: the host parks each session at its own safe point and exits when empty.
+				// SIGUSR1 is the native handoff drain, backed by the request above: the host parks each session at its own safe point and exits when empty.
 				// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
 				if (omo.exitCode === null) process.kill(omo.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
 			} else if (action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });

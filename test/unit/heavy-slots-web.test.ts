@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as i18n from "../../web/i18n.js";
 import mainStrings from "../../web/i18n/main.js";
+import * as manual from "../../web/manual.js";
 import { GUARDS } from "./heavy-slots-web.guards.ts";
 import { appFunction } from "./settings-i18n-web.guards.ts";
 
@@ -18,7 +19,7 @@ const html = read("web/index.html");
 
 afterEach(() => i18n.setLanguage("en", null));
 
-for (const guard of GUARDS) test(`heavy-slots-web guard: ${guard.name}`, async () => { await guard.run({ app, i18n, strings: mainStrings }); });
+for (const guard of GUARDS) test(`heavy-slots-web guard: ${guard.name}`, async () => { await guard.run({ app, i18n, strings: mainStrings, manual }); });
 
 test("the settings dialog holds the 헤비슬롯 section right after the main conversation section: a switch that starts off, its label and the info icon with the explanation", () => {
 	const open = '<section class="settings-section" id="heavy-slots-settings" aria-labelledby="heavy-slots-title">';

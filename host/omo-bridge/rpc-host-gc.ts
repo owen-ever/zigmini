@@ -7,7 +7,8 @@
  *   bun host/omo-bridge/rpc-host-gc.ts list --json        src/gc.ts: every unit with its verdict as a JSON array, signals nothing.
  *   bun host/omo-bridge/rpc-host-gc.ts stop [--wait-ms N] restart.sh, after the new bridge is healthy: stops idle old-version daemons.
  *
- * Only processes whose script path is under $ZGW_HOME/omo/<version>/ count; ~/.omo CLI daemons and other installs never match.
+ * Only processes whose script is under $ZGW_HOME/omo/<version>/, or in the private copy a bundled engine made of it, count; ~/.omo CLI
+ * daemons and other installs never match.
  * A unit (a host and its multi-session children, or a child whose host is gone) is stopped only when all of these hold:
  *   - <version> is not the target of $ZGW_HOME/omo/current,
  *   - the unit's lead process has parent PID 1 (detached; a live parent is an owner),
@@ -24,7 +25,7 @@ import type { Socket } from "node:net";
 import { join, relative, resolve, sep } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { agentDir } from "../../src/model-accounts.ts";
-import { daemonPattern } from "../../src/engine/index.ts";
+import { daemonScript } from "../../src/engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../../src/engine/rpc-socket.ts";
 import { readRegistry } from "../../src/runtime/slots.ts";
 
@@ -36,8 +37,17 @@ export interface UnixSocket { readonly pid: number; readonly addr: string; reado
 export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown" | "working" | "work-unknown";
 export interface Decision { readonly unit: Unit; readonly verdict: Verdict; readonly clients: readonly number[] }
 
-const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js"]);
+/**
+ * Engine 5.1.188 port: the bundled senpi starts its host as `dist/bundle/host-supervisor.js --internal-rpc-host-supervisor`
+ * (host-launch.ts defaultHostLaunch) and the host's child from the package's declared bin, `dist/bundle/cli.js --mode rpc
+ * --multi-session` (host-cli-entry.ts resolveCliMainPath; senpi #9472 runs it on Bun directly). The hashed
+ * `bundle/chunks/cli-main-<hash>.js` is a module of that bundle, never a process. Older engines use the first two hosts and
+ * `cli-main.js`. A supervisor started through the CLI entry carries the supervisor flag and is never a child.
+ */
+const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js", "bundle/host-supervisor.js"]);
+const CHILD_SCRIPTS = new Set(["cli-main.js", "bundle/cli.js"]);
 const MULTI_SESSION = /\s--multi-session(?=\s|$)/;
+const SUPERVISOR = /\s--internal-rpc-host-supervisor(?=\s|$)/;
 
 export function parsePs(text: string): Proc[] {
 	const procs: Proc[] = [];
@@ -50,13 +60,11 @@ export function parsePs(text: string): Proc[] {
 }
 
 export function daemonOf(proc: Proc, omoRoot: string): Daemon | null {
-	const pattern = daemonPattern(omoRoot);
-	const match = pattern.exec(proc.command);
-	if (match === null) return null;
-	const version = match[1]!;
-	const script = match[2]!;
+	const found = daemonScript(proc.command, omoRoot);
+	if (found === null) return null;
+	const { version, script } = found;
 	if (HOST_SCRIPTS.has(script)) return { ...proc, version, role: "host" };
-	if (script === "cli-main.js" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: "child" };
+	if (CHILD_SCRIPTS.has(script) && MULTI_SESSION.test(proc.command) && !SUPERVISOR.test(proc.command)) return { ...proc, version, role: "child" };
 	return null;
 }
 
