@@ -111,15 +111,50 @@ function gitError(args: readonly string[], code: number, stderr: string): Error 
 	return new Error(`git ${args.join(" ")} failed with exit ${code}: ${stderr}`);
 }
 
-export async function gitLines(repo: string, args: readonly string[]): Promise<string[]> {
-	const result = await git(repo, args);
+export async function gitLines(repo: string, args: readonly string[], timeout?: number): Promise<string[]> {
+	const result = await git(repo, args, timeout);
 	if (result.code !== 0) throw gitError(args, result.code, result.stderr);
 	return result.lines;
 }
 
 export const FETCH_TIMEOUT_MS = 30_000;
+/** Bug 765: the work watcher holds an alert to main until these local reads end, so they must end. */
+const CARRIES_TIMEOUT_MS = 10_000;
+
+/** Whether commit `tip` is in the history of `ref`. */
+async function holds(repo: string, ref: string, tip: string): Promise<boolean> {
+	const args = ["merge-base", "--is-ancestor", tip, ref];
+	const { code, stderr } = await git(repo, args, CARRIES_TIMEOUT_MS);
+	if (code > 1) throw gitError(args, code, stderr);
+	return code === 0;
+}
+
+/**
+ * Bug 765: whether `branch` brings the last commit of branch `part`, made after `since` (ISO time), into `target` when it merges. A commit
+ * that the target already holds is in every branch made from it since, so it proves nothing. Two branches on one commit hold each other,
+ * so neither carries the other. Throws when git can't tell.
+ */
+export async function carries(repo: string, target: string, branch: string, part: string, since: string): Promise<boolean> {
+	const [tip = "", at = ""] = await gitLines(repo, ["log", "-1", "--format=%H%n%cI", part, "--"], CARRIES_TIMEOUT_MS);
+	const [head] = await gitLines(repo, ["rev-parse", "--verify", `${branch}^{commit}`], CARRIES_TIMEOUT_MS);
+	if (head === tip || !(Date.parse(at) > Date.parse(since))) return false;
+	return await holds(repo, branch, tip) && !await holds(repo, await knownTarget(repo, target), tip);
+}
+
 export type MergeLog = (line: string) => void;
 const stderrLog: MergeLog = (line) => console.error(line);
+
+/** The remote-tracking name of target branch `target` ("dev" or "origin/dev"), without its origin/ prefix. */
+function targetName(target: string): string {
+	return target.startsWith("origin/") ? target.slice("origin/".length) : target;
+}
+
+/** The ref of target branch `target` as this repository knows it now: its remote-tracking ref, or the target itself without one. */
+async function knownTarget(repo: string, target: string): Promise<string> {
+	const remote = `refs/remotes/origin/${targetName(target)}`;
+	const known = await git(repo, ["rev-parse", "--verify", "--quiet", `${remote}^{commit}`]);
+	return known.code === 0 ? remote : target;
+}
 
 /**
  * Bug 402: the ref that stands for target branch `target` ("dev" or "origin/dev"). Works push to origin from their
@@ -128,15 +163,14 @@ const stderrLog: MergeLog = (line) => console.error(line);
  * target is returned unchanged only when that ref does not exist (no remote, or not a remote branch).
  */
 export async function resolveTarget(repo: string, target: string, log: MergeLog = stderrLog): Promise<string> {
-	const name = target.startsWith("origin/") ? target.slice("origin/".length) : target;
+	const name = targetName(target);
 	const remote = `refs/remotes/origin/${name}`;
 	const hasOrigin = await git(repo, ["config", "--get", "remote.origin.url"]);
 	if (hasOrigin.code === 0) {
 		const fetched = await git(repo, ["fetch", "--quiet", "--no-tags", "origin", `+refs/heads/${name}:${remote}`], FETCH_TIMEOUT_MS);
 		if (fetched.code !== 0) log(`merge: git fetch origin ${name} failed with exit ${fetched.code}: ${fetched.stderr}; using the existing ${remote} if present`);
 	}
-	const known = await git(repo, ["rev-parse", "--verify", "--quiet", `${remote}^{commit}`]);
-	return known.code === 0 ? remote : target;
+	return knownTarget(repo, target);
 }
 
 /**

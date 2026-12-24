@@ -369,6 +369,19 @@ test("a work's reported rises when main publishes its report to the user, never 
 	expect(reportedOf(feed.refresh(), b.work.id)).toEqual({ slot: 0, item: 0 });
 });
 
+test("bug 765: a work that stopped before it finished is unresponsive with stopped, so an older app still shows its card", () => {
+	const store = open();
+	const watcher = judge(store, true);
+	const feed = new WorkStatusFeed(store, { activity: idle }, watcher, () => {});
+	const { work: { id }, command } = work(store, "stopped");
+	store.setWorkCommandDelivery(command.id, "accepted");
+	for (const type of ["agent_start", "agent_settled"]) watcher.observe(id, { type, sessionId: "s" } as OmoEvent);
+	watcher.lifecycle(id, { state: "done", waitingOn: { children: 0, background: [] } });
+	store.recordWorkUpdate(id, { sourceKey: "report", kind: "progress", commandSeq: command.seq, summary: "Fixing the screen", details: {} });
+	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.stallMs));
+	expect(feed.refresh().slots.find((item) => item?.id === id)).toMatchObject({ state: "unresponsive", stopped: true, note: "Stopped 10 min ago. Last report: Fixing the screen" });
+});
+
 test("the board shows the watcher's verdicts: unresponsive and broken carry their reason, neither can be cleared, and a run brings it back", () => {
 	const store = open();
 	const watcher = judge(store, true);
@@ -385,7 +398,7 @@ test("the board shows the watcher's verdicts: unresponsive and broken carry thei
 	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.unresponsiveMs + 1000));
 	const quietSince = new Date(Date.now() - DEFAULT_WATCH.unresponsiveMs - 1000).toISOString();
 	expect(slot(feed.refresh())).toEqual({
-		kind: "work", id, conv: "main", title: "stuck", reported: 0, state: "unresponsive", updatedAt: quietSince, note: "No activity for over 10 min",
+		kind: "work", id, conv: "main", title: "stuck", reported: 0, state: "unresponsive", updatedAt: quietSince, note: "Running, but no record for 10 min",
 	});
 	expect(() => feed.dismiss(id)).toThrow(new WorkSlotError("not_finished"));
 

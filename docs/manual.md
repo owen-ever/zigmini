@@ -324,6 +324,10 @@ A second model line shows up only when there is more to tell:
 For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub gpt-6.2-astra ×2`.
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
+- A quiet work has one of three states. Point at the slot to see why.
+  - "Waiting": the work waits for something else. For example, it finished its part and waits for the work it is bundled with to go in. The slot says what it waits for.
+  - "Stopped": the work stopped without saying that it was done, and nothing of it runs now. The slot says when it stopped and what it last reported. The gateway tells main.
+  - "Unresponsive": the work runs, but it hasn't left a record for a while. The slot says for how many minutes. If that goes on, the slot turns to "Broken".
 - Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
 - Click a completed or cancelled work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
 - A failed slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads cancelled or completed.
@@ -720,7 +724,7 @@ Tool access requests from agents (see Tool permissions in 2.11) appear here as *
 
 ### 4.4 Work status screen
 
-Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
+Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, stopped, not responding, broken, completed, failed and cancelled. Section 2.7 says what waiting, stopped and not responding mean (the web calls the last one "Unresponsive"). Long press a slot to see why.
 
 - Tap a completed or cancelled slot to clear it. A broken or failed slot can't be cleared. A failed slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.

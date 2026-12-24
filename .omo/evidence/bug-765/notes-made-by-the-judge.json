@@ -1,0 +1,56 @@
+[
+  {
+    "lang": "ko",
+    "key": "waiting",
+    "state": "waiting",
+    "stopped": false,
+    "note": "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음",
+    "preview": true,
+    "appTest": true
+  },
+  {
+    "lang": "ko",
+    "key": "stopped",
+    "state": "unresponsive",
+    "stopped": true,
+    "note": "12분 전에 멈췄습니다. 마지막 보고: ",
+    "preview": true,
+    "appTest": true
+  },
+  {
+    "lang": "ko",
+    "key": "unresponsive",
+    "state": "unresponsive",
+    "stopped": false,
+    "note": "실행 중인데 14분째 기록이 없습니다",
+    "preview": true,
+    "appTest": true
+  },
+  {
+    "lang": "en",
+    "key": "waiting",
+    "state": "waiting",
+    "stopped": false,
+    "note": "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle",
+    "preview": true,
+    "appTest": true
+  },
+  {
+    "lang": "en",
+    "key": "stopped",
+    "state": "unresponsive",
+    "stopped": true,
+    "note": "Stopped 12 min ago. Last report: ",
+    "preview": true,
+    "appTest": true
+  },
+  {
+    "lang": "en",
+    "key": "unresponsive",
+    "state": "unresponsive",
+    "stopped": false,
+    "note": "Running, but no record for 14 min",
+    "preview": true,
+    "appTest": true
+  }
+]

@@ -351,6 +351,7 @@ const watcher = new WorkWatcher(store, {
 	},
 	// Work 567c0b80: the stall rules judge a quiet work from its heavy slot runs.
 	heavySlots: () => heavySlots.snapshot(),
+	mergeWait: (workId, since) => work.mergeWait(workId, since),
 }, watchConfigFromEnv());
 const heavySlots = new HeavySlotWatch(heavySlotsDir(process.env), () => {
 	workStatus.schedule();

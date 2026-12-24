@@ -230,6 +230,30 @@ class WorkStatusTest {
         assertNull(env("work.status", """{"rev":1,"items":[${running.replace("\"running\"", "\"waiting\"")}]}""").workStatusUpdate()!!.items.single().waitingFor)
     }
 
+    // Bug 765: `stopped` marks a work that stopped before it finished (feed contract).
+    @Test
+    fun stoppedIsKeptOnlyAsTrueOnAnUnresponsiveWork() {
+        for ((state, raw, expected) in listOf(
+            Triple("unresponsive", "true", true),
+            Triple("running", "true", false),
+            Triple("broken", "true", false),
+            Triple("unresponsive", "\"true\"", false),
+            Triple("unresponsive", "false", false),
+            Triple("unresponsive", "1", false),
+            Triple("unresponsive", "null", false),
+        )) {
+            val work = running.replace("\"running\"", "\"$state\"").dropLast(1) + ""","stopped":$raw}"""
+            val session = idleMain.dropLast(1) + ""","stopped":true}"""
+            val status = env("work.status", """{"rev":1,"items":[$work,$session],"slots":[$work]}""").workStatusUpdate()!!
+            assertEquals(2, status.items.size)
+            assertEquals(expected, status.items.first().stopped)
+            assertEquals(expected, status.slots.first()?.stopped)
+            assertEquals(false, status.items.last().stopped)
+        }
+        val absent = running.replace("\"running\"", "\"unresponsive\"")
+        assertEquals(false, env("work.status", """{"rev":1,"items":[$absent]}""").workStatusUpdate()!!.items.single().stopped)
+    }
+
     @Test
     fun watcherStatesAndNotesReachItemsAndSlotsInSnapshotsAndUpdates() {
         for ((raw, expected) in listOf("unresponsive" to WorkItemState.Unresponsive, "broken" to WorkItemState.Broken)) {

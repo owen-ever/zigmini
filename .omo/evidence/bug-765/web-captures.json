@@ -1,0 +1,394 @@
+[
+  {
+    "name": "ko-desktop",
+    "problems": [],
+    "shots": [
+      "web-ko-desktop-board",
+      "web-ko-desktop-waiting",
+      "web-ko-desktop-stopped",
+      "web-ko-desktop-unresponsive"
+    ],
+    "result": {
+      "size": [
+        1280,
+        860
+      ],
+      "cards": [
+        {
+          "label": "대기 중",
+          "cls": "ws-node ws-waiting ws-pulse",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "응답 없음",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "완료",
+          "cls": "ws-node ws-completed ws-dismissable",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "입력 대기",
+          "cls": "ws-node ws-waiting_input",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "고장",
+          "cls": "ws-node ws-broken",
+          "color": "rgb(243, 139, 141)",
+          "inView": true
+        },
+        {
+          "label": "멈춤",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        }
+      ],
+      "tips": [
+        {
+          "label": "대기 중",
+          "tip": {
+            "text": "웹 작업 상태창 파티클 디자인\n맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음\n맡긴 모델: 기록 없음",
+            "box": {
+              "left": 4,
+              "right": 396.484375,
+              "top": 363.734375,
+              "bottom": 421.3125
+            },
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "label": "멈춤",
+          "tip": {
+            "text": "메모 이미지 정리\n12분 전에 멈췄습니다. 마지막 보고: 화면을 고치는 중\n맡긴 모델: 기록 없음",
+            "box": {
+              "left": 259,
+              "right": 507.953125,
+              "top": 596.734375,
+              "bottom": 654.3125
+            },
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "label": "응답 없음",
+          "tip": {
+            "text": "안드로이드 빌드 검증과 테스트\n실행 중인데 14분째 기록이 없습니다\n맡긴 모델: 기록 없음",
+            "box": {
+              "left": 332,
+              "right": 508.15625,
+              "top": 363.734375,
+              "bottom": 421.3125
+            },
+            "width": 1280,
+            "height": 860
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "ko-phone",
+    "problems": [],
+    "shots": [
+      "web-ko-phone-board",
+      "web-ko-phone-waiting",
+      "web-ko-phone-stopped",
+      "web-ko-phone-unresponsive"
+    ],
+    "result": {
+      "size": [
+        390,
+        844
+      ],
+      "cards": [
+        {
+          "label": "응답 없음",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "멈춤",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "완료",
+          "cls": "ws-node ws-completed ws-dismissable",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "입력 대기",
+          "cls": "ws-node ws-waiting_input",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "고장",
+          "cls": "ws-node ws-broken",
+          "color": "rgb(243, 139, 141)",
+          "inView": true
+        },
+        {
+          "label": "대기 중",
+          "cls": "ws-node ws-waiting ws-pulse",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        }
+      ],
+      "tips": [
+        {
+          "label": "대기 중",
+          "tip": {
+            "text": "메모 이미지 정리\n맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음\n맡긴 모델: 기록 없음",
+            "box": {
+              "left": 12,
+              "right": 390,
+              "top": 184.234375,
+              "bottom": 257.203125
+            },
+            "width": 390,
+            "height": 844
+          }
+        },
+        {
+          "label": "멈춤",
+          "tip": {
+            "text": "안드로이드 빌드 검증과 테스트\n12분 전에 멈췄습니다. 마지막 보고: 화면을 고치는 중\n맡긴 모델: 기록 없음",
+            "box": {
+              "left": 137,
+              "right": 385.953125,
+              "top": 32.125,
+              "bottom": 89.703125
+            },
+            "width": 390,
+            "height": 844
+          }
+        },
+        {
+          "label": "응답 없음",
+          "tip": {
+            "text": "웹 작업 상태창 파티클 디자인\n실행 중인데 14분째 기록이 없습니다\n맡긴 모델: 기록 없음",
+            "box": {
+              "left": 4,
+              "right": 180.15625,
+              "top": 32.125,
+              "bottom": 89.703125
+            },
+            "width": 390,
+            "height": 844
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "en-desktop",
+    "problems": [],
+    "shots": [
+      "web-en-desktop-board",
+      "web-en-desktop-waiting",
+      "web-en-desktop-stopped",
+      "web-en-desktop-unresponsive"
+    ],
+    "result": {
+      "size": [
+        1280,
+        860
+      ],
+      "cards": [
+        {
+          "label": "Unresponsive",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "Waiting",
+          "cls": "ws-node ws-waiting ws-pulse",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "Completed",
+          "cls": "ws-node ws-completed ws-dismissable",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "Waiting for input",
+          "cls": "ws-node ws-waiting_input",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "Broken",
+          "cls": "ws-node ws-broken",
+          "color": "rgb(243, 139, 141)",
+          "inView": true
+        },
+        {
+          "label": "Stopped",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        }
+      ],
+      "tips": [
+        {
+          "label": "Waiting",
+          "tip": {
+            "text": "안드로이드 빌드 검증과 테스트\nFinished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle\nAssigned model: No record",
+            "box": {
+              "left": 4,
+              "right": 508,
+              "top": 348.734375,
+              "bottom": 421.703125
+            },
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "label": "Stopped",
+          "tip": {
+            "text": "메모 이미지 정리\nStopped 12 min ago. Last report: Fixing the screen\nAssigned model: No record",
+            "box": {
+              "left": 226,
+              "right": 508.15625,
+              "top": 596.734375,
+              "bottom": 654.3125
+            },
+            "width": 1280,
+            "height": 860
+          }
+        },
+        {
+          "label": "Unresponsive",
+          "tip": {
+            "text": "웹 작업 상태창 파티클 디자인\nRunning, but no record for 14 min\nAssigned model: No record",
+            "box": {
+              "left": 4,
+              "right": 197.40625,
+              "top": 363.734375,
+              "bottom": 421.3125
+            },
+            "width": 1280,
+            "height": 860
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "en-phone",
+    "problems": [],
+    "shots": [
+      "web-en-phone-board",
+      "web-en-phone-waiting",
+      "web-en-phone-stopped",
+      "web-en-phone-unresponsive"
+    ],
+    "result": {
+      "size": [
+        390,
+        844
+      ],
+      "cards": [
+        {
+          "label": "Stopped",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "Waiting",
+          "cls": "ws-node ws-waiting ws-pulse",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "Completed",
+          "cls": "ws-node ws-completed ws-dismissable",
+          "color": "rgb(148, 155, 164)",
+          "inView": true
+        },
+        {
+          "label": "Waiting for input",
+          "cls": "ws-node ws-waiting_input",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        },
+        {
+          "label": "Broken",
+          "cls": "ws-node ws-broken",
+          "color": "rgb(243, 139, 141)",
+          "inView": true
+        },
+        {
+          "label": "Unresponsive",
+          "cls": "ws-node ws-unresponsive",
+          "color": "rgb(240, 178, 50)",
+          "inView": true
+        }
+      ],
+      "tips": [
+        {
+          "label": "Waiting",
+          "tip": {
+            "text": "안드로이드 빌드 검증과 테스트\nFinished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle\nAssigned model: No record",
+            "box": {
+              "left": 12,
+              "right": 390,
+              "top": 17.125,
+              "bottom": 90.09375
+            },
+            "width": 390,
+            "height": 844
+          }
+        },
+        {
+          "label": "Stopped",
+          "tip": {
+            "text": "웹 작업 상태창 파티클 디자인\nStopped 12 min ago. Last report: Fixing the screen\nAssigned model: No record",
+            "box": {
+              "left": 4,
+              "right": 286.15625,
+              "top": 32.125,
+              "bottom": 89.703125
+            },
+            "width": 390,
+            "height": 844
+          }
+        },
+        {
+          "label": "Unresponsive",
+          "tip": {
+            "text": "메모 이미지 정리\nRunning, but no record for 14 min\nAssigned model: No record",
+            "box": {
+              "left": 193,
+              "right": 386.40625,
+              "top": 199.234375,
+              "bottom": 256.8125
+            },
+            "width": 390,
+            "height": 844
+          }
+        }
+      ]
+    }
+  }
+]
