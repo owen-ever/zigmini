@@ -97,6 +97,7 @@ prints its path, so a checkout of the release before gives the old one.
 | held-queued-input | the operator's message that waits behind a turn ending in a usage limit stays queued, so the gateway resumes it (senpi#6868) |
 | find-unsearched | a file search that left the macOS privacy folders out (senpi#7562) names them to the model |
 | monitor-wake-pause | five monitor wakes in a row without a tool call pause those monitors, as before senpi#7685, which only paced them |
+| chatgpt-usage-method | an account signed in with "Continue with ChatGPT" is not asked for its usage, which ChatGPT refuses to that sign-in, and `/gpt-account` says where to see the limit instead of asking for a new sign-in. A reading carries a hash of its account, so another account in the same slot does not show it (bug 763) |
 | update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704) |
 | trim-copies-entries | a compaction gives the entries it keeps new parents in copies; before, a read that ran at the same time answered with the new parent, and the gateway stored it (bug 755) |
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |

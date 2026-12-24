@@ -1,0 +1,300 @@
+Bug 763, after the fix
+commit c129defc53b72c2370d860f023c1386feb7ba008 with uncommitted fix; engine source OMO 5.1.188 / senpi 2026.12.23-4 with every senpi patch of series.json, chatgpt-usage-method last
+Fake servers and made-up tokens only. Lines about waiting for a heavy slot are left out. Home is ~, the temporary folder is <temp>.
+The engine half (run 1) and the gateway half (run 2) did not change after their run.
+
+########## RUN 1: engine, ended 2026-12-24 19:59:49 KST
+command: bun run heavy test --clean-env -- sh <temp>/run-b.sh "$PWD"
+----- run-b.sh
+#!/bin/sh
+cd "$1" || exit 1
+fail=0
+step() { echo "=== $*"; "$@"; code=$?; echo "=== exit $code"; [ $code -eq 0 ] || fail=1; }
+step bun test ./test/unit/commands.test.ts
+for name in chatgpt-usage-method extra-usage-release account-hold-recheck; do step bun test "./test/engine-source/$name.test.ts"; done
+step bun <temp>/show.ts "$1"
+cd <temp>/senpi || exit 1
+echo "engine: packages/coding-agent, senpi with every patch of series.json"
+step node_modules/.bin/tsgo --noEmit -p tsconfig.zgw-check.json
+echo "=== formatter, for information"; bun fmt --check packages/coding-agent/src/core/subscription-limits/*.ts 2>&1 | tail -15
+exit $fail
+----- output (the formatter step at the end is no check: upstream's formatter needs a newer Bun than this Mac has)
+/dev/disk3s5   482797652 307947448 144412232    69% 10606091 1444122320    1%   /System/Volumes/Data
+17312 KB fseventsd
+$ bun host/heavy-slot.ts run test --clean-env -- sh "<temp>/run-b.sh" "~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-763"
+=== bun test ./test/unit/commands.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/commands.test.ts:
+(pass) parseOptionCommand turns short on/off phrases into option changes [0.22ms]
+(pass) parseOptionCommand leaves ordinary messages for the model [0.02ms]
+(pass) gateway command text guard: version-reply-and-command-description-follow-language [0.62ms]
+(pass) gateway command text guard: usage-reply-unavailable-text-and-command-description-follow-language [0.80ms]
+(pass) gateway command text guard: compact-command-description-follows-language [0.02ms]
+
+ 5 pass
+ 0 fail
+ 18 expect() calls
+Ran 5 tests across 1 file. [22.00ms]
+=== exit 0
+=== bun test ./test/engine-source/chatgpt-usage-method.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/chatgpt-usage-method.test.ts:
+(pass) engine source chatgpt-usage-method: the poll does not send the token of a Continue with ChatGPT account to chatgpt.com, and still asks for the legacy account beside it [35.57ms]
+(pass) engine source chatgpt-usage-method: /gpt-account gives such an account a state of its own: not a sign-in that went stale, and not a limit that is still to come [10.99ms]
+(pass) engine source chatgpt-usage-method: a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file [9.63ms]
+(pass) engine source chatgpt-usage-method: another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look [6.66ms]
+(pass) engine source chatgpt-usage-method: another member of the same Team workspace in a slot is another account [13.59ms]
+(pass) engine source chatgpt-usage-method: another Continue with ChatGPT account in a slot does not show what a turn of the account before it reported [22.35ms]
+(pass) engine source chatgpt-usage-method: a running engine takes the number that a sibling already read for the new account [17.86ms]
+(pass) engine source chatgpt-usage-method: a sibling that writes the old account's number back during the look does not bring it back [11.38ms]
+(pass) engine source chatgpt-usage-method: what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file [8.52ms]
+(pass) engine source chatgpt-usage-method: numbers that a turn of a Continue with ChatGPT account reported are shown without a failed look beside them [4.73ms]
+(pass) engine source chatgpt-usage-method: a legacy account that gets a 401 still says that its sign-in is stale [8.22ms]
+(pass) engine source chatgpt-usage-method: a renewed token of the same legacy account keeps its number beside a failed look [10.87ms]
+(pass) engine source chatgpt-usage-method: a legacy account takes what an older engine left without a mark, and does not ask again before its time [17.59ms]
+(pass) engine source chatgpt-usage-method: numbers that a turn reported before the first pass stay [11.97ms]
+(pass) engine source chatgpt-usage-method: a Continue with ChatGPT account whose limit is unknown never counts as one with capacity [12.61ms]
+(pass) engine source chatgpt-usage-method: no token, account ID, member or registration reaches the shared file or /gpt-account [35.38ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: the poll does not send the token of a Continue with ChatGPT account to chatgpt.com, and still asks for the legacy account beside it [15.02ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: /gpt-account gives such an account a state of its own: not a sign-in that went stale, and not a limit that is still to come [9.29ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file [12.44ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look [9.11ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: another member of the same Team workspace in a slot is another account [19.37ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: another Continue with ChatGPT account in a slot does not show what a turn of the account before it reported [4.91ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: a running engine takes the number that a sibling already read for the new account [6.62ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: a sibling that writes the old account's number back during the look does not bring it back [4.93ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file [4.50ms]
+(pass) engine source chatgpt-usage-method, engine without the patch fails: numbers that a turn of a Continue with ChatGPT account reported are shown without a failed look beside them [2.83ms]
+(pass) engine source chatgpt-usage-method, engine without the patch also holds: a legacy account that gets a 401 still says that its sign-in is stale [7.48ms]
+(pass) engine source chatgpt-usage-method, engine without the patch also holds: a renewed token of the same legacy account keeps its number beside a failed look [4.64ms]
+(pass) engine source chatgpt-usage-method, engine without the patch also holds: a legacy account takes what an older engine left without a mark, and does not ask again before its time [3.61ms]
+(pass) engine source chatgpt-usage-method, engine without the patch also holds: numbers that a turn reported before the first pass stay [3.12ms]
+(pass) engine source chatgpt-usage-method, engine without the patch also holds: a Continue with ChatGPT account whose limit is unknown never counts as one with capacity [4.01ms]
+(pass) engine source chatgpt-usage-method, engine without the patch also holds: no token, account ID, member or registration reaches the shared file or /gpt-account [11.04ms]
+
+ 32 pass
+ 0 fail
+ 10 expect() calls
+Ran 32 tests across 1 file. [2.94s]
+=== exit 0
+=== bun test ./test/engine-source/extra-usage-release.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/extra-usage-release.test.ts:
+(pass) engine source extra-usage-release: a usage poll keeps extra_usage.is_enabled only when the body holds that boolean (bug 678) [1.44ms]
+(pass) engine source extra-usage-release: the poller records when extra usage took its state and keeps that time through same-state and failed polls [15.34ms]
+(pass) engine source extra-usage-release: the shared usage cache keeps a well-formed extra-usage state and drops a malformed one [0.66ms]
+(pass) engine source extra-usage-release: only extra usage that opened after the block lifts it [0.19ms]
+(pass) engine source extra-usage-release: the limit store keeps the poll's extra-usage state through a turn's headers and a failed poll [0.19ms]
+(pass) engine source extra-usage-release: isolate stores that write at the same stamp keep the extra-usage state [0.42ms]
+(pass) engine source extra-usage-release: the operator's gateway message and a work's instruction, sent or queued, let the pool recheck a held account once [109.72ms]
+(pass) engine source extra-usage-release: an automated gateway input keeps the pool's refusal, and a person's own input still rechecks [58.57ms]
+(pass) engine source extra-usage-release: without an extra-usage state the window rule decides: a spent window holds, one with room or past its reset lifts [0.10ms]
+(pass) engine source extra-usage-release: ChatGPT credits still cover a full plan meter (senpi#9180) [0.52ms]
+(pass) engine source extra-usage-release: the patch changes the two marking statements' file and the five subscription-limits files only [0.04ms]
+(pass) engine source extra-usage-release, engine without the patch fails: a usage poll keeps extra_usage.is_enabled only when the body holds that boolean (bug 678) [1.93ms]
+(pass) engine source extra-usage-release, engine without the patch fails: the poller records when extra usage took its state and keeps that time through same-state and failed polls [3.14ms]
+(pass) engine source extra-usage-release, engine without the patch fails: the shared usage cache keeps a well-formed extra-usage state and drops a malformed one [0.78ms]
+(pass) engine source extra-usage-release, engine without the patch fails: only extra usage that opened after the block lifts it [0.19ms]
+(pass) engine source extra-usage-release, engine without the patch fails: the limit store keeps the poll's extra-usage state through a turn's headers and a failed poll [0.06ms]
+(pass) engine source extra-usage-release, engine without the patch fails: isolate stores that write at the same stamp keep the extra-usage state [0.51ms]
+(pass) engine source extra-usage-release, engine without the patch fails: the operator's gateway message and a work's instruction, sent or queued, let the pool recheck a held account once [56.12ms]
+(pass) engine source extra-usage-release, engine without the patch also holds: an automated gateway input keeps the pool's refusal, and a person's own input still rechecks [54.59ms]
+(pass) engine source extra-usage-release, engine without the patch also holds: without an extra-usage state the window rule decides: a spent window holds, one with room or past its reset lifts [0.02ms]
+(pass) engine source extra-usage-release, engine without the patch also holds: ChatGPT credits still cover a full plan meter (senpi#9180) [0.16ms]
+
+ 21 pass
+ 0 fail
+ 7 expect() calls
+Ran 21 tests across 1 file. [4.32s]
+=== exit 0
+=== bun test ./test/engine-source/account-hold-recheck.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/account-hold-recheck.test.ts:
+(pass) engine source patch account-hold-recheck > a delegated original input rechecks a guessed account hold and goes on (bug 354) [1469.92ms]
+(pass) engine source patch account-hold-recheck > a weekly family hold lets a delegated input try the family [20.77ms]
+(pass) engine source patch account-hold-recheck > a delegated input's account recheck leaves another model's own limit in place [15.11ms]
+(pass) engine source patch account-hold-recheck > a delegated input is guarded as a person's turn, so usage is read again and the Claude pool decides, while its input event stays the agent's [15.66ms]
+(pass) engine source patch account-hold-recheck > an original input queued behind the turn that met the limit rechecks the hold and runs [119.28ms]
+(pass) engine source patch account-hold-recheck > one original input among the queued ones is enough for the recheck [32.01ms]
+(pass) engine source patch account-hold-recheck > a queued original input releases a hold that the Claude pool decides on [31.40ms]
+(pass) engine source patch account-hold-recheck > an automated input keeps a guessed account hold and a weekly family hold (senpi#3131) [33.97ms]
+(pass) engine source patch account-hold-recheck > a person's input (interactive_user) without an original input still rechecks the hold [12.02ms]
+(pass) engine source patch account-hold-recheck > a delegated input keeps a hold whose reset the provider stated until newer usage shows capacity [15.38ms]
+(pass) engine source patch account-hold-recheck > a queued automated input waits under a hold, and so does a queued original input under a stated reset [76.22ms]
+(pass) the engine without account-hold-recheck > fails: a delegated original input rechecks a guessed account hold and goes on (bug 354) [68.19ms]
+(pass) the engine without account-hold-recheck > fails: a weekly family hold lets a delegated input try the family [14.78ms]
+(pass) the engine without account-hold-recheck > fails: a delegated input's account recheck leaves another model's own limit in place [12.93ms]
+(pass) the engine without account-hold-recheck > fails: a delegated input is guarded as a person's turn, so usage is read again and the Claude pool decides, while its input event stays the agent's [13.63ms]
+(pass) the engine without account-hold-recheck > fails: an original input queued behind the turn that met the limit rechecks the hold and runs [11.97ms]
+(pass) the engine without account-hold-recheck > fails: one original input among the queued ones is enough for the recheck [17.91ms]
+(pass) the engine without account-hold-recheck > fails: a queued original input releases a hold that the Claude pool decides on [87.03ms]
+(pass) the engine without account-hold-recheck > also holds: an automated input keeps a guessed account hold and a weekly family hold (senpi#3131) [37.75ms]
+(pass) the engine without account-hold-recheck > also holds: a person's input (interactive_user) without an original input still rechecks the hold [21.01ms]
+(pass) the engine without account-hold-recheck > also holds: a delegated input keeps a hold whose reset the provider stated until newer usage shows capacity [13.50ms]
+(pass) the engine without account-hold-recheck > also holds: a queued automated input waits under a hold, and so does a queued original input under a stated reset [27.86ms]
+
+ 22 pass
+ 0 fail
+Ran 22 tests across 1 file. [5.11s]
+=== exit 0
+=== bun <temp>/show.ts ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-763
+--- /usage (en)
+Account usage
+· default (chatgpt-subscription): 30d remaining 71% (resets 01/04 19:59)
+· login-2 (chatgpt-subscription): This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage
+--- /usage (ko)
+계정 사용량
+· default (chatgpt-subscription): 30d 남음 71% (초기화 01/04 19:59)
+· login-2 (chatgpt-subscription): 이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage
+--- /gpt-account (the engine writes English only, whatever language the gateway is set to)
+ChatGPT Subscription OAuth accounts:
+  default | login | available | legacy
+    limits: 30d 29% used, resets Jan 4, 2027 at 7:59 PM GMT+9 (updated just now)
+  login-2 | login | available | SIWC | Using ChatGPT plan
+    limits: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage
+Manage usage: https://chatgpt.com/settings/usage (ChatGPT Settings > Usage)
+=== exit 0
+engine: packages/coding-agent, senpi with every patch of series.json
+=== node_modules/.bin/tsgo --noEmit -p tsconfig.zgw-check.json
+=== exit 0
+=== formatter, for information
+$ node scripts/bun-fmt.mjs --check packages/coding-agent/src/core/subscription-limits/limit-store.ts packages/coding-agent/src/core/subscription-limits/limit-summary.ts packages/coding-agent/src/core/subscription-limits/limit-windows.ts packages/coding-agent/src/core/subscription-limits/usage-accounts.ts packages/coding-agent/src/core/subscription-limits/usage-cache.ts packages/coding-agent/src/core/subscription-limits/usage-capacity.ts packages/coding-agent/src/core/subscription-limits/usage-endpoints.ts packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+bun fmt needs Bun >= 1.4.4, found 1.4.2
+error: script "fmt" exited with code 1
+RUN_EXIT 0
+/dev/disk3s5   482797652 308811560 143548120    69% 10633736 1435481200    1%   /System/Volumes/Data
+13792 KB fseventsd
+
+########## RUN 2: gateway, ended 2026-12-24 20:30:44 KST
+command: bun run heavy mutation --clean-env -- sh <temp>/run-c.sh "$PWD"   (its mutation part is in mutation.txt)
+----- run-c.sh
+#!/bin/sh
+cd "$1" || exit 1
+fail=0
+step() { echo "=== $*"; "$@"; code=$?; echo "=== exit $code"; [ $code -eq 0 ] || fail=1; }
+export ZGW_MUTATION_EVIDENCE_DIR=<temp>/mutation
+step bun x tsc --noEmit
+step bun test ./test/unit/usage-chatgpt-sign-in.test.ts ./test/unit/usage-command.test.ts ./test/unit/commands.test.ts ./test/unit/manual.test.ts ./test/unit/manual-layout.test.ts ./test/unit/doc-links.test.ts ./test/unit/doc-tests.test.ts
+step bun <temp>/show.ts "$1"
+echo "(the next one: ZGW_MUTATION_SLICE=1/1, every candidate)"
+ZGW_MUTATION_SLICE=1/1 step bun run test:mutation usage-chatgpt-sign-in
+echo "(the next one: ZGW_MUTATION_ID='siwc|owned|jwtAccountId|claims', every candidate on a changed line)"
+ZGW_MUTATION_ID='siwc|owned|jwtAccountId|claims' step bun run test:mutation usage-command
+unset ZGW_MUTATION_SLICE ZGW_MUTATION_ID
+step bun run test:mutation usage-command
+exit $fail
+----- output
+/dev/disk3s5   482797652 306545076 145814604    68% 10531424 1458146040    1%   /System/Volumes/Data
+17456 KB fseventsd
+$ bun host/heavy-slot.ts run mutation --clean-env -- sh "<temp>/run-c.sh" "~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-763"
+=== bun x tsc --noEmit
+=== exit 0
+=== bun test ./test/unit/usage-chatgpt-sign-in.test.ts ./test/unit/usage-command.test.ts ./test/unit/commands.test.ts ./test/unit/manual.test.ts ./test/unit/manual-layout.test.ts ./test/unit/doc-links.test.ts ./test/unit/doc-tests.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/usage-chatgpt-sign-in.test.ts:
+(pass) usage of a ChatGPT sign-in (bug 763): an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account [2.36ms]
+(pass) usage of a ChatGPT sign-in (bug 763): its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean [1.08ms]
+(pass) usage of a ChatGPT sign-in (bug 763): an expired token changes nothing for it: waiting for a renewal would not bring the limit [0.57ms]
+(pass) usage of a ChatGPT sign-in (bug 763): a rate-limited lookup after another account signed in to the slot does not show the account before it [0.09ms]
+(pass) usage of a ChatGPT sign-in (bug 763): another member of the same Team workspace in the slot is another account, whichever claim names the member [0.16ms]
+(pass) usage of a ChatGPT sign-in (bug 763): another Claude account in the slot does not show the account before it [0.26ms]
+(pass) usage of a ChatGPT sign-in, kept: a legacy account is still asked with its account id and shows its limit [0.13ms]
+(pass) usage of a ChatGPT sign-in, kept: a rate-limited lookup of the same account still shows its last limit [0.07ms]
+(pass) usage of a ChatGPT sign-in, kept: a renewed token of the same account still shows its last limit [0.06ms]
+(pass) usage of a ChatGPT sign-in, kept: a signed-out Continue with ChatGPT account says that it has no token [0.05ms]
+
+test/unit/usage-command.test.ts:
+(pass) usage guard: pool-slots-pin-and-email-redaction [1.00ms]
+(pass) usage guard: expiry-boundary-missing-token-and-unsupported [0.09ms]
+(pass) usage guard: provider-headers-and-chatgpt-account-id [0.25ms]
+(pass) usage guard: claude-cli-account-reads-its-own-keychain-item [0.29ms]
+(pass) usage guard: claude-cli-credential-expiry-and-malformed-items [0.21ms]
+(pass) usage guard: claude-cli-credential-file-off-macos [0.94ms]
+(pass) usage guard: claude-windows-from-limits-or-fields [0.22ms]
+(pass) usage guard: codex-windows-sorted-by-span-with-reset-sources [0.12ms]
+(pass) usage guard: http-error-and-empty-body [0.07ms]
+(pass) usage guard: rate-limited-keeps-last-windows [2.60ms]
+(pass) usage guard: continue-with-chatgpt-account-is-asked-nothing [0.07ms]
+(pass) usage guard: timeout-abort-and-connection-errors [0.17ms]
+(pass) usage guard: pool-last-use-is-the-newest-positive-stamp [0.08ms]
+(pass) usage guard: report-lines [0.25ms]
+(pass) usage guard: report-modes-read-the-agent-folder [1.05ms]
+(pass) /usage command > only the bare command matches [0.03ms]
+(pass) /usage command > every slot is listed with remaining percent, reset time, pin and last use, without tokens, emails or account ids [1.54ms]
+(pass) /usage command > Claude CLI accounts of engine 5.1.79 are asked with the token from their own Keychain item instead of 'No token' (bug 433) [0.86ms]
+(pass) /usage command > off macOS a Claude CLI account's token comes from its config dir's .credentials.json, and the Keychain is never asked [0.83ms]
+(pass) /usage command > auth.json, the pool file and the Claude CLI credential file are only read, never written [1.04ms]
+(pass) /usage command > Grok and Kimi slots, an expired token, an API-key provider and a missing token [0.73ms]
+(pass) /usage command > Docker mode answers that the command is unavailable without reading the agent folder [0.23ms]
+(pass) /usage command > a missing, broken or empty auth.json gets its own answer [0.71ms]
+(pass) /usage command > a hung provider times out as one failed slot [22.22ms]
+(pass) /usage command > an unreadable provider response and a refused connection are reported without the server text [0.14ms]
+(pass) /usage command > malformed auth.json shapes yield no rows instead of throwing [0.05ms]
+
+test/unit/commands.test.ts:
+(pass) parseOptionCommand turns short on/off phrases into option changes [0.18ms]
+(pass) parseOptionCommand leaves ordinary messages for the model [0.02ms]
+(pass) gateway command text guard: version-reply-and-command-description-follow-language [0.39ms]
+(pass) gateway command text guard: usage-reply-unavailable-text-and-command-description-follow-language [0.30ms]
+(pass) gateway command text guard: compact-command-description-follows-language [0.02ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.03ms]
+(pass) manual guard: route-serves-the-chosen-file [0.80ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.34ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.25ms]
+(pass) manual guard: web-url-and-language-switch [0.02ms]
+(pass) manual guard: web-language-links-are-recognized [0.04ms]
+(pass) manual guard: web-section-links-are-recognized [0.02ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.07ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.27ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [0.83ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.28ms]
+(pass) the npm package ships both manuals [0.06ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.07ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [1.21ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.37ms]
+
+test/unit/manual-layout.test.ts:
+(pass) manual layout guard: the manual overlay has a viewport-bounded column even with wide content [0.41ms]
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [114.40ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [0.67ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.02ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guide exists in `zigmini --help` [100.92ms]
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.11ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [17.66ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [334.69ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [308.54ms]
+
+ 65 pass
+ 0 fail
+ 239 expect() calls
+Ran 65 tests across 7 files. [953.00ms]
+=== exit 0
+=== bun <temp>/show.ts ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-763
+--- /usage (en)
+Account usage
+· default (chatgpt-subscription): 30d remaining 71% (resets 01/04 20:30)
+· login-2 (chatgpt-subscription): This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage
+--- /usage (ko)
+계정 사용량
+· default (chatgpt-subscription): 30d 남음 71% (초기화 01/04 20:30)
+· login-2 (chatgpt-subscription): 이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage
+--- /gpt-account (the engine writes English only, whatever language the gateway is set to)
+ChatGPT Subscription OAuth accounts:
+  default | login | available | legacy
+    limits: 30d 29% used, resets Jan 4, 2027 at 8:30 PM GMT+9 (updated just now)
+  login-2 | login | available | SIWC | Using ChatGPT plan
+    limits: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage
+Manage usage: https://chatgpt.com/settings/usage (ChatGPT Settings > Usage)
+=== exit 0
+(exit code of the whole run: 0)

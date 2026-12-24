@@ -84,6 +84,7 @@
     { "repo": "omo", "name": "stop-session-work" },
     { "repo": "senpi", "name": "held-queued-input" },
     { "repo": "senpi", "name": "find-unsearched" },
-    { "repo": "senpi", "name": "monitor-wake-pause" }
+    { "repo": "senpi", "name": "monitor-wake-pause" },
+    { "repo": "senpi", "name": "chatgpt-usage-method" }
   ]
 }
