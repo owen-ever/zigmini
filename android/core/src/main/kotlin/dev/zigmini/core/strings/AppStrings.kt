@@ -7,8 +7,8 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.failed" to ("{action} failed · " to "{action} 실패 · "),
     "app.unreachable" to ("Cannot connect to the gateway ({detail})" to "게이트웨이에 연결할 수 없습니다 ({detail})"),
     "app.badToken" to (
-        "The enrollment token is not valid. Make a new one on the Mac's device enrollment screen." to
-            "등록 토큰이 올바르지 않습니다. 맥의 기기 등록 화면에서 새로 만드세요."
+        "The enrollment text is not valid. On the Mac, press Create under Settings > Device enrollment and copy the text again." to
+            "등록 글이 올바르지 않습니다. 맥의 설정 > 기기 등록에서 생성을 누르고 등록 글을 다시 복사하세요."
         ),
     "app.externalHttp" to (
         "Addresses outside home must use https. Only private IPs, Tailscale (100.64/10, *.ts.net) and .local addresses use http." to

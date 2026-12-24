@@ -5328,10 +5328,11 @@ inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
 renderInboxBadge();
 renderInboxStatus();
 
-// 설정 (plan Todo 15): a modal card with 기기 등록. The QR is the only carrier of the enrollment token; the view model
-// (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM.
+// 설정 (plan Todo 15): a modal card with 기기 등록. The page shows the enrollment token only inside the QR; the view model
+// (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM. The 등록 글 복사
+// button (bug 760) hands the QR's text to the clipboard, not to the page.
 const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
-const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), renew: $("enroll-renew"), devices: $("device-list") };
+const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), renew: $("enroll-renew"), copy: $("enroll-copy"), devices: $("device-list") };
 
 function deviceRow(row, armedId) {
 	const li = document.createElement("li");
@@ -5364,6 +5365,7 @@ function renderEnrollment(view, svg, rows, armedId) {
 	enrollEls.message.textContent = view.message;
 	enrollEls.message.classList.toggle("error", view.error);
 	enrollEls.renew.hidden = !view.renew;
+	enrollEls.copy.hidden = !view.qr;
 	if (rows.length === 0) {
 		const empty = document.createElement("li");
 		empty.className = "device-empty";
@@ -5524,8 +5526,11 @@ $("update-questions-open").onclick = () => {
 
 $("update-notice").onclick = () => openSettings();
 
+const copyText = (text) => copyWorkId(text, { clipboard: navigator.clipboard, execCopy: (value) => legacyCopy(document, value) });
+
 const enrollment = createEnrollment({
 	fetch: (path, init) => fetch(path, init),
+	copy: copyText,
 	now: Date.now,
 	qrcode: globalThis.qrcode,
 	setInterval: (fn, ms) => setInterval(fn, ms),
@@ -5543,10 +5548,17 @@ function showAccessMessage(text, error) {
 	accessEls.message.classList.toggle("error", error);
 }
 
+/** Both phone QR codes carry the address in use: "" when the gateway takes the Mac's own, null while none is chosen (bug 761). */
+function setPhoneAddress(address) {
+	enrollment.setAddress(address);
+	appDownload.setAddress(address);
+}
+
 /** The last GET /api/access answer, drawn again in a new language. */
 function renderAccess(body) {
 	accessEls.body = body;
 	const off = !(body.appPort > 0);
+	setPhoneAddress(off || body.invalid ? null : body.access?.url ?? "");
 	const choice = body.access && ACCESS_CHOICES.includes(body.access.choice) ? t(body.access.choice === "lan" ? "settings.access.homeWifi" : `settings.access.${body.access.choice}`) : body.access?.choice;
 	accessEls.current.textContent = off
 		? t("settings.access.portOff")
@@ -5561,6 +5573,7 @@ async function loadAccess() {
 		body = await (await fetch("/api/access")).json();
 	} catch (err) {
 		accessEls.body = null;
+		setPhoneAddress(undefined);
 		accessEls.current.textContent = t("settings.access.readFailed", { error: err.message });
 		return;
 	}
@@ -5609,7 +5622,6 @@ accessEls.form.onsubmit = async (ev) => {
 			}
 		} else await loadAccess();
 		showAccessMessage(t("settings.access.changed"), false);
-		void enrollment.renew();
 	} catch (err) {
 		showAccessMessage(t("settings.access.failed", { error: err.message }), true);
 	} finally {
@@ -5626,12 +5638,12 @@ const accountsRequest = (path, init = {}) => macOwnerFetch((owner) => fetch(path
 const accountsPanel = mountAccounts({
 	document, body: $("accounts-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init),
 	setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: (timer) => clearTimeout(timer),
-	onStatus: (status) => setup.status(status),
+	onStatus: (status) => setup.status(status), copy: copyText,
 });
 const setup = mountSetup({
 	pathname: location.pathname, navigate: (path) => location.assign(path), open: () => openSettings(), settings: settings.el, title: settings.title,
 	intro: $("setup-intro"), foot: $("setup-foot"), count: $("setup-count"), back: $("setup-back"), skip: $("setup-skip"), next: $("setup-next"), doneLine: $("setup-done-line"),
-	section: (id) => $(id), enroll: $("enroll"), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
+	section: (id) => $(id), access: [$("access-title").parentElement, accessEls.current, accessEls.form, accessEls.message],
 });
 
 // Improvement 477: the "Scheduled runs" settings section (web/schedules.js). Reading the list needs a trusted page only; the
@@ -5640,7 +5652,7 @@ const setup = mountSetup({
 const scheduledRuns = mountScheduledRuns({
 	document, body: $("scheduled-runs-body"), request: accountsRequest, fetch: (path, init) => fetch(path, init), locale: uiLocale,
 	workTitle: (id) => workStatus.current?.items.find((item) => item.kind === "work" && item.id === id)?.title ?? null,
-	copyWorkId: (id) => copyWorkId(id, { clipboard: navigator.clipboard, execCopy: (text) => legacyCopy(document, text) }),
+	copyWorkId: copyText,
 });
 
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
@@ -5957,7 +5969,7 @@ function openSettings() {
 	void loadAccess();
 	void accountsPanel.start();
 	void scheduledRuns.start();
-	void appDownload.start();
+	appDownload.start();
 	gcEls.message.textContent = "";
 	gcEls.auditList.hidden = true;
 	void loadGc();
@@ -6013,6 +6025,7 @@ settings.el.addEventListener("click", (ev) => {
 settings.toggle.onclick = () => (settings.open ? closeSettings() : openSettings());
 settings.close.onclick = closeSettings;
 enrollEls.renew.onclick = () => void enrollment.renew();
+enrollEls.copy.onclick = () => void enrollment.copy();
 
 // 설정 "매뉴얼": GET /api/manual in the UI language, rendered with the chat Markdown renderer; the first-line language
 // links and the header button switch to the other language in place.
@@ -6437,8 +6450,8 @@ async function loadAgents(again = true) {
 /**
  * Improvement 592: the gateway's agent lock as the agent list request answered it (web/agent-lock.js). While locked the
  * sidebar group is one line, only main opens, and the agents dialog stays on its locked panel without the view buttons.
- * The two buttons that open the dialog stay: their titles and the tour's Agents step (web/tour.js TOUR_TEXT_ATTR) say the
- * short locked line instead of what the dialog offers on a gateway that is not locked.
+ * The two buttons that open the dialog stay: their titles say the short locked line instead of what the dialog offers on a
+ * gateway that is not locked. The first-run tour leaves its steps about agents out (web/tour.js TOUR_TEXT_ATTR).
  */
 function setAgentsLocked(locked) {
 	if (agentState.locked === locked) return;

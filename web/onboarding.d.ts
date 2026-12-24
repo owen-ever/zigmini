@@ -33,9 +33,9 @@ export interface SetupElement<Self> {
 	disabled: boolean;
 	onclick: ((event: never) => unknown) | null;
 	readonly classList: { add(...names: string[]): void; toggle(name: string, force?: boolean): boolean };
-	readonly children: Iterable<Self>;
 	setAttribute(name: string, value: string): void;
-	replaceChildren(...nodes: Self[]): void;
+	prepend(...nodes: Self[]): void;
+	after(...nodes: Self[]): void;
 	focus(): void;
 }
 export interface SetupDeps<E extends SetupElement<E>> {
@@ -55,7 +55,6 @@ export interface SetupDeps<E extends SetupElement<E>> {
 	readonly next: E;
 	readonly doneLine: E;
 	readonly section: (id: string) => E;
-	readonly enroll: E;
 	/** The nodes of the external access block, in page order. */
 	readonly access: readonly E[];
 }

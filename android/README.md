@@ -121,7 +121,7 @@ Google's aapt2 exists only for x86_64 Linux, so the build container runs as `lin
 
 1. Get the APK on the phone. For a new installation, scan the app download QR code (`zigmini pair --apk` or "앱 내려받기" (Download app) in the web settings) with the phone camera. To update an app that is already installed, use the "내려받기" (Download) button of the new app version notice in the app, or the "Update with wireless debugging (adb on the Mac)" procedure below.
 2. Open the APK on the phone, allow "Install unknown apps" and install it.
-3. On the first screen of the app, push **QR로 등록** (Register with QR) and scan the phone registration QR code (`zigmini pair` or "기기 등록" (Register device) in the web settings). Without the camera, enter **게이트웨이 주소** (gateway address) and paste the `zigmini://enroll?...` text of the QR code into **등록 토큰 붙여 넣기** (paste the enrollment token).
+3. On the first screen of the app, push **QR로 등록** (Register with QR) and scan the phone registration QR code (`zigmini pair`, or press "생성" (Create) under "기기 등록" (Register device) in the web settings). Without the camera, press "등록 글 복사" (Copy the enrollment text) on the Mac, send the text to the phone and paste it into **등록 글 붙여 넣기** (paste the enrollment text). You can leave the address field empty.
 4. When you push the talk button for the first time, allow the microphone permission.
 
 The address in the registration QR code is the external access address that you picked on the setup page, in "External access" in the web settings, or with `zigmini setup --access` (Tailscale, home Wi-Fi or your own domain). For your own domain, turn on WebSocket support in the reverse proxy so that the chat arrives in real time.

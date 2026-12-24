@@ -37,11 +37,11 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.pair.confirmRemove" to ("Confirm delete" to "삭제 확인"),
     "screens.pair.scan" to ("Enroll with a QR code" to "QR로 등록"),
     "screens.pair.manualHint" to (
-        "Or enter the address and the enrollment token that the Mac's device enrollment screen shows." to
-            "또는 맥의 기기 등록 화면에 보이는 주소와 등록 토큰을 넣으세요."
+        "Can't scan the code? On the Mac, press Create under Settings > Device enrollment, then Copy the enrollment text. Send that text to this phone and paste it below. You can leave the address empty." to
+            "QR을 찍을 수 없으면 맥의 설정 > 기기 등록에서 생성을 누른 뒤 등록 글 복사를 누르세요. 복사한 글을 이 폰으로 보내 아래에 붙여 넣으세요. 주소는 비워 두어도 됩니다."
         ),
     "screens.pair.address" to ("Gateway address" to "게이트웨이 주소"),
-    "screens.pair.token" to ("Paste the enrollment token" to "등록 토큰 붙여 넣기"),
+    "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
     "screens.pair.enroll" to ("Enroll" to "등록"),
     "screens.pair.approveHint" to (
         "Approve the request on the Zigmini web screen of the Mac within 30 seconds. Make sure the number is the same." to

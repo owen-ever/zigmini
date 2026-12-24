@@ -205,11 +205,15 @@ export function failureLine(status, body) {
 /**
  * The settings section. `deps.request` sends with the page's owner proof (the accounts routes are the Mac's);
  * `deps.fetch` is the plain fetch for the status every caller may read. `deps.onStatus` gets each status the section
- * reads (the setup steps follow it).
+ * reads (the setup steps follow it). `deps.copy` puts a text on the clipboard and says whether that worked.
  */
 export function mountAccounts(deps) {
 	const doc = deps.document;
 	const s = { mode: "idle", rows: [], status: null, failure: "", login: null, watching: false, timer: null, busy: false, confirm: null, notes: new Map(), keys: new Map() };
+	// Bug 758: the command that starts this Mac's engine in a terminal, read once when a help block first opens; `failed` is a refused or lost read.
+	const terminal = { command: null, failed: null, reading: false };
+	/** The help blocks: one per provider, "login" for the option of a running sign-in, "unsupported" for an engine without the sign-in commands. */
+	const helps = new Map();
 
 	function make(tag, className, text) {
 		const node = doc.createElement(tag);
@@ -386,7 +390,11 @@ export function mountAccounts(deps) {
 		if (read.status !== 200) return fail(read);
 		s.status = read.body;
 		deps.onStatus(s.status);
-		if (s.status.unsupported) return show("unsupported");
+		if (s.status.unsupported) {
+			const reading = readCommand();
+			show("unsupported");
+			return reading;
+		}
 		// The listing is the Mac's (src/owner-guard.ts): a page opened through a front host gets the status alone (plan D6).
 		if (list.status === 403 && list.body?.code === "mac_only") return show("status");
 		if (list.status !== 200) return fail(list);
@@ -399,6 +407,7 @@ export function mountAccounts(deps) {
 	/** Opening the settings: earlier result lines are gone, the list is current. */
 	async function start() {
 		s.notes.clear();
+		for (const help of helps.values()) help.copied = null;
 		await load();
 	}
 
@@ -431,7 +440,74 @@ export function mountAccounts(deps) {
 		render();
 	}
 
-	/** A sign-in only the terminal can finish and the icon that says how, as one group: a narrow row never parts them. */
+	async function readCommand() {
+		if (terminal.command !== null || terminal.reading) return;
+		terminal.failed = null;
+		terminal.reading = true;
+		const reply = await ask(deps.request, `${ACCOUNTS_PATH}/terminal`);
+		terminal.reading = false;
+		if (reply.status === 200) terminal.command = reply.body.command;
+		else terminal.failed = reply;
+		// Only the open blocks are drawn again: a redraw of the section would take the focus out of a field being typed in.
+		drawHelps();
+	}
+
+	/** The command with its copy button, or what stands in its place until it is there. */
+	function commandNodes(help) {
+		if (terminal.failed !== null) {
+			const line = part(make("p", "enroll-message error", failureLine(terminal.failed.status, terminal.failed.body)), "terminal-failure");
+			line.setAttribute("role", "status");
+			return [line];
+		}
+		if (terminal.command === null) return [part(make("p", "update-note", t("accounts.loading")), "terminal-loading")];
+		const nodes = [part(make("pre", "update-ask-text", terminal.command), "terminal-command"), help.copy];
+		if (help.copied === null) return nodes;
+		const line = part(make("p", help.copied ? "enroll-message" : "enroll-message error", t(help.copied ? "accounts.terminal.copied" : "accounts.terminal.copyFailed")), "terminal-copied");
+		line.setAttribute("role", "status");
+		return [...nodes, line];
+	}
+
+	function drawHelp(help) {
+		help.toggle.textContent = [help.option, t("accounts.terminalOnly")].filter(Boolean).join(" \u00b7 ");
+		help.toggle.setAttribute("aria-expanded", String(help.open));
+		help.toggle.disabled = s.busy;
+		help.copy.textContent = t("accounts.terminal.copy");
+		help.copy.disabled = s.busy;
+		if (!help.open) return help.place.replaceChildren();
+		const block = part(make("div", "account-prompt"), "terminal-help");
+		block.append(part(make("p", "update-note", t("accounts.terminal.steps")), "terminal-steps"), ...commandNodes(help));
+		if (help.key) block.append(part(make("p", "update-note", t("accounts.terminal.key")), "terminal-key"));
+		help.place.replaceChildren(block);
+	}
+
+	function drawHelps() {
+		for (const help of helps.values()) drawHelp(help);
+	}
+
+	/**
+	 * The help for a sign-in only the terminal can finish. Its toggle, its copy button and its place live across redraws, so an
+	 * open block stays open and a focus on one of the buttons stays there. `option` is the engine's label of a sign-in method.
+	 */
+	function newHelp(id, option, className) {
+		const help = { open: false, key: false, copied: null, option, toggle: button("terminal-only", "", className), copy: button("copy-command", ""), place: make("div", "account-prompt") };
+		help.toggle.onclick = () => {
+			help.open = !help.open;
+			help.copied = null;
+			const read = help.open ? readCommand() : undefined;
+			render();
+			return read;
+		};
+		help.copy.onclick = async () => {
+			help.copied = await deps.copy(terminal.command);
+			render();
+		};
+		helps.set(id, help);
+		// A poll that brings the question draws the sign-in alone, without render().
+		drawHelp(help);
+		return help;
+	}
+
+	/** A sign-in only the terminal can finish and the icon that says why, as one group: a narrow row never parts them. */
 	function terminalOnly(control) {
 		const group = make("span", "account-off");
 		group.append(control, infoTip(t("accounts.terminalOnly.tip")));
@@ -440,15 +516,24 @@ export function mountAccounts(deps) {
 
 	function optionButtons(prompt) {
 		const box = make("div", "update-buttons");
+		const nodes = [box];
 		for (const option of prompt.options) {
-			const pick = make("button", "update-run", option.terminalOnly ? `${option.label} \u00b7 ${t("accounts.terminalOnly")}` : option.label);
+			if (option.terminalOnly) {
+				// It sends no answer: a press opens the help under the options.
+				const help = newHelp("login", option.label, "update-run");
+				help.toggle.setAttribute("data-option", option.label);
+				box.append(terminalOnly(help.toggle));
+				nodes.push(help.place);
+				continue;
+			}
+			const pick = make("button", "update-run", option.label);
 			pick.type = "button";
 			pick.setAttribute("data-option", option.label);
 			pick.onclick = () => answer(prompt.dialogId, option.label);
-			login.controls.push({ node: pick, off: option.terminalOnly });
-			box.append(option.terminalOnly ? terminalOnly(pick) : pick);
+			login.controls.push(pick);
+			box.append(pick);
 		}
-		return box;
+		return nodes;
 	}
 
 	/**
@@ -468,7 +553,7 @@ export function mountAccounts(deps) {
 			return answer(prompt.dialogId, value);
 		};
 		form.append(input, send);
-		login.controls.push({ node: send, off: false });
+		login.controls.push(send);
 		return form;
 	}
 
@@ -476,7 +561,7 @@ export function mountAccounts(deps) {
 		const nodes = [part(make("p", "update-line", prompt.title), "prompt-title")];
 		if (prompt.message !== null) nodes.push(part(make("p", "update-note", prompt.message), "prompt-message"));
 		if (prompt.helper !== null) nodes.push(part(make("p", "update-note account-helper", t(prompt.helper)), "prompt-helper"));
-		if (prompt.kind === "select") nodes.push(optionButtons(prompt));
+		if (prompt.kind === "select") nodes.push(...optionButtons(prompt));
 		else if (prompt.kind === "input") nodes.push(promptForm(prompt));
 		else nodes.push(part(make("p", "update-note", t("accounts.login.unsupportedPrompt")), "prompt-unsupported"));
 		if (!prompt.spare) return nodes;
@@ -501,7 +586,7 @@ export function mountAccounts(deps) {
 			login.controls = [];
 			login.box.replaceChildren(...(view.prompt === null ? [] : promptNodes(view.prompt)));
 		}
-		for (const control of login.controls) control.node.disabled = s.busy || control.off;
+		for (const control of login.controls) control.disabled = s.busy;
 		if (login.cancel === null) {
 			login.cancel = button("cancel-login", t("accounts.login.cancel"));
 			login.cancel.onclick = () => cancel();
@@ -575,10 +660,10 @@ export function mountAccounts(deps) {
 		const state = t(`accounts.state.${row.state}`);
 		main.append(make("span", "device-name", row.name), make("span", "device-sub", row.keyHint === null ? state : `${state} \u00b7 ${t("accounts.key.hint", { hint: row.keyHint })}`));
 		head.append(main);
-		if (row.signIn && row.deviceCodeOnly) {
-			const off = button("terminal-only", t("accounts.terminalOnly"));
-			off.disabled = true;
-			head.append(terminalOnly(off));
+		const help = row.signIn && row.deviceCodeOnly ? helps.get(row.id) ?? newHelp(row.id) : null;
+		if (help !== null) {
+			help.key = row.key;
+			head.append(terminalOnly(help.toggle));
 		} else if (row.signIn) {
 			const enter = button("sign-in", t(row.accounts.length > 0 ? "accounts.addAccount" : "accounts.signIn"));
 			// The provider whose sign-in runs offers Cancel instead of a second start.
@@ -600,6 +685,7 @@ export function mountAccounts(deps) {
 		const confirming = s.confirm?.provider === row.id ? s.confirm : null;
 		item.append(head);
 		if (confirming?.name === null) item.append(confirmBox(row));
+		if (help !== null) item.append(help.place);
 		for (const view of accountRows(row)) {
 			item.append(accountItem(row, view));
 			if (confirming?.name === view.name) item.append(confirmBox(row));
@@ -656,11 +742,17 @@ export function mountAccounts(deps) {
 		return [line, retry];
 	}
 
+	/** Plan G17: an engine without the auth commands; the terminal is the only way until an update, so its help is always open. */
+	function unsupportedView() {
+		const help = helps.get("unsupported") ?? newHelp("unsupported");
+		help.open = true;
+		return [part(make("p", "update-line", t("accounts.unsupported")), "unsupported"), part(make("p", "update-note", t("accounts.unsupported.hint")), "terminal-hint"), help.place];
+	}
+
 	function view() {
 		if (s.mode === "loading") return [part(make("p", "update-note", t("accounts.loading")), "loading")];
 		if (s.mode === "failed") return failedView();
-		// Plan G17: an engine without the auth commands; the terminal is the only way until an update.
-		if (s.mode === "unsupported") return [part(make("p", "update-line", t("accounts.unsupported")), "unsupported"), part(make("p", "update-note", t("accounts.unsupported.hint")), "terminal-hint")];
+		if (s.mode === "unsupported") return unsupportedView();
 		if (s.mode === "status") return statusView();
 		return fullView();
 	}
@@ -670,6 +762,7 @@ export function mountAccounts(deps) {
 		if (s.mode === "idle") return;
 		const active = doc.activeElement;
 		deps.body.replaceChildren(...view());
+		drawHelps();
 		if (active?.isConnected) active.focus();
 	}
 

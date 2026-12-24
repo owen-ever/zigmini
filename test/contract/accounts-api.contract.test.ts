@@ -298,6 +298,7 @@ test("phone: a manual fake OAuth login on phone routes (the gateway answers the 
 		service, macOnly: async () => new Response(null, { status: 403 }),
 		appGate: (headers) => headers.get("authorization") === bearer(QA_DEVICE) ? { device: { id: "dev-qa" } } : { status: 401, error: "device_not_approved" },
 		access: () => ({ choice: "tailscale", url: `http://gw-1.example.net:${appPort}` }), busy: () => null, ready: () => true, log: (line) => { logs.push(line); },
+		loginCommand: async () => "env A=/agent /bun /engine/omo",
 		phoneMethods: { ...PHONE_METHODS, [FAKE_OAUTH_PROVIDER]: [MANUAL] },
 	});
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async (req) => await api.handle(req, new URL(req.url), false) ?? new Response("not found", { status: 404 }) });

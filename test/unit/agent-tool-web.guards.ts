@@ -893,8 +893,9 @@ export class FakeNode {
 	after(...nodes: FakeNode[]): void {
 		const parent = this.parentNode;
 		if (!parent) return;
-		const index = parent.childNodes.indexOf(this);
-		parent.childNodes.splice(index + 1, 0, ...nodes.map((node) => parent.#adopt(node)));
+		// Taken out first: a node that moves inside the same parent changes the list and this node's place in it.
+		const moved = nodes.map((node) => parent.#adopt(node));
+		parent.childNodes.splice(parent.childNodes.indexOf(this) + 1, 0, ...moved);
 	}
 	setAttribute(name: string, value: string): void {
 		this.attrs.set(name, String(value));

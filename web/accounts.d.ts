@@ -163,6 +163,8 @@ export interface AccountsDeps<E extends AccountsElement<E>> {
 	readonly setTimeout: (run: () => unknown, ms: number) => unknown;
 	readonly clearTimeout: (timer: unknown) => void;
 	readonly onStatus: (status: StatusBody) => void;
+	/** Copies the terminal command; false when the browser refused. */
+	readonly copy: (text: string) => Promise<boolean>;
 }
 export interface AccountsPanel {
 	/** The settings were opened: reads the list. */
