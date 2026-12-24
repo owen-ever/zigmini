@@ -10,9 +10,15 @@ private const val ADDRESS_CHAR = """[!#-)+-;=?-_a-~\p{L}\p{M}\p{N}]"""
 const val WEB_ADDRESS =
     """(?:https?://|(?<![A-Za-z0-9._/\\@\-])www\.)(?=[A-Za-z0-9])$ADDRESS_CHAR+(?:\*(?!\*)$ADDRESS_CHAR*)*"""
 
-/** `[text](address)`, optionally with a "title"; group 1 is the text, group 2 the http(s) address. An image is not a link. */
+/** The pairs of brackets inside the address of a Markdown link, each with what follows it. */
+private const val BRACKET_PAIRS = """(?:\([^\s()<>]*\)[^\s()<>]*){0,8}"""
+
+/**
+ * `[text](address)`, optionally with a "title"; group 1 is the text, group 2 the http(s) address. Group 2 is empty for a link to a
+ * section of the same text (`#section`). An image is not a link.
+ */
 const val MARKDOWN_LINK =
-    """(?<!!)\[(?!\s*])([^\[\]]*(?:\[[^\[\]]*][^\[\]]*){0,4})]\((https?://(?=[A-Za-z0-9])[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*){0,8})(?:\s+"[^"]*")?\)"""
+    """(?<!!)\[(?!\s*])([^\[\]]*(?:\[[^\[\]]*][^\[\]]*){0,4})]\((?:(https?://(?=[A-Za-z0-9])[^\s()<>]+$BRACKET_PAIRS)|#[^\s()<>]*$BRACKET_PAIRS)(?:\s+"[^"]*")?\)"""
 
 private const val SENTENCE_END = ".,:;!?'*_~([{"
 private val BRACKETS = mapOf(')' to '(', ']' to '[', '}' to '{')

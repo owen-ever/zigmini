@@ -229,6 +229,8 @@ private fun AnnotatedString.Builder.inline(s: String, link: Color?, typed: Boole
             bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(bold, link, typed = true) }
             code.isNotEmpty() && typed -> append(m.value)
             code.isNotEmpty() -> withStyle(CODE_STYLE) { append(code) }
+            // A link to a section of the same text: the app has no jump to a section, so only the words show.
+            label.isNotEmpty() && target.isEmpty() -> inline(label, null, typed)
             link == null -> append(m.value)
             label.isNotEmpty() -> withLink(webLink(target, link)) { inline(label, null, typed) }
             else -> {

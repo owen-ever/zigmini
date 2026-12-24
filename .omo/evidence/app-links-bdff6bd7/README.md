@@ -23,6 +23,7 @@
 | `https://…`, `http://…` | link | link |
 | `www.…` | link to `http://www.…` | the same |
 | `[text](https://…)` | link | link |
+| `[text](#section)` | link inside the page | only the words, no link |
 | An address in code or a code block | text | text |
 | Period, comma or closing bracket behind it | not part of the link | not part of the link |
 | Korean particle behind it (`https://example.com/에서`) | part of the link | not part of the link |
@@ -44,13 +45,16 @@ The first version used Compose's link areas. Four of the new tests failed with i
 
 ## Results
 
-- Android, `./android/build.sh test`: core 248 passed, 1 skipped; app 895 passed, 10 skipped; no failure; debug APK built.
-- 18 new tests for the links (`LinkGuardTest` 8, `ChatLinkTest` 10) and 2 mutation runs (`LinkMutationTest`). Six of the 18 run the guards that
-  the mutation runs use, so 8 of the 20 new tests (40%) belong to the mutation guards.
-- Mutation: with every mutant (seed 1798079187547435) 123 of 123 were caught; 71 more change nothing that can be seen, and each has its
+- Android, `./android/build.sh test`: core 248 passed, 1 skipped; app 900 passed, 10 skipped; no failure; debug APK built.
+- 23 new tests for the links (`LinkGuardTest` 10, `ChatLinkTest` 13) and 2 mutation runs (`LinkMutationTest`). Seven of the 23 run the guards
+  that the mutation runs use, so 9 of the 25 new tests (36%) belong to the mutation guards.
+- Section links: the five tests for them and the one that loads the guards failed before the change, because `[text](#section)` showed as
+  written. They pass now.
+- Mutation: with every mutant (seed 1798084296328026) 134 of 134 were caught; 73 more change nothing that can be seen, and each has its
   reason in the log. The first run of every mutant had found three gaps in the tests; they have cases now: an address in a code
   block that is not closed yet, code inside the user's bold text, and the color of bold text. The run with a new random seed is in
-  `../mutation/android-link-text-*-seed1798079188345000.txt` and `../mutation/android-web-address-*-seed1798079188345000.txt`.
+  `../mutation/android-link-text-*-seed1798084297202306.txt` and `../mutation/android-web-address-*-seed1798084297202306.txt`; the files with
+  seed 1798079188345000 are the same run before the section links.
 - Pictures with the phone in light and in dark mode are identical, because the app has only its dark colors. The links are readable in
   the chat, in a table, in a notice and on the option buttons. Pictures under `.omo` are not committed.
 - Not checked: a real phone. An app that the phone has set to open the addresses of its own site may open instead of the browser.

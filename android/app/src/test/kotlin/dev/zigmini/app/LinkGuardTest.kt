@@ -102,6 +102,7 @@ internal fun guardRefusedAddresses(render: (String) -> AnnotatedString) {
     val refused = listOf(
         "intent://scan/#Intent;scheme=zxing;end", "file:///etc/hosts", "javascript:alert(1)", "ftp://example.com/a", "tel:112", "content://media/1", "zigmini-notify://a/b",
         "[글](intent://scan/#Intent;end)", "[글](file:///etc/hosts)", "[글](javascript:alert(1))", "[글](mailto:a)", "[글](docs/a.md)", "[글](~/a.md)", "[](~/a)",
+        "[글](manual.md)", "[글](operator.ko.md#정리)", "[글](# 절)", "[](#절)",
         "~/Developer/zigmini-gateway/README.md", "/etc/hosts", "~/www.example.com/index.html", "https://", "http:// 주소", "www. 주소", "a.www.b", "github.com/owner",
     )
     for (text in refused) {
@@ -109,6 +110,22 @@ internal fun guardRefusedAddresses(render: (String) -> AnnotatedString) {
         assertEquals(text, shown.text)
         assertEquals(text, emptyList<Pair<String, String>>(), linksOf(shown))
     }
+}
+
+/** Mutation guard 6: a link to a section of the same text shows only its words and opens nothing, except in code. */
+internal fun guardSectionLinks(typed: (String) -> AnnotatedString, inline: (String) -> AnnotatedString) {
+    val cases = listOf(
+        Triple("[모델 계정](#모델-계정)을 봅니다", "모델 계정을 봅니다", "모델 계정을 봅니다"),
+        Triple("[맨 위](#), [둘째](#a_(b) \"제목\")", "맨 위, 둘째", "맨 위, 둘째"),
+        Triple("[**굵게** $GITHUB](#절)", "**굵게** $GITHUB", "굵게 $GITHUB"),
+        Triple("`[글](#절)`", "`[글](#절)`", "[글](#절)"),
+    )
+    for ((text, asTyped, inAnswer) in cases) {
+        val shown = listOf(typed(text), inline(text))
+        assertEquals(text, listOf(asTyped, inAnswer), shown.map { it.text })
+        assertEquals(text, emptyList<Pair<String, String>>(), shown.flatMap(::linksOf))
+    }
+    assertEquals(listOf("가 나" to GITHUB), linksOf(inline("[[가](#a) 나]($GITHUB)")))
 }
 
 private const val DEFAULTED = "the default mask fills this argument in, and the value the call passes for it is that same default"
@@ -163,6 +180,7 @@ internal fun linkTextGuards(bytes: ByteArray) {
     guardAnswerLinks(inline)
     guardRefusedAddresses(typed)
     guardRefusedAddresses(inline)
+    guardSectionLinks(typed, inline)
 }
 
 class LinkGuardTest {
@@ -178,6 +196,15 @@ class LinkGuardTest {
     fun otherAddressesAndFilePathsAreNoLinks() {
         guardRefusedAddresses(::typedLite)
         guardRefusedAddresses(::inlineLite)
+    }
+
+    @Test fun aSectionLinkShowsOnlyItsWords() = guardSectionLinks(::typedLite, ::inlineLite)
+
+    @Test
+    fun aSectionLinkShowsItsWordsInEveryKindOfLineButStaysInACodeBlock() {
+        val shown = markdownLite("# 제목 [가](#가)\n- 항목 [나](#나)\n1. [다](#다)\n> [라](#라)\n```\n[마](#마)\n```")
+        assertEquals("제목 가\n• 항목 나\n1. 다\n라\n[마](#마)", shown.text)
+        assertEquals(emptyList<Pair<String, String>>(), linksOf(shown))
     }
 
     @Test

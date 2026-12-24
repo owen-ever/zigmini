@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -30,6 +31,8 @@ import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.ManualLang
+import dev.zigmini.core.ManualView
 import dev.zigmini.core.Outbox
 import dev.zigmini.core.OutboxEntry
 import dev.zigmini.core.Question
@@ -49,6 +52,8 @@ import org.robolectric.annotation.GraphicsMode
 private const val GITHUB = "https://github.com/Dicklesworthstone"
 private const val FLYWHEEL = "https://agent-flywheel.com/"
 private const val ASKED = "$GITHUB 여기 주인장 조사좀 해봐"
+private const val SECTION = "먼저 [모델 계정](#모델-계정)에 로그인합니다."
+private const val SECTION_SHOWN = "먼저 모델 계정에 로그인합니다."
 
 /** Web addresses in the chat open in the browser like on the web page, and selecting, copying and swiping go on as before. */
 @RunWith(RobolectricTestRunner::class)
@@ -165,6 +170,50 @@ class ChatLinkTest {
         rule.waitForIdle()
         assertEquals(listOf(1L), references)
         assertNull(opened())
+    }
+
+    @Test
+    fun aSectionLinkShowsItsWordsInAnswersAndTablesAndATapOnItDoesNothing() {
+        show(bot("$SECTION\n\n| 할 일 | 절 |\n| - | - |\n| 확인 | [사용 한도](#사용-한도) |\n| 읽기 | [매뉴얼](manual.md) |"))
+        for ((shown, part) in listOf(SECTION_SHOWN to "계정", "사용 한도" to "한도")) {
+            tap(shown, part)
+            assertNull(shown, opened())
+        }
+        rule.onNodeWithText("[매뉴얼](manual.md)", useUnmergedTree = true).assertIsDisplayed()
+        captureQuestion(rule, "links-section")
+    }
+
+    @Test
+    fun aSectionLinkIsCopiedAndSwipedLikeTheTextAroundIt() {
+        show(user(SECTION), bot("| 할 일 | 절 |\n| - | - |\n| 확인 | [사용 한도](#사용-한도) |"))
+        for ((shown, part) in listOf(SECTION_SHOWN to "계정", "사용 한도" to "한도")) {
+            val node = rule.onNodeWithText(shown, useUnmergedTree = true)
+            val at = node.middleOf(part)
+            node.performTouchInput { longClick(at) }
+            rule.waitForIdle()
+            val copied = clipboardText().orEmpty()
+            assertTrue("copied <$copied> from <$shown>", part in copied && copied in shown)
+        }
+        assertTrue("a long press adds no reference", references.isEmpty())
+        val node = rule.onNodeWithText(SECTION_SHOWN)
+        val from = node.middleOf("계정")
+        node.performTouchInput {
+            down(from)
+            for (step in 1..10) moveTo(from - Offset(60.dp.toPx() * step / 10f, 0f))
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(1L), references)
+    }
+
+    @Test
+    fun theManualShowsTheWordsOfASectionLink() {
+        val state = UiState(
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), gatewaysOpen = true,
+            manual = ManualView(ManualLang.Ko, text = SECTION),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithText(SECTION_SHOWN, useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

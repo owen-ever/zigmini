@@ -230,6 +230,7 @@ icon button 34dp, memo text field filling the chat area, chat image max width 28
   `botName` and underlined. On a filled option pill a link keeps the pill's white, because `botName` is not readable there. A
   tap on the letters opens the address in the phone's browser through Compose's `UriHandler`, like a tapped chat image. Only
   `http`, `https` and `www.` addresses become links; code, file paths, a permission card's command and other schemes stay text.
+  A link to a section of the same text (`[text](#section)`) shows only its words, because the app has no jump to a section.
   The tap is only watched, as in a diagram, so a long press, a drag, the left swipe and a tap that stops a moving list work on
   a link as on any other text. TalkBack finds the link inside its message.
 - **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
