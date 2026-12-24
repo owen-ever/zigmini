@@ -200,6 +200,19 @@ function errorText(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 /**
+ * Refused reports of a work that recovery skips: the live report call showed the worker the refusal, and only a new report helps.
+ * Bug 387: so are the refusals that rest on the report's own text, the command it names or an earlier report under its id, none of
+ * which ever changes. required_decisions_pending is not one: an answer lifts it.
+ */
+const FINAL_REPORT_REFUSALS: ReadonlySet<string> = new Set([
+	"question_without_decision", "unresolved_work_commands", "invalid_replacement_details",
+	"invalid_work_report", "invalid_report_source", "report_command_mismatch", "report_conflict",
+]);
+function refusedForGood(error: unknown): boolean {
+	return error instanceof DecisionStoreError ||
+		((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));
+}
+/**
  * Bug 75: a terminal report on an older command_seq is stored but does not close the work (the store's `current`
  * rule: a newer command that is not a watcher status request exists). The result tells the worker so it can re-report.
  */
@@ -638,6 +651,10 @@ export class WorkRouter {
 					const decision = this.store.recordMainDecisionReport(owner.conv, request.sourceSessionPath, entry.data, found.userMessages);
 					for (const event of this.store.eventsOf(owner.conv, ["action.request", "action.resolved"], before)) this.options.onPublished(event);
 					return { decision };
+				} catch (error) {
+					// Bug 743: main reads this refusal in its tool result, so the turn end must not tell it again.
+					if (error instanceof DecisionStoreError) this.store.noteMainReportRefused(owner.conv, entry.data, error);
+					throw error;
 				} finally {
 					this.options.onDecisionsChanged?.();
 				}
@@ -1458,7 +1475,7 @@ export class WorkRouter {
 			} catch (error) {
 				// The live report call already showed the worker this refusal; recovery skips the entry.
 				// Unresolved commands retain their receipt state; completion needs a new valid report.
-				if (error instanceof WorkStoreError && ["question_without_decision", "unresolved_work_commands", "invalid_replacement_details"].includes(error.code)) continue;
+				if (refusedForGood(error)) continue;
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
 				deferred = Math.min(deferred, index);
 			}

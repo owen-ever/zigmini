@@ -10,7 +10,7 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { DecisionStoreError, releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -1465,7 +1465,15 @@ export class Hub {
 					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
 					for (const event of this.store.eventsOf(convId, ["action.request", "action.resolved"], before)) this.publishStored(event);
 				} catch (error) {
-					console.error("main question report reconciliation:", error);
+					if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {
+						console.error("main question report reconciliation:", error);
+						continue;
+					}
+					// Bug 743: a refusal by rule never changes, so the report is finished. The note is a message.user, which would lift an
+					// agent's Stop, so a stopped agent is not told; its card stays open for the owner.
+					const notice = this.store.refuseMainDecisionReport(convId, entry, error, !this.ownerStopStands(convId));
+					console.error(`main question report refused: ${error.code} ${String((entry.data as { report_id?: unknown } | null)?.report_id)}`);
+					if (notice) void this.dispatchDecisionMain(notice).catch((failure) => console.error("main question report notice:", failure));
 				}
 				continue;
 			}
