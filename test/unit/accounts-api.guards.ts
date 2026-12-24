@@ -5,6 +5,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { message } from "../../src/cli/messages.ts";
 import * as decisionsModule from "../../web/decisions.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -15,6 +16,7 @@ export interface Modules {
 	readonly guard: typeof import("../../src/owner-guard.ts");
 	readonly tools: typeof import("../../src/agent/tool-permissions.ts");
 	readonly health: typeof import("../../src/model-accounts.ts");
+	readonly text: typeof import("../../src/server-text.ts");
 }
 
 export async function load(src: string): Promise<Modules> {
@@ -25,6 +27,7 @@ export async function load(src: string): Promise<Modules> {
 		guard: await import(join(src, "owner-guard.ts")),
 		tools: await import(join(src, "agent/tool-permissions.ts")),
 		health: await import(join(src, "model-accounts.ts")),
+		text: await import(join(src, "server-text.ts")),
 	};
 }
 
@@ -33,7 +36,7 @@ const region = (anchor: string, file = API): MutationRegion => ({ file, anchor }
 export const MUTATION_REGIONS: Readonly<Record<string, readonly MutationRegion[]>> = {
 	routing: [region("export function accountsRoute("), region("async handle(")],
 	link: [region("function secureLink(")],
-	login: [region("private async start("), region("private async answerMac(")],
+	login: [region("private async deviceCodeRefusal("), region("private async start("), region("private async answerMac(")],
 	phone: [region("private async phoneView("), region("private async answerPhone(")],
 	listing: [region("private async listing("), region("function checkView(")],
 	writes: [region("private readonly pinRoute"), region("private readonly macRoutes")],
@@ -52,6 +55,8 @@ const HOST = `127.0.0.1:${PORT}`;
 const FRONT = "front.example.net";
 const SECRET_KEY = "zgw-test-secret-7f3a91";
 const SECRET_CODE = "zgw-test-code-55aa";
+/** Stands for the command of src/cli/setup.ts loginCommand: it holds folder paths, so only the Mac may get it. */
+const COMMAND = "env A=/agent /bun /engine/omo";
 const devId = "dev-1";
 const bearer = (id: string, secret: string) => `Bearer ${id}.${secret}`;
 const MAC = { surface: "mac", deviceId: null } as const;
@@ -163,6 +168,7 @@ async function rig(m: Modules, options: { phoneMethods?: Readonly<Record<string,
 		busy: () => r.busy,
 		ready: () => r.ready,
 		log: (line) => { logs.push(line); },
+		loginCommand: async () => COMMAND,
 		...(options.phoneMethods ? { phoneMethods: options.phoneMethods } : {}),
 	});
 	return r;
@@ -204,6 +210,7 @@ export const ROUTES: readonly RouteCase[] = [
 	{ kind: "status", method: "GET", path: "/api/accounts/status" },
 	{ kind: "mac", method: "GET", path: "/api/accounts" },
 	{ kind: "mac", method: "GET", path: "/api/accounts/login" },
+	{ kind: "mac", method: "GET", path: "/api/accounts/terminal" },
 	{ kind: "mac", method: "POST", path: "/api/accounts/login", body: { provider: "zgw-fake-oauth" } },
 	{ kind: "mac", method: "POST", path: "/api/accounts/login/answer", body: answer },
 	{ kind: "mac", method: "POST", path: "/api/accounts/login/cancel", body: {} },
@@ -221,6 +228,7 @@ export const ROUTES: readonly RouteCase[] = [
 	{ kind: "app", method: "POST", path: "/api/app/accounts/login/cancel", body: {} },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/key", body: { provider: "zgw-fake-key", key: SECRET_KEY } },
 	{ kind: "app", method: "POST", path: "/api/app/accounts/pin", body: { provider: "zgw-fake-oauth", name: "default" } },
+	{ kind: "phone-missing", method: "GET", path: "/api/app/accounts/terminal" },
 	...["remove", "order", "reset", "test", "logout"].map((name) => ({ kind: "phone-missing" as const, method: "POST", path: `/api/app/accounts/${name}`, body: { provider: "zgw-fake-oauth", name: "default" } })),
 ];
 
@@ -305,6 +313,55 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(refused.status, 403);
 			strictEqual((refused.body as { code: string }).code, "mac_only");
 			deepStrictEqual(r.svc.ops.map((op) => op.op), ["status"]);
+		},
+	},
+	{
+		name: "routing: bug 758: only the Mac reads the terminal command; no other caller, the status, the health field or the log holds it",
+		async run(m) {
+			const r = await rig(m);
+			for (const caller of ["mac-headerless", "mac-loopback"] as const) {
+				const res = await call(r, caller, "GET", "/api/accounts/terminal");
+				deepStrictEqual([res.status, res.body, res.noStore], [200, { command: COMMAND }, true], caller);
+			}
+			for (const [caller, path, status] of [["front-host", "/api/accounts/terminal", 403], ["foreign-origin", "/api/accounts/terminal", 403],
+				["phone-tailscale", "/api/app/accounts/terminal", 404], ["phone-tailscale", "/api/accounts/terminal", 404]] as const) {
+				const res = await call(r, caller, "GET", path);
+				deepStrictEqual([res.status, res.text.includes(COMMAND)], [status, false], `${caller} ${path}`);
+			}
+			strictEqual((await call(r, "mac-headerless", "POST", "/api/accounts/terminal", {})).status, 405);
+			deepStrictEqual(r.svc.ops, []);
+			const status = await call(r, "mac-headerless", "GET", "/api/accounts/status");
+			deepStrictEqual([status.status, status.text.includes(COMMAND), JSON.stringify(r.api.health()).includes(COMMAND), r.logs], [200, false, false, []]);
+		},
+	},
+	{
+		name: "login: bug 758: the device-code refusal names the terminal command on the Mac and sends a phone to the Mac's web page without a path",
+		async run(m) {
+			const { deviceCode } = m.methods.CHATGPT_LOGIN_METHODS;
+			const provider = m.methods.DEVICE_CODE_ONLY_PROVIDERS[0]!;
+			try {
+				for (const lang of ["en", "ko"] as const) {
+					m.text.setServerLanguage(() => lang);
+					const r = await rig(m);
+					r.svc.prompt(MAC, m.methods.CHATGPT_PROVIDER, "select", [deviceCode.label]);
+					const mac = [
+						await call(r, "mac-headerless", "POST", "/api/accounts/login", { provider }),
+						await call(r, "mac-headerless", "POST", "/api/accounts/login/answer", { dialogId: "d1", value: deviceCode.label }),
+					];
+					for (const res of mac) {
+						const body = res.body as { error: string; message: string };
+						deepStrictEqual([res.status, body.error], [409, "device_code_unsupported"]);
+						ok(body.message.endsWith(` ${message(lang, "loginHint", { command: COMMAND })}`), body.message);
+						ok(body.message.includes(COMMAND) && body.message.includes("/login"), body.message);
+					}
+					const phone = await call(r, "phone-tailscale", "POST", "/api/app/accounts/login", { provider });
+					const body = phone.body as { error: string; message: string };
+					deepStrictEqual([phone.status, body.error, body.message.includes(COMMAND), body.message.includes("/")], [409, "device_code_unsupported", false, false], body.message);
+					ok(body.message !== "", lang);
+				}
+			} finally {
+				m.text.setServerLanguage(() => "en");
+			}
 		},
 	},
 	{

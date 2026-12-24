@@ -698,6 +698,9 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .account-prompt { display: flex; flex-direction: column; gap: 6px; }
 .account-prompt:empty { display: none; }
 .account-prompt .update-buttons { align-items: center; margin-top: 0; }
+/* Bug 758: the command of the terminal help is one long line of folder paths; it wraps inside its box, with its copy button under it. */
+.account-prompt .update-ask-text { overflow-wrap: anywhere; }
+.account-prompt > .text-btn { align-self: flex-start; }
 /* Bug 620: the code prompt of a Claude Browser login, folded as a spare way under the approve line. */
 .account-spare > summary { cursor: pointer; padding: 4px 0; font-size: 13px; color: var(--muted); border-radius: 4px; }
 .account-spare > summary:hover { background: var(--bg-hover); }

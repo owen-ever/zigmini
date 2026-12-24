@@ -483,6 +483,8 @@ const accountsApi = new AccountsApi({
 	busy: accountsBusy,
 	ready: () => omo.currentStatus === "ready",
 	log: (line) => console.log(line),
+	// Loaded on use: only the terminal help of a sign-in needs the setup code.
+	loginCommand: async () => (await import("./cli/setup.ts")).loginCommand(agentDir(), runtimeHome(), process.execPath, process.env),
 });
 const mainMover = new MainMover({
 	onActive: (sessionId) => omo.ownerOf(sessionId) === omo.activeSlot,

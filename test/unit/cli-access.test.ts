@@ -8,6 +8,7 @@ import * as setup from "../../src/cli/setup.ts";
 import { GUARDS } from "./cli-access.guards.ts";
 import { doctorSystem } from "./cli-doctor.guards.ts";
 import { context } from "./cli-launchd.guards.ts";
+import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -40,7 +41,31 @@ test("the 설정 panel has the 외부 접속 form and app.js loads it on open an
 	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
 	expect(open).toContain("void loadAccess();");
 	expect(app).toContain('fetch("/api/access", { method: "POST"');
-	expect(app).toContain("void enrollment.renew();");
+});
+
+test("bug 761: each read of the external access tells both phone QR codes the address in use, null until one is chosen, and nothing makes a QR code by itself", async () => {
+	const app = read("web/app.js");
+	const told: [string, string | null | undefined][] = [];
+	const area = (name: string) => ({ setAddress: (address: string | null | undefined) => { told.push([name, address]); }, renew: () => { throw new Error(`${name}: only the Create button makes a QR code`); } });
+	let answer: () => unknown = () => ({});
+	const accessEls = { body: null, current: { textContent: "" }, choice: { value: "lan" }, domain: { hidden: true } };
+	const { loadAccess } = appFunctions<{ loadAccess: () => Promise<void> }>(app, ["setPhoneAddress", "renderAccess", "loadAccess"], {
+		accessEls, ACCESS_CHOICES: access.ACCESS_CHOICES, t: (key: string) => key, enrollment: area("enroll"), appDownload: area("download"), fetch: async () => ({ json: async () => answer() }),
+	});
+	const after = async (body: () => unknown) => {
+		answer = body;
+		told.length = 0;
+		await loadAccess();
+		return told;
+	};
+	expect(await after(() => ({ access: { choice: "domain", url: "https://a.example.com" }, invalid: false, appPort: 18541 }))).toEqual([["enroll", "https://a.example.com"], ["download", "https://a.example.com"]]);
+	// An install from before access.json: the gateway puts the Mac's own address into the QR code.
+	expect(await after(() => ({ access: null, invalid: false, appPort: 18541 }))).toEqual([["enroll", ""], ["download", ""]]);
+	// A new installation, an app port that is off, and a file nobody can read: the phone has no way in yet.
+	for (const body of [{ access: null, invalid: false, appPort: 0 }, { access: { choice: "lan", url: "http://192.0.2.10:18541" }, invalid: false, appPort: 0 }, { access: null, invalid: true, appPort: 18541 }]) {
+		expect(await after(() => body)).toEqual([["enroll", null], ["download", null]]);
+	}
+	expect(await after(() => { throw new Error("offline"); })).toEqual([["enroll", undefined], ["download", undefined]]);
 });
 
 test("a cross-site form post to /api/access is refused before the body is read", async () => {

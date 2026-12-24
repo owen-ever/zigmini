@@ -1,0 +1,243 @@
+{
+  "engine": "Aside CLI repl (browser order 1)",
+  "pass": false,
+  "restarts": 1,
+  "steps": [
+    {
+      "name": "setup-ko-desktop",
+      "ok": false,
+      "checks": [
+        {
+          "name": "the page has the width of the step",
+          "pass": true,
+          "detail": [
+            1440,
+            900
+          ]
+        },
+        {
+          "name": "opening the setup page asks for no token",
+          "pass": false,
+          "detail": [
+            {
+              "area": "enroll",
+              "status": 503,
+              "error": "access_url_unknown",
+              "address": null,
+              "seconds": null
+            },
+            {
+              "area": "apk",
+              "status": 503,
+              "error": "access_url_unknown",
+              "address": null,
+              "seconds": null
+            }
+          ]
+        },
+        {
+          "name": "bug 758: a terminal-only provider shows the full command of the installed engine and a copy button",
+          "pass": false,
+          "detail": [
+            {
+              "id": "github-copilot",
+              "tip": "이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 그때까지는 터미널에서 omo를 실행한 뒤 /login을 입력하세요.",
+              "command": null,
+              "key": null,
+              "copy": false,
+              "takesKey": false
+            },
+            {
+              "id": "kimi-coding",
+              "tip": "이 로그인은 기기 코드를 보여 주는데, 게이트웨이는 아직 그 코드를 보여 주지 못합니다. 그때까지는 터미널에서 omo를 실행한 뒤 /login을 입력하세요.",
+              "command": null,
+              "key": null,
+              "copy": false,
+              "takesKey": true
+            }
+          ]
+        },
+        {
+          "name": "bug 758: a provider that takes an API key says so, and only such a provider",
+          "pass": false
+        },
+        {
+          "name": "bug 759: the phone step reads external access, app download, device enrollment from top to bottom",
+          "pass": false,
+          "detail": [
+            267,
+            602,
+            388
+          ]
+        },
+        {
+          "name": "bug 761: before a choice both areas say the same, that the connection comes first, with no error, no Wi-Fi and no button",
+          "pass": false,
+          "detail": {
+            "enroll": {
+              "qr": false,
+              "button": "새로 만들기",
+              "copy": null,
+              "left": "",
+              "message": "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요.",
+              "error": true
+            },
+            "apk": {
+              "qr": false,
+              "button": "새로 만들기",
+              "copy": null,
+              "left": "",
+              "message": "접속 주소를 알 수 없습니다. 맥을 Wi-Fi에 연결한 뒤 새로 만드세요.",
+              "error": true
+            }
+          }
+        },
+        {
+          "name": "bug 761: after the choice neither area keeps an error and both offer their QR code",
+          "pass": false,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간 10:00",
+              "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": false,
+              "button": "새로 만들기",
+              "copy": null,
+              "left": "",
+              "message": "접속 주소를 알 수 없습니다. 맥을 Wi-Fi에 연결한 뒤 새로 만드세요.",
+              "error": true
+            },
+            "posts": [
+              {
+                "area": "enroll",
+                "status": 503,
+                "error": "access_url_unknown",
+                "address": null,
+                "seconds": null
+              },
+              {
+                "area": "apk",
+                "status": 503,
+                "error": "access_url_unknown",
+                "address": null,
+                "seconds": null
+              },
+              {
+                "area": "enroll",
+                "status": 200,
+                "error": null,
+                "address": "https://phone-a.example.com",
+                "seconds": 600
+              }
+            ]
+          }
+        },
+        {
+          "name": "the choice alone asks for no token",
+          "pass": false,
+          "detail": [
+            {
+              "area": "enroll",
+              "status": 503,
+              "error": "access_url_unknown",
+              "address": null,
+              "seconds": null
+            },
+            {
+              "area": "apk",
+              "status": 503,
+              "error": "access_url_unknown",
+              "address": null,
+              "seconds": null
+            },
+            {
+              "area": "enroll",
+              "status": 200,
+              "error": null,
+              "address": "https://phone-a.example.com",
+              "seconds": 600
+            }
+          ]
+        },
+        {
+          "name": "both QR codes carry the chosen address",
+          "pass": true,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간 10:00",
+              "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "addresses": [
+              "https://phone-a.example.com",
+              "https://phone-a.example.com"
+            ]
+          }
+        },
+        {
+          "name": "bug 760: beside the enrollment QR code there is a button that copies the enrollment text",
+          "pass": false,
+          "detail": {
+            "qr": true,
+            "button": null,
+            "copy": null,
+            "left": "남은 시간 10:00",
+            "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.",
+            "error": false
+          }
+        },
+        {
+          "name": "bug 761: after another choice no shown QR code carries the old address",
+          "pass": false,
+          "detail": {
+            "enroll": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간 10:00",
+              "message": "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.",
+              "error": false
+            },
+            "apk": {
+              "qr": true,
+              "button": null,
+              "copy": null,
+              "left": "남은 시간: 10:00",
+              "message": "출처를 알 수 없는 앱 설치를 허용해야 합니다. 휴대전화 카메라로 QR 코드를 찍어 APK를 내려받은 뒤 설치하세요.",
+              "error": false
+            },
+            "addresses": {
+              "enroll": "lan",
+              "apk": "https://phone-a.example.com"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "setup-ko-desktop-1-terminal-help.png",
+        "setup-ko-desktop-2-before-choice.png",
+        "setup-ko-desktop-3-after-choice.png",
+        "setup-ko-desktop-4-qr-shown.png"
+      ],
+      "error": null,
+      "ms": 7462
+    }
+  ],
+  "at": "2026-12-24T02:14:24.209Z"
+}

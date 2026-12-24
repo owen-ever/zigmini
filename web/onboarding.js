@@ -12,7 +12,7 @@ export const SETUP_PATH = "/setup";
 /** The steps, each with the settings sections (ids of web/index.html) it shows. */
 export const SETUP_STEPS = Object.freeze([
 	Object.freeze({ id: "accounts", sections: Object.freeze(["accounts"]) }),
-	Object.freeze({ id: "phone", sections: Object.freeze(["enroll", "app-download"]) }),
+	Object.freeze({ id: "phone", sections: Object.freeze(["app-download", "enroll"]) }),
 	Object.freeze({ id: "done", sections: Object.freeze(["setup-done"]) }),
 ]);
 
@@ -44,8 +44,9 @@ export function setupView(at, ready) {
 
 /**
  * Binds the steps to the settings dialog. Outside /setup nothing here touches the page. `deps.access` are the nodes of
- * the external access block: in setup they move ahead of the enrollment QR, because the phone step reads top-down
- * (choose how the phone connects, which may turn the app port on, then scan).
+ * the external access block. The phone step reads top-down (bug 759): choose how the phone connects, which may turn the app
+ * port on, then download the app, then enroll with it. So in setup the block moves to the top of the app download, and the
+ * enrollment moves behind it.
  */
 export function mountSetup(deps) {
 	const active = setupWanted(deps.pathname);
@@ -81,7 +82,9 @@ export function mountSetup(deps) {
 		if (!active) return;
 		s.started = true;
 		deps.settings.classList.add("onboarding");
-		deps.enroll.replaceChildren(...deps.access, ...[...deps.enroll.children].filter((node) => !deps.access.includes(node)));
+		const download = deps.section("app-download");
+		download.prepend(...deps.access);
+		download.after(deps.section("enroll"));
 		deps.intro.hidden = false;
 		deps.foot.hidden = false;
 		deps.back.onclick = () => go("back");
