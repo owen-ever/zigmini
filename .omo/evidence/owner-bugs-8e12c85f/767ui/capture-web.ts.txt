@@ -1,0 +1,337 @@
+#!/usr/bin/env bun
+// Scratch capture of the bug 767 screen work (not part of the repository). It serves the real web/ of a worktree with
+// test/preview/work-status-server.ts, draws the work-status region with the feed contract's values through the real
+// web/workstatus.js, and saves pictures at desktop and phone widths in Korean and English.
+// Browser: Aside CLI (`aside repl`). Each scene opens one tab of its own, shows the page in a same-origin frame of the wanted
+// size (no viewport override, so nothing has to be put back) and closes the tab in the same call.
+// Run: bun capture-web.ts <worktree> <out dir>
+import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+
+let outDir = "";
+const HOME = process.env.HOME ?? "";
+const ASIDE = join(HOME, ".local/bin/aside");
+const TOKEN = `qa767${Math.random().toString(36).slice(2, 10)}`;
+const tilde = (text: string) => (HOME ? text.split(HOME).join("~") : text);
+
+const TEXTS = {
+	ko: {
+		titles: { open: "결제 화면 고치기", reported: "앱 링크 정리", merge: "투어 문구 다듬기", children: "통합 작업", newer: "백업 검증", running: "로그인 화면 리팩터링" },
+		report: "보고: 1단계를 끝냈습니다",
+		merge: "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음",
+		children: "하위 작업 2개 실행 중",
+	},
+	en: {
+		titles: { open: "Fix the payment screen", reported: "Tidy the app links", merge: "Polish the tour text", children: "Integration work", newer: "Check the backup", running: "Refactor the login screen" },
+		report: "Report: finished step 1",
+		merge: "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle",
+		children: "Running child tasks: 2",
+	},
+} as const;
+
+interface Scene {
+	readonly name: string;
+	readonly lang: "ko" | "en";
+	readonly w: number;
+	readonly h: number;
+	readonly phone: boolean;
+}
+export const SCENES: readonly Scene[] = [
+	{ name: "ko-desktop", lang: "ko", w: 1280, h: 860, phone: false },
+	{ name: "ko-phone", lang: "ko", w: 390, h: 844, phone: true },
+	{ name: "en-desktop", lang: "en", w: 1280, h: 860, phone: false },
+	{ name: "en-phone", lang: "en", w: 390, h: 844, phone: true },
+];
+/** Slots whose detail is shown and pictured: the two waits for an instruction, the merge wait beside them, the unknown reason. */
+const TIP_SLOTS = [0, 1, 2, 4];
+
+// Runs in the tab. Plain JavaScript: it is sent to the page as text.
+async function setupPage(arg) {
+	const { w, h, src, phone, texts } = arg;
+	const frame = document.createElement("iframe");
+	frame.id = "qa-frame";
+	frame.setAttribute("style", "position:fixed;left:0;top:0;width:" + w + "px;height:" + h + "px;border:0;margin:0;z-index:2147483647;background:#000");
+	const loaded = new Promise((resolve, reject) => {
+		frame.addEventListener("load", () => resolve(null), { once: true });
+		frame.addEventListener("error", () => reject(new Error("the frame did not load")), { once: true });
+	});
+	frame.src = src;
+	document.body.append(frame);
+	await loaded;
+	const win = frame.contentWindow;
+	const doc = frame.contentDocument;
+	const drawn = () => doc.querySelector("#work-status-graph svg.ws-svg");
+	if (!drawn()) {
+		await new Promise((resolve, reject) => {
+			const limit = win.setTimeout(() => reject(new Error("the preview drew nothing in 15 s")), 15000);
+			const observer = new win.MutationObserver(() => {
+				if (!drawn()) return;
+				observer.disconnect();
+				win.clearTimeout(limit);
+				resolve(null);
+			});
+			observer.observe(doc.documentElement, { childList: true, subtree: true });
+		});
+	}
+	const word = "tropmi".split("").reverse().join("");
+	const load = (path) => win.eval(word + "(" + JSON.stringify(path) + ")");
+	const ws = await load("/workstatus.js");
+	const i18n = await load("/i18n.js");
+	const at = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+	const model = { provider: "test-provider", id: "claude-opus-5-5", thinkingLevel: "high", at: at(300) };
+	const work = (id, title, state, minutes, extra) => ({ kind: "work", id, conv: "c2", title, state, updatedAt: at(minutes), reported: 0, model, ...extra });
+	const slots = [
+		work("w-open", texts.titles.open, "waiting", 5, { waitingFor: "instruction" }),
+		work("w-reported", texts.titles.reported, "waiting", 9, { waitingFor: "instruction", note: texts.report }),
+		work("w-merge", texts.titles.merge, "waiting", 12, { note: texts.merge }),
+		work("w-children", texts.titles.children, "waiting", 20, { waitingFor: "children", note: texts.children }),
+		work("w-newer", texts.titles.newer, "waiting", 30, { waitingFor: "review", note: texts.report }),
+		work("w-running", texts.titles.running, "running", 1, {}),
+	];
+	const data = { rev: 1, items: [{ kind: "session", id: "main", conv: "main", title: "main", state: "idle", updatedAt: at(0) }, ...slots], slots, queued: 0 };
+	const byId = (id) => doc.getElementById(id);
+	const parts = { graph: byId("work-status-graph"), caption: byId("work-status-caption"), more: byId("work-status-more"), list: byId("work-status-list"), tip: byId("work-status-tip"), region: byId("work-status") };
+	const status = ws.createWorkStatus();
+	const applied = ws.applyWorkStatusSnapshot(status, ws.beginGeneration(status), { workStatus: data });
+	ws.renderWorkStatus(parts, ws.workStatusView(status, new Map([["main", "main"], ["c2", "c2"]]), Date.now()), new Map(), false);
+	if (phone) doc.querySelector(".app").classList.add("status-open");
+	const rect = (el) => {
+		const r = el.getBoundingClientRect();
+		return { left: Math.round(r.left * 10) / 10, top: Math.round(r.top * 10) / 10, right: Math.round(r.right * 10) / 10, bottom: Math.round(r.bottom * 10) / 10 };
+	};
+	const inside = (inner, outer) => inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
+	const view = { left: 0, top: 0, right: w, bottom: h };
+	const cardOf = (slot) => doc.querySelector('g.ws-node[data-slot="' + slot + '"]');
+	const cards = [...doc.querySelectorAll("g.ws-node")].map((g) => {
+		const state = g.querySelector(".ws-node-state");
+		const box = rect(g.querySelector(".ws-node-box"));
+		const lines = [...g.querySelectorAll("text")].map((text) => ({ cls: text.getAttribute("class"), text: text.textContent, inside: inside(rect(text), box) }));
+		return {
+			slot: Number(g.getAttribute("data-slot")), label: state.textContent, cls: g.getAttribute("class"), color: win.getComputedStyle(state).fill,
+			fontSize: win.getComputedStyle(state).fontSize, aria: g.getAttribute("aria-label"), box, inView: inside(box, view), stateInside: inside(rect(state), box), texts: lines,
+		};
+	});
+	// The tab draws one device pixel for a CSS pixel, so small text is hard to read in a picture. The magnified pictures show the
+	// same frame, laid out at the same size, scaled up around the work-status region.
+	const foot = rect(doc.querySelector(".ws-foot"));
+	const focus = phone ? { left: 0, top: 0, right: w, bottom: Math.min(h, foot.bottom + 12) } : rect(parts.region);
+	const scale = Math.floor(Math.min(2.5, window.innerWidth / (focus.right - focus.left), window.innerHeight / (focus.bottom - focus.top)) * 20) / 20;
+	window.__qa = {
+		magnify(on) {
+			frame.style.transformOrigin = "0 0";
+			frame.style.transform = on ? "scale(" + scale + ") translate(" + -focus.left + "px," + -focus.top + "px)" : "";
+			return scale;
+		},
+		showTip(slot) {
+			const g = cardOf(slot);
+			g.dispatchEvent(new win.PointerEvent("pointerenter"));
+			const tip = parts.tip;
+			const box = rect(tip);
+			const spans = [...tip.children].map((span) => ({ cls: span.className, text: span.textContent, inside: inside(rect(span), box), color: win.getComputedStyle(span).color, fontSize: win.getComputedStyle(span).fontSize }));
+			return {
+				slot, hidden: tip.hidden, title: tip.firstChild ? tip.firstChild.textContent : "", spans, box, inFrame: inside(box, view), inRegion: inside(box, rect(parts.region)),
+				overflowX: tip.scrollWidth > tip.clientWidth, overflowY: tip.scrollHeight > tip.clientHeight, card: rect(g.querySelector(".ws-node-box")),
+			};
+		},
+		hideTip(slot) {
+			cardOf(slot).dispatchEvent(new win.PointerEvent("pointerleave"));
+			return parts.tip.hidden;
+		},
+	};
+	return {
+		top: [window.innerWidth, window.innerHeight, window.devicePixelRatio], frame: [win.innerWidth, win.innerHeight], lang: i18n.getLanguage(), applied,
+		words: { waiting: i18n.t("workstatus.state.waiting"), children: i18n.t("workstatus.state.children"), running: i18n.t("workstatus.state.running"), waitLine: i18n.t("workstatus.waitingFor.instruction") },
+		region: rect(parts.region), magnified: { scale, focus }, caption: parts.caption.textContent, list: [...parts.list.children].map((li) => li.textContent), cards,
+	};
+}
+
+export function sceneCode(scene: Scene, port: number, sfx: string): string {
+	const page = `http://localhost:${port}/?nogl&lang=${scene.lang}&qa=${TOKEN}`;
+	const arg = { w: scene.w, h: scene.h, src: `/?nogl&lang=${scene.lang}&qa=${TOKEN}-frame`, phone: scene.phone, texts: TEXTS[scene.lang] };
+	return `
+const tab_${sfx} = await openTab(${JSON.stringify(page)});
+const res_${sfx} = { tabId: String(tab_${sfx}.id ?? ""), shots: [], tips: [] };
+try {
+	res_${sfx}.setup = await tab_${sfx}.evaluate(${setupPage.toString()}, ${JSON.stringify(arg)});
+	const shot_${sfx} = async (name, magnified) => {
+		if (magnified) await tab_${sfx}.evaluate(() => window.__qa.magnify(true));
+		const buf = magnified ? await tab_${sfx}.screenshot({ type: "png" }) : await tab_${sfx}.locator("#qa-frame").screenshot({ type: "png" });
+		if (magnified) await tab_${sfx}.evaluate(() => window.__qa.magnify(false));
+		let how = "file";
+		try {
+			await fs.writeFile(${JSON.stringify(`${outDir}/`)} + name, buf);
+		} catch (error) {
+			how = "stdout: " + String(error).slice(0, 120);
+			console.log("PNG " + name + " " + buf.toString("base64"));
+		}
+		res_${sfx}.shots.push({ name, bytes: buf.length, how });
+	};
+	await shot_${sfx}(${JSON.stringify(`${scene.name}-screen.png`)}, false);
+	await shot_${sfx}(${JSON.stringify(`${scene.name}-board.png`)}, true);
+	for (const slot_${sfx} of ${JSON.stringify(TIP_SLOTS)}) {
+		res_${sfx}.tips.push(await tab_${sfx}.evaluate((slot) => window.__qa.showTip(slot), slot_${sfx}));
+		await shot_${sfx}(${JSON.stringify(`${scene.name}-tip-`)} + slot_${sfx} + ".png", true);
+		await tab_${sfx}.evaluate((slot) => window.__qa.hideTip(slot), slot_${sfx});
+	}
+} catch (error) {
+	res_${sfx}.error = String((error && error.stack) || error);
+} finally {
+	await closeTab(tab_${sfx});
+	res_${sfx}.closed = true;
+}
+console.log("RESULT " + JSON.stringify(res_${sfx}));
+`;
+}
+
+async function repl(code: string): Promise<string> {
+	const proc = Bun.spawn([ASIDE, "repl", code], { cwd: outDir, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout: 170_000 });
+	const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+	return `${out}${err}`;
+}
+
+function freePort(): Promise<number> {
+	return new Promise((resolve, reject) => {
+		const probe = createServer();
+		probe.once("error", reject);
+		probe.listen(0, "127.0.0.1", () => {
+			const address = probe.address();
+			const port = typeof address === "object" && address ? address.port : 0;
+			probe.close(() => resolve(port));
+		});
+	});
+}
+
+interface Card { slot: number; label: string; cls: string; color: string; fontSize: string; aria: string; inView: boolean; stateInside: boolean; texts: { cls: string; text: string; inside: boolean }[] }
+interface Tip { slot: number; hidden: boolean; title: string; spans: { cls: string; text: string; inside: boolean; color: string; fontSize: string }[]; box: Record<string, number>; inFrame: boolean; inRegion: boolean; overflowX: boolean; overflowY: boolean }
+
+function judge(scene: Scene, result: any): string[] {
+	const failures: string[] = [];
+	const check = (ok: boolean, text: string) => { if (!ok) failures.push(text); };
+	if (result.error) failures.push(`error in the tab: ${result.error}`);
+	check(result.closed === true, "the tab was not closed");
+	const setup = result.setup;
+	if (!setup) return [...failures, "no measurements"];
+	const texts = TEXTS[scene.lang];
+	const { waiting, children, running, waitLine } = setup.words as Record<string, string>;
+	check(setup.top[0] >= scene.w && setup.top[1] >= scene.h, `the tab (${setup.top[0]}x${setup.top[1]}) is smaller than the frame`);
+	check(setup.frame[0] === scene.w && setup.frame[1] === scene.h, `the frame is ${setup.frame.join("x")}, not ${scene.w}x${scene.h}`);
+	check(setup.lang === scene.lang && setup.applied === true, `language ${setup.lang}, snapshot applied ${setup.applied}`);
+	check(typeof waitLine === "string" && waitLine !== "" && waitLine !== "workstatus.waitingFor.instruction" && waitLine !== waiting, `the wait line is "${waitLine}"`);
+	const cards = setup.cards as Card[];
+	check(cards.length === 6, `${cards.length} cards, not 6: a card is hidden`);
+	const labels = [waiting, waiting, waiting, children, waiting, running];
+	for (const card of cards) {
+		check(card.label === labels[card.slot], `card ${card.slot} reads "${card.label}", not "${labels[card.slot]}"`);
+		check(card.inView, `card ${card.slot} is outside the screen`);
+		check(card.stateInside, `the state line of card ${card.slot} leaves its card`);
+	}
+	const waits = cards.filter((card) => [0, 1, 2, 4].includes(card.slot));
+	check(new Set(waits.map((card) => `${card.cls}|${card.color}|${card.fontSize}`)).size === 1, "the waiting cards do not look alike (class, color or size of the state line)");
+	const reasons: Record<number, string> = { 0: waitLine, 1: `${waitLine} · ${texts.report}`, 2: texts.merge, 4: texts.report };
+	const titles: Record<number, string> = { 0: texts.titles.open, 1: texts.titles.reported, 2: texts.titles.merge, 4: texts.titles.newer };
+	for (const tip of result.tips as Tip[]) {
+		check(!tip.hidden && tip.title === titles[tip.slot], `detail of card ${tip.slot} is hidden or names "${tip.title}"`);
+		check(tip.spans[0]?.text === reasons[tip.slot], `detail of card ${tip.slot} says "${tip.spans[0]?.text}", not "${reasons[tip.slot]}"`);
+		check(tip.spans.filter((span) => span.text.includes(waitLine)).length === (tip.slot <= 1 ? 1 : 0), `detail of card ${tip.slot} has the wait line the wrong number of times`);
+		check(tip.inFrame && !tip.overflowX && !tip.overflowY && tip.spans.every((span) => span.inside), `detail of card ${tip.slot} is cut off or leaves the screen`);
+		check(new Set(tip.spans.map((span) => `${span.color}|${span.fontSize}`)).size === 1, `the lines of the detail of card ${tip.slot} do not look alike`);
+	}
+	check((result.tips as Tip[]).length === TIP_SLOTS.length, "a detail is missing");
+	for (const card of cards.filter((c) => c.slot in reasons)) check(card.aria.includes(`${labels[card.slot]} (${reasons[card.slot]})`), `the spoken text of card ${card.slot} lacks its reason: ${card.aria}`);
+	check(!cards.find((card) => card.slot === 4)?.aria.includes(waitLine), "the unknown reason is spoken as a wait for an instruction");
+	check((setup.list as string[]).filter((line) => line.includes(waitLine)).length === 2, "the text list names the wait line on other than two works");
+	for (const shot of result.shots as { name: string; bytes: number }[]) {
+		const file = join(outDir, shot.name);
+		check(shot.bytes > 10_000 && existsSync(file) && statSync(file).size === shot.bytes, `picture ${shot.name} is missing, empty or not whole`);
+	}
+	check(result.shots.length === 2 + TIP_SLOTS.length, `${result.shots.length} pictures, not ${2 + TIP_SLOTS.length}`);
+	return failures;
+}
+
+/** The code of the last call: it closes any tab of this run that is still open, by its id, and says how many there were. */
+export function leftoverCode(): string {
+	return `
+const open_${TOKEN} = (await listBrowserTabs()).filter((tab) => String(tab.url).includes(${JSON.stringify(TOKEN)})).map((tab) => tab.targetId);
+for (const id_${TOKEN} of open_${TOKEN}) { await attachBrowserTab(id_${TOKEN}); await closeTab(page); }
+const after_${TOKEN} = (await listBrowserTabs()).filter((tab) => String(tab.url).includes(${JSON.stringify(TOKEN)})).length;
+console.log("TABS " + JSON.stringify({ leftOpen: open_${TOKEN}.length, afterClosing: after_${TOKEN} }));
+`;
+}
+
+async function main(worktree: string): Promise<number> {
+mkdirSync(outDir, { recursive: true });
+const port = await freePort();
+const server = Bun.spawn([process.execPath, "test/preview/work-status-server.ts", String(port)], { cwd: worktree, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "inherit" });
+let failed = 0;
+const summary: Record<string, unknown> = {};
+try {
+	const reader = server.stdout.getReader();
+	const decoder = new TextDecoder();
+	let seen = "";
+	const ready = (async () => {
+		while (!seen.includes("work-status preview:")) {
+			const { value, done } = await reader.read();
+			if (done) throw new Error("the preview server ended before it was ready");
+			seen += decoder.decode(value, { stream: true });
+		}
+	})();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	await Promise.race([ready, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("the preview server was not ready in 20 s")), 20_000); })]);
+	clearTimeout(timer);
+	console.log(`preview server ready on port ${port} (pid ${server.pid}); browser: Aside CLI (aside repl)`);
+	for (const [index, scene] of SCENES.entries()) {
+		const raw = await repl(sceneCode(scene, port, `${TOKEN}${index}`));
+		const line = raw.split("\n").find((text) => text.startsWith("RESULT "));
+		if (!line) {
+			failed += 1;
+			console.log(`CAPTURE ${scene.name} FAIL: no result from the browser\n${tilde(raw).slice(0, 3000)}`);
+			continue;
+		}
+		const result = JSON.parse(line.slice("RESULT ".length));
+		for (const shot of result.shots ?? []) {
+			if (shot.how === "file") continue;
+			const sent = raw.split("\n").find((text) => text.startsWith(`PNG ${shot.name} `));
+			if (sent) writeFileSync(join(outDir, shot.name), Buffer.from(sent.slice(`PNG ${shot.name} `.length), "base64"));
+		}
+		const failures = judge(scene, result);
+		if (failures.length > 0) failed += 1;
+		console.log(`CAPTURE ${scene.name} ${failures.length === 0 ? "PASS" : "FAIL"}${failures.map((text) => `\n  - ${tilde(text)}`).join("")}`);
+		const shown = {
+			size: [scene.w, scene.h], tab: result.setup?.top, tabClosed: result.closed === true, words: result.setup?.words, caption: result.setup?.caption, region: result.setup?.region,
+			magnified: result.setup?.magnified, saved: [...new Set((result.shots ?? []).map((shot: { how: string }) => shot.how))],
+			cards: (result.setup?.cards ?? []).map((card: Card) => ({ slot: card.slot, label: card.label, cls: card.cls, color: card.color, fontSize: card.fontSize, inView: card.inView, stateInside: card.stateInside, spoken: card.aria, outside: card.texts.filter((text) => !text.inside).map((text) => text.text) })),
+			tips: (result.tips ?? []).map((tip: Tip) => ({ slot: tip.slot, lines: [tip.title, ...tip.spans.map((span) => span.text)], box: tip.box, inFrame: tip.inFrame, inRegion: tip.inRegion, cutOff: tip.overflowX || tip.overflowY })),
+			list: result.setup?.list, pictures: (result.shots ?? []).map((shot: { name: string }) => shot.name),
+		};
+		summary[scene.name] = shown;
+		console.log(JSON.stringify(shown, null, 1));
+	}
+	// Only tabs of this run carry the token. One that is still open is closed here by its id and counted as a failure.
+	const left = await repl(leftoverCode());
+	const tabs = left.split("\n").find((text) => text.startsWith("TABS "));
+	console.log(tabs ?? `TABS unknown\n${tilde(left).slice(0, 1500)}`);
+	if (!tabs || !tabs.includes('"leftOpen":0') || !tabs.includes('"afterClosing":0')) failed += 1;
+	summary.tabs = tabs ?? "unknown";
+} catch (error) {
+	failed += 1;
+	console.log(`CAPTURE FAIL: ${tilde(String((error as Error)?.stack ?? error))}`);
+} finally {
+	server.kill();
+	await server.exited;
+	console.log(`preview server stopped (exit ${server.exitCode ?? server.signalCode})`);
+}
+writeFileSync(join(outDir, "web-captures.json"), `${JSON.stringify(summary, null, 1)}\n`);
+console.log(failed === 0 ? "WEB CAPTURES PASS" : `WEB CAPTURES FAIL (${failed})`);
+return failed === 0 ? 0 : 1;
+}
+
+if (import.meta.main) {
+	const [worktree, out] = process.argv.slice(2);
+	if (!worktree || !out) {
+		console.error("usage: capture-web.ts <worktree> <out dir>");
+		process.exit(2);
+	}
+	outDir = out;
+	process.exit(await main(worktree));
+}

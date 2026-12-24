@@ -1,0 +1,102 @@
+command: cd <worktree> && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- env ZGW_MUTATION_COUNT=500 bun run test:mutation web-card-lines
+commit: c129defc5 with uncommitted fix (branch fix/owner-bugs-8e12c85f-767ui)
+engine: OMO 5.1.188 / senpi 2026.12.23-4
+time: 2026-12-24 21:56:51 KST to 2026-12-24 21:57:09 KST
+seed: 622807683 (a new random seed, chosen by the test)
+mutants: 35 run of 35 candidates; 2 others are excluded as equivalent in test/mutation/web-card-lines.test.ts (listed before this work, not changed)
+killed: 35; survivors: 0 (none)
+
+Bug 767, screen side: mutation run of the web card guards (test/unit/work-state-line-web.guards.ts, test/mutation/web-card-lines.test.ts).
+ZGW_MUTATION_COUNT=500 makes the test run every candidate instead of a sample of 16, so that every mutant of the changed lines ran.
+Mutants on the lines this work changed in web/workstatus.js: 6, all killed:
+  line 313 equality-flip: killed by a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line
+  line 314 statement-deletion: killed by a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line
+  line 182 equality-flip: killed by every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages
+  line 182 statement-deletion: killed by every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages
+  line 182 logical-flip: killed by a-wait-reason-this-page-does-not-know-reads-as-a-plain-wait-and-keeps-its-card
+  line 313 statement-deletion: killed by a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line
+Changed lines 50 (the set of known wait reasons) and 344 (the row's reason line) are inside watched regions too; the tool's operators make no mutant of them.
+The two dictionary lines of web/i18n/workstatus.js have no region, like the other dictionary texts: the operators make no mutant of a text line. The guard checks
+that each language has its own text for the wait, and ui-language.test.ts checks that both languages have the same keys (in after.txt).
+The record the test wrote (MUTATION_EVIDENCE below) is in this folder as 2026-12-24T125709.028Z-web-card-lines-seed622807683.json.
+
+===== output of the run, whole =====
+command: cd <worktree> && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy mutation --clean-env -- env ZGW_MUTATION_COUNT=500 bun run test:mutation web-card-lines
+commit: c129defc5 with uncommitted fix (branch fix/owner-bugs-8e12c85f-767ui)
+engine: OMO 5.1.188 / senpi 2026.12.23-4
+started: 2026-12-24 21:56:51 KST
+disk free before: 136.6 GiB
+fseventsd before: 18.6 MB
+
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_COUNT=500" bun run test:mutation web-card-lines
+헤비슬롯 대기: mutation 13번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 1/4, 정상, 예상 없음)
+$ bun scripts/mutation-run.ts web-card-lines
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/web-card-lines.test.ts:
+MUTATION_SEED seed=622807683 sample=35 candidates=35 excluded=2
+MUTATION_CONTROL ms=83 limit=10000 base=10000
+MUTATION_CONTROL ms=72 limit=10000 base=10000
+MUTANT {"file":"web/workstatus.js","line":442,"operator":"boolean-flip","before":"if (size >= STATE_LINE.minSize) return { text, size, full: true };","after":"if (size >= STATE_LINE.minSize) return { text, size, full: false };","killedBy":"the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size: drawn whole, so the card detail does not repeat it"}
+MUTANT {"file":"web/workstatus.js","line":437,"operator":"number-shift","before":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });","after":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 11, minSize: 8 });","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" at 8.9px is 131.00800000000004px, over 120px"}
+MUTANT {"file":"web/workstatus.js","line":313,"operator":"equality-flip","before":"if (item.waitingFor !== \"instruction\") return item.note ?? null;","after":"if (item.waitingFor === \"instruction\") return item.note ?? null;","killedBy":"a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line: en: the reason line says what the work waits for"}
+MUTANT {"file":"web/workstatus.js","line":442,"operator":"statement-deletion","before":"if (size >= STATE_LINE.minSize) return { text, size, full: true };","after":"","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/workstatus.js","line":181,"operator":"boolean-flip","before":"if (state === \"unresponsive\" && value.stopped === true) item.stopped = true;","after":"if (state === \"unresponsive\" && value.stopped === true) item.stopped = false;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: the word of w-unresponsive-stopped"}
+MUTANT {"file":"web/i18n.js","line":24,"operator":"equality-flip","before":"if (lang !== \"ko\") return name;","after":"if (lang === \"ko\") return name;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":314,"operator":"statement-deletion","before":"return [t(\"workstatus.waitingFor.instruction\"), item.note].filter(Boolean).join(\" · \");","after":"","killedBy":"a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line: en: the reason line says what the work waits for"}
+MUTANT {"file":"web/workstatus.js","line":440,"operator":"statement-deletion","before":"if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };","after":"","killedBy":"the-english-sub-task-wait-is-drawn-smaller-and-the-short-states-keep-the-full-size: \"Running\" fits at 10px"}
+MUTANT {"file":"web/workstatus.js","line":338,"operator":"equality-flip","before":"stateLabel: item.waitingFor === \"children\" ? CHILD_WAIT_LABEL : item.stopped ? STOPPED_LABEL : STATE_LABELS[item.state],","after":"stateLabel: item.waitingFor !== \"children\" ? CHILD_WAIT_LABEL : item.stopped ? STOPPED_LABEL : STATE_LABELS[item.state],","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: the word of w-unresponsive-stopped"}
+MUTANT {"file":"web/workstatus.js","line":181,"operator":"equality-flip","before":"if (state === \"unresponsive\" && value.stopped === true) item.stopped = true;","after":"if (state !== \"unresponsive\" && value.stopped === true) item.stopped = true;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: the word of w-unresponsive-stopped"}
+MUTANT {"file":"web/agents.js","line":1482,"operator":"statement-deletion","before":"return t(\"chat.turnStarted\", { name: subjectName(view.name) });","after":"","killedBy":"main-says-the-profile-agent-name-and-an-agent-chat-says-that-agent-in-both-languages: Expected values to be strictly equal:"}
+MUTANT {"file":"web/workstatus.js","line":442,"operator":"relational-flip","before":"if (size >= STATE_LINE.minSize) return { text, size, full: true };","after":"if (size > STATE_LINE.minSize) return { text, size, full: true };","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/workstatus.js","line":182,"operator":"equality-flip","before":"return state === \"waiting\" && WAITING_FOR.has(value.waitingFor) ? { ...item, waitingFor: value.waitingFor } : item;","after":"return state !== \"waiting\" && WAITING_FOR.has(value.waitingFor) ? { ...item, waitingFor: value.waitingFor } : item;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: every work state and the sub-task wait are drawn"}
+MUTANT {"file":"web/workstatus.js","line":181,"operator":"equality-flip","before":"if (state === \"unresponsive\" && value.stopped === true) item.stopped = true;","after":"if (state === \"unresponsive\" && value.stopped !== true) item.stopped = true;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: the word of w-unresponsive-stopped"}
+MUTANT {"file":"web/workstatus.js","line":440,"operator":"boolean-flip","before":"if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: true };","after":"if (units <= STATE_LINE.units) return { text, size: STATE_LINE.size, full: false };","killedBy":"a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: Expected values to be strictly equal:"}
+MUTANT {"file":"web/workstatus.js","line":182,"operator":"statement-deletion","before":"return state === \"waiting\" && WAITING_FOR.has(value.waitingFor) ? { ...item, waitingFor: value.waitingFor } : item;","after":"","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: undefined is not an object (evaluating 'item.id')"}
+MUTANT {"file":"web/workstatus.js","line":181,"operator":"logical-flip","before":"if (state === \"unresponsive\" && value.stopped === true) item.stopped = true;","after":"if (state === \"unresponsive\" || value.stopped === true) item.stopped = true;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: the word of w-unresponsive-"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"number-shift","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul && (last - 0xac00) % 29 !== 0 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":26,"operator":"relational-flip","before":"const hangul = last >= 0xac00 && last <= 0xd7a3;","after":"const hangul = last >= 0xac00 && last < 0xd7a3;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":441,"operator":"number-shift","before":"const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;","after":"const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 11) / units) / 10;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" at 8.9px is 131.00800000000004px, over 120px"}
+MUTANT {"file":"web/workstatus.js","line":437,"operator":"number-shift","before":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 8 });","after":"export const STATE_LINE = Object.freeze({ units: 10.8, size: 10, minSize: 9 });","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/workstatus.js","line":439,"operator":"number-shift","before":"const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 0);","after":"const units = [...text].reduce((sum, ch) => sum + glyphWidth(ch), 1);","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/workstatus.js","line":443,"operator":"statement-deletion","before":"return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };","after":"","killedBy":"a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: undefined is not an object (evaluating 'line.size')"}
+MUTANT {"file":"web/workstatus.js","line":443,"operator":"boolean-flip","before":"return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: false };","after":"return { text: fitLabel(text, (STATE_LINE.units * STATE_LINE.size) / STATE_LINE.minSize - glyphWidth(\"…\")), size: STATE_LINE.minSize, full: true };","killedBy":"a-state-too-long-even-at-8px-is-shortened-and-flagged-for-the-card-detail: Expected values to be strictly equal:"}
+MUTANT {"file":"web/workstatus.js","line":182,"operator":"logical-flip","before":"return state === \"waiting\" && WAITING_FOR.has(value.waitingFor) ? { ...item, waitingFor: value.waitingFor } : item;","after":"return state === \"waiting\" || WAITING_FOR.has(value.waitingFor) ? { ...item, waitingFor: value.waitingFor } : item;","killedBy":"a-wait-reason-this-page-does-not-know-reads-as-a-plain-wait-and-keeps-its-card: w-unknown-0 keeps no reason the page cannot say"}
+MUTANT {"file":"web/workstatus.js","line":181,"operator":"boolean-flip","before":"if (state === \"unresponsive\" && value.stopped === true) item.stopped = true;","after":"if (state === \"unresponsive\" && value.stopped === false) item.stopped = true;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: the word of w-unresponsive-stopped"}
+MUTANT {"file":"web/workstatus.js","line":313,"operator":"statement-deletion","before":"if (item.waitingFor !== \"instruction\") return item.note ?? null;","after":"","killedBy":"a-work-that-waits-for-its-next-instruction-keeps-the-plain-waiting-word-and-says-so-in-its-reason-line: en: a plain wait has no reason line"}
+MUTANT {"file":"web/i18n.js","line":24,"operator":"statement-deletion","before":"if (lang !== \"ko\") return name;","after":"","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"logical-flip","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul || (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":25,"operator":"number-shift","before":"const last = name.codePointAt(name.length - 1);","after":"const last = name.codePointAt(name.length - 2);","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"number-shift","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul && (last - 0xac00) % 28 !== 1 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":26,"operator":"logical-flip","before":"const hangul = last >= 0xac00 && last <= 0xd7a3;","after":"const hangul = last >= 0xac00 || last <= 0xd7a3;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/workstatus.js","line":441,"operator":"number-shift","before":"const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 10;","after":"const size = Math.floor((STATE_LINE.size * STATE_LINE.units * 10) / units) / 11;","killedBy":"every-state-line-stays-inside-its-card-with-its-whole-wording-in-both-languages: en \"Waiting for child tasks\" keeps its whole wording"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"statement-deletion","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/i18n.js","line":27,"operator":"equality-flip","before":"return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;","after":"return `${name}${hangul && (last - 0xac00) % 28 === 0 ? \"이\" : \"가\"}`;","killedBy":"the-korean-subject-particle-follows-the-last-hangul-syllable-and-other-scripts-take-ga: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=622807683 killed=35/35 ms=5417
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-767ui/.omo/evidence/mutation/2026-12-24T125709.028Z-web-card-lines-seed622807683.json
+(pass) web card line guards kill a seeded sample of state line and work-started line mutants [5419.44ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.44s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=6
+
+EXIT_CODE=0
+ended: 2026-12-24 21:57:09 KST
+disk free after: 136.0 GiB
+fseventsd after: 15.7 MB
+
+===== mutation tests that were not run, and why =====
+The tool's own choice for this tree is in after.txt (bun scripts/mutation-run.ts --list): selected=66.
+- web-card-lines.test.ts: run (above). It is the only test picked for a changed line (web/workstatus.js:50,182,312-315,344) and for changed test code.
+- 65 tests picked only as "targets unknown" (accounts-api.test.ts and 64 engine-source-*.test.ts): not run. accounts-api watches src/accounts/api.ts and
+  src/model-accounts.ts; the engine-source tests watch the engine source patches under host/omo-check/source. This work changed nothing in src/ or host/, no patch,
+  none of these tests and no test module they call (a search of these tests and of test/engine-source/*.guards.ts for the changed files found none).
+- work-failed-card.test.ts, work-heavy-web.test.ts, work-model.test.ts: not run. They watch web/workstatus.js, and no changed line is inside their regions
+  (the tool's MUTATION_NOT_SELECTED lines give the line numbers).
+- Android mutation tests (./android/build.sh mutation: WorkModelMutationTest, WorkStatusLayoutMutationTest): not run. Their mutation sites (the feed keys model,
+  currentModel, childModels and stopped, the word key of a stopped work, the card layout) are not changed. This work added no Android mutation site: the task asked
+  for a mutation test of the web part. The app's reason line and the app's set of known reasons are covered by ordinary tests only.

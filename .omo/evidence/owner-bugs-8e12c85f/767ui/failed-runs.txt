@@ -1,0 +1,69 @@
+Bug 767, screen side: runs that did not pass, and why. None of them failed in the product code. Times are KST, 2026-12-24.
+
+===== 1. Web capture, first run (20:31:16 to 20:31:35, exit code 1) =====
+Cause: the capture script, not the page. Aside's REPL refuses any code that holds the name of its module loader, and the script used that name to load
+web/workstatus.js inside the page. All four scenes ended with this line and no tab was left open:
+  Error: External modules are not available in the REPL: no import or require. Use its globals: fs (node:fs/promises, async only), path, Buffer, fetch.
+  TABS {"leftOpen":0,"afterClosing":0}
+  WEB CAPTURES FAIL (4)
+The output file of this run was not kept: the second run wrote over it. The lines above were read from it before that.
+
+===== 2. Web capture, second run (exit code 1): every measurement passed, the pictures were lost =====
+Cause: the capture script. The REPL keeps a file only for the call that wrote it, so the pictures were gone when the script looked for them. The third run
+(web-captures.txt) takes the pictures out of the REPL's output instead. Lines of the run (the measurements of each scene are left out; they equal the third run's):
+  command: cd <worktree> && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- bun /tmp/zgw-767ui-vKP9i4/capture-web.ts ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-767ui /tmp/zgw-767ui-vKP9i4/web
+  commit: c129defc5 with uncommitted fix (branch fix/owner-bugs-8e12c85f-767ui)
+  engine: OMO 5.1.188 / senpi 2026.12.23-4
+  started: 2026-12-24 20:32:37 KST
+  preview server ready on port 65531 (pid 22549); browser: Aside CLI (aside repl)
+  CAPTURE ko-desktop FAIL
+    - picture ko-desktop-board.png is missing or empty
+    - picture ko-desktop-tip-0.png is missing or empty
+    - picture ko-desktop-tip-1.png is missing or empty
+    - picture ko-desktop-tip-2.png is missing or empty
+    - picture ko-desktop-tip-4.png is missing or empty
+  CAPTURE ko-phone FAIL
+    - picture ko-phone-board.png is missing or empty
+    - picture ko-phone-tip-0.png is missing or empty
+    - picture ko-phone-tip-1.png is missing or empty
+    - picture ko-phone-tip-2.png is missing or empty
+    - picture ko-phone-tip-4.png is missing or empty
+  CAPTURE en-desktop FAIL
+    - picture en-desktop-board.png is missing or empty
+    - picture en-desktop-tip-0.png is missing or empty
+    - picture en-desktop-tip-1.png is missing or empty
+    - picture en-desktop-tip-2.png is missing or empty
+    - picture en-desktop-tip-4.png is missing or empty
+  CAPTURE en-phone FAIL
+    - picture en-phone-board.png is missing or empty
+    - picture en-phone-tip-0.png is missing or empty
+    - picture en-phone-tip-1.png is missing or empty
+    - picture en-phone-tip-2.png is missing or empty
+    - picture en-phone-tip-4.png is missing or empty
+  TABS {"leftOpen":0,"afterClosing":0}
+  preview server stopped (exit SIGTERM)
+  WEB CAPTURES FAIL (4)
+  error: script "heavy" exited with code 1
+  EXIT_CODE=1
+  ended: 2026-12-24 20:33:29 KST
+
+===== 3. App tests, first run (exit code 1): Docker was asleep when the slot came =====
+Cause: bug 740. 'docker image ls -q zigmini-android-toolchain' ran right before the command joined the queue and listed the image. The command then waited 22 minutes
+for an android slot, and android/build.sh found no image when it started. The second run (after.txt) wakes Docker inside the slot, right before build.sh.
+Output of the run without the 131 queue lines:
+  command: cd <worktree> && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy android --clean-env -- ./android/build.sh app-test dev.zigmini.app.WorkStatus\*
+  commit: c129defc5 with uncommitted fix (branch fix/owner-bugs-8e12c85f-767ui)
+  engine: OMO 5.1.188 / senpi 2026.12.23-4
+  started: 2026-12-24 21:00:47 KST
+  disk free before: 137.7 GiB
+  fseventsd before: 18.3 MB
+  
+  $ bun host/heavy-slot.ts run android --clean-env -- ./android/build.sh app-test "dev.zigmini.app.WorkStatus*"
+  빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.
+  error: script "heavy" exited with code 1
+  
+  EXIT_CODE=1
+  ended: 2026-12-24 21:23:09 KST
+  disk free after: 136.7 GiB
+  fseventsd after: 20.8 MB
+  

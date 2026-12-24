@@ -211,11 +211,14 @@ class WorkStatusTest {
         assertEquals(0L, env("work.status", """{"rev":1,"items":[$running]}""").workStatusUpdate()!!.items.single().reported)
     }
 
+    // Bug 767 added "instruction": a work that finished its last instruction and is still open (feed contract).
     @Test
-    fun childrenWaitingReasonIsKeptOnlyForAWaitingWork() {
+    fun aKnownWaitingReasonIsKeptOnlyForAWaitingWork() {
         for ((state, reason, expected) in listOf(
             Triple("waiting", "\"children\"", "children"),
+            Triple("waiting", "\"instruction\"", "instruction"),
             Triple("running", "\"children\"", null),
+            Triple("running", "\"instruction\"", null),
             Triple("waiting", "\"other\"", null),
             Triple("waiting", "7", null),
             Triple("waiting", "null", null),
