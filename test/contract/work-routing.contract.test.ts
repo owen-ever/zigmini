@@ -61,13 +61,14 @@ test("reconnect readiness avoids fifty finished native sessions", async () => {
 	const db = new Store(join(h.home, "reconnect-measure-db"));
 	let router: WorkRouter | undefined;
 	let opens = 0;
-	const errors: unknown[] = [];
+	const errors: unknown[] = [], answers = new EventEmitter();
 	const rpc = {
 		get currentStatus() { return h.omo.currentStatus; },
 		send: (frame: Parameters<OmoClient["send"]>[0]) => h.omo.send(frame),
 		command: async <T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
 			if (type === "open_session") opens++;
-			return h.omo.command<T>(type, params);
+			try { return await h.omo.command<T>(type, params); }
+			finally { setImmediate(() => answers.emit("change")); }
 		},
 	};
 	const options = { sessionDir: h.sessionDir, permissionPreset: "read-only", onPublished() {}, onError: (error: unknown) => errors.push(error) };
@@ -83,6 +84,9 @@ test("reconnect readiness avoids fifty finished native sessions", async () => {
 		}
 		router = new WorkRouter(db, rpc, options);
 		for (const work of db.listWorks("main")) await router.reconcile(work.id);
+		// Bug 768: the session of an ended work is held once the router is attached to it. One whose hold is not on record is opened again to hold it.
+		await routingSignal(answers, () => db.listWorks("main").every((work) => work.status !== "completed" ||
+			db["listWorkUpdates"](work.id).some((update) => update.sourceKey.startsWith("ended-hold:"))), "every finished session is held");
 		router.stop();
 		// When: compare the former all-work scan and the new ready scan on the same retained sessions.
 		router = new WorkRouter(db, rpc, options);
