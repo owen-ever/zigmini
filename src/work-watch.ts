@@ -1,4 +1,4 @@
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, COMPACTION_RUNNING_REFUSAL, type CompactionFailureKind, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 import { asksNoReport } from "./merge/notice.ts";
@@ -297,6 +297,10 @@ const NOTE_CANCEL_STOP_FAILED: Text = { en: "The cancel could not stop {count} e
 const NOTE_UNDELIVERED: Text = { en: "The command was not confirmed as received", ko: "명령 수신을 확인하지 못했습니다" };
 const NOTE_DELIVERY_CHECKING: Text = { en: "Confirming that the command was received", ko: "명령 수신을 확인하는 중입니다" };
 const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to the work session", ko: "명령을 작업 세션에 전달하지 못했습니다" };
+const NOTE_AFTER_COMPACTION: Text = {
+	en: "The conversation is being summarized. The instruction goes to the work when the summary is done",
+	ko: "대화를 요약하는 중입니다. 요약이 끝나면 지시를 보냅니다",
+};
 /** Closures by housekeeping reconcile (bug 282): the stored reason says why, the note says it on the card. */
 const RECONCILE_NOTES: Readonly<Record<string, Text>> = {
 	reconcile_session_closed: { en: "Closed because the work session ended without a report", ko: "작업 세션이 보고 없이 닫혀 실패로 정리했습니다" },
@@ -326,6 +330,14 @@ export const RECONCILE_CONFIRM_SUMMARIES: Readonly<Record<string, Text>> = {
 		ko: `작업이 24시간 멈췄지만, 세션 기록만으로는 정리해도 되는지 분명하지 않습니다. ${CONFIRM_TAIL.ko}`,
 	},
 };
+/**
+ * Bug 720: the alert for one command the engine refused for good. Main can send it again itself, so it asks the operator nothing. Some
+ * refusals (session_closing) do not prove that nothing ran, so main looks first.
+ */
+export const COMMAND_REFUSED: Text = {
+	en: "The work session refused command {seq} ({error}), and the gateway won't send it again by itself. Check what the work has done, and if the command is still needed, send it to the work again.",
+	ko: "작업 세션이 명령 {seq}을(를) 거절했고({error}), 게이트웨이는 이 명령을 다시 보내지 않습니다. 작업이 어디까지 했는지 확인하고, 아직 필요한 명령이면 작업에 다시 보내 주세요.",
+};
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };
 const NOTE_REQUEST_UNANSWERED: Text = { en: "The status report request got no response", ko: "상태 보고 요청에 응답이 없습니다" };
 const NOTE_REQUESTED: Text = { en: "Stopped without a report, so a status report was requested", ko: "보고 없이 멈춰 상태 보고를 요청했습니다" };
@@ -345,6 +357,7 @@ const STALL_NOTES: Readonly<Record<StallReason, Text>> = {
 	stall_slot_overdue: { en: "The heavy command ran past its time limit ({duration} without a record)", ko: "무거운 명령이 시간 상한을 넘겼습니다({duration} 동안 기록 없음)" },
 	stall_slot_blocked: { en: "The heavy slot it waits for is held past its time limit ({duration} without a record)", ko: "기다리는 헤비슬롯이 시간 상한을 넘겨 잡혀 있습니다({duration} 동안 기록 없음)" },
 	stall_unconfirmed: { en: "Stopped without a report, and an unconfirmed command holds back the status request ({duration} without a record)", ko: "보고 없이 멈췄는데, 수신을 확인하지 못한 명령이 있어 상태를 물을 수 없습니다({duration} 동안 기록 없음)" },
+	stall_compaction: NOTE_AFTER_COMPACTION,
 	stall_outside_slot: NOTE_SILENT,
 	stall_stopped: { en: "Stopped {duration} ago. Last report: {report}", ko: "{duration} 전에 멈췄습니다. 마지막 보고: {report}" },
 };
@@ -355,6 +368,7 @@ const STALL_WHY: Readonly<Record<StallReason, Text>> = {
 	stall_slot_overdue: { en: "The heavy command ({kind}) still runs past its time limit ({deadline}).", ko: "무거운 명령({kind})이 시간 상한({deadline})을 넘겨 아직 실행 중입니다." },
 	stall_slot_blocked: { en: "The work waits for a heavy slot that another command ({kind}) holds past its time limit ({deadline}).", ko: "작업이 기다리는 헤비슬롯을 다른 명령({kind})이 시간 상한({deadline})을 넘겨 잡고 있습니다." },
 	stall_unconfirmed: { en: "The work stopped without a report. It cannot be asked for its state: command {command} was not confirmed as received ({error}).", ko: "작업이 보고 없이 멈췄습니다. 명령 {command}의 수신을 확인하지 못해({error}) 작업에 상태를 물을 수 없습니다." },
+	stall_compaction: { en: "The engine is still summarizing the work's conversation, and command {command} waits for the end of the summary.", ko: "엔진이 아직 작업의 대화를 요약하고 있고, 명령 {command}은(는) 요약이 끝나기를 기다립니다." },
 	stall_outside_slot: { en: "The engine says the work goes on, but no heavy command explains the quiet for {limit}.", ko: "엔진은 작업이 계속된다고 하지만, {limit} 동안 무거운 명령 없이 기록이 없습니다." },
 	stall_stopped: { en: "The work reported progress, then the engine stopped (nothing runs), and no heavy command runs.", ko: "작업이 진행 중이라고 보고한 뒤 엔진이 멈췄고(실행 중인 것 없음) 무거운 명령도 없습니다." },
 };
@@ -519,7 +533,7 @@ function slotFact(stall: StallFacts | undefined, record: number, now: number, gr
 	return end && Date.parse(end.endedAt) > record ? { state: "ended", kind: end.kind, command: end.command, end } : null;
 }
 
-type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped" | "stall_unconfirmed";
+type StallReason = "stall_slot_ended" | "stall_slot_overdue" | "stall_slot_blocked" | "stall_outside_slot" | "stall_stopped" | "stall_unconfirmed" | "stall_compaction";
 
 /**
  * Work 567c0b80, operator decision 2026-12-19: the stall rules for a stopped work, which replace the stall watch main used to set
@@ -675,6 +689,14 @@ function judgeRun(input: JudgeInput, config: WatchConfig): Verdict {
 	// Bug 765: the engine's quiet wait is no stall of a work that reported that it waits.
 	const stalled = (stall: Verdict, waiting: Verdict): Verdict =>
 		stall.reason === "stall_outside_slot" && latestReport?.kind === "waiting" ? longWait(waiting, stall) : stall;
+	// Bug 720: refused while the engine summarizes the conversation, a command waits for the end of the summary and then goes by itself, and
+	// the later ones wait behind it. Main is told once when that takes longer than a command has to be confirmed (as in bug 676).
+	const refused = command.delivery === "pending" ? commands.find((one) => one.delivery === "pending" && one.error === COMPACTION_RUNNING_REFUSAL) : undefined;
+	if (refused) {
+		const wakeAt = confirmFrom(refused, live) + config.reportResponseMs;
+		const waiting: Verdict = { state: "waiting", reason: "compaction_running", note: say(NOTE_AFTER_COMPACTION), since: base, next: wakeAt };
+		return now >= wakeAt ? longWait(waiting, stallVerdict(input, config, "stall_compaction", lastRecord(live, input.stall?.recordAt), null, refused)) : waiting;
+	}
 	// Bug 282: an admission failure leaves the command pending with its error and nothing retries it, so it is not
 	// being sent; this holds with or without runtime evidence (right after a restart there is none).
 	if (command.delivery === "pending" && command.error !== null) {

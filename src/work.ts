@@ -2,7 +2,7 @@ import { MAX_LISTED, workQuestions } from "./main-question-guard.ts";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { goesAgain, OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { whileAttached } from "./omo/generations.ts";
 import { entryNotFound, PAGE_BYTES, readBackward, readForward, type TailRead } from "./omo/session-entries.ts";
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdate, type WorkUpdateKind } from "./store.ts";
@@ -14,7 +14,7 @@ import { sessionFileThinkingLevel, sessionThinkingLevel } from "./thinking-scope
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
 import { say } from "./server-text.ts";
-import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
+import { COMMAND_REFUSED, RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { answered, UnansweredError } from "./work-recovery.ts";
@@ -37,6 +37,8 @@ const READ_TIMEOUT_MS = 30_000;
 /** Bug 655: a work recovery could not read is read again after this delay, doubled after each further miss up to the cap. */
 const RECHECK_FIRST_MS = 30_000;
 const RECHECK_MAX_MS = 600_000;
+/** Bug 720: how often the engine is asked whether it takes commands again, for an end event that never came. */
+const HOLD_CHECK_MS = 1_000;
 const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
 type RecordValue = Record<string, unknown>;
@@ -63,9 +65,20 @@ type State = {
 function ownerInstruct(command: WorkCommand): boolean {
 	return command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isGatewayNotice(command.payload);
 }
-/** A user Stop (an interrupt cancel) was sent after the last owner instruct the session took before `command`: the newer of the two is the Stop. */
+/** A user Stop: a cancel in interrupt mode. It is no prompt, so the engine takes it at any time. */
+function userStop(command: WorkCommand): boolean {
+	return command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
+}
+/**
+ * Bug 720: the refusal proves that nothing of the command ran, so it goes again by itself. Unlike the hub, a work also sends again what an
+ * engine refused that does not have the session (any more), but once: refused so twice in a row (`before`), sending does not help.
+ */
+function notTaken(error: unknown, before: string | null): boolean {
+	return goesAgain(error) !== null || (error instanceof OmoCommandError && error.code === "unknown_session" && before !== "unknown_session");
+}
+/** A user Stop was sent after the last owner instruct the session took before `command`: the newer of the two is the Stop. */
 function stoppedSince(store: Store, command: WorkCommand): boolean {
-	return store.lastWorkCommand(command.workId, (c) => (c.kind === "cancel" && record(c.payload) && c.payload.mode === "interrupt" && c.delivery !== "pending") ||
+	return store.lastWorkCommand(command.workId, (c) => (userStop(c) && c.delivery !== "pending") ||
 		(ownerInstruct(c) && c.delivery === "accepted"), command.seq)?.kind === "cancel";
 }
 /** Bug 768: the work's newest end report since the last owner instruct its session took. */
@@ -111,6 +124,8 @@ type Binding = {
 	retryPhase: "idle" | "running" | "settling" | "reading_idle"; retryRevision: number;
 	/** Bug 768: the session's engine has no hold; it is asked once per binding. */
 	holdRefused?: boolean;
+	/** Bug 720: set while the engine refuses this session's prompts, so no command but a Stop is sent to it. */
+	hold?: ReturnType<typeof setTimeout>;
 };
 /**
  * An open_session under way and everyone who waits for its binding. `missed`: the engine left it unanswered past the bound, so the
@@ -126,6 +141,8 @@ export interface WorkRequest {
 	payload: RecordValue;
 }
 export interface WorkRouterOptions {
+	/** Bug 720: how often a session that refuses commands is asked again (default HOLD_CHECK_MS). */
+	holdCheckMs?: number;
 	replies?: NativeReplyObserver;
 	sessionDir: string;
 	permissionPreset: string;
@@ -1022,7 +1039,9 @@ export class WorkRouter {
 			if (!this.ready || generation !== this.generation) return;
 			for (const replacement of this.store.unsettledWorkCommands(workId).filter((c) => c.delivery === "pending")) this.applySupersede(replacement);
 			const current = this.store.unsettledWorkCommands(workId);
-			const command = current.find((c) => c.delivery === "pending" && (c.kind === "cancel" || !current.some((prior) => prior.seq < c.seq && ["sending", "unknown", "pending"].includes(prior.delivery))));
+			const held = this.bindings.get(workId)?.hold !== undefined;
+			const command = current.find((c) => c.delivery === "pending" && (userStop(c) ||
+				(!held && (c.kind === "cancel" || !current.some((prior) => prior.seq < c.seq && ["sending", "unknown", "pending"].includes(prior.delivery))))));
 			if (!command) {
 				// Bug 768: in the same line as the commands, so a hold never overtakes or follows an instruction into the session.
 				if (await this.holdEnded(workId)) continue;
@@ -1046,7 +1065,8 @@ export class WorkRouter {
 			// It may have been explicitly replaced while open_session was in flight.
 			if (this.store.getWorkCommand(command.id)?.delivery !== "pending") continue;
 			this.store.setWorkCommandDelivery(command.id, "sending");
-			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
+			const interrupt = userStop(command);
+			if (interrupt) this.endWaiting(command);
 			const text = envelope(command);
 			const message = workPrompt(text, command.kind, command.payload);
 			const original = interrupt ? null : delegatedOriginal(command, text, binding.originalInput === true);
@@ -1087,7 +1107,11 @@ export class WorkRouter {
 				}
 			}, (error: unknown) => {
 				if (this.stopped) return;
-				this.store.setWorkCommandDelivery(command.id, error instanceof OmoCommandError ? "rejected" : "unknown", { error: errorText(error) });
+				// Bug 720: a refusal after the answer time finds the command unknown, and an unknown one is never sent again.
+				const again = !interrupt && notTaken(error, command.error) && this.store.getWorkCommand(command.id)?.delivery === "sending";
+				const refused = this.store.setWorkCommandDelivery(command.id, again ? "pending" : error instanceof OmoCommandError ? "rejected" : "unknown", { error: errorText(error) });
+				if (again) this.holdCommands(workId, binding);
+				if (refused.delivery === "rejected") this.tellRefused(refused);
 				if (!(error instanceof OmoCommandError)) this.store.observeWork(workId, "unknown", "prompt_receipt_unknown");
 				this.notify(workId);
 			});
@@ -1140,6 +1164,48 @@ export class WorkRouter {
 		});
 		await answered(held, `hold of work ${workId}`, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS).catch((error) => this.fail(error));
 		return true;
+	}
+
+	/**
+	 * Bug 720: a Stop goes past the commands that wait. Sent after it, one of them would start the work again that was just stopped, so
+	 * the Stop ends them.
+	 */
+	private endWaiting(stop: WorkCommand): void {
+		for (const waiting of this.store.unsettledWorkCommands(stop.workId)) {
+			if (waiting.delivery === "pending" && waiting.seq < stop.seq) this.store.setWorkCommandDelivery(waiting.id, "superseded", { disposition: `stopped_by:${stop.id}` });
+		}
+	}
+
+	/**
+	 * Bug 720: the engine refuses this session's prompts until its summary ended or the next engine has the session. compaction_end and the
+	 * end of the binding let the commands go. Either event can be missed (a dropped link), so the engine's own state does it too.
+	 */
+	private holdCommands(workId: string, binding: Binding): void {
+		const every = this.options.holdCheckMs ?? HOLD_CHECK_MS;
+		const timer = setTimeout(async () => {
+			const state = await answered(this.omo.command<{ isCompacting?: boolean }>("get_state", { sessionId: binding.sessionId }), "get_state", every)
+				.catch((error: unknown) => error instanceof OmoCommandError ? error : null);
+			if (!this.current(workId, binding) || binding.hold !== timer) return;
+			if (state === null || (!(state instanceof OmoCommandError) && state.isCompacting === true)) return this.holdCommands(workId, binding);
+			// The engine no longer has the session, and the event that says so was missed: the next command opens it again.
+			if (state instanceof OmoCommandError && state.code === "unknown_session") this.unbind(workId, "parked");
+			this.releaseCommands(workId, binding);
+		}, every);
+		timer.unref?.();
+		binding.hold = timer;
+	}
+
+	private releaseCommands(workId: string, binding: Binding): void {
+		clearTimeout(binding.hold);
+		binding.hold = undefined;
+		this.schedule(workId);
+	}
+
+	/** Bug 720: reconcile judges the newest command only, and not while the work runs, so a refusal for good is told to main here, at once. */
+	private tellRefused(command: WorkCommand): void {
+		const evidence = { commandId: command.id, commandSeq: command.seq, kind: command.kind, delivery: command.delivery, error: command.error };
+		this.alertMain(command.workId, reconcileWorkId({ reason: "reconcile_confirm_unreachable", commandId: command.id }), command.seq,
+			say(COMMAND_REFUSED, { seq: command.seq, error: command.error ?? "-" }), evidence, { source: "watcher", requiresUserAction: false });
 	}
 
 	/**
@@ -1652,6 +1718,7 @@ export class WorkRouter {
 			void this.readProviderRetryAtIdle(workId, binding).catch(error => this.fail(error));
 		}
 		this.options.onWorkEvent?.(workId, event);
+		if (event.type === "compaction_end" && binding.hold !== undefined) this.releaseCommands(workId, binding);
 		// Improvement 349: the engine applied a model switch. It sends model_changed only after every admission hook accepted
 		// the switch, with the model and thinking level now in force. Its thinking_level_changed is not used: a switch sends
 		// one before its admission and can still roll back, so a thinking-only change is recorded by the next reconcile.
@@ -1973,15 +2040,17 @@ export class WorkRouter {
 			this.options.onReconciled?.();
 			return;
 		}
-		const alert = this.store.recordWatchAlert(workId, { sourceKey: id, commandSeq: latest.seq,
-			summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(RECONCILE_CONFIRM_SUMMARIES[verdict.reason]!) : verdict.reason,
-			details: { ...verdict.evidence, source: "watcher", reconcile: true, requiresUserAction: true } });
+		const summary = RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(RECONCILE_CONFIRM_SUMMARIES[verdict.reason]!) : verdict.reason;
 		this.reconciled.set(workId, item(evidence.status));
-		if (alert) {
-			this.audit({ id, target: workId, verdict: "confirm", evidence: verdict.evidence, method: null, ok: true });
-			this.options.onUpdate?.(this.work(workId));
-		}
+		this.alertMain(workId, id, latest.seq, summary, verdict.evidence, { source: "watcher", reconcile: true, requiresUserAction: true });
 		this.options.onReconciled?.();
+	}
+
+	/** One alert per `id`: main is woken and the audit log gets its line only the first time. */
+	private alertMain(workId: string, id: string, commandSeq: number, summary: string, evidence: Record<string, unknown>, marks: Record<string, unknown>): void {
+		if (!this.store.recordWatchAlert(workId, { sourceKey: id, commandSeq, summary, details: { ...evidence, ...marks } })) return;
+		this.audit({ id, target: workId, verdict: "confirm", evidence, method: null, ok: true });
+		this.options.onUpdate?.(this.work(workId));
 	}
 
 	private audit(line: Pick<AuditLine, "id" | "target" | "verdict" | "evidence" | "method" | "ok" | "error">): void {

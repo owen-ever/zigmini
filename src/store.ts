@@ -4428,14 +4428,17 @@ export class Store {
 		return command;
 	}
 
-	/** A positive receipt wins over a delayed timeout. Unknown is never made pending for retry. */
+	/**
+	 * A positive receipt wins over a delayed timeout. Unknown is never made pending for retry. Bug 720: a command on its way is, when the
+	 * engine's refusal proves that nothing of it ran; it keeps its seq, so it goes again before the later ones.
+	 */
 	setWorkCommandDelivery(id: string, delivery: WorkDelivery, evidence: { disposition?: string; error?: string } = {}): WorkCommand {
 		return this.db.transaction(() => {
 			const command = this.getWorkCommand(id);
 			if (!command) throw new WorkStoreError("command_not_found", [id]);
 			if (command.delivery === "accepted" || command.delivery === "superseded") return command;
 			const transitions: Record<WorkDelivery, readonly WorkDelivery[]> = {
-				pending: ["sending", "accepted", "rejected", "superseded"], sending: ["accepted", "rejected", "unknown"],
+				pending: ["sending", "accepted", "rejected", "superseded"], sending: ["pending", "accepted", "rejected", "unknown"],
 				unknown: ["accepted", "rejected", "superseded"], rejected: ["superseded"], accepted: [], superseded: [],
 			};
 			if (command.delivery !== delivery && !transitions[command.delivery].includes(delivery)) throw new WorkStoreError("invalid_delivery_transition", [id]);
