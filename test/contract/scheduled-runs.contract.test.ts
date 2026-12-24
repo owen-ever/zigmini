@@ -349,21 +349,20 @@ test("(3) a blocked script never blocks main, and an input during main's work_up
 			return events.find((event) => event.type === "main.input.ack" && (event.data as { input_seq?: number }).input_seq === input.seq);
 		});
 		expect(ack.type).toBe("main.input.ack");
-		const held = mainRequests().filter((request) => request.userMessages.some((message) => message.includes("steer-477")));
-		expect(held).toHaveLength(0);
-
-		expect((await fetch(`${h.fakeModelUrl}/__control/release/${STEER_GATE}`, { method: "POST", signal: AbortSignal.timeout(10_000) })).ok).toBe(true);
-		const steered = await waitFor("main request carrying the steer", () =>
+		// Bug 719: main reads the input at once. The request that the gate still holds is ended for it before main wrote anything, and the next
+		// request of the same turn carries the work's notice and the input.
+		const steered = await waitFor("main request carrying the steer while the first one is held", () =>
 			mainRequests().find((request) => request.userMessages.some((message) => message.includes("steer-477"))));
 		expect(steered.workUpdateNotificationIds.length).toBeGreaterThan(0);
-		expect(steered.roles.slice(-2)).toEqual(["tool", "user"]);
+		expect(steered.roles.at(-1)).toBe("user");
 		expect(steered.userMessages.at(-1)).toContain("steer-477");
+		expect((await fetch(`${h.fakeModelUrl}/__control/release/${STEER_GATE}`, { method: "POST", signal: AbortSignal.timeout(10_000) })).ok).toBe(true);
 		await mainSettled(before);
 		await waitFor("the piped work completed", async () => (await works()).find((card) => card.id === workId && card.state === "completed"));
 		const prefaced = mainRequests().filter((request) => request.userMessages.some((message) => PREFACES.some((preface) => message.includes(preface))));
 		expect(prefaced).toHaveLength(0);
 		expect(await scriptProcesses()).toBe("");
-		evidence("3", { runningWhileMainAnswered: stillRunning?.state, mainRequestBeforeRelease: true, workId, steerAck: ack.seq,
+		evidence("3", { runningWhileMainAnswered: stillRunning?.state, steerReadBeforeRelease: true, workId, steerAck: ack.seq,
 			steerRequestRoles: steered.roles.slice(-3), mainRequestsWithPreface: prefaced.length });
 	} catch (error) { failWith(error); }
 }, 300_000);

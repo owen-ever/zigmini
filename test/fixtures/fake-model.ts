@@ -453,8 +453,10 @@ Bun.serve({
 			}
 		}
 		if (routedStream !== undefined) {
-			// Bug 704: the gate `answer-<call id>` keeps the answer that asks for this step half written until it is released.
-			const held = gates.get(`answer-${/"id":"(\w+_step_\d+)"/.exec(routedStream)?.[1] ?? ""}`);
+			// Bug 704: the gate `answer-<call id>` keeps the answer that asks for this step half written until it is released. The gate
+			// `call-<call id>` does so when the call itself is written and only its end is missing: an owner's message ends the first, not the second (bug 719).
+			const callId = /"id":"(\w+_step_\d+)"/.exec(routedStream)?.[1] ?? "", inCall = gates.get(`call-${callId}`);
+			const held = inCall ?? gates.get(`answer-${callId}`), written = inCall ? routedStream.lastIndexOf("data: ") : 0;
 			// The file `<dir>/fill` makes this answer report a full context, so the engine compacts before the next request.
 			const fill = /"(\/[^"\\]+)\/steps\\+"/.exec(routedStream)?.[1] ?? "";
 			const full = fill !== "" && existsSync(`${fill}/fill`);
@@ -464,10 +466,10 @@ Bun.serve({
 			held.count++;
 			return new Response(new ReadableStream({
 				async start(controller) {
-					controller.enqueue(new TextEncoder().encode(chunk({ role: "assistant", content: "half written " }, null)));
+					controller.enqueue(new TextEncoder().encode(inCall ? rest.slice(0, written) : chunk({ role: "assistant", content: "half written " }, null)));
 					held.entered.resolve();
 					await held.released.promise;
-					controller.enqueue(new TextEncoder().encode(rest));
+					controller.enqueue(new TextEncoder().encode(rest.slice(written)));
 					controller.close();
 				},
 			}), { headers: { "content-type": "text/event-stream" } });
