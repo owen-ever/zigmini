@@ -88,6 +88,7 @@
     { "repo": "senpi", "name": "monitor-wake-pause" },
     { "repo": "senpi", "name": "owner-message-first" },
     { "repo": "senpi", "name": "resume-while-starting" },
+    { "repo": "senpi", "name": "chatgpt-usage-method" },
     { "repo": "senpi", "name": "monitor-session-env" },
     { "repo": "senpi", "name": "ended-work-hold" }
   ]
