@@ -1,0 +1,279 @@
+Work 8e12c85f, 2026-12-25 KST, bug 787: an engine test that failed now and then.
+
+test:engine-source on e81d76a1e failed in 1 of 96 files. The test, the patch and the file it patches are the same as in dev 970831f91.
+The check asked the engine WITHOUT the patch state-dir-removal whether two removals of one folder at the same time both report a failure.
+Without the patch they race (that race is bug 766), so now and then one of them succeeds.
+
+Now the patched engine is asked about two removals at once, with the same expectation as before, and both engines are asked about a single one.
+
+===== The failure in test:engine-source =====
+(pass) the engine without state-dir-removal > also holds: the folders of two monitors are removed each on its own [0.61ms]
+64 | 	{
+65 | 		name: "a removal that fails says so to everyone who waits for it, and the next one tries again",
+66 | 		run: (m) => inTemp(m, async (dir, make) => {
+67 | 			const folder = make("mon_a"), parent = dirname(folder);
+68 | 			chmodSync(parent, 0o500);
+69 | 			try { deepStrictEqual((await Promise.allSettled([m.remove(dir, "mon_a"), m.remove(dir, "mon_a")])).map(({ status }) => status), ["rejected", "rejected"]); }
+              ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'fulfilled',
+    'rejected',
+-   'rejected'
+  ]
+
+ generatedMessage: true,
+     actual: [ "fulfilled", "rejected" ],
+   expected: [ "rejected", "rejected" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/engine-source/state-dir-removal.guards.ts:69:10
+      at inTemp (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-int/test/engine-source/state-dir-removal.guards.ts:27:14)
+(fail) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.71ms]
+commit: e81d76a1e
+start: 2026-12-25 01:48:14 KST
+### bun run test:engine-source
+ 22 pass
+ 0 fail
+ 46 pass
+ 0 fail
+ 26 pass
+ 0 fail
+ 31 pass
+ 0 fail
+ 15 pass
+ 0 fail
+ 54 pass
+ 0 fail
+ 41 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 19 pass
+ 0 fail
+ 22 pass
+ 0 fail
+ 20 pass
+ 0 fail
+ 49 pass
+ 0 fail
+ 23 pass
+ 0 fail
+ 45 pass
+ 0 fail
+ 31 pass
+ 0 fail
+ 22 pass
+ 0 fail
+ 47 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 32 pass
+ 0 fail
+ 49 pass
+ 0 fail
+ 45 pass
+ 0 fail
+ 21 pass
+ 0 fail
+ 10 pass
+ 0 fail
+ 14 pass
+ 0 fail
+ 30 pass
+ 0 fail
+ 47 pass
+ 0 fail
+ 83 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 18 pass
+ 0 fail
+ 37 pass
+ 0 fail
+ 21 pass
+ 0 fail
+ 19 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 37 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 9 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 18 pass
+ 0 fail
+ 12 pass
+ 0 fail
+ 17 pass
+ 0 fail
+ 15 pass
+ 0 fail
+ 22 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 7 pass
+ 0 fail
+ 13 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 31 pass
+ 0 fail
+ 15 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 28 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 13 pass
+ 0 fail
+ 56 pass
+ 0 fail
+ 33 pass
+ 0 fail
+ 30 pass
+ 0 fail
+ 33 pass
+ 0 fail
+ 39 pass
+ 0 fail
+ 13 pass
+ 0 fail
+ 12 pass
+ 0 fail
+ 13 pass
+ 0 fail
+ 18 pass
+ 0 fail
+ 53 pass
+ 0 fail
+ 21 pass
+ 0 fail
+ 13 pass
+ 0 fail
+ 4 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 14 pass
+ 0 fail
+(fail) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.71ms]
+ 7 pass
+ 1 fail
+TEST_SPLIT alone file=test/engine-source/state-dir-removal.test.ts exit=1
+ 8 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 11 pass
+ 0 fail
+ 24 pass
+ 0 fail
+ 4 pass
+ 0 fail
+ 39 pass
+ 0 fail
+ 8 pass
+ 0 fail
+ 1 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 4 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 2 pass
+ 0 fail
+ 5 pass
+ 0 fail
+ 2 pass
+ 0 fail
+ 1 pass
+ 0 fail
+ 3 pass
+ 0 fail
+ 2 pass
+ 0 fail
+ 1 pass
+ 0 fail
+ 6 pass
+ 0 fail
+ 18 pass
+ 0 fail
+ 60 pass
+ 0 fail
+TEST_SPLIT result shared=0 alone=96 failed=test/engine-source/state-dir-removal.test.ts
+EXIT 1
+ALL 1
+end: 2026-12-25 01:51:55 KST
+
+===== Before: the file 40 times =====
+commit: e81d76a1e
+start: 2026-12-25 01:52:22 KST
+(fail) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.74ms]
+(fail) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.62ms]
+(fail) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.74ms]
+(fail) the engine without state-dir-removal > also holds: a removal that fails says so to everyone who waits for it, and the next one tries again [0.62ms]
+ 318 pass
+ 2 fail
+EXIT 1
+end: 2026-12-25 01:52:41 KST
+
+===== After: the type check, and the file 200 times =====
+commit: e81d76a1e
+start: 2026-12-25 01:53:15 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/engine-source/state-dir-removal.test.ts --rerun-each 200
+ 1800 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 01:55:20 KST
+
+===== The mutation test of the patch, with the changed checks =====
+commit: e81d76a1e
+start: 2026-12-25 01:53:15 KST
+### bun run test:mutation engine-source-state-dir-removal.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=1164227757 sample=4 candidates=7
+MUTANT {"id":"host/omo-check/source/senpi/state-dir-removal.patch#join-dropped#0#+\tif (running !== undefined) return running;","file":"host/omo-check/source/senpi/state-dir-removal.patch","line":22,"operator":"join-dropped","killedBy":"a removal asked for while one of the same folder runs is that one: Expected values to be strictly deep-equal:","verdict":"killed","ms":832}
+MUTANT {"id":"host/omo-check/source/senpi/state-dir-removal.patch#never-forgotten#0#+\tconst removal = rm(dir, { recursive: true, force: true }).finally(() => removals.delete(dir));","file":"host/omo-check/source/senpi/state-dir-removal.patch","line":23,"operator":"never-forgotten","killedBy":"a removal that fails says so to everyone who waits for it, and the next one tries again: EACCES: permissi
+MUTANT {"id":"host/omo-check/source/senpi/state-dir-removal.patch#one-key-for-all#0#+\tconst dir = monitorStateDir(terminalDir, monitorId);","file":"host/omo-check/source/senpi/state-dir-removal.patch","line":20,"operator":"one-key-for-all","killedBy":"the folders of two monitors are removed each on its own: Expected \"actual\" not to be reference-equal to \"expected\":","verdict":"killed","ms":84
+MUTANT {"id":"host/omo-check/source/senpi/state-dir-removal.patch#equality-flip#0#+\tif (running !== undefined) return running;","file":"host/omo-check/source/senpi/state-dir-removal.patch","line":22,"operator":"equality-flip","killedBy":"a removal asked for while one of the same folder runs is that one: Expected values to be strictly deep-equal:","verdict":"killed","ms":832}
+MUTATION_RESULT seed=1164227757 killed=4/4
+ 4 pass
+ 0 fail
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+EXIT 0
+ALL 0
+end: 2026-12-25 01:53:22 KST
