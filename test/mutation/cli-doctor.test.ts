@@ -7,6 +7,8 @@ import { MUTATION_REGIONS } from "../unit/cli-doctor.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/cli-doctor.guards.ts") };
+// Bug 735: collect() reads the slot records, which only these guards set up; a survivor of SPEC runs against them too.
+const SLOT_SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/doctor-active-slot.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
@@ -28,7 +30,8 @@ test("plan todo 11 guard tests kill a seeded sample of code mutants of zigmini d
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (overBudget(started, budgetMs)) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
-		const result = await runMutant(mutant, SPEC);
+		let result = await runMutant(mutant, SPEC);
+		if (result.killedBy === null) result = await runMutant(mutant, SLOT_SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
 	}
