@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 720, the work half, and the rest of bug 714, work 8e12c85f): an instruction sent to a work while its conversation is being summarized reaches the work by itself. Why: the engine takes nothing in during a summary and refuses what arrives. The gateway marked such an instruction as refused, never sent it again, and didn't tell main. The same happened to merge notices, to your answer to a work's question, and to an instruction sent at the moment of an update.
+  - The instruction keeps its place and goes once when the summary is done, or when the next engine has the session. Later instructions wait behind it. A gateway restart doesn't lose it.
+  - The card says that the instruction goes when the summary is done, not that it could not be delivered. If the summary takes longer than 10 minutes, main is told once.
+  - Stop still works at once. It also drops the instructions that waited before it, so an old one can't start a stopped work again.
+  - Main hears at once of every command a work refuses for good.
+  - A command that may have run is still never sent again. Commands refused before this version are not sent again. No data step.
 - Patch notes: bugs 767, 768 and 769 (work 8e12c85f, docs only). A report that finishes one instruction closes the whole work as "Completed", even when steps are left (767). A cancelled work goes on by itself, because the engine's goal wakes it again; three works did that on 2026-12-24 and read about 32 million cached tokens (768). When you change the language during a sign-in, some texts may stay in the old one; this is a suspicion, not yet reproduced (769). Why: the operator asked for these fixes, and each entry keeps the cause, who is affected and the direction of the fix. No behavior change yet.
 - Work cards now tell apart a work that waits, one that stopped and one that gives no sign of life (bug 765, work f4553ba6). Why: all three read "Unresponsive", so a card didn't say whether anything was wrong. On 2026-12-24 two works had finished their part and waited for their bundle to merge, and both looked dead.
   - **Waiting**: the work finished its part and waits for its merge turn, or for the work whose branch took its commits in. The card names that work. The gateway reads this from the merge queue and from git, not from the words of the report. Main no longer gets an alert after 10 minutes for such a work, only one after 150 minutes.

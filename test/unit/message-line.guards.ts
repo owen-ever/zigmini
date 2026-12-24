@@ -21,7 +21,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "if (line && input && messageSeq !== undefined && this.omoStatus", lines: 7 },
 	{ file: "src/hub.ts", anchor: "const queued = state && data.input_id && state.ordered?.some(", lines: 13 },
 	{ file: "src/hub.ts", anchor: "if (!rt.running && receipt?.disposition === \"queued\") void this.reconcileMainUsers(", lines: 1 },
-	{ file: "src/hub.ts", anchor: "function goesAgain(error: unknown)" },
+	{ file: "src/omo/client.ts", anchor: "function goesAgain(error: unknown)" },
 	{ file: "src/hub.ts", anchor: "if (line && messageSeq !== undefined && !retired", lines: 9 },
 	{ file: "src/hub.ts", anchor: "if (messageSeq !== undefined && rt.stopMessages.delete(messageSeq))", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (blockingCompaction(event) && !rt.running) this.noteSummary", lines: 1 },

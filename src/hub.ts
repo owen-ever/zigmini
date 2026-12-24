@@ -2,7 +2,7 @@ import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, 
 import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc, sessionPathRetryMs } from "./omo/generations.ts";
 import { entryNotFound, readHistory } from "./omo/session-entries.ts";
 import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type TextReceipt, type Trust } from "./protocol.ts";
@@ -271,21 +271,6 @@ export const REQUIRED_COMPACTION_REFUSALS: ReadonlySet<string> = new Set([
 	"Context remains above the compaction threshold because compaction did not complete. Retry the prompt to run compaction again, or start a new session.",
 	"Context remains above the compaction threshold because compaction did not complete",
 ]);
-/**
- * Bug 720: the engine's exact refusal of a prompt that arrives while it summarizes the conversation. It refuses before it queues the
- * prompt or starts a turn, also after it already said it took the command in, so nothing of the message ran.
- */
-export const COMPACTION_RUNNING_REFUSAL = "Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.";
-/**
- * The errorCode of an engine that an update is ending (since OMO 5.1.188, senpi#8514): it starts no turn any more on a session it still
- * holds, records nothing of the message and lets the session go to the next engine at once.
- */
-export const HANDOFF_REFUSAL = "handoff_preflight_expired";
-/** Why a prompt was refused of which nothing ran, so that it goes again by itself; null for every other error. */
-function goesAgain(error: unknown): "compaction_in_progress" | "session_handed_over" | null {
-	if (!(error instanceof OmoCommandError) || error.command !== "prompt") return null;
-	return error.code === COMPACTION_RUNNING_REFUSAL ? "compaction_in_progress" : error.errorCode === HANDOFF_REFUSAL ? "session_handed_over" : null;
-}
 /**
  * Bug 718: how long the line waits for the engine's answer to a written message before it asks what became of the message. Of 959
  * measured answers the slowest took 522 ms; an account at its limit first asks for its usage over the network, so there is room.
