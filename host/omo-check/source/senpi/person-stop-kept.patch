@@ -1,0 +1,32 @@
+diff --git a/packages/coding-agent/src/core/run-holds.ts b/packages/coding-agent/src/core/run-holds.ts
+index 50603c0..7676fe7 100644
+--- a/packages/coding-agent/src/core/run-holds.ts
++++ b/packages/coding-agent/src/core/run-holds.ts
+@@ -31,11 +31,6 @@ function inheritedData(hold: SessionHold | undefined): InheritedData | undefined
+ 		: undefined;
+ }
+ 
+-function localSeq(hold: SessionHold): number | undefined {
+-	const seq = (hold.data as Partial<LocalSeqData> | undefined)?.localSeq;
+-	return typeof seq === "number" ? seq : undefined;
+-}
+-
+ /**
+  * Run-level holds on the shared hold ledger (senpi#3811): fences on a parent for each run its Stop paused, and the
+  * one inherited hold a child carries while its owning parent's run is paused. Every seq compared here comes from
+@@ -126,11 +121,11 @@ export class RunHolds {
+ 	}): ReleaseInheritedResult {
+ 		const refusal = this.refusal(request);
+ 		if (refusal) return refusal.reason === "not_held" ? this.repeatedRelease(request) : refusal;
+-		const direct = this.ledger.holds.filter((hold) => hold.kind === "session_hold");
+-		const observed = direct.filter((hold) => (localSeq(hold) ?? Number.POSITIVE_INFINITY) <= request.childSeqCutoff);
+-		this.ledger.release([INHERITED_KEY, ...observed.map((hold) => hold.key)], "run_resume");
++		// zigmini person-stop-kept (bug 721): the parent releases only its own hold. A person's Stop on this child, made before the
++		// parent's pause or after it, stays until a person resumes or writes here, and the parent hears that it holds (held_by_user).
++		this.ledger.release([INHERITED_KEY], "run_resume");
+ 		this.lastRelease = { parentSessionId: request.parentSessionId, parentPauseSeq: request.parentPauseSeq };
+-		return { released: true, otherHoldLive: direct.length > observed.length };
++		return { released: true, otherHoldLive: this.ledger.holds.some((hold) => hold.kind === "session_hold") };
+ 	}
+ 
+ 	/**

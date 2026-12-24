@@ -1,0 +1,272 @@
+Command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- sh <scripts>/checks.sh "$WT" <own engine clone>/senpi <scratch>
+  checks.sh: engine whole-source tsgo with and without this patch (passes when the patch adds no error and src/ has none), then bun test of the engine-source guards person-stop-kept, run-resume-repeat, omo-run-resume-repeat, resume-release-barrier, omo-stop-session-work, update-background (each file alone, temp HOME/ZIGMINI_HOME/ZGW_HOME, ZGW_PORT=18721), then bun x tsc --noEmit of the gateway
+Commit: c129defc5 with uncommitted fix (person-stop-kept patch, series.json entry, README row, guards, tests)
+Engine: OMO 5.1.188 / senpi 2026.12.23-4
+Local time: 2026-12-24 22:06:01 KST (start)
+Exit: === ALL 0, heavy exit 0
+$ bun host/heavy-slot.ts run test --clean-env -- sh "<scripts>/checks.sh" "~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-721" "<engine-clone-parent>/senpi" "<scratch-parent>/scratch"
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 예상 시작 22:46)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 3/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 4/4, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 4/4, 정상, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 2/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/4, 정상, 빈 메모리 10.9 GiB 필요, 예상 없음)
+=== STEP engine-typecheck-no-new-error: typecheck
+errors with the patch: 56, without it: 56
+errors in src/: 0
+errors only with the patch:
+=== EXIT engine-typecheck-no-new-error 0
+=== STEP person-stop-kept: env HOME=<scratch-parent>/scratch/home TMPDIR=<scratch-parent>/scratch ZIGMINI_HOME=<scratch-parent>/scratch/zigmini ZGW_HOME=<scratch-parent>/scratch/zigmini ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/person-stop-kept.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/person-stop-kept.test.ts:
+(pass) engine source bug 721: the person's Stop survives a plain parent run Resume [1094.08ms]
+(pass) engine source bug 721: the person's Stop survives a parent run Resume after update handoff [29.49ms]
+(pass) engine source bug 721: the parent's Resume lifts the drain hold of a child an update parked, and the handoff still holds it [15.83ms]
+(pass) engine source bug 721: the person's Stop of a child an update parked keeps the Stop and the drain hold [14.51ms]
+(pass) engine source bug 721: the parent's own hold is released and the child runs [21.55ms]
+(pass) engine source bug 721: the person's Resume releases a surviving Stop [23.00ms]
+(pass) engine source bug 721: the person's new message releases a surviving Stop [28.23ms]
+(pass) engine source bug 721, engine without the patch fails: the person's Stop survives a plain parent run Resume [84.78ms]
+(pass) engine source bug 721, engine without the patch also holds: the parent's own hold is released and the child runs [23.03ms]
+(pass) engine source bug 721, engine without the patch also holds: the person's Resume releases a surviving Stop [23.11ms]
+(pass) engine source bug 721, engine without the patch also holds: the person's new message releases a surviving Stop [22.53ms]
+
+ 11 pass
+ 0 fail
+ 1 expect() calls
+Ran 11 tests across 1 file. [2.57s]
+=== EXIT person-stop-kept 0
+=== STEP run-resume-repeat: env HOME=<scratch-parent>/scratch/home TMPDIR=<scratch-parent>/scratch ZIGMINI_HOME=<scratch-parent>/scratch/zigmini ZGW_HOME=<scratch-parent>/scratch/zigmini ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/run-resume-repeat.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/run-resume-repeat.test.ts:
+(pass) engine source run-resume-repeat: the same release asked again is a release, another parent's or another pause's is not [0.97ms]
+(pass) engine source run-resume-repeat: a Stop since the release is never reported as released [0.09ms]
+(pass) engine source run-resume-repeat: the child answers in time when its resume turn waits behind a compaction, and a repeat joins that turn [0.38ms]
+(pass) engine source run-resume-repeat: a repeat after a person resumed the child starts no turn [0.13ms]
+(pass) engine source run-resume-repeat: the parent's Resume frees a child that a new host reopened, or an old one gave up, before anybody came [2.81ms]
+(pass) engine source run-resume-repeat: a hold that is still live, or a turn that did not start, is said [0.07ms]
+(pass) engine source run-resume-repeat: a first release starts its own turn, and a failed turn is logged [0.11ms]
+(pass) engine source run-resume-repeat: a refusal and a Stop start no turn [0.03ms]
+(pass) engine source run-resume-repeat: a child nobody paused, an older pause and a newer pause are refused [0.03ms]
+(pass) engine source run-resume-repeat: a Stop just after a run ended counts for that run and never for the next one [0.17ms]
+(pass) engine source run-resume-repeat: the patch changes only the session's run Resume and its hold book
+(pass) engine source run-resume-repeat, engine without the patch fails: the same release asked again is a release, another parent's or another pause's is not [1.02ms]
+(pass) engine source run-resume-repeat, engine without the patch fails: a Stop since the release is never reported as released [0.05ms]
+(pass) engine source run-resume-repeat, engine without the patch fails: the child answers in time when its resume turn waits behind a compaction, and a repeat joins that turn [0.08ms]
+(pass) engine source run-resume-repeat, engine without the patch fails: a repeat after a person resumed the child starts no turn [0.08ms]
+(pass) engine source run-resume-repeat, engine without the patch fails: the parent's Resume frees a child that a new host reopened, or an old one gave up, before anybody came [0.07ms]
+(pass) engine source run-resume-repeat, engine without the patch fails: a hold that is still live, or a turn that did not start, is said [0.03ms]
+(pass) engine source run-resume-repeat, engine without the patch also holds: a first release starts its own turn, and a failed turn is logged [0.04ms]
+(pass) engine source run-resume-repeat, engine without the patch also holds: a refusal and a Stop start no turn
+(pass) engine source run-resume-repeat, engine without the patch also holds: a child nobody paused, an older pause and a newer pause are refused [0.06ms]
+(pass) engine source run-resume-repeat, engine without the patch also holds: a Stop just after a run ended counts for that run and never for the next one [0.13ms]
+
+ 21 pass
+ 0 fail
+ 6 expect() calls
+Ran 21 tests across 1 file. [1.74s]
+=== EXIT run-resume-repeat 0
+=== STEP omo-run-resume-repeat: env HOME=<scratch-parent>/scratch/home TMPDIR=<scratch-parent>/scratch ZIGMINI_HOME=<scratch-parent>/scratch/zigmini ZGW_HOME=<scratch-parent>/scratch/zigmini ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/omo-run-resume-repeat.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/omo-run-resume-repeat.test.ts:
+(pass) engine source omo-run-resume-repeat: a child on a host that starts its turn later is released, and its turn is tracked from the answer on [11.65ms]
+(pass) engine source omo-run-resume-repeat: a turn that started before the answer was read is not begun a second time [0.03ms]
+(pass) engine source omo-run-resume-repeat: a child in the parent's process that starts its turn later is released [0.14ms]
+(pass) engine source omo-run-resume-repeat: a retry that fails keeps the reason the child was lost for [5.07ms]
+(pass) engine source omo-run-resume-repeat: a child somebody else holds stays held [0.06ms]
+(pass) engine source omo-run-resume-repeat: a child that starts its turn at once answers with it [0.04ms]
+(pass) engine source omo-run-resume-repeat: the patch changes only the pause code of the task package [0.03ms]
+(pass) engine source omo-run-resume-repeat, engine without the patch fails: a child on a host that starts its turn later is released, and its turn is tracked from the answer on [0.94ms]
+(pass) engine source omo-run-resume-repeat, engine without the patch fails: a turn that started before the answer was read is not begun a second time [0.05ms]
+(pass) engine source omo-run-resume-repeat, engine without the patch fails: a child in the parent's process that starts its turn later is released [0.10ms]
+(pass) engine source omo-run-resume-repeat, engine without the patch fails: a retry that fails keeps the reason the child was lost for [2.85ms]
+(pass) engine source omo-run-resume-repeat, engine without the patch also holds: a child somebody else holds stays held [0.04ms]
+(pass) engine source omo-run-resume-repeat, engine without the patch also holds: a child that starts its turn at once answers with it [0.02ms]
+
+ 13 pass
+ 0 fail
+ 4 expect() calls
+Ran 13 tests across 1 file. [1084.00ms]
+=== EXIT omo-run-resume-repeat 0
+=== STEP resume-release-barrier: env HOME=<scratch-parent>/scratch/home TMPDIR=<scratch-parent>/scratch ZIGMINI_HOME=<scratch-parent>/scratch/zigmini ZGW_HOME=<scratch-parent>/scratch/zigmini ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/resume-release-barrier.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/resume-release-barrier.test.ts:
+(pass) engine source resume-release-barrier: a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn) [1.27ms]
+(pass) engine source resume-release-barrier: a Resume for a newer Stop also goes on when the release in flight finishes its delivered turn [0.16ms]
+(pass) engine source resume-release-barrier: releaseSettled is pending while a release is in flight and settles at each settle point [0.18ms]
+(pass) engine source resume-release-barrier: a Resume during a release with no newer hold does not wait (it joins that release) [0.06ms]
+(pass) engine source resume-release-barrier: a Resume with no release in flight releases at once [0.05ms]
+(pass) engine source resume-release-barrier: a peer's Resume (unlessStopped, or of an interrupted run) reaches upstream's own answer without a wait and is no person's input [0.13ms]
+(pass) engine source resume-release-barrier: the patch changes agent-session.ts and engine-turn-hold.ts only, and every settle point lowers the barrier through lowerBarrier [0.11ms]
+(pass) engine source resume-release-barrier, engine without the patch fails: a Resume for a newer Stop waits for the release in flight, then releases the newer holds (aborted resume turn) [0.88ms]
+(pass) engine source resume-release-barrier, engine without the patch fails: a Resume for a newer Stop also goes on when the release in flight finishes its delivered turn [3.30ms]
+(pass) engine source resume-release-barrier, engine without the patch fails: releaseSettled is pending while a release is in flight and settles at each settle point [0.04ms]
+(pass) engine source resume-release-barrier, engine without the patch also holds: a Resume during a release with no newer hold does not wait (it joins that release) [0.10ms]
+(pass) engine source resume-release-barrier, engine without the patch also holds: a Resume with no release in flight releases at once [0.02ms]
+(pass) engine source resume-release-barrier, engine without the patch also holds: a peer's Resume (unlessStopped, or of an interrupted run) reaches upstream's own answer without a wait and is no person's input [0.07ms]
+
+ 13 pass
+ 0 fail
+ 3 expect() calls
+Ran 13 tests across 1 file. [2.08s]
+=== EXIT resume-release-barrier 0
+=== STEP omo-stop-session-work: env HOME=<scratch-parent>/scratch/home TMPDIR=<scratch-parent>/scratch ZIGMINI_HOME=<scratch-parent>/scratch/zigmini ZGW_HOME=<scratch-parent>/scratch/zigmini ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/omo-stop-session-work.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/omo-stop-session-work.test.ts:
+(pass) engine source omo-stop-session-work: workflows and pools end before the children, and only what is open in this session ends [2.86ms]
+(pass) engine source omo-stop-session-work: what cannot be ended is named with its reason, and the children end all the same [0.11ms]
+(pass) engine source omo-stop-session-work: a cancel that meets another one of the same child gets that one's outcome, and a later one asks the child again [0.82ms]
+(pass) engine source omo-stop-session-work: the task extension answers the session's full stop with it [0.05ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: workflows and pools end before the children, and only what is open in this session ends [0.21ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: what cannot be ended is named with its reason, and the children end all the same [0.02ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: a cancel that meets another one of the same child gets that one's outcome, and a later one asks the child again [0.97ms]
+(pass) engine source omo-stop-session-work, engine without the patch fails: the task extension answers the session's full stop with it [0.02ms]
+
+ 8 pass
+ 0 fail
+ 4 expect() calls
+Ran 8 tests across 1 file. [1137.00ms]
+=== EXIT omo-stop-session-work 0
+=== STEP update-background: env HOME=<scratch-parent>/scratch/home TMPDIR=<scratch-parent>/scratch ZIGMINI_HOME=<scratch-parent>/scratch/zigmini ZGW_HOME=<scratch-parent>/scratch/zigmini ZGW_PORT=18721 NO_COLOR=1 bun test ./test/engine-source/update-background.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/update-background.test.ts:
+(pass) engine source update-background: a running session is asked once, leaves its cells and holds its automatic turns, and an idle one closes without a notice [9.20ms]
+(pass) engine source update-background: the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits [0.24ms]
+(pass) engine source update-background: a foreground cell detaches for the move as it does for steering [0.16ms]
+(pass) engine source update-background: a turn that ended for the move is gone on with by exactly one notice [0.18ms]
+(pass) engine source update-background: a step is cut only after ten minutes, once, and the notice names what was cut [0.16ms]
+(pass) engine source update-background: a call that still waited for its permission is named as not run, with every call after it [0.09ms]
+(pass) engine source update-background: a session that closes starts no turn: the message stays in custody, and an itemized batch learns that it was refused [0.59ms]
+(pass) engine source update-background: a turn still being prepared when its session closes asks the model nothing [94.19ms]
+(pass) engine source update-background: a session waits two minutes for its cells, counted from the end of its turn [0.12ms]
+(pass) engine source update-background: an open that delivers a waiting message answers first, and the turn it starts asks the model after that [40.02ms]
+(pass) engine source update-background: two waiting messages do not make an open wait for the turn that waits for it [28.85ms]
+(pass) engine source update-background: a session the gateway opens before the new host does goes on with what the move left, a cut run too [87.95ms]
+(pass) engine source update-background: an idle session that moved has no notice: the drain's hold alone lets the gateway's open deliver what waited [28.42ms]
+senpi rpc session rpc-bea246d2-776d-3 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: a drain asks every session, and one with a live cell stays [45.11ms]
+senpi rpc session rpc-bea246d2-776d-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-3 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-4 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-6 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-5 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: one session leaves a serving host, which keeps the others and may open it again [32.37ms]
+(pass) engine source update-background: a session handle names its host [0.18ms]
+(pass) engine source update-background: a background command that ended with its engine wakes the session, and nothing to tell does not [0.16ms]
+(pass) engine source update-background: the gateway's open of a session a crash cut starts nothing and keeps its updates held [16.90ms]
+senpi rpc session rpc-bea246d2-776d-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-bea246d2-776d-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: a drain parks an idle session and leaves a running one until its turn ends [12.27ms]
+(pass) engine source update-background: the patch changes the files this list names [0.08ms]
+(pass) engine source update-background, engine without the patch fails: a running session is asked once, leaves its cells and holds its automatic turns, and an idle one closes without a notice [0.26ms]
+(pass) engine source update-background, engine without the patch fails: the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits [0.83ms]
+(pass) engine source update-background, engine without the patch fails: a foreground cell detaches for the move as it does for steering [0.09ms]
+(pass) engine source update-background, engine without the patch fails: a turn that ended for the move is gone on with by exactly one notice [0.02ms]
+(pass) engine source update-background, engine without the patch fails: a step is cut only after ten minutes, once, and the notice names what was cut [0.01ms]
+(pass) engine source update-background, engine without the patch fails: a call that still waited for its permission is named as not run, with every call after it [0.02ms]
+(pass) engine source update-background, engine without the patch fails: a session that closes starts no turn: the message stays in custody, and an itemized batch learns that it was refused [0.31ms]
+(pass) engine source update-background, engine without the patch fails: a turn still being prepared when its session closes asks the model nothing [46.53ms]
+(pass) engine source update-background, engine without the patch fails: a session waits two minutes for its cells, counted from the end of its turn [0.04ms]
+(pass) engine source update-background, engine without the patch fails: an open that delivers a waiting message answers first, and the turn it starts asks the model after that [10.62ms]
+(pass) engine source update-background, engine without the patch fails: two waiting messages do not make an open wait for the turn that waits for it [10.23ms]
+(pass) engine source update-background, engine without the patch fails: a session the gateway opens before the new host does goes on with what the move left, a cut run too [20020.47ms]
+(pass) engine source update-background, engine without the patch fails: an idle session that moved has no notice: the drain's hold alone lets the gateway's open deliver what waited [20030.06ms]
+(pass) engine source update-background, engine without the patch fails: a drain asks every session, and one with a live cell stays [26.47ms]
+(pass) engine source update-background, engine without the patch fails: one session leaves a serving host, which keeps the others and may open it again [0.20ms]
+(pass) engine source update-background, engine without the patch fails: a session handle names its host [0.14ms]
+(pass) engine source update-background, engine without the patch fails: a background command that ended with its engine wakes the session, and nothing to tell does not [0.05ms]
+(pass) engine source update-background, engine without the patch also holds: the gateway's open of a session a crash cut starts nothing and keeps its updates held [17.04ms]
+(pass) engine source update-background, engine without the patch also holds: a drain parks an idle session and leaves a running one until its turn ends [11.39ms]
+
+ 39 pass
+ 0 fail
+ 17 expect() calls
+Ran 39 tests across 1 file. [42.90s]
+=== EXIT update-background 0
+=== STEP gateway-tsc: bun x tsc --noEmit
+=== EXIT gateway-tsc 0
+=== ALL 0
