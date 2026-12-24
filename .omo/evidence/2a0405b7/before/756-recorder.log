@@ -1,0 +1,31 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before2.uLM6Wn1Xku/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before2.uLM6Wn1Xku/home" bun test test/contract/harness-gateway-address.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/harness-gateway-address.contract.test.ts:
+31 | 				expect(h.fakeModelRequests().some((r) => r.userMessages.some((m) => m.includes(message)))).toBe(true);
+32 | 			}
+33 | 		} finally {
+34 | 			await h.stop();
+35 | 		}
+36 | 		expect(requests).toEqual([]);
+                        ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "GET /api/profile",
++   "GET /api/profile",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/contract/harness-gateway-address.contract.test.ts:36:20)
+(fail) bug 756: main and work turns never reach an inherited gateway port [7972.99ms]
+
+ 0 pass
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [8.00s]
+error: script "heavy" exited with code 1
+EXIT 1

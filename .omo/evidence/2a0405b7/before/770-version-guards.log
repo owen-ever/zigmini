@@ -1,0 +1,41 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before2.uLM6Wn1Xku/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before2.uLM6Wn1Xku/home" bun test test/unit/private-strings.test.ts -t "private-strings guard: (a-line-that-stays|every-version-keeps)"
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+428 | 				asked.set(hash, (asked.get(hash) ?? 0) + 1);
+429 | 				return false;
+430 | 			}
+431 | 		}
+432 | 		deepStrictEqual(ps.scanGitObjects(gitDir, { hashes: new Counting(), terms: [] }), []);
+433 | 		deepStrictEqual(lines.map((_, n) => asked.get(ps.hashTerm(`stay${n}`))), [1, 1, 1, 1, 1, 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   6,
++   5,
++   4,
++   3,
++   2,
+    1,
+-   1,
+-   1,
+-   1,
+-   1,
+-   1
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/private-strings.guards.ts:433:3)
+      at withDir (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/private-strings.guards.ts:158:10)
+(fail) private-strings guard: a-line-that-stays-in-a-file-is-checked-once-over-all-its-versions [103.51ms]
+(pass) private-strings guard: every-version-keeps-its-findings-and-a-line-clean-under-one-name-is-checked-under-another [112.34ms]
+
+ 1 pass
+ 28 filtered out
+ 1 fail
+Ran 2 tests across 1 file. [242.00ms]
+error: script "heavy" exited with code 1
+EXIT 1

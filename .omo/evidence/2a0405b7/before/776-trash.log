@@ -1,0 +1,94 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "HOME=<temp home>" "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-776.JDKxCNaF9U/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-776.JDKxCNaF9U/home" bun test ./test/unit/fresh-install-check.test.ts ./test/unit/no-real-trash.test.ts -t "bug 776|bug 644|Trash"
+bun test v1.4.2 (744846f84)
+
+test/unit/fresh-install-check.test.ts:
+(pass) bug 644: cleanup leaves alone another process whose command line has the run id [347.11ms]
+67 | 		expect(child).toBeGreaterThan(0);
+68 | 		const result = await check.cleanupRun(l, () => {});
+69 | 		expect(result.problems).toEqual([]);
+70 | 		expect(result.ok).toBe(true);
+71 | 		expect(result.actions.slice(0, 2)).toEqual([`kill -TERM ${Math.min(own.pid, child)}`, `kill -TERM ${Math.max(own.pid, child)}`]);
+72 | 		expect(result.actions.slice(2)).toEqual([`delete ${l.root}`]);
+                                       ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "delete /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-fresh-install-644-XtIPCl/run-C4R98U/qa/zigmini-qa-32-50694165072426",
++   "trash /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-fresh-install-644-XtIPCl/run-C4R98U/qa/zigmini-qa-32-50694165072426 -> <temp home>/.Trash/zigmini-qa-32-50694165072426-1798110217216",
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/fresh-install-check.test.ts:72:35)
+(fail) bug 644: cleanup still stops the run's own processes, a child that left the run folder too [1486.24ms]
+84 | 	const { l, qa } = ownRun();
+85 | 	mkdirSync(join(l.zigminiHome, "sessions"), { recursive: true });
+86 | 	writeFileSync(join(l.zigminiHome, "sessions", "main.jsonl"), "{}\n");
+87 | 	const result = await check.cleanupRun(l, () => {});
+88 | 	const [kept] = existsSync(join(qa, "records")) ? readdirSync(join(qa, "records")) : [];
+89 | 	expect(result).toEqual({ ok: true, actions: [`records 1 -> ${join(qa, "records", String(kept))}`, `delete ${l.root}`], problems: [] });
+                     ^
+error: expect(received).toEqual(expected)
+
+  {
+    "actions": [
+-     "records 1 -> /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-fresh-install-644-XtIPCl/run-uhSvmz/qa/records/undefined",
+-     "delete /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-fresh-install-644-XtIPCl/run-uhSvmz/qa/zigmini-qa-32-54987404414452",
++     "trash /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-fresh-install-644-XtIPCl/run-uhSvmz/qa/zigmini-qa-32-54987404414452 -> <temp home>/.Trash/zigmini-qa-32-54987404414452-1798110217984",
+    ],
+    "ok": true,
+    "problems": [],
+  }
+
+- Expected  - 2
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/fresh-install-check.test.ts:89:17)
+(fail) bug 776: cleanup deletes the run folder and keeps its conversations beside it [663.62ms]
+ 95 | 	const { l, qa } = ownRun();
+ 96 | 	mkdirSync(l.zigminiHome, { recursive: true });
+ 97 | 	writeFileSync(join(l.zigminiHome, "gateway.sqlite"), "usage");
+ 98 | 	writeFileSync(join(qa, "records"), "a file where the folder belongs");
+ 99 | 	const result = await check.cleanupRun(l, () => {});
+100 | 	expect(result.ok).toBe(false);
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/fresh-install-check.test.ts:100:20)
+(fail) bug 776: a run folder whose records cannot be kept stays, and the cleanup fails [782.68ms]
+
+test/unit/no-real-trash.test.ts:
+46 | });
+47 | 
+48 | test("no tracked test or check script names the real Trash outside the listed exceptions", async () => {
+49 | 	const files = (await trackedCode()).filter(testCode);
+50 | 	expect(files.length).toBeGreaterThan(100);
+51 | 	expect(files.filter((path) => !(path in REAL_TRASH_ALLOWED) && REAL_TRASH.test(read(path)))).toEqual([]);
+                                                                                                   ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "scripts/fresh-install-check.ts",
++   "test/fixtures/agent-collaboration-web-qa.ts",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/no-real-trash.test.ts:51:95)
+(fail) no tracked test or check script names the real Trash outside the listed exceptions [264.60ms]
+(pass) the patterns catch the Finder and Trash forms the fixtures used [0.17ms]
+
+ 2 pass
+ 38 filtered out
+ 4 fail
+ 24 expect() calls
+Ran 6 tests across 2 files. [3.59s]
+error: script "heavy" exited with code 1
+EXIT 1
+folders in <temp home>/.Trash after the run: 3

@@ -1,0 +1,101 @@
+{
+  "target": "bug 610 android/build.sh mutation evidence copy",
+  "seed": 506020460,
+  "count": 10,
+  "candidates": 16,
+  "excluded": {},
+  "ms": 2057,
+  "results": [
+    {
+      "id": "line-deletion#0#[ \"$status\" -ne 0 ] || status=1",
+      "file": "android/build.sh",
+      "line": 263,
+      "operator": "line-deletion",
+      "before": "\t\t\t[ \"$status\" -ne 0 ] || status=1",
+      "after": ":",
+      "killedBy": "a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break: exit code: expected 1, got 0"
+    },
+    {
+      "id": "status-test-flip#0#[ \"$status\" -ne 0 ] || status=1",
+      "file": "android/build.sh",
+      "line": 263,
+      "operator": "status-test-flip",
+      "before": "\t\t\t[ \"$status\" -ne 0 ] || status=1",
+      "after": "\t\t\t[ \"$status\" -eq 0 ] || status=1",
+      "killedBy": "a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break: exit code: expected 1, got 0"
+    },
+    {
+      "id": "line-deletion#0#if [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "file": "android/build.sh",
+      "line": 261,
+      "operator": "line-deletion",
+      "before": "\t\tif [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "after": ":",
+      "killedBy": "a log with one seed line is copied as android-<name>-<time>-seed<seed>.txt: exit code (stderr \"/tmp/zgw-mutant-run-S1e7WH/zgw-mutation-evidence-8rRv7m/android/build.sh: line 265: syntax error near unexpected token `fi'\\n\"): expected 0, got 2"
+    },
+    {
+      "id": "line-deletion#0#fi",
+      "file": "android/build.sh",
+      "line": 265,
+      "operator": "line-deletion",
+      "before": "\t\tfi",
+      "after": ":",
+      "killedBy": "a log with one seed line is copied as android-<name>-<time>-seed<seed>.txt: exit code (stderr \"/tmp/zgw-mutant-run-S1e7WH/zgw-mutation-evidence-EbapvU/android/build.sh: line 269: syntax error near unexpected token `done'\\n\"): expected 0, got 2"
+    },
+    {
+      "id": "negation-drop#0#if [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "file": "android/build.sh",
+      "line": 261,
+      "operator": "negation-drop",
+      "before": "\t\tif [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "after": "\t\tif [[ \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "killedBy": "a log with one seed line is copied as android-<name>-<time>-seed<seed>.txt: exit code (stderr \"변이 기록 /tmp/zgw-mutant-run-S1e7WH/zgw-mutation-evidence-zywkQA/android/app/build/mutation/host-path.txt 에 seed= 줄이 하나가 아닙니다(버그 610). 증거로 복사하지 않습니다.\\n\"): expected 0, got 1"
+    },
+    {
+      "id": "continue-drop#0#continue",
+      "file": "android/build.sh",
+      "line": 264,
+      "operator": "continue-drop",
+      "before": "\t\t\tcontinue",
+      "after": "\t\t\t:",
+      "killedBy": "a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break: evidence files: expected \"[]\", got \"[\\\"android-host-path-20261224-211050-seed13276770816210\\\\n13276770816210.txt\\\"]\""
+    },
+    {
+      "id": "line-deletion#0#out=\"$evidence/android-$(basename \"$log\" .txt)-$(date +%Y%m%d-%H%M%S)-seed$seed.txt\"",
+      "file": "android/build.sh",
+      "line": 266,
+      "operator": "line-deletion",
+      "before": "\t\tout=\"$evidence/android-$(basename \"$log\" .txt)-$(date +%Y%m%d-%H%M%S)-seed$seed.txt\"",
+      "after": ":",
+      "killedBy": "a log with one seed line is copied as android-<name>-<time>-seed<seed>.txt: exit code (stderr \"/tmp/zgw-mutant-run-S1e7WH/zgw-mutation-evidence-xDsShv/android/build.sh: line 267: out: unbound variable\\n\"): expected 0, got 1"
+    },
+    {
+      "id": "end-anchor-drop#0#if [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "file": "android/build.sh",
+      "line": 261,
+      "operator": "end-anchor-drop",
+      "before": "\t\tif [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "after": "\t\tif [[ ! \"$seed\" =~ ^-?[0-9]+ ]]; then",
+      "killedBy": "a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break: exit code: expected 1, got 0"
+    },
+    {
+      "id": "line-deletion#0#continue",
+      "file": "android/build.sh",
+      "line": 264,
+      "operator": "line-deletion",
+      "before": "\t\t\tcontinue",
+      "after": ":",
+      "killedBy": "a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break: evidence files: expected \"[]\", got \"[\\\"android-host-path-20261224-211051-seed13276770816210\\\\n13276770816210.txt\\\"]\""
+    },
+    {
+      "id": "start-anchor-drop#0#if [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "file": "android/build.sh",
+      "line": 261,
+      "operator": "start-anchor-drop",
+      "before": "\t\tif [[ ! \"$seed\" =~ ^-?[0-9]+$ ]]; then",
+      "after": "\t\tif [[ ! \"$seed\" =~ -?[0-9]+$ ]]; then",
+      "killedBy": "a log that repeats the seed line (the bug 610 host-path log) is refused, not copied under a name with a line break: exit code: expected 1, got 0"
+    }
+  ],
+  "survivors": []
+}

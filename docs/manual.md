@@ -1028,7 +1028,7 @@ Main commands for the Mac terminal:
 - `zigmini consent`: shows the permission notice and records consent.
 - `zigmini update [version]`: updates. With `--force` it updates even while an answer is running.
 - `zigmini scan [<repo>]`: checks a repository with the security baseline. Exit 0 clean, 1 findings, 2 error, 3 baseline missing, empty or out of date, 4 **Output check** is off.
-- `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict, 4 only the documentation tests need a new run. See "Merge turn and merge notices" in the operator guide.
+- `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict (resolve it, then do the same as for 1), 4 documentation that a test reads changed, 5 only tests that the full test does not run changed. For 4 and 5, run only the printed commands. See "Merge turn and merge notices" in the operator guide.
 - `zigmini heavy <kind> -- <command>`: runs a heavy command in turn in a heavy slot (2.8).
 - `zigmini rules [check]`: lists or checks the agent rules (2.12).
 - `zigmini security import-baseline [--dry-run]`: adds an old plain-text list to the security baseline while the gateway runs.

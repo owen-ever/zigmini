@@ -1,0 +1,22 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bash "/tmp/zgw-752-tools/real-case.sh" "~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7"
+헤비슬롯 대기: test 11번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 11번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 11번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 11번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 2/2, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/2, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/2, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/2, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/2, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/2, 정상, 예상 없음)
+== broken targets
+645c645
+< 	for (const batch of objectBatches([...versions.values()].flat(), sizes, batchBytes)) {
+---
+> 	for (const batch of objectBatches([...versions.values()].flat(), sizes, batchBytes + 0)) {
+MUTATION_SELECT base=a12e735cc15e7e70ac4b298cb8f181019c13dd13 changed=266 files=461 selected=114 outside=25 unwatched=322 unknown=65 pathOnly=15
+MUTATION_ANCHORS checked=3659 missing=0 asked=122 unread=1
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-
+MUTATION_ANCHORS_UNREAD private-git-scope.test.ts <- error: scope_mutation_anchor_missing:first-batch-only (it makes its mutants itself)
+CHECK_EXIT 1
+EXIT 0

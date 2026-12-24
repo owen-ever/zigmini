@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard.test.ts:
+78 | 		const data = { report_id: reportId, work_id: workId, command_id: command.command_id, kind: "progress", command_seq: command.command_seq, summary, details: summary };
+79 | 		pi.appendEntry("zgw.work_report", data);
+80 | 		const entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
+81 | 			typeof e.data === "object" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);
+82 | 		if (!entry) return;
+83 | 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+                     ^
+ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-git-guard-AS4lq1/home/secrets/omo-ws-token'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-git-guard-AS4lq1/home/secrets/omo-ws-token",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/host/omo-bridge/git-guard.ts:83:17)
+(fail) bug 756: a notice to main that cannot even be addressed is logged and leaves no unhandled rejection [254.84ms]
+
+ 0 pass
+ 52 filtered out
+ 1 fail
+Ran 1 test across 1 file. [296.00ms]
+EXIT 1

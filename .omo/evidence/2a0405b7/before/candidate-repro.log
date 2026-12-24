@@ -1,0 +1,3 @@
+WEB_ONBOARDING {"steps":["accounts","phone","done"],"testExpects":"Step 1 of 4","pageShows":"Step 1 of 3","check":false}
+TYPE_ONLY_MUTANT {"candidates":59,"operator":"boolean-flip","line":299,"before":"+\taccepted: { readonly operationId: string; readonly continuationId: string; readonly recovered?: true },","after":"+\taccepted: { readonly operationId: string; readonly continuationId: string; readonly recovered?: false },","sameJavaScript":true}
+EXIT 0

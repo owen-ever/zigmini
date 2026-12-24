@@ -288,13 +288,23 @@ function retire(generation: string): void {
 	if (existsSync(generation)) writeFileSync(join(generation, RETIRED), `${new Date().toISOString()}\n`);
 }
 
+// Bug 775: an entry seen a moment ago can be gone: another run pruned it, or a disk cleaner that takes no lock deleted it.
+function unlessGone<T>(read: () => T): T | undefined {
+	try {
+		return read();
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		throw error;
+	}
+}
+
 function idleMs(folder: string, now: number): number {
 	return now - Math.max(...[LAST_USED, RETIRED, INVENTORY].map((name) => statSync(join(folder, name), { throwIfNoEntry: false })?.mtimeMs ?? 0));
 }
 
 function builderAlive(generation: string): boolean {
-	const builder = statSync(join(generation, BUILDER), { throwIfNoEntry: false });
-	return builder !== undefined && processAlive(Number(readFileSync(join(generation, BUILDER), "utf8")));
+	const builder = unlessGone(() => readFileSync(join(generation, BUILDER), "utf8"));
+	return builder !== undefined && processAlive(Number(builder));
 }
 
 /**
@@ -303,34 +313,36 @@ function builderAlive(generation: string): boolean {
  * when its build never finished and its builder process is gone.
  */
 export function pruneContractEngines(root: string, now = Date.now()): void {
-	const names = readdirSync(root);
 	const keys = new Set<string>();
-	for (const name of names) {
-		const at = name.indexOf(".gen-");
-		if (at > 0) keys.add(name.slice(0, at));
-		if (lstatSync(join(root, name)).isSymbolicLink() && !name.includes(".link-")) keys.add(name);
+	// Bug 775: each entry comes with its type, so a name another run removes meanwhile is not looked up again.
+	for (const entry of readdirSync(root, { withFileTypes: true })) {
+		const at = entry.name.indexOf(".gen-");
+		if (at > 0) keys.add(entry.name.slice(0, at));
+		if (entry.isSymbolicLink() && !entry.name.includes(".link-")) keys.add(entry.name);
 	}
 	for (const key of keys) {
 		const lock = join(root, `${key}.lock`);
 		if (!acquireEngineLock(lock)) continue;
 		try {
-			pruneCache(root, key, names, now);
+			// Bug 775: listed under the lock; another run may have changed the cache before this one got it.
+			pruneCache(root, key, readdirSync(root), now);
 		} finally {
-			unlinkSync(lock);
+			rmSync(lock, { force: true });
 		}
 	}
 }
 
 function pruneCache(root: string, key: string, names: readonly string[], now: number): void {
 	const dir = join(root, key);
-	const linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;
-	if (linked && idleMs(dir, now) > UNUSED_MS) unlinkSync(dir);
-	const current = existsSync(dir) && lstatSync(dir).isSymbolicLink() ? readlinkSync(dir) : null;
+	const linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;
+	// Bug 775: `force` accepts only an entry that is already gone, here and below; its marks then read as idle.
+	if (linked() && idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: true });
+	const current = linked() ? unlessGone(() => readlinkSync(dir)) : undefined;
 	for (const name of names) {
 		if (!name.startsWith(`${key}.gen-`) || name === current) continue;
 		const generation = join(root, name);
 		const finished = existsSync(join(generation, INVENTORY));
-		if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true });
+		if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });
 	}
 }
 

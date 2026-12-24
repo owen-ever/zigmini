@@ -1,4 +1,4 @@
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { join } from "node:path";
 import type * as MutationModule from "../fixtures/mutation.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -12,12 +12,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export function enumerateMutants" },
 	{ file: "test/fixtures/mutation.ts", anchor: "function matchingId" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function sampleMutants" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function requireOperators" },
 ];
 
 const FIXTURE = "test/fixtures/mutation-duplicate-lines.txt";
 const FIRST: MutationRegion = { file: FIXTURE, anchor: "function first" };
 const FIRST_HEAD: MutationRegion = { file: FIXTURE, anchor: "function first", lines: 3 };
 const SECOND: MutationRegion = { file: FIXTURE, anchor: "function second" };
+const TYPES = "test/fixtures/mutation-type-lines.ts";
 const GUARD = "if (a === b) return null;";
 
 type Module = typeof MutationModule;
@@ -84,6 +86,31 @@ export const GUARDS: readonly Guard<Module>[] = [
 		const halves = ["1/2", "2/2"].map((slice) => withSamplingEnv({ ZGW_MUTATION_ID: undefined, ZGW_MUTATION_SLICE: slice }, () => sampledIds(m, 1)));
 		deepStrictEqual([halves[0]!.length, halves[1]!.length].sort(), [2, 3]);
 		deepStrictEqual([...halves[0]!, ...halves[1]!].sort(), all);
+	} },
+	// Bug 752: scripts/mutation-select.ts asks a file in this mode; an operator of its own that changes nothing has lost its code.
+	{ name: "in the anchors-only mode an own operator without a match is an error, a shared one is not", run: (m) => {
+		const own = (name: string, pattern: RegExp) => ({ name, pattern, replace: () => "" });
+		const gone = own("gone", /no such code/g), other = own("other", /nor this/g), used = own("used", /const same/g);
+		const idle = () => m.enumerateMutants([FIRST], [m.RELATIONAL_FLIP, m.NUMBER_SHIFT, used, gone, other]);
+		strictEqual(idle().filter(({ operator }) => operator === "used").length, 1);
+		process.env[m.ANCHORS_ONLY] = "1";
+		try {
+			throws(idle, { message: "mutation_operator_without_target:gone,other" });
+			strictEqual(m.enumerateMutants([FIRST], [m.RELATIONAL_FLIP, m.NUMBER_SHIFT, used]).filter(({ operator }) => operator === "used").length, 1);
+		} finally {
+			delete process.env[m.ANCHORS_ONLY];
+		}
+	} },
+	// Bug 773: a mutant of a type or a comment gives the same JavaScript, so no guard can kill it.
+	{ name: "a mutant that changes only a type or a comment is no candidate, one beside it on the same line is", run: (m) => {
+		const regions = [{ file: TYPES, anchor: "export interface Held", lines: 1 }, { file: TYPES, anchor: "export function settle" }];
+		deepStrictEqual(m.enumerateMutants(regions, [m.NUMBER_SHIFT]).map(({ line, operator, id }) => `${line} ${operator} ${id.split("#")[2]}`), [
+			"3 number-shift 2",
+			"5 equality-flip 0", "5 literal-swap 0", "5 return-change 0", "5 statement-deletion 0",
+			"6 boolean-flip 0",
+			"7 number-shift 0",
+			"8 logical-flip 0", "8 negation-removal 0", "8 boolean-flip 0", "8 statement-deletion 0",
+		]);
 	} },
 	{ name: "a repeated line's mutant changes that line only", run: (m) => {
 		const mutant = m.enumerateMutants([FIRST]).find((each) => each.line === 9 && each.operator === "equality-flip");

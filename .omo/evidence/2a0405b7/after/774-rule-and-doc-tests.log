@@ -1,0 +1,222 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-again.gszWPQtt4R/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-again.gszWPQtt4R/home" bun test ./test/unit/diagram-format.test.ts ./test/unit/doc-links.test.ts ./test/unit/fresh-install-check.test.ts ./test/unit/manual.test.ts ./test/unit/package-shape.test.ts ./test/unit/agent-rules.test.ts ./test/unit/agent-rules-ids.test.ts ./test/unit/agent-request-rules.test.ts ./test/unit/sub-task-rules.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/diagram-format.test.ts:
+(pass) the web parser limits are the schema limits [0.02ms]
+(pass) every valid shared case matches the schema and the web parser [1.33ms]
+(pass) the schema rejects every shared case whose reason is a shape rule [0.17ms]
+(pass) the shared cases hold every schema limit at its maximum and one past it [0.10ms]
+(pass) the per-request agent rule states the schema signature [0.11ms]
+(pass) the manuals show the schema limits and link the format source [1.15ms]
+
+test/unit/doc-links.test.ts:
+(pass) doc links (Todo 31) > every relative link in README, AGENTS.md, docs, host and android resolves [110.05ms]
+(pass) doc links (Todo 31) > a link to a heading that does not exist is reported [0.76ms]
+(pass) doc links (Todo 31) > duplicate headings get GitHub's -1 suffix [0.02ms]
+(pass) doc links (Todo 31) > every `zigmini <command>` in the public README and setup guide exists in `zigmini --help` [129.96ms]
+
+test/unit/fresh-install-check.test.ts:
+(pass) todo 32 guard: schema-update-explicit-inputs-sentinel [0.10ms]
+(pass) todo 32 guard: schema-update-missing-inputs-sentinel [0.06ms]
+(pass) todo 32 guard: schema-update-rejects-mixed-or-duplicate-options-sentinel [0.02ms]
+(pass) todo 32 guard: run-id-is-fourteen-digits [0.06ms]
+(pass) todo 32 guard: parse-args-run-options [0.06ms]
+(pass) todo 32 guard: parse-args-refuses-bad-input [0.03ms]
+(pass) todo 32 guard: layout-is-under-the-qa-root-with-qa-ports-and-labels [0.06ms]
+(pass) todo 32 guard: qa-versions-sort-base-next-broken [0.01ms]
+(pass) todo 32 guard: shell-env-is-built-from-nothing [0.05ms]
+(pass) todo 32 guard: isolation-accepts-the-qa-environment [0.07ms]
+(pass) todo 32 guard: isolation-refuses-production-paths-ports-labels [0.13ms]
+(pass) todo 32 guard: launchctl-list-labels-under-the-run-prefix [0.05ms]
+(pass) todo 32 guard: redact-keeps-four-characters-and-length [0.05ms]
+(pass) todo 32 guard: output-tail-drops-qr-lines-and-redacts [0.05ms]
+(pass) todo 32 guard: enroll-url-reads-only-an-app-address [0.08ms]
+(pass) todo 32 guard: usage-message-only-from-usage-notices [0.05ms]
+(pass) todo 32 guard: blocked-by-failed-or-missing-steps [0.04ms]
+(pass) todo 32 guard: summary-is-ok-only-without-failures-and-with-a-pass [0.04ms]
+(pass) todo 32 guard: cleanup-problems-name-every-leftover [0.04ms]
+(pass) todo 32 guard: bug644-run-processes-work-in-the-run-folder-or-descend-from-one-sentinel [0.13ms]
+(pass) todo 32 guard: bug644-run-processes-never-hold-the-caller-or-its-ancestors-sentinel [0.03ms]
+(pass) todo 32 guard: zshrc-bun-lines-are-the-setup-guide-command [0.07ms]
+(pass) todo 32 guard: fake-agent-folder-points-at-the-fake-model [0.06ms]
+(pass) todo 32 guard: release-gate-needs-a-candidate-and-takes-an-optional-out [0.04ms]
+(pass) todo 32 guard: broken-versions-need-a-version-key-and-a-reason [0.06ms]
+(pass) todo 32 guard: the-shipped-broken-list-parses-and-names-bug-392 [0.21ms]
+(pass) todo 32 guard: baseline-walks-down-from-latest-below-the-candidate-past-broken-versions [0.25ms]
+(pass) todo 32 guard: update-prompts-get-the-consent-word-and-y-once-each-time-they-appear [0.04ms]
+(pass) todo 32 guard: test-root-is-never-tmp-the-os-temp-folder-or-a-new-home-folder [0.18ms]
+(pass) todo 32 guard: service-bun-is-the-production-updater-program-in-every-run [0.08ms]
+(pass) todo 32 guard: service-bun-refuses-a-missing-relative-or-old-program [0.03ms]
+(pass) todo 32 guard: zigmini-commands-run-the-installed-zigmini-with-the-service-bun [0.02ms]
+(pass) todo 32 guard: bug-776-the-run-folder-is-deleted-and-its-conversations-and-token-usage-stay [5.73ms]
+(pass) todo 32 guard: bug-776-a-run-without-records-leaves-no-records-folder-and-a-single-record-is-reported [1.25ms]
+(pass) todo 32 guard: bug-776-a-run-folder-that-links-elsewhere-is-not-deleted [0.53ms]
+(pass) todo 32 guard: bug-776-a-record-whose-copy-differs-keeps-the-run-folder [0.92ms]
+실행 id 형식(RUN_ID 줄의 숫자)이 아닙니다: ../../Users
+
+사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
+  bun scripts/fresh-install-check.ts --cleanup <id>
+--from-registry 에 값이 필요합니다
+
+사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
+  bun scripts/fresh-install-check.ts --cleanup <id>
+(pass) a usage error exits 2 before anything is created [0.16ms]
+(pass) cleanup of a run that left nothing is clean and does nothing [217.89ms]
+(pass) bug 644: cleanup leaves alone another process whose command line has the run id [234.70ms]
+(pass) bug 644: cleanup still stops the run's own processes, a child that left the run folder too [750.73ms]
+(pass) bug 776: cleanup deletes the run folder and keeps its conversations beside it [468.54ms]
+(pass) bug 776: a run folder whose records cannot be kept stays, and the cleanup fails [572.16ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.04ms]
+(pass) manual guard: route-serves-the-chosen-file [0.92ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.54ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.28ms]
+(pass) manual guard: web-url-and-language-switch [0.02ms]
+(pass) manual guard: web-language-links-are-recognized [0.04ms]
+(pass) manual guard: web-section-links-are-recognized [0.02ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.08ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.27ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [0.84ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.29ms]
+(pass) the npm package ships both manuals [0.06ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.29ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [1.06ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.57ms]
+
+test/unit/package-shape.test.ts:
+(pass) package.json describes an installable public package [0.05ms]
+(pass) npm pack --dry-run of this repository has every required file and no forbidden one [1279.26ms]
+(pass) the packed file list ships the slot engine of src/ and not the repository copy in host/ [965.59ms]
+(pass) every file that `zigmini heavy` imports, directly or not, stays in src/ and is in the packed file list [937.33ms]
+(pass) a test file added to the files allow list makes the shape check fail [171.44ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [154.17ms]
+(pass) the shipped license files exist and name the right terms [0.18ms]
+(pass) the CLI answers --version with the package version and --help with the usage [0.13ms]
+(pass) the CLI refuses an unknown command with exit code 2 and no stdout [0.02ms]
+(pass) bin/zigmini --version prints the package.json version through Bun [281.30ms]
+(pass) bin/zigmini without Bun on PATH exits 127 with the install hint [62.74ms]
+(pass) package.json has no install-time script and bin/zigmini is executable [0.09ms]
+(pass) guard (unmutated): a complete small package has no violations and the limits are the plan's [0.07ms]
+(pass) guard (unmutated): each missing required file is reported by name [0.09ms]
+(pass) guard (unmutated): forbidden paths are reported and near-miss names are not [0.09ms]
+(pass) guard (unmutated): the size limit is inclusive and one byte over is reported [0.02ms]
+(pass) guard (unmutated): manifest fields that decide installability are checked one by one [0.05ms]
+(pass) guard (unmutated): the license must be exactly the SPDX id Apache-2.0, so npm and GitHub show an OSI license [0.03ms]
+(pass) guard (unmutated): install-time scripts are rejected [0.03ms]
+(pass) guard (unmutated): npm pack output is parsed and anything else is refused [0.25ms]
+(pass) guard (unmutated): a missing Bun stops with 127 and the install hint [58.54ms]
+(pass) guard (unmutated): an unsupported platform stops with 2 before Bun is looked for [313.43ms]
+(pass) guard (unmutated): the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks [374.10ms]
+
+test/unit/agent-rules.test.ts:
+(pass) improvement 117 guard: no-files-add-nothing-and-the-log-says-missing [0.58ms]
+(pass) improvement 117 guard: package-rules-alone-are-added-under-their-heading [0.51ms]
+(pass) improvement 117 guard: both-files-package-first-then-install [0.58ms]
+(pass) improvement 117 guard: an-install-replacement-drops-the-package-item-and-an-unknown-id-is-logged [0.73ms]
+(pass) improvement 117 guard: without-package-rules-an-install-replacement-is-not-reported-as-unknown [0.48ms]
+(pass) improvement 117 guard: a-file-over-the-cap-is-skipped-and-one-at-the-cap-is-used [0.49ms]
+(pass) improvement 117 guard: comments-are-dropped-and-a-comment-only-file-counts-as-empty [0.66ms]
+(pass) improvement 117 guard: a-folder-in-place-of-the-file-is-unreadable-not-a-crash [0.47ms]
+(pass) improvement 117 guard: setup-creates-the-empty-install-file-once-and-never-overwrites [0.48ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=used(/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-rules-session-w0tsaQ/rules.md)
+gateway profile: keeping last known values
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=used(/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-rules-session-w0tsaQ/rules.md)
+gateway profile: keeping last known values
+(pass) main and work sessions get the package rules and this install's rules after their role text [1.45ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=used(/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-rules-session-w0tsaQ/rules.md)
+gateway profile: keeping last known values
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=used(/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-rules-session-w0tsaQ/rules.md)
+gateway profile: keeping last known values
+(pass) a session reads the files when it starts: a later edit reaches only new sessions [0.78ms]
+(pass) sessions that are neither main nor work get no rules hook [0.01ms]
+(pass) the package ships its rules file, with no personal values, under the cap [0.18ms]
+(pass) zigmini setup creates the comment-only rules.md once and keeps an existing one [5.13ms]
+(pass) an engine-only setup does not create rules.md [1.95ms]
+
+test/unit/agent-rules-ids.test.ts:
+(pass) rule ids guard: items-split-on-numbered-lines-and-keep-their-detail-lines [0.04ms]
+(pass) rule ids guard: an-install-item-with-a-known-id-drops-the-whole-package-item [0.84ms]
+(pass) rule ids guard: an-item-without-replaces-is-new-and-drops-nothing [0.88ms]
+(pass) rule ids guard: an-unknown-id-is-appended-as-new-and-logged [0.79ms]
+(pass) rule ids guard: without-a-package-file-no-id-is-called-unknown [0.77ms]
+(pass) rule ids guard: mapping-reports-target-number-and-state-per-item [0.02ms]
+(pass) rule ids guard: cli-lists-number-id-and-first-line [0.61ms]
+(pass) rule ids guard: cli-check-exits-1-on-unknown-ids-and-0-otherwise [0.90ms]
+(pass) rule ids guard: cli-without-a-package-file-exits-2-with-one-error-and-no-output [0.43ms]
+(pass) every common rule item has a unique fixed id and the numbers run 1..n [0.09ms]
+
+test/unit/agent-request-rules.test.ts:
+(pass) request rules guard: auxiliary and unclassified requests preserve the original payload [0.10ms]
+(pass) request rules guard: responses requests preserve the prefix and never accumulate on repeated hooks [0.05ms]
+(pass) request rules guard: a later hook suffix does not duplicate the request block on replay [0.01ms]
+(pass) request rules guard: chat completion replaces only the instruction entry and preserves user history [0.09ms]
+(pass) request rules guard: chat completion adds a system entry only to the transient request without one [0.06ms]
+(pass) request rules guard: block-based instruction payloads get one added block without touching cache controls [0.06ms]
+(pass) request rules guard: plain and absent provider instruction slots receive exactly one request block [0.05ms]
+(pass) request rules guard: unknown payload shapes remain unchanged at the provider boundary [0.03ms]
+(pass) request rules guard: Claude custom instructions remain stable but are not snapshotted [0.03ms]
+(pass) request rules guard: Claude preset and array forms retain their original configuration [0.04ms]
+(pass) request rules guard: a turn whose instructions were never made is refused by the engine's error name [0.08ms]
+(pass) request rules guard: a turn that lost its instructions on the way gets them back, or is refused [0.04ms]
+(pass) request rules guard: a late answer of an earlier turn never stands for the turn that runs now [0.03ms]
+(pass) request rules guard: request file loading drops comments and captures only that file [0.44ms]
+(pass) packaged base and request rules are separate shipped sources [0.12ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) only gateway main and work extensions register the final request hook [0.46ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) a main turn is refused until its rules are made, and keeps them when the model changes on the way [2.04ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) a work turn is refused until its rules are made, and keeps them when the model changes on the way [1.00ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) the prompt preview of a new session starts no turn [0.93ms]
+(pass) an agent turn keeps its role when the model changes on the way [6.35ms]
+(pass) an agent turn whose role could not be made is refused [3.50ms]
+
+test/unit/sub-task-rules.test.ts:
+(pass) sub-task rules: task: the prompt gets the text after one blank line and nothing else changes [0.13ms]
+(pass) sub-task rules: task batch: every item gets the text once [0.02ms]
+(pass) sub-task rules: workflow start and amend: every node prompt gets the text [0.10ms]
+(pass) sub-task rules: workflow: equal nodes stay equal between start and amend, so the engine keeps finished nodes [0.05ms]
+(pass) sub-task rules: workflow retry: a replacement prompt gets the text, a plain retry stays plain [0.03ms]
+(pass) sub-task rules: workpool create: the worker prompt gets the text [0.01ms]
+(pass) sub-task rules: team_create: members in a list or alone get the text; a member without a prompt keeps the engine's default [0.03ms]
+(pass) sub-task rules: team_create: a spec in a JSON string is covered; one without a prompt or that does not parse stays the same string [0.05ms]
+(pass) sub-task rules: a prompt that ends with a line break still gets exactly one blank line [0.02ms]
+(pass) sub-task rules: a prompt that already holds the text stays as it is [0.02ms]
+(pass) sub-task rules: later messages to a running sub-task stay as they are [0.10ms]
+(pass) sub-task rules: tools that start no sub-task stay as they are [0.10ms]
+(pass) sub-task rules: malformed or padded input is left for the engine to judge [0.14ms]
+(pass) sub-task rules: without a rule text no prompt changes
+(pass) sub-task rules: the text is the marked section alone, without comments [0.89ms]
+(pass) sub-task rules: a missing, empty, too large or unmarked rule file gives no text [1.95ms]
+(pass) sub-task rules: an installation that replaces the rule decides the text: its own section, or none [1.32ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) sub-task rules: main and work sessions append the package's marked rule; other sessions have no hook [0.70ms]
+(pass) sub-task rules: a run stored without the text keeps its equal nodes; changed and new nodes get the text [0.91ms]
+(pass) sub-task rules: a run stored with the text gets the text again, so its nodes stay equal [0.71ms]
+(pass) sub-task rules: a start finds only the run of its own session and key; an amend only the run it names [0.67ms]
+(pass) sub-task rules: the run is also found in the second folder [0.80ms]
+(pass) sub-task rules: a stored run that is missing, unreadable or shaped differently leaves the call as for a new run [5.55ms]
+(pass) sub-task rules: a run id cannot lead out of the run folder [0.66ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) sub-task rules: the bridge looks for the run in the project's and in the agent folder's task folder [2.55ms]
+
+ 161 pass
+ 0 fail
+ 419 expect() calls
+Ran 161 tests across 9 files. [7.25s]
+EXIT 0

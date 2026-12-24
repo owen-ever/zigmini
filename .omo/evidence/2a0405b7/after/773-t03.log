@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t03.test.ts:
+MUTATION_CONTROL ms=7741 limit=120000 base=120000
+MUTATION_SEED seed=1180635960 sample=6 candidates=58
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t03.patch#logical-flip#0#+\t\t\tif (intent !== undefined && intent.data?.continuationId !== continuationId) throw new Error(\"agent_tool_continuation_conflict\");","file":"host/omo-check/source/senpi/agent-isolation-t03.patch","line":241,"operator":"logical-flip","killedBy":"the host reads a held call with its input, origin, session, branch and progress; an unknown call answers only the session: Expected values to be strictly deep-equal:","verdict":"killed","ms":5403}
+(pass) engine source agent-isolation-t03 sentinel 1/6 kills a seeded mutant of the continuation answer [5456.06ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t03.patch#equality-flip#0#+\t\t\tif (mismatch !== undefined)","file":"host/omo-check/source/senpi/agent-isolation-t03.patch","line":193,"operator":"equality-flip","killedBy":"the host reads a held call with its input, origin, session, branch and progress; an unknown call answers only the session: Expected values to be strictly deep-equal:","verdict":"killed","ms":5917}
+(pass) engine source agent-isolation-t03 sentinel 2/6 kills a seeded mutant of the continuation answer [5982.84ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t03.patch#equality-flip#0#+\t\tif (expect === undefined || expect === null) return undefined;","file":"host/omo-check/source/senpi/agent-isolation-t03.patch","line":128,"operator":"equality-flip","killedBy":"the host reads a held call with its input, origin, session, branch and progress; an unknown call answers only the session: refused: undefined is not an object (evaluating 'expect.toolCallId')","verdict":"killed","ms":5308}
+(pass) engine source agent-isolation-t03 sentinel 3/6 kills a seeded mutant of the continuation answer [5354.26ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t03.patch#logical-flip#0#+\t\tif (pending !== undefined && (await this._agentToolCallReused(pending, call))) {","file":"host/omo-check/source/senpi/agent-isolation-t03.patch","line":58,"operator":"logical-flip","killedBy":"the host reads a held call with its input, origin, session, branch and progress; an unknown call answers only the session: the call was not held: agent_tool_denied: undefined is not an object (evaluating 'pending.data')","verdict":"killed","ms":4976}
+(pass) engine source agent-isolation-t03 sentinel 4/6 kills a seeded mutant of the continuation answer [5020.68ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t03.patch#field-drop#0#+\t\t\tcontinuationId: accepted.continuationId,","file":"host/omo-check/source/senpi/agent-isolation-t03.patch","line":310,"operator":"field-drop","killedBy":"a continuation is admitted once under the resume command; its repeat answers that admission, another id conflicts, and another session is refused: Expected values to be strictly deep-equal:","verdict":"killed","ms":5020}
+(pass) engine source agent-isolation-t03 sentinel 5/6 kills a seeded mutant of the continuation answer [5064.21ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t03.patch#logical-flip#0#+\tif (Reflect.get(frame, \"type\") !== \"response\" || Reflect.get(frame, \"id\") !== id) return frame;","file":"host/omo-check/source/senpi/agent-isolation-t03.patch","line":301,"operator":"logical-flip","killedBy":"the continuation's admission answers under the resume command with the acceptance; other frames pass unchanged: Expected \"actual\" to be reference-equal to \"expected\":","verdict":"killed","ms":5283}
+(pass) engine source agent-isolation-t03 sentinel 6/6 kills a seeded mutant of the continuation answer [5327.82ms]
+MUTATION_RESULT seed=1180635960 killed=6/6
+
+ 6 pass
+ 0 fail
+ 6 expect() calls
+Ran 6 tests across 1 file. [43.95s]
+EXIT 0

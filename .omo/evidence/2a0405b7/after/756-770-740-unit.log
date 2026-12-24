@@ -1,0 +1,311 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-quick.FmCQYqiHIa/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-quick.FmCQYqiHIa/home" bun test test/unit/gateway-url.test.ts test/unit/android-docker-preflight.test.ts test/unit/private-strings.test.ts test/unit/profile-prompt.test.ts test/unit/omo-check-scheduler.test.ts test/unit/omo-check-maintenance.test.ts test/unit/omo-check-engine.test.ts test/unit/omo-check-version.test.ts test/unit/omo-check-failure.test.ts test/unit/test-split.test.ts test/unit/package-shape.test.ts test/unit/git-guard.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/omo-check-scheduler.test.ts:
+(pass) skips admission when npm matches the server baseline, not production current [263.12ms]
+(pass) admits one pinned version and fixed timestamp when npm reports a change [87.43ms]
+(pass) does not admit malformed npm output "" [81.93ms]
+(pass) does not admit malformed npm output "latest" [81.17ms]
+(pass) does not admit malformed npm output "5.1.20\n5.1.21" [131.65ms]
+(pass) does not admit malformed npm output "{\"version\":\"5.1.20\"}" [96.03ms]
+(pass) does not admit malformed npm output "05.1.20" [87.58ms]
+(pass) does not admit malformed npm output "5.1.20;launchctl" [84.25ms]
+(pass) does not admit npm output when the lookup process fails [83.83ms]
+(pass) exits nonzero without retry when admission fails: {"postStatus":503} [85.22ms]
+(pass) exits nonzero without retry when admission fails: {"admission":{"outcome":"started","version":"5.1.21","workId":"wrong-version"}} [82.70ms]
+(pass) exits nonzero without retry when admission fails: {"admission":{"outcome":"started","version":"5.1.20"}} [85.57ms]
+(pass) accepts a server deduplicated admission without another POST [83.23ms]
+(pass) fails closed when the trusted state is unavailable or malformed: {"getStatus":401} [23.40ms]
+(pass) fails closed when the trusted state is unavailable or malformed: {"state":{"lastAttemptedVersion":519}} [24.01ms]
+(pass) rejects unsupported argument --accept before any network, npm, or service action [23.94ms]
+(pass) rejects unsupported argument --nightly before any network, npm, or service action [23.33ms]
+(pass) rejects unsupported argument --install-nightly before any network, npm, or service action [24.62ms]
+(pass) rejects unsupported argument --help before any network, npm, or service action [25.36ms]
+(pass) rejects unsupported argument latest before any network, npm, or service action [27.28ms]
+(pass) rejects unsupported argument 5.1.20 before any network, npm, or service action [25.27ms]
+(pass) renders only the scheduler entry and 04:00 calendar without immediate startup [0.31ms]
+(pass) escapes XML paths and refuses relative scheduler installation paths [0.07ms]
+
+test/unit/omo-check-maintenance.test.ts:
+(pass) checker CLI fails closed for old even with fake passing suites [599.15ms]
+(pass) checker CLI fails closed for malformed even with fake passing suites [237.88ms]
+(pass) checker CLI fails closed for wrong_owner even with fake passing suites [222.12ms]
+(pass) checker CLI fails closed for unauthorized even with fake passing suites [227.47ms]
+(pass) checker CLI fails closed for active even with fake passing suites [222.85ms]
+(pass) explicit accept pins only inside a verified hold [219.28ms]
+(pass) nightly apply restarts and verifies before release [224.82ms]
+(pass) failure before mutation cancels without changing the pin [224.80ms]
+(pass) failed candidate rolls back under the original fence [236.56ms]
+(pass) lost release reply never rolls back after admission may reopen [228.35ms]
+(pass) a failing suite writes processes, slots and the capture time into the check JSON [423.18ms]
+(pass) a passing check writes no processes, slots or capture time [224.35ms]
+
+test/unit/profile-prompt.test.ts:
+(pass) bug 265 guard: custom-nickname-is-quoted-as-data [0.15ms]
+(pass) bug 265 guard: both-built-in-defaults-and-blank-mean-not-set [0.04ms]
+(pass) bug 265 guard: nickname-controls-and-line-separators-are-removed [0.15ms]
+(pass) bug 265 guard: agent-nickname-line-yields-to-role-instructions-while-main-keeps-the-rules-sentence [0.04ms]
+(pass) bug 265 guard: own-agent-name-is-quoted-twice-and-sanitized [0.02ms]
+(pass) bug 265 guard: profile-reader-parses-both-names-from-the-gateway [1.71ms]
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+(pass) bug 265 guard: invalid-profile-responses-retain-the-last-known-values [1.79ms]
+gateway profile: keeping last known values
+gateway profile: keeping last known values
+(pass) bug 265 guard: profile-http-and-json-failures-retain-known-values [1.04ms]
+(pass) bug 265 guard: own-agent-name-refreshes-with-authentication [0.98ms]
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+agent profile: keeping last known name
+(pass) bug 265 guard: invalid-agent-name-refresh-retains-last-definition-name [1.67ms]
+agent profile: keeping last known name
+agent profile: keeping last known name
+(pass) bug 265 guard: agent-http-and-json-failures-retain-definition-name [1.05ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265 guard: fresh-main-ships-profile-identity-and-renames-next-turn [1.86ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265 guard: fresh-work-ships-user-nickname-without-assistant-name [1.12ms]
+(pass) bug 265 guard: fresh-agent-ships-own-definition-name-and-renames-next-turn [5.32ms]
+(pass) bug 265: fresh-install agent receives its own definition name [2.84ms]
+(pass) bug 265: an existing agent receives its renamed definition next turn [2.92ms]
+(pass) bug 265: the agent definition name loses control characters [2.63ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: fresh-install main receives the profile nickname without rules hints [1.26ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main receives the nickname renamed between turns [1.33ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+gateway profile: keeping last known values
+(pass) bug 265: main keeps the last profile when the gateway fails [1.22ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main treats default Me as not set [1.05ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main treats default 나 as not set [1.25ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main strips nickname controls before prompt injection [1.31ms]
+(pass) bug 265: fresh-install agent receives the profile nickname without rules hints [2.71ms]
+(pass) bug 265: agent receives the nickname renamed between turns [2.84ms]
+gateway profile: keeping last known values
+agent profile: keeping last known name
+(pass) bug 265: agent keeps the last profile when the gateway fails [3.08ms]
+(pass) bug 265: agent treats default Me as not set [2.90ms]
+(pass) bug 265: agent treats default 나 as not set [2.62ms]
+(pass) bug 265: agent strips nickname controls before prompt injection [2.48ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: fresh-install work receives the profile nickname without rules hints [1.06ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work receives the nickname renamed between turns [1.03ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+gateway profile: keeping last known values
+(pass) bug 265: work keeps the last profile when the gateway fails [1.12ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work treats default Me as not set [0.95ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work treats default 나 as not set [0.85ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work strips nickname controls before prompt injection [0.91ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) agent-ux todo 9: the agent's nickname line yields to a form of address in its role instructions; main and work keep the rules sentence [4.25ms]
+(pass) agent-ux todo 9: without a usable nickname the agent variant keeps the existing sentences [0.04ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: main refreshes its profile agentName without using the agent definition [1.20ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) bug 265: work gets the user nickname but neither assistant identity [0.91ms]
+
+test/unit/android-docker-preflight.test.ts:
+(pass) bug 568: an unreachable docker daemon is reported as such, not as a missing image [235.75ms]
+(pass) bug 568: a reachable daemon without the toolchain image points to setup.sh [75.63ms]
+(pass) bug 568: a reachable daemon with the image runs the container as before [89.37ms]
+(pass) bug 568: an idle docker desktop that has the image starts the container instead of pointing to setup.sh [80.62ms]
+(pass) bug 568: scan builds its image only when it is missing, also on an idle docker desktop [166.27ms]
+(pass) bug 568: the real docker client against a missing daemon socket gets the daemon message [703.48ms]
+
+test/unit/gateway-url.test.ts:
+(pass) bug 756: an-address-in-the-environment-wins-over-every-home [0.05ms]
+(pass) bug 756: an-installed-home-without-an-address-keeps-the-default-port [0.04ms]
+(pass) bug 756: any-other-home-has-to-be-told-its-gateway [0.20ms]
+(pass) bug 756: a-task-host-in-a-temp-home-finds-no-installed-gateway [0.05ms]
+(pass) bug 756: a test process and its children never have the address of the installed gateway [0.05ms]
+(pass) bug 756: the gateway of a test engine without one refuses reads and fails the test on a write [1.11ms]
+
+test/unit/omo-check-engine.test.ts:
+(pass) omo check engine guard: a version word such as latest still comes from npm [583.32ms]
+(pass) omo check engine guard: an artifact engine is tested and pinned with its own values and without npm [216.23ms]
+(pass) omo check engine guard: a damaged artifact engine ends the check before the suites and the pin [169.26ms]
+(pass) omo check engine guard: bug 725: pin keeps every compat.json field and changes only the values of the new engine [230.15ms]
+(pass) omo check engine guard: bug 725: an engine whose threadSchema cannot be read is refused before omo/current or compat.json change [235.53ms]
+
+test/unit/package-shape.test.ts:
+(pass) package.json describes an installable public package [0.04ms]
+(pass) npm pack --dry-run of this repository has every required file and no forbidden one [1277.56ms]
+(pass) the packed file list ships the slot engine of src/ and not the repository copy in host/ [948.16ms]
+(pass) every file that `zigmini heavy` imports, directly or not, stays in src/ and is in the packed file list [1022.72ms]
+(pass) a test file added to the files allow list makes the shape check fail [211.09ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [168.02ms]
+(pass) the shipped license files exist and name the right terms [0.15ms]
+(pass) the CLI answers --version with the package version and --help with the usage [0.15ms]
+(pass) the CLI refuses an unknown command with exit code 2 and no stdout [0.02ms]
+(pass) bin/zigmini --version prints the package.json version through Bun [474.90ms]
+(pass) bin/zigmini without Bun on PATH exits 127 with the install hint [69.16ms]
+(pass) package.json has no install-time script and bin/zigmini is executable [0.08ms]
+(pass) guard (unmutated): a complete small package has no violations and the limits are the plan's [0.06ms]
+(pass) guard (unmutated): each missing required file is reported by name [0.09ms]
+(pass) guard (unmutated): forbidden paths are reported and near-miss names are not [0.11ms]
+(pass) guard (unmutated): the size limit is inclusive and one byte over is reported [0.02ms]
+(pass) guard (unmutated): manifest fields that decide installability are checked one by one [0.06ms]
+(pass) guard (unmutated): the license must be exactly the SPDX id Apache-2.0, so npm and GitHub show an OSI license [0.02ms]
+(pass) guard (unmutated): install-time scripts are rejected [0.02ms]
+(pass) guard (unmutated): npm pack output is parsed and anything else is refused [0.10ms]
+(pass) guard (unmutated): a missing Bun stops with 127 and the install hint [67.89ms]
+(pass) guard (unmutated): an unsupported platform stops with 2 before Bun is looked for [323.71ms]
+(pass) guard (unmutated): the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks [363.05ms]
+
+test/unit/test-split.test.ts:
+(pass) test split: only unit and contract are suites [0.03ms]
+(pass) test split: a run is one suite, the parked files or the engine source files [0.02ms]
+(pass) test split: the engine source run has each of its files alone, and no other run has them [1.75ms]
+(pass) test split: suite files are the bun test file names under the suite in a stable order [1.30ms]
+(pass) test split: the timing list keeps valid entries and rejects every malformed field [0.23ms]
+(pass) test split: the parked list keeps files with their reasons and rejects every malformed field [0.06ms]
+(pass) test split: the plan moves only this suite's listed files out of the shared run [0.06ms]
+(pass) test split: the plan leaves this suite's parked files out, and refuses a missing file and a file in both lists [0.08ms]
+(pass) test split: a suite run leaves the parked files of the checkout out, and the parked run has exactly those files [1.24ms]
+(pass) test split: bug 729: the document reader is prepared only for a run whose files reach it and where Swift is available [1.67ms]
+(pass) test split: the shared run goes first once, then every listed file runs alone once [0.16ms]
+(pass) test split: any failing run fails the whole command without a retry [0.15ms]
+(pass) test split: bug 469: the files run in the run temp folder, which is removed once after a pass [0.10ms]
+(pass) test split: bug 469: the run temp folder is removed after a failing file and after a runner that throws [0.07ms]
+(pass) test split: bug 469: a failed removal fails a passing run once and names the error [0.05ms]
+(pass) test split: bug 469: a child gets TMPDIR in the run temp folder and no production install variable [0.02ms]
+(pass) test split: bug 469: what a file leaves in a real run temp folder goes with the folder [0.47ms]
+(pass) bug 270: the repository lists name existing test files, and every file runs in its suite or in the parked run [3.82ms]
+(pass) a parked file stays out of the suite run, which says so, and runs with the parked argument [126.93ms]
+(pass) bug 469: a failing run and a test stopped by its time limit leave nothing in the run temp folder [247.99ms]
+(pass) bug 469: a run stopped by SIGTERM removes its temp folder after the running file exits [45.65ms]
+
+test/unit/omo-check-failure.test.ts:
+(pass) bug 58 guard: keeps-only-bun-and-omo-processes-largest-memory-first [0.19ms]
+(pass) bug 58 guard: caps-the-process-list-and-each-command [0.22ms]
+(pass) bug 58 guard: redacts-secret-arguments-in-command-lines [0.03ms]
+(pass) bug 58 guard: failure-context-carries-slot-state-sorted-and-the-capture-time [0.10ms]
+(pass) bug 58 guard: ps-arguments-ask-for-pid-ppid-rss-etime-command
+(pass) bug 58 guard: failure-context-is-taken-right-after-the-first-failing-suite [0.05ms]
+(pass) bug 58 guard: no-capture-when-every-suite-passes-and-an-empty-suite-counts-as-failure [0.03ms]
+(pass) bug 58 guard: failure-fields-are-added-only-for-a-failure [0.02ms]
+(pass) the failure context lists held slots of the runtime home and the bun processes from ps [1.14ms]
+(pass) the failure context reports a bypassed slot folder as bypassed with nothing held [0.13ms]
+(pass) the real ps output of this machine parses to bun processes that include this test run [29.21ms]
+(pass) check.ts reads engine installs through the engine adapter at the runtime OMO folder [0.09ms]
+(pass) suites run without the inherited ZIGMINI_HOME and keep the other variables [25.21ms]
+(pass) check.ts runs the contract and unit suites against the resolved home [0.06ms]
+(pass) with only ZIGMINI_HOME set in the parent, the suites see the resolved ZGW_HOME and no ZIGMINI_HOME [22.40ms]
+
+test/unit/git-guard.test.ts:
+(pass) git guard guard: bypass-commands-are-refused [1.14ms]
+(pass) git guard guard: ordinary-commands-pass [0.12ms]
+(pass) git guard guard: eval-code-bypass-words [0.54ms]
+(pass) git guard guard: bug-397-harmless-eval-cells-pass [0.61ms]
+(pass) git guard guard: bug-397-ways-around-the-guard-in-eval-cells-stay-refused [0.54ms]
+(pass) git guard guard: bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused [0.08ms]
+(pass) git guard guard: commit-plans-scan-plain-commits-only [0.18ms]
+(pass) git guard guard: scan-exit-codes-map-to-outcomes [0.12ms]
+(pass) git guard guard: session-git-environment-round-trips [0.10ms]
+(pass) git guard guard: bug-499-guard-home-is-the-home-of-the-guard-state [0.02ms]
+(pass) git guard guard: bug-499-a-guard-scan-asks-the-gateway-the-guard-belongs-to [0.03ms]
+(pass) git guard guard: engine-memory-root-follows-the-engine-environment [0.04ms]
+(pass) git guard guard: memory-root-environment-is-a-way-around [0.05ms]
+(pass) git guard guard: memory-store-is-the-real-root-only [506.60ms]
+(pass) git guard guard: push-input-and-scopes [0.23ms]
+(pass) git guard guard: state-approval-is-used-once-and-passes-expire [4.21ms]
+(pass) git guard guard: denials-are-claimed-only-by-the-session-that-made-them [1.69ms]
+(pass) git guard guard: engine-denials-are-carded-only-while-actionable [1.88ms]
+(pass) git guard guard: approval-is-bound-to-its-session-and-ten-minutes [2.11ms]
+(pass) git guard guard: card-shows-rules-locations-and-choices [0.22ms]
+(pass) git guard guard: card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model [0.35ms]
+(pass) git guard guard: card-offers-allow-only-when-every-value-can-be-kept-and-shown [0.34ms]
+(pass) git guard guard: card-cuts-long-lines-around-the-found-text-and-lists-the-rest [0.21ms]
+(pass) git guard guard: allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts [0.25ms]
+(pass) git guard guard: scan-reveal-rows-reach-the-card-in-their-own-shape-only [0.14ms]
+(pass) git guard guard: finding-excerpt-marks-the-located-values-in-their-lines [0.17ms]
+(pass) git guard guard: bug-381-a-failed-scan-names-its-own-reason [0.08ms]
+(pass) git guard guard: bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once [7.19ms]
+(pass) git guard guard: scan-guard-scopes-parse [0.27ms]
+(pass) a clean commit passes the guard hook and the repository's own pre-commit hook still runs [526.02ms]
+(pass) a commit with a baseline value is refused with rule, location and count, never the value [195.17ms]
+(pass) commit -a is checked with the content it really records [165.24ms]
+(pass) the output check switch off lets the commit pass (scan exit 4) [224.35ms]
+(pass) a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check [154.69ms]
+(pass) bug 381: a failed baseline revision check names the scan's own reason on the card and in the guard's denial record [161.28ms]
+(pass) a push is refused when a middle commit added a value that the next commit removed [631.72ms]
+(pass) a clean push passes and the repository's own pre-push hook gets the same input [357.93ms]
+(pass) content that already passed is not scanned again by the hook (one check per content) [152.00ms]
+(pass) a one-time approval lets exactly one hook run through [309.53ms]
+(pass) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [3394.81ms]
+(pass) the real scan CLI reports progress lines for the staged scope [185.43ms]
+(pass) PreToolUse refuses a way around the guard before git runs [0.49ms]
+(pass) bug 397: PreToolUse lets an eval cell that only reads the hooks path run, refuses an override, and reads the cell in its language [0.13ms]
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [506.69ms]
+(pass) the real scan CLI reveals the found values, their lines and whether they can be allowed only with --reveal [263.70ms]
+(pass) work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding [2402.53ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [215.72ms]
+(pass) a refusal by the session hook (push, eval scripts) becomes the same card through the tool result [0.93ms]
+(pass) the hook records the caller's session file: a bash child, an eval Bun.$ child, and engine git without a session [435.33ms]
+(pass) two work sessions with open calls: only the session whose git was refused gets the card; engine git goes to neither [290.47ms]
+(pass) main shows engine git's sessionless denial without a tool call, and its proceed answer approves engine git only [375.41ms]
+git guard: dropped 1 engine denial(s) older than 10 minutes without a card
+(pass) main drops stale engine denials (left by the old code, or older than 10 minutes) without a card and still shows a fresh one (bug 399) [1.36ms]
+
+test/unit/private-strings.test.ts:
+(pass) f2-fix2 actual repository gate rejects colliding archive duplicate [301.17ms]
+(pass) f2-fix2 actual repository gate rejects colliding archive nested-delimiter [261.37ms]
+(pass) f2 actual repository gate agrees with CLI on a repo-allowed Git finding [220.95ms]
+(pass) private-strings guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.06ms]
+(pass) private-strings guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.56ms]
+(pass) private-strings guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters [0.02ms]
+(pass) private-strings guard: hash-is-salted-sha256-of-the-normalized-lower-case-term [0.03ms]
+(pass) private-strings guard: candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs [0.12ms]
+(pass) private-strings guard: find-private-reports-hashed-listed-and-pattern-hits [0.48ms]
+(pass) private-strings guard: find-private-passes-the-public-github-account-and-still-reports-private-values [0.14ms]
+(pass) private-strings guard: shared-exposure-checks-cover-files-binaries-and-archive-entries [0.72ms]
+(pass) private-strings guard: binary-strings-read-utf8-and-utf16-runs-of-four-or-more [0.08ms]
+(pass) private-strings guard: zip-entries-read-stored-and-deflated-entries [0.40ms]
+(pass) private-strings guard: scan-bytes-reads-text-lines-binaries-and-zip-entries [0.91ms]
+(pass) private-strings guard: dex-strings-skip-the-text-only-patterns-like-other-binaries [0.48ms]
+(pass) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [0.67ms]
+(pass) private-strings guard: list-and-hash-files-are-parsed-and-validated [1.61ms]
+(pass) private-strings guard: hash-only-keeps-hashes-generic-rules-and-the-executing-account [0.34ms]
+(pass) private-strings guard: home-paths-skip-non-personal-names-and-home-folders-inside-a-path [0.06ms]
+(pass) private-strings guard: tilde-home-writes-the-home-folder-as-tilde [0.03ms]
+(pass) private-strings guard: baseline-loading-adds-the-mac-user-name-once [0.67ms]
+(pass) private-strings guard: scan-tracked-and-git-objects-read-files-commits-and-tags [184.24ms]
+(pass) private-strings guard: a-line-that-stays-in-a-file-is-checked-once-over-all-its-versions [126.49ms]
+(pass) private-strings guard: every-version-keeps-its-findings-and-a-line-clean-under-one-name-is-checked-under-another [112.24ms]
+SECURITY_BASELINE_SOURCE legacy-list
+(pass) every file git tracks has no private string, home folder path or user name of this Mac [35335.58ms]
+SECURITY_BASELINE_SOURCE legacy-list
+(pass) every commit, tag and file reachable from the refs has no private string, home folder path or user name [8885.98ms]
+(pass) the committed hash file holds only salted hashes, never a plain value [0.19ms]
+SECURITY_BASELINE_SOURCE legacy-list
+(pass) the files npm would pack and the APK sources have no private string [2762.77ms]
+(pass) secret-scan --pack fails on a private string and prints only the redacted value [2.38ms]
+(pass) the package shape refuses operator notes, the installed rules file and the patch notes [0.08ms]
+
+test/unit/omo-check-version.test.ts:
+(pass) bug 565 guard: a-warning-on-stderr-is-not-read-as-the-version [223.52ms]
+(pass) bug 565 guard: a-warning-without-a-version-fails-instead-of-becoming-the-version [58.22ms]
+(pass) bug 565 guard: an-npm-error-fails-and-keeps-the-npm-message [56.91ms]
+(pass) bug 565 guard: a-nonzero-npm-exit-fails-even-with-a-version-on-stdout [54.58ms]
+
+ 236 pass
+ 0 fail
+ 672 expect() calls
+Ran 236 tests across 12 files. [73.40s]
+EXIT 0

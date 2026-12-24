@@ -1,0 +1,251 @@
+{
+	"work": "bbd9b2eb, improvement 517",
+	"tree": "origin/dev a12e735cc with the fast stop and time marks; the slow way runs the old order and the old script",
+	"engine": "5.1.188-zgw",
+	"how": "each way was measured ONCE (decision of main, 2026-12-24: the queue of heavy commands was long and the decision to finish was made)",
+	"load": "other works ran heavy commands beside both runs; load average 5 to 8",
+	"slow": {
+		"startedAt": "2026-12-24T10:38:58.913Z",
+		"exit": 0,
+		"total_s": 569.2,
+		"pass": 87,
+		"fail": 0,
+		"name": "cmp-1-slow",
+		"stop": {
+			"n": 48,
+			"avg": 2.42,
+			"p50": 2.01,
+			"max": 8.53,
+			"sum": 116.3
+		},
+		"start": {
+			"n": 48,
+			"avg": 3.05,
+			"p50": 2.87,
+			"max": 6.42,
+			"sum": 146.4
+		},
+		"left": 0,
+		"rootLeft": 0,
+		"errors": 0,
+		"stoppedMax": 18,
+		"phases_s": {
+			"n": 48,
+			"stop": 2.42,
+			"endProcesses": 1.56,
+			"removeFolder": 0.86,
+			"start": 3.05
+		},
+		"stops_s": {
+			"senpi-rpc": [
+				3.1
+			],
+			"mcp-isolation": [
+				1.91
+			],
+			"omo-plugin": [
+				1.92,
+				2.02,
+				2.58
+			],
+			"provider-accounts": [
+				2.13,
+				1.93,
+				1.89,
+				1.62,
+				1.68
+			],
+			"model-thinking": [
+				1.74,
+				1.62
+			],
+			"thinking-scope": [
+				1.52,
+				1.57,
+				2.25
+			],
+			"compaction-policy": [
+				1.52,
+				1.44,
+				1.51,
+				3.11,
+				3.13
+			],
+			"compaction-deadlock": [
+				2.99,
+				1.86,
+				3.55
+			],
+			"sub-task-rules": [
+				3.34,
+				2.46,
+				3.79
+			],
+			"agent-request-rules": [
+				2.15,
+				8.53,
+				1.83
+			],
+			"git-guard-subagent": [
+				2.01,
+				1.48
+			],
+			"turn-stats": [
+				1.74,
+				1.76,
+				1.85
+			],
+			"send-modes": [
+				4.62,
+				3.95,
+				3.76
+			],
+			"guard-dialog-reopen": [
+				2.55,
+				2.07
+			],
+			"main-question-nonblocking": [
+				2,
+				1.76
+			],
+			"decision-routing": [
+				3.37
+			],
+			"work-broken-card": [
+				1.77
+			],
+			"work-routing": [
+				3.47,
+				1.77,
+				1.58,
+				2.09,
+				2.06
+			]
+		}
+	},
+	"fast": {
+		"startedAt": "2026-12-24T11:38:09.189Z",
+		"exit": 0,
+		"total_s": 492.8,
+		"pass": 87,
+		"fail": 0,
+		"name": "cmp-2-fast",
+		"stop": {
+			"n": 48,
+			"avg": 1.4,
+			"p50": 1.32,
+			"max": 2.24,
+			"sum": 67.1
+		},
+		"start": {
+			"n": 48,
+			"avg": 3.04,
+			"p50": 2.99,
+			"max": 4.05,
+			"sum": 145.8
+		},
+		"left": 0,
+		"rootLeft": 0,
+		"errors": 0,
+		"stoppedMax": 18,
+		"phases_s": {
+			"n": 48,
+			"stop": 1.4,
+			"endProcesses": 0.6,
+			"removeFolder": 0.8,
+			"start": 3.04
+		},
+		"stops_s": {
+			"senpi-rpc": [
+				2.17
+			],
+			"mcp-isolation": [
+				1.41
+			],
+			"omo-plugin": [
+				1.21,
+				1.28,
+				1.33
+			],
+			"provider-accounts": [
+				1.58,
+				1.11,
+				1.48,
+				1.3,
+				1.29
+			],
+			"model-thinking": [
+				1.47,
+				1.49
+			],
+			"thinking-scope": [
+				1.5,
+				1.39,
+				2.09
+			],
+			"compaction-policy": [
+				1.05,
+				1.14,
+				1.17,
+				1.26,
+				1.88
+			],
+			"compaction-deadlock": [
+				1.16,
+				1.71,
+				1.77
+			],
+			"sub-task-rules": [
+				1.5,
+				1.19,
+				1.38
+			],
+			"agent-request-rules": [
+				1.01,
+				1.01,
+				1.15
+			],
+			"git-guard-subagent": [
+				1.29,
+				1.17
+			],
+			"turn-stats": [
+				1.51,
+				1.08,
+				1.24
+			],
+			"send-modes": [
+				2.24,
+				1.5,
+				1.92
+			],
+			"guard-dialog-reopen": [
+				1.06,
+				1.14
+			],
+			"main-question-nonblocking": [
+				1.14,
+				1.42
+			],
+			"decision-routing": [
+				1.56
+			],
+			"work-broken-card": [
+				1.13
+			],
+			"work-routing": [
+				1.89,
+				1.32,
+				1.23,
+				1.19,
+				1.57
+			]
+		}
+	},
+	"estimate": {
+		"savedPerStop_s": 1.02,
+		"stopsWholeStage": "about 171, counted in the code of dev d31dee9e5",
+		"saved_s": 174,
+		"wholeStageMeasured": false
+	}
+}

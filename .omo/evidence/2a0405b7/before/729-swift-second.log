@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before.KGqdcYlDbN/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before.KGqdcYlDbN/home" bun test test/unit/attachment-read-ocr.test.ts
+헤비슬롯 대기: test 10번째 (사용 중 0/3, 정상, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/attachment-read-ocr.test.ts:
+DOCUMENT_NATIVE_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-reader-t4-1NFpYu
+DOCUMENT_NATIVE_BUILD {"exit":0,"stdout":"","stderr":""}
+DOCUMENT_NATIVE_IDENTITY {"sourceSha256":"4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7","buildSha256":"1fb69ed2ddf7a4c693420285a105dba40a692f9da39624ac37258e9b1c6808e1","protocolSha256":"2a6d06239010096ae314a7a60142d46b843d0164b6e70284e0de61b4a716c121","target":"arm64-apple-macosx27.0"}
+(pass) tool-read OCR limits and per-grant message state > third tool-read OCR waits for one of the two processing slots [964.68ms]
+(pass) tool-read OCR limits and per-grant message state > concurrent reads of one document share one OCR job [359.66ms]
+(pass) tool-read OCR limits and per-grant message state > aborted tool-read request cancels OCR and frees its lease [61.49ms]
+(pass) tool-read OCR limits and per-grant message state > shared OCR job stops only when its last reader leaves [75.24ms]
+(pass) tool-read OCR limits and per-grant message state > retiring the recipient cancels running tool-read OCR [59.11ms]
+(pass) tool-read OCR limits and per-grant message state > revoking the last grant cancels running tool-read OCR [60.11ms]
+(pass) tool-read OCR limits and per-grant message state > revoking one of two grants keeps OCR running for the other [368.70ms]
+(pass) tool-read OCR limits and per-grant message state > on-demand OCR for the resolver waits in the same queue [907.13ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-fWeZHm","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > history marks only the revoked grant of a shared file [17.12ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-cFdhXu","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > live message frame carries the grant state [17.03ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-zI1L6y","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > grant state is not written into the stored message [17.60ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-wYNxlI","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > messages without attachments keep their exact shape [22.16ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-2YQFns","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > referenced attachments report their own grant state [26.31ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-RZyzUS","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > attachment without a grant row is reported as revoked [25.34ms]
+(pass) tool-read OCR limits and per-grant message state > revoke event names the revoked grants for connected clients [51.68ms]
+DOCUMENT_NATIVE_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-reader-t4-1NFpYu","action":"remove","remainingChildren":0}
+
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [44.50s]
+EXIT 0

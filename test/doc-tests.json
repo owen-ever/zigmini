@@ -9,5 +9,18 @@
   "untested": [
     ".omo/",
     "CHANGELOG.md"
-  ]
+  ],
+  "outsideFullTest": {
+    "typecheck": "bun run heavy test --clean-env -- bun run typecheck",
+    "folders": {
+      "test/engine-source/": "bun run heavy test --clean-env -- sh -c 'bun test/fixtures/engine-source-checkout.ts && bun test {file}'",
+      "test/mutation/": "bun run test:mutation {names}"
+    },
+    "unitFolder": "test/unit/",
+    "unitCommand": "bun run heavy test --clean-env -- bun test {files}",
+    "readers": [
+      "test/unit/doc-tests.test.ts",
+      "test/unit/no-real-trash.test.ts"
+    ]
+  }
 }

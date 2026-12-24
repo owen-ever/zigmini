@@ -101,7 +101,10 @@ docker_run() {
 
 # 버그 568: 데몬에 닿지 못해도 inspect는 실패하므로, 이미지 없음과 나눠 알립니다.
 docker info >/dev/null 2>&1 || { echo "Docker가 꺼져 있거나 연결할 수 없습니다. Docker Desktop을 켠 뒤 다시 실행하세요." >&2; exit 1; }
-docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요." >&2; exit 1; }
+# 버그 740: Docker Desktop은 쉬는 동안 가상 컴퓨터를 끕니다. 그때 inspect는 가상 컴퓨터를 켜지 않고 이미지가 없다고 답합니다.
+# image ls는 가상 컴퓨터를 켜고, 이미지가 정말 없을 때만 빈 답을 줍니다.
+has_image() { [ -n "$(docker image ls -q "$1:latest")" ]; }
+has_image "$IMAGE" || { echo "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요." >&2; exit 1; }
 
 # Gradle builds use android; mutation uses mutation. Both retain the shared Gradle volume lock.
 # The outer slot is reused. ZGW_HEAVY_SLOTS=off or CI=true disables slot acquisition.
@@ -267,7 +270,7 @@ mutation)
 	exit "$status"
 	;;
 scan)
-	docker image inspect zigmini-clamav >/dev/null 2>&1 || docker build -q -t zigmini-clamav -f "$HERE/toolchain/scan.Dockerfile" "$HERE/toolchain" >/dev/null
+	has_image zigmini-clamav || docker build -q -t zigmini-clamav -f "$HERE/toolchain/scan.Dockerfile" "$HERE/toolchain" >/dev/null
 	docker run --rm -v zigmini-android-gradle:/scan/gradle:ro -v zigmini-android-m2:/scan/m2:ro --entrypoint clamscan zigmini-clamav -r --infected /scan
 	;;
 install)

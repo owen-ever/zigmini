@@ -210,6 +210,7 @@ export async function startInboxServer(options: {
 	omoConfig?: HarnessOptions["omoConfig"];
 	/** Isolated provider probes supply an explicit credential boundary, never a copied production home. */
 	inheritedEnv?: Readonly<Record<string, string | undefined>>;
+	gatewayPort?: HarnessOptions["gatewayPort"];
 	extensions?: readonly string[];
 	agentFiles?: HarnessOptions["agentFiles"];
 	approvalTimeoutMs?: number;
@@ -340,7 +341,8 @@ export async function startInboxServer(options: {
 	};
 	try {
 		harness = await startHarness({ cleanupRoot: options.cleanupRoot, omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions, agentFiles: options.agentFiles,
-			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, modelInput: options.modelInput, omoConfig: options.omoConfig, inheritedEnv: options.inheritedEnv, q03: options.q03 });
+			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, modelInput: options.modelInput, omoConfig: options.omoConfig, inheritedEnv: options.inheritedEnv, gatewayPort: options.gatewayPort,
+			q03: options.q03 });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
 		const ids = seedInbox(dataDir, mainPath);

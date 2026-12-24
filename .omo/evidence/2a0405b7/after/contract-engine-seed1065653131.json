@@ -1,0 +1,279 @@
+{
+  "target": "test/fixtures/contract-engine.ts, scripts/test-split.ts",
+  "seed": 1065653131,
+  "count": 24,
+  "candidates": 104,
+  "excluded": {
+    "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });": "acquireEngineLock has just read this stale lock, so only another process taking it over between that read and this line can remove it first; one process cannot order that (bug 449)"
+  },
+  "ms": 15297,
+  "results": [
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "",
+      "killedBy": "bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 551
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 342,
+      "operator": "equality-flip",
+      "before": "\t\tif (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "after": "\t\tif (!name.startsWith(`${key}.gen-`) || name !== current) continue;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 385
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!acquireEngineLock(lock)) continue;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 325,
+      "operator": "negation-removal",
+      "before": "\t\tif (!acquireEngineLock(lock)) continue;",
+      "after": "\t\tif (acquireEngineLock(lock)) continue;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 691
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (linked() && idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 339,
+      "operator": "logical-flip",
+      "before": "\tif (linked() && idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: true });",
+      "after": "\tif (linked() || idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: true });",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, readlink '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-faxqGF/zgw-contract-engine-cache-C3DlfO/1.0.0-k'",
+      "verdict": "killed",
+      "ms": 728
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#return builder !== undefined && processAlive(Number(builder));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 307,
+      "operator": "equality-flip",
+      "before": "\treturn builder !== undefined && processAlive(Number(builder));",
+      "after": "\treturn builder === undefined && processAlive(Number(builder));",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 640
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return builder !== undefined && processAlive(Number(builder));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 307,
+      "operator": "statement-deletion",
+      "before": "\treturn builder !== undefined && processAlive(Number(builder));",
+      "after": "",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 788
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#1#if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 345,
+      "operator": "boolean-flip",
+      "before": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "after": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: false });",
+      "killedBy": "bug 775: a generation removed outside the lock while it is examined counts as removed: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-rYoYTc/zgw-contract-engine-cache-bGhPfo/1.0.0-k.gen-a'",
+      "verdict": "killed",
+      "ms": 812
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#const linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 337,
+      "operator": "boolean-flip",
+      "before": "\tconst linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "after": "\tconst linked = (): boolean => lstatSync(dir, { throwIfNoEntry: true })?.isSymbolicLink() === true;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-rthZ2l/zgw-contract-engine-cache-54h25s/5.0.0-gone'",
+      "verdict": "killed",
+      "ms": 600
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (linked() && idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 339,
+      "operator": "boolean-flip",
+      "before": "\tif (linked() && idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: true });",
+      "after": "\tif (linked() && idleMs(dir, now) > UNUSED_MS) rmSync(dir, { force: false });",
+      "killedBy": "bug 775: a cache link or lock removed outside the lock does not end the pruning: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-jGe6kW/zgw-contract-engine-cache-gon2R7/2.0.0-old'",
+      "verdict": "killed",
+      "ms": 689
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 342,
+      "operator": "logical-flip",
+      "before": "\t\tif (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "after": "\t\tif (!name.startsWith(`${key}.gen-`) && name === current) continue;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOTDIR: not a directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-v6pPW0/zgw-contract-engine-cache-Sh41Ee/1.0.0-k.lock/builder'",
+      "verdict": "killed",
+      "ms": 557
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return undefined;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 297,
+      "operator": "statement-deletion",
+      "before": "\t\treturn undefined;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 682
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (entry.isSymbolicLink() && !entry.name.includes(\".link-\")) keys.add(entry.name);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 321,
+      "operator": "logical-flip",
+      "before": "\t\tif (entry.isSymbolicLink() && !entry.name.includes(\".link-\")) keys.add(entry.name);",
+      "after": "\t\tif (entry.isSymbolicLink() || !entry.name.includes(\".link-\")) keys.add(entry.name);",
+      "killedBy": "bug 449: pruning drops a cache unused for 3 days unless its lock is held: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 506
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 345,
+      "operator": "negation-removal",
+      "before": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "after": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 473
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 337,
+      "operator": "equality-flip",
+      "before": "\tconst linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "after": "\tconst linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() !== true;",
+      "killedBy": "bug 449: pruning drops a cache unused for 3 days unless its lock is held: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 498
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 342,
+      "operator": "negation-removal",
+      "before": "\t\tif (!name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "after": "\t\tif (name.startsWith(`${key}.gen-`) || name === current) continue;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOTDIR: not a directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-wdrq8V/zgw-contract-engine-cache-N1o2EX/1.0.0-k.lock/builder'",
+      "verdict": "killed",
+      "ms": 499
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (entry.isSymbolicLink() && !entry.name.includes(\".link-\")) keys.add(entry.name);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 321,
+      "operator": "negation-removal",
+      "before": "\t\tif (entry.isSymbolicLink() && !entry.name.includes(\".link-\")) keys.add(entry.name);",
+      "after": "\t\tif (entry.isSymbolicLink() && entry.name.includes(\".link-\")) keys.add(entry.name);",
+      "killedBy": "bug 449: pruning drops a cache unused for 3 days unless its lock is held: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 461
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#return builder !== undefined && processAlive(Number(builder));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 307,
+      "operator": "logical-flip",
+      "before": "\treturn builder !== undefined && processAlive(Number(builder));",
+      "after": "\treturn builder !== undefined || processAlive(Number(builder));",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 390
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 195,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") throw error;",
+      "killedBy": "bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 340
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 330,
+      "operator": "boolean-flip",
+      "before": "\t\t\trmSync(lock, { force: true });",
+      "after": "\t\t\trmSync(lock, { force: false });",
+      "killedBy": "bug 775: a cache link or lock removed outside the lock does not end the pruning: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-wp4H2h/zgw-contract-engine-cache-dQKVWT/2.0.0-old.lock'",
+      "verdict": "killed",
+      "ms": 535
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 296,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "",
+      "killedBy": "bug 775: pruning still fails on an error that is not a vanished entry, and frees the lock: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 897
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return read();",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 294,
+      "operator": "statement-deletion",
+      "before": "\t\treturn read();",
+      "after": "",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#1#const linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 337,
+      "operator": "boolean-flip",
+      "before": "\tconst linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;",
+      "after": "\tconst linked = (): boolean => lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === false;",
+      "killedBy": "bug 449: pruning drops a cache unused for 3 days unless its lock is held: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 402
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 296,
+      "operator": "equality-flip",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") throw error;",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-FsXu5B/zgw-contract-engine-cache-zhEvnn/1.0.0-k.gen-f/builder'",
+      "verdict": "killed",
+      "ms": 386
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 345,
+      "operator": "boolean-flip",
+      "before": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "after": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: false, force: true });",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Path is a directory: rm returned EISDIR (is a directory) /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-tmp-5sOLOr/zgw-contract-engine-cache-ahunQ7/1.0.0-k.gen-d",
+      "verdict": "killed",
+      "ms": 318
+    }
+  ],
+  "survivors": [
+    "test/fixtures/contract-engine.ts#statement-deletion#0#return undefined;"
+  ]
+}

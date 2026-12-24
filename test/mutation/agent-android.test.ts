@@ -1,7 +1,18 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { answerAnchors, region } from "../fixtures/mutation.ts";
 import { runAgentAndroidGuards } from "../unit/agent-android.guards.ts";
+
+const SOURCE = "android/core/src/main/kotlin/dev/zigmini/core/Chat.kt";
+
+// Bug 752: the Gradle run mutates the compiled ChatState.apply (AgentApplyMutator). The anchor check of scripts/mutation-select.ts
+// stops here, without that build: the method must still be in its class. region() throws when one of them is gone.
+const kotlin = readFileSync(join(import.meta.dir, "../..", SOURCE), "utf8").split("\n");
+const owner = kotlin.slice(region(kotlin, "data class ChatState(", 1)[0]);
+const body = owner.slice(0, owner.indexOf("}") + 1);
+region(body, "    fun apply(e: Envelope", 1);
+answerAnchors(1);
 
 test("Android agent guards kill a seeded sample of real ChatState code mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
@@ -18,7 +29,7 @@ test("Android agent guards kill a seeded sample of real ChatState code mutants",
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, `task-14-mutation-seed${seed}.json`), `${JSON.stringify({
-		target: "android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:ChatState.apply",
+		target: `${SOURCE}:ChatState.apply`,
 		seed, candidates: Number(header?.[2]), selected: Number(header?.[4]), excluded,
 		watchers: 4, newBehaviorTests: 5, results, survivors, log,
 	}, null, 2)}\n`);

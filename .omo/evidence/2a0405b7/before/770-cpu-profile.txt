@@ -1,0 +1,26 @@
+PROFILE total s=198.1
+33.1% 65.6s candidates security/terms.ts:77
+11.8% 23.4s candidateHash security/terms.ts:60
+5.0% 9.8s /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])/g :-1
+3.9% 7.8s /(?<![A-Za-z0-9_.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:local|lan|internal|home\.arpa|ts\.net)(?=\.(?![A-Za-z0-9_.-])|[^A-Za-z0-9_.-]|$)/gi :-1
+3.9% 7.7s findPrivate security/terms.ts:103
+3.1% 6.1s /(?:^|[ \t])(?:(?:@cert-authority|@revoked)[ \t]+)?(?:[^\s]+[ \t]+)?(?:ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-[A-Za-z0-9-]+|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)[ \t]+[A-Za-z0-9+/]{20,}={0,3}/g :-1
+2.7% 5.4s matchAll :-1
+2.7% 5.3s /\b(?!this@|super@)[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g :-1
+2.7% 5.3s scanLine security/secret-rules.ts:88
+2.5% 5.0s /(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])/g :-1
+2.1% 4.1s /\b(?:https?|wss?|ssh|smb|ftp|redis|postgres(?:ql)?|mysql):\/\/(?:[^\s/@]+@)?([a-z][a-z0-9-]*):\d{1,5}\b/gi :-1
+2.0% 3.9s /[^a-z0-9\uac00-\ud7a3._@-]+/ :-1
+1.6% 3.2s spawnSync :-1
+1.5% 3.0s /^[._@-]+|[._@-]+$/g :-1
+1.4% 2.8s /(?:token|secret|password|passwd|api[_-]?key|auth)[A-Za-z0-9_]*["']?\s*[:=]\s*["'](?![/~])([A-Za-z0-9+/_=.-]{32,})["']/gi :-1
+1.4% 2.8s readFileSync :-1
+1.4% 2.7s /\b(?:password|passwd|client_secret|aws_secret_access_key|session_id|session_token)[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9][A-Za-z0-9+/_=.!@#$%^&*-]{3,})(?=[\"'\s,;}]|$)/gi :-1
+1.1% 2.3s /\b(?:serial(?:number|_number|_no)?|device[_-]?(?:id|serial)|UDID)[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9][A-Za-z0-9_-]{5,})(?=[\"'\s,;}]|$)/gi :-1
+1.0% 2.0s /[\uac00-\ud7a3]+/g :-1
+0.9% 1.8s normalize :-1
+0.9% 1.7s /\btskey-(?:auth|api|client|oauth)-[A-Za-z0-9_-]{10,}\b/g :-1
+0.8% 1.6s /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\b/g :-1
+0.8% 1.6s /\b(?:secret_[A-Za-z0-9]{43}|ntn_[A-Za-z0-9]{40,})\b/g :-1
+0.7% 1.4s /(?<![A-Za-z0-9:])(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]+(?:%[A-Za-z0-9_.-]+)?(?![A-Za-z0-9:])/gi :-1
+0.7% 1.4s /[._-]/ :-1

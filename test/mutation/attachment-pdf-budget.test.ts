@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build, cleanup, sharedBuild } from "../fixtures/attachments/documents/native-harness.ts";
+import { requireTargets } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const native = process.platform === "darwin" && process.arch === "arm64";
@@ -23,6 +24,10 @@ const rules: readonly Rule[] = [
 	{ file: "service", before: "PDF_PREPARED_TEXT_BYTES = 20 * 1024 * 1024", changes: ["PDF_PREPARED_TEXT_BYTES = 21 * 1024 * 1024", "PDF_PREPARED_TEXT_BYTES = 40 * 1024 * 1024"], watcher: "default prepared text cap is 20 MiB" },
 	{ file: "service", before: 'const ocr = await pageText("document.ocr", page);', changes: ['const ocr = (await this.native(original, "document.ocr", { firstPage: page, pageLimit: 1 }, signal, isCurrent, deadline)).content.flatMap(item => item.type === "text" ? [item.text] : []).join("");', 'const ocr = (await this.native(original, "document.ocr", { firstPage: page, pageLimit: 1, lineLimit: 2000 }, signal, isCurrent, deadline)).content.flatMap(item => item.type === "text" ? [item.text] : []).join("");'], watcher: "OCR page longer than one response is read to its end" },
 ];
+const FILES = { service: "src/attachments/service.ts", reader: "src/attachments/document-reader.ts", swift: "host/document-reader/DocumentRead.swift" } as const;
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+// Outside the test, which other platforms skip.
+requireTargets(rules.map(({ file, before }) => ({ file: FILES[file], before })));
 const absolute = (text: string) => text.replace(/(from |import\()"(\.\.?\/[^"]+)"/g, (_all, lead: string, spec: string) => `${lead}"${resolve(attachments, spec)}"`);
 
 test.skipIf(!native)("fresh seed selects real source mutants of the PDF document budgets", async () => {
@@ -31,7 +36,7 @@ test.skipIf(!native)("fresh seed selects real source mutants of the PDF document
 	assert(Number.isSafeInteger(seed) && seed >= 0 && seed < 2 ** 32);
 	console.log("PDF_BUDGET_MUTATION_SEED", seed);
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "pdf-budget-mutants-")));
-	const servicePath = join(attachments, "service.ts"), readerPath = join(attachments, "document-reader.ts"), swiftPath = join(repo, "host/document-reader/DocumentRead.swift");
+	const servicePath = join(repo, FILES.service), readerPath = join(repo, FILES.reader), swiftPath = join(repo, FILES.swift);
 	const service = readFileSync(servicePath, "utf8"), reader = readFileSync(readerPath, "utf8"), swift = readFileSync(swiftPath, "utf8");
 	await build();
 	const shared = sharedBuild();
@@ -58,7 +63,6 @@ test.skipIf(!native)("fresh seed selects real source mutants of the PDF document
 			const after = rule.changes[(seed >>> index) & 1];
 			assert(after !== undefined);
 			const source = rule.file === "service" ? service : rule.file === "reader" ? reader : swift;
-			assert.equal(source.split(rule.before).length, 2, `stale mutation anchor: ${rule.before}`);
 			const dir = join(root, `candidate-${index}`);
 			mkdirSync(dir);
 			const mutated = source.replace(rule.before, () => after);

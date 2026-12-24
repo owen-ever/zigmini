@@ -1,0 +1,5 @@
+Product code: dev a12e735cc.
+$ bun host/heavy-slot.ts run test --clean-env -- bun "~/Documents/zigmini-output/2a0405b7-keep/lines.ts" "<copy>" "60"
+as it is: lines written, times seen: 4 lines x60 (the guard needs 4)
+first start over before (the fix): lines written, times seen: 8 lines x60 (the guard needs 4)
+EXIT 0

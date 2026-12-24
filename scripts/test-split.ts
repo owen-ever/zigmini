@@ -21,6 +21,7 @@
 import { chownSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Subprocess } from "bun";
+import { importClosure } from "../test/fixtures/mutation.ts";
 import { removeOwnedTemp } from "../test/fixtures/owned-temp.ts";
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
@@ -187,20 +188,34 @@ export function needsContractEngine(env: Readonly<Record<string, string | undefi
 	return !env.ZGW_OMO_BIN;
 }
 
+const NATIVE_HARNESS = "test/fixtures/attachments/documents/native-harness.ts";
+
+function swiftAvailable(): boolean {
+	return process.platform === "darwin" && process.arch === "arm64"
+		&& Bun.spawnSync(["xcrun", "--find", "swiftc"], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+}
+
+/** Bug 729: whether a file of this run reaches the Swift document reader, by its imports, and this machine can compile it. */
+export function needsNativeBuild(root: string, work: Plan, available: () => boolean = swiftAvailable): boolean {
+	return importClosure(root, [...work.shared, ...work.alone]).includes(NATIVE_HARNESS) && available();
+}
+
 let current: Subprocess | null = null;
 // Set by a stop signal: no further file starts, and the exit code is the signal's.
 let stopCode: number | null = null;
 
+async function runBun(root: string, tmp: string, args: readonly string[]): Promise<number> {
+	if (stopCode !== null) return stopCode;
+	// An explicit env: Bun.spawn's default does not see process.env changes made at run time (the contract engine).
+	current = Bun.spawn([process.execPath, ...args], { cwd: root, env: runEnv(process.env, tmp), stdio: ["inherit", "inherit", "inherit"] });
+	const code = await current.exited;
+	current = null;
+	return code;
+}
+
 /** `bun test ./<file>...`: a leading ./ makes bun take each argument as an exact path, not as a name filter. */
 function bunRunner(root: string, tmp: string): Runner {
-	return async (files) => {
-		if (stopCode !== null) return stopCode;
-		// An explicit env: Bun.spawn's default does not see process.env changes made at run time (the contract engine).
-		current = Bun.spawn([process.execPath, "test", ...files.map((file) => `./${file}`)], { cwd: root, env: runEnv(process.env, tmp), stdio: ["inherit", "inherit", "inherit"] });
-		const code = await current.exited;
-		current = null;
-		return code;
-	};
+	return (files) => runBun(root, tmp, ["test", ...files.map((file) => `./${file}`)]);
 }
 
 if (import.meta.main) {
@@ -240,6 +255,15 @@ if (import.meta.main) {
 		return dir;
 	}, (dir) => removeOwnedTemp(dir), log);
 	log(`TEST_SPLIT temp ${temp.dir}`);
+	// Bug 729: a cold build here does not run inside a test's time limit. It is a child in the run's temp folder, so a stop signal ends it too.
+	if (needsNativeBuild(root, work)) {
+		const prepared = await runBun(root, temp.dir, [NATIVE_HARNESS]);
+		log(`TEST_SPLIT document reader exit=${prepared}`);
+		if (prepared !== 0) {
+			temp.end();
+			process.exit(stopCode ?? prepared);
+		}
+	}
 	const code = await runInTemp(work, temp, (tmp) => bunRunner(root, tmp), log);
 	process.exit(stopCode ?? code);
 }

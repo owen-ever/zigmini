@@ -33,7 +33,8 @@ const CHANGES = [
 	{ guard: "scope-batches-read-every-object", operator: "keep-batch-bytes",
 		match: "\t\t\tbytes = 0;", replacement: "" },
 	{ guard: "scope-batches-read-every-object", operator: "first-batch-only",
-		match: "for (const batch of objectBatches(toRead, sizes, batchBytes)) {", replacement: "\tfor (const batch of objectBatches(toRead, sizes, batchBytes).slice(0, 1)) {" },
+		match: "for (const batch of objectBatches([...versions.values()].flat(), sizes, batchBytes)) {",
+		replacement: "\tfor (const batch of objectBatches([...versions.values()].flat(), sizes, batchBytes).slice(0, 1)) {" },
 ] as const;
 
 test("private Git scope guards kill every fresh-seed source regression", async () => {

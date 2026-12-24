@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { requireOperators, sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_REGIONS } from "../unit/docker-image-check.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -23,7 +23,7 @@ const OPERATORS: readonly { name: string; pattern: RegExp; replace: (match: stri
 	{ name: "preset-change", pattern: /full-access/g, replace: () => "read-only" },
 	{ name: "tag-change", pattern: /zigmini-gateway:qa-/g, replace: () => "zigmini-gateway:dev-" },
 	{ name: "name-change", pattern: /zigmini-qa-\$STAMP/g, replace: () => "zigmini-gw-$STAMP" },
-	{ name: "pin-path-change", pattern: /-f src\/engine\/compat\.json/g, replace: () => "-f src/engine/compat.jsonx" },
+	{ name: "pin-path-change", pattern: /COMPAT=src\/engine\/compat\.json$/g, replace: () => "COMPAT=src/engine/compat.jsonx" },
 	{ name: "field-change", pattern: /'"ok"'/g, replace: () => "'\"okk\"'" },
 ];
 const DELETABLE = /^(?:docker rm -f .*|docker rmi -f .*|rm -rf "\$DATA"|trap cleanup EXIT|docker info .*|mkdir -p .*|echo "\$report" \| grep .*|\[ -n "\$healthy" \] \|\| fail .*)$/;
@@ -49,6 +49,8 @@ function enumerate(): Mutant[] {
 			if (DELETABLE.test(code)) add("statement-deletion", 0, before.replace(code, ":"));
 		}
 	}
+	// Bug 752: an operator whose code is gone fails here instead of dropping out of the candidates.
+	requireOperators(OPERATORS, mutants);
 	return mutants;
 }
 

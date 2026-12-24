@@ -7,7 +7,7 @@ import { MUTATION_REGIONS } from "../unit/mutation-enumerate.guards.ts";
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/mutation-enumerate.guards.ts"),
-	copy: ["test/fixtures/mutation.ts", "test/fixtures/mutation-duplicate-lines.txt"],
+	copy: ["test/fixtures/mutation.ts", "test/fixtures/mutation-duplicate-lines.txt", "test/fixtures/mutation-type-lines.ts"],
 	timeoutMs: 10_000,
 };
 

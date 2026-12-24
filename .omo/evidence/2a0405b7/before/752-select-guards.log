@@ -1,0 +1,192 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/mutation-select.test.ts
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/3, 정상, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: tokenizer-tells-regex-literals-comments-and-templates-from-code [0.29ms]
+(pass) mutation select guard: reader-works-out-constant-expressions-and-patterns [163.74ms]
+(pass) mutation select guard: reader-finds-region-objects-in-every-form [15.71ms]
+(pass) mutation select guard: a parenthesised parameter list followed by another operator is no region maker [1.00ms]
+(pass) mutation select guard: closure-follows-relative-test-modules-only [15.64ms]
+(pass) mutation select guard: file-patterns-and-multi-line-anchors [16.50ms]
+(pass) mutation select guard: plan-with-nothing-selected-ends-at-once-and-a-run-records-outcomes [142.79ms]
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [18.18ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [23.01ms]
+(pass) mutation select guard: a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed [27.94ms]
+(pass) mutation select guard: plan-prints-and-records-what-it-left-out-and-why [89.28ms]
+(pass) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [23.29ms]
+(pass) mutation select guard: hunks-give-the-changed-lines-of-the-new-file [0.07ms]
+(pass) mutation select guard: changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files [257.35ms]
+(pass) mutation select guard: plan-keeps-names-and-all-as-before [19.69ms]
+(pass) mutation select guard: parses-run-arguments [0.10ms]
+621 | 				.replace("if (d.blocked) return null;", "if (d.blocked || d.held) return null;") }, "591 shape");
+622 | 			const run = await runList(m, rig, ["--list", "--base", "HEAD~1"]);
+623 | 			strictEqual(run.code, 1, run.out);
+624 | 			ok(run.out.includes(`MUTATION_SELECT base=${rig.base} changed=1 files=10 selected=5 outside=0 unwatched=5 unknown=1 pathOnly=1`), run.out);
+625 | 			for (const name of ["allow", "blocked", "maker", "release"]) ok(run.out.includes(`MUTATION_SELECTED ${name}.test.ts <- target src/store.ts\n`), run.out);
+626 | 			ok(run.out.includes("MUTATION_ANCHORS checked=11 missing=2 asked=3 unread=0\n"), run.out);
+         ^
+AssertionError: MUTATION_SELECT base=6ea03f24153610042eeafc329617f15c92af6955 changed=1 files=10 selected=5 outside=0 unwatched=5 unknown=1 pathOnly=1
+MUTATION_SELECTED allow.test.ts <- target src/store.ts
+MUTATION_SELECTED blocked.test.ts <- target src/store.ts
+MUTATION_SELECTED maker.test.ts <- target src/store.ts
+MUTATION_SELECTED release.test.ts <- target src/store.ts
+MUTATION_SELECTED unknown.test.ts <- targets unknown (test/mutation/unknown.test.ts:2 file)
+MUTATION_NOT_SELECTED_OTHER count=5 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=1 files=unknown.test.ts
+MUTATION_TARGETS_BY_PATH count=1 files=paths.test.ts
+MUTATION_ANCHORS checked=11 missing=2 unchecked=3
+MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/unit/blocked.guards.ts:2 anchor="if (d.kind === \"question\") return null;" files=blocked.test.ts
+MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/mutation/release.test.ts:2 anchor="if (d.blocked) return null;" files=release.test.ts
+MUTATION_ANCHORS_UNCHECKED files=paths.test.ts,pattern.test.ts,unknown.test.ts
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-tUr70G/evidence/2026-12-24T102833.947Z-mutation-select.json
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:626:4
+      at within (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [216.04ms]
+642 | 			await commit(rig.repo, { "src/other.ts": "export const other = 2;\n" }, "other");
+643 | 			const run = await runList(m, rig, ["--list"]);
+644 | 			strictEqual(run.code, 0, run.out);
+645 | 			ok(run.out.includes(`MUTATION_SELECT base=${rig.base} changed=1 files=10 selected=3`), run.out);
+646 | 			ok(run.out.includes("MUTATION_SELECTED loose.test.ts <- target src/other.ts\nMUTATION_SELECTED other.test.ts <- target src/other.ts\n"), run.out);
+647 | 			ok(run.out.includes("MUTATION_ANCHORS checked=11 missing=0 asked=3 unread=0\n"), run.out);
+         ^
+AssertionError: MUTATION_SELECT base=6ea03f24153610042eeafc329617f15c92af6955 changed=1 files=10 selected=3 outside=0 unwatched=7 unknown=1 pathOnly=1
+MUTATION_SELECTED loose.test.ts <- target src/other.ts
+MUTATION_SELECTED other.test.ts <- target src/other.ts
+MUTATION_SELECTED unknown.test.ts <- targets unknown (test/mutation/unknown.test.ts:2 file)
+MUTATION_NOT_SELECTED_OTHER count=7 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=1 files=unknown.test.ts
+MUTATION_TARGETS_BY_PATH count=1 files=paths.test.ts
+MUTATION_ANCHORS checked=11 missing=0 unchecked=3
+MUTATION_ANCHORS_UNCHECKED files=paths.test.ts,pattern.test.ts,unknown.test.ts
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-USJM0s/evidence/2026-12-24T102834.171Z-mutation-select.json
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:647:4
+      at within (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [181.40ms]
+661 | 			mkdirSync(temps);
+662 | 			write(rig.repo, { "test/asked/own-finder.test.ts": OWN_FINDER, "test/asked/replaced.test.ts": REPLACED });
+663 | 			const env = { ZGW_MUTATION_DIR: dir, ZGW_MUTATION_TMP_BASE: temps, ZGW_MUTATION_COUNT: "99", ASKED_MARKS: marks };
+664 | 			const found = await runList(m, rig, ["--list", "--base", rig.base], env);
+665 | 			strictEqual(found.code, 0, found.out);
+666 | 			ok(found.out.includes("MUTATION_ANCHORS checked=0 missing=0 asked=2 unread=0\n"), found.out);
+         ^
+AssertionError: MUTATION_SELECT base=6ea03f24153610042eeafc329617f15c92af6955 changed=2 files=2 selected=2 outside=0 unwatched=0 unknown=0 pathOnly=2
+MUTATION_SELECTED own-finder.test.ts <- test code test/asked/own-finder.test.ts
+MUTATION_SELECTED replaced.test.ts <- test code test/asked/replaced.test.ts
+MUTATION_NOT_SELECTED_OTHER count=0 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=2 files=own-finder.test.ts,replaced.test.ts
+MUTATION_ANCHORS checked=0 missing=0 unchecked=2
+MUTATION_ANCHORS_UNCHECKED files=own-finder.test.ts,replaced.test.ts
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-9SDDGt/evidence/2026-12-24T102834.276Z-mutation-select.json
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:666:4
+      at within (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: a-file-the-reader-cannot-read-is-asked-itself-and-a-lost-target-fails-the-run-with-and-without-list [101.37ms]
+693 | 				"test/silent/a-none.test.ts": "import { sampleMutants } from \"../fixtures/mutation.ts\";\nsampleMutants([], 1, 1);\n",
+694 | 				"test/silent/b-quiet.test.ts": "import { test } from \"bun:test\";\ntest(\"passes\", () => {});\n",
+695 | 				"test/silent/c-crash.test.ts": "process.exit(3);\n",
+696 | 			});
+697 | 			const run = await runList(m, rig, ["--list", "--base", rig.base], { ZGW_MUTATION_DIR: dir });
+698 | 			strictEqual(run.code, 1, run.out);
+         ^
+AssertionError: MUTATION_SELECT base=6ea03f24153610042eeafc329617f15c92af6955 changed=3 files=3 selected=3 outside=0 unwatched=0 unknown=3 pathOnly=0
+MUTATION_SELECTED a-none.test.ts <- test code test/silent/a-none.test.ts; targets unknown (no region object and no repository path)
+MUTATION_SELECTED b-quiet.test.ts <- test code test/silent/b-quiet.test.ts; targets unknown (no region object and no repository path)
+MUTATION_SELECTED c-crash.test.ts <- test code test/silent/c-crash.test.ts; targets unknown (no region object and no repository path)
+MUTATION_NOT_SELECTED_OTHER count=0 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=3 files=a-none.test.ts,b-quiet.test.ts,c-crash.test.ts
+MUTATION_TARGETS_BY_PATH count=0 files=
+MUTATION_ANCHORS checked=0 missing=0 unchecked=3
+MUTATION_ANCHORS_UNCHECKED files=a-none.test.ts,b-quiet.test.ts,c-crash.test.ts
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-1lJxWu/evidence/2026-12-24T102834.383Z-mutation-select.json
+
+
+0 !== 1
+
+ generatedMessage: false,
+     actual: 0,
+   expected: 1,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:698:4
+      at within (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: bug752-a-file-that-gives-no-answer-or-no-candidate-is-an-error [106.88ms]
+708 | 		run: (m) => within(async (rig) => {
+709 | 			// It can never answer, so the short limit decides nothing but how long the guard takes.
+710 | 			const dir = join(rig.repo, "test/spin");
+711 | 			write(rig.repo, { "test/spin/spin.test.ts": "for (;;);\n" });
+712 | 			const run = await runList(m, rig, ["--list", "--base", rig.base], { ZGW_MUTATION_DIR: dir, ZGW_MUTATION_ANCHOR_S: "1" });
+713 | 			strictEqual(run.code, 1, run.out);
+         ^
+AssertionError: MUTATION_SELECT base=6ea03f24153610042eeafc329617f15c92af6955 changed=1 files=1 selected=1 outside=0 unwatched=0 unknown=1 pathOnly=0
+MUTATION_SELECTED spin.test.ts <- test code test/spin/spin.test.ts; targets unknown (no region object and no repository path)
+MUTATION_NOT_SELECTED_OTHER count=0 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=1 files=spin.test.ts
+MUTATION_TARGETS_BY_PATH count=0 files=
+MUTATION_ANCHORS checked=0 missing=0 unchecked=1
+MUTATION_ANCHORS_UNCHECKED files=spin.test.ts
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-Ojdtf0/evidence/2026-12-24T102834.477Z-mutation-select.json
+
+
+0 !== 1
+
+ generatedMessage: false,
+     actual: 0,
+   expected: 1,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:713:4
+      at within (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: bug752-a-file-that-never-answers-is-killed-at-the-limit [93.97ms]
+
+ 16 pass
+ 5 fail
+Ran 21 tests across 1 file. [1.54s]
+error: script "heavy" exited with code 1
+EXIT 1

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runControl, runMutant, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { answerAnchors, enumerateMutants, runControl, runMutant, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-artifacts.guards.ts";
 import { BOUNDARIES } from "../unit/agent-collaboration-artifacts-boundaries.guards.ts";
 import { API_GUARDS } from "../unit/agent-collaboration-artifacts-api.guards.ts";
@@ -34,6 +34,8 @@ test("artifact guards kill seeded source changes at the filesystem and grant bou
 		if (before === undefined || !before.includes(item.before)) throw new TypeError(`mutation_anchor_missing:${item.id}`);
 		return { id: item.id, file: item.file, line: index + 1, operator: "boundary-regression", before, after: before.replace(item.before, item.after) } satisfies Mutant;
 	});
+	// Bug 752: every text above was found; the anchor check of scripts/mutation-select.ts stops here.
+	answerAnchors(mutants.length);
 	const origin = mutants.at(-1);
 	if (!origin) throw new TypeError("origin_mutant_missing");
 	const selected = [...mutants.slice(0, 6), origin, ...sampleMutants(mutants.slice(6, -1), seed, 2)];

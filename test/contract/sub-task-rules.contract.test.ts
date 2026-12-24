@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { INSTALL_RULES_FILE, PACKAGE_RULES_FILE } from "../../src/agent-rules.ts";
-import { freePort, type Harness, startHarness, within } from "./harness.ts";
+import { type Harness, startHarness, within } from "./harness.ts";
 
 // The real engine and bridge with a scripted model: what a sub-task's own first request holds when a main or work session starts
 // it, straight from the model or from an eval cell. The expected text is cut out of the rule file here, apart from src/agent-rules.ts.
@@ -16,8 +16,6 @@ let h: Harness;
 const startWorld = (task?: Record<string, unknown>) => startHarness({
 	modelFixture: new URL("../fixtures/sub-task-rules-model.ts", import.meta.url).pathname,
 	omoConfig: { categories: { quick: { model: "fake/fake-1" } }, agents: { explore: { model: "fake/fake-1" } }, memory: { enabled: false }, ...(task === undefined ? {} : { task }) },
-	// No gateway answers here, so the session prompt uses its default names.
-	inheritedEnv: { ...process.env, ZGW_PORT: String(freePort()) },
 });
 beforeAll(async () => {
 	expect(RULE).not.toBe("");

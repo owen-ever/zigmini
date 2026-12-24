@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, sampleMutants } from "../../mutation.ts";
+import { answerAnchors, enumerateMutants, sampleMutants } from "../../mutation.ts";
 import { removeOwnedTemp } from "../../owned-temp.ts";
 
 export interface Rule { readonly file: string; readonly anchor: string; readonly span?: number; readonly token: string; readonly changes: readonly [string, string]; readonly guard: string }
@@ -12,6 +12,15 @@ const root = join(import.meta.dir, "../../../..");
 /** A fresh seed picks one real code change per rule; a change its named guard does not notice fails the run. */
 export async function runLifecycleMutation(rules: readonly Rule[]): Promise<void> {
 	const seed = process.env.ZGW_MUTATION_SEED === undefined ? randomInt(2 ** 32) : Number(process.env.ZGW_MUTATION_SEED);
+	// Bug 752: every rule finds its code before the first build or control; the anchor check of scripts/mutation-select.ts stops here.
+	const searched = rules.map((rule) => {
+		const pattern = new RegExp(rule.token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+		const candidates = enumerateMutants([{ file: rule.file, anchor: rule.anchor, lines: rule.span ?? 1 }],
+			rule.changes.map((change, n) => ({ name: `lifecycle-${n}`, pattern, replace: () => change }))).filter(c => c.operator.startsWith("lifecycle-"));
+		assert(candidates.length >= 1, `no candidate:${rule.token}`);
+		return { rule, candidates };
+	});
+	answerAnchors(searched.length);
 	const temp = mkdtempSync(join(tmpdir(), "attachment-lifecycle-mutants-"));
 	const run = async (src: string, guard?: string) => {
 		const child = Bun.spawn([process.execPath, join(root, "test/fixtures/attachments/lifecycle/mutant.ts"), src, ...(guard ? [guard] : [])],
@@ -28,11 +37,7 @@ export async function runLifecycleMutation(rules: readonly Rule[]): Promise<void
 	const results: unknown[] = [];
 	try {
 		assert.deepEqual((await run(join(root, "src"))).killedBy, []);
-		for (const [index, rule] of rules.entries()) {
-			const pattern = new RegExp(rule.token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
-			const candidates = enumerateMutants([{ file: rule.file, anchor: rule.anchor, lines: rule.span ?? 1 }],
-				rule.changes.map((change, n) => ({ name: `lifecycle-${n}`, pattern, replace: () => change }))).filter(c => c.operator.startsWith("lifecycle-"));
-			assert(candidates.length >= 1, `no candidate:${rule.token}`);
+		for (const [index, { rule, candidates }] of searched.entries()) {
 			const [mutant] = sampleMutants(candidates, (seed + index) >>> 0, 1);
 			assert(mutant);
 			const destination = join(temp, `candidate-${index}`);

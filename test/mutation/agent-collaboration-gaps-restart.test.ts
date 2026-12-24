@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants } from "../fixtures/mutation.ts";
+import { requireTargets, sampleMutants } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 // Q-10 restart watchers: every boundary case of test/contract/agent-collaboration-gaps-restart.contract.test.ts must
@@ -36,6 +36,9 @@ const boundaries: readonly { readonly test: string; readonly candidates: readonl
 		{ id: "result-commit-drops-reply", edits: [{ file: "src/store.ts", find: "this.newAgentActivation(completed, \"reply\", message.seq);", replace: "void completed;" }] },
 	] },
 ];
+// Bug 752: the edits of every boundary, not only of the sampled ones, and before the control. The anchor check of
+// scripts/mutation-select.ts stops here.
+requireTargets(boundaries.flatMap(({ candidates }) => candidates.flatMap(({ edits }) => edits.map(({ file, find }) => ({ file, before: find })))));
 
 function apply(src: string, candidate: Candidate): () => void {
 	const originals = new Map<string, string>();

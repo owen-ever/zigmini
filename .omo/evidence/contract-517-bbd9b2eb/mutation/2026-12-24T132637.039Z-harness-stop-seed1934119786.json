@@ -1,0 +1,39 @@
+{
+  "target": "improvement 517: how the contract harness ends its engine (test/contract/harness.ts)",
+  "omo": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo",
+  "seed": 1934119786,
+  "count": 4,
+  "candidates": 6,
+  "excluded": {},
+  "ms": 57075,
+  "results": [
+    {
+      "id": "test/contract/harness.ts#statement-deletion#0#await Promise.all(drained);",
+      "file": "test/contract/harness.ts",
+      "line": 394,
+      "operator": "statement-deletion",
+      "before": "\t\t\tawait Promise.all(drained);",
+      "after": "\t\t\t",
+      "killedBy": "harness-cleanup guard: error: expect(received).toBe(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#error-dropped#0#.catch((error: unknown) => { errors.push(error); }));",
+      "file": "test/contract/harness.ts",
+      "line": 380,
+      "operator": "error-dropped",
+      "before": "\t\t\t\t.catch((error: unknown) => { errors.push(error); }));",
+      "after": "\t\t\t\t.catch((error: unknown) => {  }));",
+      "killedBy": "harness-cleanup guard: error: expect(received).toBeInstanceOf(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#statement-deletion#0#if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "file": "test/contract/harness.ts",
+      "line": 414,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "after": "\t\t\tif (errors.length === 0 && existsSync(root)) void (new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "killedBy": "harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [2865.85ms]"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,5 @@
+Code: dev a12e735cc, without any change of this work. The second line uses the same guard with the fix of this work.
+$ bun host/heavy-slot.ts run test --clean-env -- bun "~/Documents/zigmini-output/2a0405b7-keep/hang.ts" "<copy>" "20"
+as it is: failed 0 of 20 []
+first start over before the guard counts: failed 0 of 20 []
+EXIT 0

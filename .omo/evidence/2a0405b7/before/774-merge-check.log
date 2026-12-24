@@ -1,0 +1,348 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/merge-check.test.ts test/unit/doc-tests.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.15ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [19.62ms]
+124 | };
+125 | 
+126 | // Bug 774: these keep outsideFullTest of the list true. The private data check (test/unit/private-strings.test.ts) reads every file as
+127 | // well, but it is no reader there: zigmini scan does the same check before every dev merge.
+128 | test("the folders outside the full test are really outside it, and their commands use scripts that exist", () => {
+129 | 	const { typecheck, folders, unitFolder, unitCommand, readers } = list.outsideFullTest!;
+                                                                        ^
+TypeError: Cannot destructure property 'typecheck' from null or undefined value
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/doc-tests.test.ts:129:67)
+(fail) the folders outside the full test are really outside it, and their commands use scripts that exist [0.19ms]
+138 | 	expect(used.filter((name) => !(name in scripts))).toEqual([]);
+139 | 	expect([...folders["test/engine-source/"]!.matchAll(/bun (test\/\S+\.ts)/g)].map((match) => existsSync(join(ROOT, match[1]!)))).toEqual([true]);
+140 | });
+141 | 
+142 | test("every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception", () => {
+143 | 	const { folders, readers } = list.outsideFullTest!;
+                                    ^
+TypeError: Cannot destructure property 'folders' from null or undefined value
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/doc-tests.test.ts:143:31)
+(fail) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception [0.06ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [576.62ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [557.97ms]
+
+test/unit/merge-check.test.ts:
+(pass) isDocPath table [0.08ms]
+204 | 		expect(docs.map(c.isDocPath)).toEqual(docs.map(() => true));
+205 | 		expect(code.map(c.isDocPath)).toEqual(code.map(() => false));
+206 | 	} },
+207 | 	{ name: "verdict exit codes and summary line", run: ({ classify: c }) => {
+208 | 		expect([c.verdictExit("same"), c.verdictExit("docs_only"), c.verdictExit("code"), c.verdictExit("conflict"), c.verdictExit("doc_tests"), c.verdictExit("outside_full_test")])
+209 | 			.toEqual([0, 0, 1, 3, 4, 5]);
+          ^
+error: expect(received).toEqual(expected)
+
+  [
+    0,
+    0,
+    1,
+    3,
+    4,
+-   5,
++   undefined,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at run (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:209:5)
+(fail) verdict exit codes and summary line [0.32ms]
+220 | 			["test/slow/x.ts", 'import "./h.guards.ts";', true], ["test/slow/x.ts", 'join(import.meta.dir, "h.guards.ts")', true], ["test/slow/sub/x.ts", 'import "../h.guards.ts";', true],
+221 | 			["test/unit/x.ts", 'import "./h.guards.ts";', false], ["src/x.ts", 'read("test/slow/h.guards-more.ts")', false], ["src/x.ts", 'read("test/slow/h-guards.ts")', false],
+222 | 			["src/x.ts", "\t// test/slow/h.guards.ts", false], ["src/x.ts", "/**\n * test/slow/h.guards.ts\n */", false], ["src/x.ts", "/* see test/slow/h.guards.ts", false],
+223 | 			["src/x.ts", '/* a */ read("test/slow/h.guards.ts")', true], ["src/x.ts", '*/ read("test/slow/h.guards.ts")', true], ["src/x.ts", 'read("test/slow/h.guards.ts") // why', true],
+224 | 		];
+225 | 		expect(cases.map(([user, text]) => [user, text, c.namesFile(user, text, path)])).toEqual(cases);
+                                                          ^
+TypeError: c.namesFile is not a function. (In 'c.namesFile(user, text, "test/slow/h.guards.ts")', 'c.namesFile' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:225:53)
+      at map (1:11)
+      at run (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:225:16)
+(fail) bug 774: namesFile sees a path, join() arguments and an import without extension, not a comment line or a longer name [0.19ms]
+224 | 		];
+225 | 		expect(cases.map(([user, text]) => [user, text, c.namesFile(user, text, path)])).toEqual(cases);
+226 | 	} },
+227 | 	{ name: "bug 774: parseDocTests accepts the folders outside the full test and refuses any other shape", run: ({ classify: c }) => {
+228 | 		const parse = (outsideFullTest: unknown) => c.parseDocTests(JSON.stringify({ ...DOC_TESTS, outsideFullTest }));
+229 | 		expect(parse(OUTSIDE)).toEqual({ ...DOC_TESTS, outsideFullTest: OUTSIDE });
+                               ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "outsideFullTest": {
+-     "folders": {
+-       "test/engine/": "bun test {file}",
+-       "test/slow/": "echo slow {names}",
+-     },
+-     "readers": [
+-       "test/unit/tree.test.ts",
+-     ],
+-     "typecheck": "echo typecheck",
+-     "unitCommand": "bun test {files}",
+-     "unitFolder": "test/unit/",
+-   },
+    "tests": [
+      "test/unit/doc-links.test.ts",
+      "test/unit/manual.test.ts",
+    ],
+    "untested": [
+      ".omo/",
+      "CHANGELOG.md",
+    ],
+  }
+
+- Expected  - 12
++ Received  + 0
+
+      at run (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:229:26)
+(fail) bug 774: parseDocTests accepts the folders outside the full test and refuses any other shape [0.26ms]
+244 | 		await git(repo, "checkout", "-q", "dev");
+245 | 		await git(repo, "merge", "-q", "slow");
+246 | 		const r = await cliCheck(cli, repo, tested);
+247 | 		const run = ["echo typecheck", "echo slow a.test.ts new.test.ts", "bun test ./test/unit/tree.test.ts"];
+248 | 		const outside = ["test/slow/a.test.ts", "test/slow/new.test.ts"];
+249 | 		expect([r.exit, r.summary, r.err]).toEqual([5, { verdict: "outside_full_test", files: 2, docs: 0, code: [], versions: [], ...NO_DOC_TESTS, outside, run }, []]);
+                                           ^
+error: expect(received).toEqual(expected)
+
+  [
+-   5,
++   1,
+    {
+-     "code": [],
++     "code": [
++       "test/slow/a.test.ts",
++       "test/slow/new.test.ts",
++     ],
+      "docTests": [],
+      "docs": 0,
+      "files": 2,
+-     "outside": [
+-       "test/slow/a.test.ts",
+-       "test/slow/new.test.ts",
+-     ],
+-     "run": [
+-       "echo typecheck",
+-       "echo slow a.test.ts new.test.ts",
+-       "bun test ./test/unit/tree.test.ts",
+-     ],
+      "tests": [],
+-     "verdict": "outside_full_test",
++     "verdict": "code",
+      "versions": [],
+    },
+    [],
+  ]
+
+- Expected  - 12
++ Received  + 6
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:249:38)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:174:9)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+      at async withOutside (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:158:8)
+(fail) bug 774: a changed test that the full test does not run gives exit 5 and its commands, and stays code for the merge turn [714.97ms]
+252 | 		expect(r.text).not.toContain("버전 값만 바뀐 파일:");
+253 | 	}) },
+254 | 	{ name: "bug 774: a changed helper runs every test that reaches it, together with the tests of changed documentation", run: ({ classify: c, cli }) => withOutside(async (repo, tested) => {
+255 | 		await commit(repo, { "test/engine/b.test.ts": `import "./b.guards.ts";\n${PASSES}// changed\n` }, "one test");
+256 | 		expect((await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).run)
+257 | 			.toEqual(["echo typecheck", "bun test ./test/engine/b.test.ts", "bun test ./test/unit/tree.test.ts"]);
+          ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "echo typecheck",
+-   "bun test ./test/engine/b.test.ts",
+-   "bun test ./test/unit/tree.test.ts",
+- ]
++ undefined
+
+- Expected  - 5
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:257:5)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:174:9)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+      at async withOutside (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:158:8)
+(fail) bug 774: a changed helper runs every test that reaches it, together with the tests of changed documentation [589.37ms]
+290 | 		for (const [what, change, code] of changes) {
+291 | 			await git(repo, "checkout", "-q", "-B", "moved", start);
+292 | 			await change();
+293 | 			const out = capture();
+294 | 			const exit = await cli.runMergeCheck(["--tested", start, "--branch", start, "--target", "moved", "--repo", repo], out.io);
+295 | 			expect([what, exit, summaryOf(out.out).code, summaryOf(out.out).run]).toEqual([what, 1, code, undefined]);
+                                                                               ^
+error: expect(received).toEqual(expected)
+
+  [
+    "a renamed file",
+    1,
+    [
+-     "test/slow/a.test.ts",
+      "test/slow/d.test.ts",
+    ],
+    undefined,
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:295:74)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:174:9)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+      at async withOutside (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:158:8)
+(fail) bug 774: any other change, a deleted, renamed or unused file, and a file that other code uses stay code [1268.47ms]
+298 | 	{ name: "bug 774: a search that can't read every file is an error, not an answer", run: ({ cli }) => withOutside(async (repo, tested) => {
+299 | 		await commit(repo, { "test/slow/a.test.ts": `${PASSES}\n` }, "slow test");
+300 | 		const lost = await git(repo, "rev-parse", "dev:test/slow/unused.ts");
+301 | 		rmSync(join(repo, ".git/objects", lost.slice(0, 2), lost.slice(2)));
+302 | 		const out = capture();
+303 | 		expect(await cli.runMergeCheck(["--tested", tested, "--branch", "feat", "--target", "dev", "--repo", repo], out.io)).toBe(2);
+                                                                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 2
+Received: 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:303:120)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:174:9)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+      at async withOutside (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:158:8)
+(fail) bug 774: a search that can't read every file is an error, not an answer [510.79ms]
+(pass) bug 774: a repository that names no folders outside its full test keeps the full test [500.54ms]
+177 | 
+178 | /** Runs each command that merge-check printed as it is, in the repo, and returns the exit codes. */
+179 | async function runPrinted(repo: string, text: string): Promise<{ codes: number[]; output: string }> {
+180 | 	const codes: number[] = [];
+181 | 	let output = "";
+182 | 	for (const command of text.split("돌릴 명령:\n")[1]!.split("\n").filter((line) => line.startsWith("  "))) {
+                                                    ^
+TypeError: undefined is not an object (evaluating 'text.split(`\uB3CC\uB9B4 \uBA85\uB839:
+`)[1].split')
+      at runPrinted (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:182:47)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:320:22)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:174:9)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+      at async withOutside (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:158:8)
+(fail) bug 774: the commands printed for exit 4 and exit 5 run as they are, and run nothing else [732.68ms]
+(pass) docs-only target move needs no retest [623.62ms]
+(pass) code target move needs retest [575.25ms]
+(pass) pre-merged other branch gives same [614.07ms]
+(pass) branch edits after the test are counted [586.81ms]
+(pass) conflict is reported [556.83ms]
+(pass) bad refs reject with the git error [586.14ms]
+(pass) branchChanges returns only the branch's own changes [535.21ms]
+(pass) bug 765: a branch carries another when it brings its last commit into the target; only a commit after the given time counts [1463.16ms]
+(pass) bug 402: queue changed files and docs_only follow origin/dev, and the stale local dev stays untouched [1663.05ms]
+(pass) bug 402: merge-check --target dev fetches and reports a code merge that landed on origin/dev [2161.04ms]
+(pass) bug 402: a failed fetch logs once and keeps using the existing origin ref [1284.48ms]
+(pass) bug 402: without an origin remote the local branch is used and nothing is logged [752.86ms]
+431 | 	}) },
+432 | 	{ name: "parseMergeCheckArgs defaults and errors", run: ({ cli }) => {
+433 | 		expect(cli.parseMergeCheckArgs(["--tested", "abc"], "/work")).toEqual({ repo: "/work", tested: "abc", branch: "HEAD", target: "origin/dev" });
+434 | 		expect(cli.parseMergeCheckArgs(["--target", "dev", "--tested", "abc", "--branch", "feat", "--repo", "/r"], "/work"))
+435 | 			.toEqual({ repo: "/r", tested: "abc", branch: "feat", target: "dev" });
+436 | 		expect(cli.parseMergeCheckArgs([], "/work")).toEqual({ error: `--tested is required\n${USAGE}` });
+                                                     ^
+error: expect(received).toEqual(expected)
+
+  {
+    "error": 
+  "--tested is required
+- usage: zigmini merge-check --tested <sha> [--branch HEAD] [--target origin/dev] [--repo <dir>]
+- exit codes: 0 no new test run, 1 run the full test again, 2 error, 3 conflict (resolve it, then do as for 1), 4 or 5 run only the printed commands"
++ usage: zigmini merge-check --tested <sha> [--branch HEAD] [--target origin/dev] [--repo <dir>]"
+  ,
+  }
+
+- Expected  - 2
++ Received  + 1
+
+      at run (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:436:48)
+(fail) parseMergeCheckArgs defaults and errors [0.47ms]
+455 | 		expect(code.out.join("")).toContain("코드가 바뀌었습니다. 최종 시험을 다시 돌립니다.\n  src/b.ts\n");
+456 | 		await commit(repo, { "src/a.ts": "one\ntwo\nthree\nFOUR\n" }, "conflict");
+457 | 		const conflict = capture();
+458 | 		expect(await cli.runMergeCheck(args, conflict.io)).toBe(3);
+459 | 		expect(summaryOf(conflict.out).verdict).toBe("conflict");
+460 | 		expect(conflict.out.join("")).toContain("머지 충돌이 있습니다. 충돌을 푼 뒤 종료 코드 1과 같이 최종 시험을 다시 돌립니다.\n  src/a.ts\n");
+                                      ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "머지 충돌이 있습니다. 충돌을 푼 뒤 종료 코드 1과 같이 최종 시험을 다시 돌립니다.\n  src/a.ts\n"
+Received: "MERGE_CHECK_SUMMARY {\"verdict\":\"conflict\",\"files\":1,\"docs\":0,\"code\":[],\"versions\":[],\"docTests\":[],\"tests\":[]}\n머지 충돌이 있습니다. 충돌을 풀고 최종 시험을 다시 돌립니다.\n  src/a.ts\n"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:460:33)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+(fail) runMergeCheck prints the summary and returns the exit code [1691.08ms]
+(pass) release a: only the package.json version moved, so no retest [1061.18ms]
+(pass) release b: version plus a docs file needs no retest [927.37ms]
+(pass) release c: version plus another package.json field needs a retest [750.73ms]
+(pass) release d: only versionCode and versionName in the Kotlin build file need no retest [749.60ms]
+(pass) release e: version plus a code file needs a retest [891.12ms]
+(pass) a nested version key or a non-version Gradle line is code [1419.85ms]
+(pass) Groovy Gradle and nested package.json version bumps count, added and deleted files do not [1769.02ms]
+(pass) an added or deleted Gradle file of version lines only, a package.json array and invalid JSON are code [1517.90ms]
+(pass) bug 643: parseDocTests accepts the list and refuses any other shape [0.35ms]
+(pass) bug 643: untestedDoc matches a folder prefix or one exact path [0.29ms]
+(pass) bug 643: a README change that a documentation test reads gives doc_tests, exit 4 and the test command [1456.49ms]
+(pass) bug 643: only untested documentation or a version value stays docs_only with exit 0 [576.22ms]
+(pass) bug 643: the list comes from the merged tree, a changed docs/ file counts, and a broken list is an error [920.32ms]
+(pass) bug 643: the merge turn still counts a README branch as docs only [646.74ms]
+(pass) queue docsOnly uses the same classification: a version-only branch is true, a code branch false [1298.57ms]
+605 | 		expect((await queue.claim("A", { repo, target: "dev" })).reason).toBe("docs_only");
+606 | 	}) },
+607 | 	{ name: "runMergeCheck returns 2 on usage and git errors", run: ({ cli }) => withRepo(async (repo) => {
+608 | 		const usage = capture();
+609 | 		expect(await cli.runMergeCheck([], usage.io)).toBe(2);
+610 | 		expect([usage.out, usage.err]).toEqual([[], [`--tested is required\n${USAGE}\n`]]);
+                                       ^
+error: expect(received).toEqual(expected)
+
+  [
+    [],
+    [
+      
+  "--tested is required
+  usage: zigmini merge-check --tested <sha> [--branch HEAD] [--target origin/dev] [--repo <dir>]
+- exit codes: 0 no new test run, 1 run the full test again, 2 error, 3 conflict (resolve it, then do as for 1), 4 or 5 run only the printed commands
+  "
+  ,
+    ],
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:610:34)
+      at async withRepo (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/merge-check.guards.ts:45:9)
+(fail) runMergeCheck returns 2 on usage and git errors [365.87ms]
+
+13 tests failed:
+(fail) the folders outside the full test are really outside it, and their commands use scripts that exist [0.19ms]
+(fail) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception [0.06ms]
+(fail) verdict exit codes and summary line [0.32ms]
+(fail) bug 774: namesFile sees a path, join() arguments and an import without extension, not a comment line or a longer name [0.19ms]
+(fail) bug 774: parseDocTests accepts the folders outside the full test and refuses any other shape [0.26ms]
+(fail) bug 774: a changed test that the full test does not run gives exit 5 and its commands, and stays code for the merge turn [714.97ms]
+(fail) bug 774: a changed helper runs every test that reaches it, together with the tests of changed documentation [589.37ms]
+(fail) bug 774: any other change, a deleted, renamed or unused file, and a file that other code uses stay code [1268.47ms]
+(fail) bug 774: a search that can't read every file is an error, not an answer [510.79ms]
+(fail) bug 774: the commands printed for exit 4 and exit 5 run as they are, and run nothing else [732.68ms]
+(fail) parseMergeCheckArgs defaults and errors [0.47ms]
+(fail) runMergeCheck prints the summary and returns the exit code [1691.08ms]
+(fail) runMergeCheck returns 2 on usage and git errors [365.87ms]
+
+ 33 pass
+ 13 fail
+ 139 expect() calls
+Ran 46 tests across 2 files. [32.95s]
+error: script "heavy" exited with code 1
+EXIT 1

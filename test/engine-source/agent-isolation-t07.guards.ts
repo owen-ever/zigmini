@@ -288,6 +288,8 @@ const PATCH = patchFile("senpi", NAME);
 // non-object check of restrictedExecutor is left out: a WeakMap lookup of a non-object finds nothing, so dropping it is equivalent.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+\treturn restrictedExecutors.get(session) ?? (requiredAuthorities.has(session) ? REFUSING_EXECUTOR : undefined);", lines: 1 },
+	// Bug 752: without this region prefix-dropped and nul-check-dropped below changed nothing.
+	{ file: PATCH, anchor: "+const launchText = (value: unknown): value is string =>", lines: 2 },
 	{ file: PATCH, anchor: "+function validLaunch(launch: unknown): launch is RestrictedLaunch {" },
 	{ file: PATCH, anchor: "+export async function prepareRestrictedLaunch(" },
 	{ file: PATCH, anchor: "+\tif (typeof params === \"object\" && params !== null && Reflect.get(params, \"isolate\") === false)", lines: 1 },

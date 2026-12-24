@@ -1,0 +1,62 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_EVIDENCE_DIR=~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/.omo/evidence/2a0405b7/after/mutation" bun run test:mutation harness-stop.test.ts harness-mcp-isolation.test.ts owned-processes.test.ts
+$ bun scripts/mutation-run.ts harness-stop.test.ts harness-mcp-isolation.test.ts owned-processes.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/harness-mcp-isolation.test.ts:
+MUTATION_SEED seed=1285435743 sample=4 candidates=4 excluded=0 omo=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTANT {"file":"test/contract/harness.ts","line":258,"operator":"statement-deletion","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":258,"operator":"literal-swap","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"disabledBuiltinExtensions: [\"mcp-servers\"],","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":258,"operator":"key-rename","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"disabledExtensions: [\"mcp\"],","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":258,"operator":"array-empty","before":"disabledBuiltinExtensions: [\"mcp\"],","after":"disabledBuiltinExtensions: [],","killedBy":"mcp-isolation guard: error: expect(received).toEqual(expected)"}
+MUTATION_RESULT seed=1285435743 killed=4/4 ms=20179
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/.omo/evidence/2a0405b7/after/mutation/2026-12-24T133331.792Z-harness-mcp-isolation-seed1285435743.json
+(pass) bug 63 guard kills a seeded sample of mutants of the contract harness MCP switch [20179.96ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [20.21s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/harness-stop.test.ts:
+MUTATION_SEED seed=1273580996 sample=4 candidates=6 excluded=0 omo=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTANT {"file":"test/contract/harness.ts","line":398,"operator":"statement-deletion","before":"await Promise.all(drained);","after":"","killedBy":"harness-cleanup guard: error: expect(received).toBe(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":384,"operator":"error-dropped","before":".catch((error: unknown) => { errors.push(error); }));","after":".catch((error: unknown) => {  }));","killedBy":"harness-cleanup guard: error: expect(received).toBeInstanceOf(expected)"}
+MUTANT {"file":"test/contract/harness.ts","line":418,"operator":"equality-flip","before":"if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));","after":"if (errors.length !== 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));","killedBy":"harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [2973.26ms]"}
+MUTANT {"file":"test/contract/harness.ts","line":368,"operator":"condition-negation","before":"const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];","after":"const how = options.q03 ? [\"--stop\"] : !options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];","killedBy":"harness-cleanup guard: error: expect(received).toContain(expected)"}
+MUTATION_RESULT seed=1273580996 killed=4/4 ms=69565
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/.omo/evidence/2a0405b7/after/mutation/2026-12-24T133441.453Z-harness-stop-seed1273580996.json
+(pass) improvement 517 guards kill a seeded sample of mutants of how the contract harness ends its engine [69566.81ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [69.59s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/owned-processes.test.ts:
+MUTATION_SEED seed=2100434084 sample=12 candidates=42 excluded=0
+MUTATION_CONTROL ms=7435 limit=74350 base=60000
+MUTANT {"file":"test/fixtures/owned-processes.py","line":88,"operator":"set-operation","before":"foreign = pids & (installed_services() | ancestors())","after":"foreign = pids | (installed_services() | ancestors())","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":167,"operator":"condition-negation","before":"if pending:","after":"if not pending:","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":149,"operator":"call-deletion","before":"watched.add(pid)","after":"pass","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: guard_script_hung"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":184,"operator":"call-deletion","before":"raise PermissionError(errno.EPERM, \"not in a temp folder\", root)","after":"pass","killedBy":"nothing is signalled for a folder that is not a fixture root in a temp folder: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":182,"operator":"condition-negation","before":"if mode is not None:","after":"if not mode is not None:","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":185,"operator":"condition-negation","before":"seconds = float(sys.argv[3]) if len(sys.argv) > 3 else 10","after":"seconds = float(sys.argv[3]) if not len(sys.argv) > 3 else 10","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":88,"operator":"set-operation","before":"foreign = pids & (installed_services() | ancestors())","after":"foreign = pids & (installed_services() & ancestors())","killedBy":"nothing is signalled when the selection holds a com.zigmini launchd job, or when the jobs cannot be read: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":55,"operator":"call-deletion","before":"owned.add(pid)","after":"pass","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":61,"operator":"call-deletion","before":"owned.update(children)","after":"pass","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: guard_script_hung"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":182,"operator":"none-check","before":"if mode is not None:","after":"if mode is None:","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":58,"operator":"condition-negation","before":"children = {pid for pid, parent in parent_of.items() if parent in owned} - owned","after":"children = {pid for pid, parent in parent_of.items() if not parent in owned} - owned","killedBy":"--kill ends every process of the root with SIGKILL, also one that ignores SIGTERM and a child that works elsewhere: guard_script_hung"}
+MUTANT {"file":"test/fixtures/owned-processes.py","line":157,"operator":"logical","before":"if sig is not None and pending:","after":"if sig is not None or pending:","killedBy":"a process that is no longer the root's when its watch is set is not signalled: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=2100434084 killed=12/12 ms=66660
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/.omo/evidence/2a0405b7/after/mutation/2026-12-24T133548.706Z-owned-processes-seed2100434084.json
+(pass) improvement 517 guards kill a seeded sample of code mutants of the fixture process selection and its signals [66661.88ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [66.68s]
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=157
+EXIT 0

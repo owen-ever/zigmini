@@ -83,7 +83,8 @@ async function run(mode: "fail" | "restart"): Promise<void> {
 	mkdirSync(markers);
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/git-guard-model.ts"),
-		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: String(freePort()) },
+		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline },
+		gatewayPort: freePort(),
 		rpcRelay: mode === "fail",
 	});
 	const sockets: InboxSocket[] = [];

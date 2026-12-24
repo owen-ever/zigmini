@@ -18,6 +18,12 @@
  * anchor: the file must exist and contain the anchor on one line, as test/fixtures/mutation.ts finds it (anywhere when the
  * anchor spans lines).
  *
+ * Bug 752: a file this reader cannot read completely used to be printed and passed. It is now asked itself (askAnchors): it runs in
+ * a child process that finds its targets with its own code and stops before any mutant or control. So there is no second list of
+ * its anchors that could drift, and a file that does not name at least one candidate fails the run. A file that does not make its
+ * mutants with the shared enumerateMutants is always asked: its closure may hold the regions of a guards module, which say nothing
+ * about the texts it looks for itself. One that does both names its own texts with requireTargets or answerAnchors and is asked too.
+ *
  * Work 619b0ff8 (operator decision, 2026-12-23: only the mutation tests that watch the changed part): a file whose regions
  * this reader can place on lines is selected only when a changed line is inside one of them. That needs a file that makes its
  * mutants with enumerateMutants of test/fixtures/mutation.ts, and region objects with nothing but `file`, `anchor` and
@@ -25,9 +31,12 @@
  * selected when it or a test module it imports itself changed; test/fixtures/ is shared by most mutation files and counts
  * only as a target.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize, relative, resolve } from "node:path";
-import { region } from "../test/fixtures/mutation.ts";
+import { tildeHome } from "../src/security/terms.ts";
+import { ANCHORS_FOUND, ANCHORS_ONLY, killGroup, killTree, region, supervised } from "../test/fixtures/mutation.ts";
+import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts";
+import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
 interface Token {
 	readonly kind: "string" | "template" | "name" | "number" | "punct";
@@ -660,6 +669,12 @@ function enumeratesRegions(reader: SourceReader, root: string, file: string): bo
 	return imported !== undefined && reader.resolveImport(file, imported.from) === join(root, "test/fixtures/mutation.ts");
 }
 
+/** Whether the mutation file names texts of its own to the anchor check, also when it makes other mutants with enumerateMutants. */
+function namesOwnTargets(reader: SourceReader, file: string): boolean {
+	const { imports } = reader.module(file);
+	return imports.has("requireTargets") || imports.has("answerAnchors");
+}
+
 /** The lines of a region, or null when its anchor is gone (the anchor check reports that) or its body does not close. */
 function areaOf(reader: SourceReader, root: string, file: string, anchor: string, span: number | undefined): Area | null {
 	try {
@@ -839,7 +854,7 @@ export interface AnchorMiss extends Anchor {
 export interface AnchorCheck {
 	readonly checked: number;
 	readonly missing: readonly AnchorMiss[];
-	/** Files with no readable anchor, or with region objects whose anchor is not readable. */
+	/** Files with no readable anchor, with region objects whose anchor is not readable, or with a search of their own; askAnchors asks them. */
 	readonly unchecked: readonly Selection[];
 }
 
@@ -855,9 +870,10 @@ export function checkAnchors(root: string, dir: string, names: readonly string[]
 	const unchecked: Selection[] = [];
 	for (const name of names) {
 		const found = mutationTargets(reader, root, join(dir, name));
-		if (found.anchors.length === 0 || found.uncheckedAnchors.length > 0) {
-			unchecked.push({ name, reasons: found.uncheckedAnchors.length > 0 ? found.uncheckedAnchors : ["no anchor"] });
-		}
+		if (found.uncheckedAnchors.length > 0) unchecked.push({ name, reasons: found.uncheckedAnchors });
+		else if (found.anchors.length === 0) unchecked.push({ name, reasons: ["no anchor"] });
+		else if (!enumeratesRegions(reader, root, join(dir, name))) unchecked.push({ name, reasons: ["it makes its mutants itself"] });
+		else if (namesOwnTargets(reader, join(dir, name))) unchecked.push({ name, reasons: ["it also looks for texts of its own"] });
 		for (const anchor of found.anchors) {
 			const key = JSON.stringify([anchor.at, anchor.file, anchor.anchor]);
 			checked.add(key);
@@ -874,6 +890,63 @@ export function checkAnchors(root: string, dir: string, names: readonly string[]
 		}
 	}
 	return { checked: checked.size, missing: [...missing.values()], unchecked };
+}
+
+/** Bug 752: the files asked at the same time, and the seconds each may take (ZGW_MUTATION_ANCHOR_S). */
+const ASKED_AT_ONCE = 6;
+const ANCHOR_S = 60;
+
+export interface AskedFile extends Selection {
+	/** The candidates the file found with its own code. */
+	readonly candidates: number;
+	/** Why the file's targets are not proven, else null. */
+	readonly failure: string | null;
+}
+
+/** Why a file that ended without an answer gave none: its first error line, without the repository and home paths. */
+function unreadReason(root: string, output: string, code: number): string {
+	const error = /^(?:\w*Error|error): .*$/m.exec(output)?.[0];
+	return error === undefined ? `it ended with exit ${code} before it named its candidates` : tildeHome(error.replaceAll(`${root}/`, "")).slice(0, 300);
+}
+
+/** Runs one file in the anchors-only mode of test/fixtures/mutation.ts, in its own temp folder and process group like a mutation run. */
+async function askFile(root: string, file: string): Promise<Omit<AskedFile, keyof Selection>> {
+	const limitS = Number(process.env.ZGW_MUTATION_ANCHOR_S ?? ANCHOR_S);
+	const temp = mkdtempSync(join(process.env.ZGW_MUTATION_TMP_BASE ?? "/tmp", "zgw-mutant-anchors-"));
+	try {
+		// A sample size meant for a run could fail a suite's own checks before its stop.
+		const { ZGW_MUTATION_COUNT: _count, ...env } = withoutProductionInstall(process.env);
+		const child = Bun.spawn(supervised([bunPath(), "test", file], [temp]),
+			{ cwd: root, env: { ...env, [ANCHORS_ONLY]: "1", TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+		const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+		let killing: Promise<void> | null = null;
+		const timer = setTimeout(() => { killing = killTree(child.pid); }, limitS * 1000);
+		const code = await child.exited;
+		clearTimeout(timer);
+		await killing;
+		killGroup(child.pid);
+		await reapTree(temp);
+		const [stdout, stderr] = await output;
+		const answer = stdout.split("\n").find((line) => line.startsWith(ANCHORS_FOUND));
+		if (answer !== undefined) {
+			const candidates = Number(answer.slice(ANCHORS_FOUND.length));
+			return { candidates, failure: candidates > 0 ? null : "it found no candidate" };
+		}
+		return { candidates: 0, failure: killing === null ? unreadReason(root, `${stdout}\n${stderr}`, code) : `no answer in ${limitS} s` };
+	} finally {
+		removeTemp(temp);
+	}
+}
+
+/** Bug 752: asks every file checkAnchors could not prove to find its targets itself. The answers keep the order of `files`. */
+export async function askAnchors(root: string, dir: string, files: readonly Selection[]): Promise<AskedFile[]> {
+	const answers: AskedFile[] = [];
+	const queue = files.entries();
+	const ask = async () => {
+		for (const [index, file] of queue) answers[index] = { ...file, ...await askFile(root, join(dir, file.name)) };
+	};
+	await Promise.all(Array.from({ length: ASKED_AT_ONCE }, ask));
+	return answers;
 }
 
 async function git(root: string, args: readonly string[]): Promise<string[]> {
@@ -952,7 +1025,7 @@ export interface FileOutcome {
 }
 
 export interface RunPlan {
-	/** The code to exit with before any file runs (a list, a missing anchor, nothing to run, a bad argument), else null. */
+	/** The code to exit with before any file runs (a list, a missing or unread anchor, nothing to run, a bad argument), else null. */
 	readonly exit: number | null;
 	readonly files: readonly string[];
 	/** Adds the file outcomes to this run's selection evidence (no-op when the run wrote none). */
@@ -964,7 +1037,7 @@ const stop = (exit: number): RunPlan => ({ exit, files: [], finish: () => {} });
 /**
  * What `bun run test:mutation` runs. With no argument (or `--base`) it prints and records the selection and the anchor
  * check: every selected file with its reasons, the files left out and why, the files with unknown or path-only targets,
- * every missing anchor.
+ * every missing anchor, and every file whose targets nobody could prove.
  */
 export async function planRun(argv: readonly string[], options: { root: string; dir: string; evidenceDir: string; log?: (line: string) => void }): Promise<RunPlan> {
 	const log = options.log ?? ((line: string) => console.log(line));
@@ -995,7 +1068,10 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 	}
 	const reader = new SourceReader();
 	const selection = selectMutationFiles(options.root, options.dir, all, changed, reader);
-	const anchors = checkAnchors(options.root, options.dir, all, reader);
+	const { unchecked, ...read } = checkAnchors(options.root, options.dir, all, reader);
+	const asked = await askAnchors(options.root, options.dir, unchecked);
+	const unread = asked.filter(({ failure }) => failure !== null);
+	const anchors = { ...read, asked, unread };
 	const unwatched = all.length - selection.selected.length - selection.outside.length;
 	log(`MUTATION_SELECT base=${base} changed=${changed.size} files=${all.length} selected=${selection.selected.length} outside=${selection.outside.length} unwatched=${unwatched} unknown=${selection.unknown.length} pathOnly=${selection.pathOnly.length}`);
 	for (const { name, reasons } of selection.selected) log(`MUTATION_SELECTED ${name} <- ${reasons.join("; ")}`);
@@ -1003,16 +1079,17 @@ export async function planRun(argv: readonly string[], options: { root: string; 
 	log(`MUTATION_NOT_SELECTED_OTHER count=${unwatched} <- no file they watch changed`);
 	log(`MUTATION_TARGETS_UNKNOWN count=${selection.unknown.length} files=${selection.unknown.map(({ name }) => name).join(",")}`);
 	log(`MUTATION_TARGETS_BY_PATH count=${selection.pathOnly.length} files=${selection.pathOnly.join(",")}`);
-	log(`MUTATION_ANCHORS checked=${anchors.checked} missing=${anchors.missing.length} unchecked=${anchors.unchecked.length}`);
+	log(`MUTATION_ANCHORS checked=${anchors.checked} missing=${anchors.missing.length} asked=${asked.length} unread=${unread.length}`);
 	for (const miss of anchors.missing) log(`MUTATION_ANCHOR_MISSING ${miss.reason} ${miss.file} at=${miss.at} anchor=${JSON.stringify(miss.anchor)} files=${miss.names.join(",")}`);
-	log(`MUTATION_ANCHORS_UNCHECKED files=${anchors.unchecked.map(({ name }) => name).join(",")}`);
+	log(`MUTATION_ANCHORS_ASKED ${asked.map(({ name, candidates }) => `${name}=${candidates}`).join(",")}`);
+	for (const { name, failure, reasons } of unread) log(`MUTATION_ANCHORS_UNREAD ${name} <- ${failure} (${reasons[0]}${reasons.length > 1 ? ` and ${reasons.length - 1} more` : ""})`);
 	mkdirSync(options.evidenceDir, { recursive: true });
 	const evidence = join(options.evidenceDir, `${new Date().toISOString().replaceAll(":", "")}-mutation-select.json`);
 	const record = { base, changed: Object.fromEntries(changed), files: all.length, selected: selection.selected, outside: selection.outside, unwatched, unknown: selection.unknown, pathOnly: selection.pathOnly, anchors };
 	const write = (outcomes?: readonly FileOutcome[]) => writeFileSync(evidence, `${JSON.stringify(outcomes ? { ...record, outcomes } : record, null, 2)}\n`);
 	write();
 	log(`MUTATION_EVIDENCE ${evidence}`);
-	if (anchors.missing.length > 0) return stop(1);
+	if (anchors.missing.length > 0 || unread.length > 0) return stop(1);
 	if (args.list) return stop(0);
 	if (selection.selected.length === 0) {
 		log("MUTATION_RUN no mutation file watches the changed lines");

@@ -85,6 +85,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			}
 		}
 	} },
+	// --reveal prints the found values, so only the git guard's own form is taken: a guard scope, --json and no --quiet.
+	{ name: "reveal-needs-a-guard-scope-and-json-and-no-quiet", run: ({ scan }) => {
+		const refused = (argv: readonly string[]) => {
+			const parsed = scan.parseScanArgs(argv, "/fixture");
+			ok(typeof parsed === "string" && parsed.endsWith("--reveal --json --scope staged|range"), argv.join(" "));
+		};
+		for (const scope of [["--scope", "staged"], ["--scope", "range", "--tip", "HEAD", "--base", "dev"]]) {
+			strictEqual(typeof scan.parseScanArgs([...scope, "--json", "--reveal"], "/fixture"), "object", scope.join(" "));
+			refused([...scope, "--reveal"]);
+			refused([...scope, "--json", "--quiet", "--reveal"]);
+		}
+		refused(["--json", "--reveal"]);
+	} },
 	{ name: "range-needs-a-tip-and-exactly-one-of-base-and-remote-which-no-other-scope-takes", run: ({ scan }) => {
 		for (const end of [["--base", "dev"], ["--remote", "origin"]]) {
 			strictEqual(typeof scan.parseScanArgs(["--scope", "range", "--tip", "HEAD", ...end], "/fixture"), "object", end.join(" "));

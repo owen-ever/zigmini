@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, write
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { GUARDS } from "../unit/document-prepare.guards.ts";
+import { requireTargets } from "../fixtures/mutation.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 
 const rules = [
@@ -15,6 +16,8 @@ const rules = [
 	{ before: "cursor.originalSha256 !== document.originalSha256", changes: ["false", 'cursor.originalSha256 === ""'], watcher: 4 },
 	{ before: "input.byteLength > 10 * 1024 * 1024", changes: ["input.byteLength > 11 * 1024 * 1024", "input.byteLength > 12 * 1024 * 1024"], watcher: 5 },
 ] as const;
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+requireTargets(rules.map(({ before }) => ({ file: "src/attachments/prepare.ts", before, repeats: true })));
 
 test("fresh seed selects bounded actual document source mutants with six independent watchers", async () => {
 	// Given: one clean control and six independently observable guard families.
@@ -44,7 +47,6 @@ test("fresh seed selects bounded actual document source mutants with six indepen
 		for (const [index, rule] of rules.entries()) {
 			const after = rule.changes[(seed >>> index) & 1];
 			assert(after);
-			assert(text.includes(rule.before), "stale mutation anchor");
 			const targetRoot = join(root, `candidate-${index}`);
 			mkdirSync(targetRoot);
 			const target = join(targetRoot, "prepare.ts");

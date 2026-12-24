@@ -1,0 +1,49 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/contract-engine.test.ts:
+(pass) bug 310 contract engine guard: artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact [131.45ms]
+(pass) bug 310 contract engine guard: artifact: a tree without its receipt or without engine.json is not the artifact [81.47ms]
+(pass) bug 310 contract engine guard: artifact: the pinned engine is checked by its patched hashes or by its receipt, and a missing manifest is an error [154.45ms]
+(pass) bug 310 contract engine guard: artifact: the file comes from ZIGMINI_ENGINE_ARTIFACT, then the kept build, then the addresses of the manifest [9.29ms]
+(pass) bug 310 contract engine guard: artifact: the kept build is installed; without any file one error names the build command, and other failures keep their own [203.06ms]
+(pass) bug 310 contract engine guard: artifact: only an artifact manifest is an artifact pin [1.95ms]
+(pass) bug 310 contract engine guard: reads the compat version and its manifest text [3.14ms]
+(pass) bug 310 contract engine guard: bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir [0.05ms]
+(pass) bug 310 contract engine guard: bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error [4.63ms]
+(pass) bug 310 contract engine guard: keys the cache by version and manifest hash under the default root [6.65ms]
+(pass) bug 310 contract engine guard: an explicit cache folder wins over the default root [0.03ms]
+(pass) bug 310 contract engine guard: test-split builds the engine for every suite without ZGW_OMO_BIN [0.02ms]
+(pass) bug 310 contract engine guard: an explicit ZGW_OMO_BIN wins without looking at the cache [0.04ms]
+(pass) bug 310 contract engine guard: uses the built patched or stock engine of the cache [0.05ms]
+(pass) bug 310 contract engine guard: a missing engine fails with a visible cause instead of a bare omo [0.03ms]
+(pass) bug 310 contract engine guard: bug 471: the engine tree is the folder of ZGW_OMO_BIN, else of the cache's built engine [0.03ms]
+(pass) bug 310 contract engine guard: bug 471: a missing engine tree fails with the cause instead of another path [0.02ms]
+(pass) bug 310 contract engine guard: bug 449: the inventory lists every regular file, in nested folders, not folders or links [1.46ms]
+(pass) bug 310 contract engine guard: bug 449: an absent cache, or a tree without an inventory (the layout before bug 449), is not ready [2.99ms]
+(pass) bug 310 contract engine guard: bug 449: a built cache is ready with and without a manifest [4.44ms]
+(pass) bug 310 contract engine guard: bug 449: a cache that lost any file, as the OS temp cleaner deletes them, is not ready [3.67ms]
+(pass) bug 310 contract engine guard: bug 449: a rewritten cache file keeps the cache ready; a file turned into a folder, or a manifest file with another hash, does not [7.81ms]
+(pass) bug 310 contract engine guard: bug 449: the cache is a link to a generation, built once and then reused with a last-used stamp [12.16ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-okBJJQ/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a damaged cache is rebuilt in a new generation; the old one keeps its files and is retired [23.28ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-NqkT4Q/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a cache folder of the layout before bug 449 is moved aside, retired and replaced by a link [18.33ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-FD0QRd/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a failed build leaves no generation, keeps the old link and frees the lock [12.04ms]
+(pass) bug 310 contract engine guard: bug 449: two builders of one cache build it once; the waiter finds it finished [18.76ms]
+(pass) bug 310 contract engine guard: bug 449: a held lock refuses a second owner until it is freed, and gives up at the wait limit [4.50ms]
+(pass) bug 310 contract engine guard: bug 449: the lock of a process that is gone is taken over [13.60ms]
+(pass) bug 310 contract engine guard: bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error [4.34ms]
+(pass) bug 310 contract engine guard: bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place [1.79ms]
+(pass) bug 310 contract engine guard: bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest [23.62ms]
+(pass) bug 310 contract engine guard: bug 449: pruning drops a cache unused for 3 days unless its lock is held [9.42ms]
+(pass) bug 310 contract engine guard: bug 775: entries another run removes right after the first listing do not end the pruning [2.99ms]
+(pass) bug 310 contract engine guard: bug 775: a cache is listed again once its lock is held [2.45ms]
+(pass) bug 310 contract engine guard: bug 775: a generation removed outside the lock while it is examined counts as removed [5.15ms]
+(pass) bug 310 contract engine guard: bug 775: a cache link or lock removed outside the lock does not end the pruning [5.48ms]
+(pass) bug 310 contract engine guard: bug 775: pruning still fails on an error that is not a vanished entry, and frees the lock [5.01ms]
+
+ 38 pass
+ 0 fail
+Ran 38 tests across 1 file. [824.00ms]
+guards exit 0

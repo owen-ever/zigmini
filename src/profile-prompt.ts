@@ -1,6 +1,7 @@
 import { NICKNAME_DEFAULT, type Profile } from "./profile.ts";
 import { isTextOf } from "./server-text.ts";
 import { readFileSync } from "node:fs";
+import { gatewayUrl } from "./runtime/gateway-url.ts";
 import { runtimePaths } from "./runtime/paths.ts";
 
 export type PromptProfile = {
@@ -12,7 +13,7 @@ export const PROFILE_TIMEOUT_MS = 1_000;
 /** Read once per turn; a failed request keeps this session's last known profile. */
 export async function readPromptProfile(fallback: PromptProfile): Promise<PromptProfile> {
 	try {
-		const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+		const base = gatewayUrl();
 		const response = await fetch(new URL("/api/profile", base), { signal: AbortSignal.timeout(PROFILE_TIMEOUT_MS) });
 		if (!response.ok) throw new Error("profile_http");
 		const data: unknown = await response.json();
@@ -61,7 +62,7 @@ function promptName(name: string): string {
 export async function readAgentPromptName(id: string, fallback: string): Promise<string> {
 	try {
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-		const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+		const base = gatewayUrl();
 		const response = await fetch(new URL(`/internal/agent/${encodeURIComponent(id)}`, base), {
 			headers: { authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(5_000),
 		});

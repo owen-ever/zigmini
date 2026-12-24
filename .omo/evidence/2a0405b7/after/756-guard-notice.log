@@ -1,0 +1,248 @@
+test/fixtures/mutation.ts(168,51): error TS2550: Property 'with' does not exist on type 'string[]'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2023' or later.
+TSC EXIT 1
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard.test.ts:
+(pass) git guard guard: bypass-commands-are-refused [1.75ms]
+(pass) git guard guard: ordinary-commands-pass [0.22ms]
+(pass) git guard guard: eval-code-bypass-words [0.98ms]
+(pass) git guard guard: bug-397-harmless-eval-cells-pass [1.23ms]
+(pass) git guard guard: bug-397-ways-around-the-guard-in-eval-cells-stay-refused [1.03ms]
+(pass) git guard guard: bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused [0.14ms]
+(pass) git guard guard: commit-plans-scan-plain-commits-only [0.36ms]
+(pass) git guard guard: scan-exit-codes-map-to-outcomes [0.21ms]
+(pass) git guard guard: session-git-environment-round-trips [0.21ms]
+(pass) git guard guard: bug-499-guard-home-is-the-home-of-the-guard-state [0.04ms]
+(pass) git guard guard: bug-499-a-guard-scan-asks-the-gateway-the-guard-belongs-to [0.06ms]
+(pass) git guard guard: engine-memory-root-follows-the-engine-environment [0.06ms]
+(pass) git guard guard: memory-root-environment-is-a-way-around [0.10ms]
+(pass) git guard guard: memory-store-is-the-real-root-only [380.77ms]
+(pass) git guard guard: push-input-and-scopes [0.24ms]
+(pass) git guard guard: state-approval-is-used-once-and-passes-expire [2.32ms]
+(pass) git guard guard: denials-are-claimed-only-by-the-session-that-made-them [1.47ms]
+(pass) git guard guard: engine-denials-are-carded-only-while-actionable [1.81ms]
+(pass) git guard guard: approval-is-bound-to-its-session-and-ten-minutes [2.00ms]
+(pass) git guard guard: card-shows-rules-locations-and-choices [0.37ms]
+(pass) git guard guard: card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model [0.53ms]
+(pass) git guard guard: card-offers-allow-only-when-every-value-can-be-kept-and-shown [0.48ms]
+(pass) git guard guard: card-cuts-long-lines-around-the-found-text-and-lists-the-rest [0.29ms]
+(pass) git guard guard: allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts [0.36ms]
+(pass) git guard guard: scan-reveal-rows-reach-the-card-in-their-own-shape-only [0.22ms]
+(pass) git guard guard: finding-excerpt-marks-the-located-values-in-their-lines [0.22ms]
+(pass) git guard guard: bug-381-a-failed-scan-names-its-own-reason [0.12ms]
+(pass) git guard guard: bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once [6.80ms]
+(pass) git guard guard: scan-guard-scopes-parse [0.42ms]
+(pass) a clean commit passes the guard hook and the repository's own pre-commit hook still runs [767.72ms]
+(pass) a commit with a baseline value is refused with rule, location and count, never the value [222.24ms]
+(pass) commit -a is checked with the content it really records [200.82ms]
+(pass) the output check switch off lets the commit pass (scan exit 4) [236.68ms]
+(pass) a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check [196.75ms]
+(pass) bug 381: a failed baseline revision check names the scan's own reason on the card and in the guard's denial record [207.86ms]
+(pass) a push is refused when a middle commit added a value that the next commit removed [985.46ms]
+(pass) a clean push passes and the repository's own pre-push hook gets the same input [581.44ms]
+(pass) content that already passed is not scanned again by the hook (one check per content) [301.04ms]
+(pass) a one-time approval lets exactly one hook run through [468.98ms]
+(pass) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [3314.86ms]
+(pass) the real scan CLI reports progress lines for the staged scope [170.09ms]
+(pass) PreToolUse refuses a way around the guard before git runs [0.52ms]
+(pass) bug 397: PreToolUse lets an eval cell that only reads the hooks path run, refuses an override, and reads the cell in its language [0.16ms]
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [623.56ms]
+(pass) bug 756: a notice to main that cannot even be addressed is logged and leaves no unhandled rejection [180.87ms]
+(pass) the real scan CLI reveals the found values, their lines and whether they can be allowed only with --reveal [289.88ms]
+(pass) work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding [2560.17ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [239.48ms]
+(pass) a refusal by the session hook (push, eval scripts) becomes the same card through the tool result [0.65ms]
+(pass) the hook records the caller's session file: a bash child, an eval Bun.$ child, and engine git without a session [468.15ms]
+(pass) two work sessions with open calls: only the session whose git was refused gets the card; engine git goes to neither [338.56ms]
+(pass) main shows engine git's sessionless denial without a tool call, and its proceed answer approves engine git only [413.81ms]
+git guard: dropped 1 engine denial(s) older than 10 minutes without a card
+(pass) main drops stale engine denials (left by the old code, or older than 10 minutes) without a card and still shows a fresh one (bug 399) [1.64ms]
+
+test/unit/git-guard-memory.test.ts:
+(pass) a commit with a baseline value in the engine memory store passes the session hook [195.20ms]
+(pass) a push of a value from the engine memory store passes the session hook [293.07ms]
+(pass) the same value in an ordinary repository is still refused for commit and push [440.69ms]
+(pass) a symbolic link inside the memory root to an ordinary repository gets no exemption [193.04ms]
+(pass) a worktree of an ordinary repository placed inside the memory root gets no exemption [232.08ms]
+(pass) a repository that only copies the memory path's name, or reaches it through '..', gets no exemption [591.64ms]
+(pass) with no memory root (unknown engine root) the memory store is checked as before [190.50ms]
+(pass) the repository's own hook still runs in the memory store, and no denial is written [215.54ms]
+(pass) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [324.30ms]
+
+test/unit/work-mode.test.ts:
+(pass) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [44.56ms]
+(pass) work 013ff0d3 work mode: a skill word between quotes, backslashes or backticks of the instructions stays inside one JSON string of a mode start [17.81ms]
+(pass) work 013ff0d3 work mode: a text that is no envelope reads as null, whatever it is [0.15ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [16.75ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [17.98ms]
+(pass) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [22.97ms]
+(pass) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [20.25ms]
+(pass) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [22.56ms]
+(pass) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [31.81ms]
+(pass) work 013ff0d3 work mode: mode none starts a different work for a plain message while a button message waits, before and after the mode work exists [30.34ms]
+(pass) work 013ff0d3 work mode: a work stored in the same millisecond as a later message does not count for that message [20.27ms]
+(pass) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [24.05ms]
+(pass) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [18.92ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [27.05ms]
+(pass) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.17ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 013ff0d3 work mode: zgw_work_start offers the mode ultra, swarm or none and posts it as given [1.71ms]
+
+test/unit/bridge-async-session-reads.test.ts:
+(pass) work 0d5f1d7d async session reads: provider retry admits the due failed run it reads from the session lifecycle, once (sync reads) [5.79ms]
+(pass) work 0d5f1d7d async session reads: provider retry admits the due failed run it reads from the session lifecycle, once (async reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: provider retry admits nothing when a turn starts or the session stops being idle while the lifecycle is read (sync reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: provider retry admits nothing when a turn starts or the session stops being idle while the lifecycle is read (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: provider retry refuses a malformed or early offer and a session that is not idle, and takes the offer at its exact time (sync reads) [0.17ms]
+(pass) work 0d5f1d7d async session reads: provider retry refuses a malformed or early offer and a session that is not idle, and takes the offer at its exact time (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: provider retry needs the same provider failure in the last lifecycle entry and a free admission gate (sync reads) [0.15ms]
+(pass) work 0d5f1d7d async session reads: provider retry needs the same provider failure in the last lifecycle entry and a free admission gate (async reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads) [0.68ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the last todo state from the todo tools too, and from no other entry (async reads) [0.11ms]
+(pass) work 0d5f1d7d async session reads: main readiness refuses a todo state it cannot read, and names a missing status unknown (sync reads) [0.46ms]
+(pass) work 0d5f1d7d async session reads: main readiness refuses a todo state it cannot read, and names a missing status unknown (async reads) [0.19ms]
+(pass) work 0d5f1d7d async session reads: main readiness holds for an unreadable or open goal, and answers a session that is busy at the start without a read (sync reads) [0.59ms]
+(pass) work 0d5f1d7d async session reads: main readiness holds for an unreadable or open goal, and answers a session that is busy at the start without a read (async reads) [0.41ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the open todo branch and the unresolved tool history, and the takeover lists both (sync reads) [0.16ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the open todo branch and the unresolved tool history, and the takeover lists both (async reads) [0.10ms]
+(pass) work 0d5f1d7d async session reads: main readiness answers the live state after its proofs: a run or a new session that starts during the read wins (sync reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: main readiness answers the live state after its proofs: a run or a new session that starts during the read wins (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: a settle keeps an owner input that has not reached the session and ends the one that has (sync reads) [0.40ms]
+(pass) work 0d5f1d7d async session reads: a settle keeps an owner input that has not reached the session and ends the one that has (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: a bind that arrives while a settle reads the session keeps its new binding (sync reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: a bind that arrives while a settle reads the session keeps its new binding (async reads) [0.04ms]
+(pass) work 0d5f1d7d async session reads: a reservation is released only while its input is unsent and still reserved after the read (sync reads) [0.27ms]
+(pass) work 0d5f1d7d async session reads: a reservation is released only while its input is unsent and still reserved after the read (async reads) [0.10ms]
+(pass) work 0d5f1d7d async session reads: a reservation call needs its id, its exact identity and the session it was made in, and arms once (sync reads) [0.16ms]
+(pass) work 0d5f1d7d async session reads: a reservation call needs its id, its exact identity and the session it was made in, and arms once (async reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: a release passes over other entries and ends its binding, and a session file that changes during the read refuses it (sync reads) [0.11ms]
+(pass) work 0d5f1d7d async session reads: a release passes over other entries and ends its binding, and a session file that changes during the read refuses it (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: a settle ends a binding without client evidence, and other entries do not end one that waits for its input (sync reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: a settle ends a binding without client evidence, and other entries do not end one that waits for its input (async reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: observing a client input takes the nearest user message of the branch, and only when it is the bound input (sync reads) [0.38ms]
+(pass) work 0d5f1d7d async session reads: observing a client input takes the nearest user message of the branch, and only when it is the bound input (async reads) [0.13ms]
+(pass) work 0d5f1d7d async session reads: a bind during the tree read of an observed input or of a tool call ends that call and signs nothing (sync reads) [0.62ms]
+(pass) work 0d5f1d7d async session reads: a bind during the tree read of an observed input or of a tool call ends that call and signs nothing (async reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence signs its own part of the assistant message above the bound input (sync reads) [0.31ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence signs its own part of the assistant message above the bound input (async reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence is refused without its invocation, its input or its own session (sync reads) [0.22ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence is refused without its invocation, its input or its own session (async reads) [0.11ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence needs no client input id in the session (sync reads) [0.13ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence needs no client input id in the session (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: a peer tool call proves its consumed client input from the session tree and signs the invocation that made it (sync reads) [0.11ms]
+(pass) work 0d5f1d7d async session reads: a peer tool call proves its consumed client input from the session tree and signs the invocation that made it (async reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence finds the invocation in the session history (sync reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence finds the invocation in the session history (async reads) [0.04ms]
+(pass) work 0d5f1d7d async session reads: a held tool call signs the native input of its turn, and a rebind during the read signs nothing (sync reads) [0.22ms]
+(pass) work 0d5f1d7d async session reads: a held tool call signs the native input of its turn, and a rebind during the read signs nothing (async reads) [0.04ms]
+(pass) work 0d5f1d7d async session reads: a work's failed git check reports to main with the latest command and the report entry it read back (sync reads) [2.84ms]
+(pass) work 0d5f1d7d async session reads: a work's failed git check reports to main with the latest command and the report entry it read back (async reads) [2.26ms]
+(pass) work 0d5f1d7d async session reads: a failed git check of a session without a file, or of a work without a command, reports nothing (sync reads) [2.75ms]
+(pass) work 0d5f1d7d async session reads: a failed git check of a session without a file, or of a work without a command, reports nothing (async reads) [2.00ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report names its command and posts the entry it appended; the same call reuses that entry (sync reads) [1.83ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report names its command and posts the entry it appended; the same call reuses that entry (async reads) [1.55ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report is refused when its call already reported something else or its entry was not stored (sync reads) [1.53ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report is refused when its call already reported something else or its entry was not stored (async reads) [1.41ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: main reports only a replacement question for a decision command it received, and never in a peer's turn (sync reads) [1.56ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: main reports only a replacement question for a decision command it received, and never in a peer's turn (async reads) [1.46ms]
+(pass) work 0d5f1d7d async session reads: a held agent tool call becomes one request card from the stored operation (sync reads) [9.77ms]
+(pass) work 0d5f1d7d async session reads: a held agent tool call becomes one request card from the stored operation (async reads) [7.47ms]
+(pass) work 0d5f1d7d async session reads: a call that is not held or has no stored operation asks nothing, and a failed request is reported and can be asked again (sync reads) [8.40ms]
+(pass) work 0d5f1d7d async session reads: a call that is not held or has no stored operation asks nothing, and a failed request is reported and can be asked again (async reads) [6.58ms]
+(pass) work 0d5f1d7d async session reads: R1 exact unsent release preserves owner and permits only a fresh reservation [0.29ms]
+(pass) work 0d5f1d7d async session reads: R1 armed but unconsumed or unknown input cannot be released or rebound [0.11ms]
+(pass) work 0d5f1d7d async session reads: R1 an arm during the session read of a release decides, and the release is refused [0.08ms]
+(pass) work 0d5f1d7d async session reads: R1 persisted input cannot be released even without a dispatch arm [0.07ms]
+(pass) work 0d5f1d7d async session reads: R1 foreign identity cannot release a reservation or alter current owner [0.06ms]
+(pass) work 0d5f1d7d async session reads: R1 released peer identity cannot be repurposed as owner [0.07ms]
+(pass) work 0d5f1d7d async session reads: R1 reservation grants no tool capability before arm [0.07ms]
+(pass) work 0d5f1d7d async session reads: R1 gateway release follows durable claim evidence when committed=false [29.03ms]
+(pass) work 0d5f1d7d async session reads: R1 gateway release follows durable claim evidence when committed=true [22.60ms]
+
+test/unit/fresh-install-check.test.ts:
+(pass) todo 32 guard: schema-update-explicit-inputs-sentinel [0.11ms]
+(pass) todo 32 guard: schema-update-missing-inputs-sentinel [0.05ms]
+(pass) todo 32 guard: schema-update-rejects-mixed-or-duplicate-options-sentinel [0.02ms]
+(pass) todo 32 guard: run-id-is-fourteen-digits [0.06ms]
+(pass) todo 32 guard: parse-args-run-options [0.07ms]
+(pass) todo 32 guard: parse-args-refuses-bad-input [0.03ms]
+(pass) todo 32 guard: layout-is-under-the-qa-root-with-qa-ports-and-labels [0.06ms]
+(pass) todo 32 guard: qa-versions-sort-base-next-broken [0.02ms]
+(pass) todo 32 guard: shell-env-is-built-from-nothing [0.06ms]
+(pass) todo 32 guard: isolation-accepts-the-qa-environment [0.08ms]
+(pass) todo 32 guard: isolation-refuses-production-paths-ports-labels [0.16ms]
+(pass) todo 32 guard: launchctl-list-labels-under-the-run-prefix [0.04ms]
+(pass) todo 32 guard: redact-keeps-four-characters-and-length [0.06ms]
+(pass) todo 32 guard: output-tail-drops-qr-lines-and-redacts [0.07ms]
+(pass) todo 32 guard: enroll-url-reads-only-an-app-address [0.09ms]
+(pass) todo 32 guard: usage-message-only-from-usage-notices [0.06ms]
+(pass) todo 32 guard: blocked-by-failed-or-missing-steps [0.04ms]
+(pass) todo 32 guard: summary-is-ok-only-without-failures-and-with-a-pass [0.04ms]
+(pass) todo 32 guard: cleanup-problems-name-every-leftover [0.04ms]
+(pass) todo 32 guard: bug644-run-processes-work-in-the-run-folder-or-descend-from-one-sentinel [0.14ms]
+(pass) todo 32 guard: bug644-run-processes-never-hold-the-caller-or-its-ancestors-sentinel [0.04ms]
+(pass) todo 32 guard: zshrc-bun-lines-are-the-setup-guide-command [0.07ms]
+(pass) todo 32 guard: fake-agent-folder-points-at-the-fake-model [0.06ms]
+(pass) todo 32 guard: release-gate-needs-a-candidate-and-takes-an-optional-out [0.08ms]
+(pass) todo 32 guard: broken-versions-need-a-version-key-and-a-reason [0.08ms]
+(pass) todo 32 guard: the-shipped-broken-list-parses-and-names-bug-392 [0.20ms]
+(pass) todo 32 guard: baseline-walks-down-from-latest-below-the-candidate-past-broken-versions [0.27ms]
+(pass) todo 32 guard: update-prompts-get-the-consent-word-and-y-once-each-time-they-appear [0.05ms]
+(pass) todo 32 guard: test-root-is-never-tmp-the-os-temp-folder-or-a-new-home-folder [0.21ms]
+(pass) todo 32 guard: service-bun-is-the-production-updater-program-in-every-run [0.10ms]
+(pass) todo 32 guard: service-bun-refuses-a-missing-relative-or-old-program [0.04ms]
+(pass) todo 32 guard: zigmini-commands-run-the-installed-zigmini-with-the-service-bun [0.02ms]
+(pass) todo 32 guard: bug-776-the-run-folder-is-deleted-and-its-conversations-and-token-usage-stay [7.56ms]
+(pass) todo 32 guard: bug-776-a-run-without-records-leaves-no-records-folder-and-a-single-record-is-reported [1.49ms]
+(pass) todo 32 guard: bug-776-a-run-folder-that-links-elsewhere-is-not-deleted [0.56ms]
+(pass) todo 32 guard: bug-776-a-record-whose-copy-differs-keeps-the-run-folder [1.03ms]
+실행 id 형식(RUN_ID 줄의 숫자)이 아닙니다: ../../Users
+
+사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
+  bun scripts/fresh-install-check.ts --cleanup <id>
+--from-registry 에 값이 필요합니다
+
+사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
+  bun scripts/fresh-install-check.ts --cleanup <id>
+(pass) a usage error exits 2 before anything is created [0.19ms]
+(pass) cleanup of a run that left nothing is clean and does nothing [236.59ms]
+(pass) bug 644: cleanup leaves alone another process whose command line has the run id [250.09ms]
+(pass) bug 644: cleanup still stops the run's own processes, a child that left the run folder too [961.93ms]
+(pass) bug 776: cleanup deletes the run folder and keeps its conversations beside it [467.23ms]
+(pass) bug 776: a run folder whose records cannot be kept stays, and the cleanup fails [578.65ms]
+
+ 189 pass
+ 0 fail
+ 201 expect() calls
+Ran 189 tests across 5 files. [19.03s]
+EXIT 0

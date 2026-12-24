@@ -1,0 +1,252 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test test/unit/mutation-select.test.ts
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 예상 시작 23:56)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 8번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/2, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/2, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/1, 메모리 압박, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: test 6번째 (사용 중 0/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: test 4번째 (사용 중 1/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/1, 스왑 증가, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/1, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 1/2, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/2, 정상, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/2, 정상, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/mutation-select.test.ts:
+(pass) mutation select guard: tokenizer-tells-regex-literals-comments-and-templates-from-code [0.30ms]
+(pass) mutation select guard: reader-works-out-constant-expressions-and-patterns [130.16ms]
+(pass) mutation select guard: reader-finds-region-objects-in-every-form [15.41ms]
+(pass) mutation select guard: a parenthesised parameter list followed by another operator is no region maker [0.91ms]
+(pass) mutation select guard: closure-follows-relative-test-modules-only [15.29ms]
+(pass) mutation select guard: file-patterns-and-multi-line-anchors [15.01ms]
+(pass) mutation select guard: plan-with-nothing-selected-ends-at-once-and-a-run-records-outcomes [109.61ms]
+(pass) mutation select guard: reads-the-targets-and-anchors-of-every-region-form [16.12ms]
+(pass) mutation select guard: selects-the-watchers-of-changed-files-with-their-reasons [20.90ms]
+(pass) mutation select guard: a-changed-line-selects-only-the-files-with-a-region-on-it-and-every-file-whose-regions-cannot-be-placed [20.71ms]
+(pass) mutation select guard: plan-prints-and-records-what-it-left-out-and-why [89.55ms]
+549 | 		run: (m) => within(async (rig) => {
+550 | 			const clean = m.select.checkAnchors(rig.repo, rig.dir, NAMES);
+551 | 			deepStrictEqual([clean.checked, clean.missing], [11, []]);
+552 | 			// None of them makes its mutants with the shared mutator, so all are asked, each for its own reason.
+553 | 			const own = "it makes its mutants itself";
+554 | 			deepStrictEqual(clean.unchecked.map(({ name, reasons }) => [name, reasons[0]]), NAMES.map((name) => [name, name === "paths.test.ts" ? "no anchor"
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    [
+-     'allow.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+-     'blocked.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+-     'loose.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+-     'maker.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+-     'other.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+-     'patch.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+      'paths.test.ts',
+      'no anchor'
+    ],
+    [
+      'pattern.test.ts',
+...
+    [
+-     'release.test.ts',
+-     'it makes its mutants itself'
+-   ],
+-   [
+      'unknown.test.ts',
+      'no anchor'
+    ]
+  ]
+
+ generatedMessage: true,
+     actual: [
+  [ "paths.test.ts", "no anchor" ], [ "pattern.test.ts", "test/mutation/pattern.test.ts:4 anchor: host/patches/omo-*-y.patch names 2 files" ], [ "unknown.test.ts", "no anchor" ]
+],
+   expected: [
+  [ "allow.test.ts", "it makes its mutants itself" ], [ "blocked.test.ts", "it makes its mutants itself" ], [ "loose.test.ts", "it makes its mutants itself" ], [ "maker.test.ts", "it makes its mutants itself" ], [ "other.test.ts", "it makes its mutants itself" ], [ "patch.test.ts", "it makes its mutants itself" ], [ "paths.test.ts", "no anchor" ], [ "pattern.test.ts", "test/mutation/pattern.test.ts:4 anchor: host/patches/omo-*-y.patch names 2 files" ], [ "release.test.ts", "it makes its mutants itself" ], [ "unknown.test.ts", "no anchor" ]
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:554:4
+      at within (/private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: anchor-check-finds-a-changed-anchor-line-and-a-missing-file [45.92ms]
+(pass) mutation select guard: hunks-give-the-changed-lines-of-the-new-file [0.06ms]
+(pass) mutation select guard: changed-lines-are-the-diff-from-the-base-with-renames-and-untracked-files [210.10ms]
+(pass) mutation select guard: plan-keeps-names-and-all-as-before [13.95ms]
+(pass) mutation select guard: parses-run-arguments [0.07ms]
+638 | 				.replace("if (d.blocked) return null;", "if (d.blocked || d.held) return null;") }, "591 shape");
+639 | 			const run = await runList(m, rig, ["--list", "--base", "HEAD~1"]);
+640 | 			strictEqual(run.code, 1, run.out);
+641 | 			ok(run.out.includes(`MUTATION_SELECT base=${rig.base} changed=1 files=10 selected=5 outside=0 unwatched=5 unknown=1 pathOnly=1`), run.out);
+642 | 			for (const name of ["allow", "blocked", "maker", "release"]) ok(run.out.includes(`MUTATION_SELECTED ${name}.test.ts <- target src/store.ts\n`), run.out);
+643 | 			ok(run.out.includes("MUTATION_ANCHORS checked=11 missing=2 asked=10 unread=0\n"), run.out);
+         ^
+AssertionError: MUTATION_SELECT base=86d5c80b3e1126230e3e67aceadd16b94fae796e changed=1 files=10 selected=5 outside=0 unwatched=5 unknown=1 pathOnly=1
+MUTATION_SELECTED allow.test.ts <- target src/store.ts
+MUTATION_SELECTED blocked.test.ts <- target src/store.ts
+MUTATION_SELECTED maker.test.ts <- target src/store.ts
+MUTATION_SELECTED release.test.ts <- target src/store.ts
+MUTATION_SELECTED unknown.test.ts <- targets unknown (test/mutation/unknown.test.ts:2 file)
+MUTATION_NOT_SELECTED_OTHER count=5 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=1 files=unknown.test.ts
+MUTATION_TARGETS_BY_PATH count=1 files=paths.test.ts
+MUTATION_ANCHORS checked=11 missing=2 asked=3 unread=0
+MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/unit/blocked.guards.ts:2 anchor="if (d.kind === \"question\") return null;" files=blocked.test.ts
+MUTATION_ANCHOR_MISSING anchor_missing src/store.ts at=test/mutation/release.test.ts:2 anchor="if (d.blocked) return null;" files=release.test.ts
+MUTATION_ANCHORS_ASKED paths.test.ts=1,pattern.test.ts=1,unknown.test.ts=1
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-xthwrb/evidence/2026-12-24T130057.910Z-mutation-select.json
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:643:4
+      at within (/private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: run-script-lists-the-watchers-of-a-commit-and-fails-on-its-broken-anchors [333.84ms]
+659 | 			await commit(rig.repo, { "src/other.ts": "export const other = 2;\n" }, "other");
+660 | 			const [run, bad, usage] = await Promise.all([runList(m, rig, ["--list"]), runList(m, rig, ["--base", "no-such-commit"]), runList(m, rig, ["--all", "other"])]);
+661 | 			strictEqual(run.code, 0, run.out);
+662 | 			ok(run.out.includes(`MUTATION_SELECT base=${rig.base} changed=1 files=10 selected=3`), run.out);
+663 | 			ok(run.out.includes("MUTATION_SELECTED loose.test.ts <- target src/other.ts\nMUTATION_SELECTED other.test.ts <- target src/other.ts\n"), run.out);
+664 | 			ok(run.out.includes("MUTATION_ANCHORS checked=11 missing=0 asked=10 unread=0\n"), run.out);
+         ^
+AssertionError: MUTATION_SELECT base=86d5c80b3e1126230e3e67aceadd16b94fae796e changed=1 files=10 selected=3 outside=0 unwatched=7 unknown=1 pathOnly=1
+MUTATION_SELECTED loose.test.ts <- target src/other.ts
+MUTATION_SELECTED other.test.ts <- target src/other.ts
+MUTATION_SELECTED unknown.test.ts <- targets unknown (test/mutation/unknown.test.ts:2 file)
+MUTATION_NOT_SELECTED_OTHER count=7 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=1 files=unknown.test.ts
+MUTATION_TARGETS_BY_PATH count=1 files=paths.test.ts
+MUTATION_ANCHORS checked=11 missing=0 asked=3 unread=0
+MUTATION_ANCHORS_ASKED paths.test.ts=1,pattern.test.ts=1,unknown.test.ts=1
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-uY29c9/evidence/2026-12-24T130058.242Z-mutation-select.json
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:664:4
+      at within (/private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: run-script-defaults-to-the-merge-base-with-origin-dev-and-stops-on-a-bad-base [292.86ms]
+(pass) mutation select guard: a-file-the-reader-cannot-read-is-asked-itself-and-a-lost-target-fails-the-run-with-and-without-list [713.65ms]
+708 | 		name: "a-file-with-its-own-texts-is-asked-also-when-it-imports-a-module-with-readable-regions",
+709 | 		run: (m) => within(async (rig) => {
+710 | 			write(rig.repo, { "test/borrowed/borrowed.test.ts": BORROWED, "src/store.ts": SOURCES["src/store.ts"]!.replace("if (d.blocked) return null;", "if (d.held) return null;") });
+711 | 			const printed: string[] = [];
+712 | 			const plan = await m.select.planRun(["--list", "--base", rig.base], { root: rig.repo, dir: join(rig.repo, "test/borrowed"), evidenceDir: rig.evidence, log: (line) => printed.push(line) });
+713 | 			strictEqual(plan.exit, 1, printed.join("\n"));
+         ^
+AssertionError: MUTATION_SELECT base=86d5c80b3e1126230e3e67aceadd16b94fae796e changed=2 files=1 selected=1 outside=0 unwatched=0 unknown=0 pathOnly=0
+MUTATION_SELECTED borrowed.test.ts <- target src/store.ts; test code test/borrowed/borrowed.test.ts
+MUTATION_NOT_SELECTED_OTHER count=0 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=0 files=
+MUTATION_ANCHORS checked=1 missing=0 asked=0 unread=0
+MUTATION_ANCHORS_ASKED 
+MUTATION_EVIDENCE /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutation-select-cZPor5/evidence/2026-12-24T130059.056Z-mutation-select.json
+
+0 !== 1
+
+ generatedMessage: false,
+     actual: 0,
+   expected: 1,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:713:4
+      at within (/private/tmp/zgw-752-tools/present/test/unit/mutation-select.guards.ts:134:9)
+(fail) mutation select guard: a-file-with-its-own-texts-is-asked-also-when-it-imports-a-module-with-readable-regions [99.56ms]
+(pass) mutation select guard: a-file-that-gives-no-answer-or-no-candidate-is-an-error-and-one-that-never-ends-is-killed-at-the-limit [457.27ms]
+
+ 17 pass
+ 4 fail
+Ran 21 tests across 1 file. [2.65s]
+error: script "heavy" exited with code 1
+EXIT 1

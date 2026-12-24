@@ -119,8 +119,8 @@ const BASE_MESSAGES = {
 export const MESSAGES = {
 	...BASE_MESSAGES,
 	help: {
-		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check whether the target moved only by documentation or version values since the tested commit\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
-		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  시험한 커밋 뒤 대상 브랜치가 문서나 버전 값만 바뀌었는지 판정합니다\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
+		en: BASE_MESSAGES.help.en.replace("Commands:\n", "Commands:\n  scan [<repo>]               Scan a repository for security findings\n  merge-check --tested <sha>  Check what to test again after the target moved (exit 0 nothing, 1 the full test, 3 conflict: resolve it, then as 1, 4 or 5 only the printed commands)\n  heavy <kind> [--clean-env] [--limit <minutes>] -- <command...>  Run a heavy command (test, build, mutation, android, omo-check) in a heavy slot; heavy cancel [<pid>] stops one\n"),
+		ko: BASE_MESSAGES.help.ko.replace("명령:\n", "명령:\n  scan [<repo>]               저장소의 보안 발견 항목을 검사합니다\n  merge-check --tested <sha>  대상 브랜치가 바뀐 뒤 다시 돌릴 시험을 판정합니다(종료 코드 0 없음, 1 전수 테스트, 3 충돌을 푼 뒤 1과 같이, 4나 5 출력된 명령만)\n  heavy <종류> [--clean-env] [--limit <분>] -- <명령...>  무거운 명령(test, build, mutation, android, omo-check)을 헤비슬롯에서 실행합니다. heavy cancel [<pid>]는 하나를 멈춥니다\n"),
 	},
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 

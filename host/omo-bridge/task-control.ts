@@ -12,6 +12,7 @@ import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent, TurnInstructions } from "../../src/agent-request-rules.ts";
 import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { appendSubTaskRules } from "../../src/sub-task-rules.ts";
 import { parseWorkEnvelope } from "../../src/work-envelope.ts";
 
@@ -151,7 +152,7 @@ export function precommentText(value: unknown): string {
 }
 
 function gatewayBase(): string {
-	return process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+	return gatewayUrl();
 }
 
 export const DEFAULT_AGENT_NAME = "지그";

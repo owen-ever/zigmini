@@ -1,4 +1,9 @@
-const base = process.env.ZGW_URL ?? "http://127.0.0.1:8700";
+// Bug 756: this test writes to the main conversation, so it never picks a gateway by itself.
+const base = process.env.ZGW_URL;
+if (!base) {
+	console.error("usage: ZGW_URL=http://127.0.0.1:<port of a test gateway> bun test/e2e/smoke.ts");
+	process.exit(2);
+}
 const voiceFile = process.env.ZGW_VOICE_FILE;
 const TIMEOUT_MS = 30_000;
 
