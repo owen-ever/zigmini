@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { goesAgain, OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { whileAttached } from "./omo/generations.ts";
 import { entryNotFound, PAGE_BYTES, readBackward, readForward, type TailRead } from "./omo/session-entries.ts";
-import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdate, type WorkUpdateKind } from "./store.ts";
+import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkModelReason, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
 import { OWNED_STOP_KEY, ownedQuiet, ownedStopReceipt } from "./work-watch.ts";
@@ -81,13 +81,16 @@ function stoppedSince(store: Store, command: WorkCommand): boolean {
 	return store.lastWorkCommand(command.workId, (c) => (userStop(c) && c.delivery !== "pending") ||
 		(ownerInstruct(c) && c.delivery === "accepted"), command.seq)?.kind === "cancel";
 }
-/** Bug 768: the work's newest end report since the last owner instruct its session took. */
-function endReport(store: Store, workId: string): WorkUpdate | undefined {
-	const taken = store.lastWorkCommand(workId, (c) => ownerInstruct(c) && c.delivery === "accepted");
-	return store.workReportsSince(workId, taken?.seq ?? 0).filter((report) => TERMINAL_WORK.has(report.kind)).at(-1);
+/**
+ * Bug 768: the newest command that lifts the hold of an ended work: an owner instruct or a cancel. The hold is lifted before the command is
+ * sent, so whatever the engine answered, the session runs again and a hold from before does not count any more.
+ */
+function lastLift(store: Store, workId: string): number {
+	return store.lastWorkCommand(workId, (c) => (ownerInstruct(c) || (c.kind === "cancel" && !userStop(c))) &&
+		["accepted", "rejected", "unknown"].includes(c.delivery))?.seq ?? 0;
 }
-/** Bug 768: the observation that the session was held after this report. */
-const ENDED_HOLD_KEY = "ended-hold:";
+/** Bug 768: the observations that the session of the ended work was held after that command, and before it that the hold was sent. */
+const ENDED_HOLD_KEY = "ended-hold:", ENDED_HOLD_SENT_KEY = "ended-hold-sent:";
 /**
  * Bug 343: the session is not streaming but waits for its child tasks or background work (terminal sessions, eval cells,
  * monitors). The run goes on; it is neither stopped nor done.
@@ -425,8 +428,8 @@ export class WorkRouter {
 	private readonly branches: WorkBranches;
 	// Improvement 470: works whose bound session started a turn (agent_start) that has not settled yet.
 	private readonly turning = new Set<string>();
-	// Bug 768: the end report of each work whose reporting turn is over and whose session is not held yet.
-	private readonly holdsDue = new Map<string, string>();
+	// Bug 768: the last lift (lastLift) of each ended work whose last turn is over and whose session is not held yet.
+	private readonly holdsDue = new Map<string, number>();
 	private generation = 0;
 	private stopped = false;
 	private status: OmoStatus;
@@ -1075,9 +1078,11 @@ export class WorkRouter {
 			// Operator decision q1 (one Stop state): the Stop holds the work session's automatic turns until its owner's own input. main's
 			// controlling instruct is that input: the hold is released right before it is sent. A watcher status request, a merge notice or
 			// another cancel never releases it.
-			// Bug 768: the same for the hold after an end report. Judged by the report, not by the record of the hold: a hold whose answer was
-			// lost holds too, an instruction sent into it is never carried out, and releasing a session that is not held does nothing.
-			const lift = !interrupt && ownerInstruct(command) && (stoppedSince(this.store, command) || endReport(this.store, workId) !== undefined);
+			// Bug 768: the same for the hold of an ended work. Judged by the hold that was sent, not by its answer: a hold whose answer was lost
+			// holds too, an instruction sent into it is never carried out, and releasing a session that is not held does nothing.
+			// A cancel lifts this hold too, or the ended work would never read what it has to clean up, but not a person's Stop.
+			const stopped = stoppedSince(this.store, command), endHeld = this.store.workUpdateBySource(workId, `${ENDED_HOLD_SENT_KEY}${lastLift(this.store, workId)}`) !== null;
+			const lift = ownerInstruct(command) ? stopped || endHeld : command.kind === "cancel" && endHeld && !stopped;
 			const send = () => this.omo.command<RecordValue>("prompt", {
 				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
 				...(original ? { originalInput: original } : {}),
@@ -1130,33 +1135,36 @@ export class WorkRouter {
 		}
 	}
 
-	/** Bug 768: the report that ended the work, while its session was not held after it. A newer instruction reopens the work, so there is none then. */
-	private unheldEnd(work: WorkItem): string | null {
+	/** Bug 768: the last lift (lastLift) of an ended work whose session was not held after it. A newer instruction reopens the work, so there is none then. */
+	private unheldEnd(work: WorkItem): number | null {
 		if (!TERMINAL_WORK.has(work.status)) return null;
-		const report = endReport(this.store, work.id);
-		return report && !this.store.workUpdateBySource(work.id, `${ENDED_HOLD_KEY}${report.id}`) ? report.id : null;
+		const lift = lastLift(this.store, work.id);
+		return this.store.workUpdateBySource(work.id, `${ENDED_HOLD_KEY}${lift}`) ? null : lift;
 	}
 
 	/**
-	 * Bug 768: the turn that reported the end of a work is over. The engine would go on by itself (an active goal, a watch, a sub task) while
+	 * Bug 768: the last turn of an ended work is over. The engine would go on by itself (an active goal, a watch, a sub task) while
 	 * the card says the work ended, so its session is held until main's next instruction.
 	 */
 	private endTurnOver(workId: string): void {
-		const report = this.unheldEnd(this.work(workId));
-		if (report === null || this.bindings.get(workId)?.holdRefused) return;
-		this.holdsDue.set(workId, report);
+		const lift = this.unheldEnd(this.work(workId));
+		if (lift === null || this.bindings.get(workId)?.holdRefused) return;
+		this.holdsDue.set(workId, lift);
 		void this.dispatch(workId).catch((error) => this.fail(error));
 	}
 
 	/** Sends the hold that is due, if any. A failed one is not recorded, so the next end of a turn or the next connection sends it again. */
 	private async holdEnded(workId: string): Promise<boolean> {
-		const report = this.holdsDue.get(workId);
+		const lift = this.holdsDue.get(workId);
 		this.holdsDue.delete(workId);
 		const binding = this.bindings.get(workId);
-		if (!binding || this.unheldEnd(this.work(workId)) !== report) return false;
+		if (!binding || this.unheldEnd(this.work(workId)) !== lift) return false;
+		const note = (key: string, summary: string) =>
+			this.store.recordWorkUpdate(workId, { sourceKey: `${key}${lift}`, kind: "observation", commandSeq: null, summary, details: { command_seq: lift } });
+		note(ENDED_HOLD_SENT_KEY, "ended_session_hold_sent");
 		const held = holdSession(this.omo, binding.sessionId).then((taken) => {
 			if (this.stopped) return;
-			if (taken) this.store.recordWorkUpdate(workId, { sourceKey: `${ENDED_HOLD_KEY}${report}`, kind: "observation", commandSeq: null, summary: "ended_session_held", details: { report_id: report } });
+			if (taken) note(ENDED_HOLD_KEY, "ended_session_held");
 			else {
 				binding.holdRefused = true;
 				console.error(`work ${workId}: this engine cannot hold the session of an ended work`);
@@ -1615,8 +1623,9 @@ export class WorkRouter {
 			}
 		}
 		this.options.onEntriesRead?.(workId, entries);
-		// Bug 768: the end report was read only now, or the gateway was away when its turn ended.
-		if (state.isStreaming === false) this.endTurnOver(workId);
+		// Bug 768: the end report was read only now, or the gateway was away when its turn ended. A command that came during this read may run
+		// by now, and the end of its own turn holds the session.
+		if (state.isStreaming === false && this.work(workId).latestCommandSeq === work.latestCommandSeq) this.endTurnOver(workId);
 		// Absence, idle, and queue emptiness never authorize a replay.
 		if (binding.retryRevision === retryRevision && binding.retryPhase === "idle") this.observeProviderRetry(workId, binding, idleProviderRetry(state));
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);

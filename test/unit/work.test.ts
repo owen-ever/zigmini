@@ -348,8 +348,8 @@ test("enabled startup recovers a final reply appended after a work was recorded 
 		summary: "done", details: {},
 	});
 	expect(t.store.getWork(work.id)?.status).toBe("completed");
-	// Bug 768: a session that is not held yet would be opened once for that.
-	t.store.recordWorkUpdate(work.id, { sourceKey: `ended-hold:${t.store.latestWorkReport(work.id)!.id}`, kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
+	// Bug 768: a session that is not held yet would be opened once for that. 0: no command lifted a hold yet.
+	t.store.recordWorkUpdate(work.id, { sourceKey: "ended-hold:0", kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
 	t.router.stop();
 	t.omo.entries.set(sid, [{ id: "final-after-report", type: "message",
 		message: { role: "assistant", content: "completed reply", stopReason: "stop" } }]);
@@ -824,7 +824,7 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	expect(h.store.getWork(work.id)?.status).toBe("completed");
 	await h.router.reconcile(work.id);
 	// One report, and the hold of the ended work's session (bug 768).
-	expect(h.store["listWorkUpdates"](work.id).map((update) => [update.kind, update.summary])).toEqual([["completed", r.entry.data.summary], ["observation", "ended_session_held"]]);
+	expect(h.store["listWorkUpdates"](work.id).map((update) => [update.kind, update.summary])).toEqual([["completed", r.entry.data.summary], ["observation", "ended_session_hold_sent"], ["observation", "ended_session_held"]]);
 	expect(h.store.getWork(work.id)?.omoCursor).toBe(r.entry.id);
 	const foreign = await h.start("foreign");
 	expect((await h.http({ ...body, payload: { ...body.payload, work_id: foreign.work.id } })).status).toBe(403);

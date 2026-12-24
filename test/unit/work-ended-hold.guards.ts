@@ -36,7 +36,7 @@ function fixture(m: Modules, kind: Kind) {
 	store.setThread("main", mainPath);
 	const engine = { held: false, isStreaming: true, open: true, listError: null as Error | null, prompts: [] as { id: unknown; held: boolean }[], calls: [] as string[],
 		/** What the engine does with a hold or a prompt before its answer. */
-		onHold: async () => {}, onPrompt: async () => {} };
+		onHold: async () => {}, onPrompt: async () => {}, onState: async () => {} };
 	const errors: unknown[] = [];
 	const entries: { id: string; type: string; customType: string; data: unknown }[] = [];
 	const { work, command: start } = store.createWork({
@@ -61,7 +61,11 @@ function fixture(m: Modules, kind: Kind) {
 					engine.prompts.push({ id: params.clientInputId, held: engine.held });
 					await engine.onPrompt();
 					return engine.held ? { disposition: "handled", heldAsNotice: true } : { disposition: "started" };
-				case "get_state": return { isStreaming: engine.isStreaming, lifecycle: { state: engine.isStreaming ? "running" : engine.held ? "paused" : "idle" } };
+				case "get_state": {
+					const state = { isStreaming: engine.isStreaming, lifecycle: { state: engine.isStreaming ? "running" : engine.held ? "paused" : "idle" } };
+					await engine.onState();
+					return state;
+				}
 				case "interrupt":
 				case "abort":
 					if (params.background === "hold") await engine.onHold();
@@ -124,6 +128,12 @@ function fixture(m: Modules, kind: Kind) {
 		instruction: (payload: object = {}) => store.addWorkCommand(work.id, { kind: "instruct", sourceSessionPath: mainPath, requestKey: "next", payload: { instructions: "fixture next", ...payload } }),
 		async instruct(router: WorkRouter, payload: object = {}) {
 			const command = this.instruction(payload);
+			await router.dispatch(work.id);
+			return command;
+		},
+		/** main asks the ended work to clean up and stop, or presses Stop on it (`interrupt`). */
+		async cancel(router: WorkRouter, mode: "cooperative" | "interrupt" = "cooperative") {
+			const command = store.addWorkCommand(work.id, { kind: "cancel", sourceSessionPath: mainPath, requestKey: `late-${mode}`, payload: { reason: "fixture", mode } });
 			await router.dispatch(work.id);
 			return command;
 		},
@@ -241,6 +251,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: reported("failed", async (f, router) => {
 			await f.turnGoesOn(router);
 			await f.instruct(router, { watcher: "status_request" });
+			await f.turnGoesOn(router);
 			deepStrictEqual([f.engine.held, f.control()], [true, ["interrupt:hold"]]);
 			const next = f.store.addWorkCommand(f.work.id, { kind: "instruct", sourceSessionPath: "main", requestKey: "after", payload: { instructions: "fixture after" } });
 			await router.dispatch(f.work.id);
@@ -264,11 +275,64 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "a second end report on a later cancel is held after its own turn, too",
 		run: reported("failed", async (f, router) => {
 			await f.turnGoesOn(router);
-			const cancel = f.store.addWorkCommand(f.work.id, { kind: "cancel", sourceSessionPath: "main", requestKey: "late-cancel", payload: { reason: "fixture", mode: "cooperative" } });
-			await router.dispatch(f.work.id);
+			const cancel = await f.cancel(router);
 			f.store.recordWorkUpdate(f.work.id, { sourceKey: "second-report", kind: "cancelled", commandSeq: cancel.seq, summary: "fixture second end", details: {} });
 			await f.turnGoesOn(router);
-			deepStrictEqual(f.control(), ["interrupt:hold", "interrupt:hold"]);
+			await f.turnGoesOn(router);
+			deepStrictEqual(f.control(), ["interrupt:hold", "resume_session:release", "interrupt:hold"]);
+		}),
+	},
+	{
+		name: "a cancel reaches a work that ended, and the session is held again after its turn without a new report",
+		run: reported("failed", async (f, router) => {
+			await f.turnGoesOn(router);
+			const cancel = await f.cancel(router);
+			deepStrictEqual(f.engine.prompts.at(-1), { id: cancel.id, held: false }, "the cancel was lost in the held session");
+			await f.turnGoesOn(router);
+			await f.turnGoesOn(router);
+			deepStrictEqual([f.control(), f.errors], [["interrupt:hold", "resume_session:release", "interrupt:hold"], []]);
+		}),
+	},
+	{
+		name: "a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn",
+		run: async (m) => {
+			for (const onPrompt of [async () => { throw new m.client.OmoCommandError("prompt", "not_now"); }, () => new Promise<void>(() => {})]) {
+				await reported("failed", async (f, router) => {
+					await f.turnGoesOn(router);
+					f.engine.onPrompt = onPrompt;
+					await f.cancel(router);
+					await f.turnGoesOn(router);
+					deepStrictEqual(f.control(), ["interrupt:hold", "resume_session:release", "interrupt:hold"]);
+				}, 10)(m);
+			}
+		},
+	},
+	{
+		name: "a cancel after a person's Stop of an ended work does not lift the Stop",
+		run: reported("failed", async (f, router) => {
+			await f.turnGoesOn(router);
+			await f.cancel(router, "interrupt");
+			await f.turnGoesOn(router);
+			deepStrictEqual(f.control(), ["interrupt:hold", "interrupt:session"], "a Stop lifts nothing, so there is nothing to hold again");
+			const cancel = await f.cancel(router);
+			deepStrictEqual(f.engine.prompts.at(-1), { id: cancel.id, held: true });
+			deepStrictEqual(f.control(), ["interrupt:hold", "interrupt:session"]);
+		}),
+	},
+	{
+		name: "an engine state read before a cancel went out does not hold the turn of that cancel",
+		run: reported("failed", async (f, router) => {
+			await f.turnGoesOn(router);
+			f.engine.isStreaming = false;
+			const asked = Promise.withResolvers<void>(), answer = Promise.withResolvers<void>();
+			f.engine.onState = async () => { asked.resolve(); await answer.promise; };
+			const read = router.reconcile(f.work.id);
+			await asked.promise;
+			await f.cancel(router);
+			answer.resolve();
+			await read;
+			await router.dispatch(f.work.id);
+			deepStrictEqual(f.control(), ["interrupt:hold", "resume_session:release"]);
 		}),
 	},
 	{
@@ -302,7 +366,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const next = f.instruction();
 				answer.resolve();
 				await line;
-				deepStrictEqual([f.engine.prompts.at(-1), f.control()], [{ id: next.id, held: false }, ["resume_session:release"]]);
+				// No hold went out, so there is nothing to release either.
+				deepStrictEqual([f.engine.prompts.at(-1), f.control()], [{ id: next.id, held: false }, []]);
 			} finally { f.close(router); }
 		},
 	},
@@ -313,7 +378,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const next = await f.instruct(router);
 			equal(f.store.getWorkCommand(next.id)?.delivery, "unknown");
 			await f.turnGoesOn(router);
-			deepStrictEqual(f.control(), ["resume_session:release"]);
+			deepStrictEqual(f.control(), []);
 		}, 10),
 	},
 	{
@@ -388,26 +453,24 @@ const WORK = "src/work.ts", ENGINE = "src/engine/owned-execution.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "function modeRefused(" },
 	{ file: ENGINE, anchor: "export async function holdSession(" },
-	{ file: WORK, anchor: "function endReport(" },
+	{ file: WORK, anchor: "function lastLift(" },
 	{ file: WORK, anchor: "if (await this.holdEnded(workId)) continue;", lines: 1 },
-	{ file: WORK, anchor: "const lift = !interrupt && ownerInstruct(command)", lines: 1 },
+	{ file: WORK, anchor: "const stopped = stoppedSince(this.store, command), endHeld", lines: 2 },
 	{ file: WORK, anchor: "private unheldEnd(" },
 	{ file: WORK, anchor: "private endTurnOver(" },
 	{ file: WORK, anchor: "private async holdEnded(" },
-	{ file: WORK, anchor: "if (state.isStreaming === false) this.endTurnOver(workId);", lines: 1 },
+	{ file: WORK, anchor: "if (state.isStreaming === false && this.work(workId).latestCommandSeq", lines: 1 },
 	{ file: WORK, anchor: 'if (event.type === "agent_end" && event.willRetry !== true) this.endTurnOver(workId);', lines: 1 },
 	{ file: WORK, anchor: "const sessions = record(listed) && Array.isArray(listed.sessions)", lines: 6 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "hold-becomes-stop", pattern: /background: "hold"/g, replace: () => 'background: "session"' },
-	{ name: "due-dropped", pattern: /this\.holdsDue\.set\(workId, report\);/g, replace: () => "" },
+	{ name: "due-dropped", pattern: /this\.holdsDue\.set\(workId, lift\);/g, replace: () => "" },
 	{ name: "due-kept", pattern: /this\.holdsDue\.delete\(workId\);/g, replace: () => "" },
 	{ name: "hold-not-sent-now", pattern: /void this\.dispatch\(workId\)\.catch\(\(error\) => this\.fail\(error\)\);/g, replace: () => "" },
 	{ name: "call-dropped", pattern: /this\.endTurnOver\(workId\);/g, replace: () => ";" },
 	{ name: "continue-dropped", pattern: /\)\) continue;/g, replace: () => ")) return;" },
-	{ name: "since-the-start", pattern: /taken\?\.seq \?\? 0/g, replace: () => "0" },
 	{ name: "bound-dropped", pattern: /await answered\(held, .*?ACK_TIMEOUT_MS\)/g, replace: () => "await held" },
 	{ name: "recover-dropped", pattern: /await this\.recover\(work\.id, generation\);/g, replace: () => ";" },
 	{ name: "any-session-open", pattern: /\.filter\(\(session\) => session\.status === "open"\)/g, replace: () => "" },
-	{ name: "first-report", pattern: /\.at\(-1\)/g, replace: () => ".at(0)" },
 ];

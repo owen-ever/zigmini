@@ -143,8 +143,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "finished worker report binds its fixed session on first use", run: (m) => withRig(m, async (t) => {
 		// Given: native still knows the worker, but this gateway did not bind it.
 		const { work, command } = t.finish();
-		// Bug 768: an ended work with an open session is opened only until its session is held.
-		t.store.recordWorkUpdate(work.id, { sourceKey: `ended-hold:${t.store.latestWorkReport(work.id)!.id}`, kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
+		// Bug 768: an ended work with an open session is opened only until its session is held. 0: no command lifted a hold yet.
+		t.store.recordWorkUpdate(work.id, { sourceKey: "ended-hold:0", kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
 		t.sessions.set(work.sessionPath, { sessionId: work.sessionPath, sessionPath: work.sessionPath, status: "open", role: "work", workId: work.id, conv: "main" });
 		await t.reconnect();
 		const entry = t.report(work, command, "progress");
