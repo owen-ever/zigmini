@@ -1,0 +1,86 @@
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "node_modules/.bin/tsc --noEmit; echo \"TSC EXIT \$?\"; bun test ./test/unit/document-native-build.test.ts ./test/unit/test-split.test.ts ./test/unit/contract-engine.test.ts"
+TSC EXIT 0
+bun test v1.4.2 (744846f84)
+
+test/unit/document-native-build.test.ts:
+(pass) bug 729: a second test process compiles nothing and gets the same reader and fixtures [720.20ms]
+(pass) bug 729: a process that needs a build in progress waits for it and compiles nothing [604.91ms]
+(pass) bug 729: a killed builder leaves no lock and no result, and its half build is removed [613.08ms]
+(pass) bug 729: another compiler version, reader source or generator source gets its own build [1170.33ms]
+(pass) bug 729: a changed or missing file of the shared build is never used [877.40ms]
+(pass) bug 729: a mutated reader source neither enters nor reads the shared build [620.04ms]
+(pass) bug 729: a failed compile and a source edited during the compile publish nothing [913.85ms]
+(pass) bug 729: cleanup removes the private folder and keeps the shared build; an unused build goes after some days [684.01ms]
+(pass) bug 729: the preparation makes the build the tests then use, and leaves no private folder [367.06ms]
+
+test/unit/test-split.test.ts:
+(pass) test split: only unit and contract are suites [0.03ms]
+(pass) test split: a run is one suite, the parked files or the engine source files [0.02ms]
+(pass) test split: the engine source run has each of its files alone, and no other run has them [1.70ms]
+(pass) test split: suite files are the bun test file names under the suite in a stable order [1.32ms]
+(pass) test split: the timing list keeps valid entries and rejects every malformed field [0.37ms]
+(pass) test split: the parked list keeps files with their reasons and rejects every malformed field [0.07ms]
+(pass) test split: the plan moves only this suite's listed files out of the shared run [0.07ms]
+(pass) test split: the plan leaves this suite's parked files out, and refuses a missing file and a file in both lists [0.08ms]
+(pass) test split: a suite run leaves the parked files of the checkout out, and the parked run has exactly those files [1.27ms]
+(pass) test split: bug 729: the document reader is prepared only for a run whose files reach it and where Swift is available [1.59ms]
+(pass) test split: the shared run goes first once, then every listed file runs alone once [0.16ms]
+(pass) test split: any failing run fails the whole command without a retry [0.16ms]
+(pass) test split: bug 469: the files run in the run temp folder, which is removed once after a pass [0.11ms]
+(pass) test split: bug 469: the run temp folder is removed after a failing file and after a runner that throws [0.08ms]
+(pass) test split: bug 469: a failed removal fails a passing run once and names the error [0.06ms]
+(pass) test split: bug 469: a child gets TMPDIR in the run temp folder and no production install variable [0.06ms]
+(pass) test split: bug 469: what a file leaves in a real run temp folder goes with the folder [0.50ms]
+(pass) bug 270: the repository lists name existing test files, and every file runs in its suite or in the parked run [4.14ms]
+(pass) a parked file stays out of the suite run, which says so, and runs with the parked argument [129.45ms]
+(pass) bug 469: a failing run and a test stopped by its time limit leave nothing in the run temp folder [249.28ms]
+(pass) bug 469: a run stopped by SIGTERM removes its temp folder after the running file exits [46.95ms]
+
+test/unit/contract-engine.test.ts:
+(pass) bug 310 contract engine guard: artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact [47.68ms]
+(pass) bug 310 contract engine guard: artifact: a tree without its receipt or without engine.json is not the artifact [28.39ms]
+(pass) bug 310 contract engine guard: artifact: the pinned engine is checked by its patched hashes or by its receipt, and a missing manifest is an error [31.47ms]
+(pass) bug 310 contract engine guard: artifact: the file comes from ZIGMINI_ENGINE_ARTIFACT, then the kept build, then the addresses of the manifest [6.83ms]
+(pass) bug 310 contract engine guard: artifact: the kept build is installed; without any file one error names the build command, and other failures keep their own [28.00ms]
+(pass) bug 310 contract engine guard: artifact: only an artifact manifest is an artifact pin [1.79ms]
+(pass) bug 310 contract engine guard: reads the compat version and its manifest text [1.63ms]
+(pass) bug 310 contract engine guard: bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir [0.02ms]
+(pass) bug 310 contract engine guard: bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error [5.42ms]
+(pass) bug 310 contract engine guard: keys the cache by version and manifest hash under the default root [5.47ms]
+(pass) bug 310 contract engine guard: an explicit cache folder wins over the default root [0.02ms]
+(pass) bug 310 contract engine guard: test-split builds the engine for every suite without ZGW_OMO_BIN [0.02ms]
+(pass) bug 310 contract engine guard: an explicit ZGW_OMO_BIN wins without looking at the cache [0.04ms]
+(pass) bug 310 contract engine guard: uses the built patched or stock engine of the cache [0.05ms]
+(pass) bug 310 contract engine guard: a missing engine fails with a visible cause instead of a bare omo [0.04ms]
+(pass) bug 310 contract engine guard: bug 471: the engine tree is the folder of ZGW_OMO_BIN, else of the cache's built engine [0.04ms]
+(pass) bug 310 contract engine guard: bug 471: a missing engine tree fails with the cause instead of another path [0.02ms]
+(pass) bug 310 contract engine guard: bug 449: the inventory lists every regular file, in nested folders, not folders or links [0.84ms]
+(pass) bug 310 contract engine guard: bug 449: an absent cache, or a tree without an inventory (the layout before bug 449), is not ready [1.78ms]
+(pass) bug 310 contract engine guard: bug 449: a built cache is ready with and without a manifest [2.81ms]
+(pass) bug 310 contract engine guard: bug 449: a cache that lost any file, as the OS temp cleaner deletes them, is not ready [2.65ms]
+(pass) bug 310 contract engine guard: bug 449: a rewritten cache file keeps the cache ready; a file turned into a folder, or a manifest file with another hash, does not [3.48ms]
+(pass) bug 310 contract engine guard: bug 449: the cache is a link to a generation, built once and then reused with a last-used stamp [3.26ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-wYrTb1/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a damaged cache is rebuilt in a new generation; the old one keeps its files and is retired [5.84ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-lPGjEP/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a cache folder of the layout before bug 449 is moved aside, retired and replaced by a link [6.32ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-H0xcKd/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a failed build leaves no generation, keeps the old link and frees the lock [4.82ms]
+(pass) bug 310 contract engine guard: bug 449: two builders of one cache build it once; the waiter finds it finished [5.98ms]
+(pass) bug 310 contract engine guard: bug 449: a held lock refuses a second owner until it is freed, and gives up at the wait limit [2.83ms]
+(pass) bug 310 contract engine guard: bug 449: the lock of a process that is gone is taken over [5.70ms]
+(pass) bug 310 contract engine guard: bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error [1.08ms]
+(pass) bug 310 contract engine guard: bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place [0.55ms]
+(pass) bug 310 contract engine guard: bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest [10.39ms]
+(pass) bug 310 contract engine guard: bug 449: pruning drops a cache unused for 3 days unless its lock is held [7.09ms]
+(pass) bug 310 contract engine guard: bug 775: entries another run removes right after the first listing do not end the pruning [2.35ms]
+(pass) bug 310 contract engine guard: bug 775: a cache is listed again once its lock is held [1.85ms]
+(pass) bug 310 contract engine guard: bug 775: a generation removed outside the lock while it is examined counts as removed [3.89ms]
+(pass) bug 310 contract engine guard: bug 775: a cache link or lock removed outside the lock does not end the pruning [4.49ms]
+(pass) bug 310 contract engine guard: bug 775: pruning still fails on an error that is not a vanished entry, and frees the lock [3.46ms]
+
+ 68 pass
+ 0 fail
+ 24 expect() calls
+Ran 68 tests across 3 files. [7.28s]
+EXIT 0
