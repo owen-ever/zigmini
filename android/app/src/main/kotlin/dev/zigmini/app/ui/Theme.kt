@@ -6,14 +6,22 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import dev.zigmini.core.MARKDOWN_LINK
+import dev.zigmini.core.WEB_ADDRESS
+import dev.zigmini.core.webAddress
+import dev.zigmini.core.webUrl
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -118,21 +126,35 @@ fun clock(ts: String): String = runCatching { CLOCK.format(Instant.parse(ts)) }.
 
 fun clock(epochMs: Long): String = if (epochMs <= 0) "" else CLOCK.format(Instant.ofEpochMilli(epochMs))
 
-private val INLINE = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`")
+private val INLINE = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`|$MARKDOWN_LINK|($WEB_ADDRESS)", RegexOption.IGNORE_CASE)
 private val HEADING = Regex("^#{1,6}\\s+(.*)$")
 private val BULLET = Regex("^(\\s*)[-*+]\\s+(.*)$")
 private val CODE_STYLE = SpanStyle(fontFamily = FontFamily.Monospace, color = Zig.warn, background = Zig.deep)
 
-/** Enough markdown for chat answers: headings, bullets, quotes, **bold**, `code` and fenced blocks. */
-fun markdownLite(text: String): AnnotatedString = buildAnnotatedString {
+/**
+ * Enough markdown for chat answers: headings, bullets, quotes, **bold**, `code`, fenced blocks and links. Web addresses open in
+ * the phone's browser, as on the web page; [link] is their color, and unspecified keeps the color of the text around them.
+ */
+fun markdownLite(text: String, link: Color = Zig.botName): AnnotatedString = buildAnnotatedString {
     val state = LiteState()
-    for (line in text.lines()) liteLine(line, state)
+    for (line in text.lines()) liteLine(line, state, link)
+}
+
+/** Text shown as it was typed, such as the user's own messages: only its web addresses become links, except in code. */
+fun typedLite(text: String): AnnotatedString = buildAnnotatedString {
+    var inFence = false
+    for ((index, line) in text.split("\n").withIndex()) {
+        if (index > 0) append('\n')
+        val fence = line.trimStart().startsWith("```")
+        if (fence || inFence) append(line) else inline(line, Zig.botName, typed = true)
+        if (fence) inFence = !inFence
+    }
 }
 
 /** Where [markdownLite] is after some lines: inside a code fence or not, and whether a line was written yet. */
 private data class LiteState(var inFence: Boolean = false, var first: Boolean = true)
 
-private fun AnnotatedString.Builder.liteLine(line: String, state: LiteState) {
+private fun AnnotatedString.Builder.liteLine(line: String, state: LiteState, link: Color) {
     if (line.trimStart().startsWith("```")) {
         state.inFence = !state.inFence
         return
@@ -141,24 +163,24 @@ private fun AnnotatedString.Builder.liteLine(line: String, state: LiteState) {
     state.first = false
     when {
         state.inFence -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = Zig.text, background = Zig.deep)) { append(line) }
-        HEADING.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(HEADING.find(line)!!.groupValues[1]) }
+        HEADING.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(HEADING.find(line)!!.groupValues[1], link) }
         BULLET.matches(line) -> {
             val m = BULLET.find(line)!!
             append(m.groupValues[1])
             append("• ")
-            inline(m.groupValues[2])
+            inline(m.groupValues[2], link)
         }
-        line.startsWith(">") -> withStyle(SpanStyle(color = Zig.muted)) { inline(line.removePrefix(">").trimStart()) }
-        else -> inline(line)
+        line.startsWith(">") -> withStyle(SpanStyle(color = Zig.muted)) { inline(line.removePrefix(">").trimStart(), link) }
+        else -> inline(line, link)
     }
 }
 
 /**
  * Bug 119: [markdownLite] of an answer that grows while it streams. The complete lines parsed before are kept with the
  * parser state after them, and only the text after the last line break is parsed again. [render] always equals
- * `markdownLite(text)`; a text that does not continue the previous one starts over.
+ * `markdownLite(text, link)`; a text that does not continue the previous one starts over.
  */
-class MarkdownLiteCache {
+class MarkdownLiteCache(private val link: Color = Zig.botName) {
     private var head = ""
     private var headState = LiteState()
     private var headText = AnnotatedString("")
@@ -175,26 +197,50 @@ class MarkdownLiteCache {
             val chunk = text.substring(head.length, cut)
             val lines = chunk.removeSuffix("\n").let { if (it.endsWith('\r')) it.dropLast(1) else it }
             val state = headState.copy()
-            headText = headText + buildAnnotatedString { for (line in lines.lines()) liteLine(line, state) }
+            headText = headText + buildAnnotatedString { for (line in lines.lines()) liteLine(line, state, link) }
             headState = state
             head = text.substring(0, cut)
         }
         val state = headState.copy()
-        return headText + buildAnnotatedString { for (line in text.substring(cut).lines()) liteLine(line, state) }
+        return headText + buildAnnotatedString { for (line in text.substring(cut).lines()) liteLine(line, state, link) }
     }
 }
 
-/** The inline part of [markdownLite] alone (**bold** and `code`) for text that is already one line, such as a table cell. */
-fun inlineLite(text: String): AnnotatedString = buildAnnotatedString { inline(text) }
+/** The inline part of [markdownLite] alone (**bold**, `code` and links) for text that is already one line, such as a table cell. */
+fun inlineLite(text: String): AnnotatedString = buildAnnotatedString { inline(text, Zig.botName) }
 
-private fun AnnotatedString.Builder.inline(s: String) {
+/**
+ * One line with its **bold**, `code` and links. [typed] keeps the marks of bold and code as written. [link] is the color of a
+ * link, or null inside the text of one, which cannot hold another.
+ */
+private fun AnnotatedString.Builder.inline(s: String, link: Color?, typed: Boolean = false) {
     var at = 0
-    for (m in INLINE.findAll(s)) {
+    while (true) {
+        val m = INLINE.find(s, at) ?: break
         append(s.substring(at, m.range.first))
-        val bold = m.groups[1]?.value
-        if (bold != null) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
-        else withStyle(CODE_STYLE) { append(m.groups[2]!!.value) }
         at = m.range.last + 1
+        val (bold, code, label, target, written) = m.destructured
+        when {
+            bold.isNotEmpty() && typed -> {
+                append("**")
+                inline(bold, link, typed = true)
+                append("**")
+            }
+            bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(bold, link, typed = true) }
+            code.isNotEmpty() && typed -> append(m.value)
+            code.isNotEmpty() -> withStyle(CODE_STYLE) { append(code) }
+            link == null -> append(m.value)
+            label.isNotEmpty() -> withLink(webLink(target, link)) { inline(label, null, typed) }
+            else -> {
+                val address = webAddress(written)
+                withLink(webLink(address, link)) { append(address) }
+                at = m.range.first + address.length
+            }
+        }
     }
     append(s.substring(at))
 }
+
+/** A link for [LinkedText], which opens it. */
+private fun webLink(address: String, color: Color) =
+    LinkAnnotation.Url(webUrl(address), TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline)))

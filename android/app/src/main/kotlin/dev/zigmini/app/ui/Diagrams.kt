@@ -168,12 +168,12 @@ fun AnswerDiagramText(text: String, serverUrl: String, streaming: Boolean) {
 }
 
 /**
- * A tap that the diagram only watches: nothing is consumed, so the long press that starts a text selection, the scroll of the
+ * A tap that a diagram or a [LinkedText] only watches: nothing is consumed, so the long press that starts a text selection, the scroll of the
  * viewport and the chat's own gestures work as before. A press that lasts past the long-press time, moves past the touch slop,
  * is joined by a second finger or is taken by another handler is not a tap.
  */
-private suspend fun AwaitPointerEventScope.awaitWatchedTap(): Offset? {
-    val down = awaitFirstDown(requireUnconsumed = false)
+internal suspend fun AwaitPointerEventScope.awaitWatchedTap(requireUnconsumed: Boolean = false): Offset? {
+    val down = awaitFirstDown(requireUnconsumed)
     while (true) {
         val event = awaitPointerEvent()
         val change = event.changes.firstOrNull { it.id == down.id }
