@@ -150,7 +150,7 @@ test("app.js: a list answer on a page that was never locked draws the list once 
 
 const buttonTips = (rig: ListRig) => [rig.buttons.manage, rig.buttons.toggle].map((button) => [button.dataset.i18nAttr, button.title]);
 
-test("app.js: while agents are locked the two Agents buttons and the tour's Agents step say the short locked line, and a list answer brings their own texts back", async () => {
+test("app.js: while agents are locked the two Agents buttons say the short locked line and one carries the tour's mark, and a list answer brings their own texts back and takes the mark away", async () => {
 	const rig = listRig({ current: MAIN, open: false, locked: false, answer: async () => [AGENT] });
 	rig.fns.setAgentsLocked(true);
 	expect(buttonTips(rig)).toEqual([["title:agents.locked.side", "[agents.locked.side]"], ["title:agents.locked.side", "[agents.locked.side]"]]);
@@ -340,15 +340,15 @@ test("app.js: a collaboration card names an agent the page cannot name as the ne
 	expect(cardParties({ list: [], locked: false })).toEqual([[deleted, "Zig"], ["Zig", deleted]]);
 });
 
-test("tour: the Agents step says the short locked line while its button carries the lock's mark, and its own sentence without it", () => {
-	const agentsStep = (mark: string | null) => {
-		const run = runTour(tour);
-		if (mark !== null) run.toggleAgents.setAttribute(tour.TOUR_TEXT_ATTR, mark);
-		run.toStep(6);
-		const shown = [run.count(), run.query("#zgw-tour .tour-text")?.textContent];
+test("tour: the Agents step follows the inbox, and Settings does while the Agents button carries the lock's mark", () => {
+	const afterInbox = (locked: boolean) => {
+		const run = runTour(tour, { locked });
+		run.to("inbox");
+		run.goOn();
+		const shown = [run.at(), run.query("#zgw-tour .tour-text")?.textContent];
 		run.tour.skip();
 		return shown;
 	};
-	expect(agentsStep(null)).toEqual(["6/10", i18n.t("tour.step.agents")]);
-	expect(agentsStep("agents.locked.side")).toEqual(["6/10", i18n.t("agents.locked.side")]);
+	expect(afterInbox(false)).toEqual(["agents", i18n.t("tour.step.agents")]);
+	expect(afterInbox(true)).toEqual(["settings", i18n.t("tour.step.settings")]);
 });

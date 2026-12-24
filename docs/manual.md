@@ -10,8 +10,34 @@ zigmini has two surfaces.
 
 | Surface | Description |
 | --- | --- |
-| Web screen | Open it in a browser on the Mac. It has chat, the inbox (확인함), work status and settings. |
+| Web screen | Open it in a browser on the Mac. It has chat, the inbox, work status and settings. |
 | Android app | Use it on your phone. It has chat, the inbox, work status and notifications. Register the phone with the gateway first. |
+
+### 1.1 Getting started
+
+When the installation is done, the "Set up zigmini" page opens in the Mac's browser. Follow these steps and you're ready to go.
+
+1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in [2.8 under "Model accounts"](#model-accounts). Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
+2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
+3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
+4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
+5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
+6. **Watch the progress.** Each work shows as a slot in **Work status** on the left. On a narrow screen, press the face button at the top left.
+7. **Answer questions.** When zigmini needs an answer or your permission, a number shows on the **Inbox** button at the top. Press it to answer.
+8. **Install the Aside browser (recommended).** If you want zigmini to open, read and click websites, it's a good idea to install Aside. The steps are in [5.5, "Aside browser, recommended"](#55-aside-browser-recommended).
+
+Here's where to find the things you'll look for most.
+
+| What you want to do | Where to open it | More about it |
+| --- | --- | --- |
+| Sign in to a model account | Settings > Model accounts | [2.8 Model accounts](#model-accounts) |
+| Use zigmini on your phone | Settings > Device enrollment, Download the app | [2.8 Device enrollment](#device-enrollment), [4.2 Device registration](#42-device-registration) |
+| Give work at a set time | Settings > Scheduled runs | [2.8 Scheduled runs](#scheduled-runs) |
+| Set your nickname | Double-click your name at the bottom left | [2.8 Profile](#profile) |
+| Change the screen language | Settings > Language | [2.8 Language](#language) |
+| Update zigmini | Settings > Update | [5.3 How to update](#53-how-to-update) |
+| See the tour again | Settings > Guided tour > Show the tour again | [2.8 Guided tour](#guided-tour) |
+| Open this manual | Web: Settings > Manual. App: short press the status tag at the top > Manual | [2.10 Viewing the manual](#210-viewing-the-manual) |
 
 ## 2. Web screen
 
@@ -21,34 +47,32 @@ The web screen has three parts.
 
 - Left sidebar: the default agent (main) conversation, the agent group with one conversation per agent, the work status area, your profile and the default agent profile. While an agent conversation is open, the profile shows that agent's name and icon instead. The "Engine" badge at the top shows the engine connection.
 - Center chat: the header, the message list and the input box.
-- Right panels: the inbox, settings and the event panel open here.
+- Right panels: the inbox and the event panel open here. Settings opens as a window in the middle of the screen.
 
-The header has these items. Labels are shown in Korean on screen.
-
-Engine `5.1.51-zgw.4` adds **GPT-6.1 Terra** (`chatgpt-subscription/gpt-6.1-terra`)
-to the model picker for a logged-in ChatGPT subscription. Terra Fast is not
-available through that subscription. This addition does not change your selected
-model or saved model profiles; an installed gateway needs an update to receive it.
+The header has these items.
 
 | Item | What it does |
 | --- | --- |
 | Zig face button | Shows work status. At phone width it switches to the work status view. |
 | Model picker | Shows this conversation's model. A dedicated model has "(designated model)" beside the locked picker, so the designation stays visible even when a long name is shortened. In main, a change sets the global model. In an agent conversation without a designated model, a change applies to that conversation only, and **Follow global model** drops that conversation's own choice so it follows the global model again. A pending switch is shown separately and applies after compaction on the next message. |
 | New session | Starts a fresh agent session for this conversation. A confirmation comes first. The history on screen stays, and part of the recent conversation is handed to the new session. In an agent conversation whose definition changed, the button is highlighted and reads "Apply with new session". In main, when something holds the change, a "New session is held" card shows instead. It lists why it is held (for example "A turn is running" or "Subtasks are running"), when the change happens, what moves to the new session (part of the recent conversation, open works and decisions, an unfinished goal, unfinished todo items, subtasks that keep running) and what stops when the old session closes. Click Change anyway or Cancel. Change anyway schedules a forced change: a running turn finishes first, open confirmations or questions must close first, and the gateway waits up to 5 minutes for background work before it closes the old session. |
-| 음성 켜짐 / 음성 꺼짐 (voice on/off) | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. |
-| 음성 설치 (install voice) | Shown only on an npm install without voice. It downloads and installs the voice servers. |
-| 박수 감지 (clap detection) | Two claps turn wake word listening on or off. |
-| 호출어 (wake word) | When it hears "Hey Zig", it writes down what you say into the input box. |
-| 음성 답변 (spoken answers) | Reads answers aloud. |
-| 확인함 (inbox) | Opens questions and approval requests waiting for you. The badge shows how many need you. |
-| 이벤트 (events) | Opens the event panel. Its 지우기 button clears the events shown. |
-| 설정 (settings) | Opens settings. |
+| Voice on / Voice off | Turns the gateway's voice servers on or off. With voice off, the mic, wake word, clap detection and spoken answers are unavailable. |
+| Install voice | Shown only on an npm install without voice. It downloads and installs the voice servers. |
+| Clap detection on / Clap detection off | Two claps turn wake word listening on or off. |
+| Wake word off / Waiting for Hey Zig | When it hears "Hey Zig", it writes down what you say into the input box. |
+| Spoken replies on / Spoken replies off | Reads answers aloud. |
+| Inbox | Opens questions and approval requests waiting for you. The badge shows how many need you. |
+| Events | Opens the event panel. While it's open, the chat also shows the agent's thinking and progress lines. The panel's **Clear** button clears the events shown. It isn't available on a narrow screen. |
+| Agents | Opens the Agents window. In this version it shows only a notice that agents are coming in an update. |
+| Settings | Opens settings. |
+
+If the browser can't use a microphone, the mic, wake word and clap detection buttons don't show.
 
 Notice lines can also show up in the header.
 
 - Schema notice: the agent engine's data format is newer than the gateway's.
 - New version notice: click it to open the update area in settings.
-- "세션 교체 중": a session switch is running. You can't send messages meanwhile.
+- "Switching session": a session switch is running. You can't send messages meanwhile.
 - "Forced change scheduled": a forced change waits for the running turn to end.
 - "Forced change: waiting for background work (until {time})": the forced change waits for background work. At that time the gateway closes the old session anyway.
 
@@ -57,7 +81,7 @@ The ▲ button beside the message list jumps to your previous message. The ▼ b
 ### 2.2 Chat
 
 1. Type a message in the input box.
-2. Press Enter or click 전송 (send).
+2. Press Enter or click **Send**.
 
 Shift+Enter starts a new line. Enter pressed during Korean IME composition doesn't send.
 
@@ -71,14 +95,21 @@ A message you send shows **Sending** until the gateway has stored it, which usua
 | Not delivered | The gateway didn't take it. | Use **Send again** or **Remove**. It never goes out by itself. |
 | Delivery unknown | The gateway you're connected to now is an older version and can't confirm it. | Check whether the message is in the chat, then decide. |
 
+Your newest message that the gateway has stored shows **Read**. It doesn't mean the agent has started to answer.
+
 Messages you send one after another reach the agent in that order. A message you send while the conversation is being summarized goes to the agent when the summary ends.
 
 #### Ultra send and Swarm send
 
-Once you type text, two more buttons show above the send button:
+Once you type text, two more buttons show above the send button. Both start a new work with your text. For something simple, just press **Send**.
 
-- **Ultra send** starts a new work that sets pass criteria and works until they are checked (skill `ultrawork`). Shortcut: Cmd+Enter or Ctrl+Enter.
-- **Swarm send** starts a new work that splits the job and runs the parts at the same time (skill `mass-ulw`). Shortcut: Option+Enter or Alt+Enter.
+| | Ultra send | Swarm send |
+| --- | --- | --- |
+| How it works | It first sets what counts as done (pass criteria), then works until that is checked. | It splits the job into parts and does them at the same time. |
+| When to use it | A job whose result has to be right | A big job with several parts |
+| Example | "Check whether the totals in this table are right and fix what's wrong." | "Look into ten laptops and compare them in a table." |
+| Shortcut | Cmd+Enter or Ctrl+Enter | Option+Enter or Alt+Enter |
+| Skill it uses | `ultrawork` | `mass-ulw` |
 
 A button doesn't make main run the skill. Main starts a new work with your text, and that work runs in the chosen way. Typing the skill command into the chat is different: main runs it itself. After the start, main tells you which work it started. That work's reports come like those of any other work. Both buttons use more tokens than a plain send. Your message shows the tag "Ultra" or "Swarm" with the button's icon, followed by the text you typed.
 
@@ -86,7 +117,9 @@ Esc hides the two buttons until the input box is empty again. The two shortcuts 
 
 The Android app has the same two buttons, without shortcuts. With an older gateway, the app shows no buttons. An older app shows such a message without a tag.
 
-While the agent works, the 중단 (stop) button shows. Click it to stop the running work.
+While the agent works, the **Stop** button shows. Click it to stop the running work.
+
+The small text under an answer shows the answer speed (TPS), the model time and the cache hit rate. Only the values the gateway received show.
 
 #### Conversation summaries
 
@@ -98,7 +131,7 @@ Your requests are kept word for word. The gateway marks each message you send (a
 
 If the summary model fails (empty answer, abnormal stop, timeout, cut stream or too much input), the engine applies a plain shortened checkpoint instead: it keeps your original requests and the newest messages and drops older detail. It does not send the same large summary request again for the same failure. If the cause is a login, usage limit, permission or refusal problem, the engine keeps the previous working context and stops. The notice tells you what to do: check the model setting, log in to the summary provider again, wait for the usage limit to recover, or check account and organization permissions. Then explicitly continue or retry. The gateway does not resend the previous input or start a new session. A cancellation is separate from a failure. A successful summary is not a guarantee that every detail survives; check critical requirements when you continue.
 
-To summarize on demand, send `/compact` in a gateway chat (main or another web or app chat). The gateway asks the engine to summarize that chat's session right away, and the text never goes to the model as a prompt. Add text after the command to give extra instructions for the summary, for example `/compact 결정 사항 위주로`. The gateway refuses `/compact` while an answer is running, a summary is already running, the engine is retrying a model request, the session is being replaced, or the engine is disconnected. A one-line warning says why and what to do. A refused `/compact` isn't queued, so send it again later. You get the usual start notice and one completed, cancelled or failed notice. If the engine refuses before a summary starts, for example with no model selected, chat shows one error that keeps the previous content. A very short or already summarized session shows the usual failure notice. A failed `/compact` doesn't count toward the rule that two failed summaries in a row open a fresh session. It works even with automatic compaction off. Work sessions don't get `/compact`. With a quoted message or an image attached, `/compact` is ordinary input.
+To summarize on demand, send `/compact` in a gateway chat (main or another web or app chat). The gateway asks the engine to summarize that chat's session right away, and the text never goes to the model as a prompt. Add text after the command to give extra instructions for the summary, for example `/compact focus on the decisions`. The gateway refuses `/compact` while an answer is running, a summary is already running, the engine is retrying a model request, the session is being replaced, or the engine is disconnected. A one-line warning says why and what to do. A refused `/compact` isn't queued, so send it again later. You get the usual start notice and one completed, cancelled or failed notice. If the engine refuses before a summary starts, for example with no model selected, chat shows one error that keeps the previous content. A very short or already summarized session shows the usual failure notice. A failed `/compact` doesn't count toward the rule that two failed summaries in a row open a fresh session. It works even with automatic compaction off. Work sessions don't get `/compact`. With a quoted message or an image attached, `/compact` is ordinary input.
 
 The gateway opens main and work sessions in the engine's existing app mode, so replies are shaped for the chat screen rather than a terminal. You don't need to change any setting. App mode doesn't guarantee that every model answer follows a requested format such as valid JSON, and it doesn't change the summary recovery above.
 
@@ -123,9 +156,9 @@ Web Zig commands:
 | `/기기` | Lists registered devices. Mac only. |
 | `/기기 삭제 <number>` | Deletes the registered device with that number. Mac only. |
 
-With voice off, the voice commands leave the menu. Typed by hand, they get the reply "음성 기능이 꺼져 있습니다" (voice is off).
+With voice off, the voice commands leave the menu. Typed by hand, they get the reply "Voice is off".
 
-The Commands section of the setup guide (`docs/setup.md`) says that sending `/usage` in chat makes the gateway reply with the model account's usage.
+The menu also has commands that the gateway answers right away. `/version` shows the gateway and engine versions, and `/usage` shows the usage of the model accounts you're signed in to.
 
 The menu also lists the gateway command `/compact`, which summarizes the conversation on demand. See Conversation summaries above.
 
@@ -217,11 +250,11 @@ state, problem, fix direction), the agent uses a table.
 
 #### Images
 
-- Click 이미지 (image) to pick images.
+- Click **Image** to pick images.
 - Paste images into the input box.
 - Drop image files on the message list or the input area.
 
-You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when you send.
+You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when you send. Big photos are made smaller first, and GIFs upload as they are. Each uploaded image can be up to 10 MiB.
 
 #### Files on this Mac
 
@@ -263,15 +296,17 @@ An older gateway shows **This gateway does not support Mac file attachments.** A
 
 #### Referencing earlier messages
 
-Right-click a message to attach it as a reference tag above the input box. The message's 참조 (reference) button does the same. You can add up to 4 references. Images from referenced messages plus new attachments can't go over 4 in one send. To drop a tag, click its button, or focus it and press Delete or Backspace.
+Right-click a message to attach it as a reference tag above the input box. The message's **Reference** button does the same. You can add up to 4 references. Images from referenced messages plus new attachments can't go over 4 in one send. To drop a tag, click its button, or focus it and press Delete or Backspace.
 
 #### Memo
 
-The 쪽지 (memo) button opens and closes the memo. Keep frequent prompts or notes there. It saves on its own. 이미지 보관 keeps up to 2 images in it. In the phone app the open memo takes the whole chat area and hides the chat input and the "새 앱 버전" row; close it with its 닫기 button or Back.
+The **Memo** button opens and closes the memo. Keep frequent prompts or notes there. It saves on its own. **Keep an image** keeps up to 2 images in it. A click outside the memo closes it too.
+
+In the phone app the open memo takes the whole chat area and hides the chat input and the **New app version** row. Close it with its **Close** button or Back.
 
 #### Auto copy
 
-Select text in the message list with the mouse and it's copied right away. A short "복사했습니다" (copied) notice appears. Text selected inside the input box isn't auto copied.
+Select text in the message list with the mouse and it's copied right away. A short "Copied" notice appears. Text selected inside the input box isn't auto copied.
 
 ### 2.4 Last sent strip
 
@@ -289,24 +324,26 @@ It only works under these rules.
 - With text selected, or during IME composition, it does nothing.
 - While the slash menu is open, the arrows move in the menu.
 
-### 2.6 Inbox (확인함)
+### 2.6 Inbox
 
-The inbox collects the questions and approval requests the agent sends you. Open it with the header's 확인함 button or Ctrl+C. The badge counts items that need you.
+The inbox collects the questions and approval requests the agent sends you. Open it with the header's **Inbox** button or Ctrl+C. The badge counts items that need you.
 
 Each item shows some of these buttons, depending on its state.
 
 | Button | What it does |
 | --- | --- |
-| Primary button (e.g. 답변 보내기, send answer) | Sends the answer you picked. |
-| 다시 보내기 (send again) | Resends the same answer when delivery is uncertain. |
-| 현재 상황 확인 (check current status) | Rechecks where the asking work stands now. |
-| 최신 내용 확인 (review latest) | When the question changed, review the latest version so you can answer again. |
-| 삭제 (delete) | Removes the item from the inbox. A second confirm step follows. 그대로 두기 keeps it. |
-| 원문 보기 (view original) | Jumps to the original question card in chat. |
+| Primary button (for example Send the answer) | Sends the answer you picked. |
+| Send again | Resends the same answer when delivery is uncertain. |
+| Check the current situation | Rechecks where the asking work stands now. |
+| Check the latest content | When the question changed, review the latest version so you can answer again. |
+| Delete | Removes the item from the inbox. A second confirm step follows. **Keep** keeps it. |
+| View original | Jumps to the original question card in chat. |
 
-Expand 대화 맥락 (conversation context) to see the related chat. Deleting a question that's still waiting sends a cancel to the work that asked it. With a long list, click 더 보기 (more).
+Expand **Conversation context** to see the related chat. Deleting a question that's still waiting sends a cancel to the work that asked it. With a long list, click **Show more**.
 
-You can also answer from the question card in chat. Both places show the same state.
+Tool access and security check cards have their own buttons. A tool access card has **Allow this tool** and **Do not allow**. A security check card has **Send the original and remember the values** and **Cancel this transfer**.
+
+You can also answer from the question card in chat. Both places show the same state. **Cancel** on the chat card cancels the question.
 
 A question card shows its text like a chat message, on the web and in the Android app. The question, the detail and each choice's description use Markdown: lists, bold, inline code and tables. A wide table scrolls sideways inside the card. The card title, the [header] tag and the choice names stay plain text. A permission request shows its command as plain text, exactly as written.
 
@@ -314,7 +351,7 @@ Each question on a card takes one of two answers: a picked choice or an answer y
 
 ### 2.7 Work status view
 
-The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. An empty slot reads "빈 칸". A work that started before the gateway kept model records shows "No record" instead of a model.
+The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state, the assigned model (the model id and thinking level the work session got when you gave the work out) and time. Changing main's model later doesn't change it. There are 6 work slots. If there are more works, a badge such as "+2 waiting" shows how many wait for a free slot. An empty slot reads "Empty". A work that started before the gateway kept model records shows "No record" instead of a model.
 
 A second model line shows up only when there is more to tell:
 
@@ -325,8 +362,9 @@ For example, `claude-opus-5-5 · high` and under it `now claude-sonnet-5 · sub 
 
 - Point at a slot, or focus it with the keyboard, to see the work's full name and its whole model line, for example "Assigned model: claude-opus-5-5 · high · sub gpt-6.2-astra".
 - Heavy command tag: agents run heavy commands (full tests, builds, mutation runs) in heavy slots through `zigmini heavy`, or `bun run heavy` in the gateway's own repository. When a work runs one, its slot shows a small tag with the kind, for example `test`. When main runs one, the tag shows under Zig. A filled tag means the command holds a slot. A dotted tag means it waits for one. Point at the tag's slot to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots). An install that doesn't use heavy slots never shows the tag.
-- Click a completed or cancelled work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A broken slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
-- A failed slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads cancelled or completed.
+- Click a **Completed** or **Cancelled** work's slot to clear it. With the keyboard, focus the slot and press Enter or Space. A **Broken** slot stays until the work moves on; answer its "Broken work" card in the inbox instead.
+- A **Failed** slot stays too, so a failure can't vanish before someone deals with it. Ask Zig to cancel the work or to send it a new instruction. The slot then shows the work again, and you can clear it once it reads **Cancelled** or **Completed**.
+- Right-click a work's slot to copy its work ID.
 - The fold button hides and shows the work status area.
 - The gateway keeps the slots, so the web and the app show the same board.
 
@@ -334,11 +372,27 @@ At phone width the sidebar is hidden. Click the Zig face in the header to switch
 
 ### 2.8 Settings
 
-Open it with the header's 설정 button. Close it with Esc, the × button, or a click outside the card.
+Open it with the header's **Settings** button. Close it with Esc, the × button, or a click outside the card.
 
 #### Language
 
-The Language selector picks the screen language for the whole gateway: English or 한국어 (Korean). The default is English. The choice changes the web screen text, its tooltips and the app screen text, and the web and the app switch together. The manual opens in the selected language. Fixed messages from the gateway (chat notices and errors, update messages, `/version` and `/usage` replies, notification titles) also use it from the next message on; messages already in the chat keep their language. Agent replies and your own content aren't translated.
+The Language selector picks the screen language for the whole gateway: English or 한국어. The default is English. The choice changes the web screen text, its tooltips and the app screen text, and the web and the app switch together. The manual opens in the selected language. Fixed messages from the gateway (chat notices and errors, update messages, `/version` and `/usage` replies, notification titles) also use it from the next message on; messages already in the chat keep their language. Agent replies and your own content aren't translated.
+
+#### Guided tour
+
+A short guided tour begins when you open the chat for the first time. It starts by itself once per browser. **Show the tour again** plays it from the start.
+
+The tour shows the input box, the Aside recommendation, Ultra send and Swarm send, Work status, your name, New session, the Inbox and Settings. Then it shows Model accounts, Heavy slots, Scheduled runs and the Manual button inside Settings.
+
+- When you see **Next**, press it to go on. A step without **Next** goes on when you press the highlighted button.
+- At the input box step, typing one character also goes on. Nothing is sent.
+- At the step with your name, you can double-click the name to set a nickname. Enter saves it and Esc keeps the old one.
+- Buttons that would really start something, such as Ultra send, New session and Sign in, can't be pressed during the tour.
+- While the input box is empty, the Ultra send and Swarm send buttons don't show. The tour then points at the input box and explains them there.
+- **Read more in the manual** ends the tour and opens that part of this manual.
+- **Skip** or Esc ends the whole tour.
+
+The Android app has no tour.
 
 #### Profile
 
@@ -346,15 +400,15 @@ The profile sits at the bottom of the sidebar.
 
 | Target | How | Rules |
 | --- | --- | --- |
-| Your nickname | Double-click your profile. | Up to 20 characters. Blank shows the default of the screen language: "Me" in English, "나" in Korean. |
-| Default agent name | Double-click the default agent profile. | Up to 10 Korean or 20 Latin characters. Too long and it isn't changed. Blank shows the default of the screen language: "Zig" in English, "지그" in Korean. A name you set stays as you wrote it in both languages. |
+| Your nickname | Double-click your profile. | Up to 20 characters. Blank shows the default of the screen language ("Me" in English). |
+| Default agent name | Double-click the default agent profile. | Up to 10 Korean or 20 Latin characters. Too long and it isn't changed. Blank shows the default of the screen language ("Zig" in English). A name you set stays as you wrote it in both languages. |
 | Default agent icon | Double-click the default agent icon. | PNG, JPEG or WebP, 1 MB at most. The center is cropped to a square. You can go back to the default icon. |
 
 In a name field, Enter saves and Esc cancels. Leaving the field also saves. Names are stored on the gateway. If that fails, only this browser shows the new name.
 
 The gateway tells main, work and agent sessions your nickname at each turn, so every session calls you by it from the next turn. Main also learns the default agent name, and each agent learns the name you gave it in the Agents screen.
 
-#### Security check (보안검사)
+#### Security check
 
 "Message check before the engine" and "Output check" are switches. Each item shows a one or two line summary. For the full description, hover over or focus the info icon (i) on the web, or tap the info icon in the app to open a dialog. The Android settings screen has the same switches.
 
@@ -373,38 +427,36 @@ The git security guard keeps private values from leaving with a commit or a push
 - What it leaves out (improvement 398): the engine's own memory store, where agents keep their memory notes. Its commits and pushes pass without a check, so the engine's automatic fact notes no longer stop on a card. The store is the folder the engine uses for memory: `OMO_MEMORY_HOME` when it is set, else `~/.omo/memory`. A repository counts as the store only when its real folder and its git folder are both inside that folder, after symbolic links are resolved. A link, a `..` path, a copied folder name or a worktree of another repository placed there is still checked. When the store's folder can't be worked out, the guard checks as before. Risk: memory stores have no remote today. If one later gets a remote, its push sends values out without a check. A setting for your own exception folders is planned separately.
 - What it scans: a commit checks the files it records. A push checks the files that each pushed commit changes, with the content of that commit, so a value added in one commit and removed in the next is still caught. Older history is not scanned. The same content is scanned only once.
 - When it refuses: on a finding, or when the check cannot finish (scan error, no security baseline, no progress for 60 seconds, or 15 minutes in total). Git does not run. Your inbox gets a card. For each finding it shows the file, line and rule, and the line with the lines around it, like a diff: the `+` line has the finding, and `^` marks the found text below it. A long line shows only the part around the found text. With many findings, the first five show their lines and the rest show their location and "N more". The found values appear only on the inbox and chat cards. The refusal reason the agent gets and the gateway log keep only the rules, locations and counts. Choose "Fix and try again", or "Proceed this time" to let that same content through once, for the same session and within 10 minutes. A work waits for your answer. Main does not wait: it is refused at once and gets a note when you answer. When a work cannot finish the check, main gets a report too. A "check failed" card names the scan's own reason (for example `baseline_probe_failed`). When the same session later runs git in that repository again and the check passes, the guard closes its earlier cards for that commit or push by itself, so you don't need to delete them. Git that the engine runs by itself (such as its memory commits) belongs to no session: its card comes to main's inbox, and "Proceed this time" there lets only that engine git through.
-- "Allow and proceed": the card shows the exact values it would keep in the allow list. This choice keeps them in the allow list (for messages and for the repository check) and lets this git run. Until you delete a value from the allow list, it passes in any file, repository and session. It works value by value: a rule that finds the value after a keyword, such as a password, allows only that value, so another value gets a card again. The choice is not offered when a home folder path or an account name is among the findings, or a value spans lines or is longer than 200 characters, or there are more than 20 values. You delete an allowed value in the allow list in settings.
+- "Allow and proceed": the card shows the exact values it would keep in the allow list. This choice keeps them in the allow list (for messages and for the repository check) and lets this git run. Until you delete a value from the allow list, it passes in any file, repository and session. It works value by value: a rule that finds the value after a keyword, such as a password, allows only that value, so another value gets a card again. The choice is not offered when a home folder path or an account name is among the findings, or a value spans lines or is longer than 200 characters, or there are more than 20 values. You delete an allowed value under **Remembered exact values** in settings.
 - Ways around it are refused: `--no-verify`, `-c core.hooksPath=...`, changing `core.hooksPath` in the global, system or another config file, changing `GIT_CONFIG_*` variables, and changing the guard's own folder (`<home>/git-guard/`). Setting `core.hooksPath` for one repository stays allowed; the repository's own hooks still run after the guard.
-- It applies after the next deployment, when the bridge starts again.
-- The "Formal verification" group (TLA+) is hidden for now (bug 377). No TLA+ model exists yet and nothing runs its check on its own, so the switch promised checks that didn't happen. Your saved choices and installed tools stay. The group comes back with the concurrency test work (improvement 375).
 - When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
-- Approving sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
-- Cancel stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.
+- **Send the original and remember the values** sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
+- **Cancel this transfer** stops only this transmission. It does not stop the existing work. If the held transmission is an inbox answer, the original question remains unanswered and its answer form stays available.
 - On web, a cancelled message can restore its text only in an empty input box of the same conversation. A newer draft is never replaced. Android does not restore a cancelled message to its input box. A transmission with an unconfirmed result is not automatically restored or sent again.
 - Controls lock while the request is processing. HTTP replies, live events and reconnects update the same item. An unconfirmed result means the client has no proof of delivery; use the status check instead of sending again.
 - Remembering happens before dispatch. If saving fails, the message is not sent. If saving succeeds but dispatch fails or cannot be confirmed, the values remain remembered and the result reports both facts.
-- The allowed-value list is private to this installation and survives gateway restarts. Web settings show the list under Security check. On Android, open the gateway settings screen that contains Manual, then open the allowed values.
+- The allowed-value list is private to this installation and survives gateway restarts. On the web, the list is under **Remembered exact values** in the Security check settings. On Android, open the gateway settings screen that contains Manual, then open the allowed values.
 - Each entry shows its full value, type, approval time and approving client. Remove one entry or clear the list to check those values again on future transmissions. Removal does not cancel a transmission already approved or erase a sent message.
-- An older app's send-only approval still sends once without remembering values. Remembering requires the new send-and-remember choice. Unapproved original messages are not saved in ordinary question records or history; pending originals are lost on gateway restart.
-- By default a remembered value is allowed only for transmission. Each entry has a "저장소 검사에도 허용" (also allow in repository scan) switch. Only values with the switch on pass `zigmini scan`. A value equal to this Mac's home path or account name can't be switched on.
-- "보안 기준" (security baseline) lists the terms that the repository scan always looks for. Add a term on the web; the web and Android can remove one after a confirmation. Rows for this Mac's home path and account name are automatic and read-only. The status line shows when the gateway last exported the baseline file.
+- An older app's send-only approval still sends once without remembering values. To remember them, click **Send the original and remember the values** on the web or tap **Send and remember** in a newer app. Unapproved original messages are not saved in ordinary question records or history; pending originals are lost on gateway restart.
+- By default a remembered value is allowed only for transmission. Each entry has a switch that reads **Also allowed in repository checks: on** or **Also allowed in repository checks: off**. Only values with the switch on pass `zigmini scan`. A value equal to this Mac's home path or account name can't be switched on.
+- **Security baseline** lists the terms that the repository scan always looks for. Add a term on the web with **Add**; the web and Android can remove one after a confirmation. Rows for this Mac's home path and account name are automatic and read-only. The status line shows when the gateway last exported the baseline file.
 
-#### Update (업데이트)
+#### Update
 
-- The current and new versions are shown.
-- 지금 확인 (check now) looks for a new version right away. On failure it shows why and asks you to try again.
-- 변경 내용 보기 (view changes) shows when there's a new version.
-- The 업데이트 (update) button shows only when there's a new version and the install came from npm. A repository install doesn't get it.
+- **Current version** shows. When there's a new version, **Latest version** shows too.
+- **Check now** looks for a new version right away. On failure it shows why and asks you to try again.
+- **See what changed** shows when there's a new version.
+- The **Update** button shows only when there's a new version and the install came from npm. A repository install doesn't get it.
 
 The update button is held, or asks for more, in these cases.
 
 | Condition | What you see |
 | --- | --- |
-| Inbox questions are waiting for you | The button is disabled. A line says N questions are waiting, with a 확인함 열기 (open inbox) button. Answer them, then update. |
-| The permission notice changed | The new notice shows. Type the consent word (동의) in the field to go on. This works only in the web page on the Mac itself; a page opened through a remote address can't answer it. |
+| Inbox questions are waiting for you | The button is disabled. A line says N questions are waiting, with an **Open the inbox** button. Answer them, then update. |
+| The permission notice changed | The new notice shows. Type the consent word 동의 in the field to go on. This works only in the web page on the Mac itself; a page opened through a remote address can't answer it. |
 | Shared data format change | The changes are shown and you confirm them, in the web page on the Mac itself. |
 | Stored data is newer than the target engine supports | The update stops before installation. The error names the stored and supported formats. Confirmation or forcing the update cannot bypass this refusal. |
-| Work is running | A notice says the gateway is busy. |
+| Work is running | The notice "Running turns will be cut off" may show. Click **Update anyway** to go on. If the new version can take over without cutting turns off, you aren't asked. |
 
 An update restarts the gateway and the bridge. Connections and running chats may drop for a moment. Progress shows below. When it's done, reload the page.
 
@@ -416,51 +468,113 @@ thread storage works.
 
 #### Model accounts
 
-zigmini answers with the model accounts you sign in to here. The accounts are stored in the engine's agent folder on this Mac (default `~/.omo/agent`). The same section is the first step of the setup page (http://127.0.0.1:8700/setup).
+zigmini answers with the model accounts you sign in to here. The same section is the first step of the "Set up zigmini" page that opens after the installation (http://127.0.0.1:8700/setup). The accounts are stored in the engine's agent folder on this Mac (default `~/.omo/agent`).
 
-- Claude and ChatGPT come first. Every other provider the engine knows is under **Other providers**.
-- **Sign in** starts a sign-in. Open the address the section shows and sign in on the provider's page; the section follows along. When it asks for a code or an address, paste it and press **Submit**. For Claude, **Browser login (default)** is done once you approve at the address; its code field stays folded under **Spare field, only if the approval does not finish**. With **Copy code login (headless)**, paste the code the Claude page shows. **Cancel sign-in** stops it. A sign-in that takes longer than 15 minutes is stopped.
-- API keys: **Enter API key**, then **Verify and save**. A rejected key isn't saved. A saved key shows only its last four characters.
-- Each account has **Sign in again**, **Pin**, **Move up**/**Move down** and **Remove**. Claude accounts also have **Test (uses one short request)**. **Remove** warns that OMO in the terminal that uses the same folder loses the sign-in too.
-- A method marked **Terminal only (planned)** shows a device code, which the gateway can't show yet. Use the terminal for it: start the pinned engine as the Install section of the setup guide (`docs/setup.md`) shows, type `/login` and pick that method. When no account is signed in at all, `zigmini doctor` prints the exact command.
+The Claude row (Anthropic Subscription) and the ChatGPT row (ChatGPT Subscription) come first. Every other provider is under **Other providers**. When a provider already has an account, you see **Add an account** instead of **Sign in**.
+
+**Signing in with a Claude subscription**
+
+1. Press **Sign in** in the Claude row.
+2. Press **Browser login (default)**.
+3. Click the address that shows up. Sign in on the Claude page that opens and approve.
+4. Come back to zigmini. The page moves on by itself and says "Signed in."
+
+If you approved and the page doesn't move on, open **Spare field, only if the approval does not finish**. Paste the code the Claude page shows and press **Submit**. If you pick **Copy code login (headless)** in step 2, you sign in by pasting the code from the start.
+
+**Signing in with a ChatGPT subscription**
+
+1. Press **Sign in** in the ChatGPT row.
+2. Press **Continue with ChatGPT**. **Legacy sign-in (existing users)** is for people who already signed in the old way.
+3. Click the address that shows up. Sign in on the ChatGPT page that opens.
+4. When the zigmini page moves on by itself, you're done. If it doesn't, copy the last address the browser opened, paste it into the field and press **Submit**.
+
+zigmini can't show the remaining limit of an account you signed in with **Continue with ChatGPT**. When you send `/usage`, this account shows "Lookup failed". If zigmini answers you, the sign-in works, and you don't need to sign in again.
+
+**Using an API key**
+
+1. Press **Enter API key** in the provider's row. If you don't see the provider, unfold **Other providers**.
+2. Paste the key and press **Verify and save**.
+3. When you see "Saved." and the end of the key, you're done. A key the provider rejects isn't saved.
+
+**Replace key** changes a saved key and **Remove key** deletes it.
+
+**Signing in to another provider**
+
+1. Unfold **Other providers** and find the provider.
+2. Press **Sign in** or **Enter API key**. Which buttons you see depends on the provider.
+3. Follow the steps on the screen.
+
+**Checking that you're signed in**
+
+- The first line of the section says **A model account is ready.**
+- The provider's row says **Signed in**.
+
+**Good to know**
+
+- Only one sign-in runs at a time. **Cancel sign-in** stops it. A sign-in that takes longer than 15 minutes is stopped. After the gateway restarts, start the sign-in again.
+- **Add an account** adds another account of the same provider. Claude first asks for a name for the new account. Leave it empty to take the suggested name.
+- Each account has **Sign in again**, **Pin**, **↑**/**↓** to change the order, and **Remove**. Some Claude accounts also have **Test (uses one short request)**. An account set by an environment variable has no buttons.
+- **Remove** asks once more. Press **Remove** to delete the account or **Keep** to go back. OMO in the terminal that uses the same folder loses the sign-in, too.
+- Under the account's name you see its state, such as **Pinned**, **Blocked** or **Not used**. The reason for a block is in the brackets.
+- **Terminal only (planned)** marks some providers (for example GitHub Copilot) and ChatGPT's **Device code login (headless)**. Such a sign-in shows a device code, which the gateway can't show yet. Use the Terminal app on the Mac for it. Click the button with this mark to see the command for this Mac and a **Copy the command** button. Copy the command, paste it into the Terminal app and press Return. When the screen opens, type `/login` and choose the account. If it shows a code, enter that code in your browser. If the provider also takes an API key, the page says so.
 - Sign-in, keys and account changes are accepted only in this web page on the Mac itself (http://127.0.0.1) and, with the limits in 4.11, in the phone app. A page opened through a remote address (Tailscale Serve or your own domain) shows the account state only, with **Sign in on the Mac or in the phone app**.
 
 The section's first line says whether an account is ready. When an account needs a new sign-in (for example after an engine update), it says **An account needs a new sign-in. Press Sign in again on it.** and that account shows **Needs a new sign-in**. When another account of the same provider still works, the first line stays ready and only the blocked account's own row shows its state. The chat header shows no sign-in notice. Sending is never refused; a chat error that a new sign-in fixes shows **Sign in again**.
 
-#### Device registration (기기 등록)
+#### Device enrollment
 
-- A phone registration QR shows. Each QR works once, for 10 minutes.
-- When it expires, click 새로 만들기 (make new).
-- The 등록된 기기 (registered devices) list shows each device's name, model and last connection.
-- To remove a device, click 등록 취소, then click again when it reads 다시 누르면 취소.
+Register a phone in this order.
 
-When a phone asks to register, a request line appears above the chat with the device name and a check number. Make sure it matches the number on the phone, then click 승인 (approve). Without approval in 30 seconds it's denied. After repeated denials or expiries, registration locks. Click 잠금 해제 (unlock) then.
+1. Pick how the phone connects under **External access**.
+2. Click **Create** under **Download the app**. Scan the QR with the phone camera and install the app.
+3. Click **Create** under **Device enrollment**. In the zigmini app on the phone, tap **Enroll with a QR code** and scan this QR. Don't use the phone camera for this one.
+4. Click **Approve** on the Mac's web screen.
 
-#### External access (외부 접속)
+This section has these items.
 
-Pick how the phone reaches the gateway.
+- There's no QR at first. Click **Create** to show the phone registration QR and the time it has left. It stays for 10 minutes and works once.
+- The QR goes away after 10 minutes, or when the phone is registered. Click **Create** again for a new one.
+- If you close the settings and open them again, the same QR shows for the time it has left. If you reload the page, start with **Create** again.
+- If the phone can't scan the QR, click **Copy the enrollment text**. The steps are in 4.2.
+- Until you pick how the phone connects, a note asks you to pick that first, and there's no **Create**. The same goes for **Download the app**.
+- The **Registered devices** list shows each device's name, model and last connection.
+- To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.
+
+When a phone asks to register, a request line appears above the chat with the device name and a check number. Make sure it matches the number on the phone, then click **Approve**. If you don't know the request, click **Deny**. Without approval in 30 seconds it's denied. After 3 denials or timeouts, registration locks. Click **Unlock** then.
+
+#### External access
+
+Pick how the phone reaches the gateway. Do this before you register a phone. You can change it only in the web page opened on the Mac itself (http://127.0.0.1).
 
 | Choice | Meaning |
 | --- | --- |
-| 집 Wi-Fi만 (home Wi-Fi only) | Only on the same Wi-Fi. |
+| Home Wi-Fi only | Only on the same Wi-Fi. |
 | Tailscale | Install Tailscale on the Mac and the phone, logged in to the same account. |
-| 자기 도메인 (your own https domain) | Enter your https address. |
+| Your own domain (https) | Enter your https address. |
 
-Then click 바꾸기 (change).
+Then click **Change**. If the app port was off, this turns it on, and the gateway restarts for a few seconds. After a change, the QRs that were showing go away. Click **Create** for a QR with the new address.
 
-#### App download (앱 내려받기)
+#### Download the app
 
-A QR for the Android app (APK) shows. Scan it with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. When the QR expires, click 새로 만들기.
+Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.
 
-#### Cleanup (정리)
+#### Notifications
 
-The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees and old gateway Docker images. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
+Choose **Inbox notifications only** (the default) or **All reply notifications** for your phone. The choice applies to every device connected to this gateway. See 4.6 for details.
+
+#### Main conversation
+
+While **Automatic continuation (goal)** is on (the default), Zig can set a goal and keep working without your input. Turn it off, and Zig hands long jobs to works instead.
+
+#### Cleanup
+
+The gateway shows two groups. "Work state" lists unfinished works that the gateway closed on evidence or that need a decision; these rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". "Reclaim" lists things that are safe to remove: DB backups, engine version folders, leftover update files (old update logs and update packages; the newest saved package of an earlier version stays), temp folders, archived agent folders, merged worktrees, old gateway Docker images, deleted agent knowledge files, agent drafts and unused attachments. Tick the ones to remove and click "Clean the selected items". Files and folders go to the macOS Trash. The gateway removes the worktree of a work that merged and finished by itself; while a rule keeps one (for example a new file or a process inside), it shows as "Worktree of a finished work" with the reason. Docker images carry the "Cannot be undone" badge. "Select all" ticks every row you can pick, or clears them all; information rows such as the Docker build cache size can't be picked. "View log" shows the last 20 cleanup records. Old RPC daemons and orphaned test processes are stopped automatically. Details: [Housekeeping](operator.md#housekeeping).
 
 Under the list, "Clean leftover update files automatically" moves the "Leftover update files" items to the Trash on its own, once per period: every day, every 7 days (the default), every 30 days, or a custom whole number of days from 1 to 365. It is off until you turn it on. The first run comes one period after you turn it on, and each later run one period after the last one; a gateway restart keeps the count. It never runs during an update, and the same rules keep the newest saved package of an earlier version and the files of a running update. Nothing else in the list is cleaned automatically.
 
 #### Scheduled runs
 
-A scheduled run starts a work on its own at a time you set. Each schedule has a name, a repeat rule and its content. The repeat rule is Once, Every day or Chosen weekdays, at a time (HH:MM) in the gateway's time zone. The content is either Fixed text, which becomes the work's instruction as it is, or a Script, which runs on the Mac and whose output becomes the instruction. A new installation has no schedules.
+A scheduled run starts a work on its own at a time you set. Each schedule has a name, a repeat rule and its content. The repeat rule is Once, Every day or Chosen weekdays, at a time (HH:MM) in the gateway's time zone. A Once schedule turns itself off after it runs at its set time or misses it. The content is either Fixed text, which becomes the work's instruction as it is, or a Script, which runs on the Mac and whose output becomes the instruction. A new installation has no schedules.
 
 ```zigmini-diagram
 {"version":1,"title":"Scheduled run","nodes":[{"id":"time","label":"Set time arrives"},{"id":"script","label":"Script runs (or fixed text is used)"},{"id":"out","label":"Any output?"},{"id":"work","label":"Yes: one new work with that text"},{"id":"skip","label":"No: this run is skipped"}],"edges":[{"from":"time","to":"script"},{"from":"script","to":"out"},{"from":"out","to":"work"},{"from":"out","to":"skip"}]}
@@ -472,6 +586,7 @@ What happens at the set time:
 - No output means nothing to do, so that run is skipped and no work starts.
 - If the gateway was off or asleep at the set time, a run that is at most 30 minutes late still runs. Anything later is recorded as missed, and the phone gets a notice. When several runs were missed while the gateway was off, only the latest one is recorded, with one notice.
 - If the work from the earlier run hasn't finished, the next run is skipped. The row then shows "Previous work not finished" with that work's title.
+- The phone also gets a notice when a run fails or is interrupted, when a run is first skipped because of an earlier work, and when a work goes over its time limit.
 - Main keeps answering you in chat while scripts run.
 
 In settings, the Scheduled runs section lists every schedule with its rule and its next run.
@@ -483,7 +598,7 @@ In settings, the Scheduled runs section lists every schedule with its rule and i
 - **Run now** starts a real run right away. Its result shows up under Recent runs.
 - **Recent runs** shows the last 5 records. When a run started a work, **Copy work ID** copies that work's ID.
 
-Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
+Limits: up to 50 schedules, a name up to 80 characters, a fixed text up to 8000 characters, a script up to 16 KiB, a script time limit from 5 to 600 seconds and a work time limit from 10 to 1440 minutes. The defaults are 60 seconds for a script and 120 minutes for a work. When a work passes its limit, the gateway asks it to stop. At most 4 scripts run at the same time. A script's output can be up to 16 KiB. A script gets four variables about its run: `ZGW_SCHEDULE_ID`, `ZGW_SCHEDULE_NAME`, `ZGW_SCHEDULE_DUE_AT` and `ZGW_SCHEDULE_LAST_STARTED_AT`. The operator notes linked below explain them.
 
 This script asks for a work only when a file exists. Otherwise it prints nothing, and the run is skipped:
 
@@ -503,7 +618,7 @@ fi
 | Missed | The run was more than 30 minutes late. |
 | Failed | The run didn't make a work, for example because the script failed, ran past its time limit, printed too much or printed something that looks like a secret. Other causes are a missing work folder, a gateway stop or restart while the script ran, and no work being able to start for 30 minutes. The reason follows the word. |
 
-You can also ask main in chat, for example "Every day at 9, check example.com and tell me if it's down". Main doesn't make the schedule itself. It opens a "Make this a scheduled run?" card in the inbox. You approve it in the web inbox or in an approved phone app, and nothing changes before that.
+You can also ask main in chat, for example "Every day at 9, check example.com and tell me if it's down". Main doesn't make the schedule itself. It opens a "Make this a scheduled run?" card in the inbox. You approve it in the web inbox or in an approved phone app, and nothing changes before that. Ask the same way to change, delete, turn on or turn off a schedule.
 
 A script runs with this Mac user's permissions and nobody watches it. Don't write secrets into a script; let it read them from a file or the keychain when it runs. Read [Scheduled run scripts](operator.md#scheduled-run-scripts) in the operator notes before you add one.
 
@@ -513,11 +628,11 @@ Voice settings live in the header buttons, not in the settings card. See the tab
 
 #### Heavy slots
 
-Heavy slots keep full tests, builds and mutation runs from loading the Mac all at once. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one.
+Heavy slots keep full tests, builds and mutation runs from loading the Mac all at once. An agent starts such a command with `zigmini heavy <kind> -- <command>`. The kinds are `test`, `build`, `mutation`, `android` and `omo-check`. The command takes a free slot or waits for one. A command in a heavy slot is stopped when it passes its time limit: 150 minutes for tests, 60 for builds, 90 for mutation runs and 30 for Android and OMO checks. Set another limit with `--limit <minutes>`.
 
 Turn on Heavy slot auto-sizing in the settings to let the gateway decide how many slots there are. It's off on a new install, and on where heavy slots are already in use. With it off, `zigmini heavy` runs the command at once, without a slot.
 
-With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. It adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
+With it on, the gateway checks this Mac every 15 seconds and keeps the total between 1 and 8. The most it allows can be lower, depending on the Mac's cores and memory. Builds, Android and OMO checks each run one at a time. The gateway adds a slot slowly: only while the CPU is under 60 % busy, memory and swap look fine and a command is waiting. It removes one at once when the CPU is over 90 % busy, memory runs low or swap grows. Low disk space drops the total to 1, and under 15 GiB free no new command starts. A lower total never stops a running command. Cards show `Heavy slots <used>/<total> · <reason>`, for example `CPU busy` or `low disk space`.
 
 Waiting commands go in request order. A much shorter command (a quarter of the time or less) may go first. A long command is passed at most 4 times, though, and not at all once it has waited 60 minutes. A waiting card shows its position and `expected start HH:MM` with the basis, for example `(median of the last 5 runs)` or `(from 12 changed files)`. A running command shows `expected end HH:MM`. Without an estimate the card says `no estimate`.
 
@@ -533,24 +648,24 @@ Commands started from a branch older than this feature ignore the total and the 
 
 ### 2.9 Voice on the web
 
-Voice features work only while voice is on (음성 켜짐).
+Voice features work only while the header button reads **Voice on**.
 
-- Mic: click 마이크 and speak. Click again to send.
+- Mic: click **Mic** and speak. Click again to send.
 - Spoken answers: when on, answers are read aloud.
-- Wake word: when on, it waits for "Hey Zig". What you say next fills the input box and is sent after a few seconds. The send button counts down. Press Esc or edit the input to cancel the auto send.
+- Wake word: when on, it waits for "Hey Zig". What you say next fills the input box and is sent after a few seconds. The send button counts down. Press Esc or edit the input to cancel the auto send. Saying "cancel" or "stop" works too. If you say only "Hey Zig", "Speak now" shows and it takes what you say next.
 - "Hey hey hey": stops the running work and waits for your next words.
-- "귀 닫아" (close your ears): turns wake word listening off.
-- Clap detection: when on, two claps turn wake word listening on or off.
+- "귀 닫아" (close your ears): say "Hey Zig, 귀 닫아", or type "귀 닫아" or `/closeears` in the input box and send it, to turn wake word listening off.
+- Clap detection: when on, two claps turn wake word listening on or off. It's on from the start, so the browser may ask you to allow the microphone. If you don't want it, click **Clap detection on** to turn it off.
 
 ### 2.10 Viewing the manual
 
-- Web: click the 매뉴얼 (manual) button at the top of the settings dialog. The version in the selected screen language opens first. The "English" button or the link on the first line of the document switches to the English version. Esc, the close button (×) or a click outside the dialog closes it.
-- App: short press the header status tag (for example "작업 상태 확인 중") to open the gateway connection screen, then tap its 매뉴얼 button. The "English" button switches to the English version. 닫기 (close) or Back returns to the connection screen.
-- When the gateway does not serve the manual, the notice "이 게이트웨이 버전에는 매뉴얼이 없습니다" (this gateway version has no manual) shows. Update the gateway to read it.
+- Web: click the **Manual** button at the top of the settings dialog. The version in the selected screen language opens first. The language button ("English" or "한국어") or the link on the first line of the document switches to the other language. Esc, the close button (×) or a click outside the dialog closes it.
+- App: short press the header status tag (for example "Checking the work state") to open the gateway connection screen, then tap its **Manual** button. The language button ("English" or "한국어") switches to the other language. **Close** or Back returns to the connection screen.
+- When the gateway does not serve the manual, the notice "This gateway version has no manual." shows. Update the gateway to read it.
 
 ### 2.11 Agents
 
-**Coming in an update:** agents are paused in this version. The sidebar agent group and the Agents dialog show "Coming in an update", and you can't create, open, edit or message an agent. The default agent can't send collaboration requests to agents either. Agents you already made, their conversations and their files stay as they are, and you can use them again after the update. The rest of this section describes the feature as it works when it's open.
+**Coming in an update:** agents are paused in this version. The sidebar agent group shows "Agents return in an update." The Agents window shows "Coming in an update" and a short notice. You can't create, open, edit or message an agent. The default agent can't send collaboration requests to agents either. Agents you already made, their conversations and their files stay as they are, and you can use them again after the update. The rest of this section describes the feature as it works when it's open.
 
 An agent is a conversation with a role, which you create on the web. Each agent has its own conversation, history, engine session and knowledge folder. It's separate from the default agent (main, Zig). The default agent stays your assistant and keeps managing work and the inbox. An agent does one job, like interview practice, and doesn't manage work or other sessions. No agents come built in.
 
@@ -588,7 +703,6 @@ The usual flow: create the agent, upload its material, talk with it, then downlo
 - **Deleting files.** **Delete** on a file in `source/` or `outputs/` moves it to **Deleted files ({count})**, where **Restore** brings it back for 30 days. After that, **Cleanup** in Settings lists it as a candidate, and it goes to the macOS Trash only after you confirm there. There's no replace button: delete the old file and upload the new one.
 - **Duplicate.** **Duplicate** copies the definition, source files and MEMORY.md into a new agent named "<name> copy". The conversation isn't copied.
 - **Delete and restore.** To delete, type the agent's exact name. The conversation is hidden, and the definition and knowledge move to **Archive** for 30 days. After that, **Cleanup** in Settings offers them for the macOS Trash. You can't delete during a running turn or an open question. **Restore** in **Archive** brings the conversation back. If an agent with the same ID already exists (the same agent was deleted twice and one copy was restored), the row explains the conflict and offers **Restore under a new ID**, which keeps both. An existing agent is never overwritten.
-- **Tour.** On first use, a short tour walks through the input box, the sidebar, your name (profile), **New session**, the inbox, **Agents**, **+ Agent**, Settings, and two sections in it: **Heavy slots** and **Scheduled runs**. Most steps move on when you use the highlighted part: type one character in the input box (nothing is sent) or click the highlighted control. The input box and sidebar steps also show **Next**, so you can go on without typing or picking a conversation. The profile step frames your name at the bottom of the sidebar: double-click it to set your nickname (Enter saves, Esc keeps the old name), then press **Next**. On a phone the tour shows the sidebar for this step. The **New session** step uses the **Next** button instead, because a real click would start a new engine session; a step whose control is missing or disabled also shows **Next**, and a step whose target isn't on the screen is skipped. **Skip** or Esc ends the whole tour. The tour starts once per browser. **Show the tour again** under **Guided tour** in Settings replays it.
 - **Default agent.** Zig can list agents (name, purpose, link) and can send them collaboration requests (see 2.13). Trashed agents aren't listed.
 - **Android.** The app stays on the default agent (main) conversation. Agent conversations are web only for now.
 
@@ -605,7 +719,7 @@ A new agent, or a duplicate, starts with no tool access. When it needs a tool du
 - **Adding from search.** The **Search permissions** box lists nothing while it's empty. Type a word such as browser, web or file, and the matching tools appear, one row per tool. **Add** gives the whole tool at once. It's your own action, so no inbox card appears. A tool the agent already has shows the state of its permission, for example **Allowed** or **Applying**. The search offers the seven tools above plus **Close session** and **Archive session**. No other tool can be added.
 - **Session tools.** With **Close session** or **Archive session** the agent closes or archives only session threads it created itself. Its own session and every other session are refused. The engine (OMO 5.1.79) no longer has the four thread link tools (`thread_bind`, `thread_unbind`, `thread_rebind`, `thread_bindings`), so they can't be allowed.
 - **Web tools.** A **Web search** or **Web page fetch** permission that names no site covers every public site. Local names (`localhost`, `.local`, `.internal`), the gateway itself and loopback, private or reserved addresses are always refused, whatever the permission says.
-- **No second confirmation inside a tool.** A tool permission is the approval for what the agent does with that tool, including clicks, typing and posting in the browser. Make sure you want the agent to use the tool that way before you allow it. Revoke the permission in the agent editor to stop it.
+- **No second confirmation inside a tool.** A tool permission is the approval for what the agent does with that tool, including clicks, typing and posting in the browser. Make sure you want the agent to use the tool that way before you allow it. Revoke the permission in the agent editor to stop it. Until the update, the web editor is locked, so you can't revoke it there. For now, tap **Manage access** on the allowed card in the Android app and revoke it there.
 - **Existing agents.** Agents made before tool permissions keep their own tools: knowledge folder read and write, conversation history search, and web search when their web research setting is on. They can get new permissions the same way as other agents. Each one gets a **Confirm existing permissions** card in the inbox. The card lists each existing scope with its own **Allow** and **Do not allow**. Choose one for every item, then press **Apply choices**. The agent switches to the new model at its next idle point, so a running turn finishes with its old scope. Without an answer nothing changes. Until you answer the card, **Revoke all tool access** removes the permissions the agent got later and blocks its new requests, but the agent keeps these old tools. If you delete the card from the inbox, a new one appears the next time a session of that agent opens. The **Web research (web_search, webfetch)** switch no longer grants anything by itself.
 - **Aside tabs.** An agent with **Aside browser control** lists the tabs open in Aside by itself and picks the one it needs; you don't choose the tab. Tabs that show the gateway, a local or internal address, or a sign-in, password or security page are never listed, and the agent can't open or move a tab to them. The agent moves and closes only the work tabs it opened; it never moves or closes your own tabs. For its own work, it opens background tabs and closes them when it's done.
 - **Code and commands.** Shell commands and code execution aren't among the tools an agent can ask for or you can add, so the editor shows them as prohibited. Where they run for an agent anyway, for example a script of an allowed skill, they run confined. They can't reach the network, browser profiles, the gateway or its settings, and they see only their own work folder. Every file or web call inside them is checked again against the agent's permissions.
@@ -614,7 +728,7 @@ A new agent, or a duplicate, starts with no tool access. When it needs a tool du
 
 ### 2.12 Agent rules
 
-The gateway adds the common rules of the package and this installation's `~/.zigmini/rules.md` to every main and work session.
+The gateway adds the common rules of the package and this installation's `~/.zigmini/rules.md` to every main and work session. A change to `rules.md` applies from the next new session. To apply it to main right away, click **New session**.
 
 Replacing a common rule item: each item in the common rules file has a fixed id in a comment (for example `<!--id:f2468e-->`). The id is set once when the item is made and stays the same when its text changes. The item numbers are only a reading order, not a priority. To replace a whole common item, put `<!--replaces:<id>-->` inside an item of `rules.md`. The gateway then leaves out that common item and uses your item. An item without `replaces` is a new rule and goes after the common rules, as before; `rules.md` still wins on a conflict. If an id no longer exists in the common rules (for example after an update), the item is added as a new rule and `zigmini doctor` shows a warning.
 
@@ -622,6 +736,8 @@ Replacing a common rule item: each item in the common rules file has a fixed id 
 - `zigmini rules check`: shows each `rules.md` item as "replaces common N", "new rule" or "unknown id" (exit code 1 when an unknown id exists).
 
 ### 2.13 Agent collaboration
+
+**Coming in an update:** new collaboration requests can't be sent in this version. Requests already received are still handled to the end. The rest of this section describes the feature as it works when it's open.
 
 Zig can hand a request to an agent, and an agent can ask another agent a question. Each request has its own record, and the reply comes back to the conversation that asked.
 
@@ -664,6 +780,13 @@ The collaboration tools themselves need no **Tool access request**; every other 
 | ArrowUp / ArrowDown | Slash menu | Moves through items. |
 | Tab, Enter | Slash menu | Puts the highlighted item in the input box. A key that confirms IME composition doesn't select or send; press Enter or Tab separately afterward. |
 | Esc | Slash menu | Closes the menu. |
+| ArrowUp / ArrowDown | @ file menu | Moves through items. |
+| Enter, Tab | @ file menu | Picks the highlighted item. |
+| Esc | @ file menu | Closes the menu. |
+| ArrowUp / ArrowDown | Send button, Ultra send and Swarm send buttons | Moves between the three buttons. |
+| Enter, Space | Diagram | Selects the focused item. |
+| Esc | Diagram | Clears the selection. |
+| Esc | Guided tour | Ends the tour. In the nickname field, it closes the field without changing the name. |
 | Enter, Space | Last sent strip | Expands or collapses it. |
 | Delete, Backspace | Reference tag | Removes the reference. |
 | Enter, Space | Completed or cancelled work slot in work status | Clears the slot. |
@@ -684,88 +807,99 @@ Ctrl shortcuts do nothing with Cmd, Alt or Shift held. They match by key positio
 
 ### 4.1 Connections
 
-The app header shows the Zig face and a status tag on the left. The tag reads one of "게이트웨이 재연결 중" (reconnecting), "엔진 끊김" (engine disconnected), "엔진 연결됨" (engine connected) or "작업 상태 확인 중" (checking work status).
+The app header shows the Zig face and a status tag on the left. The tag reads one of "Reconnecting to the gateway", "Engine disconnected", "Engine connected" or "Checking the work state".
 
 | Action | What it does |
 | --- | --- |
 | Tap the Zig face | Switches between chat and the work status screen. |
-| Short press the status tag | Opens the gateway connection screen. It shows the app version, the gateway version and the 매뉴얼 (manual) button. |
+| Short press the status tag | Opens the gateway connection screen. It has the app version, the gateway version, the voice state, the notification choice, **Manual**, **Model accounts**, **Security and verification** (the language and the check switches) and **Security allowed values**. **Close** closes it. |
 | Long press the status tag | Opens the app version dialog. |
 
 The connection screen manages registered gateways.
 
-- 선택 (select) switches to that gateway. The one in use shows "사용 중".
-- 삭제 (delete), then 삭제 확인 (confirm), removes the gateway from the phone.
+- **Select** switches to that gateway. The one in use shows "In use".
+- **Delete**, then **Confirm delete**, removes the gateway from the phone.
 
 ### 4.2 Device registration
 
-There are two ways to register.
+First pick **External access** in web settings (2.8).
 
-1. Tap QR로 등록 (register by QR) and scan the registration QR from web settings.
-2. Or paste the gateway address and the registration token, then tap 등록 (register).
+1. Click **Create** under **Download the app** in web settings. Scan the QR with the phone camera and install the app.
+2. Open the app. The first screen shows "Enroll this device".
+3. Click **Create** under **Device enrollment** in web settings. In the app, tap **Enroll with a QR code** and scan that QR.
+4. Approve the request on the Mac's web screen within 30 seconds. Check that the numbers on the phone and the Mac match.
 
-Then approve the request on the Mac's web screen within 30 seconds. Check that the numbers match.
+If the phone can't scan the QR, register with a text instead.
 
-### 4.3 Inbox (확인함)
+1. Under **Device enrollment** in web settings, click **Create**, then **Copy the enrollment text** beside the QR.
+2. Send the text to your phone. Don't show it to anyone else: it can enroll a phone.
+3. On the app's first screen, put the text in the **Paste the enrollment text** field and tap **Enroll**. You can leave the address empty.
+4. Approve the request on the Mac, as in step 4 above.
 
-Open it from the inbox icon in the header. The top shows counts for "확인 필요" (needs you) and "전달 중" (delivering). Required questions carry a 필수 tag. You must answer all required questions before you can send.
+Like the QR, the text works once, for 10 minutes. In an older app, the field is called **Paste the enrollment token**.
+
+### 4.3 Inbox
+
+Open it from the inbox icon in the header. The top shows counts for "Need a check" and "Delivering". Required questions carry a **Required** tag. You must answer all required questions before you can send.
 
 - Pick an answer and send it.
-- 삭제 removes the item after a confirm step. For a question still waiting, the button reads 질문 취소하고 삭제 (cancel question and delete).
-- 원문 보기 jumps to the question card in chat.
+- **Delete** removes the item after a confirm step. For a question still waiting, the button reads **Cancel the question and delete**.
+- **Show the original** jumps to the question card in chat.
 - When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer.
 - While disconnected, the list is the last one received. Answers can be sent after reconnecting.
 
-Tool access requests from agents (see Tool permissions in 2.11) appear here as **Tool access request** cards with **Allow this tool** and **Do not allow**. Like the web card, it names the tool only. The cards use the same plain tool names as the web, for example **Aside browser control**. The **Confirm existing tool access** card lists each item with its own **Allow** and **Do not allow**. **Manage access** opens that permission, and **Revoke access** removes it. The app has no full agent editor; use the web for editing scopes. An app that doesn't support these cards shows "Review this access request on the web".
+A message held by the security check shows at the top as a **Security check result** card. Choose **Send and remember** or **Cancel this send**.
+
+Tool access requests from agents (see Tool permissions in 2.11) appear here as **Tool access request** cards with **Allow this tool** and **Do not allow**. Like the web card, it names the tool only. The cards use the same plain tool names as the web, for example **Aside browser control**. The **Confirm existing tool access** card lists each item with its own **Allow** and **Do not allow**. Choose one for every item, then tap **Send choices**. **Manage access** opens that permission, and **Revoke access** removes it. The app has no full agent editor; use the web for editing scopes. An app that doesn't support these cards shows "Review this access request on the web".
 
 ### 4.4 Work status screen
 
-Tap the Zig face to open it. Slot states include running, waiting for input, waiting, waiting for subtasks, unresponsive, broken, completed, failed and cancelled.
+Tap the Zig face to open it. With two or more registered gateways, a list shows at the top; tap one to switch to it. Slot states include **In progress**, **Waiting for input**, **Waiting**, **Waiting for sub-works**, **Not responding**, **Broken**, **Done**, **Failed** and **Cancelled**.
 
-- Tap a completed or cancelled slot to clear it. A broken or failed slot can't be cleared. A failed slot stays until the work moves on, as on the web.
+- Tap a **Done** or **Cancelled** slot to clear it. A **Broken** or **Failed** slot can't be cleared. A **Failed** slot stays until the work moves on, as on the web.
 - When a work breaks, the gateway opens a "Broken work" card in the inbox. It shows the work, the reason, the time and the evidence. Choose Cancel, Send a new instruction (with your text) or Keep waiting. Main gets your answer and does it.
 - The gateway asks once per breakage. An unanswered card closes when the work moves again or ends. If the work breaks again after that, a new card asks.
 
 - Each work slot shows the assigned model (model id and thinking level), or "No record" for a work that started before the gateway kept model records. A second line, only when there is one, shows "now" with the model the work session moved to and "sub" with the models of its running sub-tasks, as on the web.
 - The heavy command tag shows on a work slot and under Zig, as on the web. Long press it to see the slots, the command, when it started, the expected end or start and the queue position. See [Heavy slots](#heavy-slots).
-- Tap a completed or cancelled slot to clear it.
+- Tap a **Done** or **Cancelled** slot to clear it.
 - Long press a slot to show the work's name and, under "Assigned model", the assigned model and the "now" and "sub" models.
-- ID 복사 copies the work ID.
+- **Copy ID** copies the work ID.
 
 ### 4.5 Update and download
 
-- New gateway version: a notice bar shows. On an npm install it has an 업데이트 button that asks for confirmation. If inbox questions are waiting, the button is disabled and 확인함 열기 shows. ✕ hides the bar until the next connection.
-- New app version: tap 내려받기 (download) in the "새 앱 버전" row to get the APK in the browser. The phone must allow installs from unknown sources.
+- New gateway version: a notice bar shows. On an npm install it has an **Update** button that asks for confirmation. If inbox questions are waiting, the button is disabled and **Open the inbox** shows. ✕ hides the bar until the next connection.
+- New app version: tap **Download** in the **New app version** row to get the APK in the browser. The phone must allow installs from unknown sources.
 
 ### 4.6 Notifications
 
 - Each registered gateway has its own notification connection.
-- Open web settings to choose the app notification level. In the app, short press the header status tag to open the existing settings screen. Both choices are above Manual, not in work status.
-- "확인함 알림만" (Inbox notifications only) is the default. It keeps the existing confirmation notifications.
-- "모든 답장 알림" (All reply notifications) includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
+- Open web settings to choose the app notification level. In the app, short press the header status tag to open the gateway connection screen. Both choices are above Manual, not in work status.
+- **Inbox notifications only** is the default. It keeps the existing confirmation notifications.
+- **All reply notifications** includes confirmation notifications and each completed main/work agent reply. User messages and streaming fragments do not alert.
 - Both screens edit the same saved gateway value. The app edits only its active gateway. Changing the value does not replay old replies.
 - If saving fails, the last confirmed choice stays selected. Retry reloads the saved value. Select the desired choice after reloading.
 - Scheduled run notices and explicit notifications (`/api/notify`) are independent of this choice. The existing visible-web rule for confirmation notifications still applies.
 - Reply notification taps open chat on the sending gateway. Replayed delivery of the same reply does not alert again.
 - Notifications vibrate with no sound.
 - Tapping a notification switches to the gateway that sent it.
-- The keep connected notification lists each gateway's state. If it says "인증 거부, 다시 등록하세요" (auth refused), register the phone again.
+- The keep connected notification lists each gateway's state. If it says "authentication refused, enroll again", register the phone again.
 
 ### 4.7 Copying messages and references
 
-- Long press message text to select it, and the selection is copied right away. Below Android 13, a "복사했습니다" toast shows.
+- Long press message text to select it, and the selection is copied right away. Below Android 13, a "Copied" toast shows.
 - Swipe a message left to attach it as a reference. Up to 4 references.
-- The memo's 복사 button copies the memo text.
+- The memo's **Copy** button copies the memo text.
 
 ### 4.8 Voice
 
-- Tap the mic button and speak. Tap again to send. 취소 discards the recording.
+- Tap **Tap to talk** and speak. Tap again to send. **Cancel** discards the recording.
 - The speaker icon in the header turns spoken answers on or off. It's hidden while the gateway's voice feature is off.
 - Install voice and turn it on or off from the Mac's web screen.
 
 ### 4.9 Manual button
 
-The 매뉴얼 button on the gateway connection screen opens this document. See 2.10, Viewing the manual.
+The **Manual** button on the gateway connection screen opens this document. See 2.10, Viewing the manual.
 
 ### 4.10 Mac files
 
@@ -775,9 +909,17 @@ If you revoke a phone's registration on the Mac, that phone immediately loses li
 
 ### 4.11 Model accounts
 
-Open "Model accounts" on the connection screen. It shows the same accounts as the web, with **Read again** and **Close**. When no account is signed in, the "Model accounts" button says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
+Open "Model accounts" on the connection screen. It shows the same accounts as the web. **Close** is at the top. **Read again** shows when the accounts couldn't be read. When no account is signed in, the "Model accounts" button says **Sign in to a model account** under its name; when one needs a new sign-in it says **Sign in again: <names>**. The chat header shows no sign-in notice.
 
-On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, and pin or unpin an account. Claude signs in by copy code: open the sign-in page, then paste the code it shows. ChatGPT signs in by pasting the address the browser ends on.
+On the phone you can view the accounts, sign in, sign in again, cancel your own sign-in, and pin or unpin an account.
+
+To sign in to Claude on the phone:
+
+1. Tap **Sign in** in the Claude row. When there's already an account, it says **Add account**.
+2. Tap **Open the sign-in page**. Sign in and approve in the browser.
+3. Copy the code the page shows, paste it into the field in the app and tap **Send**.
+
+ChatGPT works the same way, but you paste the last address the browser opened instead of a code. For an API key, unfold **Other providers**, tap **Enter key**, paste the key and tap **Save key**.
 
 Pin an account to make the engine use it first:
 
@@ -795,11 +937,21 @@ The limits are shown as help lines on the screen:
 
 A gateway that's older than the app has no accounts screen; the app then hides it.
 
+### 4.12 Chat screen
+
+- Tap the model name in the header to change the model or start a **New session**.
+- **Memo** opens and closes the memo.
+- 📎 attaches photos from the phone.
+- **Send** sends the message.
+- **Stop** shows while the agent works, and stops the running work.
+- **Ultra send** and **Swarm send** show once you type text. Long press one to see what it does. See 2.2 for details.
+- Tap a web address in the chat to open it in the phone's browser.
+
 ## 5. Common
 
 ### 5.1 Giving work to Zig
 
-Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is completed, tap or click the slot to clear it. A failed slot stays until the work moves on.
+Tell Zig the work in chat. When Zig hands work out, a slot appears in the work status screen. When the work is completed or cancelled, tap or click the slot to clear it. A failed slot stays until the work moves on.
 
 To start a work at set times on its own, see **Scheduled runs** under 2.8 Settings in this manual.
 
@@ -808,15 +960,15 @@ A work's own engine notices, like "this background command has run for 10 minute
 ### 5.2 Questions and approvals
 
 1. Zig or a work asks you a question or requests approval.
-2. The question shows both as a chat card and in the inbox. The app sends a "확인 요청" notification.
+2. The question shows both as a chat card and in the inbox. The app sends a "Confirmation requests" notification.
 3. You answer in either place.
 4. The gateway delivers the answer to whoever asked.
 
-The conversation may keep going while a question waits. If you can't tell whether an answer arrived, send the same answer again; it's handled only once. If the question changed, use 최신 내용 확인 and answer again.
+The conversation may keep going while a question waits. If you can't tell whether an answer arrived, send the same answer again; it's handled only once. If the question changed, use **Check the latest content** and answer again.
 
 ### 5.3 How to update
 
-- Web: click 업데이트 in settings (2.8).
+- Web: click **Update** in settings (2.8).
 - Mac terminal: run `zigmini update`. For a given version, run `zigmini update <version>`.
 
 ### 5.4 Common problems
@@ -826,29 +978,57 @@ The conversation may keep going while a question waits. If you can't tell whethe
 | The agent does not answer, or "Model accounts" shows **Needs a new sign-in**. | Sign in under "Model accounts" in settings (2.8). In the phone app, use "Model accounts" (4.11). |
 | A schema notice shows in the header. | The agent engine uses a newer data format than the gateway. Follow the notice text. |
 | The connection dropped. | On the Mac, check with `zigmini status`. Run `zigmini doctor`, and `zigmini doctor --fix` to restart only what's broken. |
-| The update button is disabled. | Inbox questions are waiting. Click 확인함 열기 and answer them first. |
+| The update button is disabled. | Inbox questions are waiting. Click **Open the inbox** and answer them first. |
 | The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
-| The app can't connect. | Check 외부 접속 in web settings. Without a choice, the phone can't connect. If the app shows auth refused, register the phone again. |
-| Phone registration is locked. | Click 잠금 해제 on the request line in the web screen. |
+| The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", register the phone again. |
+| Phone registration is locked. | Click **Unlock** on the request line in the web screen. |
 | A Mac file shows **Mac access denied**. | macOS privacy protection is blocking the gateway from that location. Allow it yourself in System Settings > Privacy & Security, under Files and Folders or Full Disk Access. zigmini never changes System Settings. |
+
+### 5.5 Aside browser, recommended
+
+To hand over jobs on the web (opening sites, reading them, pressing buttons, filling in text), we recommend installing Aside on the Mac that runs zigmini. Aside is a browser that people and agents use together. You don't have to install it.
+
+| | With Aside | Without Aside |
+| --- | --- | --- |
+| The browser zigmini uses | It turns to Aside first. | It uses the BrowserSkill extension. If that doesn't work either, it starts a separate Chrome that you don't see. |
+| Sites you're signed in to | It can work on the sites you're signed in to in Aside. | The separate Chrome doesn't have your sign-ins. |
+
+Either way, zigmini is told to use only the tabs it opened and to close them when it's done. It leaves your own tabs alone.
+
+Here's how to install and use it.
+
+1. On the Mac that runs zigmini, open [aside.com/download](https://aside.com/download). Download **Aside for macOS ARM64**.
+2. Open the file and drag Aside into the Applications folder. Open Aside.
+3. Create an Aside account or sign in. You start on the free plan (Free).
+4. Open **Settings > Developers** in Aside and install the CLI. zigmini uses this CLI to give Aside its jobs.
+5. If a site you want zigmini to use needs a sign-in, sign in to that site in Aside.
+6. Ask for the job in the zigmini chat. Example: "Open example.com with Aside and tell me what it says."
+
+Good to know:
+
+- Aside runs on macOS 15 or later, Windows 10 (22H2 or later) and Windows 11. It doesn't run on an older macOS. There's no installer for Linux.
+- The free plan has a weekly limit. See [aside.com/pricing](https://aside.com/pricing) for the plans.
+- **Caution:** when you ask for something that's hard to undo (posting, sending messages, paying, deleting), add "ask me before you do it". On sites you're signed in to in Aside, zigmini works with your account.
 
 ## 6. CLI
 
 Main commands for the Mac terminal:
 
-- `zigmini setup`: installs.
+- `zigmini setup`: installs. `zigmini setup --access <choice>` sets how the phone connects: `tailscale`, `lan` or `domain`.
 - `zigmini start`: starts the gateway and the bridge.
-- `zigmini stop`: stops the gateway and the bridge. Running work stops too.
+- `zigmini stop`: stops the gateway and the bridge. Running work stops too. `zigmini stop --uninstall` also removes the automatic start registration.
 - `zigmini restart [gateway|bridge]`: restarts.
 - `zigmini status`: shows status.
 - `zigmini doctor [--fix]`: checks everything.
 - `zigmini pair [--apk]`: shows the phone registration QR or the app download QR.
 - `zigmini consent`: shows the permission notice and records consent.
-- `zigmini update [version]`: updates.
-- `zigmini scan [<repo>]`: checks a repository with the security baseline. Exit 0 clean, 1 findings, 2 error, 3 baseline missing, empty or out of date.
-- `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict. See "Merge turn and merge notices" in the operator guide.
+- `zigmini update [version]`: updates. With `--force` it updates even while an answer is running.
+- `zigmini scan [<repo>]`: checks a repository with the security baseline. Exit 0 clean, 1 findings, 2 error, 3 baseline missing, empty or out of date, 4 **Output check** is off.
+- `zigmini merge-check --tested <commit>`: tells whether the tree to merge differs from the tested commit. Exit 0 no new test run needed (same, documentation or version values only), 1 code changed, 2 error, 3 conflict, 4 only the documentation tests need a new run. See "Merge turn and merge notices" in the operator guide.
+- `zigmini heavy <kind> -- <command>`: runs a heavy command in turn in a heavy slot (2.8).
+- `zigmini rules [check]`: lists or checks the agent rules (2.12).
 - `zigmini security import-baseline [--dry-run]`: adds an old plain-text list to the security baseline while the gateway runs.
-- `zigmini rotate-main [--restart]`: moves the main conversation to a new session, like "새 세션" (new session). Ask the operator first. See the operator guide.
+- `zigmini rotate-main [--restart]`: moves the main conversation to a new session, like **New session**. Ask the operator first. See the operator guide.
 - `zigmini rotate-main --force`: the same as Change anyway on the New session card. Ask the operator first.
 
-For the full list, see the Commands section of the setup guide (`docs/setup.md`).
+For more commands and options, run `zigmini --help`.

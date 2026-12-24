@@ -1231,7 +1231,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-bubble { position: fixed; width: min(360px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-side); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); pointer-events: auto; outline: none; }
 .tour-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .tour-hint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-/* Improvement 514: a step with more than its sentence (the 헤비슬롯 step) sets its lines and its manual button under the
+/* Improvement 514: a step with more than its sentence sets its lines, its web page link and its manual button under the
    sentence, in the page text colour and regular weight so they read apart from the sentence above and the hint below.
    The type is set on the lines, not on the block: a button takes its parent's line height (button { font: inherit }),
    and the manual button must stay as tall as 다음 and 건너뛰기. */
@@ -1239,6 +1239,7 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .tour-more[hidden] { display: none; }
 .tour-more p { margin: 0; font-size: 13px; line-height: 1.5; }
 .tour-link { margin-top: 4px; }
+a.tour-link { display: flex; align-items: center; text-decoration: none; }
 .tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tour-count { margin-right: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tour-next { background: var(--accent); color: #fff; }

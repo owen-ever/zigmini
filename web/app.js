@@ -70,7 +70,7 @@ import {
 	revokeAllRequest, revokeLine, revokeRequest, scopeDraft, skillsRuntime, newAgentToolAccess, toolAccess, toolGrantMark, grantStateLabel, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
 import { applyCollaborationEvent, applyRequestReceipt, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
-import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
+import { manualFailureText, manualLinkAnchor, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { lockedErrorLine, lockedFailure, lockedPanel, lockedRow, selectableWhileLocked } from "./agent-lock.js";
 import { forceCard, forceStatus, rotationHeld } from "./force-session.js";
@@ -6104,12 +6104,15 @@ manualEls.open.onclick = openManual;
 manualEls.close.onclick = closeManual;
 manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
 document.addEventListener("click", openManualLink);
+// Bug 764: renderMarkdown makes every link open a new tab, so the links that stay in the manual are followed here.
 manualEls.body.addEventListener("click", (ev) => {
-	const link = ev.target instanceof Element ? ev.target.closest("a") : null;
-	const lang = manualLinkLang(link?.getAttribute("href"));
-	if (lang === null) return;
+	const href = ev.target instanceof Element ? ev.target.closest("a")?.getAttribute("href") : null;
+	const anchor = manualLinkAnchor(href);
+	const lang = manualLinkLang(href);
+	if (anchor === null && lang === null) return;
 	ev.preventDefault();
-	void loadManual(lang);
+	if (lang === null) manualSection(anchor)?.scrollIntoView({ block: "start" });
+	else void loadManual(lang);
 });
 manualEls.el.addEventListener("click", (ev) => {
 	if (ev.target === manualEls.el) closeManual();
