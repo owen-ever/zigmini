@@ -601,6 +601,50 @@ class WorkStatusScreenTest {
     }
 
     @Test
+    fun waitingStoppedAndSilentWorksSayWhichTheyAreInEnglish() = verifyStoppedCards(
+        UiLanguage.EN, listOf("Waiting", "Stopped", "Not responding"),
+        listOf(
+            "Finished its part. Waiting for the work it is bundled with to go into dev: Tour and manual bundle",
+            "Stopped 12 min ago. Last report: Fixing the screen",
+            "Running, but no record for 14 min",
+        ),
+    )
+
+    @Test
+    fun waitingStoppedAndSilentWorksSayWhichTheyAreInKorean() = verifyStoppedCards(
+        UiLanguage.KO, listOf("대기 중", "멈춤", "응답 없음"),
+        listOf(
+            "맡은 일을 마치고, 함께 묶인 작업이 dev에 들어가기를 기다립니다: 투어와 매뉴얼 묶음",
+            "12분 전에 멈췄습니다. 마지막 보고: 화면을 고치는 중",
+            "실행 중인데 14분째 기록이 없습니다",
+        ),
+    )
+
+    /** Bug 765: the feed's `stopped` alone turns "Not responding" into "Stopped"; [words] and [notes] are in card order. */
+    private fun verifyStoppedCards(lang: UiLanguage, words: List<String>, notes: List<String>) {
+        val model = model()
+        fun work(id: String, title: String, state: String, minutes: Long, note: String, extra: String = "") =
+            item("work", id, title, state, minutes).dropLast(1) + ""","note":"$note"$extra}"""
+        model.handleEnvelope(snapshot(
+            1,
+            work("waiting", "앱 링크", "waiting", 20, notes[0]),
+            work("stopped", "화면 수정", "unresponsive", 12, notes[1], ""","stopped":true"""),
+            work("silent", "백업 검증", "unresponsive", 14, notes[2]),
+        ))
+        rule.setContent { ZigTheme { ZigApp(model.ui.value.copy(statusOpen = true, uiLanguage = lang), AppActions()) } }
+        val chips = rule.onAllNodesWithTag("work-status-chip", useUnmergedTree = true)
+        for ((index, word) in words.withIndex()) chips[index].assertTextEquals(word).assertIsDisplayed()
+        rule.onNodeWithTag("work-status-caption").assertTextContains("화면 수정 · ${words[1]}", substring = true)
+        shoot("work-status-stopped-${lang.wire}")
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        for ((index, note) in notes.withIndex()) {
+            cards[index].performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-note", useUnmergedTree = true).assertTextEquals(note).assertIsDisplayed()
+            shoot("work-status-stopped-${lang.wire}-note-${index + 1}")
+        }
+    }
+
+    @Test
     fun shotsUseOnlyRunningLinksAndEndAtTheInnerCardEdge() {
         val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
         val geo = geometry(366f, listOf(work, null, work.copy(id = "done", state = WorkItemState.Completed), work.copy(id = "two"), work.copy(id = "three"), null))

@@ -19,11 +19,11 @@ import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdi
 import { classifyStall, sessionRecordReader, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 import { answered, UnansweredError } from "./work-recovery.ts";
 import { homedir } from "node:os";
-import { branchChanges } from "./merge/classify.ts";
+import { branchChanges, carries } from "./merge/classify.ts";
 import { asksNoReport, HEAVY_INPUT_NOTICE, isGatewayNotice } from "./merge/notice.ts";
 import { heavyOwned, readSessionHeader, type HeavyHolder, type Kind } from "./heavy-slots.ts";
 import { LIFECYCLE_ACTIVE } from "./engine/session-record.ts";
-import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
+import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type MergeWait, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { WORK_BRANCHES_SETTING, WorkBranches, type WorkBranch } from "./merge/work-branches.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 import { ScheduleProposalError, type ScheduleProposals } from "./schedule/proposals.ts";
@@ -173,7 +173,7 @@ export interface WorkRouterOptions {
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
 	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
-	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges">;
+	mergeGit?: Pick<QueueDeps, "repoOf" | "branchChanges"> & Partial<Pick<QueueDeps, "carries">>;
 	/** Improvement 477 todo 8: main's schedule list and proposals (the tools zgw_schedule_list and zgw_schedule_propose). */
 	schedules?: Pick<ScheduleProposals, "list" | "propose">;
 	/** Improvement 514 todo 22: main's heavy-slot order (the tool zgw_heavy_order). */
@@ -398,6 +398,7 @@ export class WorkRouter {
 			now: () => new Date().toISOString(),
 			repoOf: options.mergeGit?.repoOf ?? repoIdentity,
 			branchChanges: options.mergeGit?.branchChanges ?? branchChanges,
+			carries: options.mergeGit?.carries ?? carries,
 			active: (workId) => { const work = store.getWork(workId); return work !== null && !TERMINAL_WORK.has(work.status); },
 			title: (workId) => store.getWork(workId)?.title ?? workId,
 			display: homePath,
@@ -407,6 +408,11 @@ export class WorkRouter {
 			save: (value) => store.setSetting(WORK_BRANCHES_SETTING, value),
 			now: () => new Date().toISOString(),
 		});
+	}
+
+	/** Bug 765: what a stopped work waits for in the merge queue, for the work watcher. */
+	mergeWait(workId: string, since: string): Promise<MergeWait | null> {
+		return this.merges.waitOf(workId, since);
 	}
 
 	/** Improvement 470: the branches works announced with zgw_merge, for the work-worktree housekeeping collector. */

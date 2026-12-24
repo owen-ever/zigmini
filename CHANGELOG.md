@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Work cards now tell apart a work that waits, one that stopped and one that gives no sign of life (bug 765, work f4553ba6). Why: all three read "Unresponsive", so a card didn't say whether anything was wrong. On 2026-12-24 two works had finished their part and waited for their bundle to merge, and both looked dead.
+  - **Waiting**: the work finished its part and waits for its merge turn, or for the work whose branch took its commits in. The card names that work. The gateway reads this from the merge queue and from git, not from the words of the report. Main no longer gets an alert after 10 minutes for such a work, only one after 150 minutes.
+  - **Stopped** (new): the work reported progress and then stopped, and nothing shows that it waits for a merge. The card says when it stopped and what it last reported. Main is told after 10 minutes, as before. If the gateway can't read git, the work counts as stopped.
+  - **Unresponsive**: the work runs but leaves no record. The card says for how many minutes, and counts on.
+  - A work that reported that it waits, with something still running in the background, stays "Waiting" after 150 minutes. It used to turn "Unresponsive". Main still gets its one alert.
+  - Compatibility: the feed keeps the state `unresponsive` and adds the field `stopped`. Older apps and open web pages ignore the field and still show the card as "Unresponsive"; the new label needs the new app. No data step.
 - The engine moves from OMO 5.1.79 to 5.1.188 (work 0d5f1d7d). Why: the new models, and the engine's own fixes of the last weeks. The changes we need are written into the engine's source again, and the operator chose which of its new habits to take. What you may notice:
   - When a GPT limit is reached, your conversation can go on with Claude, or with another model you are signed in to. A saved API key counts as signed in, as before, so this new path from GPT to Claude can cost money on a Claude API key. When a ChatGPT plan limit is reached and the account has credits, the credits are used.
   - When the conversation has to be summarized and the summary fails, another model you are signed in to writes it. That goes for a summary model you chose yourself (`compaction.model`), too: when its account is blocked, the model of the conversation writes the summary, where the summary used to fail. If pictures make the summary too large, it is written without them. The pictures stay in the history.

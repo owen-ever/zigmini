@@ -303,12 +303,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([children.state, children.waitingFor, children.reason, children.note], ["waiting", "children", "children_running", say({ en: "Running child tasks: 2", ko: "하위 작업 2개 실행 중" })]);
 		const quiet = (live: WatchModule.Live) => { live.streaming = true; live.runObserved = true; };
 		const inTool = m.watch.judge(judgeInput(m, T0 + 61 * MIN, { live: (live) => { quiet(live); live.openTools.set("t", { name: "bash", at: T0 }); } }));
-		deepStrictEqual([inTool.state, inTool.reason, inTool.note], ["unresponsive", "no_activity", say({ en: "No activity for over 60 min while a tool (bash) was running", ko: "도구 실행(bash) 중 60분 넘게 활동이 없습니다" })]);
+		deepStrictEqual([inTool.state, inTool.reason, inTool.note], ["unresponsive", "no_activity", say({ en: "Using a tool (bash), but no record for 61 min", ko: "도구(bash)를 쓰는 중인데 61분째 기록이 없습니다" })]);
 		const toolBroken = m.watch.judge(judgeInput(m, T0 + 81 * MIN, { live: (live) => { quiet(live); live.openTools.set("t", { name: "bash", at: T0 }); } }));
 		deepStrictEqual([toolBroken.state, toolBroken.note], ["broken", say({ en: "No activity for over 80 min while a tool (bash) was running", ko: "도구 실행(bash) 중 80분 넘게 활동이 없습니다" })]);
-		strictEqual(note(m, T0 + 11 * MIN, { live: quiet }), say({ en: "No activity for over 10 min", ko: "10분 넘게 활동이 없습니다" }));
+		strictEqual(note(m, T0 + 11 * MIN, { live: quiet }), say({ en: "Running, but no record for 11 min", ko: "실행 중인데 11분째 기록이 없습니다" }));
 		strictEqual(note(m, T0 + 31 * MIN, { live: quiet }), say({ en: "No activity for over 30 min", ko: "30분 넘게 활동이 없습니다" }));
-		strictEqual(note(m, T0 + 31_000, { live: quiet }, { ...m.watch.DEFAULT_WATCH, unresponsiveMs: 30_000 }), say({ en: "No activity for over 30 sec", ko: "30초 넘게 활동이 없습니다" }));
+		strictEqual(note(m, T0 + 31_000, { live: quiet }, { ...m.watch.DEFAULT_WATCH, unresponsiveMs: 30_000 }), say({ en: "Running, but no record for 31 sec", ko: "실행 중인데 31초째 기록이 없습니다" }));
 		strictEqual(m.watch.judge(judgeInput(m, T0 + 5 * MIN, { live: quiet })).note, undefined);
 	}) },
 	{ name: "work-watcher-error-and-stop-notes-follow-the-language", run: (m) => eachLang(m, (_, say) => {

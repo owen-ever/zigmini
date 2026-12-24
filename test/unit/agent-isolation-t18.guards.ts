@@ -98,6 +98,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const at = T0 + 5000;
 		const pending = cancelJudge(m, "interrupt", [], { lifecycle: { quiet: true, at: T0 + 9000 } });
 		deepStrictEqual([pending.state, pending.reason], ["unknown", "cancel_receipt_pending"], "no receipt");
+		const other = { ...receiptUpdate(at), sourceKey: "watch:error:1" };
+		strictEqual(cancelJudge(m, "interrupt", [other], { lifecycle: { quiet: true, at: at + 10 } }).reason, "cancel_receipt_pending", "another observation is no receipt");
 		strictEqual(cancelJudge(m, "interrupt", [], { lifecycle: { quiet: true, at: T0 + 9000 } }, T0 + 10 * 86_400_000).state, "unknown", "time alone never closes");
 		strictEqual(cancelJudge(m, "interrupt", [{ ...receiptUpdate(at), sourceKey: "owned-stop:earlier" }], { lifecycle: { quiet: true, at: at + 10 } }).reason, "cancel_receipt_pending",
 			"the receipt of another cancel");

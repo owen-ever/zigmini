@@ -279,7 +279,7 @@ test("an open tool call stretches the silence allowed before unresponsive", () =
 	advance(DEFAULT_WATCH.unresponsiveMs + 5 * MIN);
 	expect(t.verdict(id).state).toBe("running");
 	advance(DEFAULT_WATCH.toolQuietMs);
-	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "No activity for over 60 min while a tool (bash) was running" });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "Using a tool (bash), but no record for 75 min" });
 	t.event(id, "tool_execution_end", { toolCallId: "call-1", toolName: "bash" });
 	expect(t.verdict(id).state).toBe("running");
 });
@@ -292,7 +292,7 @@ test("a session stuck with isStreaming=true goes unresponsive, then broken with 
 	expect(t.verdict(id).state).toBe("running");
 	advance(2000);
 	t.watcher.evaluate();
-	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "No activity for over 10 min" });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "Running, but no record for 10 min" });
 	expect(t.calls.alerts).toBe(0);
 	advance(DEFAULT_WATCH.brokenAfterMs);
 	t.watcher.evaluate();
@@ -539,7 +539,7 @@ test("signals collected while works are reconciled survive into judging; an unob
 	expect(t.verdict(unseen)).toMatchObject({ state: "running", reason: "runtime_unknown" });
 	advance(DEFAULT_WATCH.toolQuietMs - DEFAULT_WATCH.unresponsiveMs - DEFAULT_WATCH.brokenAfterMs);
 	t.watcher.evaluate();
-	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "No activity for over 60 min" });
+	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "Running, but no record for 61 min" });
 	advance(10 * DEFAULT_WATCH.reportRequestMs);
 	t.watcher.evaluate();
 	expect(t.verdict(unseen).reason).toBe("runtime_unknown");

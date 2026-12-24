@@ -149,7 +149,11 @@ private fun clearable(state: WorkItemState) = state == WorkItemState.Completed |
 
 private fun stateLabel(item: WorkStatusItem, lang: UiLanguage) = I18n.t(
     WorkStatusUiStrings,
-    if (item.state == WorkItemState.Waiting && item.waitingFor == "children") "workstate.children" else "workstate.${item.state.name}",
+    when {
+        item.state == WorkItemState.Waiting && item.waitingFor == "children" -> "workstate.children"
+        item.state == WorkItemState.Unresponsive && item.stopped -> "workstate.stopped"
+        else -> "workstate.${item.state.name}"
+    },
     lang,
 )
 
