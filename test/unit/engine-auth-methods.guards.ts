@@ -50,16 +50,20 @@ function options(block: string): { id: string; label: string }[] {
 
 /**
  * Engine anthropic-subscription/oauth-login.ts: the login method select and the account name prompt of a later login. The engine
- * ships its own code only as minified chunks, so the chunk that holds that prompt is looked up.
+ * ships its own code only as minified chunks, so the chunk that holds both is looked up. More chunks hold the prompt alone, and the
+ * folder lists them in no fixed order: their names change with every build of the engine.
  */
 export function deriveClaude(): { methods: { id: string; label: string }[]; namePrefix: string } {
-	const chunks = join(SENPI, "bundle/chunks");
+	const chunks = join(SENPI, "bundle/chunks"), methods = "ANTHROPIC_LOGIN_METHOD_PROMPT={";
+	let missing = "claude_name_prompt";
 	for (const name of readdirSync(chunks).filter((file) => file.endsWith(".js"))) {
 		const text = read(join(chunks, name));
 		const prefix = /`(Name for this account \(existing: )\$\{/.exec(text)?.[1];
-		if (prefix !== undefined) return { methods: options(between(text, "ANTHROPIC_LOGIN_METHOD_PROMPT={", "]", "claude_methods")), namePrefix: prefix };
+		if (prefix === undefined) continue;
+		if (text.includes(methods)) return { methods: options(between(text, methods, "]", "claude_methods")), namePrefix: prefix };
+		missing = "claude_methods";
 	}
-	throw new Error("engine_fact_missing:claude_name_prompt");
+	throw new Error(`engine_fact_missing:${missing}`);
 }
 
 /** Engine pi-ai providers/chatgpt-subscription.js route select, then auth/oauth/chatgpt-subscription.js legacy method select. */
