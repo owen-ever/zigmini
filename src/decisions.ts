@@ -8,7 +8,7 @@ import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import { brokenCardRef, WORK_BROKEN_CLOSED } from "./work-broken-card.ts";
 import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, releasedMainCard, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -761,6 +761,11 @@ export class DecisionService {
 					!(decision.status === "needs_review" && decision.reason === context)) {
 					this.review(decision.id, context);
 					decision = this.required(decision.id);
+				}
+				// Bug 739: an earlier version held this card for main's replaced session and wrote over the reason that lets it take its answer.
+				if (context === null && decision.status === "needs_review" && decision.reason === "owner_unknown" &&
+					decision.submissionId === null && decision.bindingState === "closed" && releasedMainCard(decision)) {
+					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "main_released" });
 				}
 				if (decision.bindingState === "live" && decision.deadlineAt !== null && decision.deadlineAt <= now) {
 					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });

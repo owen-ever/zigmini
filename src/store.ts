@@ -478,6 +478,15 @@ export function gitGuardCard(decision: Pick<Decision, "method" | "permission" | 
 		(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === "string");
 }
 
+/**
+ * Bug 739: a card of main that no session waits on any more. Its answer goes to main as a new message, so main's current session
+ * takes it, whichever session asked. A permission and a git guard card belong to a tool call of the session that asked.
+ */
+export function releasedMainCard(decision: Pick<Decision, "workId" | "method" | "permission" | "payload" | "bindingState">): boolean {
+	return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&
+		(decision.bindingState === "expired" || decision.bindingState === "closed");
+}
+
 /** Bug 591: the card's recheck asked its owner for a replacement and the gateway refused the owner's report. */
 export const REPLACEMENT_REJECTED = "replacement_rejected";
 
@@ -511,7 +520,9 @@ export interface DecisionDismissal {
 }
 
 export class DecisionStoreError extends Error {
-	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required" | "schedule_principal_required", readonly decision: Decision | null = null) {
+	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required" | "schedule_principal_required", readonly decision: Decision | null = null,
+		/** Bug 743: the refusal rests on session history that may still be read, so the same report can be accepted later. */
+		readonly awaitsHistory = false) {
 		super(code);
 	}
 }
@@ -5002,7 +5013,7 @@ export class Store {
 			return newer ? "context_changed" : null;
 		}
 		const current = this.getConversation(decision.ownerConv)?.threadId;
-		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
+		if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return "owner_unknown";
 		// Bug 93: an answer to a main question reaches main after any chat sent since (the native wait, or a follow-up
 		// command carrying the question), and main judges it there; a chat line alone never discards the chosen answer.
 		if (gitGuardCard(decision) || (decision.method === "question" && !decision.permission)) return null;
@@ -5412,7 +5423,7 @@ export class Store {
 			const input = this.getEvent(operation.data.mainInputSeq);
 			if (!input || !object(input.data) || typeof input.data.text !== "string") throw new DecisionStoreError("invalid_decision");
 			const expected = input.data.text;
-			if (!userMessages.some((message) => message.split("\n").includes(expected))) throw new DecisionStoreError("invalid_decision");
+			if (!userMessages.some((message) => message.split("\n").includes(expected))) throw new DecisionStoreError("invalid_decision", null, true);
 			const replacement = this.replaceDecisionFromReport({
 				scope: `conv:${conv}`, sourceSessionPath: sessionPath, reportId: value.report_id,
 				submissionId: value.command_id, details: value.details,
@@ -5421,6 +5432,43 @@ export class Store {
 				submissionId: operation.data.request.submissionId, sourceSessionPath: sessionPath,
 			});
 			return replacement;
+		}).immediate();
+	}
+
+	/**
+	 * Bug 743: records, once, a main report the gateway refused while the card it was to replace is open. Returns that card for the first
+	 * record. The live request records what main reads in its tool result, so a turn end that finds the record has nothing to tell.
+	 */
+	noteMainReportRefused(conv: string, value: unknown, error: DecisionStoreError): Decision | null {
+		if (!object(value) || !object(value.details)) return null;
+		const { report_id: reportId } = value;
+		const oldId = value.details.replaces_decision_id;
+		const old = this.openDecisions(`conv:${conv}`).find((decision) => decision.id === oldId);
+		if (!old || this.eventsOf(conv, ["decision.replacement_rejected"], 0)
+			.some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return null;
+		this.appendEvent(conv, "decision.replacement_rejected", { scope: old.scope, reportId, oldId: old.id, code: error.code });
+		return old;
+	}
+
+	/**
+	 * Bug 743: a report refused by rule is a finished record, so its entry counts as applied. Main has not seen a refusal that has no
+	 * record yet: with `tell`, the message for main is stored in the same transaction and returned for the caller to send.
+	 */
+	refuseMainDecisionReport(conv: string, entry: LedgerEntry, error: DecisionStoreError, tell: boolean): StoredEvent | null {
+		return this.db.transaction(() => {
+			this.markLedgerApplied(entry.sessionPath, entry.entryId);
+			const old = this.noteMainReportRefused(conv, entry.data, error);
+			if (!old || !tell) return null;
+			const payload = {
+				decision_id: old.id, decision_operation: "report_refused",
+				report_id: (entry.data as { report_id?: unknown }).report_id, code: error.code,
+				instructions: "This note is from the gateway, not the user's answer. The gateway refused this question report, so the card is still open and unchanged. Do not send the same report again. If the question still matters, report once more with the submission_id of the latest recheck of this card and either replacement:{method,payload,required} or the replacement_decision_id of a question asked after that recheck.",
+			};
+			return this.acceptMainUser(conv, {
+				text: `ZGW_DECISION_COMMAND ${JSON.stringify(payload)}`,
+				src: { channel: "web", adapter: "decision-inbox" }, trust: "owner",
+				decision_id: old.id, decision_operation: "report_refused",
+			});
 		}).immediate();
 	}
 
