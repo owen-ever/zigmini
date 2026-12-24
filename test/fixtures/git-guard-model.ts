@@ -82,7 +82,7 @@ function recommitReply(messages: Message[], repo: string, reportGo: string, suff
 	const commit = last.includes("GIT_GUARD_BLOCKED") ? "blocked" : /EXIT 0\b/.test(last) ? "committed" : "failed";
 	if (!report) {
 		gate = reportGo;
-		return call(`gcr_${suffix}`, "zgw_work_report", { kind: "completed", command_seq: seq,
+		return call(`gcr_${suffix}`, "zgw_work_report", { kind: "completed", scope: "work", command_seq: seq,
 			summary: "Work commit finished", details: { commit, remaining: [] } });
 	}
 	const accepted = !/"error"|required_decisions_pending/.test(text(report));
@@ -108,7 +108,7 @@ function workReply(messages: Message[], envelope: string): string | undefined {
 	if (text(first).includes("GIT_GUARD_BLOCKED") && !retry) return evalCall(`gw2_${suffix}`, directCommit(repo));
 	const last = text(retry ?? first);
 	const commit = last.includes("GIT_GUARD_BLOCKED") ? "blocked" : /EXIT 0\b/.test(last) ? "committed" : "failed";
-	if (!report) return call(`gwr_${suffix}`, "zgw_work_report", { kind: "completed", command_seq: command.command_seq,
+	if (!report) return call(`gwr_${suffix}`, "zgw_work_report", { kind: "completed", scope: "work", command_seq: command.command_seq,
 		summary: "Work commit finished", details: { commit, remaining: [] } });
 	const accepted = !/"error"|required_decisions_pending/.test(text(report));
 	return say(`ZGW_GIT_GUARD_WORK_DONE ${commit} ${accepted ? "accepted" : `refused ${text(report).slice(0, 200)}`}`);

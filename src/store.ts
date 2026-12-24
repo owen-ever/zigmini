@@ -291,7 +291,7 @@ export interface WorkStartRequest extends WorkCommandRequest {
 export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
 
 export class WorkStoreError extends Error {
-	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending" | "question_without_decision" | "invalid_replacement_details", readonly ids: readonly string[] = []) {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending" | "question_without_decision" | "invalid_replacement_details" | "work_already_finished" | "work_still_running", readonly ids: readonly string[] = []) {
 		super(code);
 	}
 }
@@ -506,6 +506,14 @@ export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method"
  */
 export function workNotice(payload: unknown): boolean {
 	return (object(payload) && payload.watcher === "status_request") || isGatewayNotice(payload);
+}
+
+/**
+ * Bug 767: a report that finished its instruction and not the work. It is stored as `waiting` with this mark in its details, so the store
+ * format and every reader of a wait stay as they are.
+ */
+export function instructionDone({ kind, details }: Pick<WorkUpdate, "kind" | "details">): boolean {
+	return kind === "waiting" && object(details) && details.instruction_done === true;
 }
 
 /**
@@ -3941,7 +3949,7 @@ export class Store {
 	}
 
 	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */
-	observeWork(workId: string, status: "running" | "unknown", reason: string): WorkItem {
+	observeWork(workId: string, status: "running" | "waiting" | "waiting_input" | "unknown", reason: string): WorkItem {
 		return this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work) throw new WorkStoreError("work_not_found", [workId]);
@@ -4010,6 +4018,27 @@ export class Store {
 			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
 				.run(status, reason, observation.receivedAt, workId);
 			return this.getWork(workId);
+		}).immediate();
+	}
+
+	/**
+	 * Bug 767: main closes a work whose goal is met, so a work whose last report finished only an instruction does not stay open. What holds
+	 * back a completed report holds this back too. The change is an observation, as in closeStoppedCancel: main did it and is not woken.
+	 */
+	completeWork(workId: string, requestKey: string, summary: string): void {
+		this.db.transaction(() => {
+			const work = this.getWork(workId)!;
+			if (terminalWork(work.status)) throw new WorkStoreError("work_already_finished", [workId]);
+			this.reconcileWorkDecisionReceipts(workId);
+			const required = this.requiredWorkDecisionIds(workId);
+			if (required.length > 0) throw new WorkStoreError("required_decisions_pending", required);
+			const unresolved = this.unsettledWorkCommands(workId);
+			if (unresolved.length > 0) throw new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
+			if (this.reportsOnLastAsked(workId).length === 0) throw new WorkStoreError("work_still_running", [workId]);
+			const { receivedAt } = this.recordWorkUpdate(workId, { sourceKey: `closed-by-main:${requestKey}`, kind: "observation", commandSeq: null, summary,
+				details: { status: "completed", previousStatus: work.status, previousReason: work.statusReason } });
+			this.closeWorkDecisions(workId, "completed", receivedAt);
+			this.db.query("UPDATE work_items SET status = 'completed', status_reason = ?, updated_at = ? WHERE id = ?").run(summary, receivedAt, workId);
 		}).immediate();
 	}
 
@@ -4153,6 +4182,11 @@ export class Store {
 			this.setSetting("omo-check.last-attempted-version", version);
 			return { outcome: "started" as const, version, workId: work.id };
 		}).immediate();
+	}
+
+	/** Whether a scheduled run (improvement 477) started this work. */
+	isScheduledWork(workId: string): boolean {
+		return this.db.query("SELECT 1 FROM scheduled_run_occurrences WHERE work_id = ? LIMIT 1").get(workId) !== null;
 	}
 
 	isOmoCheckWork(workId: string): boolean {
@@ -4423,8 +4457,10 @@ export class Store {
 			sourceSessionPath: request.sourceSessionPath, createdAt: now, acceptedAt: null, error: null };
 		this.db.query("INSERT INTO work_commands (id, work_id, seq, request_key, kind, payload, delivery, source_session_path, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
 			.run(command.id, workId, command.seq, command.requestKey, command.kind, JSON.stringify(command.payload), command.sourceSessionPath, now);
+		// Bug 767: a gateway notice asks for nothing, so it does not end the wait of a work, for its next instruction or for an answer.
+		const waits = isGatewayNotice(request.payload) && (work.status === "waiting" || work.status === "waiting_input");
 		this.db.query("UPDATE work_items SET latest_command_seq = ?, status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
-			.run(command.seq, request.kind === "instruct" ? "submitted" : work.status, request.kind === "instruct" ? null : work.statusReason, now, workId);
+			.run(command.seq, request.kind === "instruct" && !waits ? "submitted" : work.status, request.kind === "instruct" && !waits ? null : work.statusReason, now, workId);
 		return command;
 	}
 
@@ -4477,6 +4513,17 @@ export class Store {
 		const row = this.db.query<StoredWorkUpdate, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND kind != 'observation'
 			AND json_extract(details, '$.source') IS NOT 'watcher' ORDER BY rowid DESC LIMIT 1`).get(workId);
 		return row ? toWorkUpdate(row) : null;
+	}
+
+	/** The work's own reports on the last command that asks for one, oldest first. Every work has its start command (createWork). */
+	private reportsOnLastAsked(workId: string): WorkUpdate[] {
+		return this.workReportsSince(workId, this.lastWorkCommand(workId, ({ payload }) => !asksNoReport(payload))!.seq);
+	}
+
+	/** Bug 767: the report of a work that waits: its newest one on the last command that asks for a report, when that says it waits. */
+	standingWait(workId: string): WorkUpdate | null {
+		const report = this.reportsOnLastAsked(workId).at(-1);
+		return report?.kind === "waiting" ? report : null;
 	}
 
 	/** What the watcher stored about the work's compactions and model errors, oldest first. */
@@ -4562,7 +4609,8 @@ export class Store {
 			const states: Record<WorkUpdateKind, WorkStatus | null> = {
 				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
 			};
-			const nextStatus = states[report.kind];
+			// Bug 767: a finished instruction answers no question, so the work still waits for the answer of a required one.
+			const nextStatus = instructionDone(report) && this.requiredWorkDecisionIds(workId).length > 0 ? "waiting_input" : states[report.kind];
 			// Agent isolation todo 18: a success reported on a cancel command arrives after that cancel; it never turns a cancelled work
 			// back into a completed one.
 			const lateSuccess = work.status === "cancelled" && nextStatus === "completed" && command?.kind === "cancel";
@@ -4590,13 +4638,7 @@ export class Store {
 				if (unresolved.length > 0) return new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
 			}
 			const update: WorkUpdate = { ...report, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
-			if (status !== work.status && terminalWork(status)) {
-				// Completed has passed the required guard: only optional and expired-unanswered leftovers can close.
-				// Failure/cancellation closes all leftovers. Observed unknown never closes any.
-				this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ?
-					WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0 OR ${expiredUnansweredQuestion})`)
-					.run(`work_${status}`, update.receivedAt, workId, status);
-			}
+			if (status !== work.status && terminalWork(status)) this.closeWorkDecisions(workId, status, update.receivedAt);
 			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 				.run(update.id, workId, report.sourceKey, report.kind, report.commandSeq, report.summary, JSON.stringify(report.details), update.receivedAt);
 			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, omo_cursor = ?, updated_at = ? WHERE id = ?")
@@ -4605,6 +4647,16 @@ export class Store {
 		}).immediate();
 		if (result instanceof WorkStoreError || result instanceof DecisionStoreError) throw result;
 		return result;
+	}
+
+	/**
+	 * Closes the questions a work leaves open when it ends. Completed has passed the required guard: only optional and expired-unanswered
+	 * leftovers can close. Failure/cancellation closes all leftovers. Observed unknown never closes any.
+	 */
+	private closeWorkDecisions(workId: string, status: WorkStatus, at: string): void {
+		this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ?
+			WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0 OR ${expiredUnansweredQuestion})`)
+			.run(`work_${status}`, at, workId, status);
 	}
 
 	/** Bug 591: inside recordWorkUpdate. Only the card this work's recheck command (its own command id) asked about, while it waits for the result. */

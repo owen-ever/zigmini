@@ -10,7 +10,7 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { DecisionStoreError, releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { DecisionStoreError, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -2390,8 +2390,12 @@ export class Hub {
 			details: source.input_ref,
 			content: JSON.stringify({
 				...source.input_ref, handoff, works: this.workSummary(convId),
-				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary })),
-				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text.",
+				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary,
+					...(instructionDone(update) ? { instruction_done: true } : {}) })),
+				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text." +
+					// Bug 767: such a work stays open until main goes on with it or closes it.
+					(updates.some(instructionDone) ? " An update with instruction_done finished its instruction only: that work is still open and waits. " +
+						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : ""),
 			}),
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);

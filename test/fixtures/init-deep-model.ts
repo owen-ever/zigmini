@@ -52,7 +52,7 @@ async function reply(messages: Message[]): Promise<string> {
 		const read = text(result(`${p}_r`));
 		if (claim[1] === "LATE") {
 			const verdict = read.includes("init-deep already finished") ? "handover" : read.includes("# init-deep") || read.includes("Phase 5") ? "ran" : "other";
-			if (!result("late_rep")) return call("late_rep", "zgw_work_report", { kind: "completed", command_seq: command.command_seq,
+			if (!result("late_rep")) return call("late_rep", "zgw_work_report", { kind: "completed", scope: "work", command_seq: command.command_seq,
 				summary: "late init-deep fixture finished", details: { read: verdict, remaining: [] } });
 			return say(`ZGW_INIT_DEEP_LATE_DONE ${verdict} ${verdict === "other" ? read.slice(0, 300) : ""}`);
 		}
@@ -62,7 +62,7 @@ async function reply(messages: Message[]): Promise<string> {
 		}
 		if (!result(`${p}_w2`)) return call(`${p}_w2`, "write", { path: `${repo}/.omo/init-deep.json`,
 			content: JSON.stringify({ commitSha: head, fileCount: 8, loc: 8, timestamp: Date.now(), mode: "local" }) });
-		if (!result(`${p}_rep`)) return call(`${p}_rep`, "zgw_work_report", { kind: "completed", command_seq: command.command_seq,
+		if (!result(`${p}_rep`)) return call(`${p}_rep`, "zgw_work_report", { kind: "completed", scope: "work", command_seq: command.command_seq,
 			summary: "init-deep fixture run finished", details: { snapshot: !/error/i.test(text(result(`${p}_w2`))), remaining: [] } });
 		return say(`ZGW_INIT_DEEP_${claim[1]}_DONE`);
 	}
@@ -71,7 +71,7 @@ async function reply(messages: Message[]): Promise<string> {
 	if (work && command && RUN.test(last)) {
 		if (!result("idr2")) return call("idr2", "read", { path: work[2] });
 		const blocked = /Do not start init-deep again/.test(text(result("idr2")));
-		if (!result("idrep")) return call("idrep", "zgw_work_report", { kind: "completed", command_seq: command.command_seq,
+		if (!result("idrep")) return call("idrep", "zgw_work_report", { kind: "completed", scope: "work", command_seq: command.command_seq,
 			summary: "init-deep fixture finished", details: { second_read: blocked ? "blocked" : "ran", remaining: [] } });
 		const accepted = !/"error"|required_decisions_pending/.test(text(result("idrep")));
 		return say(`ZGW_INIT_DEEP_WORK_DONE ${blocked ? "blocked" : "ran"} ${accepted ? "accepted" : `refused ${text(result("idrep")).slice(0, 300)}`}`);

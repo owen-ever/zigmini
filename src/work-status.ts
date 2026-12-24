@@ -31,9 +31,10 @@ export interface WorkStatusItem {
 	readonly reported?: number;
 	/**
 	 * Works only, with state "waiting": "children" while the work sits between turns waiting on its sub-tasks. Clients
-	 * label it 하위 작업 대기; older clients still read a plain "waiting".
+	 * label it 하위 작업 대기; older clients still read a plain "waiting". "instruction" (bug 767) after the work finished its last
+	 * instruction and stays open for the next one; clients that do not know it also read a plain "waiting".
 	 */
-	readonly waitingFor?: "children";
+	readonly waitingFor?: "children" | "instruction";
 	/**
 	 * Bug 765, works only, with state "unresponsive": nothing of the work runs, it stopped before it finished. Clients label it 멈춤
 	 * (Stopped); a new state would make older apps drop the card, so they still read a plain "unresponsive".
