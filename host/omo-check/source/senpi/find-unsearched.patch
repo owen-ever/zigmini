@@ -1,0 +1,123 @@
+diff --git a/packages/coding-agent/src/core/tools/find.ts b/packages/coding-agent/src/core/tools/find.ts
+index 82e10136..383420cb 100644
+--- a/packages/coding-agent/src/core/tools/find.ts
++++ b/packages/coding-agent/src/core/tools/find.ts
+@@ -217,22 +217,35 @@ export function createFindToolDefinition(
+ 						}
+ 
+ 						// Default implementation: the shared operation layer's fd search (files.glob).
++						let unsearched: readonly string[] = [];
+ 						const lines = await list(async (pageLimit) => {
+-							const { entries } = await machine.ops.files.glob(
++							const { entries, unsearched: left = [] } = await machine.ops.files.glob(
+ 								{ pattern, cwd: searchPath, limit: pageLimit },
+ 								machine.context(signal),
+ 							);
++							unsearched = left;
+ 							return entries.map((entry) => entry.path);
+ 						});
+ 						if (signal?.aborted) {
+ 							settle(() => reject(new Error("Operation aborted")));
+ 							return;
+ 						}
++						// zigmini find-unsearched: without this the model takes a file in one of these folders for missing.
++						const unsearchedNotice =
++							unsearched.length === 0
++								? undefined
++								: `Not searched, since macOS asks the user before a program reads these folders: ${unsearched.join(", ")}. A match may be in one of them: run find again with path set to that folder before you say that a file does not exist`;
+ 						const output = lines.join("\n");
+ 						if (!output) {
+ 							settle(() =>
+ 								resolve({
+-									content: [{ type: "text", text: "No files found matching pattern" }],
++									content:
++										unsearchedNotice === undefined
++											? [{ type: "text", text: "No files found matching pattern" }]
++											: [
++													{ type: "text", text: "No files found matching pattern\n" },
++													modelOnlyText(`[${unsearchedNotice}]`),
++												],
+ 									details: undefined,
+ 								}),
+ 							);
+@@ -261,6 +274,7 @@ export function createFindToolDefinition(
+ 							notices.push(`${formatSize(DEFAULT_MAX_BYTES)} limit reached`);
+ 							details.truncation = truncation;
+ 						}
++						if (unsearchedNotice !== undefined) notices.push(unsearchedNotice);
+ 						const content: TextContent[] = [{ type: "text", text: truncation.content }];
+ 						if (notices.length > 0) {
+ 							content[0].text += "\n";
+diff --git a/packages/machine-ops/src/files/glob.ts b/packages/machine-ops/src/files/glob.ts
+index a7f4fb6c..28375a27 100644
+--- a/packages/machine-ops/src/files/glob.ts
++++ b/packages/machine-ops/src/files/glob.ts
+@@ -264,13 +264,17 @@ export async function localGlob(
+ ): Promise<GlobResult> {
+ 	const effectiveLimit = limit ?? DEFAULT_LIMIT;
+ 	const guard = walkGuard(searchPath, protectedDirs);
++	// zigmini find-unsearched: a search that left folders out says so, or its caller takes a file in them for missing.
++	const told = (found: GlobResult): GlobResult =>
++		guard.folders.length === 0 ? found : { ...found, unsearched: guard.folders };
+ 	if (resolveFd !== undefined) {
+ 		const fdPath = await resolveFd();
+ 		if (signal.aborted) throw new MachineOpError("aborted", "Operation aborted");
+ 		if (!fdPath) throw new MachineOpError("io_error", "fd is not available and could not be downloaded");
+-		return runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order);
++		return told(await runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order));
+ 	}
+ 	const fdPath = await findFdOnPath();
+-	if (fdPath !== undefined) return runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order);
+-	return walkGlob(pattern, searchPath, effectiveLimit, signal, guard, order);
++	if (fdPath !== undefined)
++		return told(await runFdGlob(fdPath, pattern, searchPath, effectiveLimit, signal, guard, order));
++	return told(await walkGlob(pattern, searchPath, effectiveLimit, signal, guard, order));
+ }
+diff --git a/packages/machine-ops/src/files/privacy-protected.ts b/packages/machine-ops/src/files/privacy-protected.ts
+index f1d923cb..aee0b4ec 100644
+--- a/packages/machine-ops/src/files/privacy-protected.ts
++++ b/packages/machine-ops/src/files/privacy-protected.ts
+@@ -48,6 +48,8 @@ export function privacyProtectedDirs(
+ /** The protected folders strictly below one walk's start: `excluded` as fd globs relative to it, `skips` per directory. */
+ export interface WalkGuard {
+ 	readonly excluded: readonly string[];
++	/** zigmini find-unsearched: the same folders as paths to search instead; one inside another is not named again. */
++	readonly folders: readonly string[];
+ 	skips(dir: string): boolean;
+ }
+ 
+@@ -59,14 +61,20 @@ export function walkGuard(searchPath: string, dirs: ProtectedDirs): WalkGuard {
+ 	const canonicalStart = fold(realpathWithoutOpen(start));
+ 	const excluded: string[] = [];
+ 	const skipped = new Set<string>();
++	const folders: string[] = [];
+ 	for (const dir of dirs.paths) {
+ 		const relative = path.relative(canonicalStart, fold(realpathWithoutOpen(dir)));
+ 		if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) continue;
+ 		const segments = relative.split(path.sep);
+ 		skipped.add(fold(path.join(start, ...segments)));
++		folders.push(dir);
+ 		excluded.push(fdGlob(segments, dirs.caseInsensitive));
+ 	}
+-	return { excluded, skips: (dir) => skipped.has(fold(path.resolve(dir))) };
++	return {
++		excluded,
++		folders: folders.filter((dir) => !folders.some((outer) => fold(dir).startsWith(`${fold(outer)}/`))),
++		skips: (dir) => skipped.has(fold(path.resolve(dir))),
++	};
+ }
+ 
+ // fd matches excludes case-sensitively, so on a case-insensitive volume every letter becomes a two-case class and the
+diff --git a/packages/machine-ops/src/types.ts b/packages/machine-ops/src/types.ts
+index d9a724cd..95c6f8e6 100644
+--- a/packages/machine-ops/src/types.ts
++++ b/packages/machine-ops/src/types.ts
+@@ -138,6 +138,8 @@ export interface GlobResult {
+ 	/** Matching paths as the search printed them (absolute under `cwd`). */
+ 	readonly entries: readonly { readonly path: string }[];
+ 	readonly truncated: boolean;
++	/** zigmini find-unsearched: folders below the start the walk did not enter (macOS privacy). Absent when there are none. */
++	readonly unsearched?: readonly string[];
+ }
+ 
+ export interface GrepRequest {
