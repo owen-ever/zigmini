@@ -1,0 +1,145 @@
+command: cd "$WT" && perl -e 'alarm shift; exec @ARGV' 7200 bun run heavy test --clean-env -- sh <temp>/verify.sh
+verify.sh: export ZIGMINI_HOME=<temp>/home ZGW_HOME=<temp>/home ZGW_PORT=18799; bun x tsc --noEmit; bun test ./test/unit/doctor-active-slot.test.ts ./test/unit/cli-doctor.test.ts ./test/unit/cli-launchd.test.ts
+commit: c129defc5 (branch fix/owner-bugs-8e12c85f-735), with uncommitted fix
+engine: OMO 5.1.188 / senpi 2026.12.23-4 (the doctor does not load the engine in these tests)
+saved: 2026-12-24 19:29:10 KST
+note: output is unedited except that the home folder is written as ~.
+---
+$ bun host/heavy-slot.ts run test --clean-env -- sh "/tmp/zgw-735.dKbe1l/verify.sh"
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 9번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 7번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 5번째 (사용 중 1/3, 정상, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 3번째 (사용 중 2/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 1번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/doctor-active-slot.test.ts:
+(pass) guard (unmutated): bug-735-a-healthy-bridge-in-slot-b-is-reported-healthy-on-the-slot-b-port [2.20ms]
+(pass) guard (unmutated): bug-735-fix-does-not-restart-the-healthy-bridge-of-slot-b [0.78ms]
+(pass) guard (unmutated): bug-735-a-healthy-bridge-in-slot-a-is-still-checked-on-the-slot-a-port [0.59ms]
+(pass) guard (unmutated): bug-735-without-a-slot-record-the-configured-bridge-port-is-checked [0.22ms]
+(pass) guard (unmutated): bug-735-a-stopped-bridge-in-slot-b-is-found-and-slot-b-is-started [0.83ms]
+(pass) guard (unmutated): bug-735-a-slot-b-bridge-that-runs-but-does-not-listen-is-found-and-slot-b-is-started [0.62ms]
+(pass) guard (unmutated): bug-735-after-fix-restarted-slot-b-the-report-is-healthy [0.60ms]
+(pass) guard (unmutated): bug-735-a-draining-slot-a-that-still-listens-does-not-hide-a-dead-active-slot-b [0.51ms]
+
+test/unit/cli-doctor.test.ts:
+(pass) guard (unmutated): a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1 [0.25ms]
+(pass) guard (unmutated): a-bridge-that-launchd-no-longer-runs-is-bad-in-the-label-and-the-port [0.14ms]
+(pass) guard (unmutated): a-missing-a-stopped-and-a-foreign-agent-each-get-their-own-bad-detail [0.27ms]
+(pass) guard (unmutated): no-health-answer-makes-the-gateway-and-omo-bad-and-skips-the-statistics [0.13ms]
+(pass) guard (unmutated): an-omo-state-other-than-ready-or-a-non-200-health-is-bad [0.25ms]
+(pass) guard (unmutated): voice-checks-run-only-when-voice-is-on-and-use-the-stt-and-tts-ports [0.32ms]
+(pass) guard (unmutated): the-statistics-item-warns-when-the-doctor-endpoint-gives-no-numbers [0.11ms]
+(pass) guard (unmutated): omo-versions-warn-when-nothing-is-pinned-or-the-global-omo-is-newer [0.28ms]
+(pass) guard (unmutated): the-schema-item-warns-only-for-a-too-new-store-and-never-makes-the-report-bad [0.30ms]
+(pass) guard (unmutated): free-disk-below-5-gib-or-unreadable-warns-and-the-home-is-the-measured-path [0.38ms]
+(pass) guard (unmutated): rpc-daemons-are-listed-only-and-a-failed-listing-warns [0.25ms]
+(pass) guard (unmutated): consent-is-bad-when-missing-or-stale-and-off-for-a-checkout [0.31ms]
+(pass) guard (unmutated): the-cleanup-candidate-count-appears-only-when-the-cleanup-hook-exists [0.16ms]
+(pass) guard (unmutated): fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem [0.85ms]
+(pass) guard (unmutated): fix-boots-an-unregistered-bridge-from-its-plist-and-never-touches-the-gateway [0.23ms]
+(pass) guard (unmutated): fix-kickstarts-a-registered-but-stopped-agent-with-k [0.15ms]
+(pass) guard (unmutated): fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1 [0.29ms]
+(pass) guard (unmutated): fix-reports-a-failed-launchctl-call-and-skips-the-ready-wait [0.18ms]
+(pass) guard (unmutated): fix-with-nothing-fixable-says-so-and-changes-nothing [0.23ms]
+(pass) guard (unmutated): json-output-is-parseable-exits-by-the-report-and-keeps-fix-notes-on-stderr [0.31ms]
+(pass) guard (unmutated): text-output-marks-each-status-and-lists-the-bad-components [0.11ms]
+(pass) guard (unmutated): an-unknown-argument-exits-2-with-the-usage-and-checks-nothing [0.11ms]
+(pass) guard (unmutated): voice-on-but-not-installed-warns-and-installed-or-off-voice-does-not [0.42ms]
+(pass) guard (unmutated): doctor-counts-must-be-whole-non-negative-numbers [0.06ms]
+(pass) guard (unmutated): the-engine-folder-is-a-single-name-directly-below-the-omo-folder [0.04ms]
+(pass) guard (unmutated): a-single-unknown-rule-id-already-warns-and-none-adds-no-item [0.11ms]
+(pass) guard (unmutated): bug-513-the-install-list-item-shows-clean-file-tangled-and-unreadable-lists [0.22ms]
+(pass) guard (unmutated): bug-513-fix-repairs-a-tangled-install-list-without-restarting-anything [0.46ms]
+(pass) guard (unmutated): bug-513-stale-slots-warn-and-fix-clears-them-unless-an-update-runs [0.55ms]
+(pass) guard (unmutated): heavy-slots-item-with-a-fresh-capacity-file-is-ok-with-used-total-and-the-reason-word [1.64ms]
+(pass) guard (unmutated): every-reason-word-has-its-korean-text-and-an-unknown-word-shows-no-reason-part [1.26ms]
+(pass) guard (unmutated): a-stale-missing-or-malformed-capacity-file-with-the-switch-on-warns-that-the-default-2-is-used [1.13ms]
+(pass) guard (unmutated): heavy-slots-item-is-absent-with-the-switch-off-or-no-folder-and-doctor-creates-nothing [0.56ms]
+(pass) guard (unmutated): heavy-slots-item-only-reads-the-slot-folder [1.10ms]
+(pass) guard (unmutated): collect-puts-the-heavy-slots-item-right-after-disk-and-a-warn-does-not-fail-the-report [0.30ms]
+(pass) the real doctor deps read the heavy slot folder of the runtime home and create nothing [0.48ms]
+(pass) the store counts only approved devices and stored user turns [17.26ms]
+(pass) the real doctor endpoint reader accepts only whole-number counts and nothing else [2.90ms]
+(pass) doctor reads per-role housekeeping counts from one GET /api/housekeeping?trigger=doctor [0.94ms]
+(pass) doctor prints one info line per housekeeping role [0.43ms]
+(pass) the real port and health probes tell a listening server from a closed port [3.03ms]
+(pass) the real engine, disk and consent readers follow the files on disk [1.10ms]
+(pass) the real RPC daemon listing runs the list-only mode and never signals a process [42.84ms]
+(pass) the CLI binary rejects an unknown doctor argument with exit code 2 [114.19ms]
+(pass) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [546.47ms]
+
+test/unit/cli-launchd.test.ts:
+(pass) guard (unmutated): the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package [0.10ms]
+(pass) guard (unmutated): config-env-merges-over-the-defaults-and-its-path-replaces-the-default-path [0.12ms]
+(pass) guard (unmutated): a-malformed-config-env-line-is-reported-by-number-without-its-value [0.16ms]
+(pass) guard (unmutated): bun-install-root-comes-from-the-global-package-path-then-bun-install-then-the-binary [0.01ms]
+(pass) guard (unmutated): ports-must-be-whole-numbers-from-1-to-65535 [0.09ms]
+(pass) guard (unmutated): protected-folders-and-only-they-are-refused [0.20ms]
+(pass) guard (unmutated): an-old-format-or-unreadable-plist-is-refused-and-left-untouched [0.44ms]
+(pass) guard (unmutated): start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready [0.25ms]
+(pass) guard (unmutated): a-second-start-kickstarts-an-unchanged-agent-and-reloads-a-changed-one [0.17ms]
+(pass) guard (unmutated): a-second-start-stops-at-a-failed-kickstart-with-exit-1 [0.11ms]
+(pass) guard (unmutated): bootstrap-is-retried-up-to-ten-times [0.12ms]
+(pass) guard (unmutated): start-gives-up-after-exactly-600-seconds-without-omo-ready-and-reports-progress-every-30-seconds [0.35ms]
+(pass) guard (unmutated): bug-104-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds [0.37ms]
+(pass) guard (unmutated): start-reports-a-bridge-that-has-been-disconnected-for-exactly-10-seconds [0.17ms]
+(pass) guard (unmutated): bug-104-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds [0.02ms]
+(pass) guard (unmutated): bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl [0.18ms]
+(pass) guard (unmutated): stop-boots-out-both-agents-and-waits-for-their-processes [0.27ms]
+(pass) guard (unmutated): stop-kills-after-exactly-15-seconds-and-reports-a-process-alive-2-seconds-after-sigkill [0.41ms]
+(pass) guard (unmutated): stop-boots-out-a-loaded-agent-whose-plist-was-deleted [0.14ms]
+(pass) guard (unmutated): stop-also-waits-for-the-descendants-found-before-bootout [0.17ms]
+(pass) guard (unmutated): stop-and-uninstall-sigterm-the-detached-rpc-host-tree-that-bootout-leaves-behind [0.20ms]
+(pass) guard (unmutated): stop-sigkills-a-tree-process-that-ignores-sigterm-after-exactly-15-seconds [0.13ms]
+(pass) guard (unmutated): stop-never-signals-a-foreign-process-or-a-reused-pid-and-reports-both [0.08ms]
+(pass) guard (unmutated): 704 stop ends the command keepers, which no bridge tree holds, also when no agent runs [0.13ms]
+(pass) guard (unmutated): own-process-means-a-command-inside-the-package-or-zigmini-home [0.03ms]
+(pass) guard (unmutated): uninstall-removes-all-five-own-plists-and-nothing-else [0.20ms]
+(pass) guard (unmutated): improvement-77-the-slot-registry-decides-which-bridge-agent-start-restart-status-and-stop-use [0.53ms]
+(pass) guard (unmutated): restart-kickstarts-with-kill-only-the-named-agent [0.23ms]
+(pass) guard (unmutated): status-shows-each-agent-and-health-and-is-0-only-when-all-are-up [0.22ms]
+(pass) guard (unmutated): the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments [0.36ms]
+(pass) guard (unmutated): pair-asks-the-web-port-for-a-token-and-fails-with-the-connection-hint-when-no-gateway-listens [1.82ms]
+(pass) bug 104: the real health calls of start/status, migrate-run and the update helper wait for a gateway that answers after 5.5 seconds [11005.66ms]
+(pass) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [41.83ms]
+(pass) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [12.15ms]
+(pass) the real plist reader reads a missing file as missing [0.62ms]
+(pass) the real plist reader reads a broken plist as unreadable [5.23ms]
+(pass) the system context resolves the package root, bun and the runtime paths from the environment [0.15ms]
+(pass) the health probe reads omo and voice and treats a closed port as no answer [1.62ms]
+(pass) the real command probe reads a live command line and the real signal ignores a process that is gone [4.69ms]
+(pass) the real children probe lists the direct children of a process [36.69ms]
+(pass) the CLI binary rejects an unknown service argument with exit code 2 and the help [84.49ms]
+
+ 94 pass
+ 0 fail
+ 80 expect() calls
+Ran 94 tests across 3 files. [11.99s]
+EXIT tsc=0 test=0
+PIPE=0
