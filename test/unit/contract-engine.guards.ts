@@ -1,5 +1,7 @@
 import { deepStrictEqual, rejects, strictEqual, throws } from "node:assert/strict";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { spyOn } from "bun:test";
+import * as fs from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { installArtifact } from "../../src/engine/artifact-install.ts";
 import { candidateExecutable, relocateSymlinks, type PatchManifest } from "../../src/engine/install.ts";
 import { type EngineArtifact, engineArtifact, fakeRun, prebuilt } from "../fixtures/engine-artifact-install.ts";
@@ -32,6 +34,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: ENGINE, anchor: "async function buildGeneration" },
 	{ file: ENGINE, anchor: "function publish" },
 	{ file: ENGINE, anchor: "function retire" },
+	{ file: ENGINE, anchor: "function unlessGone" },
 	{ file: ENGINE, anchor: "function idleMs" },
 	{ file: ENGINE, anchor: "function builderAlive" },
 	{ file: ENGINE, anchor: "export function pruneContractEngines" },
@@ -131,6 +134,35 @@ function generation(root: string, name: string, marks: Record<string, number>): 
 	}
 	return folder;
 }
+
+// Bug 775: the guard plays the other run or the disk cleaner: it acts once, around the first `call` on `path`, so no guard depends on timing.
+interface Step {
+	readonly call: "readdirSync" | "existsSync" | "readFileSync" | "statSync" | "readlinkSync";
+	readonly path: string;
+	readonly after?: boolean;
+	readonly act: () => void;
+}
+
+function interpose(step: Step, run: () => void): void {
+	const real = fs[step.call] as (...args: unknown[]) => unknown;
+	let acted = false;
+	const spy = spyOn(fs, step.call).mockImplementation(((...args: unknown[]) => {
+		const due = !acted && args[0] === step.path;
+		if (due) acted = true;
+		if (due && !step.after) step.act();
+		const result = real(...args);
+		if (due && step.after) step.act();
+		return result;
+	}) as never);
+	try {
+		run();
+		strictEqual(acted, true);
+	} finally {
+		spy.mockRestore();
+	}
+}
+
+const gone = (path: string) => () => rmSync(path, { recursive: true });
 
 const SHIPPED_TEXT = readFileSync(join(import.meta.dir, "../../host/omo-check/patches/omo-5.1.79-gateway-port.manifest.json"), "utf8");
 
@@ -451,5 +483,70 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(readdirSync(c.root).sort(), [...held, "4.0.0-recent", "4.0.0-recent.gen-z"].sort());
 		m.engine.pruneContractEngines(c.root, Date.now() + 2 * DAY);
 		deepStrictEqual(readdirSync(c.root).sort(), held);
+	}) },
+	// Bug 775: two runs on one cache root listed it, then one removed what the other was about to look at.
+	{ name: "bug 775: entries another run removes right after the first listing do not end the pruning", run: (m) => withCache((c) => {
+		const abandoned = generation(c.root, "1.0.0-k.gen-a", {});
+		const unused = generation(c.root, "2.0.0-old.gen-x", { "inventory.json": 10 * DAY });
+		symlinkSync("2.0.0-old.gen-x", join(c.root, "2.0.0-old"));
+		interpose({ call: "readdirSync", path: c.root, after: true, act: () => {
+			gone(abandoned)();
+			gone(unused)();
+			unlinkSync(join(c.root, "2.0.0-old"));
+		} }, () => m.engine.pruneContractEngines(c.root));
+		deepStrictEqual(readdirSync(c.root), []);
+	}) },
+	{ name: "bug 775: a cache is listed again once its lock is held", run: (m) => withCache((c) => {
+		generation(c.root, "1.0.0-k.gen-a", {});
+		interpose({ call: "readdirSync", path: c.root, after: true, act: () => void generation(c.root, "1.0.0-k.gen-b", {}) },
+			() => m.engine.pruneContractEngines(c.root));
+		deepStrictEqual(readdirSync(c.root), []);
+	}) },
+	{ name: "bug 775: a generation removed outside the lock while it is examined counts as removed", run: (m) => withCache((c) => {
+		const cases = [
+			{ marks: {}, call: "existsSync", file: "inventory.json", after: false },
+			{ marks: { "inventory.json": 10 * DAY }, call: "existsSync", file: "inventory.json", after: true },
+			{ marks: { builder: 0 }, call: "readFileSync", file: "builder", after: false },
+		] as const;
+		for (const { marks, call, file, after } of cases) {
+			const folder = generation(c.root, "1.0.0-k.gen-a", marks);
+			if (call === "readFileSync") writeFileSync(join(folder, "builder"), String(process.pid));
+			interpose({ call, path: join(folder, file), after, act: gone(folder) }, () => m.engine.pruneContractEngines(c.root));
+			deepStrictEqual(readdirSync(c.root), []);
+		}
+	}) },
+	{ name: "bug 775: a cache link or lock removed outside the lock does not end the pruning", run: (m) => withCache((c) => {
+		const link = join(c.root, "2.0.0-old");
+		const cases = [
+			{ lastUsed: 4 * DAY, call: "statSync", path: join(link, "last-used"), removed: link, left: [] },
+			{ lastUsed: DAY, call: "readlinkSync", path: link, removed: link, left: ["2.0.0-old.gen-x"] },
+			{ lastUsed: DAY, call: "readlinkSync", path: link, removed: `${link}.lock`, left: ["2.0.0-old", "2.0.0-old.gen-x"] },
+		] as const;
+		for (const { lastUsed, call, path, removed, left } of cases) {
+			generation(c.root, "2.0.0-old.gen-x", { "inventory.json": 10 * DAY, "last-used": lastUsed });
+			symlinkSync("2.0.0-old.gen-x", link);
+			interpose({ call, path, act: () => unlinkSync(removed) }, () => m.engine.pruneContractEngines(c.root));
+			deepStrictEqual(readdirSync(c.root).sort(), left);
+			rmSync(link, { force: true });
+			rmSync(join(c.root, "2.0.0-old.gen-x"), { recursive: true, force: true });
+		}
+	}) },
+	{ name: "bug 775: pruning still fails on an error that is not a vanished entry, and frees the lock", run: (m) => withCache((c) => {
+		const folder = generation(c.root, "1.0.0-k.gen-a", {});
+		mkdirSync(join(folder, "builder"));
+		throws(() => m.engine.pruneContractEngines(c.root), { code: "EISDIR" });
+		rmSync(join(folder, "builder"), { recursive: true });
+		writeFileSync(join(folder, "omo/kept"), "x");
+		fs.chmodSync(join(folder, "omo"), 0o500);
+		try {
+			throws(() => m.engine.pruneContractEngines(c.root), /ENOTEMPTY|EACCES|EPERM/);
+		} finally {
+			fs.chmodSync(join(folder, "omo"), 0o700);
+		}
+		symlinkSync("1.0.0-k.gen-a", c.dir);
+		writeFileSync(join(folder, "last-used"), "x");
+		const denied = () => { throw Object.assign(new Error("denied"), { code: "EACCES" }); };
+		interpose({ call: "readlinkSync", path: c.dir, act: denied }, () => throws(() => m.engine.pruneContractEngines(c.root), { code: "EACCES" }));
+		deepStrictEqual(readdirSync(c.root).sort(), ["1.0.0-k", "1.0.0-k.gen-a"]);
 	}) },
 ];

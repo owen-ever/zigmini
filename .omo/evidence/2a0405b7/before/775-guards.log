@@ -1,0 +1,132 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/contract-engine.test.ts:
+(pass) bug 310 contract engine guard: artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact [48.23ms]
+(pass) bug 310 contract engine guard: artifact: a tree without its receipt or without engine.json is not the artifact [27.88ms]
+(pass) bug 310 contract engine guard: artifact: the pinned engine is checked by its patched hashes or by its receipt, and a missing manifest is an error [30.99ms]
+(pass) bug 310 contract engine guard: artifact: the file comes from ZIGMINI_ENGINE_ARTIFACT, then the kept build, then the addresses of the manifest [6.85ms]
+(pass) bug 310 contract engine guard: artifact: the kept build is installed; without any file one error names the build command, and other failures keep their own [29.10ms]
+(pass) bug 310 contract engine guard: artifact: only an artifact manifest is an artifact pin [1.74ms]
+(pass) bug 310 contract engine guard: reads the compat version and its manifest text [1.53ms]
+(pass) bug 310 contract engine guard: bug 449: the default cache root is the macOS user cache folder, elsewhere the OS temp dir [0.02ms]
+(pass) bug 310 contract engine guard: bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error [5.47ms]
+(pass) bug 310 contract engine guard: keys the cache by version and manifest hash under the default root [5.71ms]
+(pass) bug 310 contract engine guard: an explicit cache folder wins over the default root [0.04ms]
+(pass) bug 310 contract engine guard: test-split builds the engine for every suite without ZGW_OMO_BIN [0.02ms]
+(pass) bug 310 contract engine guard: an explicit ZGW_OMO_BIN wins without looking at the cache [0.04ms]
+(pass) bug 310 contract engine guard: uses the built patched or stock engine of the cache [0.06ms]
+(pass) bug 310 contract engine guard: a missing engine fails with a visible cause instead of a bare omo [0.03ms]
+(pass) bug 310 contract engine guard: bug 471: the engine tree is the folder of ZGW_OMO_BIN, else of the cache's built engine [0.03ms]
+(pass) bug 310 contract engine guard: bug 471: a missing engine tree fails with the cause instead of another path [0.02ms]
+(pass) bug 310 contract engine guard: bug 449: the inventory lists every regular file, in nested folders, not folders or links [0.86ms]
+(pass) bug 310 contract engine guard: bug 449: an absent cache, or a tree without an inventory (the layout before bug 449), is not ready [1.74ms]
+(pass) bug 310 contract engine guard: bug 449: a built cache is ready with and without a manifest [2.85ms]
+(pass) bug 310 contract engine guard: bug 449: a cache that lost any file, as the OS temp cleaner deletes them, is not ready [2.75ms]
+(pass) bug 310 contract engine guard: bug 449: a rewritten cache file keeps the cache ready; a file turned into a folder, or a manifest file with another hash, does not [3.41ms]
+(pass) bug 310 contract engine guard: bug 449: the cache is a link to a generation, built once and then reused with a last-used stamp [3.32ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-BPOZA2/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a damaged cache is rebuilt in a new generation; the old one keeps its files and is retired [5.53ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-giulxf/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a cache folder of the layout before bug 449 is moved aside, retired and replaced by a link [4.68ms]
+CONTRACT_ENGINE damaged cache rebuilt /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-US6XuX/1.0.0-k
+(pass) bug 310 contract engine guard: bug 449: a failed build leaves no generation, keeps the old link and frees the lock [3.51ms]
+(pass) bug 310 contract engine guard: bug 449: two builders of one cache build it once; the waiter finds it finished [3.76ms]
+(pass) bug 310 contract engine guard: bug 449: a held lock refuses a second owner until it is freed, and gives up at the wait limit [1.65ms]
+(pass) bug 310 contract engine guard: bug 449: the lock of a process that is gone is taken over [4.55ms]
+(pass) bug 310 contract engine guard: bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error [0.99ms]
+(pass) bug 310 contract engine guard: bug 449: a lock that exists but cannot be read for ENOENT counts as held and is left in place [0.59ms]
+(pass) bug 310 contract engine guard: bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest [9.93ms]
+(pass) bug 310 contract engine guard: bug 449: pruning drops a cache unused for 3 days unless its lock is held [5.73ms]
+306 | 	const names = readdirSync(root);
+307 | 	const keys = new Set<string>();
+308 | 	for (const name of names) {
+309 | 		const at = name.indexOf(".gen-");
+310 | 		if (at > 0) keys.add(name.slice(0, at));
+311 | 		if (lstatSync(join(root, name)).isSymbolicLink() && !name.includes(".link-")) keys.add(name);
+            ^
+ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-zH4lAR/2.0.0-old'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-zH4lAR/2.0.0-old",
+ syscall: "lstat",
+   errno: -2,
+    code: "ENOENT"
+
+      at pruneContractEngines (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/fixtures/contract-engine.ts:311:7)
+      at interpose (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:158:3)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:492:3)
+      at withCache (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:113:9)
+(fail) bug 310 contract engine guard: bug 775: entries another run removes right after the first listing do not end the pruning [0.96ms]
+498 | 	}) },
+499 | 	{ name: "bug 775: a cache is listed again once its lock is held", run: (m) => withCache((c) => {
+500 | 		generation(c.root, "1.0.0-k.gen-a", {});
+501 | 		interpose({ call: "readdirSync", path: c.root, after: true, act: () => void generation(c.root, "1.0.0-k.gen-b", {}) },
+502 | 			() => m.engine.pruneContractEngines(c.root));
+503 | 		deepStrictEqual(readdirSync(c.root), []);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   '1.0.0-k.gen-b'
++ ]
+- []
+
+ generatedMessage: true,
+     actual: [ "1.0.0-k.gen-b" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:503:3
+      at withCache (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:113:9)
+(fail) bug 310 contract engine guard: bug 775: a cache is listed again once its lock is held [3.96ms]
+328 | 	const current = existsSync(dir) && lstatSync(dir).isSymbolicLink() ? readlinkSync(dir) : null;
+329 | 	for (const name of names) {
+330 | 		if (!name.startsWith(`${key}.gen-`) || name === current) continue;
+331 | 		const generation = join(root, name);
+332 | 		const finished = existsSync(join(generation, INVENTORY));
+333 | 		if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true });
+                                                                                        ^
+ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-PinhOB/1.0.0-k.gen-a'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-PinhOB/1.0.0-k.gen-a",
+ syscall: "lstat",
+   errno: -2,
+    code: "ENOENT"
+
+      at pruneCache (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/fixtures/contract-engine.ts:333:83)
+      at pruneContractEngines (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/fixtures/contract-engine.ts:317:4)
+      at interpose (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:158:3)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:514:4)
+      at withCache (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:113:9)
+(fail) bug 310 contract engine guard: bug 775: a generation removed outside the lock while it is examined counts as removed [0.88ms]
+322 | }
+323 | 
+324 | function pruneCache(root: string, key: string, names: readonly string[], now: number): void {
+325 | 	const dir = join(root, key);
+326 | 	const linked = lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() === true;
+327 | 	if (linked && idleMs(dir, now) > UNUSED_MS) unlinkSync(dir);
+                                                   ^
+ENOENT: no such file or directory, unlink '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-BPkcU3/2.0.0-old'
+    path: "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine-cache-BPkcU3/2.0.0-old",
+ syscall: "unlink",
+   errno: -2,
+    code: "ENOENT"
+
+      at pruneCache (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/fixtures/contract-engine.ts:327:46)
+      at pruneContractEngines (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/fixtures/contract-engine.ts:317:4)
+      at interpose (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:158:3)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:528:4)
+      at withCache (~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/test/unit/contract-engine.guards.ts:113:9)
+(fail) bug 310 contract engine guard: bug 775: a cache link or lock removed outside the lock does not end the pruning [1.12ms]
+(pass) bug 310 contract engine guard: bug 775: pruning still fails on an error that is not a vanished entry, and frees the lock [2.15ms]
+
+4 tests failed:
+(fail) bug 310 contract engine guard: bug 775: entries another run removes right after the first listing do not end the pruning [0.96ms]
+(fail) bug 310 contract engine guard: bug 775: a cache is listed again once its lock is held [3.96ms]
+(fail) bug 310 contract engine guard: bug 775: a generation removed outside the lock while it is examined counts as removed [0.88ms]
+(fail) bug 310 contract engine guard: bug 775: a cache link or lock removed outside the lock does not end the pruning [1.12ms]
+
+ 34 pass
+ 4 fail
+Ran 38 tests across 1 file. [246.00ms]
+guards-before exit 1
