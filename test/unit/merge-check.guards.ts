@@ -10,7 +10,8 @@ export interface Modules {
 	readonly queue: typeof import("../../src/merge/queue.ts");
 }
 
-const USAGE = "usage: zigmini merge-check --tested <sha> [--branch HEAD] [--target origin/dev] [--repo <dir>]";
+const USAGE = "usage: zigmini merge-check --tested <sha> [--branch HEAD] [--target origin/dev] [--repo <dir>]\n" +
+	"exit codes: 0 no new test run, 1 run the full test again, 2 error, 3 conflict (resolve it, then do as for 1), 4 or 5 run only the printed commands";
 
 async function git(repo: string, ...args: string[]): Promise<string> {
 	const child = Bun.spawn(["git", "-C", repo, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
@@ -140,7 +141,55 @@ async function withDocTests(run: (repo: string, tested: string) => Promise<void>
 	});
 }
 
-function summaryOf(out: readonly string[]): { verdict: string; files: number; docs: number; code: string[]; versions: string[]; docTests: string[]; tests: string[] } {
+/** Bug 774: the test folders of the fixture repos that the full test does not run. The commands run as they are, without a heavy slot. */
+const OUTSIDE = {
+	typecheck: "echo typecheck",
+	folders: { "test/engine/": "bun test {file}", "test/slow/": "echo slow {names}" },
+	unitFolder: "test/unit/", unitCommand: "bun test {files}", readers: ["test/unit/tree.test.ts"],
+};
+const PASSES = 'import { test } from "bun:test";\ntest("passes", () => {});\n';
+const FAILS = 'throw new Error("this file must not run");\n';
+
+/**
+ * A repo with tests outside the full test: test/slow/a.test.ts, the helper test/slow/h.ts that a unit helper imports, and the guards
+ * test/engine/b.guards.ts that a test in each of the two folders uses. All of it is in the tested feat branch.
+ */
+async function withOutside(run: (repo: string, tested: string) => Promise<void>, list: object = { ...DOC_TESTS, outsideFullTest: OUTSIDE }): Promise<void> {
+	await withRepo(async (repo) => {
+		await commit(repo, {
+			"test/doc-tests.json": JSON.stringify(list), "README.md": "# Demo\n", "package.json": pkg("1.0.0"),
+			"test/slow/a.test.ts": PASSES, "test/slow/h.ts": "export const h = 1;\n", "test/slow/unused.ts": "export const u = 1;\n",
+			"test/slow/shared.ts": "export const s = 1;\n", "test/fixtures/f.ts": 'export { s } from "../slow/shared";\n',
+			"test/slow/engine-b.test.ts": `${PASSES}const GUARDS = join(import.meta.dir, "../engine/b.guards.ts");\n`,
+			"test/engine/b.guards.ts": "export const b = 1;\n", "test/engine/b.test.ts": `import "./b.guards.ts";\n${PASSES}`, "test/engine/z.test.ts": FAILS,
+			"scripts/z.ts": 'run("test/engine/z.test.ts");\n', "docs/notes.md": "Run test/slow/a.test.ts and test/engine/b.test.ts.\n",
+			"test/unit/c.guards.ts": 'import "../slow/h.ts";\n', "test/unit/c.test.ts": `import "./c.guards.ts";\n${PASSES}`,
+			"test/unit/note.test.ts": `// See test/slow/a.test.ts.\n${FAILS}`, "test/unit/tree.test.ts": PASSES,
+			"test/unit/doc-links.test.ts": PASSES, "test/unit/manual.test.ts": PASSES,
+		}, "tests");
+		await git(repo, "checkout", "-q", "feat");
+		await git(repo, "merge", "-q", "--no-edit", "dev");
+		const tested = await git(repo, "rev-parse", "HEAD");
+		await git(repo, "checkout", "-q", "dev");
+		await run(repo, tested);
+	});
+}
+
+/** Runs each command that merge-check printed as it is, in the repo, and returns the exit codes. */
+async function runPrinted(repo: string, text: string): Promise<{ codes: number[]; output: string }> {
+	const codes: number[] = [];
+	let output = "";
+	for (const command of text.split("돌릴 명령:\n")[1]!.split("\n").filter((line) => line.startsWith("  "))) {
+		const child = Bun.spawn(["sh", "-c", command], { cwd: repo, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+			env: { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` } });
+		const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+		codes.push(code);
+		output += out + err;
+	}
+	return { codes, output };
+}
+
+function summaryOf(out: readonly string[]): { verdict: string; files: number; docs: number; code: string[]; versions: string[]; docTests: string[]; tests: string[]; outside?: string[]; run?: string[] } {
 	const line = out.join("").split("\n").find((text) => text.startsWith("MERGE_CHECK_SUMMARY "));
 	if (line === undefined) throw new Error("no summary line");
 	return JSON.parse(line.slice("MERGE_CHECK_SUMMARY ".length));
@@ -156,13 +205,122 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		expect(code.map(c.isDocPath)).toEqual(code.map(() => false));
 	} },
 	{ name: "verdict exit codes and summary line", run: ({ classify: c }) => {
-		expect([c.verdictExit("same"), c.verdictExit("docs_only"), c.verdictExit("code"), c.verdictExit("conflict"), c.verdictExit("doc_tests")])
-			.toEqual([0, 0, 1, 3, 4]);
-		expect(c.MERGE_CHECK_EXIT).toEqual({ noRetest: 0, retest: 1, error: 2, conflict: 3, docTests: 4 });
+		expect([c.verdictExit("same"), c.verdictExit("docs_only"), c.verdictExit("code"), c.verdictExit("conflict"), c.verdictExit("doc_tests"), c.verdictExit("outside_full_test")])
+			.toEqual([0, 0, 1, 3, 4, 5]);
+		expect(c.MERGE_CHECK_EXIT).toEqual({ noRetest: 0, retest: 1, error: 2, conflict: 3, docTests: 4, outsideFullTest: 5 });
 		expect(c.summaryLine({ verdict: "code", files: ["docs/a.md", "src/b.ts", "package.json"], docs: ["docs/a.md"], docTests: ["docs/a.md"], tests: ["test/unit/a.test.ts"],
 			versions: ["package.json"], code: ["src/b.ts"], conflicts: [] }))
 			.toBe('MERGE_CHECK_SUMMARY {"verdict":"code","files":3,"docs":1,"code":["src/b.ts"],"versions":["package.json"],"docTests":["docs/a.md"],"tests":["test/unit/a.test.ts"]}');
 	} },
+	{ name: "bug 774: namesFile sees a path, join() arguments and an import without extension, not a comment line or a longer name", run: ({ classify: c }) => {
+		const path = "test/slow/h.guards.ts";
+		const cases: [string, string, boolean][] = [
+			["test/unit/x.ts", 'import "../slow/h.guards.ts";', true], ["src/x.ts", 'read("test/slow/h.guards.ts")', true], ["src/x.ts", 'import("../test/slow/h.guards")', true],
+			["src/x.ts", 'join(ROOT, "test", "slow", "h.guards.ts")', true], ["src/x.ts", "join(ROOT, 'slow',\n\t'h.guards.ts')", true], ["a.sh", "bun test test/slow/h.guards.ts", true],
+			["test/slow/x.ts", 'import "./h.guards.ts";', true], ["test/slow/x.ts", 'join(import.meta.dir, "h.guards.ts")', true], ["test/slow/sub/x.ts", 'import "../h.guards.ts";', true],
+			["test/unit/x.ts", 'import "./h.guards.ts";', false], ["src/x.ts", 'read("test/slow/h.guards-more.ts")', false], ["src/x.ts", 'read("test/slow/h-guards.ts")', false],
+			["src/x.ts", "\t// test/slow/h.guards.ts", false], ["src/x.ts", "/**\n * test/slow/h.guards.ts\n */", false], ["src/x.ts", "/* see test/slow/h.guards.ts", false],
+			["src/x.ts", '/* a */ read("test/slow/h.guards.ts")', true], ["src/x.ts", '*/ read("test/slow/h.guards.ts")', true], ["src/x.ts", 'read("test/slow/h.guards.ts") // why', true],
+		];
+		expect(cases.map(([user, text]) => [user, text, c.namesFile(user, text, path)])).toEqual(cases);
+	} },
+	{ name: "bug 774: parseDocTests accepts the folders outside the full test and refuses any other shape", run: ({ classify: c }) => {
+		const parse = (outsideFullTest: unknown) => c.parseDocTests(JSON.stringify({ ...DOC_TESTS, outsideFullTest }));
+		expect(parse(OUTSIDE)).toEqual({ ...DOC_TESTS, outsideFullTest: OUTSIDE });
+		expect(parse({ ...OUTSIDE, readers: [] }).outsideFullTest?.readers).toEqual([]);
+		const refused: unknown[] = [null, "test/slow/", [], {}, { ...OUTSIDE, typecheck: "" }, { ...OUTSIDE, typecheck: 1 },
+			{ ...OUTSIDE, folders: null }, { ...OUTSIDE, folders: "test/slow/" }, { ...OUTSIDE, folders: {} }, { ...OUTSIDE, folders: { "test/slow": "bun test {files}" } }, { ...OUTSIDE, folders: { "test/../src/": "bun test {files}" } },
+			{ ...OUTSIDE, folders: { "test/": "bun test {files}" } }, { ...OUTSIDE, folders: { "test/slow/": "bun test" } }, { ...OUTSIDE, folders: { "test/slow/": 1 } },
+			{ ...OUTSIDE, folders: { ...OUTSIDE.folders, "test/more/": "bun test" } },
+			{ ...OUTSIDE, unitFolder: "test/unit" }, { ...OUTSIDE, unitFolder: 1 }, { ...OUTSIDE, unitCommand: "bun test" }, { ...OUTSIDE, unitCommand: 1 },
+			{ ...OUTSIDE, readers: undefined }, { ...OUTSIDE, readers: ["test/unit/a.guards.ts"] }];
+		for (const value of refused) expect(() => parse(value), JSON.stringify(value)).toThrow("doc_tests_invalid:outsideFullTest");
+	} },
+	{ name: "bug 774: a changed test that the full test does not run gives exit 5 and its commands, and stays code for the merge turn", run: ({ classify: c, cli }) => withOutside(async (repo, tested) => {
+		// Before bug 774 this change (like commit 64acd865e) was code with exit 1: the full test again, which does not run this file.
+		await git(repo, "checkout", "-q", "-b", "slow");
+		await commit(repo, { "test/slow/a.test.ts": `${PASSES}// changed\n`, "test/slow/new.test.ts": PASSES }, "slow tests");
+		expect((await c.branchChanges(repo, "dev", "slow")).code).toEqual(["test/slow/a.test.ts", "test/slow/new.test.ts"]);
+		await git(repo, "checkout", "-q", "dev");
+		await git(repo, "merge", "-q", "slow");
+		const r = await cliCheck(cli, repo, tested);
+		const run = ["echo typecheck", "echo slow a.test.ts new.test.ts", "bun test ./test/unit/tree.test.ts"];
+		const outside = ["test/slow/a.test.ts", "test/slow/new.test.ts"];
+		expect([r.exit, r.summary, r.err]).toEqual([5, { verdict: "outside_full_test", files: 2, docs: 0, code: [], versions: [], ...NO_DOC_TESTS, outside, run }, []]);
+		expect(r.text).toContain("전수 테스트가 돌리지 않는 시험만 바뀌었습니다. 전수 테스트는 다시 돌리지 않습니다. 아래 명령은 모두 돌립니다. dev 머지 전 zigmini scan은 그대로 합니다.\n"
+			+ `  test/slow/a.test.ts\n  test/slow/new.test.ts\n돌릴 명령:\n${run.map((command) => `  ${command}\n`).join("")}`);
+		expect(r.text).not.toContain("버전 값만 바뀐 파일:");
+	}) },
+	{ name: "bug 774: a changed helper runs every test that reaches it, together with the tests of changed documentation", run: ({ classify: c, cli }) => withOutside(async (repo, tested) => {
+		await commit(repo, { "test/engine/b.test.ts": `import "./b.guards.ts";\n${PASSES}// changed\n` }, "one test");
+		expect((await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).run)
+			.toEqual(["echo typecheck", "bun test ./test/engine/b.test.ts", "bun test ./test/unit/tree.test.ts"]);
+		await commit(repo, { "test/engine/b.test.ts": `import "./b.guards.ts";\n${PASSES}` }, "back");
+		await commit(repo, { "test/engine/b.guards.ts": "export const b = 2;\n" }, "guards");
+		expect((await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).run)
+			.toEqual(["echo typecheck", "bun test ./test/engine/b.test.ts", "echo slow engine-b.test.ts", "bun test ./test/unit/tree.test.ts"]);
+		await commit(repo, { "test/slow/h.ts": "export const h = 2;\n", "test/engine/b.test.ts": `import "./b.guards.ts";\n${PASSES}\n`, "README.md": "# Demo 2\n", "package.json": pkg("1.1.0") }, "more");
+		expect(await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" })).toEqual({ verdict: "outside_full_test",
+			files: ["README.md", "package.json", "test/engine/b.guards.ts", "test/engine/b.test.ts", "test/slow/h.ts"],
+			docs: ["README.md"], docTests: ["README.md"], tests: DOC_TESTS.tests, versions: ["package.json"], code: [], conflicts: [],
+			outside: ["test/engine/b.guards.ts", "test/engine/b.test.ts", "test/slow/h.ts"],
+			run: ["echo typecheck", "bun test ./test/engine/b.test.ts", "echo slow engine-b.test.ts",
+				"bun test ./test/unit/c.test.ts ./test/unit/doc-links.test.ts ./test/unit/manual.test.ts ./test/unit/tree.test.ts"] });
+		const r = await cliCheck(cli, repo, tested);
+		expect(r.exit).toBe(5);
+		expect(r.text).toContain("  test/slow/h.ts\n  README.md\n돌릴 명령:\n");
+		expect(r.text).toContain("버전 값만 바뀐 파일:\n  package.json\n");
+	}) },
+	{ name: "bug 774: any other change, a deleted, renamed or unused file, and a file that other code uses stay code", run: ({ cli }) => withOutside(async (repo) => {
+		const changes: [string, () => Promise<unknown>, string[]][] = [
+			["a fixture too", () => commit(repo, { "test/slow/a.test.ts": `${PASSES}\n`, "test/fixtures/g.ts": "g\n" }, "x"), ["test/fixtures/g.ts", "test/slow/a.test.ts"]],
+			["a unit test too", () => commit(repo, { "test/slow/a.test.ts": `${PASSES}\n`, "test/unit/tree.test.ts": `${PASSES}\n` }, "x"), ["test/slow/a.test.ts", "test/unit/tree.test.ts"]],
+			["the list itself", () => commit(repo, { "test/slow/a.test.ts": `${PASSES}\n`, "test/doc-tests.json": JSON.stringify({ ...DOC_TESTS, outsideFullTest: { ...OUTSIDE, readers: [] } }) }, "x"),
+				["test/doc-tests.json", "test/slow/a.test.ts"]],
+			["a deleted file", async () => { await git(repo, "rm", "-q", "test/slow/a.test.ts"); await git(repo, "commit", "-q", "-m", "x"); }, ["test/slow/a.test.ts"]],
+			["a renamed file", async () => { await git(repo, "mv", "test/slow/a.test.ts", "test/slow/d.test.ts"); await git(repo, "commit", "-q", "-m", "x"); }, ["test/slow/a.test.ts", "test/slow/d.test.ts"]],
+			["a source file moved in", async () => { await git(repo, "mv", "src/a.ts", "test/slow/s.test.ts"); await git(repo, "commit", "-q", "-m", "x"); }, ["src/a.ts", "test/slow/s.test.ts"]],
+			["a helper that no test uses", () => commit(repo, { "test/slow/unused.ts": "export const u = 2;\n" }, "x"), ["test/slow/unused.ts"]],
+			["a helper that a fixture imports", () => commit(repo, { "test/slow/shared.ts": "export const s = 2;\n", "test/slow/a.test.ts": `import "./shared.ts";\n${PASSES}` }, "x"), ["test/slow/a.test.ts", "test/slow/shared.ts"]],
+			["a test that a script names", () => commit(repo, { "test/engine/z.test.ts": `${FAILS}\n` }, "x"), ["test/engine/z.test.ts"]],
+			["a name for no shell", () => commit(repo, { "test/slow/a;b.test.ts": PASSES }, "x"), ["test/slow/a;b.test.ts"]],
+		];
+		// The tested commit is dev's own, so that src/a.ts can move without a conflict with feat.
+		const start = await git(repo, "rev-parse", "dev");
+		for (const [what, change, code] of changes) {
+			await git(repo, "checkout", "-q", "-B", "moved", start);
+			await change();
+			const out = capture();
+			const exit = await cli.runMergeCheck(["--tested", start, "--branch", start, "--target", "moved", "--repo", repo], out.io);
+			expect([what, exit, summaryOf(out.out).code, summaryOf(out.out).run]).toEqual([what, 1, code, undefined]);
+		}
+	}) },
+	{ name: "bug 774: a search that can't read every file is an error, not an answer", run: ({ cli }) => withOutside(async (repo, tested) => {
+		await commit(repo, { "test/slow/a.test.ts": `${PASSES}\n` }, "slow test");
+		const lost = await git(repo, "rev-parse", "dev:test/slow/unused.ts");
+		rmSync(join(repo, ".git/objects", lost.slice(0, 2), lost.slice(2)));
+		const out = capture();
+		expect(await cli.runMergeCheck(["--tested", tested, "--branch", "feat", "--target", "dev", "--repo", repo], out.io)).toBe(2);
+		expect(out.out).toEqual([]);
+		expect(out.err.join("")).toStartWith("merge-check: git grep");
+	}) },
+	{ name: "bug 774: a repository that names no folders outside its full test keeps the full test", run: ({ cli }) => withOutside(async (repo, tested) => {
+		await commit(repo, { "test/slow/a.test.ts": `${PASSES}\n` }, "slow test");
+		const r = await cliCheck(cli, repo, tested);
+		expect([r.exit, r.summary]).toEqual([1, { verdict: "code", files: 1, docs: 0, code: ["test/slow/a.test.ts"], versions: [], ...NO_DOC_TESTS }]);
+	}, DOC_TESTS) },
+	{ name: "bug 774: the commands printed for exit 4 and exit 5 run as they are, and run nothing else", run: ({ cli }) => withOutside(async (repo, tested) => {
+		await commit(repo, { "README.md": "# Demo 2\n" }, "readme");
+		const docs = await cliCheck(cli, repo, tested);
+		const four = await runPrinted(repo, docs.text);
+		expect([docs.exit, four.codes]).toEqual([4, [0]]);
+		expect(four.output).toContain("Ran 2 tests across 2 files.");
+		await commit(repo, { "test/engine/b.guards.ts": "export const b = 2;\n" }, "guards");
+		const outside = await cliCheck(cli, repo, tested);
+		const five = await runPrinted(repo, outside.text);
+		expect([outside.exit, five.codes]).toEqual([5, [0, 0, 0, 0]]);
+		for (const line of ["typecheck\n", "Ran 1 test across 1 file.", "slow engine-b.test.ts\n", "Ran 3 tests across 3 files."]) expect(five.output).toContain(line);
+	}) },
 	{ name: "docs-only target move needs no retest", run: ({ classify: c }) => withRepo(async (repo, tested) => {
 		await commit(repo, { "docs/x.md": "doc 2\n", "CHANGELOG.md": "# Changelog\n- entry\n" }, "docs");
 		const result = await c.mergeCheck({ repo, tested, branch: "feat", target: "dev" });
@@ -299,7 +457,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const conflict = capture();
 		expect(await cli.runMergeCheck(args, conflict.io)).toBe(3);
 		expect(summaryOf(conflict.out).verdict).toBe("conflict");
-		expect(conflict.out.join("")).toContain("  src/a.ts\n");
+		expect(conflict.out.join("")).toContain("머지 충돌이 있습니다. 충돌을 푼 뒤 종료 코드 1과 같이 최종 시험을 다시 돌립니다.\n  src/a.ts\n");
 		const same = capture();
 		expect(await cli.runMergeCheck(["--tested", tested, "--branch", tested, "--target", tested, "--repo", repo], same.io)).toBe(0);
 		expect(summaryOf(same.out).verdict).toBe("same");
