@@ -94,7 +94,7 @@ async function permissionReplacement(messages: ChatMessage[], start: number, com
 		} }]);
 	}
 	if (command.seq !== undefined && !result(completeId)) return toolStream([{ id: completeId, name: "zgw_work_report", args: {
-		...common, kind: "completed", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
+		...common, kind: "completed", scope: "work", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
 	} }]);
 	const final: unknown = JSON.parse(messageText(result(command.seq === undefined ? linkId : completeId)));
 	const succeeded = record(final) && (command.seq === undefined ? record(final.decision) : record(final.update) && final.update.kind === "completed");
@@ -369,7 +369,7 @@ Bun.serve({
 					routedStream = toolStream([{ id: writeId, name: "write", args: { path: `expired-${expiry}.txt`, content: "must not write without approval\n" } }]);
 				} else if (!results.some((message) => message.tool_call_id === reportId)) {
 					routedStream = toolStream([{ id: reportId, name: "zgw_work_report", args: {
-						kind: "completed", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
+						kind: "completed", scope: "work", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
 					} }]);
 				} else {
 					const blocked = messageText(results.find((message) => message.tool_call_id === reportId)).includes("required_decisions_pending");
@@ -386,7 +386,7 @@ Bun.serve({
 					} }]);
 				} else if (!results.some((message) => message.tool_call_id === completedId)) {
 					routedStream = toolStream([{ id: completedId, name: "zgw_work_report", args: {
-						kind: "completed", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
+						kind: "completed", scope: "work", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
 					} }]);
 				} else {
 					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ORIGINAL_REPORTED ${command.command_id}` }, null) + chunk({}, "stop");
@@ -409,7 +409,7 @@ Bun.serve({
 			routedStream = toolStream([{
 				id: `call_work_report_${command.command_id}`, name: "zgw_work_report",
 				args: {
-					kind: command.kind === "cancel" ? "cancelled" : "completed",
+					kind: command.kind === "cancel" ? "cancelled" : "completed", scope: "work",
 					command_seq: command.command_seq, summary: reportMarker ? `ZGW_TEST_REPORT ${reportMarker}` : "Fixture result",
 					details: { fake_model: true, remaining: [] },
 				},

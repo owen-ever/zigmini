@@ -16,7 +16,7 @@ const SUITES: readonly { readonly name: string; readonly regions: readonly Mutat
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/work.ts#literal-swap#0#return store.lastWorkCommand(command.workId, (c) => (c.kind === \"cancel\" && record(c.payload) && c.payload.mode === \"interrupt\" && c.delivery !== \"pending\") ||":
+	"src/work.ts#literal-swap#0#return store.lastWorkCommand(command.workId, (c) => (userStop(c) && c.delivery !== \"pending\") ||":
 		"The transmit loop sends a pending cancel before any later command (its `find` takes the first pending cancel in seq order), so no instruct is ever sent while an earlier cancel is still pending: the `pending` exclusion never decides.",
 	"src/hub.ts#relational-flip#0#return { seq, revision, lifted: this.store.lastSeq(convId, OWNER_STOP_LIFTED) > seq };":
 		"Event seqs are unique across the Store: a lift event can never have the stop marker's own seq, so > and >= agree.",

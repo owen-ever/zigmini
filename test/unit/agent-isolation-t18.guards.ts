@@ -41,7 +41,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "this.settleCancelledInputs(convId, answer);", lines: 1 },
 	{ file: "src/work.ts", anchor: "function ownerInstruct(command: WorkCommand)" },
 	{ file: "src/work.ts", anchor: "function stoppedSince(" },
-	{ file: "src/work.ts", anchor: "const lift = !interrupt && ownerInstruct(command)", lines: 1 },
+	{ file: "src/work.ts", anchor: "const lift = ownerInstruct(command)", lines: 1 },
 	// Attempt 2, verifier F-D1: a lost cancel closes from an idle read only when that read shows every owned execution ended.
 	{ file: "src/work.ts", anchor: "quiet: ownedQuiet(state.lifecycle), stateReadAt, matched", lines: 1 },
 	{ file: CLASSIFIER, anchor: "if (latest.kind === \"cancel\" && state?.quiet === false)", lines: 1 },

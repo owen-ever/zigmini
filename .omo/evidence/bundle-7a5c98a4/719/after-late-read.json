@@ -1,0 +1,405 @@
+{
+ "an answer being written": [
+  {
+   "sentMs": [
+    1020
+   ],
+   "waitedMs": [
+    26
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1032
+   },
+   "requests": 2,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: r1-first WRITE 60",
+    "assistant: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 ",
+    "user: r1-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1021
+   ],
+   "waitedMs": [
+    23
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1030
+   },
+   "requests": 2,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: r2-first WRITE 60",
+    "assistant: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 ",
+    "user: r2-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1019
+   ],
+   "waitedMs": [
+    28
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1030
+   },
+   "requests": 2,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: r3-first WRITE 60",
+    "assistant: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 ",
+    "user: r3-later1 please"
+   ]
+  }
+ ],
+ "only thinking so far": [
+  {
+   "sentMs": [
+    1003
+   ],
+   "waitedMs": [
+    36
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1021
+   },
+   "requests": 2,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: r4-first THINK 60 r4-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1009
+   ],
+   "waitedMs": [
+    45
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1041
+   },
+   "requests": 2,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: ve. Save durable facts now, or decide nothing qualifies. </memory_notice> r5-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1006
+   ],
+   "waitedMs": [
+    26
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 10,
+    "ms": 1015
+   },
+   "requests": 2,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: ve. Save durable facts now, or decide nothing qualifies. </memory_notice> r6-later1 please"
+   ]
+  }
+ ],
+ "a running tool is not cut and runs once": [
+  {
+   "sentMs": [
+    1255
+   ],
+   "waitedMs": [
+    34
+   ],
+   "firstAnswer": {
+    "how": "written",
+    "words": 1,
+    "ms": 102
+   },
+   "requests": 2,
+   "cutAnswers": 0,
+   "lastAnswer": "written",
+   "toolStartMs": [
+    242
+   ],
+   "toolEndMs": [
+    3244
+   ],
+   "conversation": [
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant[calls 1]: ",
+    "tool[result]:  do not re-run it. eval({ action: \"peek\" | \"stop\", cell_id }) or eval({ action: \"list\" }).",
+    "user: r7-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1129
+   ],
+   "waitedMs": [
+    29
+   ],
+   "firstAnswer": {
+    "how": "written",
+    "words": 1,
+    "ms": 100
+   },
+   "requests": 2,
+   "cutAnswers": 0,
+   "lastAnswer": "written",
+   "toolStartMs": [
+    124
+   ],
+   "toolEndMs": [
+    3126
+   ],
+   "conversation": [
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant[calls 1]: ",
+    "tool[result]:  do not re-run it. eval({ action: \"peek\" | \"stop\", cell_id }) or eval({ action: \"list\" }).",
+    "user: r8-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1130
+   ],
+   "waitedMs": [
+    58
+   ],
+   "firstAnswer": {
+    "how": "written",
+    "words": 1,
+    "ms": 101
+   },
+   "requests": 2,
+   "cutAnswers": 0,
+   "lastAnswer": "written",
+   "toolStartMs": [
+    122
+   ],
+   "toolEndMs": [
+    3124
+   ],
+   "conversation": [
+    "user: Save durable facts now, or decide nothing qualifies. </memory_notice> r9-first TOOL <file>",
+    "assistant[calls 1]: ",
+    "tool[result]:  do not re-run it. eval({ action: \"peek\" | \"stop\", cell_id }) or eval({ action: \"list\" }).",
+    "user: r9-later1 please"
+   ]
+  }
+ ],
+ "a tool call being written is finished and runs once": [
+  {
+   "sentMs": [
+    1018
+   ],
+   "waitedMs": [
+    2068
+   ],
+   "firstAnswer": {
+    "how": "written",
+    "words": 30,
+    "ms": 3052
+   },
+   "requests": 2,
+   "cutAnswers": 0,
+   "lastAnswer": "written",
+   "toolStartMs": [
+    3087
+   ],
+   "toolEndMs": [
+    6089
+   ],
+   "conversation": [
+    "user: ave durable facts now, or decide nothing qualifies. </memory_notice> r10-first CALL <file>",
+    "assistant[calls 1]: ",
+    "tool[result]: fter that and completes as one notification. peek/stop/list with eval({ action, cell_id })",
+    "user: r10-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1007
+   ],
+   "waitedMs": [
+    2069
+   ],
+   "firstAnswer": {
+    "how": "written",
+    "words": 30,
+    "ms": 3048
+   },
+   "requests": 2,
+   "cutAnswers": 0,
+   "lastAnswer": "written",
+   "toolStartMs": [
+    3077
+   ],
+   "toolEndMs": [
+    6079
+   ],
+   "conversation": [
+    "user: ave durable facts now, or decide nothing qualifies. </memory_notice> r11-first CALL <file>",
+    "assistant[calls 1]: ",
+    "tool[result]: fter that and completes as one notification. peek/stop/list with eval({ action, cell_id })",
+    "user: r11-later1 please"
+   ]
+  },
+  {
+   "sentMs": [
+    1004
+   ],
+   "waitedMs": [
+    2077
+   ],
+   "firstAnswer": {
+    "how": "written",
+    "words": 30,
+    "ms": 3053
+   },
+   "requests": 2,
+   "cutAnswers": 0,
+   "lastAnswer": "written",
+   "toolStartMs": [
+    3081
+   ],
+   "toolEndMs": [
+    6083
+   ],
+   "conversation": [
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant[calls 1]: ",
+    "tool[result]: fter that and completes as one notification. peek/stop/list with eval({ action, cell_id })",
+    "user: r12-later1 please"
+   ]
+  }
+ ],
+ "three messages in a row": [
+  {
+   "sentMs": [
+    1017,
+    1017,
+    1017
+   ],
+   "waitedMs": [
+    27,
+    75,
+    136
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1026
+   },
+   "requests": 4,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: . Save durable facts now, or decide nothing qualifies. </memory_notice> r13-first WRITE 60",
+    "assistant: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 ",
+    "user: r13-later1 please",
+    "assistant: short-answer",
+    "user: r13-later2 please",
+    "assistant: short-answer",
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>"
+   ]
+  },
+  {
+   "sentMs": [
+    1007,
+    1007,
+    1007
+   ],
+   "waitedMs": [
+    30,
+    89,
+    192
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 11,
+    "ms": 1017
+   },
+   "requests": 4,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 ",
+    "user: r14-later1 please",
+    "assistant: short-answer",
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant: short-answer",
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>"
+   ]
+  },
+  {
+   "sentMs": [
+    1005,
+    1005,
+    1005
+   ],
+   "waitedMs": [
+    27,
+    92,
+    263
+   ],
+   "firstAnswer": {
+    "how": "closed",
+    "words": 10,
+    "ms": 1014
+   },
+   "requests": 4,
+   "cutAnswers": 1,
+   "lastAnswer": "written",
+   "toolStartMs": [],
+   "toolEndMs": [],
+   "conversation": [
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 ",
+    "user: r15-later1 please",
+    "assistant: short-answer",
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>",
+    "assistant: short-answer",
+    "user: ur last memory save. Save durable facts now, or decide nothing qualifies. </memory_notice>"
+   ]
+  }
+ ]
+}

@@ -348,6 +348,8 @@ test("enabled startup recovers a final reply appended after a work was recorded 
 		summary: "done", details: {},
 	});
 	expect(t.store.getWork(work.id)?.status).toBe("completed");
+	// Bug 768: a session that is not held yet would be opened once for that. 0: no command lifted a hold yet.
+	t.store.recordWorkUpdate(work.id, { sourceKey: "ended-hold:0", kind: "observation", commandSeq: null, summary: "ended_session_held", details: {} });
 	t.router.stop();
 	t.omo.entries.set(sid, [{ id: "final-after-report", type: "message",
 		message: { role: "assistant", content: "completed reply", stopReason: "stop" } }]);
@@ -409,7 +411,7 @@ test("persisted work entry is collected before its native session can park", asy
 });
 function report(command: WorkCommand, sourceSessionPath: string, kind = "completed", reportId = "report-1") {
 	const requestKey = JSON.stringify([sourceSessionPath, reportId]);
-	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, summary: "result", details: { verified: true } };
+	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, ...(kind === "completed" ? { scope: "work" } : {}), summary: "result", details: { verified: true } };
 	return { requestKey, entry: { id: reportId, type: "custom", customType: "zgw.work_report", data } };
 }
 
@@ -821,7 +823,8 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	expect((await h.http(body)).status).toBe(200);
 	expect(h.store.getWork(work.id)?.status).toBe("completed");
 	await h.router.reconcile(work.id);
-	expect(h.store["listWorkUpdates"](work.id)).toHaveLength(1);
+	// One report, and the hold of the ended work's session (bug 768).
+	expect(h.store["listWorkUpdates"](work.id).map((update) => [update.kind, update.summary])).toEqual([["completed", r.entry.data.summary], ["observation", "ended_session_hold_sent"], ["observation", "ended_session_held"]]);
 	expect(h.store.getWork(work.id)?.omoCursor).toBe(r.entry.id);
 	const foreign = await h.start("foreign");
 	expect((await h.http({ ...body, payload: { ...body.payload, work_id: foreign.work.id } })).status).toBe(403);
@@ -2066,10 +2069,10 @@ test("the worker report tool finds a received envelope that OMO extended with an
 	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
 	try {
 		const context = { sessionManager: { getSessionFile: () => "/work.jsonl", getEntries: () => entries } };
-		await expect(tool.execute("unreceived", { kind: "completed", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
+		await expect(tool.execute("unreceived", { kind: "completed", scope: "work", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
 			.rejects.toThrow("report_command_not_received");
 		expect(bodies).toHaveLength(0);
-		await tool.execute("received", { kind: "completed", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
+		await tool.execute("received", { kind: "completed", scope: "work", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
 		expect(entries[1]?.data).toMatchObject({ work_id: workId, command_id: commandId, command_seq: 3, kind: "completed" });
 		expect(bodies).toHaveLength(1);
 	} finally {

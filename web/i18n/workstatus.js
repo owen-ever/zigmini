@@ -1,7 +1,7 @@
 export default {
 	en: {
 		"workstatus.fold.expand": "Show work status", "workstatus.fold.hide": "Hide work status",
-		"workstatus.state.running": "Running", "workstatus.state.waiting_input": "Waiting for input", "workstatus.state.waiting": "Waiting", "workstatus.state.unresponsive": "Unresponsive", "workstatus.state.stopped": "Stopped", "workstatus.state.broken": "Broken", "workstatus.state.unknown": "Checking", "workstatus.state.idle": "Idle", "workstatus.state.completed": "Completed", "workstatus.state.failed": "Failed", "workstatus.state.cancelled": "Cancelled", "workstatus.state.children": "Waiting for child tasks",
+		"workstatus.state.running": "Running", "workstatus.state.waiting_input": "Waiting for input", "workstatus.state.waiting": "Waiting", "workstatus.state.unresponsive": "Unresponsive", "workstatus.state.stopped": "Stopped", "workstatus.state.broken": "Broken", "workstatus.state.unknown": "Checking", "workstatus.state.idle": "Idle", "workstatus.state.completed": "Completed", "workstatus.state.failed": "Failed", "workstatus.state.cancelled": "Cancelled", "workstatus.state.children": "Waiting for child tasks", "workstatus.waitingFor.instruction": "Waiting for the next instruction",
 		"workstatus.kind.session": "Session", "workstatus.kind.work": "Work",
 		"workstatus.time.now": "Just now", "workstatus.time.minutes": "{count} min ago", "workstatus.time.hours": "{count} hr ago", "workstatus.time.days": "{count} days ago",
 		"workstatus.caption.unavailable": "Checking work status…", "workstatus.caption.empty": "No active work",
@@ -19,7 +19,7 @@ export default {
 	},
 	ko: {
 		"workstatus.fold.expand": "작업 상태 펼치기", "workstatus.fold.hide": "작업 상태 숨기기",
-		"workstatus.state.running": "진행 중", "workstatus.state.waiting_input": "입력 대기", "workstatus.state.waiting": "대기 중", "workstatus.state.unresponsive": "응답 없음", "workstatus.state.stopped": "멈춤", "workstatus.state.broken": "고장", "workstatus.state.unknown": "확인 중", "workstatus.state.idle": "쉬는 중", "workstatus.state.completed": "완료", "workstatus.state.failed": "실패", "workstatus.state.cancelled": "취소됨", "workstatus.state.children": "하위 작업 대기",
+		"workstatus.state.running": "진행 중", "workstatus.state.waiting_input": "입력 대기", "workstatus.state.waiting": "대기 중", "workstatus.state.unresponsive": "응답 없음", "workstatus.state.stopped": "멈춤", "workstatus.state.broken": "고장", "workstatus.state.unknown": "확인 중", "workstatus.state.idle": "쉬는 중", "workstatus.state.completed": "완료", "workstatus.state.failed": "실패", "workstatus.state.cancelled": "취소됨", "workstatus.state.children": "하위 작업 대기", "workstatus.waitingFor.instruction": "다음 지시를 기다립니다",
 		"workstatus.kind.session": "세션", "workstatus.kind.work": "작업",
 		"workstatus.time.now": "방금", "workstatus.time.minutes": "{count}분 전", "workstatus.time.hours": "{count}시간 전", "workstatus.time.days": "{count}일 전",
 		"workstatus.caption.unavailable": "작업 상태를 확인하는 중입니다.", "workstatus.caption.empty": "지금 하고 있는 작업이 없습니다.",

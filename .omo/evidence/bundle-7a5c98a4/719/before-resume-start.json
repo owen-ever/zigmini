@@ -1,0 +1,270 @@
+{
+ "a message starts the turn": [
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  }
+ ],
+ "a message starts the turn, start held 400 ms": [
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  }
+ ],
+ "a work notice starts the turn": [
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  }
+ ],
+ "a work notice starts the turn, start held 400 ms": [
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "-,queued",
+   "resume": "scheduled",
+   "order": "second,first",
+   "outcome": "resumed"
+  }
+ ],
+ "after a stop": [
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "first,second",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "first,second",
+   "outcome": "resumed"
+  },
+  {
+   "answers": "started,queued",
+   "resume": "scheduled",
+   "order": "first,second",
+   "outcome": "resumed"
+  }
+ ]
+}

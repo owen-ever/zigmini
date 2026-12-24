@@ -37,7 +37,7 @@ function workReply(messages: Message[], envelope: string): string | undefined {
 	const suffix = command.command_id.replaceAll("-", "");
 	if (!result(messages, `wp${suffix}`)) return call(`wp${suffix}`, "zgw_notice_probe", { message: run[1] });
 	if (!result(messages, `wr${suffix}`)) {
-		return call(`wr${suffix}`, "zgw_work_report", { kind: "completed", command_seq: command.command_seq,
+		return call(`wr${suffix}`, "zgw_work_report", { kind: "completed", scope: "work", command_seq: command.command_seq,
 			summary: "Notice probe finished", details: { remaining: [] } });
 	}
 	return say("ZGW_NOTICE_WORK_DONE");

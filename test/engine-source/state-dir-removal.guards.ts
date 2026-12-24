@@ -27,6 +27,18 @@ async function inTemp(m: Modules, run: (dir: string, make: (id: string) => strin
 	try { await run(dir, make); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** `count` removals of a folder that cannot be removed are asked for at once: each one fails, and one after that removes it. */
+const refused = (count: number) => (m: Modules) => inTemp(m, async (dir, make) => {
+	const folder = make("mon_a"), parent = dirname(folder);
+	chmodSync(parent, 0o500);
+	try {
+		const answers = await Promise.allSettled(Array.from({ length: count }, () => m.remove(dir, "mon_a")));
+		deepStrictEqual(answers.map(({ status }) => status), Array.from({ length: count }, () => "rejected"));
+	} finally { chmodSync(parent, 0o700); }
+	await m.remove(dir, "mon_a");
+	strictEqual(existsSync(folder), false);
+});
+
 /** Fail without the patch. */
 export const CHANGE_GUARDS: readonly Guard<Modules>[] = [
 	{
@@ -38,6 +50,11 @@ export const CHANGE_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([same, existsSync(folder)], [true, false]);
 		}),
 	},
+];
+
+/** Asked of the patched engine only. Without the patch the two removals race, which is bug 766 itself: now and then one of them succeeds. */
+export const SHARED_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a removal that fails says so to everyone who waits for it, and the next one tries again", run: refused(2) },
 ];
 
 export const KEPT_GUARDS: readonly Guard<Modules>[] = [
@@ -61,19 +78,9 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(folders.map((folder) => existsSync(folder)), [false, false]);
 		}),
 	},
-	{
-		name: "a removal that fails says so to everyone who waits for it, and the next one tries again",
-		run: (m) => inTemp(m, async (dir, make) => {
-			const folder = make("mon_a"), parent = dirname(folder);
-			chmodSync(parent, 0o500);
-			try { deepStrictEqual((await Promise.allSettled([m.remove(dir, "mon_a"), m.remove(dir, "mon_a")])).map(({ status }) => status), ["rejected", "rejected"]); }
-			finally { chmodSync(parent, 0o700); }
-			await m.remove(dir, "mon_a");
-			strictEqual(existsSync(folder), false);
-		}),
-	},
+	{ name: "a removal that fails says so, and the next one tries again", run: refused(1) },
 ];
-export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [...CHANGE_GUARDS, ...KEPT_GUARDS];
+export const BEHAVIOR_GUARDS: readonly Guard<Modules>[] = [...CHANGE_GUARDS, ...SHARED_GUARDS, ...KEPT_GUARDS];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+	const dir = monitorStateDir(terminalDir, monitorId);", lines: 6 },

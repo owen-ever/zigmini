@@ -181,7 +181,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-status.ts", anchor: "if (work?.state === \"failed\") throw new WorkSlotError", lines: 2 },
 	{ file: "src/work-status.ts", anchor: "if (!FINISHED.has(work.state) && !placed.has(work.id)", lines: 1 },
-	{ file: "src/store.ts", anchor: ".run(command.seq, request.kind === \"instruct\" ? \"submitted\" : work.status", lines: 1 },
+	{ file: "src/store.ts", anchor: ".run(command.seq, request.kind === \"instruct\" && !waits ? \"submitted\" : work.status", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;", lines: 1 },
 	{ file: "web/workstatus.js", anchor: "clearable: CLEARABLE.has(item.state),", lines: 1 },
 ];

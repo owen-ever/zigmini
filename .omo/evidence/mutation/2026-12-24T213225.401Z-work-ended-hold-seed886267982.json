@@ -1,0 +1,164 @@
+{
+  "target": "bug 768 work ended hold",
+  "seed": 886267982,
+  "candidates": 97,
+  "excluded": {},
+  "ms": 9721,
+  "results": [
+    {
+      "id": "src/engine/owned-execution.ts#logical-flip#0#return error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "file": "src/engine/owned-execution.ts",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\treturn error instanceof OmoCommandError && error.code.startsWith(\"background must be \");",
+      "after": "\treturn error instanceof OmoCommandError || error.code.startsWith(\"background must be \");",
+      "killedBy": "a hold that failed is reported and sent again at the next end of a turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 750
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (TERMINAL_WORK.has(work.status) && this.unheldEnd(work) !== command.seq) return;",
+      "file": "src/work.ts",
+      "line": 1616,
+      "operator": "equality-flip",
+      "before": "\t\tif (TERMINAL_WORK.has(work.status) && this.unheldEnd(work) !== command.seq) return;",
+      "after": "\t\tif (TERMINAL_WORK.has(work.status) && this.unheldEnd(work) === command.seq) return;",
+      "killedBy": "a cancel that came while the hold still stopped a turn starts from the queue, also after a restart of the gateway, and nothing else does: an old command of the ended work started again",
+      "verdict": "killed",
+      "ms": 476
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!(error instanceof OmoCommandError) || error.code !== \"session_not_attached\") return false;",
+      "file": "src/work.ts",
+      "line": 1217,
+      "operator": "equality-flip",
+      "before": "\t\tif (!(error instanceof OmoCommandError) || error.code !== \"session_not_attached\") return false;",
+      "after": "\t\tif (!(error instanceof OmoCommandError) || error.code === \"session_not_attached\") return false;",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: session_not_attached, open false, list null",
+      "verdict": "killed",
+      "ms": 716
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#[\"accepted\", \"rejected\", \"unknown\"].includes(c.delivery))?.seq ?? 0;",
+      "file": "src/work.ts",
+      "line": 90,
+      "operator": "literal-swap",
+      "before": "\t\t[\"accepted\", \"rejected\", \"unknown\"].includes(c.delivery))?.seq ?? 0;",
+      "after": "\t\t[\"accepted\", \"rejected\", \"live\"].includes(c.delivery))?.seq ?? 0;",
+      "killedBy": "a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 602
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#binding.holdRefused = true;",
+      "file": "src/work.ts",
+      "line": 1236,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tbinding.holdRefused = true;",
+      "after": "\t\t\t\tbinding.holdRefused = false;",
+      "killedBy": "an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 696
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#return noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "file": "src/work.ts",
+      "line": 108,
+      "operator": "negation-removal",
+      "before": "\treturn noted(ENDED_HOLD_SENT_KEY, hold) && !noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "after": "\treturn noted(ENDED_HOLD_SENT_KEY, hold) && noted(ENDED_HOLD_LIFTED_KEY, hold) ? hold : null;",
+      "killedBy": "releases the hold right before the next instruction of a failed work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 283
+    },
+    {
+      "id": "src/work.ts#boolean-flip#0#if (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "file": "src/work.ts",
+      "line": 1850,
+      "operator": "boolean-flip",
+      "before": "\t\tif (event.type === \"agent_end\" && event.willRetry !== true) this.endTurnOver(workId);",
+      "after": "\t\tif (event.type === \"agent_end\" && event.willRetry !== false) this.endTurnOver(workId);",
+      "killedBy": "holds at the first end of a turn after the report, once, though the engine goes on and never settles: the reporting turn is tried again",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (open?.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "file": "src/work.ts",
+      "line": 1946,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (open?.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "after": "\t\t\tif (open?.has(work.sessionPath) && this.unheldEnd(work) === null) await this.recover(work.id, generation);",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 286
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#const cleanUp = command.kind === \"cancel\" && !interrupt && !stopped;",
+      "file": "src/work.ts",
+      "line": 1132,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst cleanUp = command.kind === \"cancel\" && !interrupt && !stopped;",
+      "after": "\t\t\tconst cleanUp = command.kind === \"cancel\" && interrupt && !stopped;",
+      "killedBy": "a second end report on a later cancel is held after its own turn, too: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 418
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return true;",
+      "file": "src/work.ts",
+      "line": 1242,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "an instruction waits until the engine answered the hold, then the release and the instruction follow: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 661
+    },
+    {
+      "id": "src/work.ts#negation-removal#1#if (!record(listed) || !Array.isArray(listed.sessions)) return null;",
+      "file": "src/work.ts",
+      "line": 94,
+      "operator": "negation-removal",
+      "before": "\tif (!record(listed) || !Array.isArray(listed.sessions)) return null;",
+      "after": "\tif (!record(listed) || Array.isArray(listed.sessions)) return null;",
+      "killedBy": "holds the work session when the gateway restarts between the report and the end of the turn: the restarted gateway left the ended work's session un-held",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (open?.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "file": "src/work.ts",
+      "line": 1946,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (open?.has(work.sessionPath) && this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "after": "\t\t\tif (open?.has(work.sessionPath) || this.unheldEnd(work) !== null) await this.recover(work.id, generation);",
+      "killedBy": "a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed: a closed session cannot go on by itself",
+      "verdict": "killed",
+      "ms": 818
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!(error instanceof OmoCommandError) || error.code !== \"session_not_attached\") return false;",
+      "file": "src/work.ts",
+      "line": 1217,
+      "operator": "logical-flip",
+      "before": "\t\tif (!(error instanceof OmoCommandError) || error.code !== \"session_not_attached\") return false;",
+      "after": "\t\tif (!(error instanceof OmoCommandError) && error.code !== \"session_not_attached\") return false;",
+      "killedBy": "a hold refused because the session closed on its way is no error and not noted as held; every other refusal is reported: host_draining, open false, list null",
+      "verdict": "killed",
+      "ms": 745
+    },
+    {
+      "id": "src/work.ts#return-change#0#if (!record(listed) || !Array.isArray(listed.sessions)) return null;",
+      "file": "src/work.ts",
+      "line": 94,
+      "operator": "return-change",
+      "before": "\tif (!record(listed) || !Array.isArray(listed.sessions)) return null;",
+      "after": "\tif (!record(listed) || !Array.isArray(listed.sessions)) return \"context_changed\";",
+      "killedBy": "a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed: open?.has is not a function. (In 'open?.has(work.sessionPath)', 'open?.has' is undefined)",
+      "verdict": "killed",
+      "ms": 789
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,140 @@
+# Trial of the recommended fix in a temp copy outside the worktree. No product code in the worktree was changed.
+# Test lines are selected from the output, not the whole output. Slot command: bun run heavy test --clean-env -- sh <script>
+
+## 1. First idea: every DecisionStoreError counts as handled
+(pass) bug 739: TRIAL: a card already held as owner_unknown takes its answer again [32.09ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: size [16.85ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compactions [16.30ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: age [16.45ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual [18.37ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual_force [17.34ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compaction_failed [15.69ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: lost_close [16.38ms]
+(pass) bug 739: a chat message as the first event after the replacement leaves the question answerable [18.98ms]
+(pass) bug 739: a question main did not wait for takes its answer in the new session [15.29ms]
+(pass) bug 739: a selection card of main takes its answer in the new session [15.99ms]
+(pass) bug 739: a permission card of the replaced session takes no answer [15.25ms]
+(pass) bug 739: a git guard card of the replaced session is closed and takes no answer [14.28ms]
+(pass) bug 743: a report refused by rule is handled once over many turn ends, with its card open and after it closed [23.66ms]
+(pass) bug 743: a report the live request already refused is handled at most once more [17.68ms]
+(pass) bug 387: a work's reports after a refused one are applied, and the refused one is read once [18.26ms]
+(pass) bug 387: commands a work received are not called unreached because an old report was refused [17.76ms]
+(pass) bug 743: a report that met a database error is tried again and then applied [20.79ms]
+(pass) bug 387: a work's report that met a database error is tried again and then applied [16.53ms]
+(pass) bug 387: without a refused report the same commands raise no alert [17.47ms]
+ 20 pass
+ 0 fail
+TRIAL_NEW_EXIT 0
+
+Neighbouring unit tests on the same copy: 618 pass, 2 fail.
+- ledger.test.ts:431 "a main work report applies with its decision change, is retried after invalid_decision, ...": a real conflict with the first idea.
+- hub.test.ts "public Android envelopes ...": ENOENT, the temp copy had no android folder.
+Type check of the worktree with the new tests: TSC_EXIT 0
+
+## 2. Narrowed fix: a refusal that waits for the session history is tried again
+(pass) bug 739: TRIAL: a card already held as owner_unknown takes its answer again [49.47ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: size [24.67ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compactions [19.68ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: age [21.03ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual [19.72ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual_force [18.37ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compaction_failed [17.80ms]
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: lost_close [19.55ms]
+(pass) bug 739: a chat message as the first event after the replacement leaves the question answerable [20.53ms]
+(pass) bug 739: a question main did not wait for takes its answer in the new session [18.68ms]
+(pass) bug 739: a selection card of main takes its answer in the new session [17.04ms]
+(pass) bug 739: a permission card of the replaced session takes no answer [16.22ms]
+(pass) bug 739: a git guard card of the replaced session is closed and takes no answer [16.89ms]
+(pass) bug 743: a report refused by rule is handled once over many turn ends, with its card open and after it closed [28.67ms]
+(pass) bug 743: a report the live request already refused is handled at most once more [23.30ms]
+(pass) bug 387: a work's reports after a refused one are applied, and the refused one is read once [21.89ms]
+(pass) bug 387: commands a work received are not called unreached because an old report was refused [22.35ms]
+(pass) bug 743: a report that met a database error is tried again and then applied [22.13ms]
+(pass) bug 387: a work's report that met a database error is tried again and then applied [18.51ms]
+(pass) bug 387: without a refused report the same commands raise no alert [19.79ms]
+(pass) a main work report applies with its decision change, is retried after invalid_decision, and publishes only after commit [14.74ms]
+ 41 pass
+ 0 fail
+TRIAL2_EXIT 0
+
+## 3. The narrowed fix
+[exit 1]
+diff -ru src/decisions.ts trial/src/decisions.ts
+--- src/decisions.ts	2026-12-24 19:04:50
++++ trial/src/decisions.ts	2026-12-24 19:14:44
+@@ -762,6 +762,11 @@
+ 					this.review(decision.id, context);
+ 					decision = this.required(decision.id);
+ 				}
++				// TRIAL 739: a card an earlier version held for its replaced session takes its answer again.
++				if (context === null && decision.workId === null && decision.status === "needs_review" && decision.reason === "owner_unknown" &&
++					decision.submissionId === null && decision.bindingState === "closed") {
++					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "main_released" });
++				}
+ 				if (decision.bindingState === "live" && decision.deadlineAt !== null && decision.deadlineAt <= now) {
+ 					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });
+ 				}
+diff -ru src/hub.ts trial/src/hub.ts
+--- src/hub.ts	2026-12-24 19:04:50
++++ trial/src/hub.ts	2026-12-24 19:25:06
+@@ -10,7 +10,7 @@
+ import { existsSync, readFileSync, statSync } from "node:fs";
+ import { isDeepStrictEqual } from "node:util";
+ import { mediaFile } from "./media.ts";
+-import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
++import { DecisionStoreError, releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+ import { type TranscriptLog, toRecord } from "./transcript.ts";
+ import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
+ import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
+@@ -1465,6 +1465,7 @@
+ 					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
+ 					for (const event of this.store.eventsOf(convId, ["action.request", "action.resolved"], before)) this.publishStored(event);
+ 				} catch (error) {
++					if (error instanceof DecisionStoreError && !error.awaitsHistory) this.store.markLedgerApplied(path, entry.entryId);
+ 					console.error("main question report reconciliation:", error);
+ 				}
+ 				continue;
+diff -ru src/store.ts trial/src/store.ts
+--- src/store.ts	2026-12-24 19:04:50
++++ trial/src/store.ts	2026-12-24 19:25:06
+@@ -511,7 +511,7 @@
+ }
+ 
+ export class DecisionStoreError extends Error {
+-	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required" | "schedule_principal_required", readonly decision: Decision | null = null) {
++	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required" | "schedule_principal_required", readonly decision: Decision | null = null, readonly awaitsHistory = false) {
+ 		super(code);
+ 	}
+ }
+@@ -5002,7 +5002,9 @@
+ 			return newer ? "context_changed" : null;
+ 		}
+ 		const current = this.getConversation(decision.ownerConv)?.threadId;
+-		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
++		// TRIAL 739: the engine waits for none of these any more, so the answer goes to the conversation's current session.
++		const released = !decision.permission && !gitGuardCard(decision) && (decision.bindingState === "expired" || decision.bindingState === "closed");
++		if (!decision.sourceSessionPath || (!released && decision.sourceSessionPath !== current)) return "owner_unknown";
+ 		// Bug 93: an answer to a main question reaches main after any chat sent since (the native wait, or a follow-up
+ 		// command carrying the question), and main judges it there; a chat line alone never discards the chosen answer.
+ 		if (gitGuardCard(decision) || (decision.method === "question" && !decision.permission)) return null;
+@@ -5412,7 +5414,7 @@
+ 			const input = this.getEvent(operation.data.mainInputSeq);
+ 			if (!input || !object(input.data) || typeof input.data.text !== "string") throw new DecisionStoreError("invalid_decision");
+ 			const expected = input.data.text;
+-			if (!userMessages.some((message) => message.split("\n").includes(expected))) throw new DecisionStoreError("invalid_decision");
++			if (!userMessages.some((message) => message.split("\n").includes(expected))) throw new DecisionStoreError("invalid_decision", null, true);
+ 			const replacement = this.replaceDecisionFromReport({
+ 				scope: `conv:${conv}`, sourceSessionPath: sessionPath, reportId: value.report_id,
+ 				submissionId: value.command_id, details: value.details,
+diff -ru src/work.ts trial/src/work.ts
+--- src/work.ts	2026-12-24 19:04:50
++++ trial/src/work.ts	2026-12-24 19:14:44
+@@ -1459,6 +1459,7 @@
+ 				// The live report call already showed the worker this refusal; recovery skips the entry.
+ 				// Unresolved commands retain their receipt state; completion needs a new valid report.
+ 				if (error instanceof WorkStoreError && ["question_without_decision", "unresolved_work_commands", "invalid_replacement_details"].includes(error.code)) continue;
++				if (error instanceof DecisionStoreError) continue;
+ 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
+ 				deferred = Math.min(deferred, index);
+ 			}
+

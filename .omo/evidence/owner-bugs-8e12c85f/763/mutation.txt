@@ -1,0 +1,308 @@
+Bug 763, mutation runs
+commit c129defc53b72c2370d860f023c1386feb7ba008 with uncommitted fix; engine source OMO 5.1.188 / senpi 2026.12.23-4 with every senpi patch of series.json, chatgpt-usage-method last
+Seeds were drawn at random by each run. ZGW_MUTATION_SEED=<seed> replays one.
+
+SUMMARY
+engine-source-chatgpt-usage-method  seed 538971324   every candidate  35/35 killed, no survivor
+usage-chatgpt-sign-in               seed 1772656789  every candidate  21/21 killed, 2 excluded as equivalent
+usage-command (changed lines)       seed 1017481583  every candidate on them  7/7 killed
+usage-command                       seed 1265976797  sample of 16 of 98  16/16 killed
+First gateway run, seed 1134619627: 22/25. The three survivors:
+- deleting  if (kind !== "codex") return "";  showed that the line was not needed; it was removed from src/usage.ts.
+- return null;  in the catch of jwtClaims, deleted or changed: equivalent, because the result is only read as claims?.[name], which is
+  undefined for null, undefined and a string alike. The reason is in EQUIVALENT of test/mutation/usage-chatgpt-sign-in.test.ts.
+
+########## FINAL GATEWAY RUN, ended 2026-12-24 20:30:44 KST
+command: bun run heavy mutation --clean-env -- sh <temp>/run-c.sh "$PWD"
+(the next one: ZGW_MUTATION_SLICE=1/1, every candidate)
+=== bun run test:mutation usage-chatgpt-sign-in
+$ bun scripts/mutation-run.ts usage-chatgpt-sign-in
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/usage-chatgpt-sign-in.test.ts:
+MUTATION_SEED seed=1772656789 sample=21 candidates=21 excluded=2
+MUTATION_CONTROL ms=63 limit=10000 base=10000
+MUTANT {"file":"src/usage.ts","line":156,"operator":"claim-dropped","before":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","after":"const member = null ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_account_user_id"}
+MUTANT {"file":"src/usage.ts","line":156,"operator":"claim-dropped","before":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","after":"const member = text(auth?.chatgpt_account_user_id) ?? null ?? text(auth?.user_id);","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_user_id"}
+MUTANT {"file":"src/usage.ts","line":406,"operator":"equality-flip","before":"if (row.status === \"ok\") last.set(owned, row.windows);","after":"if (row.status !== \"ok\") last.set(owned, row.windows);","killedBy":"another Claude account in the slot does not show the account before it: its own windows"}
+MUTANT {"file":"src/usage.ts","line":406,"operator":"remembered-by-slot","before":"if (row.status === \"ok\") last.set(owned, row.windows);","after":"if (row.status === \"ok\") last.set(key, row.windows);","killedBy":"another Claude account in the slot does not show the account before it: its own windows"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"member-dropped","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"return `/${jwtAccountId(token, accountId)}`;","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_account_user_id"}
+MUTANT {"file":"src/usage.ts","line":185,"operator":"equality-flip","before":"siwc: account.route === \"siwc\",","after":"siwc: account.route !== \"siwc\",","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account"}
+MUTANT {"file":"src/usage.ts","line":156,"operator":"claim-dropped","before":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","after":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? null;","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: user_id"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"whole-token-is-the-owner","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"return `${member}/${token}`;","killedBy":"a renewed token of the same account still shows its last limit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":42,"operator":"text-without-address","before":"ko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage\",","after":"ko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com\",","killedBy":"its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean: ko: the row names the usage page, got: · default (chatgpt-subscription): 이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com"}
+MUTANT {"file":"src/usage.ts","line":404,"operator":"owner-dropped","before":"const owned = `${key}/${ownerOf(account)}`;","after":"const owned = `${key}/${\"\"}`;","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":153,"operator":"claude-owner-dropped","before":"if (\"cliDir\" in credential) return credential.cliDir;","after":"if (\"cliDir\" in credential) return \"\";","killedBy":"another Claude account in the slot does not show the account before it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"workspace-dropped","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"return `${member}/`;","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":144,"operator":"statement-deletion","before":"return text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;","after":"","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":135,"operator":"statement-deletion","before":"return record(JSON.parse(Buffer.from(token.split(\".\")[1] ?? \"\", \"base64url\").toString(\"utf8\")));","after":"","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":153,"operator":"statement-deletion","before":"if (\"cliDir\" in credential) return credential.cliDir;","after":"","killedBy":"another Claude account in the slot does not show the account before it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"statement-deletion","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":381,"operator":"equality-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc && access === null) return { ...base, status: \"notShared\" };","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account"}
+MUTANT {"file":"src/usage.ts","line":408,"operator":"remembered-by-slot","before":"const windows = last.get(owned);","after":"const windows = last.get(key);","killedBy":"another Claude account in the slot does not show the account before it: its own windows"}
+MUTANT {"file":"src/usage.ts","line":381,"operator":"logical-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc || access !== null) return { ...base, status: \"notShared\" };","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for a pool of both"}
+MUTANT {"file":"src/usage.ts","line":41,"operator":"text-without-address","before":"en: \"This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage\",","after":"en: \"This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com\",","killedBy":"its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean: en: the row names the usage page, got: · default (chatgpt-subscription): This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com"}
+MUTANT {"file":"src/usage.ts","line":381,"operator":"statement-deletion","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account"}
+MUTATION_RESULT seed=1772656789 killed=21/21 ms=2682
+MUTATION_EVIDENCE <temp>/mutation/2026-12-24T113040.725Z-usage-chatgpt-sign-in-seed1772656789.json
+(pass) bug 763 guard tests kill a seeded sample of code mutants of the ChatGPT sign-in rows of /usage [2683.33ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.70s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+=== exit 0
+(the next one: ZGW_MUTATION_ID='siwc|owned|jwtAccountId|claims', every candidate on a changed line)
+=== bun run test:mutation usage-command
+$ bun scripts/mutation-run.ts usage-command
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/usage-command.test.ts:
+MUTATION_ID_FILTER pattern=siwc|owned|jwtAccountId|claims kept=7 of=98
+MUTATION_SEED seed=1017481583 sample=7 candidates=98 excluded=0
+MUTATION_CONTROL ms=70 limit=10000 base=10000
+MUTANT {"file":"src/usage.ts","line":381,"operator":"statement-deletion","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"","killedBy":"continue-with-chatgpt-account-is-asked-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":185,"operator":"equality-flip","before":"siwc: account.route === \"siwc\",","after":"siwc: account.route !== \"siwc\",","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":360,"operator":"equality-flip","before":"const accountId = kind === \"codex\" ? jwtAccountId(access, account.accountId) : null;","after":"const accountId = kind !== \"codex\" ? jwtAccountId(access, account.accountId) : null;","killedBy":"provider-headers-and-chatgpt-account-id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":381,"operator":"logical-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc || access !== null) return { ...base, status: \"notShared\" };","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":381,"operator":"equality-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc && access === null) return { ...base, status: \"notShared\" };","killedBy":"continue-with-chatgpt-account-is-asked-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":406,"operator":"equality-flip","before":"if (row.status === \"ok\") last.set(owned, row.windows);","after":"if (row.status !== \"ok\") last.set(owned, row.windows);","killedBy":"rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":144,"operator":"statement-deletion","before":"return text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;","after":"","killedBy":"provider-headers-and-chatgpt-account-id: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1017481583 killed=7/7 ms=971
+MUTATION_EVIDENCE <temp>/mutation/2026-12-24T113041.892Z-usage-command-seed1017481583.json
+(pass) Todo 25 and bug 433 guard tests kill a seeded sample of code mutants of the /usage command [972.59ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [988.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
+=== exit 0
+=== bun run test:mutation usage-command
+$ bun scripts/mutation-run.ts usage-command
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/usage-command.test.ts:
+MUTATION_SEED seed=1265976797 sample=16 candidates=98 excluded=0
+MUTATION_CONTROL ms=79 limit=10000 base=10000
+MUTANT {"file":"src/usage.ts","line":424,"operator":"equality-flip","before":"return window.resetsAt === null ? remaining : `${remaining}${say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`;","after":"return window.resetsAt !== null ? remaining : `${remaining}${say(USAGE_TEXT.reset, { time: stamp(window.resetsAt, timeZone) })}`;","killedBy":"rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":183,"operator":"equality-flip","before":"credential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },","after":"credential: cliDir !== null ? { cliDir } : dirId === null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":170,"operator":"relational-flip","before":"const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: \"default\" }];","after":"const pool = Array.isArray(entry.accounts) && entry.accounts.length >= 0 ? entry.accounts : [{ ...entry, name: \"default\" }];","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":428,"operator":"equality-flip","before":"if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;","after":"if (rows.length !== 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;","killedBy":"rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":463,"operator":"statement-deletion","before":"if (\"missing\" in auth) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.emptyAuth)}`;","after":"","killedBy":"report-modes-read-the-agent-folder: false == true"}
+MUTANT {"file":"src/usage.ts","line":392,"operator":"number-shift","before":"return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };","after":"return windows.length > 1 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: say(USAGE_TEXT.noUsage) };","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":280,"operator":"statement-deletion","before":"if (windows.length > 0) return windows;","after":"","killedBy":"claude-windows-from-limits-or-fields: even one current window takes precedence over legacy fields"}
+MUTANT {"file":"src/usage.ts","line":175,"operator":"logical-flip","before":"const dirId = kind === \"claude\" && account.store === \"claude-cli\" ? text(account.dirId) : null;","after":"const dirId = kind === \"claude\" || account.store === \"claude-cli\" ? text(account.dirId) : null;","killedBy":"claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":381,"operator":"logical-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc || access !== null) return { ...base, status: \"notShared\" };","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":296,"operator":"negation-removal","before":"if (!win || seconds === null) continue;","after":"if (win || seconds === null) continue;","killedBy":"codex-windows-sorted-by-span-with-reset-sources: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":230,"operator":"statement-deletion","before":"return { access: text(oauth?.accessToken), expires: finite(oauth?.expiresAt) };","after":"","killedBy":"claude-cli-account-reads-its-own-keychain-item: Cannot destructure property 'access' from null or undefined value"}
+MUTANT {"file":"src/usage.ts","line":183,"operator":"equality-flip","before":"credential: cliDir !== null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },","after":"credential: cliDir === null ? { cliDir } : dirId !== null ? { access: null, expires: null } : { access: text(account.access), expires: finite(account.expires) },","killedBy":"pool-slots-pin-and-email-redaction: null is not an object (evaluating 'configDir.normalize')"}
+MUTANT {"file":"src/usage.ts","line":176,"operator":"logical-flip","before":"const cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) && agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;","after":"const cliDir = dirId !== null && CLAUDE_CLI_DIR_ID.test(dirId) || agentDir !== undefined ? join(agentDir, \"anthropic-subscription-claude\", dirId) : null;","killedBy":"claude-cli-account-reads-its-own-keychain-item: The \"paths[2]\" property must be of type string, got object"}
+MUTANT {"file":"src/usage.ts","line":359,"operator":"number-shift","before":"if (kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-20\";","after":"if (kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2026-04-20\";","killedBy":"provider-headers-and-chatgpt-account-id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":194,"operator":"statement-deletion","before":"return `Claude Code-credentials-${createHash(\"sha256\").update(configDir.normalize(\"NFC\")).digest(\"hex\").slice(0, 8)}`;","after":"","killedBy":"claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":175,"operator":"equality-flip","before":"const dirId = kind === \"claude\" && account.store === \"claude-cli\" ? text(account.dirId) : null;","after":"const dirId = kind === \"claude\" && account.store !== \"claude-cli\" ? text(account.dirId) : null;","killedBy":"claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1265976797 killed=16/16 ms=2068
+MUTATION_EVIDENCE <temp>/mutation/2026-12-24T113044.156Z-usage-command-seed1265976797.json
+(pass) Todo 25 and bug 433 guard tests kill a seeded sample of code mutants of the /usage command [2069.75ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.09s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+=== exit 0
+RUN_EXIT 0
+/dev/disk3s5   482797652 307292844 145066836    68% 10565875 1450668360    1%   /System/Volumes/Data
+17456 KB fseventsd
+
+########## ENGINE RUN AND FIRST GATEWAY RUN, ended 2026-12-24 20:14:01 KST
+command: bun run heavy mutation --clean-env -- sh <temp>/run-m.sh "$PWD"
+/dev/disk3s5   482797652 309050980 143308700    69% 10656198 1433087000    1%   /System/Volumes/Data
+14448 KB fseventsd
+$ bun host/heavy-slot.ts run mutation --clean-env -- sh "<temp>/run-m.sh" "~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-763"
+=== ZGW_MUTATION_SLICE=1/1 (every candidate) bun run test:mutation usage-chatgpt-sign-in engine-source-chatgpt-usage-method
+$ bun scripts/mutation-run.ts usage-chatgpt-sign-in engine-source-chatgpt-usage-method
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-chatgpt-usage-method.test.ts:
+MUTATION_CONTROL ms=1247 limit=60000 base=60000
+MUTATION_SEED seed=538971324 sample=35 candidates=35
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#clear-counts-as-newest#0#+\t\tthis.#write(key, previous, { provider, account, windows: [], reportedAt: previous.reportedAt });","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":31,"operator":"clear-counts-as-newest","killedBy":"a running engine takes the number that a sibling already read for the new account: Expected values to be strictly deep-equal:","verdict":"killed","ms":1130}
+(pass) engine source chatgpt-usage-method sentinel 1/35 kills a seeded mutant of the unasked sign-in and the account marks [1175.15ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#siwc-token-is-sent#0#+\t\t\t\t\t\t\tif (slot.route === \"siwc\") return { error: LIMITS_NOT_SHARED };","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":121,"operator":"siwc-token-is-sent","killedBy":"the poll does not send the token of a Continue with ChatGPT account to chatgpt.com, and still asks for the legacy account beside it: Expected values to be strictly deep-equal:","verdict":"killed","ms":968}
+(pass) engine source chatgpt-usage-method sentinel 2/35 kills a seeded mutant of the unasked sign-in and the account marks [1011.06ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#store-not-cleared#0#+\t\tthis.#clearReplaced(accounts);","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":217,"operator":"store-not-cleared","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":985}
+(pass) engine source chatgpt-usage-method sentinel 3/35 kills a seeded mutant of the unasked sign-in and the account marks [1029.01ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#replaced-reading-stays#0#+\t\tconst after = withResults(withoutReplaced(readUsageCache(path), accounts), results, token);","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":234,"operator":"replaced-reading-stays","killedBy":"a sibling that writes the old account's number back during the look does not bring it back: Expected values to be strictly deep-equal:","verdict":"killed","ms":1048}
+(pass) engine source chatgpt-usage-method sentinel 4/35 kills a seeded mutant of the unasked sign-in and the account marks [1095.97ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-without-issuer#0#+\t\t\t? JSON.stringify([slot.issuer, slot.subject, slot.clientId])","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":134,"operator":"mark-without-issuer","killedBy":"another Continue with ChatGPT account in a slot does not show what a turn of the account before it reported: issuer","verdict":"killed","ms":1079}
+(pass) engine source chatgpt-usage-method sentinel 5/35 kills a seeded mutant of the unasked sign-in and the account marks [1122.10ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\tconst notShared = limits.error === LIMITS_NOT_SHARED;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":57,"operator":"equality-flip","killedBy":"/gpt-account gives such an account a state of its own: not a sign-in that went stale, and not a limit that is still to come: the line names the usage page and no failed look, got: limits: last check failed: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage","verdict":"killed","ms":1008}
+(pass) engine source chatgpt-usage-method sentinel 6/35 kills a seeded mutant of the unasked sign-in and the account marks [1055.06ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-names-the-workspace#0#+\t\t\t: (extractChatGptSubscriptionIdentity(access) ?? extractChatGptSubscriptionAccountId(access));","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":135,"operator":"mark-names-the-workspace","killedBy":"another member of the same Team workspace in a slot is another account: chatgpt_account_user_id","verdict":"killed","ms":1118}
+(pass) engine source chatgpt-usage-method sentinel 7/35 kills a seeded mutant of the unasked sign-in and the account marks [1165.93ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\treturn reading.mark === undefined ? account.limitsNotShared !== true : reading.mark === account.mark;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":166,"operator":"equality-flip","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1098}
+(pass) engine source chatgpt-usage-method sentinel 8/35 kills a seeded mutant of the unasked sign-in and the account marks [1144.44ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#text-without-address#0#+\t\"this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage\";","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":14,"operator":"text-without-address","killedBy":"/gpt-account gives such an account a state of its own: not a sign-in that went stale, and not a limit that is still to come: the line names the usage page and no failed look, got: limits: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com","verdict":"killed","ms":1075}
+(pass) engine source chatgpt-usage-method sentinel 9/35 kills a seeded mutant of the unasked sign-in and the account marks [1119.86ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-not-read#0#+\t\tconst mark = text(reading?.mark);","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":178,"operator":"mark-not-read","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1144}
+(pass) engine source chatgpt-usage-method sentinel 10/35 kills a seeded mutant of the unasked sign-in and the account marks [1188.30ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-not-remembered#0#+\t\t\tthis.#marks.set(key, account.mark);","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":244,"operator":"mark-not-remembered","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":1310}
+(pass) engine source chatgpt-usage-method sentinel 11/35 kills a seeded mutant of the unasked sign-in and the account marks [1352.83ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#boolean-flip#0#+\t\tif (account === undefined) return true;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":165,"operator":"boolean-flip","killedBy":"what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file: Expected values to be strictly deep-equal:","verdict":"killed","ms":1444}
+(pass) engine source chatgpt-usage-method sentinel 12/35 kills a seeded mutant of the unasked sign-in and the account marks [1484.73ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\tslot.route === \"siwc\"","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":133,"operator":"equality-flip","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1466}
+(pass) engine source chatgpt-usage-method sentinel 13/35 kills a seeded mutant of the unasked sign-in and the account marks [1512.19ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-is-readable#0#+\treturn identity === undefined ? undefined : createHash(\"sha256\").update(identity).digest(\"hex\");","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":136,"operator":"mark-is-readable","killedBy":"no token, account ID, member or registration reaches the shared file or /gpt-account: legacy: fake-member-1","verdict":"killed","ms":1200}
+(pass) engine source chatgpt-usage-method sentinel 14/35 kills a seeded mutant of the unasked sign-in and the account marks [1246.67ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#1#+\t\treturn reading.mark === undefined ? account.limitsNotShared !== true : reading.mark === account.mark;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":166,"operator":"equality-flip","killedBy":"what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file: Expected values to be strictly deep-equal:","verdict":"killed","ms":1098}
+(pass) engine source chatgpt-usage-method sentinel 15/35 kills a seeded mutant of the unasked sign-in and the account marks [1145.57ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-not-written#0#+\t\t\t\t\t\tresults.set(key, { ...reading, mark: account.mark }),","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":228,"operator":"mark-not-written","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1022}
+(pass) engine source chatgpt-usage-method sentinel 16/35 kills a seeded mutant of the unasked sign-in and the account marks [1069.29ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#boolean-flip#0#+\t\treturn reading.mark === undefined ? account.limitsNotShared !== true : reading.mark === account.mark;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":166,"operator":"boolean-flip","killedBy":"what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file: Expected values to be strictly deep-equal:","verdict":"killed","ms":1067}
+(pass) engine source chatgpt-usage-method sentinel 17/35 kills a seeded mutant of the unasked sign-in and the account marks [1113.02ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\t\t\t\t\t...(slot.route === \"siwc\" ? { limitsNotShared: true as const } : {}),","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":119,"operator":"equality-flip","killedBy":"what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file: Expected values to be strictly deep-equal:","verdict":"killed","ms":1054}
+(pass) engine source chatgpt-usage-method sentinel 18/35 kills a seeded mutant of the unasked sign-in and the account marks [1098.78ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-needs-a-member#0#+\t\t\t: (extractChatGptSubscriptionIdentity(access) ?? extractChatGptSubscriptionAccountId(access));","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":135,"operator":"mark-needs-a-member","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1054}
+(pass) engine source chatgpt-usage-method sentinel 19/35 kills a seeded mutant of the unasked sign-in and the account marks [1102.55ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#replaced-reading-stays#0#+\t\tconst before = withoutReplaced(readUsageCache(path), accounts);","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":216,"operator":"replaced-reading-stays","killedBy":"another member of the same Team workspace in a slot is another account: chatgpt_account_user_id","verdict":"killed","ms":1055}
+(pass) engine source chatgpt-usage-method sentinel 20/35 kills a seeded mutant of the unasked sign-in and the account marks [1097.32ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\t\t...(mark === undefined ? {} : { mark }),","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":186,"operator":"equality-flip","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1095}
+(pass) engine source chatgpt-usage-method sentinel 21/35 kills a seeded mutant of the unasked sign-in and the account marks [1141.23ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#2#+\t\treturn reading.mark === undefined ? account.limitsNotShared !== true : reading.mark === account.mark;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":166,"operator":"equality-flip","killedBy":"another legacy account in a slot does not show the number of the account before it, at the first pass and after a failed look: Expected values to be strictly deep-equal:","verdict":"killed","ms":1229}
+(pass) engine source chatgpt-usage-method sentinel 22/35 kills a seeded mutant of the unasked sign-in and the account marks [1278.74ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\tif (account === undefined) return true;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":165,"operator":"equality-flip","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":1125}
+(pass) engine source chatgpt-usage-method sentinel 23/35 kills a seeded mutant of the unasked sign-in and the account marks [1168.76ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-without-subject#0#+\t\t\t? JSON.stringify([slot.issuer, slot.subject, slot.clientId])","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":134,"operator":"mark-without-subject","killedBy":"another Continue with ChatGPT account in a slot does not show what a turn of the account before it reported: subject","verdict":"killed","ms":1077}
+(pass) engine source chatgpt-usage-method sentinel 24/35 kills a seeded mutant of the unasked sign-in and the account marks [1120.12ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#logical-flip#0#+\t\t\tif (this.#marks.has(key) && this.#marks.get(key) !== account.mark)","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":242,"operator":"logical-flip","killedBy":"numbers that a turn of a Continue with ChatGPT account reported are shown without a failed look beside them: limits: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage","verdict":"killed","ms":1099}
+(pass) engine source chatgpt-usage-method sentinel 25/35 kills a seeded mutant of the unasked sign-in and the account marks [1145.78ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\tconst failed = limits.error === undefined || notShared ? \"\" : `; last check failed: ${limits.error}`;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":69,"operator":"equality-flip","killedBy":"numbers that a turn of a Continue with ChatGPT account reported are shown without a failed look beside them: before the poll","verdict":"killed","ms":1083}
+(pass) engine source chatgpt-usage-method sentinel 26/35 kills a seeded mutant of the unasked sign-in and the account marks [1128.39ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\t\t\t\t\t\tif (slot.route === \"siwc\") return { error: LIMITS_NOT_SHARED };","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":121,"operator":"equality-flip","killedBy":"the poll does not send the token of a Continue with ChatGPT account to chatgpt.com, and still asks for the legacy account beside it: Expected values to be strictly deep-equal:","verdict":"killed","ms":1079}
+(pass) engine source chatgpt-usage-method sentinel 27/35 kills a seeded mutant of the unasked sign-in and the account marks [1124.17ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#clear-keeps-windows#0#+\t\tthis.#write(key, previous, { provider, account, windows: [], reportedAt: previous.reportedAt });","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":31,"operator":"clear-keeps-windows","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":1196}
+(pass) engine source chatgpt-usage-method sentinel 28/35 kills a seeded mutant of the unasked sign-in and the account marks [1247.99ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#boolean-flip#0#+\t\t\t\t\t\t...(slot.route === \"siwc\" ? { limitsNotShared: true as const } : {}),","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":119,"operator":"boolean-flip","killedBy":"what an older engine left without a mark is dropped for a Continue with ChatGPT account, and other accounts stay in the file: Expected values to be strictly deep-equal:","verdict":"killed","ms":1143}
+(pass) engine source chatgpt-usage-method sentinel 29/35 kills a seeded mutant of the unasked sign-in and the account marks [1188.31ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\treturn identity === undefined ? undefined : createHash(\"sha256\").update(identity).digest(\"hex\");","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":136,"operator":"equality-flip","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":1133}
+(pass) engine source chatgpt-usage-method sentinel 30/35 kills a seeded mutant of the unasked sign-in and the account marks [1176.67ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#first-pass-clears#0#+\t\t\tif (this.#marks.has(key) && this.#marks.get(key) !== account.mark)","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":242,"operator":"first-pass-clears","killedBy":"numbers that a turn of a Continue with ChatGPT account reported are shown without a failed look beside them: limits: this sign-in does not report the remaining limit; see ChatGPT Settings > Usage: https://chatgpt.com/settings/usage","verdict":"killed","ms":1193}
+(pass) engine source chatgpt-usage-method sentinel 31/35 kills a seeded mutant of the unasked sign-in and the account marks [1236.62ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#mark-without-client#0#+\t\t\t? JSON.stringify([slot.issuer, slot.subject, slot.clientId])","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":134,"operator":"mark-without-client","killedBy":"another Continue with ChatGPT account in a slot does not show what a turn of the account before it reported: clientId","verdict":"killed","ms":1082}
+(pass) engine source chatgpt-usage-method sentinel 32/35 kills a seeded mutant of the unasked sign-in and the account marks [1128.30ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\tif (previous === undefined) return;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":30,"operator":"equality-flip","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":1089}
+(pass) engine source chatgpt-usage-method sentinel 33/35 kills a seeded mutant of the unasked sign-in and the account marks [1139.15ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#logical-flip#0#+\tconst failed = limits.error === undefined || notShared ? \"\" : `; last check failed: ${limits.error}`;","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":69,"operator":"logical-flip","killedBy":"numbers that a turn of a Continue with ChatGPT account reported are shown without a failed look beside them: before the poll","verdict":"killed","ms":1219}
+(pass) engine source chatgpt-usage-method sentinel 34/35 kills a seeded mutant of the unasked sign-in and the account marks [1266.37ms]
+MUTANT {"id":"host/omo-check/source/senpi/chatgpt-usage-method.patch#equality-flip#0#+\t\t\tif (this.#marks.has(key) && this.#marks.get(key) !== account.mark)","file":"host/omo-check/source/senpi/chatgpt-usage-method.patch","line":242,"operator":"equality-flip","killedBy":"a Continue with ChatGPT sign-in in a slot removes the old number, in running engines, a session's mirror, a restarted engine and the shared file: the old sign-in's number after the new sign-in","verdict":"killed","ms":1350}
+(pass) engine source chatgpt-usage-method sentinel 35/35 kills a seeded mutant of the unasked sign-in and the account marks [1394.29ms]
+MUTATION_RESULT seed=538971324 killed=35/35
+
+ 35 pass
+ 0 fail
+ 35 expect() calls
+Ran 35 tests across 1 file. [43.80s]
+bun test v1.4.2 (744846f84)
+
+test/mutation/usage-chatgpt-sign-in.test.ts:
+MUTATION_SEED seed=1134619627 sample=25 candidates=25 excluded=0
+MUTATION_CONTROL ms=64 limit=10000 base=10000
+MUTANT {"file":"src/usage.ts","line":137,"operator":"return-change","before":"return null;","after":"return \"context_changed\";","killedBy":null}
+MUTANT {"file":"src/usage.ts","line":42,"operator":"text-without-address","before":"ko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage\",","after":"ko: \"이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com\",","killedBy":"its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean: ko: the row names the usage page, got: · default (chatgpt-subscription): 이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com"}
+MUTANT {"file":"src/usage.ts","line":154,"operator":"statement-deletion","before":"if (kind !== \"codex\") return \"\";","after":"","killedBy":null}
+MUTANT {"file":"src/usage.ts","line":382,"operator":"statement-deletion","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account"}
+MUTANT {"file":"src/usage.ts","line":154,"operator":"equality-flip","before":"if (kind !== \"codex\") return \"\";","after":"if (kind === \"codex\") return \"\";","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":158,"operator":"statement-deletion","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":382,"operator":"logical-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc || access !== null) return { ...base, status: \"notShared\" };","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for a pool of both"}
+MUTANT {"file":"src/usage.ts","line":135,"operator":"statement-deletion","before":"return record(JSON.parse(Buffer.from(token.split(\".\")[1] ?? \"\", \"base64url\").toString(\"utf8\")));","after":"","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":41,"operator":"text-without-address","before":"en: \"This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage\",","after":"en: \"This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com\",","killedBy":"its row is no failed lookup and points to the usage page of the ChatGPT settings, in English and Korean: en: the row names the usage page, got: · default (chatgpt-subscription): This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com"}
+MUTANT {"file":"src/usage.ts","line":405,"operator":"owner-dropped","before":"const owned = `${key}/${ownerOf(account)}`;","after":"const owned = `${key}/${\"\"}`;","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":382,"operator":"equality-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc && access === null) return { ...base, status: \"notShared\" };","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account"}
+MUTANT {"file":"src/usage.ts","line":158,"operator":"whole-token-is-the-owner","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"return `${member}/${token}`;","killedBy":"a renewed token of the same account still shows its last limit: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":153,"operator":"statement-deletion","before":"if (\"cliDir\" in credential) return credential.cliDir;","after":"","killedBy":"another Claude account in the slot does not show the account before it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"claim-dropped","before":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","after":"const member = null ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_account_user_id"}
+MUTANT {"file":"src/usage.ts","line":158,"operator":"member-dropped","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"return `/${jwtAccountId(token, accountId)}`;","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_account_user_id"}
+MUTANT {"file":"src/usage.ts","line":409,"operator":"remembered-by-slot","before":"const windows = last.get(owned);","after":"const windows = last.get(key);","killedBy":"another Claude account in the slot does not show the account before it: its own windows"}
+MUTANT {"file":"src/usage.ts","line":186,"operator":"equality-flip","before":"siwc: account.route === \"siwc\",","after":"siwc: account.route !== \"siwc\",","killedBy":"an account signed in with Continue with ChatGPT is not asked at chatgpt.com, alone or beside a legacy account: requests for one siwc account"}
+MUTANT {"file":"src/usage.ts","line":407,"operator":"equality-flip","before":"if (row.status === \"ok\") last.set(owned, row.windows);","after":"if (row.status !== \"ok\") last.set(owned, row.windows);","killedBy":"another Claude account in the slot does not show the account before it: its own windows"}
+MUTANT {"file":"src/usage.ts","line":407,"operator":"remembered-by-slot","before":"if (row.status === \"ok\") last.set(owned, row.windows);","after":"if (row.status === \"ok\") last.set(key, row.windows);","killedBy":"another Claude account in the slot does not show the account before it: its own windows"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"claim-dropped","before":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","after":"const member = text(auth?.chatgpt_account_user_id) ?? null ?? text(auth?.user_id);","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: chatgpt_user_id"}
+MUTANT {"file":"src/usage.ts","line":157,"operator":"claim-dropped","before":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? text(auth?.user_id);","after":"const member = text(auth?.chatgpt_account_user_id) ?? text(auth?.chatgpt_user_id) ?? null;","killedBy":"another member of the same Team workspace in the slot is another account, whichever claim names the member: user_id"}
+MUTANT {"file":"src/usage.ts","line":144,"operator":"statement-deletion","before":"return text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;","after":"","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTANT {"file":"src/usage.ts","line":153,"operator":"claude-owner-dropped","before":"if (\"cliDir\" in credential) return credential.cliDir;","after":"if (\"cliDir\" in credential) return \"\";","killedBy":"another Claude account in the slot does not show the account before it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":137,"operator":"statement-deletion","before":"return null;","after":"","killedBy":null}
+MUTANT {"file":"src/usage.ts","line":158,"operator":"workspace-dropped","before":"return `${member}/${jwtAccountId(token, accountId)}`;","after":"return `${member}/`;","killedBy":"a rate-limited lookup after another account signed in to the slot does not show the account before it: windows of the account before"}
+MUTATION_RESULT seed=1134619627 killed=22/25 ms=3383
+MUTATION_EVIDENCE <temp>/mutation/2026-12-24T111359.230Z-usage-chatgpt-sign-in-seed1134619627.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-usage-chatgpt-sign-in-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bug 763 ChatGPT sign-in rows of /usage (src/usage.ts)", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/usage.ts#return-change#0#return null;",
++   "src/usage.ts#statement-deletion#0#if (kind !== "codex") return "";",
++   "src/usage.ts#statement-deletion#0#return null;",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-763/test/mutation/usage-chatgpt-sign-in.test.ts:39:51)
+(fail) bug 763 guard tests kill a seeded sample of code mutants of the ChatGPT sign-in rows of /usage [3385.24ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.41s]
+MUTATION_FILE_FAILED file=usage-chatgpt-sign-in.test.ts seed=1134619627
+MUTATION_RUN files=2 passed=1 failed=1 timedOut=0 notRun=0 seconds=48
+error: script "test:mutation" exited with code 1
+=== bun run test:mutation usage-command (seeded sample; its regions hold changed lines)
+$ bun scripts/mutation-run.ts usage-command
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/usage-command.test.ts:
+MUTATION_SEED seed=42933761 sample=16 candidates=98 excluded=0
+MUTATION_CONTROL ms=82 limit=10000 base=10000
+MUTANT {"file":"src/usage.ts","line":300,"operator":"equality-flip","before":"const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;","after":"const resetsAt = at !== null ? at * 1000 : after === null ? now + after * 1000 : null;","killedBy":"codex-windows-sorted-by-span-with-reset-sources: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":300,"operator":"number-shift","before":"const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;","after":"const resetsAt = at !== null ? at * 1001 : after !== null ? now + after * 1000 : null;","killedBy":"codex-windows-sorted-by-span-with-reset-sources: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":434,"operator":"logical-flip","before":"if (row.status === \"ok\" || row.status === \"limited\") {","after":"if (row.status === \"ok\" && row.status === \"limited\") {","killedBy":"rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":434,"operator":"equality-flip","before":"if (row.status === \"ok\" || row.status === \"limited\") {","after":"if (row.status !== \"ok\" || row.status === \"limited\") {","killedBy":"rate-limited-keeps-last-windows: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":278,"operator":"logical-flip","before":"const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" && model ? `7d ${model.toLowerCase()}` : null;","after":"const label = kind !== null && Object.hasOwn(CLAUDE_LIMIT_LABELS, kind) ? CLAUDE_LIMIT_LABELS[kind]! : kind === \"weekly_scoped\" || model ? `7d ${model.toLowerCase()}` : null;","killedBy":"claude-windows-from-limits-or-fields: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":174,"operator":"negation-removal","before":"if (!account) return;","after":"if (account) return;","killedBy":"pool-slots-pin-and-email-redaction: null is not an object (evaluating 'account.name')"}
+MUTANT {"file":"src/usage.ts","line":464,"operator":"statement-deletion","before":"if (\"missing\" in auth) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.emptyAuth)}`;","after":"","killedBy":"report-modes-read-the-agent-folder: false == true"}
+MUTANT {"file":"src/usage.ts","line":384,"operator":"statement-deletion","before":"if (access === null) return { ...base, status: \"failed\", detail: say(USAGE_TEXT.noToken) };","after":"","killedBy":"expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":176,"operator":"logical-flip","before":"const dirId = kind === \"claude\" && account.store === \"claude-cli\" ? text(account.dirId) : null;","after":"const dirId = kind === \"claude\" || account.store === \"claude-cli\" ? text(account.dirId) : null;","killedBy":"claude-cli-account-reads-its-own-keychain-item: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":182,"operator":"equality-flip","before":"pinned: text(entry.pinned) === name,","after":"pinned: text(entry.pinned) !== name,","killedBy":"pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":246,"operator":"statement-deletion","before":"return used;","after":"","killedBy":"pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'used.get')"}
+MUTANT {"file":"src/usage.ts","line":285,"operator":"logical-flip","before":"if (label && win) windows.push(...windowOf(label, win.utilization, epoch(win.resets_at)));","after":"if (label || win) windows.push(...windowOf(label, win.utilization, epoch(win.resets_at)));","killedBy":"claude-windows-from-limits-or-fields: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":242,"operator":"logical-flip","before":"if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);","after":"if (at !== null || at > (used.get(key) ?? 0)) used.set(key, at);","killedBy":"pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":382,"operator":"equality-flip","before":"if (account.siwc && access !== null) return { ...base, status: \"notShared\" };","after":"if (account.siwc && access === null) return { ...base, status: \"notShared\" };","killedBy":"continue-with-chatgpt-account-is-asked-nothing: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":144,"operator":"statement-deletion","before":"return text(record(claims?.[\"https://api.openai.com/auth\"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id) ?? fallback;","after":"","killedBy":"provider-headers-and-chatgpt-account-id: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/usage.ts","line":242,"operator":"number-shift","before":"if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);","after":"if (at !== null && at > (used.get(key) ?? 1)) used.set(key, at);","killedBy":"pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=42933761 killed=16/16 ms=2383
+MUTATION_EVIDENCE <temp>/mutation/2026-12-24T111401.831Z-usage-command-seed42933761.json
+(pass) Todo 25 and bug 433 guard tests kill a seeded sample of code mutants of the /usage command [2385.39ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.41s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+error: script "heavy" exited with code 1
+RUN_EXIT 1
+/dev/disk3s5   482797652 306520444 145839236    68% 10518891 1458392360    1%   /System/Volumes/Data
+17424 KB fseventsd

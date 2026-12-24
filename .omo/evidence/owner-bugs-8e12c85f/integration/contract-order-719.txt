@@ -1,0 +1,181 @@
+Work 8e12c85f, 2026-12-25 KST: contract tests that expected the order from before bug 719.
+
+Since bug 719 main reads the owner's message at once: the engine ends the answer being written, unless a tool call has begun in it.
+test:all on 3cc2c0dce failed in 4 tests of 2 files. It was stopped before the last files that run alone, because fseventsd had passed the memory
+limit of 500 MB on this Mac. The next full run on the new commit covers everything. No product code changed for these tests.
+
+- scheduled-runs (3): it expected the message after the tool result. It now asks that the message reaches the model while main's request is still held.
+- scheduled-runs (6): it failed because (3) had stopped halfway. Shown by a run in which (3) is made to stop there: (6) takes the end of (3)'s turn for
+  its own (the line DIAG6 below) and fails with the same error.
+- update-step-handoff, a message during the move: the message was taken once and answered once. The half written answer had not asked for step 4 yet,
+  so that step does not run. The test now waits for the answer before the gate opens.
+- update-step-handoff, messages before, at and after the release: it waited for step 4, which never came. The fake model has a new gate that holds the
+  answer after the call has begun, which bug 719 does not end. The expected values are unchanged.
+- agent-stop-evidence, three tests (parked): they passed, but presumably only because the Stop came faster than the engine's next request (read from the
+  code, not shown by a run). Two messages make the order certain: the answer after an ended one is written to its end, so the second message waits.
+  The expected values are unchanged.
+
+===== The failures in test:all on 3cc2c0dce =====
+(fail) (3) a blocked script never blocks main, and an input during main's work_update turn is taken as a steer
+(fail) (6) main's proposal: a headerless local approve keeps the card open; the app's confirm answer with device auth applies it
+(fail) a message to main during its move is answered exactly once, and a stopped work stays stopped
+(fail) messages to main before, at and after its release are each taken exactly once
+
+===== The cause of (6) =====
+commit: 3cc2c0dce
+start: 2026-12-25 03:44:09 KST
+(pass) (1) run now: script output becomes one scheduled work whose first model request carries the preface and the output [2929.09ms]
+(pass) (2) empty output and the failure checks: no work, skipped_empty and failed records; a non-trusted request gets 403 [12.19ms]
+error: Error: DIAG6 (3) stops here, as in the failed run
+(fail) (3) a blocked script never blocks main, and an input during main's work_update turn is taken as a steer [731.14ms]
+DIAG6 what (6) took for its own turn: [["message.user","ZGW_TEST_TOOL {\"name\":\"zgw_schedule_propose\",\"args\":{\"action\":\"create\""],["message.delta",""],["message.final","steer-477"],["message.stats",""],["main.input",""],["activity.updated",""],["turn.completed",""]]
+error: Error: no tool result for zgw_schedule_propose
+(fail) (6) main's proposal: a headerless local approve keeps the card open; the app's confirm answer with device auth applies it [14.67ms]
+(pass) (5) after a main rotation the next scheduled work belongs to main and reports to the new main session [2918.40ms]
+(pass) (4) restart: schedules, records and works stay the same and no script process is left [223.44ms]
+ 4 pass
+ 2 fail
+error: script "heavy" exited with code 1
+EXIT 1
+end: 2026-12-25 03:44:21 KST
+
+===== After: scheduled-runs =====
+commit: 3cc2c0dce
+start: 2026-12-25 03:41:34 KST
+(pass) (1) run now: script output becomes one scheduled work whose first model request carries the preface and the output [3231.71ms]
+(pass) (2) empty output and the failure checks: no work, skipped_empty and failed records; a non-trusted request gets 403 [14.11ms]
+DIAG719 0 ["assistant","user","assistant","tool","assistant","user"] notices 1 steer false
+DIAG719 1 ["assistant","tool","assistant","user","assistant","user"] notices 2 steer false
+DIAG719 2 ["assistant","tool","assistant","user","assistant","user"] notices 2 steer true
+DIAG719 last user 505 "eported, then publish the result with zgw_work_publish. Do not repeat the published text.\"}\nZGW_TEST_MAIN_PING steer-477"
+(pass) (3) a blocked script never blocks main, and an input during main's work_update turn is taken as a steer [976.51ms]
+(pass) (6) main's proposal: a headerless local approve keeps the card open; the app's confirm answer with device auth applies it [259.17ms]
+(pass) (5) after a main rotation the next scheduled work belongs to main and reports to the new main session [2951.78ms]
+(pass) (4) restart: schedules, records and works stay the same and no script process is left [256.64ms]
+ 6 pass
+ 0 fail
+EXIT 0
+end: 2026-12-25 03:43:39 KST
+
+===== After: agent-stop-evidence, three times =====
+commit: 3cc2c0dce
+start: 2026-12-25 03:47:21 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/contract/agent-stop-evidence.contract.test.ts
+(pass) T18-F/A owner Stop before the Hub saw agent_start stops the agent's turn; another agent's turn runs on [15127.24ms]
+(pass) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once [13512.39ms]
+T18_STEER_EVIDENCE {"case":"steer before an owner Stop","steerCalls":0,"nextCalls":1,"errors":[]}
+(pass) T18-A (attempt 3) an owner message steered into a running turn and then stopped is cancelled: it never runs, the next message runs once [14286.26ms]
+T18_STRAND_EVIDENCE {"case":"strand","turnOpenAfterStop":false,"whileStopped":{"state":"queued","told":1},"after":{"state":"completed","told":1,"steerCalls":0,"ownerTurns":1,"requestRuns":1},"errors":[]}
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, owner speaks: the peer is told once and its request runs once [13253.78ms]
+error: omo_disconnected
+T18_STRAND_EVIDENCE {"case":"strand with restart","turnOpenAfterStop":false,"whileStopped":{"state":"queued","told":1},"after":{"state":"completed","told":1,"steerCalls":0,"ownerTurns":1,"requestRuns":1},"errors":[]}
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, gateway restart, owner speaks: the peer is told once and its request runs once [18576.13ms]
+ 5 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-stop-evidence.contract.test.ts
+(pass) T18-F/A owner Stop before the Hub saw agent_start stops the agent's turn; another agent's turn runs on [15490.62ms]
+(pass) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once [14817.99ms]
+T18_STEER_EVIDENCE {"case":"steer before an owner Stop","steerCalls":0,"nextCalls":1,"errors":[]}
+(pass) T18-A (attempt 3) an owner message steered into a running turn and then stopped is cancelled: it never runs, the next message runs once [13570.47ms]
+T18_STRAND_EVIDENCE {"case":"strand","turnOpenAfterStop":false,"whileStopped":{"state":"queued","told":1},"after":{"state":"completed","told":1,"steerCalls":0,"ownerTurns":1,"requestRuns":1},"errors":[]}
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, owner speaks: the peer is told once and its request runs once [13204.04ms]
+error: omo_disconnected
+T18_STRAND_EVIDENCE {"case":"strand with restart","turnOpenAfterStop":false,"whileStopped":{"state":"queued","told":1},"after":{"state":"completed","told":1,"steerCalls":0,"ownerTurns":1,"requestRuns":1},"errors":[]}
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, gateway restart, owner speaks: the peer is told once and its request runs once [14417.51ms]
+ 5 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-stop-evidence.contract.test.ts
+(pass) T18-F/A owner Stop before the Hub saw agent_start stops the agent's turn; another agent's turn runs on [17160.42ms]
+(pass) T18-A (q1) an owner Stop holds a registered agent: the stopped shell's exit notice starts no turn; the owner's next message runs once [15962.70ms]
+T18_STEER_EVIDENCE {"case":"steer before an owner Stop","steerCalls":0,"nextCalls":1,"errors":[]}
+(pass) T18-A (attempt 3) an owner message steered into a running turn and then stopped is cancelled: it never runs, the next message runs once [12333.00ms]
+T18_STRAND_EVIDENCE {"case":"strand","turnOpenAfterStop":false,"whileStopped":{"state":"queued","told":1},"after":{"state":"completed","told":1,"steerCalls":0,"ownerTurns":1,"requestRuns":1},"errors":[]}
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, owner speaks: the peer is told once and its request runs once [13094.71ms]
+error: omo_disconnected
+T18_STRAND_EVIDENCE {"case":"strand with restart","turnOpenAfterStop":false,"whileStopped":{"state":"queued","told":1},"after":{"state":"completed","told":1,"steerCalls":0,"ownerTurns":1,"requestRuns":1},"errors":[]}
+(pass) T18-F (attempt 4) steer, owner Stop, peer request, gateway restart, owner speaks: the peer is told once and its request runs once [13000.74ms]
+ 5 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 03:51:14 KST
+
+===== After: update-step-handoff, twice =====
+commit: 3cc2c0dce
+start: 2026-12-25 03:55:47 KST
+### bun run typecheck
+EXIT 0
+### bun test ./test/contract/update-step-handoff.contract.test.ts
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [132217.87ms]
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [47173.80ms]
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [44001.82ms]
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [22451.19ms]
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [9872.64ms]
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [11988.14ms]
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [11283.61ms]
+(pass) messages to main before, at and after its release are each taken exactly once [11339.40ms]
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [10013.82ms]
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [11448.55ms]
+(pass) every work that still answers on the old engine can report there while it drains [11668.21ms]
+ 11 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/update-step-handoff.contract.test.ts
+(pass) a running turn moves at its next step on every one of six updates in a row, and every step runs exactly once [60167.02ms]
+(pass) main moves first in the middle of its own turn and goes on by itself; the work follows only after main answered [47716.84ms]
+(pass) when main does not work on the new engine, the running work stays on the old one and main comes back [43411.86ms]
+(pass) a step longer than the limit is cut, and the work is told what was cut and goes on without repeating a step [22487.46ms]
+(pass) a work that waits for a tool permission moves only after the answer, and the tool runs once [9886.99ms]
+(pass) a permission card still open at the limit is replaced by one answerable card, and the tool runs once after the answer [11991.69ms]
+(pass) a message to main during its move is answered exactly once, and a stopped work stays stopped [11207.20ms]
+(pass) messages to main before, at and after its release are each taken exactly once [11418.62ms]
+(pass) a main that is compacting before the update finishes the compaction, moves and answers [9003.72ms]
+(pass) a work whose turn is compacting when the update asks finishes the compaction and goes on without repeating a step [11461.40ms]
+(pass) every work that still answers on the old engine can report there while it drains [11467.64ms]
+ 11 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 04:05:23 KST
+
+===== Eight parked files that send the owner's message to a running agent, before agent-stop-evidence was changed =====
+commit: 3cc2c0dce
+start: 2026-12-25 03:45:09 KST
+### bun test ./test/contract/agent-stop-evidence.contract.test.ts
+ 5 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-collaboration-gaps-race.contract.test.ts
+ 3 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-collaboration-gaps-counterexample.contract.test.ts
+ 1 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-collaboration-gaps-engine.contract.test.ts
+ 9 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-collaboration-read-engine.contract.test.ts
+ 4 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-collaboration-stop.contract.test.ts
+ 3 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-collaboration-tool-permission.contract.test.ts
+ 6 pass
+ 0 fail
+EXIT 0
+### bun test ./test/contract/agent-goal-wake-hub.contract.test.ts
+ 2 pass
+ 0 fail
+EXIT 0
+ALL 0
+end: 2026-12-25 03:52:47 KST

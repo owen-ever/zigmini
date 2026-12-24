@@ -1,0 +1,6 @@
+DIFFERS engine-source-command-keeper.test.ts source=region regions=37 lost= extra=host/omo-check/source/senpi/restart-contract.patch
+DIFFERS engine-source-compaction-original.test.ts source=region regions=11 lost= extra=host/omo-check/source/senpi/compaction-recovery.patch
+DIFFERS engine-source-compaction-port.test.ts source=region regions=12 lost= extra=host/omo-check/source/senpi/compaction-recovery.patch
+DIFFERS engine-source-one-binding.test.ts source=region regions=1 lost= extra=host/omo-check/source/senpi/restart-contract.patch
+DIFFERS engine-source-update-background.test.ts source=region regions=11 lost= extra=host/omo-check/source/senpi/restart-contract.patch
+RUNTIME_COMPARE files=72 regions=642 differ=5

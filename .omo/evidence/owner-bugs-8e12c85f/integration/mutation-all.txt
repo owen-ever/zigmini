@@ -1,0 +1,321 @@
+Work 8e12c85f, every selected mutation suite on the merged tree with the built engine, 2026-12-24 and 25 KST, new random seeds.
+
+Selected again after the last change of src/work.ts: the same 136 files, anchors checked 3733, missing 0. Which run and which are left out: mutation-selection.txt.
+- work.ts suites on the final code: files=1 passed=1 failed=0; files=1 passed=1 failed=0; files=3 passed=3 failed=0; files=1 passed=1 failed=0; files=1 passed=1 failed=0; files=3 passed=3 failed=0
+- engine patch suites: files=20 passed=19 failed=1
+- suites of the store, the hub and the attachments: files=25 passed=25 failed=0
+- other suites, first part (final code): files=14 passed=14 failed=0
+- other suites, second part: files=12 passed=11 failed=1
+
+Two mutants survived. Both are gaps that dev a12e735cc has, too, and neither lies in a line this bundle changes:
+- work-watch-retest (seed 1919231531), src/work-watch.ts, the line `const blocker = command.kind === "cancel" ? ...`, && to ||. Reported to main before (note 779).
+- engine-source-agent-isolation-t17 (seed 869722698), agent-isolation-t17.patch line 558, deletion of `if (entry.type !== "custom") return markers;`. The patch, every patch
+  before it and the test are as in dev. The test module it shares (engine-source-connection.ts) got one optional value for bug 768, which this test doesn't use.
+An earlier run on this tree had two more survivors, in work-instruction-done and work-ended-hold. Their checks were added: mutation-changed-lines.txt and ../768/late-command.txt.
+
+Below: the seeds, the results and the surviving mutants of each run. Every mutant is in .omo/evidence/mutation/.
+
+===== work.ts suites on the final code =====
+commit: b6b83c0f5
+start: 2026-12-25 00:18:41 KST
+### bun run test:mutation work-ended-hold
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=1820018663 sample=16 candidates=72 excluded=0
+MUTATION_CONTROL ms=686 limit=10000 base=10000
+MUTATION_RESULT seed=1820018663 killed=16/16 ms=9377
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=10
+EXIT 0
+### bun run test:mutation work-instruction-done
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=491848742 sample=129 candidates=129 excluded=4
+MUTATION_CONTROL ms=746 limit=10000 base=10000
+MUTATION_RESULT seed=491848742 killed=129/129 ms=86530
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=87
+EXIT 0
+### bun run test:mutation agent-isolation-t18
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=1939551173 suite=gateway sample=24 candidates=157 excluded=2
+MUTATION_CONTROL ms=352 limit=30000 base=30000
+MUTATION_RESULT seed=1939551173 killed=24/24 ms=6941
+MUTATION_CONTROL ms=2833 limit=30000 base=30000
+MUTATION_SEED seed=226868229 sample=4 candidates=31
+MUTATION_RESULT seed=226868229 killed=4/4
+MUTATION_CONTROL ms=1080 limit=30000 base=30000
+MUTATION_SEED seed=1280335434 sample=2 candidates=13
+MUTATION_RESULT seed=1280335434 killed=2/2
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=26
+EXIT 0
+### bun run test:mutation work-reconnect
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=692854435 sample=8 candidates=8 excluded=0
+MUTATION_CONTROL ms=301 limit=10000 base=10000
+MUTATION_RESULT seed=692854435 killed=8/8 ms=2552
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+EXIT 0
+### bun run test:mutation work-refused-resend
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=1904326286 sample=16 candidates=70 excluded=2
+MUTATION_CONTROL ms=2416 limit=60000 base=60000
+MUTATION_RESULT seed=1904326286 killed=16/16 ms=165960
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=166
+EXIT 0
+### bun run test:mutation decision-reconcile.test.ts reconcile-work.test.ts stale-report.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=1929067169 sample=16 candidates=21 excluded=0
+MUTATION_CONTROL ms=289 limit=10000 base=10000
+MUTATION_RESULT seed=1929067169 killed=16/16 ms=4326
+MUTATION_SEED seed=1411881708 sample=20 candidates=186 excluded=0
+MUTATION_CONTROL ms=676 limit=10000 base=10000
+MUTATION_RESULT seed=1411881708 killed=20/20 ms=5306
+MUTATION_SEED seed=2122725118 sample=12 candidates=19 excluded=0
+MUTATION_CONTROL ms=114 limit=10000 base=10000
+MUTATION_RESULT seed=2122725118 killed=12/12 ms=2081
+MUTATION_RUN files=3 passed=3 failed=0 timedOut=0 notRun=0 seconds=12
+EXIT 0
+ALL 0
+end: 2026-12-25 00:24:32 KST
+
+===== engine patch suites =====
+commit: b6b83c0f5
+start: 2026-12-24 23:54:27 KST
+### bun run test:mutation engine-source-agent-isolation-t02.test.ts engine-source-agent-isolation-t03.test.ts engine-source-agent-isolation-t05.test.ts engine-source-agent-isolation-t08.test.ts engine-source-agent-isolation-t09.test.ts engine-source-agent-isolation-t12.test.ts engine-source-agent-isolation-t17.test.ts engine-source-agent-isolation-t19.test.ts engine-source-agent-tool-authority.test.ts engine-source-chatgpt-usage-method.test.ts engine-source-ended-work-hold.test.ts engine-source-omo-agent-isolation-t19.test.ts engine-source-owner-message-first.test.ts engine-source-required-que
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_CONTROL ms=4602 limit=120000 base=120000
+MUTATION_SEED seed=1079558693 sample=8 candidates=117
+MUTATION_RESULT seed=1079558693 killed=8/8
+MUTATION_CONTROL ms=4811 limit=120000 base=120000
+MUTATION_SEED seed=941250563 sample=6 candidates=58
+MUTATION_RESULT seed=941250563 killed=6/6
+MUTATION_CONTROL ms=2946 limit=120000 base=120000
+MUTATION_SEED seed=1072437908 sample=6 candidates=44
+MUTATION_RESULT seed=1072437908 killed=6/6
+MUTATION_CONTROL ms=336 limit=30000 base=30000
+MUTATION_SEED seed=719926910 sample=7 candidates=107
+MUTATION_RESULT seed=719926910 killed=7/7
+MUTATION_CONTROL ms=662 limit=30000 base=30000
+MUTATION_SEED seed=69226915 sample=4 candidates=48
+MUTATION_RESULT seed=69226915 killed=4/4
+MUTATION_CONTROL ms=632 limit=120000 base=120000
+MUTATION_SEED seed=1453855997 sample=6 candidates=19
+MUTATION_RESULT seed=1453855997 killed=6/6
+MUTATION_CONTROL ms=2474 limit=30000 base=30000
+MUTATION_SEED seed=869722698 sample=6 candidates=73
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#statement-dropped#0#+\t\tif (entry.type !== \"custom\") return markers;","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":558,"operator":"statement-dropped","killedBy":null,"verdict":"survived","ms":2698}
+(fail) engine source agent-isolation-t17 sentinel 4/6 kills a seeded mutant of the wake admission [2740.45ms]
+MUTATION_RESULT seed=869722698 killed=5/6
+MUTATION_FILE_FAILED file=engine-source-agent-isolation-t17.test.ts seed=869722698
+MUTATION_CONTROL ms=7440 limit=74400 base=30000
+MUTATION_SEED seed=1981311420 sample=4 candidates=26
+MUTATION_RESULT seed=1981311420 killed=4/4
+MUTATION_CONTROL ms=9372 limit=120000 base=120000
+MUTATION_SEED seed=1876468816 sample=8 candidates=100
+MUTATION_RESULT seed=1876468816 killed=8/8
+MUTATION_CONTROL ms=981 limit=60000 base=60000
+MUTATION_SEED seed=613964668 sample=6 candidates=35
+MUTATION_RESULT seed=613964668 killed=6/6
+MUTATION_CONTROL ms=2609 limit=60000 base=60000
+MUTATION_SEED seed=2006071332 sample=6 candidates=12
+MUTATION_RESULT seed=2006071332 killed=6/6
+MUTATION_CONTROL ms=837 limit=30000 base=30000
+MUTATION_SEED seed=1703905398 sample=2 candidates=8
+MUTATION_RESULT seed=1703905398 killed=2/2
+MUTATION_CONTROL ms=3298 limit=60000 base=60000
+MUTATION_SEED seed=1549703184 sample=4 candidates=49
+MUTATION_RESULT seed=1549703184 killed=4/4
+MUTATION_CONTROL ms=2657 limit=120000 base=120000
+MUTATION_SEED seed=1212208702 sample=27 candidates=53
+MUTATION_RESULT seed=1212208702 killed=27/27
+MUTATION_CONTROL ms=3212 limit=120000 base=120000
+MUTATION_SEED seed=63228141 sample=19 candidates=40
+MUTATION_RESULT seed=63228141 killed=19/19
+MUTATION_CONTROL ms=4238 limit=60000 base=60000
+MUTATION_SEED seed=1179980043 sample=4 candidates=9
+MUTATION_RESULT seed=1179980043 killed=4/4
+MUTATION_CONTROL ms=4430 limit=120000 base=120000
+MUTATION_SEED seed=22782062 sample=8 candidates=13
+MUTATION_RESULT seed=22782062 killed=8/8
+MUTATION_CONTROL ms=3134 limit=120000 base=120000
+MUTATION_SEED seed=2041129093 sample=6 candidates=15
+MUTATION_RESULT seed=2041129093 killed=6/6
+MUTATION_CONTROL ms=3464 limit=60000 base=60000
+MUTATION_SEED seed=1456955653 sample=3 candidates=7
+MUTATION_RESULT seed=1456955653 killed=3/3
+MUTATION_CONTROL ms=2804 limit=60000 base=60000
+MUTATION_SEED seed=177435071 sample=9 candidates=53
+MUTATION_RESULT seed=177435071 killed=9/9
+MUTATION_RUN files=20 passed=19 failed=1 timedOut=0 notRun=0 seconds=616
+EXIT 1
+ALL 1
+end: 2026-12-25 00:13:10 KST
+
+===== suites of the store, the hub and the attachments =====
+commit: b6b83c0f5
+start: 2026-12-24 23:34:34 KST
+### bun run test:mutation agent-collaboration-admission.test.ts agent-collaboration-cancel.test.ts agent-collaboration-f3.test.ts agent-collaboration-f4.test.ts agent-collaboration-final-reply.test.ts agent-collaboration-gaps-counterexample.test.ts agent-collaboration-gaps-engine.test.ts agent-collaboration-gaps-http.test.ts agent-collaboration-gaps-race.test.ts agent-collaboration-gaps-restart.test.ts agent-collaboration-lineage.test.ts agent-collaboration-notice.test.ts agent-collaboration-questions.test.ts agent-collaboration-read.test.ts agent-collaboration-recovery.test.ts agent-collabora
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=494783472
+ADMISSION_MUTATION_RESULT {"seed":494783472,"controls":15,"kills":15,"survivors":0,"watchers":15,"newCases":40}
+MUTATION_SEED seed=54958085
+CANCEL_MUTATION_RESULT {"seed":54958085,"controls":3,"kills":3,"survivors":0,"watchers":3,"newCases":3}
+MUTATION_SEED {"seed":483501170,"candidates":15,"sampled":["hook-not-registered","inbox-header-raw-conv","requester-reply-not-queued","close-keeps-outbox","admission-does-not-publish","recipient-always-other","recipient-not-listed","target-status-not-sent","wake-does-not-publish","target-reply-not-queued","target-status-stored","status-not-queued","outbox-taken-twice","flush-never-scheduled","owner-origin-as-peer"],"excluded":[]}
+MUTATION_CONTROL ms=297 limit=60000 base=60000
+MUTATION_CONTROL ms=263 limit=60000 base=60000
+MUTATION_CONTROL ms=246 limit=60000 base=60000
+MUTATION_CONTROL ms=252 limit=60000 base=60000
+MUTATION_CONTROL ms=249 limit=60000 base=60000
+MUTATION_SEED {"seed":1202639392,"candidates":9,"sampled":["final-reply-taken-twice","half-bound-peer-allowed","final-reply-not-recorded","wake-skips-final-replies","final-reply-unmapped","root-reply-ignores-request","owner-turn-checked-as-peer","final-reply-reason-unchecked","root-reply-refused"],"excluded":[]}
+MUTATION_CONTROL ms=182 limit=60000 base=60000
+MUTATION_CONTROL ms=177 limit=60000 base=60000
+MUTATION_CONTROL ms=179 limit=60000 base=60000
+MUTATION_SEED {"seed":2146732995,"candidates":12,"sampled":["lineage-requires-result","owner-input-no-reply","reply-claims-completed","claim-blocks-cancelled-reply","reject-no-reply","settled-cancel-no-reply","wake-list-ignores-direction","cancel-tree-replies-early"],"excluded":[]}
+MUTATION_CONTROL ms=242 limit=20000 base=20000
+MUTATION_SEED seed=2727125044
+MUTATION_SEED seed=398240324
+GAPS_MUTATION_RESULT {"seed":398240324,"controls":1,"mutants":6,"kills":6,"survivors":0,"watchers":5,"newCases":7}
+MUTATION_SEED seed=314655445
+MUTATION_SEED seed=1753627982
+GAPS_RACE_MUTATION_RESULT {"seed":1753627982,"mutants":10,"kills":10,"survivors":0,"watchers":7,"unitCases":12}
+MUTATION_SEED seed=650284393
+RESTART_MUTATION_RESULT {"seed":650284393,"control":0,"kills":4,"survivors":0,"watchers":4,"newCases":4}
+MUTATION_SEED seed=3242290722
+MUTATION_CONTROL ms=156 limit=20000 base=20000
+MUTATION_CONTROL ms=137 limit=20000 base=20000
+MUTATION_CONTROL ms=151 limit=20000 base=20000
+MUTATION_CONTROL ms=205 limit=20000 base=20000
+MUTATION_CONTROL ms=154 limit=20000 base=20000
+MUTATION_CONTROL ms=148 limit=20000 base=20000
+MUTATION_CONTROL ms=152 limit=20000 base=20000
+MUTATION_CONTROL ms=157 limit=20000 base=20000
+MUTATION_SEED seed=3106964116
+MUTATION_SEED seed=84368696
+MUTATION_SEED seed=2417530886
+MUTATION_SEED seed=218678349
+MUTATION_SEED seed=2172297942
+MUTATION_SEED seed=1184504141
+QUESTIONS_MUTATION_RESULT {"seed":1184504141,"controls":7,"kills":7,"survivors":0,"watchers":7,"newCases":12}
+MUTATION_SEED seed=1263477707
+MUTATION_SEED seed=3953535213
+RECOVERY_MUTATION_RESULT {"seed":3953535213,"controls":4,"kills":4,"survivors":0,"watchers":4,"newCases":4}
+MUTATION_SEED seed=3169957835
+RESULTS_MUTATION_RESULT {"seed":3169957835,"controls":4,"kills":4,"survivors":0,"watchers":4,"newCases":5}
+MUTATION_SEED seed=3795651399
+STOP_MUTATION_RESULT {"seed":3795651399,"mutants":8,"kills":8,"survivors":0,"watchers":5,"unitCases":5}
+MUTATION_SEED {"seed":1956452209,"candidates":18,"sampled":42,"mandatoryCaps":2,"mandatoryRepairs":28,"excluded":[]}
+MUTATION_CONTROL ms=1830 limit=20000 base=20000
+MUTATION_SEED {"seed":1031073157,"candidates":10,"sampled":["unfinished-child-old-list","final-adds-unresolved","retryable-includes-completed","final-drops-version-conflict","retry-agent-allowed","retry-old-states","duplicate-old-receipt"],"excluded":[]}
+MUTATION_CONTROL ms=301 limit=20000 base=20000
+MUTATION_SEED {"seed":4170995651,"candidates":15,"sampled":["route-accepts-half-named-call","store-keeps-owner-origin","store-skips-link","hub-ignores-tool-answers","hub-dispatches-before-settle","check-ignores-purpose"],"excluded":[]}
+MUTATION_CONTROL ms=463 limit=60000 base=60000
+READ_OCR_MUTATION_SEED 2199275890
+MUTATION_SEED {"seed":3190600593,"candidates":5,"sampled":["dispatch-liveness-negation","wake-guard-removed","wake-guard-inverted","dispatch-reads-before-liveness"],"excluded":[]}
+MUTATION_CONTROL ms=246 limit=30000 base=30000
+MUTATION_RUN files=25 passed=25 failed=0 timedOut=0 notRun=0 seconds=666
+EXIT 0
+ALL 0
+end: 2026-12-25 00:02:44 KST
+
+===== other suites, first part (final code) =====
+commit: b6b83c0f5
+start: 2026-12-25 00:18:41 KST
+### bun run test:mutation access-restart.test.ts accounts-web.test.ts agent-isolation-t23.test.ts bridge-plist-sync.test.ts cli-doctor.test.ts decision-rotation.test.ts event-type-index.test.ts onboarding-server.test.ts report-refused-once.test.ts setup-wizard.test.ts usage-chatgpt-sign-in.test.ts voice-install.test.ts work-recovery.test.ts work-retitle.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=268009786 slice=none sample=20 candidates=72 excluded=0
+MUTATION_CONTROL ms=148 limit=10000 base=10000
+MUTATION_RESULT seed=268009786 killed=20/20 ms=3935
+MUTATION_SEED seed=1890302275
+MUTATION_CONTROL ms=236 limit=10000 base=10000
+MUTATION_CONTROL ms=51 limit=10000 base=10000
+MUTATION_CONTROL ms=371 limit=90000 base=90000
+MUTATION_RESULT seed=1890302275 mutants=64 killed=64 survived=0
+MUTATION_SEED seed=1491555041 sample=16 candidates=239 excluded=0
+MUTATION_CONTROL ms=1665 limit=60000 base=60000
+MUTATION_RESULT seed=1491555041 killed=16/16 ms=16948
+MUTATION_SEED seed=424601066 slice=none sample=19 candidates=19 excluded=0
+MUTATION_CONTROL ms=119 limit=10000 base=10000
+MUTATION_RESULT seed=424601066 killed=19/19 ms=3310
+MUTATION_SEED seed=303243554 slice=none sample=20 candidates=169 excluded=0
+MUTATION_CONTROL ms=218 limit=10000 base=10000
+MUTATION_RESULT seed=303243554 killed=20/20 ms=4682
+MUTATION_SEED seed=800157351 sample=16 candidates=29 excluded=0
+MUTATION_CONTROL ms=533 limit=10000 base=10000
+MUTATION_RESULT seed=800157351 killed=16/16 ms=15117
+MUTATION_SEED seed=508683472 sample=12 candidates=35 excluded=0
+MUTATION_CONTROL ms=1800 limit=18000 base=10000
+MUTATION_RESULT seed=508683472 killed=12/12 ms=11253
+MUTATION_SEED bundle=onboarding-server seed=516460708 sample=24 candidates=193 excluded=1
+MUTATION_CONTROL ms=436 limit=60000 base=60000
+MUTATION_RESULT bundle=onboarding-server seed=516460708 killed=24/24 ms=66739
+MUTATION_SEED seed=2047668574 sample=16 candidates=49 excluded=0
+MUTATION_CONTROL ms=697 limit=10000 base=10000
+MUTATION_RESULT seed=2047668574 killed=16/16 ms=10532
+MUTATION_SEED seed=1949324143 sample=24 candidates=24
+MUTATION_CONTROL ms=204 limit=10000 base=10000
+MUTATION_RESULT seed=1949324143 killed=24/24
+MUTATION_SEED seed=1589605348 sample=16 candidates=21 excluded=2
+MUTATION_CONTROL ms=64 limit=10000 base=10000
+MUTATION_RESULT seed=1589605348 killed=16/16 ms=1872
+MUTATION_SEED seed=61695274 slice=none sample=16 candidates=149 excluded=1
+MUTATION_CONTROL ms=309 limit=30000 base=30000
+MUTATION_RESULT seed=61695274 killed=16/16 ms=4390
+MUTATION_SEED seed=1266871217 sample=16 candidates=71 excluded=2
+MUTATION_CONTROL ms=1682 limit=30000 base=30000
+MUTATION_RESULT seed=1266871217 killed=16/16 ms=16144
+MUTATION_SEED seed=1115899675 sample=20 candidates=22 excluded=0
+MUTATION_CONTROL ms=201 limit=10000 base=10000
+MUTATION_RESULT seed=1115899675 killed=20/20 ms=4489
+MUTATION_RUN files=14 passed=14 failed=0 timedOut=0 notRun=0 seconds=174
+EXIT 0
+ALL 0
+end: 2026-12-25 00:21:36 KST
+
+===== other suites, second part =====
+commit: b6b83c0f5
+start: 2026-12-24 23:34:34 KST
+### bun run test:mutation accounts-sign-in-language.test.ts bridge-async-session-reads.test.ts cli-access.test.ts decision-reconcile.test.ts doctor-active-slot.test.ts message-line.test.ts reconcile-work.test.ts settings-text.test.ts stale-report.test.ts usage-command.test.ts work-failed-card.test.ts work-watch-retest.test.ts
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+MUTATION_SEED seed=669951525 sample=15 candidates=30 excluded=0
+MUTATION_CONTROL ms=112 limit=10000 base=10000
+MUTATION_RESULT seed=669951525 killed=15/15 ms=1481
+MUTATION_SEED seed=1449415097 sample=12 candidates=264 excluded=1
+MUTATION_CONTROL ms=269 limit=60000 base=60000
+MUTATION_CONTROL ms=562 limit=60000 base=60000
+MUTATION_CONTROL ms=458 limit=60000 base=60000
+MUTATION_CONTROL ms=240 limit=60000 base=60000
+MUTATION_RESULT seed=1449415097 killed=12/12 ms=4457
+MUTATION_SEED seed=1586493396 slice=none sample=20 candidates=130 excluded=0
+MUTATION_CONTROL ms=176 limit=10000 base=10000
+MUTATION_RESULT seed=1586493396 killed=20/20 ms=3530
+MUTATION_SEED seed=395150045 sample=16 candidates=21 excluded=0
+MUTATION_CONTROL ms=388 limit=10000 base=10000
+MUTATION_RESULT seed=395150045 killed=16/16 ms=5633
+MUTATION_SEED seed=400510448 sample=5 candidates=5
+MUTATION_CONTROL ms=197 limit=10000 base=10000
+MUTATION_RESULT seed=400510448 killed=5/5
+MUTATION_SEED seed=1742002842 sample=16 candidates=170 excluded=4
+MUTATION_CONTROL ms=2251 limit=22510 base=10000
+MUTATION_RESULT seed=1742002842 killed=16/16 ms=29520
+MUTATION_SEED seed=2124484075 sample=20 candidates=186 excluded=0
+MUTATION_CONTROL ms=1010 limit=10100 base=10000
+MUTATION_RESULT seed=2124484075 killed=20/20 ms=7570
+MUTATION_SEED seed=761527857 sample=8 candidates=29 excluded=0
+MUTATION_CONTROL ms=332 limit=10000 base=10000
+MUTATION_RESULT seed=761527857 killed=8/8 ms=2863
+MUTATION_SEED seed=1451363584 sample=12 candidates=19 excluded=0
+MUTATION_CONTROL ms=170 limit=10000 base=10000
+MUTATION_RESULT seed=1451363584 killed=12/12 ms=2716
+MUTATION_SEED seed=1577615319 sample=16 candidates=98 excluded=0
+MUTATION_CONTROL ms=74 limit=10000 base=10000
+MUTATION_RESULT seed=1577615319 killed=16/16 ms=2308
+MUTATION_SEED seed=4316237 sample=14 candidates=21 excluded=0
+MUTATION_CONTROL ms=219 limit=10000 base=10000
+MUTATION_RESULT seed=4316237 killed=14/14 ms=3762
+MUTATION_SEED seed=1919231531 sample=16 candidates=34 excluded=1
+MUTATION_CONTROL ms=721 limit=10000 base=10000
+MUTANT {"id":"src/work-watch.ts#logical-flip#0#const blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");","file":"src/work-watch.ts","line":808,"operator":"logical-flip","before":"\t\tconst blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq && candidate.delivery === \"unknown\");","after":"\t\tconst blocker = command.kind === \"cancel\" ? undefined : commands.find((candidate) => candidate.seq < command.seq || candidate.delivery === \"unknown
+MUTATION_RESULT seed=1919231531 killed=15/16 ms=11272
+(fail) bugs 668 to 676 guards kill a fresh seeded sample of the work watcher's retest mutants [11274.97ms]
+MUTATION_FILE_FAILED file=work-watch-retest.test.ts seed=1919231531
+MUTATION_RUN files=12 passed=11 failed=1 timedOut=0 notRun=0 seconds=79
+EXIT 1
+ALL 1
+end: 2026-12-24 23:51:29 KST

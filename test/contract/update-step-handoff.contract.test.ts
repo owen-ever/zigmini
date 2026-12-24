@@ -181,21 +181,23 @@ test("a message to main during its move is answered exactly once, and a stopped 
 	await update.mainAsked;
 	s.post("ZGW_TEST_MAIN_PING answered during the move");
 	await until("the message reached the old engine", [s.h.sessionDir], () => s.mainEntries().some((entry) => JSON.stringify(entry).includes("answered during the move")) || undefined, 30_000);
-	await s.control("release", `answer-main_step_${step}`);
-	const result = await update.done;
+	// Bug 719: the message ends the answer that is half written (it has not asked for step 4 yet) and is answered at once, before the gate opens.
 	const count = (role: string) => s.mainEntries().filter((entry) => entry.message?.role === role && JSON.stringify(entry.message.content).includes("answered during the move")).length;
 	await until("the message was answered", [s.h.sessionDir], () => count("assistant") > 0 || undefined, 60_000);
+	await s.control("release", `answer-main_step_${step}`);
+	const result = await update.done;
 	console.log(`BG704_MESSAGE ${JSON.stringify({ result, asked: count("user"), answered: count("assistant"), mainResumes: resumesOf(s.mainEntries()), work: await s.workItem(), workResumes: s.resumes(), stoppedAt, steps: s.ticks("steps") })}`);
 	// The step's cell left the foreground for the move; its result is one more notice, which the fake model answers with the same words.
 	const cellNotices = s.mainEntries().filter((entry) => entry.customType === "senpi-codemode:notification" && entry.type === "custom_message").length;
 	expect({ result, asked: count("user"), answered: count("assistant") - cellNotices, mainSteps: stepsRun(s.file("main/steps")).map(([index]) => index), work: { resumes: s.resumes(), steps: s.ticks("steps") } })
-		.toEqual({ result: "promoted", asked: 1, answered: 1, mainSteps: [1, 2, 3, 4], work: { resumes: 0, steps: stoppedAt } });
+		.toEqual({ result: "promoted", asked: 1, answered: 1, mainSteps: [1, 2, 3], work: { resumes: 0, steps: stoppedAt } });
 }), 600_000);
 
 test("messages to main before, at and after its release are each taken exactly once", () => scenario({
 	instructions: (probe) => `fixture:steps:${probe}`, foregroundSeconds: 600,
 }, async (s) => {
-	const main = join(s.probe, "main"), gate = "answer-main_step_4";
+	// Held inside the call of step 4: a message doesn't end that answer (bug 719), so main still runs the step and is let go after it.
+	const main = join(s.probe, "main"), gate = "call-main_step_4";
 	mkdirSync(main);
 	expect((await s.control("hold", gate)).ok).toBe(true);
 	s.post(`ZGW_TEST_STEPS ${main}`);

@@ -1,0 +1,1100 @@
+# Mutation runs for bugs 739, 743 and 387 (commit c129defc5 with uncommitted fix)
+
+Final result, every candidate of the regions, no survivor, no equivalent mutant listed for the two new suites:
+- decision-rotation: 29 of 29 killed, seed 1345857897 (run 1)
+- report-refused-once: 49 of 49 killed, seed 942730978 (run 2)
+- work-reconnect: 8 of 8 killed, seed 107803497 (run 3)
+- git-guard-recheck: 16 of 16 sampled of 124 killed, seed 1345857897 (run 1; it watches a line next to the change in src/decisions.ts)
+
+Survivors on the way, each answered with a check, none excluded:
+- run 1, report-refused-once: 8 survivors. src/work.ts:1479 (5): checks that a read stops on a database error and on a refusal not known to be final,
+  and does not fail on required_decisions_pending. src/store.ts:5426: the live refusal code of a report whose recheck is not read yet.
+  src/store.ts:5461: nothing but the refusal line is logged. src/store.ts:5463: the operation named in the message to main.
+- runs 1 and 2, work-reconnect: 2 survivors at src/work.ts:1479. The check "unexpected report errors still stop recovery" now fails only the report.
+
+Left out of the tool's own selection (--list), because nothing they watch changed:
+- file-level targets (their guards and mutants name no changed line; compared by text): agent-collaboration-admission.test.ts, agent-collaboration-cancel.test.ts, agent-collaboration-f3.test.ts, agent-collaboration-f4.test.ts, agent-collaboration-final-reply.test.ts, agent-collaboration-gaps-counterexample.test.ts, agent-collaboration-gaps-engine.test.ts, agent-collaboration-gaps-http.test.ts, agent-collaboration-gaps-race.test.ts, agent-collaboration-gaps-restart.test.ts, agent-collaboration-lineage.test.ts, agent-collaboration-notice.test.ts, agent-collaboration-questions.test.ts, agent-collaboration-read.test.ts, agent-collaboration-recovery.test.ts, agent-collaboration-results.test.ts, agent-collaboration-stop.test.ts, agent-collaboration-store.test.ts, agent-collaboration-terminal.test.ts, agent-collaboration-tool-permission.test.ts, agent-isolation-t23.test.ts, attachment-api-b.test.ts, attachment-api.test.ts, attachment-lifecycle.test.ts, attachment-read-ocr.test.ts, hub-collaboration-closed.test.ts
+- targets unknown to the tool (no engine source or patch file changed): accounts-api.test.ts, engine-source-account-hold-recheck.test.ts, engine-source-agent-isolation-t02.test.ts, engine-source-agent-isolation-t03.test.ts, engine-source-agent-isolation-t05.test.ts, engine-source-agent-isolation-t07.test.ts, engine-source-agent-isolation-t08.test.ts, engine-source-agent-isolation-t09.test.ts, engine-source-agent-isolation-t10.test.ts, engine-source-agent-isolation-t11.test.ts, engine-source-agent-isolation-t12.test.ts, engine-source-agent-isolation-t13.test.ts, engine-source-agent-isolation-t14.test.ts, engine-source-agent-isolation-t16.test.ts, engine-source-agent-isolation-t18.test.ts, engine-source-agent-tool-authority.test.ts, engine-source-bridge-drain.test.ts, engine-source-child-cut-twice.test.ts, engine-source-command-keeper.test.ts, engine-source-compaction-long-context.test.ts, engine-source-compaction-original-payload.test.ts, engine-source-compaction-original-reopen.test.ts, engine-source-compaction-original.test.ts, engine-source-compaction-port.test.ts, engine-source-compaction-recovery.test.ts, engine-source-compile-cache-env.test.ts, engine-source-evidence-keep-records.test.ts, engine-source-extra-usage-release.test.ts, engine-source-fallback-restore.test.ts, engine-source-fallback-revert-policy.test.ts, engine-source-find-unsearched.test.ts, engine-source-first-turn-plan.test.ts, engine-source-git-guard-env.test.ts, engine-source-git-master-original.test.ts, engine-source-held-queued-input.test.ts, engine-source-init-deep-advisor.test.ts, engine-source-listen-startup-notice.test.ts, engine-source-memory-receipts.test.ts, engine-source-monitor-wake-pause.test.ts, engine-source-omo-agent-isolation-t10.test.ts, engine-source-omo-agent-isolation-t14.test.ts, engine-source-omo-agent-isolation-t15.test.ts, engine-source-omo-agent-isolation-t16.test.ts, engine-source-omo-agent-isolation-t18.test.ts, engine-source-omo-review-policy.test.ts, engine-source-omo-run-resume-repeat.test.ts, engine-source-omo-stop-session-work.test.ts, engine-source-omo-task-send-lane.test.ts, engine-source-one-binding.test.ts, engine-source-original-input.test.ts, engine-source-provider-failover.test.ts, engine-source-provider-port.test.ts, engine-source-refusal-narrow.test.ts, engine-source-resume-release-barrier.test.ts, engine-source-review-policy.test.ts, engine-source-rpc-port.test.ts, engine-source-run-resume-repeat.test.ts, engine-source-settle-order.test.ts, engine-source-slow-command-delivery.test.ts, engine-source-slow-command-reminder.test.ts, engine-source-state-dir-removal.test.ts, engine-source-task-send-lane.test.ts, engine-source-thinking-scope.test.ts, engine-source-trim-copies-entries.test.ts, engine-source-update-background.test.ts
+
+
+######## run 1
+command: bun run heavy mutation --clean-env -- sh mutation.sh
+commit: c129defc5 with uncommitted fix
+engine: OMO 5.1.188 (src/engine/compat.json)
+time (KST): first and last line of the output
+mutation.sh called, per slice: ZGW_MUTATION_SEED=1345857897 ZGW_MUTATION_SLICE=k/n bun run test:mutation <name>
+--------
+2026-12-24 20:06:15 KST
+$ bun host/heavy-slot.ts run mutation --clean-env -- sh "/tmp/zgw-739-runs-cLlvgv/mutation.sh"
+헤비슬롯 대기: mutation 21번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 20번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 19번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 18번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 18번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 18번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 18번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 17번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 17번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 17번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 17번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 17번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 16번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 15번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 14번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 예상 시작 20:31)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 예상 시작 20:31)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+SUITE decision-rotation slice=1/4
+$ bun scripts/mutation-run.ts decision-rotation
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/decision-rotation.test.ts:
+MUTATION_SEED seed=1345857897 sample=8 candidates=29 excluded=0
+MUTATION_CONTROL ms=602 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":486,"operator":"negation-removal","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && !decision.permission && gitGuardCard(decision) &&","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5016,"operator":"negation-removal","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && releasedMainCard(decision))) return \"owner_unknown\";","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5016,"operator":"equality-flip","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"if (!decision.sourceSessionPath || (decision.sourceSessionPath === current && !releasedMainCard(decision))) return \"owner_unknown\";","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"equality-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context !== null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/decisions.ts","line":767,"operator":"logical-flip","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null && decision.bindingState === \"closed\" || releasedMainCard(decision)) {","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":487,"operator":"equality-flip","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState !== \"expired\" || decision.bindingState === \"closed\");","killedBy":"a question main did not wait for takes its answer in the new session: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":486,"operator":"logical-flip","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) ||","killedBy":"a permission card held as owner_unknown stays as it is: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"literal-swap","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"pending\" && decision.reason === \"owner_unknown\" &&","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTATION_RESULT seed=1345857897 killed=8/8 ms=7917
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112803.543Z-decision-rotation-seed1345857897.json
+(pass) bug 739 guard tests kill a seeded sample of code mutants of the cards main's replaced session left [7918.92ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [7.96s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=8
+SUITE_EXIT decision-rotation 1/4 0
+SUITE decision-rotation slice=2/4
+$ bun scripts/mutation-run.ts decision-rotation
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/decision-rotation.test.ts:
+MUTATION_SEED seed=1345857897 sample=7 candidates=29 excluded=0
+MUTATION_CONTROL ms=520 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":486,"operator":"equality-flip","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId !== null && !decision.permission && !gitGuardCard(decision) &&","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5016,"operator":"negation-removal","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"if (decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":486,"operator":"logical-flip","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && !decision.permission || !gitGuardCard(decision) &&","killedBy":"a permission card held as owner_unknown stays as it is: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":767,"operator":"equality-flip","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null && decision.bindingState !== \"closed\" && releasedMainCard(decision)) {","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/store.ts","line":487,"operator":"literal-swap","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState === \"expired\" || decision.bindingState === \"pending\");","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":486,"operator":"negation-removal","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null && decision.permission && !gitGuardCard(decision) &&","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"logical-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null || decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","killedBy":"main's required question takes its answer in the new session after a replacement: age: turn_running"}
+MUTATION_RESULT seed=1345857897 killed=7/7 ms=5090
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112808.862Z-decision-rotation-seed1345857897.json
+(pass) bug 739 guard tests kill a seeded sample of code mutants of the cards main's replaced session left [5092.29ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.13s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+SUITE_EXIT decision-rotation 2/4 0
+SUITE decision-rotation slice=3/4
+$ bun scripts/mutation-run.ts decision-rotation
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/decision-rotation.test.ts:
+MUTATION_SEED seed=1345857897 sample=7 candidates=29 excluded=0
+MUTATION_CONTROL ms=537 limit=10000 base=10000
+MUTANT {"file":"src/decisions.ts","line":768,"operator":"literal-swap","before":"decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: \"main_released\" });","after":"decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: \"pending\", reason: \"main_released\" });","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: CHECK constraint failed: binding_state IN ('live','expired','closed','unknown')"}
+MUTANT {"file":"src/store.ts","line":5016,"operator":"logical-flip","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"if (!decision.sourceSessionPath && (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","killedBy":"a permission card of the replaced session takes no answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":486,"operator":"logical-flip","before":"return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&","after":"return decision.workId === null || !decision.permission && !gitGuardCard(decision) &&","killedBy":"a permission card of the replaced session takes no answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"logical-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"needs_review\" || decision.reason === \"owner_unknown\" &&","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":767,"operator":"equality-flip","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId !== null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/decisions.ts","line":767,"operator":"logical-flip","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null || decision.bindingState === \"closed\" && releasedMainCard(decision)) {","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":5016,"operator":"logical-flip","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current || !releasedMainCard(decision))) return \"owner_unknown\";","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=7/7 ms=5870
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112814.963Z-decision-rotation-seed1345857897.json
+(pass) bug 739 guard tests kill a seeded sample of code mutants of the cards main's replaced session left [5871.91ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.93s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=6
+SUITE_EXIT decision-rotation 3/4 0
+SUITE decision-rotation slice=4/4
+$ bun scripts/mutation-run.ts decision-rotation
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/decision-rotation.test.ts:
+MUTATION_SEED seed=1345857897 sample=7 candidates=29 excluded=0
+MUTATION_CONTROL ms=554 limit=10000 base=10000
+MUTANT {"file":"src/decisions.ts","line":767,"operator":"literal-swap","before":"decision.submissionId === null && decision.bindingState === \"closed\" && releasedMainCard(decision)) {","after":"decision.submissionId === null && decision.bindingState === \"pending\" && releasedMainCard(decision)) {","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"logical-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" ||","killedBy":"a timed out question held as owner_unknown takes its answer again and stays expired: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":487,"operator":"logical-flip","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState === \"expired\" && decision.bindingState === \"closed\");","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":487,"operator":"equality-flip","before":"(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");","after":"(decision.bindingState === \"expired\" || decision.bindingState !== \"closed\");","killedBy":"main's required question takes its answer in the new session after a replacement: size: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5016,"operator":"statement-deletion","before":"if (!decision.sourceSessionPath || (decision.sourceSessionPath !== current && !releasedMainCard(decision))) return \"owner_unknown\";","after":"","killedBy":"a permission card of the replaced session takes no answer: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"equality-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status !== \"needs_review\" && decision.reason === \"owner_unknown\" &&","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTANT {"file":"src/decisions.ts","line":766,"operator":"equality-flip","before":"if (context === null && decision.status === \"needs_review\" && decision.reason === \"owner_unknown\" &&","after":"if (context === null && decision.status === \"needs_review\" && decision.reason !== \"owner_unknown\" &&","killedBy":"a question an earlier version held as owner_unknown takes its answer again, in the inbox only: no matching prompt"}
+MUTATION_RESULT seed=1345857897 killed=7/7 ms=9501
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112824.713Z-decision-rotation-seed1345857897.json
+(pass) bug 739 guard tests kill a seeded sample of code mutants of the cards main's replaced session left [9502.62ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.55s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=10
+SUITE_EXIT decision-rotation 4/4 0
+SUITE report-refused-once slice=1/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=7 candidates=49 excluded=0
+MUTATION_CONTROL ms=715 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5443,"operator":"negation-removal","before":"if (!object(value) || !object(value.details)) return null;","after":"if (object(value) || !object(value.details)) return null;","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/hub.ts","line":1476,"operator":"send-removal","before":"if (notice) void this.dispatchDecisionMain(notice).catch((failure) => console.error(\"main question report notice:\", failure));","after":"if (false) void this.dispatchDecisionMain(notice).catch((failure) => console.error(\"main question report notice:\", failure));","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"class-check-change","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((error instanceof WorkStoreError || false) && FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"negation-removal","before":"if (!object(value) || !object(value.details)) return null;","after":"if (!object(value) || object(value.details)) return null;","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"logical-flip","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((error instanceof WorkStoreError || error instanceof RoutingError) || FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5448,"operator":"equality-flip","before":".some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return null;","after":".some((event) => (event.data as { reportId?: unknown }).reportId !== reportId)) return null;","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"logical-flip","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((error instanceof WorkStoreError && error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=7/7 ms=33646
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112858.629Z-report-refused-once-seed1345857897.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [33649.07ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [33.69s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=34
+SUITE_EXIT report-refused-once 1/8 0
+SUITE report-refused-once slice=2/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=595 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5461,"operator":"negation-removal","before":"if (!old || !tell) return null;","after":"if (old || !tell) return null;","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"logical-flip","before":"if (!old || !tell) return null;","after":"if (!old && !tell) return null;","killedBy":"743: a refusal main read in its tool result is not told again: null is not an object (evaluating 'old.id')"}
+MUTANT {"file":"src/work.ts","line":212,"operator":"class-check-change","before":"return error instanceof DecisionStoreError ||","after":"return false ||","killedBy":"387: a work's reports after a refused one are applied, and the refused one is read once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"statement-deletion","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"","killedBy":null}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"statement-deletion","before":"if (!object(value) || !object(value.details)) return null;","after":"","killedBy":"743: a report that names no card of this conversation is only logged: undefined is not an object (evaluating 'value.details.replaces_decision_id')"}
+MUTANT {"file":"src/store.ts","line":5446,"operator":"equality-flip","before":"const old = this.openDecisions(`conv:${conv}`).find((decision) => decision.id === oldId);","after":"const old = this.openDecisions(`conv:${conv}`).find((decision) => decision.id !== oldId);","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=5/6 ms=12946
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112911.805Z-report-refused-once-seed1345857897.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-report-refused-once-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 743 and 387 refused reports", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/report-refused-once.test.ts:39:51)
+(fail) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [12949.74ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.99s]
+MUTATION_FILE_FAILED file=report-refused-once.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=13
+error: script "test:mutation" exited with code 1
+SUITE_EXIT report-refused-once 2/8 1
+SUITE report-refused-once slice=3/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=572 limit=10000 base=10000
+MUTANT {"file":"src/work.ts","line":1479,"operator":"class-check-change","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if (!(false) || error.code !== \"required_decisions_pending\") throw error;","killedBy":null}
+MUTANT {"file":"src/store.ts","line":5450,"operator":"statement-deletion","before":"return old;","after":"","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/store.ts","line":5426,"operator":"boolean-flip","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, false);","killedBy":"743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5426,"operator":"statement-deletion","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"","killedBy":"743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5449,"operator":"statement-deletion","before":"this.appendEvent(conv, \"decision.replacement_rejected\", { scope: old.scope, reportId, oldId: old.id, code: error.code });","after":"","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":212,"operator":"logical-flip","before":"return error instanceof DecisionStoreError ||","after":"return error instanceof DecisionStoreError &&","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=5/6 ms=13296
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112925.330Z-report-refused-once-seed1345857897.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-report-refused-once-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 743 and 387 refused reports", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#class-check-change#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/report-refused-once.test.ts:39:51)
+(fail) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [13299.66ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [13.35s]
+MUTATION_FILE_FAILED file=report-refused-once.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=13
+error: script "test:mutation" exited with code 1
+SUITE_EXIT report-refused-once 3/8 1
+SUITE report-refused-once slice=4/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=576 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5426,"operator":"negation-removal","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"if (userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5426,"operator":"refusal-code-change","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"unhandled_refusal\", null, true);","killedBy":null}
+MUTANT {"file":"src/store.ts","line":5463,"operator":"refusal-code-change","before":"decision_id: old.id, decision_operation: \"report_refused\",","after":"decision_id: old.id, decision_operation: \"unhandled_refusal\",","killedBy":null}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"unhandled_refusal\",","killedBy":"387: a work's report that changes a report already stored under its id is skipped, and the next one is applied (report_conflict): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5459,"operator":"statement-deletion","before":"this.markLedgerApplied(entry.sessionPath, entry.entryId);","after":"","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\"question_without_decision\", \"unresolved_work_commands\", \"unhandled_refusal\",","killedBy":"387: a work's report that answers a recheck with a text is skipped, and the next one is applied (invalid_replacement_details): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=4/6 ms=3464
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112929.023Z-report-refused-once-seed1345857897.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-report-refused-once-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 743 and 387 refused reports", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/store.ts#refusal-code-change#0#if (!userMessages.some((message) => message.split("\n").includes(expected))) throw new DecisionStoreError("invalid_decision", null, true);",
++   "src/store.ts#refusal-code-change#0#decision_id: old.id, decision_operation: "report_refused",",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/report-refused-once.test.ts:39:51)
+(fail) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [3467.28ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.51s]
+MUTATION_FILE_FAILED file=report-refused-once.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=4
+error: script "test:mutation" exited with code 1
+SUITE_EXIT report-refused-once 4/8 1
+SUITE report-refused-once slice=5/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=580 limit=10000 base=10000
+MUTANT {"file":"src/work.ts","line":656,"operator":"class-check-change","before":"if (error instanceof DecisionStoreError) this.store.noteMainReportRefused(owner.conv, entry.data, error);","after":"if (false) this.store.noteMainReportRefused(owner.conv, entry.data, error);","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5447,"operator":"negation-removal","before":"if (!old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","after":"if (old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"negation-removal","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","killedBy":null}
+MUTANT {"file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\"question_without_decision\", \"unhandled_refusal\", \"invalid_replacement_details\",","killedBy":"387: a work's report that completes over a command not known to have arrived is skipped, and the next one is applied (unresolved_work_commands): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":1474,"operator":"negation-removal","before":"const notice = this.store.refuseMainDecisionReport(convId, entry, error, !this.ownerStopStands(convId));","after":"const notice = this.store.refuseMainDecisionReport(convId, entry, error, this.ownerStopStands(convId));","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"return-change","before":"if (!object(value) || !object(value.details)) return null;","after":"if (!object(value) || !object(value.details)) return \"context_changed\";","killedBy":"743: a report that names no card of this conversation is only logged: null is not an object (evaluating 'entry.data.report_id')"}
+MUTATION_RESULT seed=1345857897 killed=5/6 ms=22712
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112951.962Z-report-refused-once-seed1345857897.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-report-refused-once-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 743 and 387 refused reports", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/report-refused-once.test.ts:39:51)
+(fail) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [22715.07ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [22.75s]
+MUTATION_FILE_FAILED file=report-refused-once.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=23
+error: script "test:mutation" exited with code 1
+SUITE_EXIT report-refused-once 5/8 1
+SUITE report-refused-once slice=6/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=602 limit=10000 base=10000
+MUTANT {"file":"src/hub.ts","line":1468,"operator":"logical-flip","before":"if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {","after":"if (!(error instanceof DecisionStoreError) && error.awaitsHistory) {","killedBy":"743: a report that met a database error is tried again and then applied: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5447,"operator":"logical-flip","before":"if (!old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","after":"if (!old && this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\"unhandled_refusal\", \"unresolved_work_commands\", \"invalid_replacement_details\",","killedBy":"387: a work's report that asks without a card is skipped, and the next one is applied (question_without_decision): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"equality-flip","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;","killedBy":null}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"return-change","before":"if (!old || !tell) return null;","after":"if (!old || !tell) return \"context_changed\";","killedBy":null}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"invalid_work_report\", \"invalid_report_source\", \"unhandled_refusal\", \"report_conflict\",","killedBy":"387: a work's report that names another command is skipped, and the next one is applied (report_command_mismatch): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=4/6 ms=3721
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T112955.905Z-report-refused-once-seed1345857897.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-report-refused-once-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 743 and 387 refused reports", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++   "src/store.ts#return-change#0#if (!old || !tell) return null;",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/report-refused-once.test.ts:39:51)
+(fail) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [3724.28ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.77s]
+MUTATION_FILE_FAILED file=report-refused-once.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=4
+error: script "test:mutation" exited with code 1
+SUITE_EXIT report-refused-once 6/8 1
+SUITE report-refused-once slice=7/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=571 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5461,"operator":"negation-removal","before":"if (!old || !tell) return null;","after":"if (!old || tell) return null;","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/hub.ts","line":1468,"operator":"class-check-change","before":"if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {","after":"if (!(false) || error.awaitsHistory) {","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"invalid_work_report\", \"unhandled_refusal\", \"report_command_mismatch\", \"report_conflict\",","killedBy":"387: a work's report that names another session is skipped, and the next one is applied (invalid_report_source): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"logical-flip","before":"if (!object(value) || !object(value.details)) return null;","after":"if (!object(value) && !object(value.details)) return null;","killedBy":"743: a report that names no card of this conversation is only logged: undefined is not an object (evaluating 'value.details.replaces_decision_id')"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"logical-flip","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;","killedBy":null}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"statement-deletion","before":"if (!old || !tell) return null;","after":"","killedBy":"743: a refusal main read in its tool result is not told again: null is not an object (evaluating 'old.id')"}
+MUTATION_RESULT seed=1345857897 killed=5/6 ms=12750
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T113008.881Z-report-refused-once-seed1345857897.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-report-refused-once-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 743 and 387 refused reports", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/report-refused-once.test.ts:39:51)
+(fail) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [12753.41ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.79s]
+MUTATION_FILE_FAILED file=report-refused-once.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=13
+error: script "test:mutation" exited with code 1
+SUITE_EXIT report-refused-once 7/8 1
+SUITE report-refused-once slice=8/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=1345857897 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=581 limit=10000 base=10000
+MUTANT {"file":"src/hub.ts","line":1468,"operator":"negation-removal","before":"if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {","after":"if ((error instanceof DecisionStoreError) || error.awaitsHistory) {","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"class-check-change","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((false || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a work's report that changes a report already stored under its id is skipped, and the next one is applied (report_conflict): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5448,"operator":"return-change","before":".some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return null;","after":".some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return \"context_changed\";","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5470,"operator":"refusal-code-change","before":"decision_id: old.id, decision_operation: \"report_refused\",","after":"decision_id: old.id, decision_operation: \"unhandled_refusal\",","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1478,"operator":"skip-removal","before":"if (refusedForGood(error)) continue;","after":"if (refusedForGood(error)) throw error;","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"unhandled_refusal\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1345857897 killed=6/6 ms=2805
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T113011.915Z-report-refused-once-seed1345857897.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [2808.43ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.85s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+SUITE_EXIT report-refused-once 8/8 0
+SUITE work-reconnect slice=sample
+$ bun scripts/mutation-run.ts work-reconnect
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-reconnect.test.ts:
+MUTATION_SEED seed=1345857897 sample=8 candidates=8 excluded=0
+MUTATION_CONTROL ms=264 limit=10000 base=10000
+MUTANT {"id":"src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"statement-deletion","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"","killedBy":null,"verdict":"survived","ms":279}
+MUTANT {"id":"src/work.ts#logical-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","file":"src/work.ts","line":1708,"operator":"logical-flip","before":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","after":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) || this.store.unsettledWorkCommands(work.id).length === 0;","killedBy":"reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:","verdict":"killed","ms":159}
+MUTANT {"id":"src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"logical-flip","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;","killedBy":null,"verdict":"survived","ms":286}
+MUTANT {"id":"src/work.ts#equality-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","file":"src/work.ts","line":1708,"operator":"equality-flip","before":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","after":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length !== 0;","killedBy":"finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:","verdict":"killed","ms":168}
+MUTANT {"id":"src/work.ts#refusal-code-change#0#\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\t\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\t\"question_without_decision\", \"unhandled_work_commands\", \"invalid_replacement_details\",","killedBy":"rejected completion advances recovery cursor and later reports still apply: Expected values to be strictly deep-equal:","verdict":"killed","ms":309}
+MUTANT {"id":"src/work.ts#negation-removal#0#try { if (!settled(work)) await this.recover(work.id, generation); }","file":"src/work.ts","line":1711,"operator":"negation-removal","before":"\t\t\ttry { if (!settled(work)) await this.recover(work.id, generation); }","after":"\t\t\ttry { if (settled(work)) await this.recover(work.id, generation); }","killedBy":"reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:","verdict":"killed","ms":159}
+MUTANT {"id":"src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"equality-flip","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;","killedBy":"required decision completion stays deferred while bare question is skipped: required_decisions_pending","verdict":"killed","ms":285}
+MUTANT {"id":"src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"negation-removal","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","killedBy":"required decision completion stays deferred while bare question is skipped: required_decisions_pending","verdict":"killed","ms":259}
+MUTATION_RESULT seed=1345857897 killed=6/8 ms=2674
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T113014.828Z-work-reconnect-seed1345857897.json
+33 | 	mkdirSync(dir, { recursive: true });
+34 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-work-reconnect-seed${seed}.json`);
+35 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 92 and 101 work reconnect", seed, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((m) => m.id) }, null, 2)}\n`);
+36 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+37 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+38 | 	expect(survivors.map((mutant) => mutant.id)).toEqual([]);
+                                                   ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++   "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/work-reconnect.test.ts:38:47)
+(fail) work reconnect guards kill a fresh seeded sample of router mutants [2676.21ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.72s]
+MUTATION_FILE_FAILED file=work-reconnect.test.ts seed=1345857897
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=3
+error: script "test:mutation" exited with code 1
+SUITE_EXIT work-reconnect sample 1
+SUITE git-guard-recheck slice=sample
+$ bun scripts/mutation-run.ts git-guard-recheck
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/git-guard-recheck.test.ts:
+MUTATION_SEED seed=1345857897 sample=16 candidates=124 excluded=3
+MUTATION_CONTROL ms=293 limit=10000 base=10000
+MUTANT {"file":"src/security/git-guard.ts","line":432,"operator":"boolean-flip","before":"const rest = { title: title.slice(0, at), allow: null, guard: true };","after":"const rest = { title: title.slice(0, at), allow: null, guard: false };","killedBy":"the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":4614,"operator":"statement-deletion","before":"this.transitionDecision(old.id, old.revision, { status: \"needs_review\", reason: REPLACEMENT_REJECTED });","after":"","killedBy":"a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":4613,"operator":"literal-swap","before":"![\"recheck\", \"request_permission\"].includes(operation.data.request.mode)) return;","after":"![\"answer\", \"request_permission\"].includes(operation.data.request.mode)) return;","killedBy":"a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":760,"operator":"literal-swap","before":"if (context && decision.status !== \"submitted\" && decision.reason !== REPLACEMENT_REJECTED &&","after":"if (context && decision.status !== \"pending\" && decision.reason !== REPLACEMENT_REJECTED &&","killedBy":"an ordinary select card without the guard mark still becomes recheck-only after a main instruction or a main chat message: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/security/git-guard.ts","line":431,"operator":"negation-removal","before":"if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };","after":"if (at < 0 || title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };","killedBy":"the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5072,"operator":"equality-flip","before":"(request.mode === \"answer\" && liveBinding === undefined))) throw new DecisionStoreError(\"invalid_decision_answer\", decision);","after":"(request.mode !== \"answer\" && liveBinding === undefined))) throw new DecisionStoreError(\"invalid_decision_answer\", decision);","killedBy":"the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: invalid_decision_answer"}
+MUTANT {"file":"src/store.ts","line":5008,"operator":"return-change","before":"if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;","after":"if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return \"context_changed\";","killedBy":"the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":774,"operator":"literal-swap","before":"if (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {","after":"if (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"pending\") {","killedBy":"the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: an expired guard card closes"}
+MUTANT {"file":"src/decisions.ts","line":760,"operator":"logical-flip","before":"if (context && decision.status !== \"submitted\" && decision.reason !== REPLACEMENT_REJECTED &&","after":"if (context && decision.status !== \"submitted\" && decision.reason !== REPLACEMENT_REJECTED ||","killedBy":"the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: invalid_decision_transition"}
+MUTANT {"file":"src/security/git-guard.ts","line":438,"operator":"equality-flip","before":"if (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;","after":"if (typeof option !== \"string\" || option.length !== 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;","killedBy":"the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":723,"operator":"logical-flip","before":"if (moved && (decision.permission || gitGuardCard(decision)) && decision.submissionId === null) {","after":"if (moved && (decision.permission && gitGuardCard(decision)) && decision.submissionId === null) {","killedBy":"704 the unanswered permission cards of a session that moved to another engine close, and nothing else does: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5083,"operator":"logical-flip","before":"const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;","after":"const live = liveBinding !== undefined || liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;","killedBy":"the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: undefined is not an object (evaluating 'liveBinding.sourceSessionPath')"}
+MUTANT {"file":"src/decisions.ts","line":722,"operator":"equality-flip","before":"if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== \"live\" || !unresolved(decision)) continue;","after":"if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState === \"live\" || !unresolved(decision)) continue;","killedBy":"the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":477,"operator":"negation-removal","before":"return decision.method === \"select\" && !decision.permission && object(decision.payload) &&","after":"return decision.method === \"select\" && decision.permission && object(decision.payload) &&","killedBy":"the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: an expired guard card closes"}
+MUTANT {"file":"src/store.ts","line":5082,"operator":"equality-flip","before":"if (guardCard && request.mode === \"recheck\" && decision.submissionId === null && decision.status !== \"submitted\") {","after":"if (guardCard && request.mode === \"recheck\" && decision.submissionId !== null && decision.status !== \"submitted\") {","killedBy":"the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":774,"operator":"logical-flip","before":"if (gitGuardCard(decision) && decision.bindingState === \"expired\" && decision.submissionId === null && decision.status !== \"submitted\") {","after":"if (gitGuardCard(decision) && decision.bindingState === \"expired\" || decision.submissionId === null && decision.status !== \"submitted\") {","killedBy":"the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end: the chat card says why it closed"}
+MUTATION_RESULT seed=1345857897 killed=16/16 ms=4482
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T113019.540Z-git-guard-recheck-seed1345857897.json
+(pass) git guard recheck guards (bug 591) kill a seeded sample of code mutants of the guard card rules [4485.85ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [4.54s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+SUITE_EXIT git-guard-recheck sample 0
+error: script "heavy" exited with code 1
+RUN_EXIT 1
+2026-12-24 20:30:19 KST
+
+
+######## run 2
+command: bun run heavy mutation --clean-env -- sh mutation.sh
+commit: c129defc5 with uncommitted fix
+engine: OMO 5.1.188 (src/engine/compat.json)
+time (KST): first and last line of the output
+mutation.sh called, per slice: ZGW_MUTATION_SEED=942730978 ZGW_MUTATION_SLICE=k/n bun run test:mutation <name>
+--------
+2026-12-24 21:00:33 KST
+$ bun host/heavy-slot.ts run mutation --clean-env -- sh "/tmp/zgw-739-runs-cLlvgv/mutation.sh"
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 9번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+SUITE report-refused-once slice=1/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=7 candidates=49 excluded=0
+MUTATION_CONTROL ms=885 limit=10000 base=10000
+MUTANT {"file":"src/work.ts","line":1479,"operator":"statement-deletion","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"","killedBy":"387: a work's report that met a database error is tried again and then applied: Expected values to be strictly equal:"}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"negation-removal","before":"if (!old || !tell) return null;","after":"if (old || !tell) return null;","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/store.ts","line":5447,"operator":"negation-removal","before":"if (!old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","after":"if (old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"class-check-change","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((error instanceof WorkStoreError || false) && FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5447,"operator":"logical-flip","before":"if (!old || this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","after":"if (!old && this.eventsOf(conv, [\"decision.replacement_rejected\"], 0)","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5426,"operator":"boolean-flip","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, false);","killedBy":"743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"class-check-change","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if (!(false) || error.code !== \"required_decisions_pending\") throw error;","killedBy":"387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=7/7 ms=8942
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120134.873Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [8945.65ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.00s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=9
+SUITE_EXIT report-refused-once 1/8 0
+SUITE report-refused-once slice=2/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=1031 limit=10310 base=10000
+MUTANT {"file":"src/store.ts","line":5459,"operator":"statement-deletion","before":"this.markLedgerApplied(entry.sessionPath, entry.entryId);","after":"","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"negation-removal","before":"if (!old || !tell) return null;","after":"if (!old || tell) return null;","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/hub.ts","line":1468,"operator":"negation-removal","before":"if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {","after":"if ((error instanceof DecisionStoreError) || error.awaitsHistory) {","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"return-change","before":"if (!old || !tell) return null;","after":"if (!old || !tell) return \"context_changed\";","killedBy":"743: a refused report is only logged when its old card is closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"unhandled_refusal\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5449,"operator":"statement-deletion","before":"this.appendEvent(conv, \"decision.replacement_rejected\", { scope: old.scope, reportId, oldId: old.id, code: error.code });","after":"","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=5505
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120140.630Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [5507.71ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.56s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=6
+SUITE_EXIT report-refused-once 2/8 0
+SUITE report-refused-once slice=3/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=648 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5461,"operator":"logical-flip","before":"if (!old || !tell) return null;","after":"if (!old && !tell) return null;","killedBy":"743: a refusal main read in its tool result is not told again: null is not an object (evaluating 'old.id')"}
+MUTANT {"file":"src/store.ts","line":5448,"operator":"equality-flip","before":".some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return null;","after":".some((event) => (event.data as { reportId?: unknown }).reportId !== reportId)) return null;","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"unhandled_refusal\",","killedBy":"387: a work's report that changes a report already stored under its id is skipped, and the next one is applied (report_conflict): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1478,"operator":"skip-removal","before":"if (refusedForGood(error)) continue;","after":"if (refusedForGood(error)) throw error;","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"statement-deletion","before":"if (!object(value) || !object(value.details)) return null;","after":"","killedBy":"743: a report that names no card of this conversation is only logged: undefined is not an object (evaluating 'value.details.replaces_decision_id')"}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"invalid_work_report\", \"invalid_report_source\", \"unhandled_refusal\", \"report_conflict\",","killedBy":"387: a work's report that names another command is skipped, and the next one is applied (report_command_mismatch): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=3404
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120144.292Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [3407.43ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.46s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+SUITE_EXIT report-refused-once 3/8 0
+SUITE report-refused-once slice=4/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=702 limit=10000 base=10000
+MUTANT {"file":"src/hub.ts","line":1468,"operator":"logical-flip","before":"if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {","after":"if (!(error instanceof DecisionStoreError) && error.awaitsHistory) {","killedBy":"743: a report that met a database error is tried again and then applied: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"logical-flip","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((error instanceof WorkStoreError && error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5461,"operator":"statement-deletion","before":"if (!old || !tell) return null;","after":"","killedBy":"743: a refusal main read in its tool result is not told again: null is not an object (evaluating 'old.id')"}
+MUTANT {"file":"src/store.ts","line":5463,"operator":"refusal-code-change","before":"decision_id: old.id, decision_operation: \"report_refused\",","after":"decision_id: old.id, decision_operation: \"unhandled_refusal\",","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"equality-flip","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;","killedBy":"387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":209,"operator":"refusal-code-change","before":"\"invalid_work_report\", \"invalid_report_source\", \"report_command_mismatch\", \"report_conflict\",","after":"\"invalid_work_report\", \"unhandled_refusal\", \"report_command_mismatch\", \"report_conflict\",","killedBy":"387: a work's report that names another session is skipped, and the next one is applied (invalid_report_source): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=3909
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120148.454Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [3911.72ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.97s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=4
+SUITE_EXIT report-refused-once 4/8 0
+SUITE report-refused-once slice=5/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=872 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5450,"operator":"statement-deletion","before":"return old;","after":"","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"logical-flip","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((error instanceof WorkStoreError || error instanceof RoutingError) || FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5446,"operator":"equality-flip","before":"const old = this.openDecisions(`conv:${conv}`).find((decision) => decision.id === oldId);","after":"const old = this.openDecisions(`conv:${conv}`).find((decision) => decision.id !== oldId);","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5448,"operator":"return-change","before":".some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return null;","after":".some((event) => (event.data as { reportId?: unknown }).reportId === reportId)) return \"context_changed\";","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"logical-flip","before":"if (!object(value) || !object(value.details)) return null;","after":"if (!object(value) && !object(value.details)) return null;","killedBy":"743: a report that names no card of this conversation is only logged: undefined is not an object (evaluating 'value.details.replaces_decision_id')"}
+MUTANT {"file":"src/work.ts","line":212,"operator":"logical-flip","before":"return error instanceof DecisionStoreError ||","after":"return error instanceof DecisionStoreError &&","killedBy":"387: a work's report that has no summary is skipped, and the next one is applied (invalid_work_report): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=5891
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120154.622Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [5894.14ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.95s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=6
+SUITE_EXIT report-refused-once 5/8 0
+SUITE report-refused-once slice=6/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=663 limit=10000 base=10000
+MUTANT {"file":"src/store.ts","line":5426,"operator":"statement-deletion","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"","killedBy":"743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":212,"operator":"class-check-change","before":"return error instanceof DecisionStoreError ||","after":"return false ||","killedBy":"387: a work's reports after a refused one are applied, and the refused one is read once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5426,"operator":"refusal-code-change","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"unhandled_refusal\", null, true);","killedBy":"743: a report whose recheck is not in the session yet is tried again and then applied: Expected values to be strictly equal:"}
+MUTANT {"file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\"unhandled_refusal\", \"unresolved_work_commands\", \"invalid_replacement_details\",","killedBy":"387: a work's report that asks without a card is skipped, and the next one is applied (question_without_decision): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\"question_without_decision\", \"unresolved_work_commands\", \"unhandled_refusal\",","killedBy":"387: a work's report that answers a recheck with a text is skipped, and the next one is applied (invalid_replacement_details): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/work.ts","line":213,"operator":"class-check-change","before":"((error instanceof WorkStoreError || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","after":"((false || error instanceof RoutingError) && FINAL_REPORT_REFUSALS.has(error.code));","killedBy":"387: a work's report that changes a report already stored under its id is skipped, and the next one is applied (report_conflict): Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=5270
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120200.142Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [5273.05ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.32s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+SUITE_EXIT report-refused-once 6/8 0
+SUITE report-refused-once slice=7/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=709 limit=10000 base=10000
+MUTANT {"file":"src/hub.ts","line":1468,"operator":"class-check-change","before":"if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {","after":"if (!(false) || error.awaitsHistory) {","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5426,"operator":"negation-removal","before":"if (!userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","after":"if (userMessages.some((message) => message.split(\"\\n\").includes(expected))) throw new DecisionStoreError(\"invalid_decision\", null, true);","killedBy":"743: a report refused by rule is handled once over many turn ends, with its card open and after it closed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"return-change","before":"if (!object(value) || !object(value.details)) return null;","after":"if (!object(value) || !object(value.details)) return \"context_changed\";","killedBy":"743: a report that names no card of this conversation is only logged: null is not an object (evaluating 'entry.data.report_id')"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"negation-removal","before":"if (!object(value) || !object(value.details)) return null;","after":"if (!object(value) || object(value.details)) return null;","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"logical-flip","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;","killedBy":"387: a store refusal that is not known to be final stops the read: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5470,"operator":"refusal-code-change","before":"decision_id: old.id, decision_operation: \"report_refused\",","after":"decision_id: old.id, decision_operation: \"unhandled_refusal\",","killedBy":"743: main is told once of a refusal it never saw while the old card is open: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=5689
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120206.076Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [5692.19ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.74s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=6
+SUITE_EXIT report-refused-once 7/8 0
+SUITE report-refused-once slice=8/8
+$ bun scripts/mutation-run.ts report-refused-once
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/report-refused-once.test.ts:
+MUTATION_SEED seed=942730978 sample=6 candidates=49 excluded=0
+MUTATION_CONTROL ms=681 limit=10000 base=10000
+MUTANT {"file":"src/work.ts","line":656,"operator":"class-check-change","before":"if (error instanceof DecisionStoreError) this.store.noteMainReportRefused(owner.conv, entry.data, error);","after":"if (false) this.store.noteMainReportRefused(owner.conv, entry.data, error);","killedBy":"743: a refusal main read in its tool result is not told again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":5443,"operator":"negation-removal","before":"if (!object(value) || !object(value.details)) return null;","after":"if (object(value) || !object(value.details)) return null;","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\"question_without_decision\", \"unhandled_refusal\", \"invalid_replacement_details\",","killedBy":"387: a work's report that completes over a command not known to have arrived is skipped, and the next one is applied (unresolved_work_commands): Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":1476,"operator":"send-removal","before":"if (notice) void this.dispatchDecisionMain(notice).catch((failure) => console.error(\"main question report notice:\", failure));","after":"if (false) void this.dispatchDecisionMain(notice).catch((failure) => console.error(\"main question report notice:\", failure));","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTANT {"file":"src/work.ts","line":1479,"operator":"negation-removal","before":"if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"if ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","killedBy":"387: a completed report that a required question holds back is read again: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/hub.ts","line":1474,"operator":"negation-removal","before":"const notice = this.store.refuseMainDecisionReport(convId, entry, error, !this.ownerStopStands(convId));","after":"const notice = this.store.refuseMainDecisionReport(convId, entry, error, this.ownerStopStands(convId));","killedBy":"743: main is told once of a refusal it never saw while the old card is open: no prompt"}
+MUTATION_RESULT seed=942730978 killed=6/6 ms=9649
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120216.004Z-report-refused-once-seed942730978.json
+(pass) bugs 743 and 387 guard tests kill a seeded sample of code mutants of the refused report code [9652.59ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [9.72s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=10
+SUITE_EXIT report-refused-once 8/8 0
+SUITE work-reconnect slice=sample
+$ bun scripts/mutation-run.ts work-reconnect
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-reconnect.test.ts:
+MUTATION_SEED seed=942730978 sample=8 candidates=8 excluded=0
+MUTATION_CONTROL ms=355 limit=10000 base=10000
+MUTANT {"id":"src/work.ts#equality-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","file":"src/work.ts","line":1708,"operator":"equality-flip","before":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","after":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length !== 0;","killedBy":"finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:","verdict":"killed","ms":210}
+MUTANT {"id":"src/work.ts#logical-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","file":"src/work.ts","line":1708,"operator":"logical-flip","before":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","after":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) || this.store.unsettledWorkCommands(work.id).length === 0;","killedBy":"reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:","verdict":"killed","ms":201}
+MUTANT {"id":"src/work.ts#negation-removal#0#try { if (!settled(work)) await this.recover(work.id, generation); }","file":"src/work.ts","line":1711,"operator":"negation-removal","before":"\t\t\ttry { if (!settled(work)) await this.recover(work.id, generation); }","after":"\t\t\ttry { if (settled(work)) await this.recover(work.id, generation); }","killedBy":"reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:","verdict":"killed","ms":199}
+MUTANT {"id":"src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"logical-flip","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;","killedBy":null,"verdict":"survived","ms":343}
+MUTANT {"id":"src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"equality-flip","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;","killedBy":"required decision completion stays deferred while bare question is skipped: required_decisions_pending","verdict":"killed","ms":353}
+MUTANT {"id":"src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"negation-removal","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","killedBy":"required decision completion stays deferred while bare question is skipped: required_decisions_pending","verdict":"killed","ms":391}
+MUTANT {"id":"src/work.ts#refusal-code-change#0#\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\t\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\t\"question_without_decision\", \"unhandled_work_commands\", \"invalid_replacement_details\",","killedBy":"rejected completion advances recovery cursor and later reports still apply: Expected values to be strictly deep-equal:","verdict":"killed","ms":316}
+MUTANT {"id":"src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"statement-deletion","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"","killedBy":null,"verdict":"survived","ms":383}
+MUTATION_RESULT seed=942730978 killed=6/8 ms=3372
+MUTATION_EVIDENCE /tmp/zgw-739-runs-cLlvgv/mut/2026-12-24T120219.638Z-work-reconnect-seed942730978.json
+33 | 	mkdirSync(dir, { recursive: true });
+34 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-work-reconnect-seed${seed}.json`);
+35 | 	writeFileSync(file, `${JSON.stringify({ target: "bugs 92 and 101 work reconnect", seed, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((m) => m.id) }, null, 2)}\n`);
+36 | 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+37 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+38 | 	expect(survivors.map((mutant) => mutant.id)).toEqual([]);
+                                                   ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++   "src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/test/mutation/work-reconnect.test.ts:38:47)
+(fail) work reconnect guards kill a fresh seeded sample of router mutants [3377.15ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [3.42s]
+MUTATION_FILE_FAILED file=work-reconnect.test.ts seed=942730978
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=3
+error: script "test:mutation" exited with code 1
+SUITE_EXIT work-reconnect sample 1
+error: script "heavy" exited with code 1
+RUN_EXIT 1
+2026-12-24 21:02:19 KST
+
+
+######## run 3
+command: bun run heavy mutation --clean-env -- bun run test:mutation work-reconnect
+commit: c129defc5 with uncommitted fix
+engine: OMO 5.1.188 (src/engine/compat.json)
+time (KST): first and last line of the output
+--------
+2026-12-24 21:23:26 KST
+$ bun host/heavy-slot.ts run mutation --clean-env -- bun run test:mutation work-reconnect
+헤비슬롯 대기: mutation 14번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 13번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 12번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 11번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 8번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 2/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 7번째 (사용 중 3/4, 정상, 빈 메모리 4.0 GiB 필요, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 3/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 2/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 6번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 4번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 3번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: mutation 2번째 (사용 중 1/4, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+$ bun scripts/mutation-run.ts work-reconnect
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-reconnect.test.ts:
+MUTATION_SEED seed=107803497 sample=8 candidates=8 excluded=0
+MUTATION_CONTROL ms=289 limit=10000 base=10000
+MUTANT {"id":"src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"negation-removal","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","killedBy":"required decision completion stays deferred while bare question is skipped: required_decisions_pending","verdict":"killed","ms":282}
+MUTANT {"id":"src/work.ts#refusal-code-change#0#\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","file":"src/work.ts","line":208,"operator":"refusal-code-change","before":"\t\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\",","after":"\t\"question_without_decision\", \"unhandled_work_commands\", \"invalid_replacement_details\",","killedBy":"rejected completion advances recovery cursor and later reports still apply: Expected values to be strictly deep-equal:","verdict":"killed","ms":218}
+MUTANT {"id":"src/work.ts#negation-removal#0#try { if (!settled(work)) await this.recover(work.id, generation); }","file":"src/work.ts","line":1711,"operator":"negation-removal","before":"\t\t\ttry { if (!settled(work)) await this.recover(work.id, generation); }","after":"\t\t\ttry { if (settled(work)) await this.recover(work.id, generation); }","killedBy":"reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:","verdict":"killed","ms":163}
+MUTANT {"id":"src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"equality-flip","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;","killedBy":"unexpected report errors still stop recovery without moving cursor: Missing expected rejection.","verdict":"killed","ms":235}
+MUTANT {"id":"src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"statement-deletion","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"","killedBy":"unexpected report errors still stop recovery without moving cursor: Missing expected rejection.","verdict":"killed","ms":244}
+MUTANT {"id":"src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","file":"src/work.ts","line":1479,"operator":"logical-flip","before":"\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;","after":"\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;","killedBy":"unexpected report errors still stop recovery without moving cursor: Missing expected rejection.","verdict":"killed","ms":227}
+MUTANT {"id":"src/work.ts#equality-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","file":"src/work.ts","line":1708,"operator":"equality-flip","before":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","after":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length !== 0;","killedBy":"finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:","verdict":"killed","ms":174}
+MUTANT {"id":"src/work.ts#logical-flip#0#const settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","file":"src/work.ts","line":1708,"operator":"logical-flip","before":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) && this.store.unsettledWorkCommands(work.id).length === 0;","after":"\t\tconst settled = (work: WorkItem) => TERMINAL_WORK.has(work.status) || this.store.unsettledWorkCommands(work.id).length === 0;","killedBy":"reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:","verdict":"killed","ms":151}
+MUTATION_RESULT seed=107803497 killed=8/8 ms=2491
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-739/.omo/evidence/mutation/2026-12-24T124852.138Z-work-reconnect-seed107803497.json
+(pass) work reconnect guards kill a fresh seeded sample of router mutants [2492.90ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.53s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=3
+RUN_EXIT 0
+2026-12-24 21:48:52 KST

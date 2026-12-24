@@ -1,0 +1,96 @@
+Work 8e12c85f, type check and the unit files of the last change on the merged tree with the final code, 2026-12-25 KST. Exit code 0 each.
+
+commit: b6b83c0f5
+uncommitted: A  .omo/evidence/bundle-7a5c98a4/719/README.md;A  .omo/evidence/bundle-7a5c98a4/719/after-late-read.json;A  .omo/evidence/bundle-7a5c98a4/719/after-resume-start.json;A  .omo/evidence/bundle-7a5c98a4/719/before-late-read.json;A  .omo/evidence/bundle-7a5c98a4/719/before-resume-start.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-after.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-before.json;A  .omo/evidence/bundle-7a5c98a4/719/claude-code-interrupt.ts;M  .omo/evidence/bundle-7a5c98a4/719/design.md;A  .omo/evidence/bundle-7a5c98a4/719/hold-start.ts;A  .omo/evidence/bundle-7a5c98a4/719/mutation/2026-12-24T121257.110Z-message-line-seed986106022.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/2026-12-24T121323.465Z-message-line-seed299769543.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t11-seed1513743785.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t13-seed857270221.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-agent-isolation-t14-seed1454726205.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed140339523.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed218511578.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-owner-message-first-seed829220334.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-resume-while-starting-seed1861593731.json;A  .omo/evidence/bundle-7a5c98a4/719/mutation/engine-source-resume-while-starting-seed326533365.json;A  .omo/evidence/bundle-7a5c98a4/719/real-engine-late-read.test.ts;A  .omo/evidence/bundle-7a5c98a4/719/real-engine-resume-start.test.ts;A  .omo/evidence/bundle-7a5c98a4/719/slow-model.ts;A  .omo/evidence/mutation/2026-12-24T140739.833Z-work-ended-hold-seed257341615.json;A  .omo/evidence/mutation/2026-12-24T140820.581Z-work-ended-hold-seed257341615.json;A  .omo/evidence/mutation/2026-12-24T140840.351Z-work-ended-hold-seed257341615.json;A  .omo/evidence/mutation/2026-12-24T140850.646Z-work-ended-hold-seed257341615.json;A  .omo/evidence/mutation/2026-12-24T140901.336Z-work-ended-hold-seed257341615.json;A  .omo/evidence/mutation/2026-12-24T140921.450Z-work-ended-hold-seed257341615.json;A  .omo/evidence/mutation/2026-12-24T141101.088Z-work-instruction-done-seed405387381.json;A  .omo/evidence/owner-bugs-8e12c85f/736/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/before-guards.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/engine-check-before.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/handoff.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/736/rerun-after-scan.txt;A  .omo/evidence/owner-bugs-8e12c85f/736/run.sh;A  .omo/evidence/owner-bugs-8e12c85f/736/source-probe.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/takeover-probe.ts;A  .omo/evidence/owner-bugs-8e12c85f/736/writers.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/763/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/767/after.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/before.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/mutation.txt;A  .omo/evidence/owner-bugs-8e12c85f/767/repro.md;A  .omo/evidence/owner-bugs-8e12c85f/767/rerun-after-scan.txt;A  .omo/evidence/owner-bugs-8e12c85f/768/closed-by-main.txt;AM .omo/evidence/owner-bugs-8e12c85f/771/real-engine-env.ts;AM .omo/evidence/owner-bugs-8e12c85f/integration/bundle-web-qa.ts;A  .omo/evidence/owner-bugs-8e12c85f/integration/engine-build.txt;A  .omo/evidence/owner-bugs-8e12c85f/integration/mutation-selection.txt;MM CHANGELOG.md;M  docs/manual.ko.md;M  docs/manual.md;MM docs/patch-notes-next.md;M  docs/task-routing-design.md;M  docs/work-watcher-design.md;M  host/omo-bridge/task-control.ts;M  host/omo-check/patches/omo-5.1.188-gateway-port.manifest.json;M  host/omo-check/source/README.md;A  host/omo-check/source/omo/workflow-takeover.patch;A  host/omo-check/source/senpi/chatgpt-usage-method.patch;M  host/omo-check/source/senpi/ended-work-hold.patch;A  host/omo-check/source/senpi/owner-message-first.patch;A  host/omo-check/source/senpi/resume-while-starting.patch;M  host/omo-check/source/series.json;M  src/hub.ts;M  src/omo-check-policy.ts;M  src/store.ts;M  src/usage.ts;M  src/work-status.ts;M  src/work-watch.ts;MM src/work.ts;MM test/contract/work-ended-goal.contract.test.ts;A  test/engine-source/chatgpt-usage-method.guards.ts;A  test/engine-source/chatgpt-usage-method.test.ts;A  test/engine-source/owner-message-first.guards.ts;A  test/engine-source/owner-message-first.test.ts;A  test/engine-source/resume-while-starting.guards.ts;A  test/engine-source/resume-while-starting.test.ts;A  test/engine-source/workflow-takeover.guards.ts;A  test/engine-source/workflow-takeover.test.ts;M  test/fixtures/fake-model.ts;M  test/fixtures/git-guard-model.ts;M  test/fixtures/init-deep-model.ts;M  test/fixtures/message-line.ts;M  test/fixtures/work-notice-model.ts;M  test/fixtures/work-watch-retest-a-model.ts;A  test/mutation/engine-source-chatgpt-usage-method.test.ts;A  test/mutation/engine-source-owner-message-first.test.ts;A  test/mutation/engine-source-resume-while-starting.test.ts;A  test/mutation/engine-source-workflow-takeover.test.ts;A  test/mutation/usage-chatgpt-sign-in.test.ts;A  test/mutation/work-instruction-done.test.ts;M  test/unit/message-line.guards.ts;M  test/unit/reconcile-work.guards.ts;M  test/unit/report-refused-once.guards.ts;A  test/unit/usage-chatgpt-sign-in.guards.ts;A  test/unit/usage-chatgpt-sign-in.test.ts;M  test/unit/usage-command.guards.ts;MM test/unit/work-ended-hold.guards.ts;M  test/unit/work-failed-card.guards.ts;A  test/unit/work-instruction-done.guards.ts;A  test/unit/work-instruction-done.test.ts;M  test/unit/work-reconnect.guards.ts;M  test/unit/work-retitle.guards.ts;M  test/unit/work.test.ts;?? .omo/evidence/mutation/2026-12-24T143150.272Z-agent-isolation-t18-seed2086956724.json;?? .omo/evidence/mutation/2026-12-24T143222.951Z-web-card-lines-seed69883646.json;?? .omo/evidence/mutation/2026-12-24T143231.392Z-work-reconnect-seed954920579.json;?? .omo/evidence/mutation/2026-12-24T143308.703Z-work-instruction-done-seed1829577258.json;?? .omo/evidence/mutation/2026-12-24T143328.160Z-work-refused-resend-seed755838322.json;?? .omo/evidence/mutation/2026-12-24T145011.376Z-accounts-sign-in-language-seed669951525.json;?? .omo/evidence/mutation/2026-12-24T145015.921Z-bridge-async-session-reads-seed1449415097.json;?? .omo/evidence/mutation/2026-12-24T145019.588Z-cli-access-seed1586493396.json;?? .omo/evidence/mutation/2026-12-24T145025.353Z-decision-reconcile-seed395150045.json;?? .omo/evidence/mutation/2026-12-24T145056.928Z-message-line-seed1742002842.json;?? .omo/evidence/mutation/2026-12-24T145105.498Z-reconcile-work-seed2124484075.json;?? .omo/evidence/mutation/2026-12-24T145108.509Z-settings-text-seed761527857.json;?? .omo/evidence/mutation/2026-12-24T145111.356Z-stale-report-seed1451363584.json;?? .omo/evidence/mutation/2026-12-24T145113.809Z-usage-command-seed1577615319.json;?? .omo/evidence/mutation/2026-12-24T145117.656Z-work-failed-card-seed4316237.json;?? .omo/evidence/mutation/2026-12-24T145129.040Z-work-watch-retest-seed1919231531.json;?? .omo/evidence/mutation/2026-12-24T150500.520Z-work-ended-hold-seed1011835007.json;?? .omo/evidence/mutation/2026-12-24T150643.791Z-work-instruction-done-seed427736169.json;?? .omo/evidence/mutation/2026-12-24T150658.904Z-agent-isolation-t18-seed1287763833.json;?? .omo/evidence/mutation/2026-12-24T150725.842Z-work-reconnect-seed1249657596.json;?? .omo/evidence/mutation/2026-12-24T150821.582Z-work-refused-resend-seed795266746.json;?? .omo/evidence/owner-bugs-8e12c85f/736/real-engine-after.txt;?? .omo/evidence/owner-bugs-8e12c85f/771/real-engine-after.txt;?? .omo/evidence/owner-bugs-8e12c85f/integration/BundleCaptureScratchTest.kt.txt;?? .omo/evidence/owner-bugs-8e12c85f/integration/mutation-changed-lines.txt;
+start: 2026-12-25 00:12:11 KST
+### bun run typecheck
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit
+EXIT 0
+### bun test ./test/unit/work-ended-hold.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-ended-hold.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-ended-hold.test.ts:
+(pass) guard (unmutated) work ended hold: holds the work session after a cancelled report and the end of its turn [44.74ms]
+(pass) guard (unmutated) work ended hold: holds the work session after a failed report and the end of its turn [16.11ms]
+(pass) guard (unmutated) work ended hold: holds the work session after the whole work is reported completed and the end of its turn [15.73ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the report is first read after its turn ended [15.38ms]
+(pass) guard (unmutated) work ended hold: holds the work session when the gateway restarts between the report and the end of the turn [14.70ms]
+(pass) guard (unmutated) work ended hold: releases the hold right before the next instruction of a failed work [15.20ms]
+(pass) guard (unmutated) work ended hold: does not hold a work that took a new instruction before the reporting turn ended [18.15ms]
+(pass) guard (unmutated) work ended hold: holds at the first end of a turn after the report, once, though the engine goes on and never settles [16.91ms]
+(pass) guard (unmutated) work ended hold: holds no work that still waits or runs [29.44ms]
+(pass) guard (unmutated) work ended hold: a work that main closes without an end report is held at once, and main's next instruction releases it [16.37ms]
+(pass) guard (unmutated) work ended hold: a status request does not release the hold; main's next instruction after it does [18.72ms]
+(pass) guard (unmutated) work ended hold: an instruction the work took is followed by another without a second release, and a new end report holds again [15.70ms]
+(pass) guard (unmutated) work ended hold: a second end report on a later cancel is held after its own turn, too [17.58ms]
+(pass) guard (unmutated) work ended hold: a cancel reaches a work that ended, and the session is held again after its turn without a new report [15.47ms]
+(pass) guard (unmutated) work ended hold: the end of an earlier turn, or an idle state, does not hold the session before it read the cancel [14.89ms]
+(pass) guard (unmutated) work ended hold: a cancel that came while the hold still stopped a turn starts from the queue, also after a restart of the gateway, and nothing else does [14.77ms]
+(pass) guard (unmutated) work ended hold: a cancel of an ended work that the engine refuses or never answers leaves its session held after the next turn [39.83ms]
+(pass) guard (unmutated) work ended hold: a cancel after a person's Stop of an ended work does not lift the Stop [15.20ms]
+(pass) guard (unmutated) work ended hold: an engine state read before a cancel went out does not hold the turn of that cancel [14.46ms]
+(pass) guard (unmutated) work ended hold: an instruction waits until the engine answered the hold, then the release and the instruction follow [14.96ms]
+(pass) guard (unmutated) work ended hold: a hold that is due behind a waiting command is dropped when a newer instruction goes first [16.25ms]
+(pass) guard (unmutated) work ended hold: a work whose newer instruction has no receipt yet is not held: the session may have taken it [28.00ms]
+(pass) guard (unmutated) work ended hold: an engine without the hold is asked once per connection, one line says so, and it never gets a Stop instead [14.66ms]
+(pass) guard (unmutated) work ended hold: a hold that failed is reported and sent again at the next end of a turn [14.23ms]
+(pass) guard (unmutated) work ended hold: a hold without an answer blocks no instruction, and the next one still releases it [26.60ms]
+(pass) guard (unmutated) work ended hold: a reconnect waits for the end of a turn that still runs, and opens no ended work that is held or whose session is closed [18.07ms]
+
+ 26 pass
+ 0 fail
+Ran 26 tests across 1 file. [520.00ms]
+EXIT 0
+### bun test ./test/unit/work-instruction-done.test.ts
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/unit/work-instruction-done.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/work-instruction-done.test.ts:
+CARD (a): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (a) a report that finishes step 1 of 3 leaves the work waiting [43.00ms]
+(pass) bug 767: (b) a report that finishes step 1 of 3 leaves the work's optional question open [15.12ms]
+STATUS (c1) notice stored, turn started, turn ended: waiting, running, waiting
+CARD (c1): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (c1) a waiting work that gets a merge notice waits again after that turn [18.30ms]
+CARD (c2): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (c2) a waiting work that wakes by itself waits again after that turn [17.91ms]
+CARD (d1): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (d1) a waiting work stays waiting when its session closes [14.35ms]
+STATUS (d2) engine away, engine back: waiting, waiting
+CARD (d2): stored=waiting/Step 1 is done connected=waiting/reported_waiting after_restart=waiting
+(pass) bug 767: (d2) a waiting work stays waiting when the engine goes away and comes back [14.12ms]
+(pass) bug 767: (kept) a work that stops without any report is still unknown [13.25ms]
+(pass) bug 767: (kept) a waiting work that got a new instruction and stops without a report is still unknown [17.07ms]
+(pass) bug 767: (kept) a running work whose session closes is still unknown [14.37ms]
+(pass) bug 767: a completed report with scope work ends the work and closes its optional question [15.46ms]
+(pass) bug 767: a finished instruction is stored as a wait with its mark and its details, with the scope or from an older session [15.06ms]
+(pass) bug 767: a scheduled run ends on a completed report without a scope, and stays open on a finished instruction [18.25ms]
+(pass) bug 767: an engine check ends on a completed report without a scope, so its silent result leaves no open work [14.46ms]
+(pass) bug 767: a report stored as completed before the scope existed keeps its kind when it is read again [15.15ms]
+(pass) bug 767: a finished instruction closes no question: the work waits for a required answer, also after a turn of its own [17.43ms]
+(pass) bug 767: a turn that a model error or an abort cut does not go back to the wait; one that recovered does [15.52ms]
+(pass) bug 767: a wait stands until a newer report or instruction, and an instruction without a report keeps it [16.45ms]
+(pass) bug 767: main closes a work whose goal is met: completed, its optional question closed, nothing sent and nobody woken [20.35ms]
+(pass) bug 767: a close is refused like a completed report: a required question, an open receipt, a finished work [15.83ms]
+(pass) bug 767: a close is refused while a turn of the work runs, and works again when it stopped or its session is gone [13.81ms]
+(pass) bug 767: a close that the gateway's stop overtakes changes nothing [13.73ms]
+(pass) bug 767: only the work's own main conversation closes it, with a summary, also over the internal route [14.25ms]
+(pass) bug 767: the card waits for the next instruction, before the engine is read and for as long as nothing runs [14.92ms]
+(pass) bug 767: a late report on an older instruction leaves the card waiting for the next one [14.77ms]
+(pass) bug 767: a report that replaces a question publishes that card once, and no older card again [17.30ms]
+(pass) bug 767: a plain wait names no instruction on its card [14.25ms]
+(pass) bug 767: after a finished instruction the watcher still tells main of a quiet background wait, a model error and a stop without a report [42.54ms]
+(pass) bug 767: the wake tells main which update finished only its instruction and how to go on [30.23ms]
+(pass) bug 767: a finished instruction of an engine check is silent only with the verdict that makes a completed one silent [0.05ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/owner-bugs-8e12c85f-trial/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) bug 767: the report tool refuses a completed without a scope and sends the scope of a completed only; only main gets the close tool [7.12ms]
+
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [530.00ms]
+EXIT 0
+ALL 0
+end: 2026-12-25 00:13:40 KST

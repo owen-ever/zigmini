@@ -59,6 +59,7 @@
     { "repo": "senpi", "name": "listen-startup-notice" },
     { "repo": "senpi", "name": "one-binding" },
     { "repo": "senpi", "name": "run-resume-repeat" },
+    { "repo": "senpi", "name": "person-stop-kept" },
     { "repo": "senpi", "name": "state-dir-removal" },
     { "repo": "senpi", "name": "command-keeper" },
     { "repo": "senpi", "name": "task-send-lane" },
@@ -82,8 +83,14 @@
     { "repo": "omo", "name": "run-resume-repeat" },
     { "repo": "omo", "name": "task-send-lane" },
     { "repo": "omo", "name": "stop-session-work" },
+    { "repo": "omo", "name": "workflow-takeover" },
     { "repo": "senpi", "name": "held-queued-input" },
     { "repo": "senpi", "name": "find-unsearched" },
-    { "repo": "senpi", "name": "monitor-wake-pause" }
+    { "repo": "senpi", "name": "monitor-wake-pause" },
+    { "repo": "senpi", "name": "owner-message-first" },
+    { "repo": "senpi", "name": "resume-while-starting" },
+    { "repo": "senpi", "name": "chatgpt-usage-method" },
+    { "repo": "senpi", "name": "monitor-session-env" },
+    { "repo": "senpi", "name": "ended-work-hold" }
   ]
 }

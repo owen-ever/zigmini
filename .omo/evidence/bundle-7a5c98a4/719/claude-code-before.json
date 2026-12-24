@@ -1,0 +1,468 @@
+[
+ {
+  "scenario": "text being written",
+  "engine": "without the patch",
+  "waitedMs": 2297,
+  "requestsClosedEarly": true,
+  "record": [
+   {
+    "role": "user",
+    "text": [
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 w"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity bootstrap registry_miss"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: THIRD QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   }
+  ],
+  "second": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 w"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   }
+  ],
+  "third": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 w"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: SECOND"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: THIRD QUESTION"
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "a whole paragraph, then text being written",
+  "engine": "without the patch",
+  "waitedMs": 2295,
+  "requestsClosedEarly": true,
+  "record": [
+   {
+    "role": "user",
+    "text": [
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: WHOLE PARAGRAPH",
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 w"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity bootstrap registry_miss"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: THIRD QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   }
+  ],
+  "second": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: WHOLE PARAGRAPH",
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 w"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   }
+  ],
+  "third": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: WHOLE PARAGRAPH",
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 w"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: SECOND"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: THIRD QUESTION"
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "signed thinking, then text being written",
+  "engine": "without the patch",
+  "waitedMs": 2290,
+  "requestsClosedEarly": true,
+  "record": [
+   {
+    "role": "user",
+    "text": [
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "thinking: WHOLE THOUGHT",
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 w"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity bootstrap registry_miss"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: THIRD QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   }
+  ],
+  "second": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "thinking: WHOLE THOUGHT",
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 w"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   }
+  ],
+  "third": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "thinking: WHOLE THOUGHT",
+     "text: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 w"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: SECOND"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: THIRD QUESTION"
+    ]
+   }
+  ]
+ },
+ {
+  "scenario": "only thinking so far",
+  "engine": "without the patch",
+  "waitedMs": 2288,
+  "requestsClosedEarly": true,
+  "record": [
+   {
+    "role": "user",
+    "text": [
+     "text: FIRST QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "thinking: word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 w",
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_response_restart",
+     "claude_sdk_oauth_session_continuity bootstrap registry_miss"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: OWNER MESSAGE"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   },
+   {
+    "role": "user",
+    "text": [
+     "text: THIRD QUESTION"
+    ]
+   },
+   {
+    "role": "assistant",
+    "stopReason": "stop",
+    "text": [
+     "text: SECOND"
+    ],
+    "diagnostics": [
+     "claude_sdk_oauth_session_continuity delta prefix_matched"
+    ]
+   }
+  ],
+  "second": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION",
+     "text: <reminder>"
+    ]
+   }
+  ],
+  "third": [
+   {
+    "role": "user",
+    "content": [
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <reminder>",
+     "text: <conversation_history>",
+     "text: </conversation_history>",
+     "text: The above is the conversation history so far, provided as context. Respond as the assistant to the user message below only. Never emit \"USER:\" or \"ASSISTANT:\" l",
+     "text: FIRST QUESTION",
+     "text: <reminder>"
+    ]
+   },
+   {
+    "role": "assistant",
+    "content": [
+     "text: SECOND"
+    ]
+   },
+   {
+    "role": "user",
+    "content": [
+     "text: OWNER MESSAGE"
+    ]
+   }
+  ]
+ }
+]

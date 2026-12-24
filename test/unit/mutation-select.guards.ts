@@ -36,12 +36,13 @@ const span = (anchor: string, end: string): number => {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["parseRunArgs", "planRun", "selectMutationFiles", "checkAnchors", "mutationTargets", "fileValues", "evaluators",
 		"mapOver", "maker", "destructuring", "sequences", "repoPath", "existing", "targetMatches", "baseCommit", "changedLines", "hunkRanges",
-		"enumeratesRegions", "namesOwnTargets", "areaOf", "ownModules", "castAt", "askFile", "askAnchors", "unreadReason"].map((name) => ({ file: "scripts/mutation-select.ts", anchor: `function ${name}(` })),
-	...["\tvalue(info", "\tpattern(info", "private declaration(", "private binding(", "\tclosure(entry", "\tresolveImport(from"]
+		"enumeratesRegions", "namesOwnTargets", "areaOf", "ownModules", "castAt", "parameters", "arrowFunction", "askFile", "askAnchors", "unreadReason"].map((name) => ({ file: "scripts/mutation-select.ts", anchor: `function ${name}(` })),
+	...["\tvalue(info", "\tvalueWith(info", "\targumentsOf(info", "\tbind(info", "private returned(", "private isLocal(", "\tpattern(info", "private declaration(", "private binding(", "\tclosure(entry", "\tresolveImport(from"]
 		.map((anchor) => ({ file: "scripts/mutation-select.ts", anchor })),
 	...([["export function tokenize(", "}"], ["function regionObjects(", "}"], ["function moduleInfo(", "}"], ["private primary(", "\t}"]] as const)
 		.map(([anchor, end]) => ({ file: "scripts/mutation-select.ts", anchor, lines: span(anchor, end) })),
 	{ file: "scripts/mutation-select.ts", anchor: "const spans = ", lines: 2 },
+	{ file: "scripts/mutation-select.ts", anchor: "const assignment = ", lines: 1 },
 	{ file: "scripts/mutation-select.ts", anchor: "\tlines(path" },
 	{ file: "scripts/mutation-select.ts", anchor: "function call(" },
 	{ file: "scripts/mutation-select.ts", anchor: "function member(" },
@@ -224,6 +225,31 @@ const PATTERNS = [
 	"console.log({ file: join(import.meta.dir, \"../..\"), anchor: \"root\" }, { file: \"../outside.ts\", anchor: \"out\" });",
 	"console.log({ file: `host/missing/omo-${V}.patch`, anchor: \"+kept\" });",
 ].join("\n");
+/** Bug 778: functions the reader works out, and shapes it must leave unread (test/unit/functions.ts). */
+const FUNCTIONS = [
+	"import { join } from \"node:path\";",
+	"import { patchFile as named } from \"../fixtures/patch-file.ts\";",
+	"const WORD = \"word\", b = \"module\", LIST = [\"l\", \"m\"];",
+	"const own = (a: string, b = WORD): string => `${a}/${b}`;",
+	"const chain = (a: string, b: string = a) => join(a, b);",
+	"const outer = (a: string) => own(own(a), \"z\");",
+	"const after = (a: string) => `${own(\"i\")}-${a}`;",
+	"const hides = (WORD: string) => WORD;",
+	"const callback = (own: string) => own(\"x\");",
+	"const LATE = `${a}`;",
+	"const late = (a: string) => LATE;",
+	"const loop = (a: string): string => loop(a);",
+	"const block = (a: string) => { return a; };",
+	"const upper = (a: string) => a.toUpperCase();",
+	"const object = ({ b }: { b: string }) => b;",
+	"const rest = (...b: string[]) => b;",
+	"const generic = (m: Map<string, string>, b = WORD) => b;",
+	"const plain = (WORD);",
+	"const compared = (WORD) == (\"word\");",
+	"const early = (f = (x: string) => x, b = WORD) => b;",
+	"const none = () => \"n\";",
+	"const later = async WORD => WORD;",
+].join("\n");
 const EXTRA: Readonly<Record<string, string>> = {
 	"test/unit/values.ts": VALUES,
 	"test/unit/regions.ts": REGIONS,
@@ -259,6 +285,21 @@ const EXTRA: Readonly<Record<string, string>> = {
 	"test/mutation-c/span.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/store.ts\", anchor: \"if (d.blocked) return null;\", lines: span() }]);\n",
 	"test/mutation-c/open.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/open.ts\", anchor: \"export function open(\" }]);\n",
 	"src/open.ts": "export function open() {\n\treturn 1;\n",
+	// Bug 778: the watched file comes from a call of a function or from a default parameter (test/mutation-d).
+	"test/fixtures/patch-file.ts": "export const patchFile = (repo: string, name: string): string => `host/series/${repo}/${name}.patch`;\n",
+	"host/series/senpi/one.patch": "+first line\n+second line\n",
+	"host/series/senpi/two.patch": "+other line\n",
+	"test/unit/one.guards.ts": "import { patchFile } from \"../fixtures/patch-file.ts\";\nconst NAME = \"one\";\nexport const PATCH = patchFile(\"senpi\", NAME);\nexport const MUTATION_REGIONS = [{ file: PATCH, anchor: \"+first line\", lines: 1 }];\n",
+	"test/mutation-d/one.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nimport { MUTATION_REGIONS } from \"../unit/one.guards.ts\";\nenumerateMutants(MUTATION_REGIONS);\n",
+	"test/mutation-d/two.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nimport { patchFile } from \"../fixtures/patch-file.ts\";\nenumerateMutants([{ anchor: \"+other line\", lines: 1 }].map((region) => ({ file: patchFile(\"senpi\", \"two\"), ...region })));\n",
+	"test/mutation-d/default.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nconst HUB = \"src/hub.ts\";\nconst region = (anchor: string, file = HUB, lines = 1) => ({ file, anchor, lines });\nenumerateMutants([region(\"return title;\"), region(\"export const other\", \"src/other.ts\")]);\n",
+	"test/mutation-d/unreadable.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nimport { patchFile } from \"../fixtures/patch-file.ts\";\nconst name = \"two\";\nenumerateMutants([{ file: patchFile(\"senpi\", pick()), anchor: \"+other line\", lines: 1 }]);\n",
+	"test/mutation-d/partial.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nimport { patchFile } from \"../fixtures/patch-file.ts\";\nenumerateMutants([{ file: patchFile(\"senpi\", \"one\"), anchor: \"+second line\", lines: 1 },\n\t{ file: patchFile(\"senpi\", pick()), anchor: \"+other line\", lines: 1 }]);\n",
+	// An exported maker may be called by another module with another file.
+	"test/mutation-d/exported.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nexport const region = (anchor: string, file = \"src/hub.ts\") => ({ file, anchor, lines: 1 });\nenumerateMutants([region(\"return title;\")]);\n",
+	"test/unit/functions.ts": FUNCTIONS,
+	// No region object: the file a call names.
+	"test/unit/paths-d.ts": "import { patchFile } from \"../fixtures/patch-file.ts\";\nconsole.log(patchFile(\"senpi\", \"two\"));\n",
 	"test/mutation-b/other.test.ts": "import { enumerateMutants } from \"../fixtures/mutation.ts\";\nenumerateMutants([{ file: \"src/other.ts\", anchor: \"export const other\" }]);\n",
 };
 
@@ -535,6 +576,75 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(names(select("test/unit/own-mutator.ts", [1, 1])), ["own.test.ts"]);
 			const shared = select("test/fixtures/mutation.ts", [1, 1]);
 			deepStrictEqual([shared.selected, shared.outside], [[], []]);
+		}),
+	},
+	{
+		// Bug 778: these files were unknown, so every change selected them.
+		name: "a-file-named-by-a-function-or-a-default-parameter-is-selected-for-its-own-changes-only",
+		run: (m) => within(async (rig) => {
+			const dir = join(rig.repo, "test/mutation-d");
+			const all = m.select.mutationFiles(dir);
+			const select = (path: string, ...ranges: LineRange[]) => m.select.selectMutationFiles(rig.repo, dir, all, new Map([[path, ranges]]));
+			// Still unreadable: selected for every change, also one that no file watches.
+			const unread = ["exported.test.ts", "partial.test.ts", "unreadable.test.ts"];
+			const none = select("docs/notes.md", [1, 1]);
+			deepStrictEqual([names(none), none.unknown], [unread, [
+				{ name: "exported.test.ts", reasons: ["test/mutation-d/exported.test.ts:2 file"] },
+				{ name: "partial.test.ts", reasons: ["test/mutation-d/partial.test.ts:4 file"] },
+				{ name: "unreadable.test.ts", reasons: ["test/mutation-d/unreadable.test.ts:4 file"] },
+			]]);
+			const others = (selection: ReturnType<typeof select>) => selection.selected.filter(({ name }) => !unread.includes(name));
+			// A patch is applied as one text, so a change on any of its lines counts.
+			for (const line of [1, 2]) {
+				deepStrictEqual(others(select("host/series/senpi/one.patch", [line, line])), [{ name: "one.test.ts", reasons: ["target host/series/senpi/one.patch"] }]);
+			}
+			deepStrictEqual(others(select("host/series/senpi/two.patch", [1, 1])), [{ name: "two.test.ts", reasons: ["target host/series/senpi/two.patch"] }]);
+			deepStrictEqual([others(select("host/series/senpi/three.patch", [1, 1])), others(select("test/fixtures/patch-file.ts", [1, 1]))], [[], []]);
+			deepStrictEqual(others(select("test/unit/one.guards.ts", [1, 1])), [{ name: "one.test.ts", reasons: ["test code test/unit/one.guards.ts"] }]);
+			deepStrictEqual(others(select("src/hub.ts", [3, 3])), [{ name: "default.test.ts", reasons: ["lines src/hub.ts:3"] }]);
+			deepStrictEqual(others(select("src/other.ts", [1, 1])), [{ name: "default.test.ts", reasons: ["lines src/other.ts:1"] }]);
+			const beside = select("src/hub.ts", [1, 1]);
+			deepStrictEqual([others(beside), beside.outside], [[], [{ name: "default.test.ts", reasons: ["no change in src/hub.ts:3"] }]]);
+			const called = m.select.mutationTargets(new m.select.SourceReader(), rig.repo, join(rig.repo, "test/unit/paths-d.ts"));
+			deepStrictEqual([called.source, called.targets], ["path", ["host/series/senpi/two.patch"]]);
+		}),
+	},
+	{
+		// Bug 778: a file leaves the asked ones only when each of its anchors is read and checked.
+		name: "a-file-named-by-a-function-has-its-anchors-checked-and-one-with-an-unread-region-is-still-asked",
+		run: (m) => within(async (rig) => {
+			const dir = join(rig.repo, "test/mutation-d");
+			const check = () => m.select.checkAnchors(rig.repo, dir, m.select.mutationFiles(dir));
+			const clean = check();
+			deepStrictEqual([clean.checked, clean.missing, clean.unchecked], [4, [], [
+				{ name: "exported.test.ts", reasons: ["no anchor"] },
+				{ name: "partial.test.ts", reasons: ["test/mutation-d/partial.test.ts:4 file"] },
+				{ name: "two.test.ts", reasons: ["test/mutation-d/two.test.ts:3 anchor without a file"] },
+				{ name: "unreadable.test.ts", reasons: ["no anchor"] },
+			]]);
+			write(rig.repo, { "host/series/senpi/one.patch": "+changed line\n+second line\n", "src/hub.ts": "export const hub = 1;\n" });
+			deepStrictEqual(check().missing.map(({ names, reason, file }) => [names, reason, file]), [
+				[["default.test.ts"], "anchor_missing", "src/hub.ts"], [["one.test.ts"], "anchor_missing", "host/series/senpi/one.patch"],
+			]);
+		}),
+	},
+	{
+		name: "reader-works-out-calls-of-functions-with-one-expression",
+		run: (m) => within(async (rig) => {
+			const reader = new m.select.SourceReader();
+			const info = reader.module(join(rig.repo, "test/unit/functions.ts"));
+			const cases: [string, unknown][] = [
+				["own(\"x\")", "x/word"], ["own(\"x\", \"y\")", "x/y"], ["own(\"x\", )", "x/word"], ["own(\"x\", \"y\", \"more\")", "x/y"], ["chain(\"p\")", "p/p"],
+				["chain(\"p\", \"q\")", "p/q"], ["outer(\"q\")", "q/word/z"], ["after(\"t\")", "i/word-t"], ["hides(\"p\")", "p"],
+				["named(\"senpi\", \"one\")", "host/series/senpi/one.patch"], ["[own(\"x\"), b]", ["x/word", "module"]], ["early()", "word"], ["none()", "n"],
+				// An argument that is not readable, a spread and a missing argument: neither the default nor the module's constant of that name.
+				["own(\"x\", make())", undefined], ["own()", undefined], ["hides(make())", undefined], ["hides()", undefined], ["own(\"x\", ...LIST)", undefined],
+				["own(...LIST)", undefined], ["early(...LIST)", undefined], ["early(pick<WORD, WORD, WORD>(1))", undefined], ["later(\"x\")", undefined],
+				["callback(\"own\")", undefined], ["late(\"v\")", undefined], ["LATE", undefined], ["loop(\"x\")", undefined], ["block(\"x\")", undefined],
+				["upper(\"x\")", undefined], ["object(\"x\")", undefined], ["rest(\"x\")", undefined], ["generic(\"x\", \"y\")", undefined], ["plain(\"x\")", undefined],
+				["compared(\"x\")", undefined], ["own", undefined], ["own(\"x\") + 1", undefined], ["WORD.own(\"x\")", undefined],
+			];
+			deepStrictEqual(cases.map(([expr]) => [expr, reader.value(info, m.select.tokenize(expr))]), cases);
 		}),
 	},
 	{

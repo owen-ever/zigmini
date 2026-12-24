@@ -1,0 +1,119 @@
+{
+  "target": "bug 685 addresses of the test servers on port 0",
+  "seed": 1637861663,
+  "count": 12,
+  "candidates": 338,
+  "excluded": {},
+  "ms": 2631,
+  "results": [
+    {
+      "id": "test/fixtures/notification-settings-ui.ts#key-rename#0#hostname: \"127.0.0.1\",",
+      "file": "test/fixtures/notification-settings-ui.ts",
+      "line": 37,
+      "operator": "key-rename",
+      "before": "\thostname: \"127.0.0.1\",",
+      "after": "\thost: \"127.0.0.1\",",
+      "killedBy": "bug 685 rule names test/fixtures/notification-settings-ui.ts"
+    },
+    {
+      "id": "test/fixtures/provider-capture.ts#key-rename#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/fixtures/provider-capture.ts",
+      "line": 72,
+      "operator": "key-rename",
+      "before": "\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\tconst server = Bun.serve({ host: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/fixtures/provider-capture.ts"
+    },
+    {
+      "id": "test/contract/agent-tool-migration.contract.inproc.ts#property-deletion#0#server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/contract/agent-tool-migration.contract.inproc.ts",
+      "line": 167,
+      "operator": "property-deletion",
+      "before": "\tserver = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\tserver = Bun.serve({ port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/contract/agent-tool-migration.contract.inproc.ts"
+    },
+    {
+      "id": "test/unit/engine-pack.guards.ts#key-rename#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "file": "test/unit/engine-pack.guards.ts",
+      "line": 70,
+      "operator": "key-rename",
+      "before": "\t\t\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "after": "\t\t\tconst server = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "killedBy": "bug 685 rule names test/unit/engine-pack.guards.ts"
+    },
+    {
+      "id": "test/unit/agent-name.test.ts#property-deletion#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/unit/agent-name.test.ts",
+      "line": 29,
+      "operator": "property-deletion",
+      "before": "\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\tport: 0,",
+      "killedBy": "bug 685 rule names test/unit/agent-name.test.ts"
+    },
+    {
+      "id": "test/contract/attachment-engine.contract.inproc.ts#property-deletion#1#const gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "file": "test/contract/attachment-engine.contract.inproc.ts",
+      "line": 456,
+      "operator": "property-deletion",
+      "before": "\tconst gateway = Bun.serve({ hostname: \"127.0.0.1\", port: 0, async fetch(request) {",
+      "after": "\tconst gateway = Bun.serve({ port: 0, async fetch(request) {",
+      "killedBy": "bug 685 rule names test/contract/attachment-engine.contract.inproc.ts"
+    },
+    {
+      "id": "test/contract/reobserved-question-review.contract.test.ts#key-rename#0#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/contract/reobserved-question-review.contract.test.ts",
+      "line": 37,
+      "operator": "key-rename",
+      "before": "\t\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\t\thost: \"127.0.0.1\", port: 0,",
+      "killedBy": "bug 685 rule names test/contract/reobserved-question-review.contract.test.ts"
+    },
+    {
+      "id": "test/unit/engine-pack.guards.ts#property-deletion#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "file": "test/unit/engine-pack.guards.ts",
+      "line": 70,
+      "operator": "property-deletion",
+      "before": "\t\t\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: (req) => {",
+      "after": "\t\t\tconst server = Bun.serve({ port: 0, fetch: (req) => {",
+      "killedBy": "bug 685 rule names test/unit/engine-pack.guards.ts"
+    },
+    {
+      "id": "test/unit/compaction-live.test.ts#key-rename#0#const upstream = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () =>",
+      "file": "test/unit/compaction-live.test.ts",
+      "line": 172,
+      "operator": "key-rename",
+      "before": "\tconst upstream = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () =>",
+      "after": "\tconst upstream = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: () =>",
+      "killedBy": "bug 685 rule names test/unit/compaction-live.test.ts"
+    },
+    {
+      "id": "test/contract/accounts-attention-gateway.contract.test.ts#key-rename#0#const server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "file": "test/contract/accounts-attention-gateway.contract.test.ts",
+      "line": 81,
+      "operator": "key-rename",
+      "before": "\t\tconst server = Bun.serve({ hostname: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "after": "\t\tconst server = Bun.serve({ host: \"127.0.0.1\", port: 0, fetch: () => new Response() });",
+      "killedBy": "bug 685 rule names test/contract/accounts-attention-gateway.contract.test.ts"
+    },
+    {
+      "id": "test/fixtures/schema-update-web.ts#key-rename#1#hostname: \"127.0.0.1\", port: 0,",
+      "file": "test/fixtures/schema-update-web.ts",
+      "line": 37,
+      "operator": "key-rename",
+      "before": "\t\thostname: \"127.0.0.1\", port: 0,",
+      "after": "\t\thost: \"127.0.0.1\", port: 0,",
+      "killedBy": "bug 685 rule names test/fixtures/schema-update-web.ts"
+    },
+    {
+      "id": "test/fixtures/security-inbox-qa.ts#key-rename#0#hostname: \"127.0.0.1\",",
+      "file": "test/fixtures/security-inbox-qa.ts",
+      "line": 41,
+      "operator": "key-rename",
+      "before": "\t\thostname: \"127.0.0.1\",",
+      "after": "\t\thost: \"127.0.0.1\",",
+      "killedBy": "bug 685 rule names test/fixtures/security-inbox-qa.ts"
+    }
+  ],
+  "survivors": []
+}

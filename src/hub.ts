@@ -2,7 +2,7 @@ import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, 
 import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
-import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc, sessionPathRetryMs } from "./omo/generations.ts";
 import { entryNotFound, readHistory } from "./omo/session-entries.ts";
 import { ACCOUNTS_ATTENTION, type AccountsAttentionData, type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, FORCE_AGENT_UNSUPPORTED, FORCE_BLOCKER_KINDS, ROTATION_HELD_MESSAGE, ROTATION_HELD_CODE, type ForceBlockerKind, type ForcePreview, type ForcePreviewItem, type MessageReference, PROTOCOL_VERSION, type SessionForceData, type Source, type TextReceipt, type Trust } from "./protocol.ts";
@@ -10,7 +10,7 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { releasedWorkQuestion, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { DecisionStoreError, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -271,21 +271,6 @@ export const REQUIRED_COMPACTION_REFUSALS: ReadonlySet<string> = new Set([
 	"Context remains above the compaction threshold because compaction did not complete. Retry the prompt to run compaction again, or start a new session.",
 	"Context remains above the compaction threshold because compaction did not complete",
 ]);
-/**
- * Bug 720: the engine's exact refusal of a prompt that arrives while it summarizes the conversation. It refuses before it queues the
- * prompt or starts a turn, also after it already said it took the command in, so nothing of the message ran.
- */
-export const COMPACTION_RUNNING_REFUSAL = "Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.";
-/**
- * The errorCode of an engine that an update is ending (since OMO 5.1.188, senpi#8514): it starts no turn any more on a session it still
- * holds, records nothing of the message and lets the session go to the next engine at once.
- */
-export const HANDOFF_REFUSAL = "handoff_preflight_expired";
-/** Why a prompt was refused of which nothing ran, so that it goes again by itself; null for every other error. */
-function goesAgain(error: unknown): "compaction_in_progress" | "session_handed_over" | null {
-	if (!(error instanceof OmoCommandError) || error.command !== "prompt") return null;
-	return error.code === COMPACTION_RUNNING_REFUSAL ? "compaction_in_progress" : error.errorCode === HANDOFF_REFUSAL ? "session_handed_over" : null;
-}
 /**
  * Bug 718: how long the line waits for the engine's answer to a written message before it asks what became of the message. Of 959
  * measured answers the slowest took 522 ms; an account at its limit first asks for its usage over the network, so there is room.
@@ -715,6 +700,8 @@ interface ConvRuntime {
 	/** Bug 357: the session's state reported originalInputProtectionVersion 1, so prompts may carry `originalInput`. */
 	originalInputProtection: boolean;
 	atomicQueuedResume: boolean;
+	/** Bug 719: the engine takes `interruptResponse`: the owner's message ends the answer being written and is read at once. */
+	responseInterrupt: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
 	/** BC1/BC2: the Hub's binding of this agent session's current open; its engine policy commands carry it (null until bound). */
@@ -1465,7 +1452,15 @@ export class Hub {
 					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
 					for (const event of this.store.eventsOf(convId, ["action.request", "action.resolved"], before)) this.publishStored(event);
 				} catch (error) {
-					console.error("main question report reconciliation:", error);
+					if (!(error instanceof DecisionStoreError) || error.awaitsHistory) {
+						console.error("main question report reconciliation:", error);
+						continue;
+					}
+					// Bug 743: a refusal by rule never changes, so the report is finished. The note is a message.user, which would lift an
+					// agent's Stop, so a stopped agent is not told; its card stays open for the owner.
+					const notice = this.store.refuseMainDecisionReport(convId, entry, error, !this.ownerStopStands(convId));
+					console.error(`main question report refused: ${error.code} ${String((entry.data as { report_id?: unknown } | null)?.report_id)}`);
+					if (notice) void this.dispatchDecisionMain(notice).catch((failure) => console.error("main question report notice:", failure));
 				}
 				continue;
 			}
@@ -2395,8 +2390,12 @@ export class Hub {
 			details: source.input_ref,
 			content: JSON.stringify({
 				...source.input_ref, handoff, works: this.workSummary(convId),
-				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary })),
-				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text.",
+				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary,
+					...(instructionDone(update) ? { instruction_done: true } : {}) })),
+				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text." +
+					// Bug 767: such a work stays open until main goes on with it or closes it.
+					(updates.some(instructionDone) ? " An update with instruction_done finished its instruction only: that work is still open and waits. " +
+						"Send its next instruction with zgw_work_send, or close it with zgw_work_close when its goal is met." : ""),
 			}),
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
@@ -3828,6 +3827,8 @@ export class Hub {
 				...(!authored ? { sessionTitlePrompt: body } : {}),
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 				...(originalReceipt ? { originalInput: originalReceipt } : {}),
+				// Only the owner's messages have a line; a notice, a registered agent's request or a recovery interrupts nothing.
+				...(line && rt.responseInterrupt ? { interruptResponse: true } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
 			// Mac documents and their read binding belong to the owner's own input only; authored peer inputs never carry them.
@@ -5366,7 +5367,7 @@ export class Hub {
 		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
-			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
+			clientInputIdentity?: boolean; atomicQueuedResume?: boolean; responseInterrupt?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
 			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
 		} }>("open_session", {
@@ -5502,6 +5503,7 @@ export class Hub {
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.originalInputProtection = originalInputProtected(data.state);
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
+				rt.responseInterrupt = data.state?.responseInterrupt === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
@@ -5617,7 +5619,7 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, durableId: null,
+				sessionId: null, summary: null, summaryEndedAt: 0, wakeStarting: null, unanswered: new Set(), resumeHeld: false, lineWait: null, stopMessages: new Set(), opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, originalInputProtection: false, atomicQueuedResume: false, responseInterrupt: false, durableId: null,
 				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(), stopAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,

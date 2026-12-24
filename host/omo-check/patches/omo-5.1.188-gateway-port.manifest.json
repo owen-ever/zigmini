@@ -6,8 +6,8 @@
     "senpi": "2026.12.23-4"
   },
   "artifact": {
-    "sha256": "d19775aceb97d003455fdd23e89022bf1991c47bba99ce69527c55e5db04b97f",
-    "size": 39451350,
+    "sha256": "739c6ce751dec2065c2f5744994ac92c784f9c87621891009488f641b2e5f0fa",
+    "size": 39458944,
     "urls": [
       "npm:zigmini-engine@5.1.188-zgw.1",
       "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-5.1.188-zgw.1/zigmini-engine-5.1.188-zgw.tar.gz"

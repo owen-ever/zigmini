@@ -28,7 +28,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "private refusedRead(workId: string", lines: 3 },
 	{ file: "src/work.ts", anchor: "void this.reconcile(workId).then(() => {", lines: 4 },
 	{ file: "src/work.ts", anchor: 'if (!cut && event.type === "session_closed" && typeof event.reason === "string"', lines: 5 },
-	{ file: "src/work.ts", anchor: "summary: RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(", lines: 1 },
+	{ file: "src/work.ts", anchor: "const summary = RECONCILE_CONFIRM_SUMMARIES[verdict.reason] ? say(", lines: 1 },
 	// F3 F-1: the child-task read at every bind.
 	{ file: "src/work.ts", anchor: "this.learnChildren(work.id, binding, opened.state?.sessionId);", lines: 1 },
 	{ file: "src/work.ts", anchor: "private learnChildren(" },
@@ -601,12 +601,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(seen, expected);
 	} },
 	// Work 567c0b80 cause 2: main's instruct with `no_report` (payload report "none") needs no report, so a quiet work is judged on the
-	// command before it, which the work answered. The same instruct without the flag still asks main.
+	// command before it, which the work answered with a wait, and that wait stands (bug 767). The same instruct without the flag still asks main.
 	{ name: "stall-567-a-no-report-instruct-is-not-the-command-a-quiet-work-answers", run: async (m) => {
 		deepStrictEqual({
 			noReport: await afterSilentInstruct(m, { instructions: "wait for a later instruction", report: "none" }),
 			proseOnly: await afterSilentInstruct(m, { instructions: "wait for a later instruction; no answer needed" }),
-		}, { noReport: ["unknown", []], proseOnly: ["unknown", [[3, "A2"]]] });
+		}, { noReport: ["waiting", []], proseOnly: ["unknown", [[3, "A2"]]] });
 	} },
 	{ name: "stall-567-asks-no-report-is-a-merge-notice-or-report-none", run: ({ notice: { asksNoReport, isGatewayNotice } }) => {
 		deepStrictEqual([asksNoReport({ notice: "merge", instructions: "merged" }), asksNoReport({ instructions: "x", report: "none" })], [true, true]);

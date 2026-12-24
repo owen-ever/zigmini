@@ -90,6 +90,7 @@ prints its path, so a checkout of the release before gives the old one.
 | listen-startup-notice | an engine started with `--listen` no longer writes "startup has not finished" every 10 seconds for as long as it runs |
 | one-binding | two opens of one session at the same time share its binding; before, the session started twice and a child task refused the Resume of its parent (bug 746) |
 | run-resume-repeat | a paused child answers its parent's Resume within 10 seconds, and the same Resume asked again is no refusal; before, a compaction left the child paused for good (bug 448) |
+| person-stop-kept | a parent that goes on releases only its own hold on a sub task; a person's Stop of that sub task stays until a person resumes it or writes to it, and the parent hears that a person holds it. Before, a Stop older than the parent's pause was released too, and the sub task went on by itself (bug 721) |
 | state-dir-removal | a monitor's state folder is removed once when two places ask at the same time; Bun refused one of them with EPERM (bug 766) |
 | command-keeper | shell commands that a session left running go on in the gateway's command keeper while an update ends the engine, and the next engine takes them back before its watches (bugs 704 and 747). One that does not answer is told as gone only when its process is |
 | task-send-lane | a message to a sub task that is being compacted waits in its queue at once (bug 711) |
@@ -97,6 +98,11 @@ prints its path, so a checkout of the release before gives the old one.
 | held-queued-input | the operator's message that waits behind a turn ending in a usage limit stays queued, so the gateway resumes it (senpi#6868) |
 | find-unsearched | a file search that left the macOS privacy folders out (senpi#7562) names them to the model |
 | monitor-wake-pause | five monitor wakes in a row without a tool call pause those monitors, as before senpi#7685, which only paced them |
+| owner-message-first | a message of the owner ends the answer being written and is read at once (bug 719). What was written stays as a normal answer, without unfinished thinking. A tool, a tool call being written and any other input are left alone, and the answer after an interrupted one is written to its end. On the Claude subscription the interrupted turn counts as sent, so Claude Code gets only the new message |
+| resume-while-starting | `resume_queued_input` answers `busy` while a message or a notice starts a turn; before, the second of two messages could run first (bug 718) |
+| chatgpt-usage-method | an account signed in with "Continue with ChatGPT" is not asked for its usage, which ChatGPT refuses to that sign-in, and `/gpt-account` says where to see the limit instead of asking for a new sign-in. A reading carries a hash of its account, so another account in the same slot does not show it (bug 763) |
+| monitor-session-env | a command watch, also one that comes back after an update or a restart, gets the session values bash gives (PI_SESSION_FILE and the other PI_* values), from the same place, so its session can cancel its heavy command and the git guard knows whose git it is (bug 771) |
+| ended-work-hold | `interrupt { background: "hold" }` holds a session and does nothing else: its queue, background commands and watches stay, and its sub tasks pause. The gateway sends it when the turn of a work's end report is over; before, an active goal, a watch or a sub task started further turns (bug 768) |
 | update-background | an update takes a running session along at its next step and the next engine goes on with it, one session (main) can go first, and handles name their host (bug 704) |
 | trim-copies-entries | a compaction gives the entries it keeps new parents in copies; before, a read that ran at the same time answered with the new parent, and the gateway stored it (bug 755) |
 | refusal-narrow | after a provider refuses a request, the conversation forgets only what was added after the last accepted one, with a notice in its place; a second refusal in a row takes out the whole turn, as upstream does at once (operator decision, 2026-12-24) |
@@ -112,6 +118,7 @@ prints its path, so a checkout of the release before gives the old one.
 | child-cut-twice | a child task that is cut off twice ends as an error, not as completed with an old text |
 | run-resume-repeat | the parent's side of bug 448: a released child whose turn starts later is not taken for a held one |
 | task-send-lane | a message to a running sub task arrives at its next step, and the tools say whether it still waits (bug 711); before, it came after the last answer |
+| workflow-takeover | a workflow that an update paused goes on in the next engine once the old one let go of it and of its running child tasks (bug 736); before, only when the old process ended. The old engine needs the patch too |
 
 ## Patches of 5.1.79 that were not carried over
 
