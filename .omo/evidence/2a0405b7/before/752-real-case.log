@@ -1,0 +1,17 @@
+== broken targets
+805c805
+< +            if (textBytes > 49152) throw new DocumentInputError("attachment_text_limit");
+---
+> +            if (textBytes > 49153) throw new DocumentInputError("attachment_text_limit");
+41c41
+< body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
+---
+> body { word-break: keep-all; overflow: hidden; }
+134c134
+< 			try { text = new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(original.subarray(skip)); }
+---
+> 			try { text = new TextDecoder(encoding, { fatal: 1 === 1, ignoreBOM: true }).decode(original.subarray(skip)); }
+MUTATION_SELECT base=a12e735cc15e7e70ac4b298cb8f181019c13dd13 changed=13 files=458 selected=72 outside=0 unwatched=386 unknown=65 pathOnly=20
+MUTATION_ANCHORS checked=3632 missing=0 unchecked=110
+MUTATION_ANCHORS_UNCHECKED files=agent-android.test.ts,agent-collaboration-baseline.test.ts,agent-collaboration-copy.test.ts,agent-collaboration-gaps-restart.test.ts,agent-collaboration-lineage.test.ts,agent-collaboration-mutable-core.test.ts,agent-collaboration-store.test.ts,android-build-lock-cleanup.test.ts,android-build-lock.test.ts,android-docker-preflight.test.ts,android-mutation-evidence.test.ts,android-release-signing.test.ts,attachment-candidate.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,attachment-protocol.test.ts,attachment-read-ocr.test.ts,chat-overflow-web.test.ts,ci-workflow.test.ts,deploy-script.test.ts,diagram-web.test.ts,docker-image-check.test.ts,docker
+CHECK_EXIT 0

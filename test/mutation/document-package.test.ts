@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { selfTestProblems } from "../../scripts/package-shape.ts";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, requireTargets, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT, SHAPE_FILE } from "../unit/document-package.guards.ts";
 
 // Local only (bun run test:mutation document-package); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -117,6 +117,12 @@ const NATIVE_RULES = [
 	{ name: "kernel-sandbox", before: "(deny default)", after: ["(allow default)", "(allow default)"], problem: "sandbox_failed" },
 	{ name: "pdfkit-readiness", before: "PDFDocument(data: bytes as Data)?.pageCount == 1", after: ["PDFDocument(data: bytes as Data)?.pageCount == 2", "PDFDocument(data: bytes as Data)?.pageCount == 0"], problem: "pdfkit_not_ready" },
 ] as const;
+
+// Bug 752: the anchor check of scripts/mutation-select.ts reads the regions of the first test and learns these texts here.
+requireTargets([
+	...SELECTOR_RULES.map(({ before }) => ({ file: "src/attachments/selector-port.ts", before })),
+	...NATIVE_RULES.map(({ before }) => ({ file: "host/document-reader/DocumentRead.swift", before })),
+]);
 
 test.skipIf(process.platform !== "darwin")("the package gate rejects real self-test binaries mutated for language, sandbox and PDFKit", async () => {
 	const source = readFileSync(join(ROOT, "host/document-reader/DocumentRead.swift"), "utf8");

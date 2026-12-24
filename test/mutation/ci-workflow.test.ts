@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { requireOperators, sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_REGIONS, ROOT } from "../unit/ci-workflow.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all. ZGW_MUTATION_SEED replays a run.
@@ -45,6 +45,8 @@ function enumerate(): Mutant[] {
 			if (DELETABLE.test(code)) add("statement-deletion", 0, "");
 		}
 	}
+	// Bug 752: an operator whose code is gone fails here instead of dropping out of the candidates.
+	requireOperators(OPERATORS, mutants);
 	return mutants;
 }
 

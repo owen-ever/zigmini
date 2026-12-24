@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
+import { requireOperators, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec, overBudget } from "../fixtures/mutation.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // test/fixtures/mutation.ts copies src/ only, so this run mutates test/fixtures/onboarding.ts itself.
@@ -39,6 +39,8 @@ function enumerate(): Mutant[] {
 			}
 		}
 	});
+	// Bug 752: an operator whose code is gone fails here instead of dropping out of the candidates.
+	requireOperators(OPERATORS, mutants);
 	return mutants;
 }
 
