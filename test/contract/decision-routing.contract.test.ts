@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { whileAttached } from "../../src/omo/generations.ts";
 import type { DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/protocol.ts";
 import { cleanupInbox, startInboxServer, type InboxDevice, type InboxServer, type InboxSocket } from "../fixtures/inbox-server.ts";
 
@@ -321,13 +322,14 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 			}),
 		]);
 		const sessions = await server.harness.omo.command<{
-			sessions: { sessionId: string; sessionPath?: string; status: string }[];
+			sessions: { sessionId: string; durableSessionId?: string; sessionPath?: string; status: string }[];
 		}>("list_sessions", { include_workers: true });
+		// The gateway opened these sessions; the engine takes a request from this connection only while it is attached (senpi#7598).
+		const ask = <T>(session: { sessionId: string; durableSessionId?: string }, name: string, data?: object) =>
+			whileAttached(server.harness.omo, session, () => server.harness.omo.command<T>("extension_request", { sessionId: session.sessionId, name, ...(data === undefined ? {} : { data }) }));
 		const snapshots = await Promise.all(sessions.sessions.map(async (session) => ({
 			session,
-			snapshot: await server.harness.omo.command<{
-				sessionContext?: { zgw_role?: string; zgw_work?: string };
-			}>("extension_request", { sessionId: session.sessionId, name: "zgw.contract.snapshot" }),
+			snapshot: await ask<{ sessionContext?: { zgw_role?: string; zgw_work?: string } }>(session, "zgw.contract.snapshot"),
 		})));
 		const worker = snapshots.find(({ snapshot }) =>
 			snapshot.sessionContext?.zgw_role === "work" && typeof snapshot.sessionContext.zgw_work === "string");
@@ -339,9 +341,7 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 			decision.scope === `work:${workerId}` && decision.method === "question" &&
 			decision.bindingState === "expired" && decision.status === "pending");
 		const [, workerDecision] = await Promise.all([
-			server.harness.omo.command("extension_request", {
-				sessionId: worker.session.sessionId, name: "zgw.contract.timeout_question",
-			}),
+			ask(worker.session, "zgw.contract.timeout_question"),
 			workerDecisionWait,
 		]);
 		const workerRecheck = post(first, workerDecision, "recheck");
@@ -382,10 +382,7 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 				},
 			},
 		};
-		await server.harness.omo.command("extension_request", {
-			sessionId: worker.session.sessionId, name: "zgw.contract.append_entry",
-			data: { customType: "zgw.work_report", data: workerReport },
-		});
+		await ask(worker.session, "zgw.contract.append_entry", { customType: "zgw.work_report", data: workerReport });
 		const workerEntries = await server.harness.omo.command<{
 			entries: { id: string; type: string; customType?: string; data?: unknown }[];
 		}>("get_entries", { sessionId: worker.session.sessionId });

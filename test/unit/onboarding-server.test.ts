@@ -37,18 +37,18 @@ async function untilLine(stream: ReadableStream<Uint8Array>, pattern: RegExp, se
 }
 
 // Todo 6 (G4) on the real CLI: Ctrl+C sends SIGINT to the setup process itself, which starts with the default SIGINT disposition (spawned
-// here from Bun, not as a background job of a non-interactive shell, which would ignore SIGINT). The engine download is stalled on a
-// registry that never answers, so the abort has to end a running `bun add`.
+// here from Bun, not as a background job of a non-interactive shell, which would ignore SIGINT). The engine download is stalled on an
+// address that never answers, so the abort has to end it (engine-artifact-install.guards.ts holds the abort of the `bun install` after it).
 test("SIGINT during a stalled engine download ends setup with 130, removes .smoke-* and *-install-*, and releases the lock", async () => {
 	const root = mkdtempSync(join(tmpdir(), "zgw-setup-sigint-"));
 	const requested = Promise.withResolvers<void>();
-	const registry = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => { requested.resolve(); return new Promise<Response>(() => {}); } });
+	const address = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => { requested.resolve(); return new Promise<Response>(() => {}); } });
 	for (const dir of ["user", "tmp", "agent"]) mkdirSync(join(root, dir));
 	const home = join(root, "home");
 	const env = {
 		PATH: `${macTools}:${process.env.PATH ?? "/usr/bin:/bin"}`, HOME: join(root, "user"), TMPDIR: `${join(root, "tmp")}/`, LANG: "en_US.UTF-8",
 		ZIGMINI_HOME: home, ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-wol6.unit", ZGW_PORT: "18961", ZGW_LAN_PORT: "18962", ZGW_OMO_PORT: "18963",
-		ZGW_STT_PORT: "18964", ZGW_TTS_PORT: "18965", ZIGMINI_REGISTRY_URL: `http://127.0.0.1:${registry.port}`, ZGW_HEAVY_SLOTS: "off",
+		ZGW_STT_PORT: "18964", ZGW_TTS_PORT: "18965", ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9", ZIGMINI_ENGINE_ARTIFACT: `http://127.0.0.1:${address.port}/engine.tar.gz`, ZGW_HEAVY_SLOTS: "off",
 	};
 	const proc = Bun.spawn([process.execPath, "--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), "setup", "--no-open", "--accept-license", "--lang", "en",
 		"--agent-dir", join(root, "agent")], { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
@@ -72,7 +72,7 @@ test("SIGINT during a stalled engine download ends setup with 130, removes .smok
 	} finally {
 		if (proc.exitCode === null) proc.kill("SIGKILL");
 		await proc.exited;
-		await registry.stop(true);
+		await address.stop(true);
 		rmSync(root, { recursive: true, force: true });
 	}
 }, 60_000);

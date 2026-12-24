@@ -34,6 +34,8 @@ export interface Reply {
 	/** Its answer (or refusal) comes after this. */
 	readonly answer?: Promise<void>;
 	readonly refuse?: string;
+	/** The fixed name beside the refusal's sentence. */
+	readonly code?: string;
 	readonly disposition?: string;
 }
 export interface Wire { readonly text: string; readonly id: string; readonly session: string }
@@ -184,7 +186,7 @@ export function rig(m: Modules, extra: Record<string, unknown> = {}) {
 						placed.push(text);
 					}
 					await reply.answer;
-					if (reply.refuse !== undefined) throw new m.client.OmoCommandError("prompt", reply.refuse);
+					if (reply.refuse !== undefined) throw new m.client.OmoCommandError("prompt", reply.refuse, undefined, reply.code);
 					return { disposition: reply.disposition ?? "started" };
 				}
 				case "resume_queued_input": return engine.turns?.resume(String(params.clientInputId)) ?? {};

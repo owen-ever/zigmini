@@ -5,9 +5,12 @@ import { connectEngineSocket } from "./rpc-socket.ts";
 import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
+import type { EngineInfo } from "./artifact.ts";
+import { type ArtifactRequest, type ArtifactSource, artifactSource, installArtifact } from "./artifact-install.ts";
 import { engineBuildId, engineRevision } from "./build-id.ts";
-import { readStoreSchema, storeIncompatibility } from "./schema-guard.ts";
+import { readStoreSchema, storeIncompatibility, unreadableReason } from "./schema-guard.ts";
 import { supportedSchema } from "./thread-schema.ts";
+import { findPrivate, type PrivateSet, tildeHome } from "../security/terms.ts";
 
 const PATCHES = new URL("../../host/omo-check/patches/", import.meta.url).pathname;
 const LICENSE = "Sustainable Use License 1.0";
@@ -53,8 +56,10 @@ export function candidateExecutable(candidate: string): string {
 	return executable;
 }
 
+/** A manifest is of one kind: patches and files for the stock engine of npm, or `artifact` for the engine zigmini builds, with the rest empty. */
 export interface PatchManifest {
 	readonly revision?: number;
+	readonly artifact?: ArtifactSource;
 	readonly patchRoot: string;
 	readonly patches: readonly string[];
 	readonly files: readonly { path: string; originalSha256: string; patchedSha256: string }[];
@@ -70,8 +75,12 @@ export function manifestOf(version: string, patchDir = PATCHES): PatchManifest |
 	if (!existsSync(path)) return null;
 	const value: PatchManifest = JSON.parse(readFileSync(path, "utf8"));
 	engineRevision(value.revision);
+	if (value.artifact !== undefined) {
+		if (value.patches !== undefined || value.files !== undefined) throw new Error("engine_manifest_two_kinds");
+		return { revision: value.revision, patchRoot: "", patches: [], files: [], artifact: artifactSource(value.artifact) };
+	}
+	if (!value.files?.length || !value.patches?.length) throw new Error("engine_manifest_empty");
 	patchPath(value.patchRoot);
-	if (!value.files.length || !value.patches.length) throw new Error("engine_manifest_empty");
 	for (const file of value.files) {
 		patchPath(file.path);
 		if (!file.path.startsWith(`${value.patchRoot}/`) || !/^[a-f0-9]{64}$/.test(file.originalSha256) || !/^[a-f0-9]{64}$/.test(file.patchedSha256)) {
@@ -90,6 +99,8 @@ function contained(root: string, path: string): string {
 }
 
 export function verifyHashes(root: string, manifest: PatchManifest, side: "originalSha256" | "patchedSha256"): void {
+	// It lists no files, so the loop below would accept any folder.
+	if (manifest.artifact !== undefined) throw new Error("engine_manifest_not_patches");
 	for (const file of manifest.files) {
 		if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {
 			throw new Error(`engine_hash_mismatch:${file.path}`);
@@ -140,17 +151,48 @@ function writeModifiedNotice(candidate: string, manifest: PatchManifest): void {
 	writeFileSync(join(candidate, "ZIGMINI-MODIFIED.md"), `# this copy is modified by zigmini\n\n${manifest.files.map((file) => `- ${file.path}`).join("\n")}\n\n## ${LICENSE}\n\n${license}\n## MIT License, bundled Senpi components\n\n${bundled}`);
 }
 
+export const ENGINE_COMMAND_TIMEOUT = "engine_command_timeout";
+const OUTPUT_LINES = 5;
+const OUTPUT_CHARS = 500;
+/** The repository's own secret and personal data rules only, without a private word list. */
+const RULES_ONLY: PrivateSet = { hashes: new Set(), terms: [] };
+
+/**
+ * Bug 723: the last lines a failed command wrote, as the end of its error: one line, at most OUTPUT_CHARS, the home folder
+ * as ~ and without credentials (registry URL user info, npm auth settings, and what the security rules find). Setup, the web
+ * setup page and the update result show and store it, so it is cleaned before it is cut.
+ */
+function commandOutput(text: string): string {
+	let tail = tildeHome(Bun.stripANSI(text)).split(/[\r\n]+/).map((line) => line.trim()).filter((line) => line !== "").slice(-OUTPUT_LINES).join(" | ")
+		.replace(/(:\/\/)[^\s/]*@/g, "$1[redacted]@")
+		.replace(/((?:token|_auth|password|secret|api[_-]?key)\w*["']?\s*[=:]\s*["']?)[^\s"'&,;]+/gi, "$1[redacted]");
+	for (const { value } of findPrivate(tail, RULES_ONLY)) tail = tail.replaceAll(value, () => "[redacted]");
+	return tail === "" ? "" : `: ${tail.slice(-OUTPUT_CHARS)}`;
+}
+
 async function command(args: string[], cwd: string, abort?: AbortSignal): Promise<string> {
 	const timeout = AbortSignal.timeout(120_000);
 	const signal = abort === undefined ? timeout : AbortSignal.any([abort, timeout]);
 	const proc = Bun.spawn(args, { cwd, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", signal });
-	const [out, , code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-	if (code !== 0) throw new Error(`engine_command_failed:${code}`);
+	const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+	if (code !== 0) {
+		const failed = `engine_command_failed:${code}`;
+		// The caller stopped it (an interrupted setup): what it wrote until then is not a cause.
+		if (abort?.aborted) throw new Error(failed);
+		throw new Error(`${timeout.aborted ? ENGINE_COMMAND_TIMEOUT : failed}${commandOutput(err.trim() ? err : out)}`);
+	}
 	return out;
 }
 
+const npmRegistry = () => process.env.ZIGMINI_REGISTRY_URL ?? "https://registry.npmjs.org";
+
+/** The engine zigmini builds itself; npm gives only its outside dependencies. */
+export async function installBuilt(request: ArtifactRequest): Promise<EngineInfo> {
+	return await installArtifact({ ...request, registry: request.registry ?? npmRegistry() }, { run: command, relocate: relocateSymlinks, executable: candidateExecutable });
+}
+
 /** Bun does not need npm or lifecycle scripts. The launcher prepares its own engine at runtime. */
-export async function installStock(version: string, omoDir: string, registry = process.env.ZIGMINI_REGISTRY_URL ?? "https://registry.npmjs.org", signal?: AbortSignal): Promise<{ omo: string; senpi: string }> {
+export async function installStock(version: string, omoDir: string, registry = npmRegistry(), signal?: AbortSignal): Promise<{ omo: string; senpi: string }> {
 	engineVersion(version);
 	mkdirSync(omoDir, { recursive: true });
 	const stock = join(omoDir, version);
@@ -391,20 +433,23 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 
 /**
  * Findings 214-217: the candidate must read the agent folder's shared store before it is selected. The store is read
- * through the guard's temp copy; an unknown support value or an unreadable store is not a known incompatibility.
+ * through the guard's temp copy; an unreadable store is not a known incompatibility. Bug 724: a candidate that does not
+ * state which schema it supports is refused, whatever the store holds and also without an agent folder.
  */
-export function assertStoreCompatible(agentDir: string, candidate: string): void {
-	let supported: number | null = null;
+export function assertStoreCompatible(agentDir: string | undefined, candidate: string): void {
+	let supported: number;
 	try {
 		supported = supportedSchema(candidate);
-	} catch {
-		supported = null;
+	} catch (error) {
+		throw new Error(`${ENGINE_SCHEMA_UNKNOWN}:${unreadableReason(error)}`);
 	}
+	if (agentDir === undefined) return;
 	const found = storeIncompatibility(readStoreSchema(agentDir), supported);
 	if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);
 }
 
 export const ENGINE_SCHEMA_INCOMPATIBLE = "engine_schema_incompatible";
+export const ENGINE_SCHEMA_UNKNOWN = "engine_schema_unknown";
 
 /** Web onboarding todo 6: the install steps the setup page shows, in order. */
 export const ENGINE_PHASES = ["download", "license", "check", "ready"] as const;
@@ -438,11 +483,17 @@ export async function installEngine(options: {
 	const omoDir = join(resolve(options.home), "omo");
 	signal?.throwIfAborted();
 	options.onPhase?.("download");
-	await installStock(version, omoDir, options.registry, signal);
-	signal?.throwIfAborted();
-	const target = buildPatched(version, omoDir, options.patchDir);
+	const manifest = manifestOf(version, options.patchDir);
+	let target: string;
+	if (manifest?.artifact) {
+		target = (await installBuilt({ version, revision: manifest.revision, source: manifest.artifact, omoDir, registry: options.registry, signal })).id;
+	} else {
+		await installStock(version, omoDir, options.registry, signal);
+		signal?.throwIfAborted();
+		target = buildPatched(version, omoDir, options.patchDir);
+	}
 	const candidate = join(omoDir, target);
-	if (options.agentDir !== undefined) assertStoreCompatible(options.agentDir, candidate);
+	assertStoreCompatible(options.agentDir, candidate);
 	options.onPhase?.("license");
 	await acceptEngineLicense(options.home, candidate, options);
 	signal?.throwIfAborted();

@@ -1,0 +1,90 @@
+diff --git a/packages/omo-senpi/src/components/task/event-bridge.ts b/packages/omo-senpi/src/components/task/event-bridge.ts
+index c0c2203..b97e4f9 100644
+--- a/packages/omo-senpi/src/components/task/event-bridge.ts
++++ b/packages/omo-senpi/src/components/task/event-bridge.ts
+@@ -39,6 +39,55 @@ type EventBridgeDeps = {
+ 
+ // Below senpi's per-handler session_shutdown budget, leaving room for the suspension that follows.
+ const SHUTDOWN_LAUNCH_SETTLE_MS = 5_000
++
++type OwnedStopReceipt = {
++  stopped: { id: string }[]
++  failed: { id: string; reason: string }[]
++}
++type OwnedExecutionRegistry = {
++  register(sessionId: string, kind: string, stop: () => Promise<OwnedStopReceipt>): () => void
++}
++/** zigmini agent isolation todo 18: the engine's owned-execution registry (senpi core run-background-jobs.ts puts it on globalThis). */
++function ownedExecutionRegistry(): OwnedExecutionRegistry | undefined {
++  const registry: unknown = Reflect.get(globalThis, Symbol.for("senpi.ownedExecution"))
++  if (typeof registry !== "object" || registry === null) return undefined
++  const register: unknown = Reflect.get(registry, "register")
++  if (typeof register !== "function") return undefined
++  return {
++    register: (sessionId, kind, stop) => {
++      const unregister: unknown = Reflect.apply(register, registry, [sessionId, kind, stop])
++      return () => {
++        if (typeof unregister === "function") Reflect.apply(unregister, undefined, [])
++      }
++    },
++  }
++}
++
++/**
++ * zigmini agent isolation todo 18: a user Stop of the whole session cancels every pending, running or paused (held by its parent's Stop)
++ * child task of that session. A child is `stopped` only when the task host reports it cancelled or already ended, and `failed` when the
++ * cancel is still pending or the task is not found.
++ */
++export async function stopOwnedTasks(
++  manager: Pick<TaskEngine["manager"], "list" | "cancelTask">,
++  sessionId: string,
++): Promise<OwnedStopReceipt> {
++  const receipt: OwnedStopReceipt = { stopped: [], failed: [] }
++  const [scope, session_id] = ["parent-session", sessionId] as const
++  for (const { record } of manager.list({ scope, session_id })) {
++    if (record.status !== "running" && record.status !== "pending" && record.status !== "paused") continue
++    try {
++      const outcome = await manager.cancelTask(record.task_id, "stopped by the user")
++      if (outcome.kind === "cancelled" || outcome.kind === "released" || outcome.kind === "noop" || outcome.kind === "stale")
++        receipt.stopped.push({ id: record.task_id })
++      else
++        receipt.failed.push({ id: record.task_id, reason: `task ${record.task_id} cancel ${outcome.kind}: ${outcome.reason}` })
++    } catch (error) {
++      receipt.failed.push({ id: record.task_id, reason: error instanceof Error ? error.message : String(error) })
++    }
++  }
++  return receipt
++}
+ /** What the task event bridge hands to the components that must run after its reconcile. */
+ export interface EventBridge {
+   /** Settles when the latest session start's task reconcile finished; false when a newer start superseded it. */
+@@ -58,6 +107,8 @@ export function wireEventBridge(
+ ): EventBridge {
+   const guidanceGuard = createOncePerSessionGuard()
+   let startup: AbortController | undefined
++  // zigmini agent isolation todo 18: this session's child tasks as one owned-execution source of a user Stop.
++  let ownedStop: (() => void) | undefined
+   // DAG recovery and workpool reconciliation run after the session-start task reconcile
+   // (dag/recovery.ts: "a revivable child already carries a handle here"). Admission does not wait
+   // for it; those consumers wait on this ONE gate. It settles false when a newer start superseded it.
+@@ -87,6 +138,11 @@ export function wireEventBridge(
+   pi.on("session_start", async (_payload, eventCtx) => {
+     engine.runtime.captureFrom(asLiveContext(eventCtx))
+     const sessionId = engine.runtime.sessionId()
++    ownedStop?.()
++    ownedStop =
++      sessionId === undefined
++        ? undefined
++        : ownedExecutionRegistry()?.register(sessionId, "task", () => stopOwnedTasks(engine.manager, sessionId))
+     // A child session that has not reported its own id yet has nothing to reconcile: its records
+     // belong to the parent. The role comes from the session (shared daemon), else from the env.
+     if (readSessionRole(pi) !== undefined && sessionId === undefined) {
+@@ -207,6 +263,8 @@ export function wireEventBridge(
+   })
+ 
+   pi.on("session_shutdown", async (payload, eventCtx) => {
++    ownedStop?.()
++    ownedStop = undefined
+     startup?.abort()
+     // A launch can park during the shutdown wait. Only the next session should revive it.
+     engine.lifecycle.stopRecovery?.()

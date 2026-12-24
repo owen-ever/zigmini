@@ -348,12 +348,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"const sdk = await import(`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}/sdk.js`);", "Ask a native `plan-reviewer`. In prose: eval, write, workflow and librarian."], 2, 1);
 		deepStrictEqual(loop, { id: "S09", resources: "package", tools: ["task", "team_create"], outputs: ["workspace"], children: ["category", "explore", "plan-reviewer", "team"],
 			sdk: [{ root: "OMO_AGENT_TOOLKIT_SDK_ROOT", approved: false }], runtime: "script" });
-		deepStrictEqual(m.requirements.skillRequirement("dag-library", ["`${env(\"OMO_DAG_SDK_ROOT\")}` then tool.workflow({ nodes })"], 0, 3),
-			{ id: "S04", resources: "body", tools: ["workflow"], outputs: ["workspace"], children: [], sdk: [{ root: "OMO_DAG_SDK_ROOT", approved: true }], runtime: "sdk" });
+		deepStrictEqual(m.requirements.skillRequirement("mass-ulw", ["`${env(\"OMO_DAG_SDK_ROOT\")}` then tool.workflow({ nodes })"], 0, 3),
+			{ id: "S06", resources: "body", tools: ["workflow"], outputs: ["workspace"], children: [], sdk: [{ root: "OMO_DAG_SDK_ROOT", approved: true }], runtime: "sdk" });
 		deepStrictEqual(m.requirements.skillRequirement("t19-user-skill", ["plain words: task, bash, explore"], 0, 0),
 			{ id: null, resources: "body", tools: [], outputs: ["none"], children: [], sdk: [], runtime: "none" });
 		const ids = Object.values(m.requirements.SKILL_ENTRIES).map((entry) => entry.id);
-		deepStrictEqual(ids.sort(), Array.from({ length: 32 }, (_, index) => `S${String(index + 1).padStart(2, "0")}`));
+		// S04 (dag-library) went into mass-ulw with engine 5.1.188.
+		deepStrictEqual(ids.sort(), Array.from({ length: 33 }, (_, index) => `S${String(index + 1).padStart(2, "0")}`).filter((id) => id !== "S04"));
 		deepStrictEqual([m.requirements.SKILL_ENTRIES.bun?.id, m.requirements.SKILL_ENTRIES["bun-1-4"]], ["S29", undefined]);
 	} },
 	{ name: "F4-B3 requirements: an SDK root named as a code span counts like env(); only the roots agents never get are unapproved", run: (m) => {
@@ -370,7 +371,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.requirements.skillRequirement("mass-ulw", ["`${env(\"OMO_DAG_SDK_ROOT\")}` and tool.workflow({ nodes })"], 0, 0).tools, ["workflow"]);
 		deepStrictEqual(m.requirements.skillRequirement("ulw-loop", ["`${env(\"OMO_AGENT_TOOLKIT_SDK_ROOT\")}` with `todo`"], 0, 0).tools, ["todo"]);
 		deepStrictEqual(m.requirements.unapprovedSdkRoots(both), ["OMO_AGENT_TOOLKIT_SDK_ROOT"]);
-		deepStrictEqual(m.requirements.unapprovedSdkRoots(m.requirements.skillRequirement("dag-library", ["`${env(\"OMO_DAG_SDK_ROOT\")}`"], 0, 0)), []);
+		deepStrictEqual(m.requirements.unapprovedSdkRoots(m.requirements.skillRequirement("mass-ulw", ["`${env(\"OMO_DAG_SDK_ROOT\")}`"], 0, 0)), []);
 	} },
 	{ name: "T19 imports: a script's relative import is bound as Bun resolves it (exact file, with a module extension, a folder's index); a missing one is recorded", run: (m) => {
 		const root = join(temp("imp"), "frontend");
@@ -391,10 +392,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "T19 SDK roots: the binding event names only the approved SDK roots a bound skill imports; an unapproved or absent one gives none", run: (m) => {
 		const bound = (body: string) => {
-			const root = join(temp("sdk"), "dag-library");
+			const root = join(temp("sdk"), "mass-ulw");
 			mkdirSync(root, { recursive: true });
-			writeFileSync(join(root, "SKILL.md"), `---\nname: dag-library\ndescription: t19 guard\n---\n${body}\n`);
-			return m.control.skillBinding(m.control.bindSkills({ allowed: ["dag-library"], registrations: [{ name: "dag-library", filePath: join(root, "SKILL.md") }],
+			writeFileSync(join(root, "SKILL.md"), `---\nname: mass-ulw\ndescription: t19 guard\n---\n${body}\n`);
+			return m.control.skillBinding(m.control.bindSkills({ allowed: ["mass-ulw"], registrations: [{ name: "mass-ulw", filePath: join(root, "SKILL.md") }],
 				untrusted: [], into: temp("into"), limits: m.control.SKILL_LIMITS }), "t19-session").sdkRoots;
 		};
 		deepStrictEqual(bound("`${env(\"OMO_DAG_SDK_ROOT\")}/sdk.js`"), ["OMO_DAG_SDK_ROOT"]);
@@ -423,7 +424,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "F1-B1 never granted: the internal exa search, the MCP proxy, adapterless browser tools and not-provided tools stay ungrantable", run: (m) => {
 		const row = (name: string) => m.catalog.CATALOG.find((entry) => entry.exposedName === name)!;
-		for (const name of ["web_search_exa", "mcp", "computer", "omo_browser_bridge", "omo_desktop_toolkit", "thread_bind", "thread_bindings"]) strictEqual(row(name).grantable, false, name);
+		for (const name of ["web_search_exa", "mcp", "computer", "omo_browser_bridge", "omo_desktop_toolkit", "thread_bind", "thread_bindings",
+			"thread_restart", "thread_retract", "stop_session", "devices", "harnesses"]) strictEqual(row(name).grantable, false, name);
 		deepStrictEqual([row("thread_bind").availability, row("thread_unbind").availability, row("thread_list").availability], ["not_provided", "not_provided", "registered"]);
 		for (const name of ["webfetch", "web_search", "generate_image", "thread_list", "thread_close", "zgw_aside"]) strictEqual(row(name).grantable, true, name);
 		deepStrictEqual([row("web_search_exa").availability, row("web_search_exa").restrictionAdapter], ["internal_provider", "not_grantable"]);
@@ -461,7 +463,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([of("visualize", 0).resources, of("visualize", 1).resources, of("visualize", 7).resources], ["body", "package", "package"]);
 		deepStrictEqual([of("visualize", 0).id, of("visualize", 0).outputs], ["S12", ["outputs"]]);
 		deepStrictEqual([of("ulw-execute", 0).id, of("ulw-execute", 0).outputs], ["S20", ["workspace"]]);
-		deepStrictEqual([of("git-master", 0).outputs, of("t19-unknown", 0).id, of("t19-unknown", 0).outputs], [["none"], null, ["none"]]);
+		deepStrictEqual([of("git", 0).outputs, of("t19-unknown", 0).id, of("t19-unknown", 0).outputs], [["none"], null, ["none"]]);
 	} },
 	{ name: "T19 fingerprint: a first-turn rebind that changes the bound manifest recomputes the PV-12 fingerprint; a turn without a change keeps it", run: async (m) => {
 		const pkg = skillPackage();
@@ -476,5 +478,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await f.api.emit("before_agent_start", promptEvent([{ name: "ulw-plan", filePath: pkg.filePath }]));
 			strictEqual((await state()).fingerprint, rebound.fingerprint);
 		}, { extra: "skills: [ulw-plan]" });
+	} },
+	{ name: "T19 issued: once a turn issued the workspace, an allowed skill that registers later changes neither the manifest nor the workspace", run: async (m) => {
+		const pkg = skillPackage(), late = join(temp("late"), "t19-late");
+		mkdirSync(late, { recursive: true });
+		writeFileSync(join(late, "SKILL.md"), "---\nname: t19-late\ndescription: t19 guard\n---\nPlain words.\n");
+		await withAgent(m.control, async (f) => {
+			const state = async () => await f.api.rpcHandlers.get("zgw.agent_skills")?.() as { manifest: string | null; workspace: { state: string; runId: string } };
+			const first = { name: "ulw-plan", filePath: pkg.filePath };
+			await f.api.emit("before_agent_start", promptEvent([first]));
+			const issued = await state();
+			strictEqual(issued.workspace.state, "bound");
+			await f.api.emit("before_agent_start", promptEvent([first, { name: "t19-late", filePath: join(late, "SKILL.md") }]));
+			const after = await state();
+			deepStrictEqual([after.manifest, after.workspace], [issued.manifest, issued.workspace]);
+		}, { extra: "skills: [ulw-plan, t19-late]" });
 	} },
 ];

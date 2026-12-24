@@ -1,0 +1,238 @@
+diff --git a/packages/omo-senpi/src/components/memory/index.ts b/packages/omo-senpi/src/components/memory/index.ts
+index 4d4fc8be..9016b3ae 100644
+--- a/packages/omo-senpi/src/components/memory/index.ts
++++ b/packages/omo-senpi/src/components/memory/index.ts
+@@ -12,7 +12,13 @@ import { primeMemoryPersonaAssets } from "./persona-prime"
+ import { shutdownDeadlineAt, type ShutdownReason } from "./shutdown-drain"
+ import { resolveMemorySettings } from "./identity-runtime"
+ import { registerMemoryReadClassifier } from "./read-classifier-wiring"
+-import { createSessionBinder, readSessionSurface, releaseSession, type SessionState } from "./session-binding"
++import {
++  createSessionBinder,
++  memoryEnvFor,
++  readSessionSurface,
++  releaseSession,
++  type SessionState,
++} from "./session-binding"
+ import { finalizeIdentityRun } from "./transient-identity"
+ import type { DeviceAccountSource } from "./device-session/account-source"
+ import type { BootstrapTimer } from "./desktop-sync/hostSelection"
+@@ -62,13 +68,20 @@ export { memoryModuleSupervisor } from "./supervisor"
+ export function createMemoryComponent(options: MemoryComponentOptions = {}): OmoSenpiComponent {
+   const loadConfig = options.loadConfig ?? loadSenpiOmoConfig
+   const now = options.now ?? Date.now
+-  const env = options.env ?? process.env
++  const baseEnv = options.env ?? process.env
+   const sweepTransientRuns = options.sweepTransientRuns ?? sweepTransientMemoryRuns
+   const sessions = new Map<string, SessionState>()
+ 
+   return {
+     name: "memory",
+     register(hostPi: SenpiExtensionAPI, ctx: ComponentContext): void {
++      // zigmini: a registered agent's session runs on its own memory root and identity (agent isolation t11); one
++      // without a trusted root gets no memory at all rather than the operator's store.
++      const env = memoryEnvFor(hostPi, baseEnv)
++      if (env === null) {
++        ctx.logger.warn("omo-senpi memory component skipped: a registered agent session has no trusted memory root")
++        return
++      }
+       if (isMainThread) installLockWorkerObserver()
+       const resolveCwd = options.resolveCwd ?? (() => extensionCwd(hostPi))
+       const cwd = resolveCwd()
+diff --git a/packages/omo-senpi/src/components/memory/session-binding.ts b/packages/omo-senpi/src/components/memory/session-binding.ts
+index 7a12e88b..b80c5dfb 100644
+--- a/packages/omo-senpi/src/components/memory/session-binding.ts
++++ b/packages/omo-senpi/src/components/memory/session-binding.ts
+@@ -2,8 +2,12 @@
+ // and the bind that resolves the session's identity, records its binding, and acquires the
+ // memory module supervisor and the end-to-end encrypted sync runner for durable sessions.
+ 
++import { resolve } from "node:path"
++
+ import type { OmoMemorySettings } from "@oh-my-opencode/omo-config-core"
++import { readSessionContext } from "@oh-my-opencode/senpi-task"
+ import {
++  MEMORY_ROOT_ENV_VAR,
+   isAutoAgentValue,
+   resolveAutoIdentity,
+   resolveMemoryIdentity,
+@@ -30,6 +34,37 @@ import type { SyncRunner } from "./sync-runner"
+ import { isOneShotSurface, resolveIdentityRunPaths, type IdentityRunPaths } from "./transient-identity"
+ import type { createMemoryWiring } from "./wiring"
+ 
++// zigmini: a registered agent of the gateway (session context zgw_role "agent", set by the Hub) keeps its memory under
++// the trusted root the Hub names (zgw_memory_root) as its own identity (zgw_agent), never in the operator's memory store
++// (agent isolation t11). The memory component runs such a session on an environment that points there.
++export const AGENT_MEMORY_IDENTITY_ENV = "ZGW_AGENT_MEMORY_IDENTITY"
++
++export interface AgentMemory {
++  readonly agent: string
++  readonly root: string
++}
++
++/** undefined: not a registered agent session; null: an agent session without a usable agent id or trusted root. */
++export function registeredAgentMemory(pi: unknown): AgentMemory | null | undefined {
++  const context = readSessionContext(pi)
++  if (context?.["zgw_role"] !== "agent") return undefined
++  const agent = context["zgw_agent"]
++  const root = context["zgw_memory_root"]
++  // Only an absolute, normalized root is trusted: a relative or ".." root would resolve somewhere else.
++  return agent !== undefined && agent.trim() !== "" && root !== undefined && resolve(root) === root ? { agent, root } : null
++}
++
++/** The memory environment of the session `pi` serves: `env` itself, an agent's own, or null when memory stays off. */
++export function memoryEnvFor(
++  pi: unknown,
++  env: Record<string, string | undefined>,
++): Record<string, string | undefined> | null {
++  const memory = registeredAgentMemory(pi)
++  if (memory === undefined) return env
++  if (memory === null) return null
++  return { ...env, [MEMORY_ROOT_ENV_VAR]: memory.root, [AGENT_MEMORY_IDENTITY_ENV]: memory.agent }
++}
++
+ export type SessionUi = { notify(message: string, level: "error" | "warning"): void }
+ export type SessionSurface = {
+   /**
+@@ -101,12 +136,18 @@ export function createSessionBinder(deps: SessionBinderDeps): SessionBinder {
+     // process happens to sit in: one shared host serves sessions from many workspaces (#8556).
+     const sessionCwd = surface.cwd ?? cwd
+     const memoryRoot = resolveMemoryRoot(env, sessionCwd)
+-    const resolved = isAutoAgentValue(sessionConfig.agent)
+-      ? resolveAutoIdentity(sessionCwd, env, sessionConfig.auto_identity)
+-      : resolveMemoryIdentity(sessionConfig.agent, sessionCwd, env)
++    // zigmini: an agent session is its own identity whatever omo.json's memory.agent says (agent isolation t11).
++    const agentIdentity = env[AGENT_MEMORY_IDENTITY_ENV]
++    const resolved =
++      agentIdentity !== undefined
++        ? resolveMemoryIdentity(agentIdentity, sessionCwd, env)
++        : isAutoAgentValue(sessionConfig.agent)
++          ? resolveAutoIdentity(sessionCwd, env, sessionConfig.auto_identity)
++          : resolveMemoryIdentity(sessionConfig.agent, sessionCwd, env)
+     const previous = await surface.readLatestBinding()
+     const adoption = adoptSessionIdentity({
+-      recorded: previous,
++      // zigmini: a binding recorded under another identity (the operator's store) is never reused by an agent session.
++      recorded: agentIdentity === undefined || previous?.identity === resolved.id ? previous : undefined,
+       resolved,
+       memoryRoot,
+       configAgentValue: sessionConfig.agent,
+diff --git a/packages/omo-senpi/src/components/memory/wiring-runtime.ts b/packages/omo-senpi/src/components/memory/wiring-runtime.ts
+index 21aa0217..8441d617 100644
+--- a/packages/omo-senpi/src/components/memory/wiring-runtime.ts
++++ b/packages/omo-senpi/src/components/memory/wiring-runtime.ts
+@@ -14,6 +14,7 @@ import {
+   type MemoryIdentityRuntimeDeps,
+ } from "./identity-runtime"
+ import { createMemoryJournalWiring, type MemoryJournalWiring } from "./journal-wiring"
++import { AGENT_MEMORY_IDENTITY_ENV } from "./session-binding"
+ import { resolveMemorySessionModel } from "./session-model-resolver"
+ import {
+   NO_LAUNCH_FACTS,
+@@ -55,6 +56,9 @@ export function createMemoryRuntimeWiring(
+   liveSession?: () => ReflectionLiveSession | undefined,
+   hooks: MemoryRuntimeWiringHooks = {},
+ ): MemoryRuntimeWiring {
++  // zigmini: a registered agent's memory (agent isolation t11) runs no background model child: no facts run, no
++  // reflection or dream, automatic or on request. Those children read transcripts and write memory outside the turn.
++  const backgroundRuns = options.env[AGENT_MEMORY_IDENTITY_ENV] === undefined
+   const runtimes = new Map<string, MemoryIdentityRuntime>()
+   const journals = new Map<string, MemoryJournalWiring>()
+   const factsWirings = new Map<string, MemoryFactsWiring>()
+@@ -167,7 +171,7 @@ export function createMemoryRuntimeWiring(
+       factsEnabled: () => {
+         const settings = resolveMemorySettings(options.loadConfig({ cwd: options.cwd() }).config.memory)
+         const override = settings.agents[identity.identity]?.facts
+-        return override?.enabled ?? settings.facts.enabled
++        return backgroundRuns && (override?.enabled ?? settings.facts.enabled)
+       },
+       debounceSettles: () => {
+         const settings = resolveMemorySettings(options.loadConfig({ cwd: options.cwd() }).config.memory)
+@@ -206,8 +210,9 @@ export function createMemoryRuntimeWiring(
+             },
+           }),
+     })
+-    runtimes.set(identity.identity, runtime)
+-    return runtime
++    const used = backgroundRuns ? runtime : withoutBackgroundRuns(runtime)
++    runtimes.set(identity.identity, used)
++    return used
+   }
+ 
+   function triggerSessionFor(eventCtx: unknown): ReflectionTriggerSession | undefined {
+@@ -247,6 +252,7 @@ export function createMemoryRuntimeWiring(
+   }
+ 
+   function dreamSessionById(sessionId: string): DreamTriggerSession | undefined {
++    if (!backgroundRuns) return undefined
+     const identity = resolveContext(sessionId)
+     if (identity === undefined) return undefined
+     const runtime = runtimeFor(identity)
+@@ -280,3 +286,18 @@ export function createMemoryRuntimeWiring(
+     dreamSessionFor,
+   }
+ }
++
++/**
++ * zigmini: the runtime of an agent's memory (agent isolation t11). Building it starts nothing; this copy never reserves
++ * (a reservation is refused, so a requested /reflect reports it), launches or reconciles a reflection run.
++ */
++function withoutBackgroundRuns(runtime: MemoryIdentityRuntime): MemoryIdentityRuntime {
++  // The store is this runtime's own (built with it, shared only with its runner, which never launches here).
++  runtime.store.evaluate = async () => null
++  return {
++    ...runtime,
++    launch: async () => {},
++    reconcile: async () => {},
++    settled: async () => {},
++  }
++}
+diff --git a/packages/omo-senpi/src/components/onboarding/component.ts b/packages/omo-senpi/src/components/onboarding/component.ts
+index 230afd69..17592ef5 100644
+--- a/packages/omo-senpi/src/components/onboarding/component.ts
++++ b/packages/omo-senpi/src/components/onboarding/component.ts
+@@ -1,5 +1,7 @@
+ import type { ExtensionContext, SessionStartEvent } from "@code-yeongyu/senpi"
+ import { resolveAgentDirOnly } from "@oh-my-opencode/omo-config-core"
++import { readSessionContext } from "@oh-my-opencode/senpi-task"
++import { randomUUID } from "node:crypto"
+ import { join } from "node:path"
+ 
+ import type { ComponentContext, OmoSenpiComponent, SenpiExtensionAPI } from "../../extension/types"
+@@ -121,6 +123,9 @@ export function createOnboardingComponent(
+       // omo#15455: an engine run for a separate assistant identity never sees the owner's past sessions, so under
+       // agentDirOnly nothing of onboarding exists: no tour, no session-history read, no tools that could read it.
+       if ((dependencies.agentDirOnly ?? (() => resolveAgentDirOnly({ env: process.env })))()) return
++      // zigmini: a registered agent of the gateway (zgw_role "agent") gets no tour, and its history and understanding
++      // tools scan nothing of the operator's: no agent homes, no omo sessions (agent isolation t11).
++      const agentSession = readSessionContext(pi)?.["zgw_role"] === "agent"
+       const stateDir = dependencies.stateDir ?? getOmoNativeStateDir(process.env)
+       // #12150: the tour names the skill, never its install path, so the context is identical
+       // for identical builds whatever the install location. The skills listing resolves
+@@ -196,6 +201,7 @@ export function createOnboardingComponent(
+         | undefined
+ 
+       const eligible = (ctx: unknown): ctx is ExtensionContext =>
++        !agentSession &&
+         isExtensionContext(ctx) &&
+         ctx.hasUI &&
+         pi.sessionKind === "interactive" &&
+@@ -230,9 +236,16 @@ export function createOnboardingComponent(
+         return true
+       }
+ 
+-      pi.registerTool({ ...createOnboardingSessionHistoryTool({ stateDir }) })
++      pi.registerTool({
++        ...createOnboardingSessionHistoryTool({
++          stateDir,
++          ...(agentSession ? { scanOptions: { homes: [], omoSessionsRoots: [] } } : {}),
++        }),
++      })
+       const memoryTools = createOnboardingMemoryTools({
+-        scan: understandingScan,
++        scan: agentSession
++          ? async () => ({ scanId: `tui-${randomUUID()}`, digests: [], projectRoots: new Set<string>() })
++          : understandingScan,
+         loadRuntime: loadOnboardingScanRuntime,
+         ...(dependencies.understanding === undefined ? {} : { seams: dependencies.understanding }),
+       })

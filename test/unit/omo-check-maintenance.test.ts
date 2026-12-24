@@ -19,6 +19,8 @@ import { join } from "node:path";
 import { BridgeMaintenance } from "../../host/omo-bridge/maintenance.ts";
 import { MaintenanceError, record } from "../../src/maintenance.ts";
 
+const COMPAT = `${JSON.stringify({ omo: "1.0.0", senpi: "1.0.0", threadSchema: 14, capabilities: ["one"], verifiedAt: "2000-01-01" })}\n`;
+
 type Scenario =
 	| "accept"
 	| "nightly"
@@ -78,7 +80,7 @@ async function runChecker(scenario: Scenario) {
 	mkdirSync(join(dir, "src/runtime"), { recursive: true });
 	copyFileSync(join(root, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
 	cpSync(join(root, "src"), join(dir, "src"), { recursive: true });
-	writeFileSync(compat, '{"omo":"1.0.0","senpi":"1.0.0"}\n');
+	writeFileSync(compat, COMPAT);
 	writeFileSync(join(home, "secrets/omo-ws-token"), "checker-fixture-token");
 	const executable = (path: string, body: string) => {
 		writeFileSync(path, `#!/bin/sh\n${body}\n`);
@@ -96,6 +98,9 @@ async function runChecker(scenario: Scenario) {
 		executable(bin(version), `printf "omo ${version} (engine: senpi 1.0.0)\\n"`);
 		mkdirSync(join(home, "omo", version, "node_modules/omo-ai/bin"), { recursive: true });
 		writeFileSync(join(home, "omo", version, "node_modules/omo-ai/bin/omo.js"), `console.log("omo ${version} (engine: senpi 1.0.0)");\n`);
+		// Bug 725: pin reads threadSchema from the engine's store worker (two migrations here).
+		mkdirSync(join(home, "omo", version, "node_modules/omo-ai/plugin/extensions"), { recursive: true });
+		writeFileSync(join(home, "omo", version, "node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs"), "var Le=[1,2];if(t>Le.length)throw new Ne(t,Le.length)");
 	}
 	symlinkSync("1.0.0", current);
 	const runtime = { generation: "before", binary: realpathSync(bin("1.0.0")) };
@@ -208,7 +213,8 @@ await (await import("./host/omo-check/check.ts")).main();
 			timers,
 			held: fence.held,
 			pin: readlinkSync(current),
-			compat: JSON.parse(readFileSync(compat, "utf8")) as { omo: string },
+			compat: JSON.parse(readFileSync(compat, "utf8")) as { omo: string; threadSchema: number; capabilities: string[] },
+			compatText: readFileSync(compat, "utf8"),
 			oldPreserved: existsSync(join(home, "omo/0.0.1")),
 			checks: checkReports(join(home, "omo/checks")),
 		};
@@ -250,6 +256,7 @@ test("nightly apply restarts and verifies before release", async () => {
 	expect(result.exit).toBe(0);
 	expect(result.pin).toBe("2.0.0");
 	expect(result.operations).toEqual(["acquire", "begin", "restart", "status", "release"]);
+	expect(result.compat).toMatchObject({ omo: "2.0.0", threadSchema: 2, capabilities: ["one"] });
 	expect(result.timers).toEqual([60_000]);
 	expect(result.held).toBe(false);
 	expect(result.restarts).toBe(1);
@@ -267,6 +274,7 @@ test("failed candidate rolls back under the original fence", async () => {
 	const result = await runChecker("rollback");
 	expect(result.exit).toBe(2);
 	expect(result.pin).toBe("1.0.0");
+	expect(result.compatText).toBe(COMPAT);
 	expect(result.operations).toEqual([
 		"acquire",
 		"begin",

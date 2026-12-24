@@ -1,0 +1,332 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts
+index 13b38dbb..b626242b 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/registry.ts
+@@ -27,6 +27,7 @@ export interface PendingQuestionEntry {
+ const sessions = new Map<string, Map<string, PendingQuestionEntry>>();
+ type QueuedOutcome = (pi: ExtensionAPI, ctx: ExtensionContext) => void;
+ const outcomes = new Map<string, QueuedOutcome[]>();
++const blockingListeners = new Map<string, () => void>();
+ 
+ /** A terminal request awaiting a live runner is no longer a pending question. */
+ export function queueQuestionOutcome(sessionId: string, outcome: QueuedOutcome): void {
+@@ -48,16 +49,27 @@ export function getPendingQuestions(sessionId: string): readonly PendingQuestion
+ export function hasBlockingQuestion(sessionId: string): boolean {
+ 	return getPendingQuestions(sessionId).some((entry) => entry.request.waitForAnswer);
+ }
++/** zigmini bug 511: calls `listener` when the session starts or stops waiting on blocking questions. One listener per session. */
++export function onBlockingQuestionChange(sessionId: string, listener: () => void): () => void {
++	blockingListeners.set(sessionId, listener);
++	return () => {
++		if (blockingListeners.get(sessionId) === listener) blockingListeners.delete(sessionId);
++	};
++}
+ export function registerPendingQuestion(sessionId: string, entry: PendingQuestionEntry): () => void {
+ 	let entries = sessions.get(sessionId);
+ 	if (!entries) {
+ 		entries = new Map();
+ 		sessions.set(sessionId, entries);
+ 	}
++	const wasBlocked = hasBlockingQuestion(sessionId);
+ 	entries.set(entry.request.requestId, entry);
++	if (wasBlocked !== hasBlockingQuestion(sessionId)) blockingListeners.get(sessionId)?.();
+ 	return () => {
+ 		if (entries.get(entry.request.requestId) !== entry) return;
++		const wasBlocked = hasBlockingQuestion(sessionId);
+ 		entries.delete(entry.request.requestId);
+ 		if (entries.size === 0) sessions.delete(sessionId);
++		if (wasBlocked !== hasBlockingQuestion(sessionId)) blockingListeners.get(sessionId)?.();
+ 	};
+ }
+diff --git a/packages/coding-agent/src/core/turn-deadline.ts b/packages/coding-agent/src/core/turn-deadline.ts
+index c5eb9119..ce030ceb 100644
+--- a/packages/coding-agent/src/core/turn-deadline.ts
++++ b/packages/coding-agent/src/core/turn-deadline.ts
+@@ -2,6 +2,8 @@
+ // progress, and the absolute cap on one turn's runtime. One implementation for every
+ // surface - TUI, RPC, and host sessions all run through AgentSession.
+ 
++import { hasBlockingQuestion, onBlockingQuestionChange } from "./extensions/builtin/ask-user/registry.ts";
++
+ export const TURN_DEADLINE_ENTRY_TYPE = "deadline-stop";
+ 
+ export interface TurnDeadlineSettings {
+@@ -106,6 +108,8 @@ export type TurnDeadlineWarning =
+ 	| "turn_deadline_failed";
+ 
+ export interface DeadlineSessionOwner {
++	/** zigmini bug 511: names the session whose blocking questions pause the inactivity lease. */
++	readonly sessionId: string;
+ 	_recordDeadlineStop(deadline: TurnDeadline): void;
+ 	/** End the turn through the normal system abort (tools see the abort signal); resolves once the session is idle. */
+ 	abortTurnForDeadline(): Promise<void>;
+@@ -151,6 +155,7 @@ export class AgentDeadlineTracker {
+ 	private deadlineValue: TurnDeadline | undefined;
+ 	private unsettledValue = false;
+ 	private startedAtMs = 0;
++	private stopWatchingQuestions: (() => void) | undefined;
+ 	private readonly session: DeadlineSessionOwner;
+ 	private readonly settings: () => TurnDeadlineSettings;
+ 	private readonly now: () => number;
+@@ -171,24 +176,29 @@ export class AgentDeadlineTracker {
+ 	}
+ 
+ 	arm(): void {
+-		this.clearTimers();
++		this.disarm();
+ 		this.deadlineValue = undefined;
+ 		this.unsettledValue = false;
+ 		this.startedAtMs = this.now();
+-		const { inactivityMs, maxRuntimeMs } = this.settings();
+-		if (inactivityMs > 0) this.inactivityTimer = setTimeout(() => this.fire("inactivity"), inactivityMs);
++		// zigmini bug 511: a blocking question pauses the lease, and its settlement starts a full new one.
++		this.stopWatchingQuestions = onBlockingQuestionChange(this.session.sessionId, () => this.renew());
++		this.renew();
++		const { maxRuntimeMs } = this.settings();
+ 		if (maxRuntimeMs > 0) this.maxRuntimeTimer = setTimeout(() => this.fire("max_runtime"), maxRuntimeMs);
+ 	}
+ 
+ 	renew(): void {
+ 		if (this.deadlineValue !== undefined || this.startedAtMs === 0) return;
+-		const { inactivityMs } = this.settings();
+-		if (inactivityMs <= 0) return;
+ 		if (this.inactivityTimer !== undefined) clearTimeout(this.inactivityTimer);
++		this.inactivityTimer = undefined;
++		const { inactivityMs } = this.settings();
++		if (inactivityMs <= 0 || hasBlockingQuestion(this.session.sessionId)) return;
+ 		this.inactivityTimer = setTimeout(() => this.fire("inactivity"), inactivityMs);
+ 	}
+ 
+ 	disarm(): void {
++		this.stopWatchingQuestions?.();
++		this.stopWatchingQuestions = undefined;
+ 		this.clearTimers();
+ 		this.startedAtMs = 0;
+ 	}
+@@ -228,6 +238,8 @@ export class AgentDeadlineTracker {
+ 		const { inactivityMs, maxRuntimeMs } = this.settings();
+ 		const limitMs = kind === "inactivity" ? inactivityMs : maxRuntimeMs;
+ 		if (limitMs <= 0) return;
++		// zigmini bug 511: waiting for a person is not a stalled turn. The max-runtime cap still ends it.
++		if (kind === "inactivity" && hasBlockingQuestion(this.session.sessionId)) return;
+ 		// A provider retry in flight is the engine recovering the turn: it renews the inactivity lease.
+ 		// The max-runtime cap is absolute and applies through retries.
+ 		if (kind === "inactivity" && this.session.isRetryInFlight) {
+diff --git a/packages/coding-agent/src/modes/rpc/host-conditional-drain.ts b/packages/coding-agent/src/modes/rpc/host-conditional-drain.ts
+index e1aeaa28..17061097 100644
+--- a/packages/coding-agent/src/modes/rpc/host-conditional-drain.ts
++++ b/packages/coding-agent/src/modes/rpc/host-conditional-drain.ts
+@@ -45,6 +45,8 @@ export function closeIdleDrainAdmission(host: RouterContext, instanceId: string)
+ 		() => false,
+ 	);
+ 	if (!activityReadable || verdicts.park.length + verdicts.gone.length !== rows.length) return refuse("host_busy");
++	// zigmini bug 511: a run that waits on a question may park in a handoff, but it is not idle.
++	if (verdicts.questionWaits.size > 0) return refuse("host_busy");
+ 	for (const row of rows) {
+ 		const entry = host.registry.peek(row.sessionId);
+ 		const session = entry?.runtime?.session;
+diff --git a/packages/coding-agent/src/modes/rpc/session-drain.ts b/packages/coding-agent/src/modes/rpc/session-drain.ts
+index 0ea53857..df87e216 100644
+--- a/packages/coding-agent/src/modes/rpc/session-drain.ts
++++ b/packages/coding-agent/src/modes/rpc/session-drain.ts
+@@ -1,3 +1,6 @@
++import type { AgentSession } from "../../core/agent-session.ts";
++import { getPendingQuestions } from "../../core/extensions/builtin/ask-user/registry.ts";
++import type { SessionActivitySnapshot } from "../../core/session-activity.ts";
+ import { isHandoffBusy } from "./handoff-activity.ts";
+ import type { RpcSessionEntry } from "./session-registry.ts";
+ import { type SweepRegistry, sweepRows } from "./session-sweep.ts";
+@@ -10,6 +13,8 @@ export interface DrainVerdicts {
+ 	 * drain ends them as `session_dir_removed` instead of handing out a dead path (senpi#2285).
+ 	 */
+ 	readonly gone: readonly string[];
++	/** zigmini bug 511: the sessions of `park` whose run waits only on required questions; the park ends that run. */
++	readonly questionWaits: ReadonlySet<string>;
+ }
+ 
+ /**
+@@ -26,33 +31,70 @@ export function selectDrainVerdicts(
+ ): DrainVerdicts {
+ 	const park: string[] = [];
+ 	const gone: string[] = [];
++	const questionWaits = new Set<string>();
+ 	for (const { sessionId, status, sessionPath } of sweepRows(registry)) {
+ 		if (status !== "open" || inFlight(sessionId)) continue;
+ 		const entry = registry.peek(sessionId);
+-		if (!entry || handoffBusy(entry, sessionId, unreadable)) continue;
+-		if (sessionPath !== undefined && directoryRemoved(sessionPath)) gone.push(sessionId);
++		if (!entry) continue;
++		const activity = drainActivity(entry, sessionId, unreadable);
++		if (activity === "busy") continue;
++		const removed = sessionPath !== undefined && directoryRemoved(sessionPath);
++		if (activity === "question") {
++			// Only a file the successor can open brings the question back; without one the run keeps its host.
++			if (sessionPath === undefined || removed) continue;
++			questionWaits.add(sessionId);
++		}
++		if (removed) gone.push(sessionId);
+ 		else park.push(sessionId);
+ 	}
+-	return { park, gone };
++	return { park, gone, questionWaits };
+ }
+ 
++/** `question`: a run is active and waits on required questions only, so a handoff may end it and the successor asks again. */
++export type DrainActivity = "idle" | "busy" | "question";
++
+ export function handoffBusy(
+ 	entry: RpcSessionEntry,
+ 	sessionId: string,
+ 	unreadable: (sessionId: string, cause: unknown) => void,
+ ): boolean {
++	return drainActivity(entry, sessionId, unreadable) !== "idle";
++}
++
++export function drainActivity(
++	entry: RpcSessionEntry,
++	sessionId: string,
++	unreadable: (sessionId: string, cause: unknown) => void,
++): DrainActivity {
+ 	try {
+ 		// Both signals are optional: a runtime that does not publish an activity snapshot cannot be
+ 		// proven busy, and a park that waits for a signal the runtime never emits would strand the
+ 		// session on the old generation.
+-		const snapshot = entry.runtime?.session.activitySnapshot;
+-		return entry.worker?.handoffBusy === true || (snapshot !== undefined && isHandoffBusy(snapshot));
++		const session = entry.runtime?.session;
++		const snapshot = session?.activitySnapshot;
++		if (entry.worker?.handoffBusy === true) return "busy";
++		if (session === undefined || snapshot === undefined || !isHandoffBusy(snapshot)) return "idle";
++		return waitsOnlyOnRequiredQuestions(session, snapshot) ? "question" : "busy";
+ 	} catch (cause) {
+ 		unreadable(sessionId, cause);
+-		return false;
++		return "idle";
+ 	}
+ }
+ 
++/** zigmini bug 511: matches the live tool calls by id, so a question beside any other running call is still work. */
++function waitsOnlyOnRequiredQuestions(session: AgentSession, snapshot: SessionActivitySnapshot): boolean {
++	const required = new Set(
++		getPendingQuestions(session.sessionId)
++			.filter(({ request, pending }) => request.waitForAnswer && pending.state === "pending")
++			.map(({ request }) => request.requestId),
++	);
++	if (required.size === 0) return false;
++	if (snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork) return false;
++	if (session.agent.hasQueuedMessages()) return false;
++	const calls = session.agent.state.pendingToolCalls;
++	return calls.size > 0 && [...calls].every((id) => required.has(id));
++}
++
+ /** One drain pass for the host: logs what it skips, and `undefined` when the pass failed as a whole. */
+ export function readDrainVerdicts(
+ 	registry: SweepRegistry,
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-close.ts b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+index 09b5fd52..b15dd153 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-close.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+@@ -38,7 +38,7 @@ function interruptForHostStop(host: RouterContext, sessionId: string): void {
+ const HOST_SHUTDOWN_ABORT_BOUND_MS = 10_000;
+ 
+ /** Ends the running turn as a host shutdown (senpi#6190), bounded so a run its abort cannot release never holds the stop. */
+-async function abortForHostShutdownWithin(sessionId: string, entry: RpcSessionEntry | undefined): Promise<void> {
++export async function abortForHostShutdownWithin(sessionId: string, entry: RpcSessionEntry | undefined): Promise<void> {
+ 	// Async wrapper: a session that throws synchronously still only fails its own abort, never the whole stop.
+ 	const aborting = (async () => {
+ 		await entry?.runtime?.session.abortForHostShutdown();
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
+index f6afcc1..fceee95 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-occupancy.ts
+@@ -1,9 +1,11 @@
++import { hasBlockingQuestion } from "../../core/extensions/builtin/ask-user/registry.ts";
++import { interruptRequiredQuestionsForHostShutdown } from "../../core/extensions/builtin/ask-user/resume.ts";
+ import type { RpcSessionClosedReason } from "./rpc-types.ts";
+ 
+-import { readDrainVerdicts } from "./session-drain.ts";
++import { drainActivity, readDrainVerdicts } from "./session-drain.ts";
+ import { holdDrainedTurns } from "./session-drain-hold.ts";
+ import { forgetSessionOwnership } from "./session-router-attachments.ts";
+-import { finalizeClose, tryClaimClose } from "./session-router-close.ts";
++import { abortForHostShutdownWithin, finalizeClose, tryClaimClose } from "./session-router-close.ts";
+ import type { RouterContext } from "./session-router-context.ts";
+ import { parkRecordCompletable } from "./host-handover-parked-complete.ts";
+ import { recordRetainedSession } from "./session-router-residency.ts";
+@@ -78,7 +80,7 @@ async function drainOnce(host: RouterContext): Promise<void> {
+ 	// A pass that failed as a whole is retried by the drain timer armed before it (senpi#2285).
+ 	const verdicts = readDrainVerdicts(
+ 		host.registry,
+-		(sessionId) => (opening && !refused.has(sessionId)) || requestInFlight(host, sessionId),
++		(sessionId) => (opening && !refused.has(sessionId)) || drainRequestInFlight(host, sessionId),
+ 		sessionDirectoryRemovedIn(removed),
+ 	);
+ 	if (!verdicts) return;
+@@ -86,7 +88,10 @@ async function drainOnce(host: RouterContext): Promise<void> {
+ 	for (const sessionId of refused) host.refusedParks.delete(sessionId);
+ 	holdDrainedTurns(host);
+ 	for (const sessionId of verdicts.gone) parkForHandoff(host, sessionId, "session_dir_removed");
+-	for (const sessionId of verdicts.park) parkForHandoff(host, sessionId, "handoff_parked");
++	for (const sessionId of verdicts.park) {
++		if (verdicts.questionWaits.has(sessionId) && !stillWaitsOnQuestion(host, sessionId)) continue;
++		parkForHandoff(host, sessionId, "handoff_parked");
++	}
+ 	if (opening) return;
+ 	if (host.registry.size > 0 || host.parks.size > 0 || host.handoffParks > 0 || host.finalizations.size > 0) return;
+ 	// A drain ends no work: work outside the registry (machine terminals, senpi#6752) holds the host as a turn does.
+@@ -129,6 +134,24 @@ function abandonOverduePreflights(host: RouterContext): void {
+ 	}
+ }
+ 
++/** zigmini bug 511: holding the automatic turns runs session listeners, so look again before the park ends a live run. */
++function stillWaitsOnQuestion(host: RouterContext, sessionId: string): boolean {
++	const entry = host.registry.peek(sessionId);
++	if (entry === undefined || drainRequestInFlight(host, sessionId)) return false;
++	return drainActivity(entry, sessionId, () => {}) === "question";
++}
++
++/**
++ * zigmini bug 511: the `prompt` call that started a run stays in `pendingPrompts` until the run ends, so a run that waits on a
++ * required question always has one. Only a prompt whose preflight is still open is another request then.
++ */
++function drainRequestInFlight(host: RouterContext, sessionId: string): boolean {
++	const entry = host.registry.peek(sessionId);
++	if (entry === undefined || drainActivity(entry, sessionId, () => {}) !== "question")
++		return requestInFlight(host, sessionId);
++	return host.activeRequests.has(sessionId) || (host.bindings.get(sessionId)?.openPreflights?.().length ?? 0) > 0;
++}
++
+ function parkForHandoff(
+ 	host: RouterContext,
+ 	sessionId: string,
+@@ -256,6 +279,18 @@ async function evictIdleSession(
+ 	// or a closed session would come back on the next host start (MEDIUM-1, senpi#3282 review).
+ 	const claim = tryClaimClose(host, sessionId, { drainAttachments: true });
+ 	if (!claim) return;
++	// zigmini bug 511: a question that waits through a handoff is recorded as interrupted before anything ends its run
++	// or closes its session, so the successor asks it again instead of reading a cancel.
++	const session = retained?.runtime?.session;
++	if (
++		claim.finalizer &&
++		reason === "handoff_parked" &&
++		session !== undefined &&
++		hasBlockingQuestion(session.sessionId)
++	) {
++		interruptRequiredQuestionsForHostShutdown(session.sessionManager);
++		await abortForHostShutdownWithin(sessionId, retained);
++	}
+ 	// A retain_on_disconnect session survives EVERY generation: park it to disk AND into the
+ 	// handover record, whether the park came from the handoff drain or the idle sweep, so the
+ 	// successor reopens it. Recorded only after the claim wins, and only when the teardown parks
+diff --git a/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts b/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts
+index 27cf8b59..158befe4 100644
+--- a/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts
++++ b/packages/coding-agent/test/suite/regressions/3227-turn-deadline-tracker.test.ts
+@@ -23,6 +23,7 @@ interface FakeOwner extends DeadlineSessionOwner {
+ function fakeOwner(): FakeOwner {
+ 	let settle: () => void = () => {};
+ 	const owner: FakeOwner = {
++		sessionId: "deadline-session",
+ 		isRetryInFlight: false,
+ 		isIdle: false,
+ 		stops: [],

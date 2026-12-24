@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Release package builder (npm distribution plan, Todo 28). It builds and checks the npm tarball; it never publishes and never logs in.
-// Steps: (0) npm login and package name check, (1) clean tree with HEAD tagged v<version>, permission notice and Android versionName,
+// Steps: (0) npm login and package name check, (1) clean tree with HEAD tagged v<version>, permission notice, the engine's download address
+// and Android versionName,
 // (3) secret scan of the files to pack and the APK sources, (2) release APK into assets/android, (4) npm pack, tarball checks
 // (secret scan, file list, 60 MB limit, APK sha256) and .omo/evidence/release/<version>/pack.json, (5) the publish command to run by hand.
 // Bug 222: the printed command is scripts/release-publish.ts, never `npm publish <file>.tgz` (that records the local tarball path).
@@ -11,7 +12,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { loadNotice, noticeSha256, type PermissionNotice } from "../src/consent/consent.ts";
-import { findEnginePackViolations, findPackViolations, MAX_PACKED_BYTES, probeDocumentTarball, readEnginePackageFiles } from "./package-shape.ts";
+import { manifestOf } from "../src/engine/install.ts";
+import { ENGINE_PATCH_DIR, findEnginePackViolations, findPackViolations, MAX_PACKED_BYTES, probeDocumentTarball, readEnginePackageFiles } from "./package-shape.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { resolveBaselineSource } from "../src/security/baseline.ts";
 import type { Env } from "../src/runtime/paths.ts";
@@ -135,6 +137,13 @@ export function packProblems(pack: PackResult, apkShaInTarball: string | null, m
 	return problems;
 }
 
+/** The engine zigmini builds is not in the package. Without an address in its pin, every new install and every update would end without an engine. */
+export function engineAddressProblems(root: string): string[] {
+	const { omo } = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8")) as { omo: string };
+	if (manifestOf(omo, join(root, ENGINE_PATCH_DIR))?.artifact?.urls.length !== 0) return [];
+	return [`engine_address_missing: 엔진을 내려받을 주소가 없습니다(${ENGINE_PATCH_DIR}/omo-${omo}-gateway-port.manifest.json의 artifact.urls)`];
+}
+
 export function publishCommand(): string {
 	return "bun scripts/release-publish.ts --publish --otp <코드>";
 }
@@ -184,6 +193,12 @@ export function releasePack(deps: Deps): number {
 	if (tags.code !== 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);
 	const problems = treeProblems(status.stdout, tags.stdout.split("\n").map((tag) => tag.trim()), version);
 	problems.push(...noticeProblems(pkg, loadNotice(join(root, NOTICE_REFERENCE))));
+	if (deps.engineFiles) {
+		problems.push(...engineAddressProblems(root));
+		// Both addresses must already give the pinned engine: a release that names a missing file leaves every new install without an engine.
+		const addresses = exec([process.execPath, "scripts/engine-pack.ts", "--check-addresses"], root);
+		if (addresses.code !== 0) problems.push(...addresses.stderr.trim().split("\n").map((line) => `engine_address_failed: ${line.replace(/^engine-pack: /, "")}`));
+	}
 	const android = gradleVersion(readFileSync(join(root, GRADLE_FILE), "utf8"));
 	if (deps.privateList === null) problems.push("private_list_missing: 게이트웨이 기준(~/.zigmini/secrets/security-baseline.json 또는 ZGW_SECURITY_BASELINE_FILE)과 옛 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다");
 	if (android === null) problems.push(`gradle_version_unreadable: ${GRADLE_FILE}`);

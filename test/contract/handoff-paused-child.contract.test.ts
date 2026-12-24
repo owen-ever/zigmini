@@ -5,13 +5,15 @@ import { basename, dirname, join } from "node:path";
 import { stopSession } from "../../src/engine/owned-execution.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { writeRegistry, type SlotRecord } from "../../src/runtime/slots.ts";
+import { compactionThreshold } from "../fixtures/compaction-threshold.ts";
 import { contractEngineRoot, omoUnderTest } from "../fixtures/contract-engine.ts";
 import { freePort, startHarness, within, type Harness } from "./harness.ts";
 
 // Bug 448 across a real generation handoff: slot a drains, the parent is reopened on slot b, and there its category children are paused under
 // its run fence and resumed. A child whose resume turn waited behind a compaction for over 30 s went on and finished, but its record in the
-// parent stayed `paused`: task_send was refused and the parent never got the result. The hold behind that pause came from the drain. Since bug
-// 704 the drain writes none, which is checked here, and slot b opens the parent unattended instead, as a successor host opens a parked session.
+// parent stayed `paused`: task_send was refused and the parent never got the result. The hold behind that pause came from the drain, and
+// it stayed. Engine 5.1.188 writes the drain's hold under a key of its own, and the engine that opens the parent next releases exactly that one (senpi#7020),
+// which is checked here. Slot b opens the parent unattended instead, as a successor host opens a parked session.
 const WINDOW = 64_000;
 const MODEL = new URL("../fixtures/handoff-paused-child-model.ts", import.meta.url).pathname;
 const GC = new URL("../../host/omo-bridge/rpc-host-gc.ts", import.meta.url).pathname;
@@ -25,11 +27,6 @@ type Mode = {
 	readonly secondOpen?: boolean;
 	readonly compactFirst?: boolean;
 };
-
-async function threshold(): Promise<number> {
-	const policy = await import(join(dirname(dirname(omoUnderTest())), "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/policy.js"));
-	return Math.ceil(WINDOW * policy.computeEffectiveThreshold(WINDOW));
-}
 
 // The parent's task records, pause registry and session file on disk. One pair of watchers stays open for the whole test: a change right after one was closed
 // and another opened was lost in 4 of 80 tries.
@@ -112,7 +109,7 @@ async function run(mode: Mode): Promise<void> {
 	const { control, slots, drain } = steps(h, state);
 	try {
 		writeFileSync(join(h.workDir, "resume448.txt"), "fixture line for the compaction summary\n".repeat(200));
-		await control(`usage/${(await threshold()) + 500}`);
+		await control(`usage/${(await compactionThreshold(WINDOW)) + 500}`);
 		const [aPort, bPort] = [Number(new URL(h.url).port), freePort()];
 		slots(["active", aPort], ["starting", bPort]);
 		const b = await h.spawnBridge({ ZGW_RUNTIME_SLOT: "b", ZGW_OMO_PORT: String(bPort) }, "bridge-b");
@@ -138,8 +135,20 @@ async function run(mode: Mode): Promise<void> {
 			expect([state.child("high")?.status, (await control("entered/summary")).waiting]).toEqual(["running", 1]);
 			await control("rearm/summary");
 		}
-		expect(readFileSync(join(h.sessionDir, PARENT), "utf8")).not.toContain('"kind":"unattended"');
+		/** The unattended holds in the parent's file that nothing has released. The last line can be half written. */
+		const unattended = () => {
+			const holds = new Set<string>();
+			for (const line of readFileSync(join(h.sessionDir, PARENT), "utf8").split("\n").slice(0, -1)) {
+				if (!line.includes('"session-hold"')) continue;
+				const { op, kind, key, keys } = JSON.parse(line).data as Json;
+				if (op === "release") for (const released of keys) holds.delete(released);
+				else if (kind === "unattended") holds.add(key);
+			}
+			return [...holds];
+		};
+		expect(unattended()).toEqual(["host-drain"]);
 		parent = await open(b.url, !mode.neverStopped);
+		await state.until("the release of the drain's hold", () => !unattended().includes("host-drain"));
 		if (!mode.neverStopped) {
 			await control("entered/summary");
 			if (mode.secondOpen) { parent.omo.stop(); parent = await open(b.url); }

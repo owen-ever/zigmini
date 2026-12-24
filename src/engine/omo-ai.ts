@@ -40,6 +40,33 @@ export function daemonPattern(omoRoot: string): RegExp {
 	return new RegExp(`(?:^|\\s)${escaped}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
 }
 
+/** The install a private copy of the core package was made from: its runtime-snapshot.json (senpi runtime-snapshot/marker.ts), or null. */
+function copiedFrom(folder: string): string | null {
+	try {
+		const { installPackageDir } = JSON.parse(readFileSync(join(folder, "runtime-snapshot.json"), "utf8")) as { readonly installPackageDir?: unknown };
+		return typeof installPackageDir === "string" ? installPackageDir : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The engine folder under `omoRoot` that a daemon command belongs to, and its script below the core package's dist/. The bundled engine
+ * (5.1.188) runs from a copy of its core package that it keeps in the agent folder, so its commands do not name the engine folder.
+ */
+export function daemonScript(command: string, omoRoot: string): { readonly version: string; readonly script: string } | null {
+	const found = daemonPattern(omoRoot).exec(command);
+	if (found !== null) return { version: found[1]!, script: found[2]! };
+	const copied = /\/dist\/(bundle\/\S+)/.exec(command);
+	if (copied === null) return null;
+	// A folder name can hold spaces: try every start of a path before /dist/, the nearest first.
+	for (let at = command.lastIndexOf(" /", copied.index); at > 0; at = command.lastIndexOf(" /", at - 1)) {
+		const original = copiedFrom(command.slice(at + 1, copied.index));
+		if (original !== null) return daemonScript(`${original}/dist/${copied[1]}`, omoRoot);
+	}
+	return null;
+}
+
 function launchArgs({ socket, sessionDir, extensions }: EngineLaunchArgs): string[] {
 	return ["--mode", "rpc", "--listen", `unix://${socket}`, "--session-dir", sessionDir,
 		...extensions.flatMap((extension) => ["-e", extension])];

@@ -1,0 +1,35 @@
+diff --git a/packages/coding-agent/src/core/session-manager.ts b/packages/coding-agent/src/core/session-manager.ts
+index d0e26f6a..a85ccd27 100644
+--- a/packages/coding-agent/src/core/session-manager.ts
++++ b/packages/coding-agent/src/core/session-manager.ts
+@@ -3233,10 +3233,17 @@ export class SessionManager {
+ 			...this.fileEntries.slice(firstKeptIndex, compactionIndex + 1).filter((entry) => branchIds.has(entry.id)),
+ 		];
+ 		let parentId: string | null = null;
+-		for (const entry of retained) {
+-			if (entry.type !== "session") entry.parentId = parentId;
+-			parentId = entry.type === "session" ? null : entry.id;
+-		}
++		// zigmini: a read that still waits for its bodies holds these objects, so an entry that gets a new parent is copied. The
++		// gateway keeps an entry as it first read it: one with the new parent would cut off the history before it.
++		const relinked = retained.map((entry): FileEntry => {
++			if (entry.type === "session") {
++				parentId = null;
++				return entry;
++			}
++			const linked = entry.parentId === parentId ? entry : { ...entry, parentId };
++			parentId = entry.id;
++			return linked;
++		});
+ 		const retainedIds = new Set(retained.map((entry) => entry.id));
+ 		const trimmed = this.fileEntries.flatMap((entry) =>
+ 			entry.type !== "session" && !retainedIds.has(entry.id) ? [entry.id] : [],
+@@ -3245,7 +3252,7 @@ export class SessionManager {
+ 		runSync(this.callKeys.forget(trimmed));
+ 		this.residentStore.spillResident();
+ 		this.mirrorTrimmed = true;
+-		this.fileEntries = [header, ...retained]
++		this.fileEntries = [header, ...relinked]
+ 			.filter((entry): entry is FileEntry => entry !== undefined)
+ 			.map((entry) => this._resident(entry));
+ 		this.writeGuard.reset();

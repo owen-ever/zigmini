@@ -3,6 +3,7 @@ import { say, type Text } from "./server-text.ts";
 import type { Decision, Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
 import { asksNoReport } from "./merge/notice.ts";
 import { brokenCardPayload, brokenCardRef, unansweredCard, WORK_BROKEN_RECOVERED, WORK_BROKEN_REPLACED } from "./work-broken-card.ts";
+import { SUMMARY_DAMAGED } from "./engine/original-input.ts";
 import type { ProviderRetryDisplay } from "./engine/provider-retry.ts";
 import type { WorkRouterOptions } from "./work.ts";
 import { SessionActivityReader } from "./engine/session-activity.ts";
@@ -254,6 +255,11 @@ const ERROR_LABELS = {
 	retry_exhausted: { en: "Retry failed", ko: "재시도 실패" },
 } as const satisfies Record<string, Text>;
 const MODEL_RESPONSE_ERROR: Text = { en: "Model response error", ko: "모델 응답 오류" };
+/** The engine never sends a request with a damaged summary (HUB_TEXT.summaryDamaged is the same for a chat), so the work can't go on. */
+const SUMMARY_DAMAGED_WORK: Text = { en: "The saved summary is damaged, so this work can't go on. Start a new work.", ko: "저장된 요약이 손상되어 이 작업을 이어 갈 수 없습니다. 새 작업을 시작해 주세요." };
+function modelError(message: string): string {
+	return message.includes(SUMMARY_DAMAGED) ? say(SUMMARY_DAMAGED_WORK) : message;
+}
 /**
  * Bug 383: failed blocking compactions in a row that make a stopped work broken. One failure is not: the engine keeps the
  * previous context, and its next required compaction applies a fallback checkpoint after the same failure. The limit is
@@ -982,7 +988,7 @@ export class WorkWatcher {
 				// even with errorMessage set; a work that really stops afterwards is judged by the status request (bug 23).
 				if (message.stopReason === "aborted") return false;
 				if (failedReply(message)) {
-					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : say(MODEL_RESPONSE_ERROR), at: now };
+					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? modelError(message.errorMessage) : say(MODEL_RESPONSE_ERROR), at: now };
 				} else {
 					live.lastError = null;
 				}

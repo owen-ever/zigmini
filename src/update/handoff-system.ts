@@ -8,13 +8,14 @@ import type { MainMove } from "../omo/main-move.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
 import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { probe } from "./cli.ts";
+import { systemEngineStore } from "./engine-store.ts";
 import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandoff } from "./handoff.ts";
 import { followHomeLanguage, installedVersion } from "./helper.ts";
 import { say, type Text } from "../server-text.ts";
 import { initialOverlap, observe, type OverlapState } from "../runtime/overlap-policy.ts";
 import { sampleResources } from "../runtime/resource-sample.ts";
 import { agentDir } from "../model-accounts.ts";
-import { attemptRefusal, readGuardState, readStoreSchema, storeIncompatibility } from "../engine/schema-guard.ts";
+import { attemptRefusal, readGuardState, readStoreSchema, storeIncompatibility, unreadableReason } from "../engine/schema-guard.ts";
 import { supportedSchema } from "../engine/thread-schema.ts";
 
 const OVERLAP_REASONS: Readonly<Record<string, Text>> = {
@@ -28,6 +29,7 @@ const OVERLAP_REASONS: Readonly<Record<string, Text>> = {
 const NOT_CONNECTED: Text = { en: "Could not connect to slot {slot}", ko: "슬롯 {slot}에 연결하지 못했습니다" };
 const NO_TEMP_SESSION: Text = { en: "Could not open a temporary session", ko: "임시 세션을 열지 못했습니다" };
 const STORE_AHEAD: Text = { en: "Store schema {store} > engine support {supported}", ko: "저장소 스키마 {store} > 엔진 지원 {supported}" };
+const SUPPORT_UNKNOWN: Text = { en: "Could not read which store schema the engine supports ({reason})", ko: "엔진이 지원하는 저장소 스키마를 읽지 못했습니다({reason})" };
 const LAUNCHCTL_CODE: Text = { en: "launchctl exit code {code}", ko: "launchctl 종료 코드 {code}" };
 const NO_GATEWAY_ANSWER: Text = { en: "No gateway response", ko: "게이트웨이 응답 없음" };
 
@@ -157,12 +159,13 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		snapshot: () => createSnapshot(ctx.packageRoot, paths.generations, version),
 		engineFolder: () => existsSync(paths.omoCurrent) ? basename(realpathSync(paths.omoCurrent)) : null,
 		// Same agent folder rule as the bridge's own guard (process env overlaid with config.env) and its pinned engine folder.
+		// Bug 724: an engine that does not state which schema it supports is refused here, before the registry or a bridge changes.
 		preflight: (record) => {
-			let supported: number | null = null;
+			let supported: number;
 			try {
 				supported = supportedSchema(record.engine === null ? paths.omoCurrent : join(paths.omo, record.engine));
-			} catch {
-				supported = null;
+			} catch (error) {
+				return say(SUPPORT_UNKNOWN, { reason: unreadableReason(error) });
 			}
 			let config: Record<string, string>;
 			try {
@@ -208,6 +211,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			const answer = await postJson(`${web}/internal/runtime`, token, { action: "reload" });
 			return answer?.status === 200 ? null : String(answer?.body.error ?? (answer === null ? say(NO_GATEWAY_ANSWER) : `HTTP ${answer.status}`));
 		},
+		store: systemEngineStore(launchd, ctx, () => readConfig(launchd, ctx), options.log),
 		moveMain: async () => {
 			const answer = await postJson(`${web}/internal/runtime`, token, { action: "move-main" });
 			return answer?.status === 200 && typeof answer.body.main === "object" ? answer.body.main as MainMove : null;
@@ -227,6 +231,20 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		now: () => Date.now(),
 		sleep: (ms) => Bun.sleep(ms),
 	};
+}
+
+/** An error nobody expected before the promotion: the helper starts the old engine next, so a raised store goes back here too. */
+async function putBackAfterError(deps: HandoffDeps, legacy: SlotRecord): Promise<string> {
+	try {
+		const registry = deps.readRegistry();
+		const starting = registry?.slots.find((record) => record.state === "starting");
+		if (starting) await deps.stopBridge(starting.slot);
+		const { note } = await deps.store.putBack(registry ? activeRecord(registry) : legacy, deps.engineFolder(), false);
+		return note === null ? "" : `. ${note}`;
+	} catch (error) {
+		deps.log(`공유 저장소 사본을 확인하지 못했습니다: ${error instanceof Error ? error.message : String(error)}`);
+		return "";
+	}
 }
 
 /** `zigmini _update-handoff <request id>`: stdout gets only the PROMOTED / FAILED line; the log goes to stderr (updater.log). */
@@ -257,7 +275,7 @@ export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, 
 	try {
 		return await runHandoff(deps) === "promoted" ? 0 : 1;
 	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
+		const message = `${error instanceof Error ? error.message : String(error)}${await putBackAfterError(deps, legacy)}`;
 		log(`예외: ${message}`);
 		out(`ZGW_HANDOFF FAILED ${JSON.stringify({ untouched: false, message })}`);
 		return 1;

@@ -1,0 +1,90 @@
+{
+  "target": "bug 725 compat.json pin (host/omo-check/check.ts versionOf, pin)",
+  "seed": 202090456,
+  "count": 10,
+  "candidates": 7,
+  "excluded": {
+    "host/omo-check/check.ts#boolean-flip#0#if (existsSync(CURRENT) || pinnedVersion()) rmSync(CURRENT, { force: true });": "the condition on the same line has just found omo/current, and force only matters for a path that is not there (bug 725)"
+  },
+  "ms": 4126,
+  "results": [
+    {
+      "id": "host/omo-check/check.ts#logical-flip#0#if (existsSync(CURRENT) || pinnedVersion()) rmSync(CURRENT, { force: true });",
+      "file": "host/omo-check/check.ts",
+      "line": 253,
+      "operator": "logical-flip",
+      "before": "\tif (existsSync(CURRENT) || pinnedVersion()) rmSync(CURRENT, { force: true });",
+      "after": "\tif (existsSync(CURRENT) && pinnedVersion()) rmSync(CURRENT, { force: true });",
+      "killedBy": "an artifact engine is tested and pinned with its own values and without npm: [2026-12-24 10:12:57] omo 2.0.0 시험 시작 (게이트웨이가 쓰는 omo: 1.0.0)",
+      "verdict": "killed",
+      "ms": 458
+    },
+    {
+      "id": "host/omo-check/check.ts#pin-keeps-old-schema#0#const compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "file": "host/omo-check/check.ts",
+      "line": 252,
+      "operator": "pin-keeps-old-schema",
+      "before": "\tconst compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "after": "\tconst compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, verifiedAt };",
+      "killedBy": "an artifact engine is tested and pinned with its own values and without npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 454
+    },
+    {
+      "id": "host/omo-check/check.ts#statement-deletion#0#return /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "file": "host/omo-check/check.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\treturn /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "after": "",
+      "killedBy": "a version word such as latest still comes from npm: [2026-12-24 10:12:57] omo undefined 시험 시작 (게이트웨이가 쓰는 omo: 1.0.0)",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "host/omo-check/check.ts#pin-drops-fields#0#const compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "file": "host/omo-check/check.ts",
+      "line": 252,
+      "operator": "pin-drops-fields",
+      "before": "\tconst compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "after": "\tconst compat = { omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "killedBy": "an artifact engine is tested and pinned with its own values and without npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 452
+    },
+    {
+      "id": "host/omo-check/check.ts#pin-keeps-old-engine#0#const compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "file": "host/omo-check/check.ts",
+      "line": 252,
+      "operator": "pin-keeps-old-engine",
+      "before": "\tconst compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), omo: versions.omo, senpi: versions.senpi, threadSchema, verifiedAt };",
+      "after": "\tconst compat = { ...JSON.parse(readFileSync(COMPAT, \"utf8\")), threadSchema, verifiedAt };",
+      "killedBy": "an artifact engine is tested and pinned with its own values and without npm: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "host/omo-check/check.ts#logical-flip#0#return /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "file": "host/omo-check/check.ts",
+      "line": 220,
+      "operator": "logical-flip",
+      "before": "\treturn /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "after": "\treturn /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) || manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "killedBy": "a version word such as latest still comes from npm: 64 | \treadonly patches: readonly string[];",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "host/omo-check/check.ts#equality-flip#0#return /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "file": "host/omo-check/check.ts",
+      "line": 220,
+      "operator": "equality-flip",
+      "before": "\treturn /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact !== undefined ? spec : resolveVersion(spec);",
+      "after": "\treturn /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(spec) && manifestOf(spec)?.artifact === undefined ? spec : resolveVersion(spec);",
+      "killedBy": "an artifact engine is tested and pinned with its own values and without npm: 209 | }",
+      "verdict": "killed",
+      "ms": 441
+    }
+  ],
+  "survivors": []
+}

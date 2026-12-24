@@ -2,7 +2,7 @@
  * Agent isolation todo 3: one link from the original input to the held call, its single execution, its stored result and the one
  * accepted continuation (BC10, PV-08, PV-09).
  *
- * A real E1 engine clone with the candidate patches (test/fixtures/agent-isolation-candidate.manifest.json), a real Store and the
+ * A clone of the engine under test, a real Store and the
  * production deliverer (createAgentToolDeliverer over Store.toolPermissions, the gateway's wiring). The model is the fixture's local
  * scripted HTTP server; no paid or subscription model is called. Every wait is an exact RPC event or barrier with a bounded timeout.
  * Counters: effects = the probe file's runs and the engine's agent_tool_started entries; admissions = the engine's durable
@@ -29,18 +29,18 @@ const probe = (file: string) => ({ path: file, edits: [{ oldText: "seed", newTex
 const seed = (file: string) => writeFileSync(join(h.work, file), "seed\n");
 const runs = (file: string) => (readFileSync(join(h.work, file), "utf8").match(/-run/g) ?? []).length;
 const db = () => (h.store as unknown as { db: import("bun:sqlite").Database }).db;
-const finals = () => h.finals().length;
-const allEntries = (): Json[] => h.manager.getEntries();
+const finals = async () => (await h.finals()).length;
+const allEntries = async (): Promise<Json[]> => await h.manager.getEntries();
 /** Engine effect and continuation counters of one operation and its continuation id. */
-function counters(operationId: string, continuationId: string | null) {
-	const admissions = allEntries().filter((entry) => entry.type === "custom" && entry.customType === "rpc_client_message_admission" &&
+async function counters(operationId: string, continuationId: string | null) {
+	const admissions = (await allEntries()).filter((entry) => entry.type === "custom" && entry.customType === "rpc_client_message_admission" &&
 		object(entry.data).clientMessageId === continuationId);
 	return {
-		started: h.countFor("agent_tool_started", operationId),
-		results: h.countFor("agent_tool_result", operationId),
-		resumeIntents: h.countFor("agent_tool_resume", operationId),
+		started: await h.countFor("agent_tool_started", operationId),
+		results: await h.countFor("agent_tool_result", operationId),
+		resumeIntents: await h.countFor("agent_tool_resume", operationId),
 		admissionReceipts: new Set(admissions.map((entry) => JSON.stringify([object(entry.data).clientMessageId, object(entry.data).fingerprint]))).size,
-		admittedInputs: allEntries().filter((entry) => entry.type === "message" && object(entry.message).role === "user" &&
+		admittedInputs: (await allEntries()).filter((entry) => entry.type === "message" && object(entry.message).role === "user" &&
 			object(entry.message).clientInputId === continuationId).length,
 	};
 }
@@ -59,14 +59,14 @@ async function held(label: string, args: Json) {
 /** The model's held edit in a turn whose input carries `inputId` (an owner input, or a peer execution's input). */
 async function heldOn(label: string, args: Json, inputId: string, seq: number) {
 	await h.ok("zgw.agent_tool_policy", { policy: { revision: Math.max(h.store.toolPermissions.policyGrants(AGENT).view.policyRevision, 1), grants: [] } });
-	const before = h.toolResults().length;
+	const before = (await h.toolResults()).length;
 	await h.turn(`run ${label}: CALL edit ${JSON.stringify(args)}`, inputId);
-	const results = h.toolResults().slice(before);
+	const results = (await h.toolResults()).slice(before);
 	expect(results).toHaveLength(1);
 	const pending = object(JSON.parse(String(object((object(results[0]).content as unknown[])[0]).text)));
 	expect(pending.state).toBe("permission_pending");
 	const operationId = String(pending.operationId);
-	const entry = h.entries("agent_tool_operation").find((candidate: Json) => object(candidate.data).operationId === operationId);
+	const entry = (await h.entries("agent_tool_operation")).find((candidate: Json) => object(candidate.data).operationId === operationId);
 	return { operationId, toolCallId: String(object(object(entry).data).toolCallId), seq, inputId };
 }
 /**
@@ -123,21 +123,21 @@ test("QA-T03-H: U1 hold -> allow -> one effect -> stored result -> the continuat
 	expect(runs(file)).toBe(0);
 	const request = card(op, file, { originInputSeq: op.seq });
 	const { invocationId, grantId } = allow(request);
-	const finalsBefore = finals();
+	const finalsBefore = await finals();
 	const outcome = await bounded(deliverer().deliver(invocationId), "h:deliver");
 	expect(outcome).toMatchObject({ state: "resumed" });
 	const continuationId = (outcome as { continuationId: string }).continuationId;
 	expect(runs(file)).toBe(1);
-	expect(counters(op.operationId, continuationId)).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 1, admittedInputs: 1 });
-	expect(finals() - finalsBefore).toBe(1);
+	expect(await counters(op.operationId, continuationId)).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 1, admittedInputs: 1 });
+	expect(await finals() - finalsBefore).toBe(1);
 	expect(requestRow(request.id)).toEqual({ origin_input_seq: op.seq, origin_client_input_id: op.inputId });
 	expect(h.store.toolPermissions.continuation(invocationId)).toEqual({ id: continuationId, state: "continued", originInputSeq: op.seq, admittedInputId: continuationId });
 	expect(await h.ok("zgw.agent_tool_inspect", { operationId: op.operationId })).toMatchObject({ state: "result_known", continuationId });
 	// The engine refuses the continuation for any other durable session the host names (a fork that copied the entries included).
 	expect(await h.rpc("zgw.agent_tool_resume", { operationId: op.operationId, continuationId, expect: { sessionId: "another-durable-session" } }))
 		.toMatchObject({ success: false, error: "agent_tool_session_mismatch" });
-	expect(counters(op.operationId, continuationId)).toMatchObject({ resumeIntents: 1, admittedInputs: 1 });
-	evidence.push({ id: "QA-T03-H", operationId: op.operationId, outcome, runs: runs(file), engine: counters(op.operationId, continuationId), finalsAdded: finals() - finalsBefore,
+	expect(await counters(op.operationId, continuationId)).toMatchObject({ resumeIntents: 1, admittedInputs: 1 });
+	evidence.push({ id: "QA-T03-H", operationId: op.operationId, outcome, runs: runs(file), engine: await counters(op.operationId, continuationId), finalsAdded: await finals() - finalsBefore,
 		origin: requestRow(request.id), continuation: h.store.toolPermissions.continuation(invocationId) });
 	revoke(grantId);
 }, 180_000);
@@ -147,17 +147,17 @@ test("QA-T03-F: the resume intent is stored, then a crash before the admission: 
 	seed(file);
 	const op = await held("f-intent", probe(file));
 	const { invocationId, grantId } = allow(card(op, file, { originInputSeq: op.seq }));
-	const finalsBefore = finals();
+	const finalsBefore = await finals();
 	let continuationId = "";
 	// The engine records the intent (agent_tool_resume) and the process dies before the input admission.
 	const crashing = async (type: string, params: Record<string, unknown>) => {
 		if (type !== "zgw.agent_tool_resume") return h.command(type, params);
 		continuationId = String(params.continuationId);
-		h.session.acceptAgentToolContinuation(params.operationId, params.continuationId);
+		await h.session.acceptAgentToolContinuation(params.operationId, params.continuationId);
 		throw new Error("fixture_crash:before_admission");
 	};
 	expect(await settle(deliverer(crashing).deliver(invocationId))).toEqual({ rejected: "fixture_crash:before_admission" });
-	const atCrash = counters(op.operationId, continuationId);
+	const atCrash = await counters(op.operationId, continuationId);
 	expect(atCrash).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 0, admittedInputs: 0 });
 	expect(h.store.toolPermissions.continuation(invocationId)).toMatchObject({ id: continuationId, state: "queued", admittedInputId: null });
 	h.restartGateway();
@@ -166,11 +166,11 @@ test("QA-T03-F: the resume intent is stored, then a crash before the admission: 
 	expect(recovered).toEqual([{ state: "resumed", continuationId }]);
 	expect(await bounded(deliverer().deliverReady(CONV), "f-intent:again")).toEqual([]);
 	expect(runs(file)).toBe(1);
-	expect(counters(op.operationId, continuationId)).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 1, admittedInputs: 1 });
-	expect(finals() - finalsBefore).toBe(1);
+	expect(await counters(op.operationId, continuationId)).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 1, admittedInputs: 1 });
+	expect(await finals() - finalsBefore).toBe(1);
 	expect(h.store.toolPermissions.continuation(invocationId)).toMatchObject({ state: "continued", admittedInputId: continuationId });
 	evidence.push({ id: "QA-T03-F/intent-before-admission", operationId: op.operationId, atCrash, recovered, runs: runs(file),
-		engine: counters(op.operationId, continuationId), finalsAdded: finals() - finalsBefore });
+		engine: await counters(op.operationId, continuationId), finalsAdded: await finals() - finalsBefore });
 	revoke(grantId);
 }, 180_000);
 
@@ -179,7 +179,7 @@ test("QA-T03-F: an admission whose answer is lost is delivered again as a duplic
 	seed(file);
 	const op = await held("f-ack", probe(file));
 	const { invocationId, grantId } = allow(card(op, file, { originInputSeq: op.seq }));
-	const finalsBefore = finals();
+	const finalsBefore = await finals();
 	let continuationId = "";
 	const losing = async (type: string, params: Record<string, unknown>) => {
 		const answer = await h.command(type, params);
@@ -192,16 +192,16 @@ test("QA-T03-F: an admission whose answer is lost is delivered again as a duplic
 	const again = await bounded(deliverer().deliver(invocationId), "f-ack:redeliver");
 	expect(again).toEqual({ state: "duplicate", continuationId });
 	expect(runs(file)).toBe(1);
-	expect(counters(op.operationId, continuationId)).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 1, admittedInputs: 1 });
-	expect(finals() - finalsBefore).toBe(1);
+	expect(await counters(op.operationId, continuationId)).toEqual({ started: 1, results: 1, resumeIntents: 1, admissionReceipts: 1, admittedInputs: 1 });
+	expect(await finals() - finalsBefore).toBe(1);
 	expect(h.store.toolPermissions.continuation(invocationId)).toMatchObject({ state: "continued", admittedInputId: continuationId });
 	// A repeated result and a repeated execute return what is stored; the tool does not run again.
 	const invocation = h.store.toolPermissions.invocation(invocationId)!;
 	expect(h.store.toolPermissions.result(invocationId, invocation.executorGeneration, { state: "succeeded", resultRef: invocation.resultRef! }).continuationId).toBe(continuationId);
 	expect(await h.ok("zgw.agent_tool_execute", { operationId: op.operationId })).toMatchObject({ executed: false, state: "succeeded" });
 	expect(runs(file)).toBe(1);
-	evidence.push({ id: "QA-T03-F/lost-answer-and-duplicate-result", operationId: op.operationId, again, runs: runs(file), engine: counters(op.operationId, continuationId),
-		finalsAdded: finals() - finalsBefore });
+	evidence.push({ id: "QA-T03-F/lost-answer-and-duplicate-result", operationId: op.operationId, again, runs: runs(file), engine: await counters(op.operationId, continuationId),
+		finalsAdded: await finals() - finalsBefore });
 	revoke(grantId);
 }, 180_000);
 
@@ -219,7 +219,7 @@ test("QA-T03-A: U2 arriving before the card does not take U1's call: a legacy ca
 	const continuationId = (outcome as { continuationId: string }).continuationId;
 	expect(requestRow(request.id)).toEqual({ origin_input_seq: op.seq, origin_client_input_id: op.inputId });
 	expect(h.store.toolPermissions.continuation(invocationId)).toMatchObject({ originInputSeq: op.seq, admittedInputId: continuationId });
-	expect(counters(op.operationId, continuationId)).toMatchObject({ started: 1, admittedInputs: 1 });
+	expect(await counters(op.operationId, continuationId)).toMatchObject({ started: 1, admittedInputs: 1 });
 	evidence.push({ id: "QA-T03-A/u2-arrival", operationId: op.operationId, provisionalSeq: u2, boundSeq: requestRow(request.id), outcome });
 	revoke(grantId);
 }, 180_000);
@@ -230,8 +230,8 @@ test("QA-T03-A: the same call id with other args neither reuses U1's held call n
 	const op = await held("a-args", probe(file));
 	const other = { path: file, edits: [{ oldText: "seed", newText: "seed-other" }] };
 	// The engine: the same provider call id with other args is refused, not answered with U1's pending request.
-	expect(h.session._checkAgentToolStart({ id: op.toolCallId, name: "edit" }, other)).toEqual({ block: true, reason: "agent_tool_denied: agent_tool_call_reused" });
-	expect(h.entries("agent_tool_operation").filter((entry: Json) => object(entry.data).operationId === op.operationId)).toHaveLength(1);
+	expect(await h.session._checkAgentToolStart({ id: op.toolCallId, name: "edit" }, other)).toEqual({ block: true, reason: "agent_tool_denied: agent_tool_call_reused" });
+	expect((await h.entries("agent_tool_operation")).filter((entry: Json) => object(entry.data).operationId === op.operationId)).toHaveLength(1);
 	// The gateway: a card that approved other args than the engine holds starts nothing.
 	const request = card(op, file, { originInputSeq: op.seq, args: other });
 	const { invocationId, grantId } = allow(request);
@@ -239,7 +239,7 @@ test("QA-T03-A: the same call id with other args neither reuses U1's held call n
 	expect(outcome).toEqual({ state: "binding_refused", reason: "args_mismatch" });
 	expect(runs(file)).toBe(0);
 	expect(readFileSync(join(h.work, file), "utf8")).toBe("seed\n");
-	expect(counters(op.operationId, null)).toMatchObject({ started: 0, results: 0 });
+	expect(await counters(op.operationId, null)).toMatchObject({ started: 0, results: 0 });
 	expect(h.store.toolPermissions.invocation(invocationId)!.state).toBe("ready");
 	// A second card for the same logical call of the same session with the engine's args is the same call: a conflict, not a new card.
 	let conflict = "created";
@@ -255,14 +255,14 @@ test("QA-T03-A: a call on an abandoned branch is neither executed nor continued"
 	seed(file);
 	const op = await held("a-branch", probe(file));
 	const leaf = h.manager.getLeafId();
-	const operation = h.entries("agent_tool_operation").find((entry: Json) => object(entry.data).operationId === op.operationId)!;
-	const user = allEntries().find((entry) => entry.type === "message" && object(entry.message).clientInputId === op.inputId)!;
+	const operation = (await h.entries("agent_tool_operation")).find((entry: Json) => object(entry.data).operationId === op.operationId)!;
+	const user = (await allEntries()).find((entry) => entry.type === "message" && object(entry.message).clientInputId === op.inputId)!;
 	h.manager.branch(String(user.parentId));
 	expect(await h.ok("zgw.agent_tool_inspect", { operationId: op.operationId })).toMatchObject({ onBranch: false });
 	const { invocationId, grantId } = allow(card(op, file, { originInputSeq: op.seq }));
 	expect(await bounded(deliverer().deliver(invocationId), "a-branch:deliver")).toEqual({ state: "binding_refused", reason: "branch_mismatch" });
 	expect(runs(file)).toBe(0);
-	expect(counters(op.operationId, null)).toMatchObject({ started: 0 });
+	expect(await counters(op.operationId, null)).toMatchObject({ started: 0 });
 	h.manager.branch(String(leaf));
 	evidence.push({ id: "QA-T03-A/abandoned-branch", operationId: op.operationId, operationEntry: operation.id, runs: runs(file) });
 	revoke(grantId);
@@ -307,11 +307,11 @@ test("QA-T03-A: a cancelled peer activation's call cannot run under the owner's 
 	expect(outcome).toEqual({ state: "binding_refused", reason: "origin_mismatch" });
 	expect(h.store.toolPermissions.inputSeqOf(PEER_CONV, activation.inputId)).toBeNull();
 	expect(runs(file)).toBe(0);
-	expect(counters(op.operationId, null)).toMatchObject({ started: 0, results: 0 });
+	expect(await counters(op.operationId, null)).toMatchObject({ started: 0, results: 0 });
 	expect(requestRow(request.id)).toEqual({ origin_input_seq: u1, origin_client_input_id: null });
 	expect(h.store.toolPermissions.invocation(invocationId)!.state).toBe("ready");
 	evidence.push({ id: "QA-T03-A/cancelled-activation", activation: { id: activation.id, inputId: activation.inputId, state: h.store.getAgentActivation(activation.id)!.state },
-		request: { state: cancelled.state, cancelReason: cancelled.cancelReason }, provisionalSeq: u1, outcome, runs: runs(file), engine: counters(op.operationId, null) });
+		request: { state: cancelled.state, cancelReason: cancelled.cancelReason }, provisionalSeq: u1, outcome, runs: runs(file), engine: await counters(op.operationId, null) });
 	const grant = h.store.toolPermissions.grant(grantId)!;
 	if (grant.state === "active") h.store.toolPermissions.revokeGrant(PEER, grantId, { operationId: crypto.randomUUID(), expectedRevision: grant.revision }, OWNER);
 }, 180_000);

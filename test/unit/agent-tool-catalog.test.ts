@@ -191,7 +191,7 @@ const AUDITED_93: readonly [string, string, string, string, readonly string[]][]
  */
 const registered = (name: string, owner: string) => {
 	if (inRegistry(name)) return real(name);
-	if (NOT_PROVIDED_5179.includes(name)) return harness(name, { type: "object" }, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string);
+	if (NOT_PROVIDED.includes(name)) return harness(name, { type: "object" }, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string);
 	if (owner === "gateway/gateway") return gatewayTool({ catalog, delivery }, name, { type: "object" }, name === "zgw_work_report" ? "task-control.ts" : "agent-control.ts");
 	if (owner.startsWith("mcp/")) {
 		const row = catalog.CATALOG.find((entry) => entry.exposedName === name)!;
@@ -203,25 +203,25 @@ const registered = (name: string, owner: string) => {
 /** The audited names the engine registry does not list in an isolated session, on E1 and E2 alike (the gateway, MCP and websearch registrars). */
 const NOT_IN_ENGINE_REGISTRY = ["mcp_list_resources", "mcp_read_resource", "web_search_exa", "mcp", "zgw_work_report", "zgw_agent_history_search", "zgw_attachment_read",
 	"zgw_aside", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"];
-/** T054-T057: audited, registered by E1, not provided by 5.1.79 (operator decision 2026-11-21, command_seq 64). */
-const NOT_PROVIDED_5179 = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
+/** Audited, no longer registered: T054-T057 since 5.1.79 (operator decision 2026-11-21, command_seq 64), the next four since 5.1.188. */
+const NOT_PROVIDED = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings", "thread_report", "thread_outbox", "thread_outbox_ack", "thread_answer"];
 
 test("T01-H: all 93 audited declarations registered from their real origins match the audit's name, owner, class, adapter and operations", () => {
 	expect(AUDITED_93.length).toBe(93);
-	expect(AUDITED_93.filter(([name]) => !inRegistry(name)).map(([name]) => name)).toEqual([...NOT_PROVIDED_5179, ...NOT_IN_ENGINE_REGISTRY]);
-	expect(catalog.NOT_PROVIDED_TOOLS).toEqual(NOT_PROVIDED_5179);
+	expect(AUDITED_93.filter(([name]) => !inRegistry(name)).map(([name]) => name)).toEqual([...NOT_PROVIDED, ...NOT_IN_ENGINE_REGISTRY]);
+	expect(catalog.NOT_PROVIDED_TOOLS).toEqual(NOT_PROVIDED);
 	const seen = new Set<string>();
 	for (const [name, owner, kind, adapter, operations] of AUDITED_93) {
 		const info = registered(name, owner);
 		const d = catalog.describeTool(catalog.registrationOf(info));
 		expect({ name, owner: `${d.key.sourceKind}/${d.key.ownerId}`, kind: d.kind as string, adapter: d.restrictionAdapter as string, operations: d.operations, opaque: d.opaque })
 			.toEqual({ name, owner, kind, adapter, operations, opaque: false });
-		expect(d.availability === "not_provided").toBe(NOT_PROVIDED_5179.includes(name));
+		expect(d.availability === "not_provided").toBe(NOT_PROVIDED.includes(name));
 		seen.add(name);
 	}
 	const contract = catalog.toolContract();
 	expect(contract.filter((row) => !seen.has(row.name)).map((row) => [row.name, row.route]))
-		.toEqual([["thread_close", "adapter"], ["thread_archive", "adapter"], ["js_kernel_guard", "role_only"], ["zgw_merge", "role_only"]]);
+		.toEqual([["thread_close", "adapter"], ["thread_archive", "adapter"], ["js_kernel_guard", "role_only"], ...NEW_IN_51188.map((name) => [name, "not_grantable"]), ["zgw_merge", "role_only"]]);
 	for (const row of contract) expect(["adapter", "proxy", "role_only", "not_grantable"]).toContain(row.route);
 });
 
@@ -232,7 +232,7 @@ const NEW_IN_5179: readonly [string, string, string, string, string, readonly st
 	["T096", "js_kernel_guard", "builtin/engine", "exec", "role_only", ["execute"]],
 ];
 
-test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an intended role or provider prohibition, or not provided by 5.1.79", () => {
+test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an intended role or provider prohibition, or no longer provided", () => {
 	const contract = catalog.toolContract();
 	const outcome: Record<string, string> = {};
 	for (const [, name, owner, kind, adapter, operations] of NEW_IN_5179) {
@@ -248,13 +248,24 @@ test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an in
 	}
 	expect(Object.keys(outcome).length).toBe(96);
 	const by = (value: string) => Object.entries(outcome).filter(([, kind]) => kind === value).map(([name]) => name);
-	expect(by("not_provided")).toEqual(NOT_PROVIDED_5179);
+	expect(by("not_provided")).toEqual(NOT_PROVIDED);
 	// Todo 30 (bug 549): the engine browser and desktop tools have no enforcing adapter and are prohibited until one exists.
 	expect(by("prohibited")).toEqual(["computer", "omo_browser_bridge", "omo_desktop_toolkit", "web_search_exa", "zgw_work_report", "js_kernel_guard"]);
-	expect(by("route").length).toBe(86);
+	expect(by("route").length).toBe(82);
 	// The new session tools are grantable through their adapter route, ready since todo 16 (owned threads only); the role tool is never requestable.
 	expect(contract.filter((row) => ["thread_close", "thread_archive", "js_kernel_guard"].includes(row.name)).map((row) => [row.name, row.route, row.adapterReady, row.requestable]))
 		.toEqual([["thread_close", "adapter", true, false], ["thread_archive", "adapter", true, false], ["js_kernel_guard", "role_only", true, false]]);
+});
+
+/** The tools OMO 5.1.188 adds. A registered agent gets none of them, whatever its owner allows. */
+const NEW_IN_51188 = ["thread_restart", "thread_retract", "stop_session", "devices", "harnesses"];
+
+test("T01-F 5.1.188: each new engine tool is known, never grantable and refused to a registered agent", () => {
+	for (const name of NEW_IN_51188) {
+		const d = catalog.describeTool(catalog.registrationOf(real(name)));
+		expect([d.key.sourceKind, d.key.ownerId, d.opaque, d.grantable, d.adapterReady, d.availability]).toEqual(["builtin", "engine", false, false, false, "registered"]);
+		expect(catalog.policyExclusion(d.key)).toBe("not_grantable");
+	}
 });
 
 test("T01-H: conditional x_search is a separate capability, never one of the 93", () => {

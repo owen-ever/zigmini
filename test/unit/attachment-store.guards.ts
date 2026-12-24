@@ -312,7 +312,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 			const input = w.store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: accepted.messageSeq } });
 			w.store.appendEvent("main", "main.user.dispatched", { message_seq: accepted.messageSeq });
 			w.store.appendEvent("main", "main.input.handled", { input_seq: input.seq, reason: "compaction_in_progress" });
-			w.store.reopenMainUser("main", accepted.messageSeq);
+			w.store.reopenMainUser("main", accepted.messageSeq, "compaction_in_progress");
 			assert.equal(w.store.pendingMainUsers("main").length, 1);
 			const receipt = w.store.attachments.exportEvidence(scope, a.attachmentId, w.gate);
 			assert.equal(w.store.attachments.revoke(scope, receipt.sourceGrantId, 1, w.gate).pendingDelivery, "cancelled");
@@ -330,7 +330,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 					return input.seq;
 				};
 				w.store.appendEvent("main", "main.input.handled", { input_seq: send(), reason: "compaction_in_progress" });
-				w.store.reopenMainUser("main", accepted.messageSeq);
+				w.store.reopenMainUser("main", accepted.messageSeq, "compaction_in_progress");
 				const again = send();
 				if (delivery === "consumed") w.store.appendEvent("main", "main.input.consumed", { input_seq: again });
 				const receipt = w.store.attachments.exportEvidence(scope, a.attachmentId, w.gate);

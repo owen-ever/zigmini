@@ -359,6 +359,8 @@ test("Q-13 a definition reload between the applied-SHA handshake and bind dispat
 		};
 		const revision2 = rig.appliedSha(b);
 		expect(await applied()).toBe(revision2);
+		// An owner message during the reply's bind takes the reply out (bug 757); this test is about the definition.
+		await rig.waitUntil("the refusal reached A", () => rig.store.agentActivations(first.id).some(x => x.direction === "reply" && x.quiesced));
 		await rig.owner(convA.id, "Q13_SECOND");
 		await rig.waitUntil("second request completed", () => requests().some(r => r.payload.text === "Second question." && r.state === "completed" &&
 			rig.store.agentActivations(r.id).some(x => x.direction === "reply" && x.quiesced)));

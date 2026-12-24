@@ -1,0 +1,1149 @@
+diff --git a/packages/coding-agent/docs/engine-socket/fixtures/rpc-inbound-samples.json b/packages/coding-agent/docs/engine-socket/fixtures/rpc-inbound-samples.json
+index 4bc563b0..868b9a52 100644
+--- a/packages/coding-agent/docs/engine-socket/fixtures/rpc-inbound-samples.json
++++ b/packages/coding-agent/docs/engine-socket/fixtures/rpc-inbound-samples.json
+@@ -1,9 +1,9 @@
+ {
+ 	"methodClassesVersion": 1,
+-	"methodClassesDigest": "4e51fc56f25e4d3f557069832169181ab80478dce419f0790c66e136d4a766c6",
++	"methodClassesDigest": "13bef4e371d5ecb39e1e9919fbb0d076c2e2d2cc64e073d6560592ea7e121eab",
+ 	"sampleId": "00000000-0000-7000-8000-000000000000",
+ 	"samplePathRoot": "/nonexistent/senpi-rpc-inbound-sample",
+-	"methodCount": 145,
++	"methodCount": 146,
+ 	"methods": [
+ 		{
+ 			"method": "abort",
+@@ -1103,6 +1103,17 @@
+ 				"childSeqCutoff": 0
+ 			}
+ 		},
++		{
++			"method": "resume_queued_input",
++			"class": "drive",
++			"sampleClass": "drive",
++			"connectionLocal": false,
++			"sample": {
++				"type": "resume_queued_input",
++				"clientInputId": "00000000-0000-7000-8000-000000000000",
++				"queueEpoch": "00000000-0000-7000-8000-000000000000"
++			}
++		},
+ 		{
+ 			"method": "resume_session",
+ 			"class": "thread",
+diff --git a/packages/coding-agent/scripts/rpc-inbound-samples.ts b/packages/coding-agent/scripts/rpc-inbound-samples.ts
+index c2cb7d8f..6c13e8e4 100644
+--- a/packages/coding-agent/scripts/rpc-inbound-samples.ts
++++ b/packages/coding-agent/scripts/rpc-inbound-samples.ts
+@@ -94,6 +94,7 @@ export const RPC_INBOUND_SAMPLES = {
+ 	},
+ 	steer: { type: "steer", message: "Sample steer." },
+ 	follow_up: { type: "follow_up", message: "Sample follow-up." },
++	resume_queued_input: { type: "resume_queued_input", clientInputId: SAMPLE_ID, queueEpoch: SAMPLE_ID },
+ 	abort: { type: "abort" },
+ 	interrupt: { type: "interrupt" },
+ 	hold_input: { type: "hold_input", inputId: SAMPLE_ID, revision: 1, text: "Sample held input." },
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 07a413f1..2670a387 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -785,10 +785,17 @@ export type AgentSessionEvent =
+ 	| ({ type: "pending_input_update" } & PendingInputUpdate)
+ 	| {
+ 			type: "queue_update";
++			queueEpoch: string;
+ 			steering: readonly string[];
+ 			followUp: readonly string[];
+ 			ordered: readonly QueuedInput[];
+ 	  }
++	/** zigmini: what a scheduled `resumeQueuedInput` did; `resumed` comes after the run it started. */
++	| {
++			type: "queued_input_resume";
++			clientInputId: string;
++			disposition: "stale_epoch" | "busy" | "not_head" | "resumed";
++	  }
+ 	| { type: "compaction_start"; reason: CompactionReason; requestId?: string }
+ 	| {
+ 			type: "compaction_progress";
+@@ -1428,6 +1435,14 @@ function rechecksHeldAccount(options: PromptOptions | undefined): boolean {
+ 	return attributionOf(options) === "user" || options?.originalInput !== undefined;
+ }
+ 
++/** zigmini: the answer of `resumeQueuedInput`; anything but `scheduled` changed nothing. */
++export type QueuedInputResume = "stale_epoch" | "not_queued" | "busy" | "scheduled";
++
++/** zigmini: a continuation that may run only for one queued input, in the queue the caller saw. */
++type SessionContinuationOptions = AgentContinuationOptions & {
++	readonly retainedInput?: { readonly clientInputId: string; readonly queueEpoch: string };
++};
++
+ /** A human input about to be queued or admitted (senpi#3811 design 4.4). */
+ export interface HumanInputAdmittedEvent {
+ 	readonly kind: "prompt" | "steer" | "follow_up" | "answer" | "resume";
+@@ -1836,6 +1851,8 @@ export class AgentSession {
+ 	private _abortCause: AgentAbortCause | undefined;
+ 	private _nextQueuedInputOrder = 0;
+ 	private _nextQueuedId = 0;
++	/** zigmini: names the current queue; a clear replaces it, so a resume decided before the clear is refused. */
++	queueEpoch: string = randomUUID();
+ 	/** Identified queued input (with a client id) in durable custody; see pending-input-session.ts (senpi#3549). */
+ 	private readonly _pendingInputs: SessionPendingInputs;
+ 	private _queueClearRecorded: Promise<void> = Promise.resolve();
+@@ -3881,6 +3898,7 @@ export class AgentSession {
+ 	private _emitQueueUpdate(): void {
+ 		this._emit({
+ 			type: "queue_update",
++			queueEpoch: this.queueEpoch,
+ 			steering: [...this._steeringMessages],
+ 			followUp: [...this._followUpMessages],
+ 			ordered: [...this._queuedInputOrder].sort((a, b) => a.enqueueOrder - b.enqueueOrder),
+@@ -10470,6 +10488,19 @@ export class AgentSession {
+ 		return `q_${this._nextQueuedId}`;
+ 	}
+ 
++	/**
++	 * zigmini: starts the queued input `clientInputId` of an idle session. The caller read the queue as `queueEpoch`; the
++	 * check here and the one right before the run make a late or repeated call do nothing.
++	 */
++	resumeQueuedInput(clientInputId: string, queueEpoch: string): { readonly disposition: QueuedInputResume } {
++		if (queueEpoch !== this.queueEpoch) return { disposition: "stale_epoch" };
++		if (!this._queuedInputOrder.some((input) => input.clientInputId === clientInputId))
++			return { disposition: "not_queued" };
++		if (this.isStreaming || this.isCompacting) return { disposition: "busy" };
++		this._scheduleContinuationAfterCurrentEvent({ retainedInput: { clientInputId, queueEpoch } });
++		return { disposition: "scheduled" };
++	}
++
+ 	/** A queued input reached a turn: forget its record and remember its id as delivered. */
+ 	private _removeQueuedInput(index: number): void {
+ 		if (index === -1) return;
+@@ -10823,6 +10854,7 @@ export class AgentSession {
+ 			});
+ 		});
+ 		this._queueClearRecorded = recorded;
++		this.queueEpoch = randomUUID();
+ 		this._postCompactionDeferredSteeringMessages = [];
+ 		this._postCompactionDeferredFollowUpMessages = [];
+ 		const clearedDeliveries = this._queuedDeliveryTickets();
+@@ -14097,7 +14129,7 @@ export class AgentSession {
+ 	}
+ 
+ 	private async _continueAgentAfterCurrentRun(
+-		options: AgentContinuationOptions = {},
++		options: SessionContinuationOptions = {},
+ 		retryTimeoutMs?: number,
+ 		keepsTurnOrigin = false,
+ 	): Promise<"continued" | "taken-over"> {
+@@ -14117,6 +14149,22 @@ export class AgentSession {
+ 
+ 			await this._revalidateScheduledContinuationAdmission();
+ 			if (this.agent.state.isStreaming) return "taken-over";
++			// zigmini: refused before the run bracket opens. Closing the bracket reports a settle, and the gateway answers a
++			// settle with the next resume, so a refused resume must not report one.
++			const { retainedInput } = options;
++			if (retainedInput !== undefined) {
++				const head = this.agent.peekQueuedMessages()[0];
++				const atHead = readClientMessageIdentity(head).clientInputId === retainedInput.clientInputId;
++				const current = retainedInput.queueEpoch === this.queueEpoch;
++				if (!current || !atHead) {
++					this._emit({
++						type: "queued_input_resume",
++						clientInputId: retainedInput.clientInputId,
++						disposition: current ? "not_head" : "stale_epoch",
++					});
++					return "continued";
++				}
++			}
+ 			if (!this._promptOwnsRun) this._transcriptWriteFailures.startRun();
+ 
+ 			// A continuation after the run settled (an extension compaction aborts the run, then resumes its queue)
+@@ -14154,7 +14202,7 @@ export class AgentSession {
+ 	}
+ 
+ 	private async _runContinuation(
+-		options: AgentContinuationOptions,
++		options: SessionContinuationOptions,
+ 		retryTimeoutMs: number | undefined,
+ 		keepsTurnOrigin: boolean,
+ 	): Promise<void> {
+@@ -14164,7 +14212,12 @@ export class AgentSession {
+ 					noteTurnContinuation(this.sessionManager);
+ 					if (this._pendingAgentEnd) this._pendingAgentEnd.retry = true;
+ 				}
+-				if (this._continueWithQueuedInput) {
++				if (options.retainedInput !== undefined) {
++					const { retainedInput, ...continuation } = options;
++					this._flushModelSwitchMarkers();
++					const disposition = await this.agent.continueQueuedInput(retainedInput.clientInputId, continuation);
++					this._emit({ type: "queued_input_resume", clientInputId: retainedInput.clientInputId, disposition });
++				} else if (this._continueWithQueuedInput) {
+ 					// Joined input of a start that never ran: the transcript tail may be anything, even empty.
+ 					this._continueWithQueuedInput = false;
+ 					this._flushModelSwitchMarkers();
+@@ -14235,7 +14288,7 @@ export class AgentSession {
+ 	}
+ 
+ 	private _scheduleContinuationAfterCurrentEvent(
+-		options: AgentContinuationOptions = {},
++		options: SessionContinuationOptions = {},
+ 		retryContinuation = false,
+ 		retryTimeoutMs?: number,
+ 		keepsTurnOrigin = retryContinuation,
+diff --git a/packages/coding-agent/src/core/client-message-identity.ts b/packages/coding-agent/src/core/client-message-identity.ts
+index 7b0e5c4e..6c22a681 100644
+--- a/packages/coding-agent/src/core/client-message-identity.ts
++++ b/packages/coding-agent/src/core/client-message-identity.ts
+@@ -4,6 +4,8 @@ import type { InputSource } from "./extensions/types.ts";
+ import type { PromptMedia } from "./tools/media-file.ts";
+ 
+ export const clientMessageIdentitySchema = z.object({
++	/** zigmini: the gateway's own id of an input; it also stands in for a missing `clientMessageId`. */
++	clientInputId: z.string().min(1).max(128).optional(),
+ 	clientMessageId: z.string().min(1).max(256).optional(),
+ 	clientTurnId: z.string().min(1).max(256).optional(),
+ });
+@@ -22,8 +24,10 @@ export type PreparedClientInput = ClientMessageIdentity & {
+ 
+ /** Copy only correlation metadata, never the rest of a prompt's options. */
+ export function clientMessageIdentity(value: ClientMessageIdentity = {}): ClientMessageIdentity {
++	const clientMessageId = value.clientMessageId ?? value.clientInputId;
+ 	return {
+-		...(value.clientMessageId === undefined ? {} : { clientMessageId: value.clientMessageId }),
++		...(value.clientInputId === undefined ? {} : { clientInputId: value.clientInputId }),
++		...(clientMessageId === undefined ? {} : { clientMessageId }),
+ 		...(value.clientTurnId === undefined ? {} : { clientTurnId: value.clientTurnId }),
+ 	};
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/pending.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/pending.ts
+index 92efd90c..653b00a7 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/ask-user/pending.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/pending.ts
+@@ -130,7 +130,10 @@ function buildResponse(
+ 
+ export function createPendingQuestion(options: PendingQuestionOptions): PendingQuestion {
+ 	const createdAtMs = options.now();
+-	const hardCapMs = options.hardCapMs ?? DEFAULT_HARD_CAP_MS;
++	// zigmini: a question with no idle limit (a waiting one, see toCanonical) has no hard cap either.
++	const hardCapMs = Number.isFinite(options.idleTimeoutMs)
++		? (options.hardCapMs ?? DEFAULT_HARD_CAP_MS)
++		: Number.POSITIVE_INFINITY;
+ 	const hardDeadlineAtMs = createdAtMs + hardCapMs;
+ 	const schedule: NonNullable<PendingQuestionOptions["setTimeout"]> =
+ 		options.setTimeout ?? ((handler, delayMs) => setTimeout(handler, delayMs));
+@@ -165,6 +168,7 @@ export function createPendingQuestion(options: PendingQuestionOptions): PendingQ
+ 		disarm();
+ 		if (terminal !== undefined) return;
+ 		const delayMs = deadlineAtMs - options.now();
++		if (!Number.isFinite(delayMs)) return;
+ 		if (delayMs <= 0) {
+ 			fireTimeout();
+ 			return;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/resume.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/resume.ts
+index 315cc171..1aad6d57 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/ask-user/resume.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/resume.ts
+@@ -1,4 +1,4 @@
+-import type { SessionEntry } from "../../../session-manager.ts";
++import type { SessionEntry, SessionManager } from "../../../session-manager.ts";
+ import type { ExtensionAPI, ExtensionContext, SessionStartEvent } from "../../types.ts";
+ import { freshEscapeResidueRetry } from "./escape-residue.ts";
+ import { TOOL_NAMES } from "./family.ts";
+@@ -15,6 +15,8 @@ import {
+ import { deliverAnswer, startQuestion } from "./tool.ts";
+ 
+ const ASK_USER_RESUMED_ENTRY = "ask-user:resumed";
++/** zigmini bug 69: a waiting question that was live when the host stopped; its abort result does not end it. */
++const ASK_USER_INTERRUPTED_ENTRY = "ask-user:interrupted";
+ 
+ type DanglingQuestion = {
+ 	toolCallId: string;
+@@ -36,6 +38,7 @@ function findDanglingQuestions(entries: readonly SessionEntry[]): DanglingQuesti
+ 	const results = new Set<string>();
+ 	const accepted = new Set<string>();
+ 	const resumed = new Set<string>();
++	const interrupted = new Set<string>();
+ 	const settled = new Set<string>();
+ 	for (const entry of entries) {
+ 		if (entry.type === "message" && entry.message.role === "user") {
+@@ -51,8 +54,17 @@ function findDanglingQuestions(entries: readonly SessionEntry[]): DanglingQuesti
+ 		}
+ 		if (entry.type === "custom" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {
+ 			const toolCallId = entry.data.toolCallId;
+-			if (typeof toolCallId === "string") resumed.add(toolCallId);
++			// zigmini bug 32: a resumed question records its own settlement, so only a settlement or an answer ends it and
++			// every restart asks it again. A marker without the flag predates that record, so it still ends the question.
++			if (typeof toolCallId === "string" && entry.data.settlesDurably !== true) resumed.add(toolCallId);
+ 		}
++		if (
++			entry.type === "custom" &&
++			entry.customType === ASK_USER_INTERRUPTED_ENTRY &&
++			isRecord(entry.data) &&
++			typeof entry.data.toolCallId === "string"
++		)
++			interrupted.add(entry.data.toolCallId);
+ 		if (entry.type === "message" && entry.message.role === "toolResult") {
+ 			results.add(entry.message.toolCallId);
+ 			const details = entry.message.details;
+@@ -80,7 +92,8 @@ function findDanglingQuestions(entries: readonly SessionEntry[]): DanglingQuesti
+ 			if (!variant || settled.has(block.id)) continue;
+ 			const call = { toolCallId: block.id, variant, args: block.arguments };
+ 			const request = requestFromCall(call, DEFAULT_ASK_USER_TIMEOUT_MS);
+-			if (results.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id))) continue;
++			const ended = results.has(block.id) && !interrupted.has(block.id);
++			if (ended && (request?.waitForAnswer === true || !accepted.has(block.id))) continue;
+ 			if (resumed.has(block.id)) continue;
+ 			dangling.push(call);
+ 		}
+@@ -125,6 +138,20 @@ function settleUnrestorable(
+ 	deliverAnswer(pi, ctx, lost, response, dangling.variant);
+ }
+ 
++/**
++ * zigmini bug 69: called when the host stops (SIGTERM, SIGHUP), before the session is aborted. Each live waiting question
++ * is recorded as interrupted and detached, so the shutdown's abort neither settles it nor hides it from the next start.
++ */
++export function interruptRequiredQuestionsForHostShutdown(
++	sessionManager: Pick<SessionManager, "getSessionId" | "appendCustomEntry">,
++): void {
++	for (const entry of getPendingQuestions(sessionManager.getSessionId())) {
++		if (!entry.request.waitForAnswer) continue;
++		sessionManager.appendCustomEntry(ASK_USER_INTERRUPTED_ENTRY, { toolCallId: entry.request.requestId });
++		entry.detach();
++	}
++}
++
+ /** Whether this `session_start` restores the branch's dangling questions; its caller reads the branch only then. */
+ export function resumesDanglingQuestions(
+ 	event: Pick<SessionStartEvent, "reason" | "sizesOnly">,
+@@ -166,7 +193,7 @@ export function resumeDanglingQuestion(
+ 	for (const dangling of findDanglingQuestions(branch)) {
+ 		if (pending.has(dangling.toolCallId)) continue;
+ 		pending.add(dangling.toolCallId);
+-		pi.appendEntry(ASK_USER_RESUMED_ENTRY, { toolCallId: dangling.toolCallId });
++		pi.appendEntry(ASK_USER_RESUMED_ENTRY, { toolCallId: dangling.toolCallId, settlesDurably: true });
+ 		const request = requestFromCall(dangling, timeoutMs);
+ 		if (!request) {
+ 			settleUnrestorable(pi, ctx, dangling, timeoutMs);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/schema.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/schema.ts
+index b9dbc03c..b5c221d9 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/ask-user/schema.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/schema.ts
+@@ -122,7 +122,9 @@ export function toCanonical(variant: AskUserVariant, args: unknown, options?: To
+ 		requestId: options?.requestId ?? crypto.randomUUID(),
+ 		questions: args.questions.map((question, index) => parseQuestion(variant, question, index)),
+ 		waitForAnswer,
+-		timeoutMs: options?.timeoutMs ?? DEFAULT_ASK_USER_TIMEOUT_MS,
++		// zigmini: a waiting question is a required decision: it stays open until the user answers or cancels it. A
++		// question that does not wait keeps the setting.
++		timeoutMs: waitForAnswer ? Number.POSITIVE_INFINITY : (options?.timeoutMs ?? DEFAULT_ASK_USER_TIMEOUT_MS),
+ 		...(args.required === true ? { required: true } : {}),
+ 	};
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/ask-user/tool.ts b/packages/coding-agent/src/core/extensions/builtin/ask-user/tool.ts
+index 0c21e65b..30df8409 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/ask-user/tool.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/ask-user/tool.ts
+@@ -139,7 +139,8 @@ export function startQuestion(
+ 		response: QuestionResponse,
+ 	) => {
+ 		emitAskUserClosed(ownerPi, request.requestId, response);
+-		if (!request.waitForAnswer)
++		// zigmini bug 32: a resumed question has no tool result, so every outcome is recorded, a silent cancel too.
++		if (!request.waitForAnswer || resuming)
+ 			ownerPi.appendEntry(ASK_USER_SETTLEMENT_ENTRY, {
+ 				requestId: request.requestId,
+ 				status: response.status,
+@@ -245,7 +246,7 @@ export function startQuestion(
+ 		signal: controller.signal,
+ 		// A resumed question delivers its answer as a user message (deliverAnswer), like an async one.
+ 		deliver: request.waitForAnswer && !resuming ? "tool-result" : "user-message",
+-		hardDeadlineAtMs: Date.now() + 7_200_000,
++		hardDeadlineAtMs: Number.isFinite(request.timeoutMs) ? Date.now() + 7_200_000 : Number.POSITIVE_INFINITY,
+ 		getDeadlineAtMs: () => pending.deadlineAtMs,
+ 		onProgress: (progress) => {
+ 			draft = { ...draft, ...progress, answers: progress.answers ?? draft.answers };
+@@ -345,7 +346,7 @@ export function createAskUserTool(variant: AskUserVariant, pi: ExtensionAPI, sta
+ 		allowLazyActivation: false,
+ 		parameters: variant === "codex" ? CODEX_PARAMS : CLAUDE_PARAMS,
+ 		promptSnippet: "Ask a material question, explicitly choosing whether to wait or receive the answer later.",
+-		description: `${opener} Set ${flag} true to pause here until the user answers (the answer returns as this tool's result, or a timeout result after 30 idle minutes by default, where any user activity on the question restarts the idle clock, up to a 2-hour cap); set ${flag} false to keep working while the question stays open (the answer arrives later as a user message). Use it only when the answer materially changes the work; if it returns no answers, continue with best judgment instead of asking again, unless you set required true because the answer decides whether you take an action: then no answer means do not take it. Never use it for permission requests; ask those directly in your message. When the user's instructions (in the conversation or their instruction files) say not to ask, or not to ask with choices, do not call it: take the safe default, keep working, and say what you chose. Unavailable to subagents.${variant === "claude" ? " Users will always be able to type a free-text answer or one comment covering everything; do not add an Other option." : ""} Call this tool directly, never from inside an eval cell (a cell that waits on the user would hold the kernel).`,
++		description: `${opener} Set ${flag} true for a required confirmation: the work pauses here until the user answers or cancels, with no timeout (the answer returns as this tool's result); never proceed on your own judgment past a required question. Set ${flag} false when the work may continue without the answer (it arrives later as a user message, or a timeout after 30 idle minutes by default, where any user activity on the question restarts the idle clock, up to a 2-hour cap); if such a question returns no answers, continue with best judgment instead of asking again. Use it only when the answer materially changes the work. Never use it for permission requests; ask those directly in your message. When the user's instructions (in the conversation or their instruction files) say not to ask, or not to ask with choices, do not call it: take the safe default, keep working, and say what you chose. Unavailable to subagents.${variant === "claude" ? " Users will always be able to type a free-text answer or one comment covering everything; do not add an Other option." : ""} Call this tool directly, never from inside an eval cell (a cell that waits on the user would hold the kernel).`,
+ 		prepareArguments(args) {
+ 			toCanonical(variant, args);
+ 			return args;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/events.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/events.ts
+index 1e15a81c..e1dbaab5 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/events.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/events.ts
+@@ -15,8 +15,14 @@ export type PermissionRepliedEvent = {
+ 	requestID: string;
+ 	sessionID: string;
+ 	reply: PermissionDecision;
++	/** zigmini: the request's correlation id, who decided it, and the option a user picked. */
++	correlationId?: string;
++	source?: "user" | "system" | "policy" | "cascade";
++	choice?: string;
+ };
+ 
++export type PermissionReplyEvidence = Pick<PermissionRepliedEvent, "correlationId" | "source" | "choice">;
++
+ /** A rule whose identity form is unavailable (resolver timeout or open breaker), design 6.8. */
+ export type PermissionRuleIdentityUnavailableEvent = {
+ 	permission: string;
+@@ -47,8 +53,14 @@ export interface PermissionEventEmitter {
+ 	 * @param requestID - The ID of the request being replied to
+ 	 * @param sessionID - The session ID associated with the request
+ 	 * @param reply - The user's reply (once, always, or reject)
++	 * @param evidence - Who decided it and how, added to the event
+ 	 */
+-	emitReplied(requestID: string, sessionID: string, reply: PermissionDecision): void;
++	emitReplied(
++		requestID: string,
++		sessionID: string,
++		reply: PermissionDecision,
++		evidence?: PermissionReplyEvidence,
++	): void;
+ 
+ 	/** Emit a permission_rule_identity_unavailable event. */
+ 	emitRuleIdentityUnavailable(event: PermissionRuleIdentityUnavailableEvent): void;
+@@ -69,8 +81,8 @@ export function createEventEmitter(pi: ExtensionAPI): PermissionEventEmitter {
+ 		emitAsked: (request: Request) => {
+ 			pi.events.emit("permission_asked", request);
+ 		},
+-		emitReplied: (requestID: string, sessionID: string, reply: PermissionDecision) => {
+-			pi.events.emit("permission_replied", { requestID, sessionID, reply });
++		emitReplied: (requestID, sessionID, reply, evidence) => {
++			pi.events.emit("permission_replied", { requestID, sessionID, reply, ...evidence });
+ 		},
+ 		emitRuleIdentityUnavailable: (event) => {
+ 			pi.events.emit("permission_rule_identity_unavailable", event);
+@@ -127,8 +139,8 @@ export function createLocalEventEmitter(): PermissionEventEmitter & {
+ 			}
+ 		},
+ 
+-		emitReplied: (requestID: string, sessionID: string, reply: PermissionDecision) => {
+-			const event: PermissionRepliedEvent = { requestID, sessionID, reply };
++		emitReplied: (requestID, sessionID, reply, evidence) => {
++			const event: PermissionRepliedEvent = { requestID, sessionID, reply, ...evidence };
+ 			for (const handler of repliedHandlers) {
+ 				try {
+ 					handler(event);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/index.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/index.ts
+index 87e8b935..8928a885 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/index.ts
+@@ -1,3 +1,4 @@
++import { randomUUID } from "node:crypto";
+ import { hasOpenerRefusal, refusesApprovals } from "../../../opener-approvals.ts";
+ import { SettingsManager } from "../../../settings-manager.ts";
+ import type { ExtensionAPI, ExtensionContext, ToolCallEvent, ToolCallEventResult } from "../../types.ts";
+@@ -401,6 +402,7 @@ export default function permissionSystemExtension(pi: ExtensionAPI): void {
+ 			const request: Request = {
+ 				id: nextRequestID(),
+ 				sessionID,
++				correlationId: randomUUID(),
+ 				permission: permissionRequest.permission,
+ 				patterns: permissionRequest.patterns,
+ 				always: permissionRequest.always,
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/internal-tools.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/internal-tools.ts
+index 22c24e27..4397df4a 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/internal-tools.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/internal-tools.ts
+@@ -1,10 +1,10 @@
+-/** Harness state and observation tools, not general code or filesystem access. */
++/**
++ * Harness state and observation tools, not general code or filesystem access.
++ * zigmini: the question tools are not listed, so a permission rule can deny them.
++ */
+ export const INTERNAL_PERMISSION_TOOLS: ReadonlySet<string> = new Set([
+ 	"todo",
+ 	"tool_search",
+-	"ask_user",
+-	"request_user_input",
+-	"ask_user_question",
+ 	"memory",
+ 	"monitor",
+ 	"create_goal",
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/pending-requests.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/pending-requests.ts
+index 2e9533e8..bfeffdae 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/pending-requests.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/pending-requests.ts
+@@ -58,7 +58,11 @@ export class PendingRequests {
+ 
+ 		this.pending.delete(input.requestID);
+ 		this.pendingOptions.delete(input.requestID);
+-		this.deps.emitter.emitReplied(existing.info.id, existing.info.sessionID, input.reply);
++		this.deps.emitter.emitReplied(existing.info.id, existing.info.sessionID, input.reply, {
++			correlationId: existing.info.correlationId,
++			source: input.choice === undefined ? "system" : "user",
++			...(input.choice === undefined ? {} : { choice: input.choice }),
++		});
+ 
+ 		if (input.reply === "reject") {
+ 			existing.reject(
+@@ -109,7 +113,10 @@ export class PendingRequests {
+ 
+ 			this.pending.delete(requestID);
+ 			this.pendingOptions.delete(requestID);
+-			this.deps.emitter.emitReplied(entry.info.id, entry.info.sessionID, "reject");
++			this.deps.emitter.emitReplied(entry.info.id, entry.info.sessionID, "reject", {
++				correlationId: entry.info.correlationId,
++				source: "cascade",
++			});
+ 			entry.reject(new RejectedError());
+ 		}
+ 	}
+@@ -131,7 +138,10 @@ export class PendingRequests {
+ 
+ 			this.pending.delete(requestID);
+ 			this.pendingOptions.delete(requestID);
+-			this.deps.emitter.emitReplied(entry.info.id, entry.info.sessionID, "always");
++			this.deps.emitter.emitReplied(entry.info.id, entry.info.sessionID, "always", {
++				correlationId: entry.info.correlationId,
++				source: "cascade",
++			});
+ 			entry.resolve();
+ 		}
+ 	}
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/prompt.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/prompt.ts
+index 53296623..920c65e2 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/prompt.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/prompt.ts
+@@ -30,19 +30,31 @@ export async function showPermissionPrompt(
+ 		permissionRequest,
+ 	};
+ 	if (signal !== undefined) call.signal = signal;
+-	const choice = await ctx.ui.select(displayTitle, options, call);
++	// zigmini: permissionRequest says what is asked, not which request it is, so the ids go with it.
++	const choice = await ctx.ui.select(displayTitle, options, {
++		...call,
++		nativePermission: {
++			sessionID: request.sessionID,
++			requestID: request.id,
++			correlationId: request.correlationId,
++		},
++	});
+ 
+ 	if (choice === "Deny with feedback") {
+-		const feedback = await ctx.ui.input("Feedback", "Why are you denying this permission? (optional)", call);
++		const feedback = await ctx.ui.input("Feedback", "Why are you denying this permission? (optional)", {
++			...call,
++			required: false,
++		});
+ 		return {
+ 			requestID: request.id,
+ 			reply: "reject",
+ 			message: feedback || undefined,
++			choice,
+ 		};
+ 	}
+ 
+ 	if (wider !== undefined && choice === wider.label) {
+-		return { requestID: request.id, reply: "always", always: [...wider.patterns] };
++		return { requestID: request.id, reply: "always", always: [...wider.patterns], choice };
+ 	}
+ 
+ 	const replyMap: Record<string, Reply> = {
+@@ -54,6 +66,7 @@ export async function showPermissionPrompt(
+ 	return {
+ 		requestID: request.id,
+ 		reply: choice ? replyMap[choice] : "reject",
++		choice,
+ 	};
+ }
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/service.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/service.ts
+index f2d3576f..0cb13d4c 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/service.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/service.ts
+@@ -368,7 +368,10 @@ export class PermissionService {
+ 
+ 		if (!needsAsk) {
+ 			this.requestIdentities.delete(info.id);
+-			this.emitter.emitReplied(info.id, info.sessionID, "allow");
++			this.emitter.emitReplied(info.id, info.sessionID, "allow", {
++				correlationId: info.correlationId,
++				source: "policy",
++			});
+ 			return;
+ 		}
+ 
+diff --git a/packages/coding-agent/src/core/extensions/builtin/permission-system/types.ts b/packages/coding-agent/src/core/extensions/builtin/permission-system/types.ts
+index 54a6124a..af163c37 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/permission-system/types.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/permission-system/types.ts
+@@ -35,6 +35,8 @@ export type PermissionDecision = Reply | "allow";
+ export type Request = {
+ 	id: string;
+ 	sessionID: string;
++	/** zigmini: unique over restarts, unlike `id`, which counts from 1 in every process. */
++	correlationId?: string;
+ 	permission: string;
+ 	patterns: string[];
+ 	always: string[];
+@@ -64,6 +66,8 @@ export type ReplyInput = {
+ 	refusal?: string;
+ 	/** With reply "always": the patterns to approve instead of the request's own (a wider scope). */
+ 	always?: string[];
++	/** zigmini: the option the user picked; absent when no user did. Reported in the reply event only. */
++	choice?: string;
+ };
+ 
+ /**
+diff --git a/packages/coding-agent/src/core/extensions/types.ts b/packages/coding-agent/src/core/extensions/types.ts
+index 07f8b9ef..86324962 100644
+--- a/packages/coding-agent/src/core/extensions/types.ts
++++ b/packages/coding-agent/src/core/extensions/types.ts
+@@ -202,6 +202,8 @@ export interface ExtensionUIDialogOptions {
+ 	parentToolCallId?: string;
+ 	/** A permission prompt's request as fields, sent to RPC clients as is so they never parse the title. */
+ 	permissionRequest?: PermissionPromptRequest;
++	/** zigmini: the engine's own ids of the permission request a `select` asks about. */
++	nativePermission?: NativePermissionRef;
+ 	/**
+ 	 * `session`: address the dialog to every client attached to the session instead of the connection whose command
+ 	 * is running, so a prompt raised after that command returned still reaches someone who can answer. RPC field.
+@@ -209,6 +211,13 @@ export interface ExtensionUIDialogOptions {
+ 	audience?: "session";
+ }
+ 
++/** zigmini: names one permission request, so a client can match its dialog to the asked and replied events. */
++export interface NativePermissionRef {
++	sessionID: string;
++	requestID: string;
++	correlationId?: string;
++}
++
+ /** What a permission prompt asks, as fields (senpi#2710). The prompt's title says the same in prose. */
+ export interface PermissionPromptRequest {
+ 	/** The permission asked for: `read`, `edit`, `bash`, `eval`, `external_directory`, or a tool's own name. */
+@@ -237,6 +246,8 @@ export interface PermissionPromptRequest {
+ /** A guarded private single-line input; callers on older hosts must check capabilities first. */
+ export interface ExtensionUIInputOptions extends ExtensionUIDialogOptions {
+ 	secret?: boolean;
++	/** zigmini: false tells RPC clients that the answer may stay empty. */
++	required?: boolean;
+ }
+ 
+ /** Placement for extension widgets. */
+diff --git a/packages/coding-agent/src/modes/rpc/client-input-handler.ts b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+index 759df747..8157e71d 100644
+--- a/packages/coding-agent/src/modes/rpc/client-input-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+@@ -62,7 +62,9 @@ export async function handleClientInput(
+ 					abandoned.resolve();
+ 				})
+ 			: () => {};
+-	const admitted = admitClientInput(session, command, { ...io, lifetime }, client)
++	// zigmini: from here a clientInputId is also the input's clientMessageId, so the ledger makes the input durable by it.
++	const identified: RpcClientInput = { ...command, ...clientMessageIdentity(command) };
++	const admitted = admitClientInput(session, identified, { ...io, lifetime }, client)
+ 		.catch((error: unknown) => {
+ 			if (!cancel.signal.aborted) fail(error);
+ 		})
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 71d86ec1..3e3123da 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -269,6 +269,8 @@ export interface RpcConnectionOptions {
+ 			incarnation?: number,
+ 		) => "stale" | void;
+ 		hasCapability?: (connectionId: string, capability: string) => boolean;
++		/** zigmini bug 151: whether the session's live connections advertise `capability`. */
++		sessionHasCapability?: (capability: string) => boolean;
+ 		/** senpi#6443: keeps the name a connection declared, once this session accepted the declaration that carried it. */
+ 		setClientId?: (connectionId: string | undefined, clientId: string) => void;
+ 	};
+@@ -757,7 +759,8 @@ export function createRpcConnectionHandler(
+ 			};
+ 			opts?.signal?.addEventListener("abort", onAbort, { once: true });
+ 
+-			if (opts?.timeout) {
++			// zigmini: a question without a time limit has an infinite timeout, and setTimeout(Infinity) fires at once.
++			if (opts?.timeout && Number.isFinite(opts.timeout)) {
+ 				timeoutId = setTimeout(() => {
+ 					cleanup();
+ 					resolve(defaultValue);
+@@ -810,8 +813,10 @@ export function createRpcConnectionHandler(
+ 				...(answerer === undefined ? {} : { answerer }),
+ 			};
+ 		},
++		// zigmini bug 151: a binding made without a connection (a handoff reopen) asks the session's live connections.
+ 		question: (request, opts) =>
+-			clientCapabilities?.includes(QUESTION_CAPABILITY)
++			clientCapabilities?.includes(QUESTION_CAPABILITY) ||
++			options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)
+ 				? questions.ask(request, opts)
+ 				: degradeQuestion(createExtensionUIContext(), request, opts),
+ 		select: (title, options, opts) =>
+@@ -825,6 +830,8 @@ export function createRpcConnectionHandler(
+ 					...(opts?.optionIds && { optionIds: opts.optionIds }),
+ 					timeout: opts?.timeout,
+ 					...dialogCall(opts),
++					// zigmini: null says that this select is no permission request.
++					nativePermission: opts?.nativePermission ?? null,
+ 				},
+ 				(r) => ("cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
+ 			),
+@@ -843,7 +850,14 @@ export function createRpcConnectionHandler(
+ 				: createDialogPromise(
+ 						opts,
+ 						undefined,
+-						{ method: "input", title, placeholder, timeout: opts?.timeout, ...dialogCall(opts) },
++						{
++							method: "input",
++							title,
++							placeholder,
++							timeout: opts?.timeout,
++							...dialogCall(opts),
++							required: opts?.required,
++						},
+ 						(r) => ("cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
+ 					),
+ 
+@@ -1645,6 +1659,14 @@ export function createRpcConnectionHandler(
+ 				return undefined;
+ 			}
+ 
++			case "resume_queued_input":
++				turnRequested = true;
++				return success(
++					id,
++					"resume_queued_input",
++					session.resumeQueuedInput(command.clientInputId, command.queueEpoch),
++				);
++
+ 			case "abort": {
+ 				if (command.keepQueued === true && command.clearQueue === true) return keepQueuedConflict(id);
+ 				if (command.intent === "stop" && !hasRole(INTERACTIVE_USER_CAPABILITY))
+diff --git a/packages/coding-agent/src/modes/rpc/connection-question-bridge.ts b/packages/coding-agent/src/modes/rpc/connection-question-bridge.ts
+index b8e5a796..08e0b8a6 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-question-bridge.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-question-bridge.ts
+@@ -133,7 +133,8 @@ export class ConnectionQuestionBridge {
+ 			const arm = () => {
+ 				clearTimeout(timer);
+ 				frame.deadlineAtMs = Date.now() + timeout;
+-				timer = setTimeout(() => finish("timed_out"), timeout);
++				// zigmini: a waiting question has no time limit, and setTimeout(Infinity) fires at once.
++				if (Number.isFinite(timeout)) timer = setTimeout(() => finish("timed_out"), timeout);
+ 			};
+ 			this.pending.set(id, {
+ 				frame,
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+index c5b8c78c..272c99c5 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+@@ -46,6 +46,7 @@ const steerOrFollowUp = <const T extends "steer" | "follow_up">(type: T) =>
+ 		images: Opt(Images),
+ 		enqueueOrder: OptNum,
+ 		whenIdle: Opt(literals("queue", "start")),
++		clientInputId: OptId,
+ 		clientMessageId: OptId,
+ 		clientTurnId: OptId,
+ 		expectedTurnId: OptId,
+@@ -92,6 +93,7 @@ const PROMPTING_SCHEMAS = {
+ 		sessionTitlePrompt: Opt(Type.Union([Str, Type.Literal(false)])),
+ 		expandPromptTemplates: OptBool,
+ 		unknownCommandAsText: OptBool,
++		clientInputId: OptId,
+ 		clientMessageId: OptId,
+ 		clientTurnId: OptId,
+ 		expectedTurnId: OptId,
+@@ -122,6 +124,7 @@ const PROMPTING_SCHEMAS = {
+ 	append_session_entry: session("append_session_entry", { entry: Type.Unknown() }),
+ 	steer: steerOrFollowUp("steer"),
+ 	follow_up: steerOrFollowUp("follow_up"),
++	resume_queued_input: session("resume_queued_input", { clientInputId: Id, queueEpoch: Id }),
+ 	abort: session("abort", {
+ 		effectId: OptId,
+ 		awaitIdle: OptBool,
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes.ts b/packages/coding-agent/src/modes/rpc/method-classes.ts
+index a524f60f..97ca8bcb 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes.ts
+@@ -224,6 +224,7 @@ export const RPC_METHOD_CLASS = {
+ 	// drive, except a turn-starting slash command (rules steer@1 / follow_up@1)
+ 	steer: { classify: idleStartClass, version: 1 },
+ 	follow_up: { classify: idleStartClass, version: 1 },
++	resume_queued_input: "drive",
+ 	abort: "drive",
+ 	interrupt: "drive",
+ 	abort_retry: "drive",
+diff --git a/packages/coding-agent/src/modes/rpc/method-effects.ts b/packages/coding-agent/src/modes/rpc/method-effects.ts
+index cba4bd86..f3d49fa4 100644
+--- a/packages/coding-agent/src/modes/rpc/method-effects.ts
++++ b/packages/coding-agent/src/modes/rpc/method-effects.ts
+@@ -48,6 +48,7 @@ export const RPC_METHOD_EFFECT = {
+ 	prompt: "new_work",
+ 	steer: "new_work",
+ 	follow_up: "new_work",
++	resume_queued_input: "new_work",
+ 	abort: "other",
+ 	interrupt: "other",
+ 	abort_retry: "other",
+diff --git a/packages/coding-agent/src/modes/rpc/multi-session-host.ts b/packages/coding-agent/src/modes/rpc/multi-session-host.ts
+index fefc6022..569e9cf8 100644
+--- a/packages/coding-agent/src/modes/rpc/multi-session-host.ts
++++ b/packages/coding-agent/src/modes/rpc/multi-session-host.ts
+@@ -67,6 +67,7 @@ import { rpcCommandShapeError } from "./rpc-input-validation.ts";
+ import type { RpcCommand, RpcResponse } from "./rpc-types.ts";
+ import { computeRuntimeBuildId, RUNTIME_IDENTITY_HANDOVER_CAPABILITY } from "./runtime-build-id.ts";
+ import { type RpcBindingFactory, SessionCommandRouter } from "./session-command-router.ts";
++import { markHostStopping } from "./session-router-close.ts";
+ import { SessionEventWriter } from "./session-event-writer.ts";
+ import { canonicalSessionPath } from "./session-path-key.ts";
+ import { outsideThisMachine } from "./session-path-on-this-machine.ts";
+@@ -1024,6 +1025,7 @@ function hostLog(message: string): void {
+ function registerShutdownSignals(shutdown: (exitCode?: number) => Promise<never>): void {
+ 	for (const signal of process.platform === "win32" ? (["SIGTERM"] as const) : (["SIGTERM", "SIGHUP"] as const)) {
+ 		process.on(signal, () => {
++			markHostStopping();
+ 			killTrackedDetachedChildren();
+ 			void shutdown(signal === "SIGHUP" ? 129 : 143);
+ 		});
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts b/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
+index 011c2647..63d6957a 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
+@@ -98,15 +98,23 @@ export function rpcCommandPayloadError(command: unknown): string | undefined {
+ 		(value.type === "prompt" || value.type === "steer" || value.type === "follow_up") &&
+ 		!clientMessageIdentitySchema.safeParse(value).success
+ 	) {
+-		return "clientMessageId and clientTurnId must be non-empty strings of at most 256 characters.";
++		return "clientInputId must be a non-empty string of at most 128 characters; clientMessageId and clientTurnId must be non-empty strings of at most 256 characters.";
+ 	}
+ 	// The host mints ids under this prefix and never echoes them back, so a client id must not borrow it (senpi#8533).
+-	if (
+-		(value.type === "prompt" || value.type === "steer" || value.type === "follow_up") &&
+-		typeof value.clientMessageId === "string" &&
+-		value.clientMessageId.startsWith(HOST_MINTED_ID_PREFIX)
+-	) {
+-		return `clientMessageId must not start with "${HOST_MINTED_ID_PREFIX}", which is reserved for host-minted ids.`;
++	// zigmini: a clientInputId becomes the clientMessageId of an input that has none, so the same rule holds for it.
++	if (value.type === "prompt" || value.type === "steer" || value.type === "follow_up") {
++		for (const field of ["clientMessageId", "clientInputId"] as const) {
++			const id = value[field];
++			if (typeof id === "string" && id.startsWith(HOST_MINTED_ID_PREFIX))
++				return `${field} must not start with "${HOST_MINTED_ID_PREFIX}", which is reserved for host-minted ids.`;
++		}
++	}
++	if (value.type === "resume_queued_input") {
++		for (const field of ["clientInputId", "queueEpoch"] as const) {
++			const id = value[field];
++			if (typeof id !== "string" || id.length === 0 || id.length > 128)
++				return `${field} must be a non-empty string of at most 128 characters.`;
++		}
+ 	}
+ 	if (
+ 		(value.type === "prompt" || value.type === "steer" || value.type === "follow_up") &&
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-mutation-response-types.ts b/packages/coding-agent/src/modes/rpc/rpc-mutation-response-types.ts
+index aea36af3..a2fc7d52 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-mutation-response-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-mutation-response-types.ts
+@@ -1,7 +1,12 @@
+ import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
+ import type { Model, OAuthRevocationResult } from "@earendil-works/pi-ai";
+ 
+-import type { PromptDisposition, QueuedInput, QueuedInputDisposition } from "../../core/agent-session.ts";
++import type {
++	PromptDisposition,
++	QueuedInput,
++	QueuedInputDisposition,
++	QueuedInputResume,
++} from "../../core/agent-session.ts";
+ 
+ import type { BashResult } from "../../core/bash-executor.ts";
+ 
+@@ -75,6 +80,13 @@ export type RpcMutationResponse =
+ 				heldAsNotice?: boolean;
+ 			};
+ 	  }
++	| {
++			id?: string;
++			type: "response";
++			command: "resume_queued_input";
++			success: true;
++			data: { disposition: QueuedInputResume };
++	  }
+ 	| {
+ 			id?: string;
+ 			type: "response";
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-question-types.ts b/packages/coding-agent/src/modes/rpc/rpc-question-types.ts
+index 7d56dcce..be49be2d 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-question-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-question-types.ts
+@@ -1,4 +1,4 @@
+-import type { PermissionPromptRequest } from "../../core/extensions/types.ts";
++import type { NativePermissionRef, PermissionPromptRequest } from "../../core/extensions/types.ts";
+ import type { RpcRemoteOrigin } from "./remote-origin.ts";
+ 
+ // ============================================================================
+@@ -49,6 +49,8 @@ export type RpcExtensionUIRequest =
+ 			type: "extension_ui_request";
+ 			id: string;
+ 			method: "select";
++			/** zigmini: the permission request this select asks about; null when it asks about none. */
++			nativePermission?: NativePermissionRef | null;
+ 			/** The connection whose command raised the dialog, or `"agent"` (senpi#5703); as on a `question` frame. */
+ 			raisedBy?: string;
+ 			remoteOrigin?: RpcRemoteOrigin;
+@@ -80,6 +82,8 @@ export type RpcExtensionUIRequest =
+ 			type: "extension_ui_request";
+ 			id: string;
+ 			method: "input";
++			/** zigmini: false when the answer may stay empty. */
++			required?: boolean;
+ 			/** The connection whose command raised the dialog, or `"agent"` (senpi#5703); as on a `question` frame. */
+ 			raisedBy?: string;
+ 			remoteOrigin?: RpcRemoteOrigin;
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+index 98233a61..a4c0c8f9 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+@@ -39,6 +39,7 @@ export type RpcSessionCommand =
+ 			sessionTitlePrompt?: string | false;
+ 			expandPromptTemplates?: boolean;
+ 			unknownCommandAsText?: boolean;
++			clientInputId?: string;
+ 			clientMessageId?: string;
+ 			clientTurnId?: string;
+ 			/**
+@@ -114,6 +115,8 @@ export type RpcSessionCommand =
+ 			/** The turn (`get_state.currentTurnId`) this input is for; any other turn refuses it `turn_conflict` (senpi#5776). */
+ 			expectedTurnId?: string;
+ 	  } & ClientMessageIdentity)
++	/** zigmini: starts the queued input `clientInputId` of an idle session, only while the queue is still `queueEpoch`. */
++	| { id?: string; type: "resume_queued_input"; clientInputId: string; queueEpoch: string }
+ 	/**
+ 	 * `effectId` (1-256 chars, capability `effect_ledger`) records the abort as a durable effect BEFORE it is
+ 	 * dispatched and makes a retry with the same id a replay; without it the abort behaves exactly as before.
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+index 528abfce..cd71aaf8 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
+@@ -172,6 +172,10 @@ export interface RpcSessionState extends Partial<PermissionMode> {
+ 	/** Present while two policy refusals in a row on one model hold automatic turns on the history (senpi#8003). */
+ 	blockedByHistory?: BlockedByHistory;
+ 	lifecycle: RpcSessionLifecycle;
++	/** zigmini: this engine keeps `clientInputId` and takes `resume_queued_input` for the queue `queueEpoch` names. */
++	clientInputIdentity: boolean;
++	atomicQueuedResume: boolean;
++	queueEpoch: string;
+ 	/** Engine verdict for this state snapshot. Absent on older hosts. */
+ 	quiescence?: SessionQuiescence;
+ 	model?: Model<any>;
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
+index cfe2455d..8b012390 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
+@@ -45,6 +45,9 @@ export function buildRpcSessionState(session: AgentSession, lastAbortSource?: Ag
+ 		...(session.engineTurnCap === undefined ? {} : { engineTurnCap: session.engineTurnCap }),
+ 		...(session.blockedByHistory === undefined ? {} : { blockedByHistory: session.blockedByHistory }),
+ 		lifecycle: observeLifecycle(session.lifecycle),
++		clientInputIdentity: true,
++		atomicQueuedResume: true,
++		queueEpoch: session.queueEpoch,
+ 		pendingQuestions: sessionQuestionBridges.get(session)?.pendingQuestions(),
+ 		pendingDialogs: sessionDialogRequests.get(session)?.snapshot() ?? [],
+ 		...permissionModeOf(session),
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-close.ts b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+index 60527175..09b5fd52 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-close.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-close.ts
+@@ -1,3 +1,4 @@
++import { interruptRequiredQuestionsForHostShutdown } from "../../core/extensions/builtin/ask-user/resume.ts";
+ import { sessionIdFromFile } from "../../core/foreign-session-holders.ts";
+ import { claimDormantEnd, type DormantEnd } from "./session-router-dormant.ts";
+ import type { RpcCommand, RpcResponse } from "./rpc-types.ts";
+@@ -13,6 +14,26 @@ import { stopSweep } from "./session-router-occupancy.ts";
+ import { clearRetainedRecord, recordRetainedSession } from "./session-router-residency.ts";
+ import type { RpcSessionEntry } from "./session-registry-types.ts";
+ 
++/** zigmini bug 69: set by the host's SIGTERM and SIGHUP handler; a user's stop or close never sets it. */
++let hostStopping = false;
++const interruptedForHostStop = new Set<string>();
++
++export function markHostStopping(): void {
++	hostStopping = true;
++}
++
++/**
++ * zigmini bug 69: once the host is stopping, records and detaches the session's live waiting questions, once per session
++ * and before anything aborts its turn or disposes its binding.
++ */
++function interruptForHostStop(host: RouterContext, sessionId: string): void {
++	if (!hostStopping || interruptedForHostStop.has(sessionId)) return;
++	const runtime = host.registry.peek(sessionId)?.runtime;
++	if (!runtime) return;
++	interruptedForHostStop.add(sessionId);
++	interruptRequiredQuestionsForHostShutdown(runtime.session.sessionManager);
++}
++
+ /** How long a stop lets a cut turn settle before its teardown proceeds anyway: the default close grace. */
+ const HOST_SHUTDOWN_ABORT_BOUND_MS = 10_000;
+ 
+@@ -162,6 +183,7 @@ export async function finalizeClose(
+ 	binding: RpcSessionBinding | undefined,
+ 	terminal?: () => void,
+ ): Promise<void> {
++	interruptForHostStop(host, sessionId);
+ 	const finalization = host.finalizations.get(sessionId) ?? createFinalization();
+ 	host.finalizations.set(sessionId, finalization);
+ 	try {
+@@ -288,6 +310,7 @@ export async function dispose(host: RouterContext): Promise<void> {
+ 			if (!claim) return;
+ 			if (claim.finalizer) {
+ 				if (entry) entry.closeCause = { kind: "host_shutdown" };
++				interruptForHostStop(host, sessionId);
+ 				await abortForHostShutdownWithin(sessionId, entry);
+ 				// zigmini restart-contract: only a host draining for a generation handoff (beginDrain) records its stop
+ 				// park for the successor. A plain stop (SIGTERM, idle or empty exit) records nothing, so the next host
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts b/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts
+index 1265e26a..7ebe3710 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts
+@@ -7,6 +7,31 @@ import { sweepDrain } from "./session-router-occupancy.ts";
+ import { closePark } from "./session-router-park.ts";
+ import { relocationConnection } from "./session-router-relocation.ts";
+ 
++/**
++ * zigmini bug 151: whether the session's connections advertise `capability`. A session reopened after a handoff has no
++ * connection yet; the registered connections of the host then decide, since one of them will attach.
++ */
++export function sessionAdvertises(
++	host: Pick<RouterContext, "sessionsByConnection" | "releasedConnections" | "pendingCapabilities"> & {
++		readonly writer: Pick<RouterContext["writer"], "hasRegisteredConnectionCapabilities">;
++	},
++	sessionId: string,
++	capability: string,
++): boolean {
++	const live = (connection: string) => !host.releasedConnections.has(connection);
++	const attached = [...host.sessionsByConnection]
++		.filter(([connection, sessions]) => sessions.has(sessionId) && live(connection))
++		.map(([connection]) => connection);
++	if (attached.length > 0)
++		return attached.some((connection) => host.pendingCapabilities.get(connection)?.includes(capability) === true);
++	return [...host.pendingCapabilities].some(
++		([connection, capabilities]) =>
++			live(connection) &&
++			host.writer.hasRegisteredConnectionCapabilities(connection) &&
++			capabilities.includes(capability),
++	);
++}
++
+ export async function installOpenBinding(
+ 	host: RouterContext,
+ 	openedSession: OpenRpcSession,
+@@ -43,6 +68,7 @@ export async function installOpenBinding(
+ 						if (connectionId !== undefined) host.clientIds.set(connectionId, clientId);
+ 					},
+ 					connectionId: () => host.writer.currentConnection(),
++					sessionHasCapability: (capability) => sessionAdvertises(host, openedSession.sessionId, capability),
+ 					relocationConnection: () => relocationConnection(host, openedSession.sessionId),
+ 					deliverTo: (connection, deliver) => host.writer.withConnection(connection, deliver),
+ 				},
+diff --git a/packages/coding-agent/test/characterization/get-state-projection.test.ts b/packages/coding-agent/test/characterization/get-state-projection.test.ts
+index 92698004..1fa96ed8 100644
+--- a/packages/coding-agent/test/characterization/get-state-projection.test.ts
++++ b/packages/coding-agent/test/characterization/get-state-projection.test.ts
+@@ -22,7 +22,9 @@ afterEach(async () => {
+ const IDLE_KEYS = [
+ 	"activity",
+ 	"answeredUiRequests",
++	"atomicQueuedResume",
+ 	"autoCompactionEnabled",
++	"clientInputIdentity",
+ 	"contextUsage",
+ 	"cwd",
+ 	"effectivePermissionPreset",
+@@ -51,6 +53,7 @@ const IDLE_KEYS = [
+ 	"permissionPresetSource",
+ 	"permissionPresetStatus",
+ 	"projectTrusted",
++	"queueEpoch",
+ 	"quiescence",
+ 	"retryAttempt",
+ 	"runPaused",
+@@ -130,6 +133,9 @@ describe("X5: get_state projection", () => {
+ 			paused: false,
+ 			pausedNoticeCount: 0,
+ 			holds: [],
++			clientInputIdentity: true,
++			atomicQueuedResume: true,
++			queueEpoch: fixture.session.queueEpoch,
+ 			pendingDialogs: [],
+ 			pendingQuestions: [],
+ 			pendingModelSwitch: null,
+diff --git a/packages/coding-agent/test/characterization/rpc-method-surface-corpus.ts b/packages/coding-agent/test/characterization/rpc-method-surface-corpus.ts
+index 2857896c..e42f60f4 100644
+--- a/packages/coding-agent/test/characterization/rpc-method-surface-corpus.ts
++++ b/packages/coding-agent/test/characterization/rpc-method-surface-corpus.ts
+@@ -66,6 +66,7 @@ export const TODAY: { readonly [M in RpcCommand["type"]]: string } = {
+ 	append_session_entry: '{"entry":{"type":"label","id":"x14","parentId":null,"timestamp":"","targetId":"$NO"}} => ok',
+ 	steer: '{"message":"Steer."} => ok{disposition}',
+ 	follow_up: '{"message":"Follow up."} => ok{disposition}',
++	resume_queued_input: '{"clientInputId":"x14","queueEpoch":"$NO"} => ok{disposition}',
+ 	abort: "ok",
+ 	interrupt: "ok{interrupted}",
+ 	hold_input: '{"inputId":"$NO","revision":1,"text":"Held."} => no::hold_input_requires_interactive_client',
+@@ -90,7 +91,7 @@ export const TODAY: { readonly [M in RpcCommand["type"]]: string } = {
+ 	admit_external_message:
+ 		'{"deliveryId":"$NO","text":"X14 delivery.","deliverAs":"followUp","whenIdle":"queue"} => ok{kind,queuePosition,turnId}',
+ 	get_state:
+-		"ok{activity,answeredUiRequests,autoCompactionEnabled,contextUsage,cwd,effectivePermissionPreset,effectiveProjectTrust,entries,fastMode,favoriteModels,followUp,followUpMode,holds,isBashRunning,isCompacting,isStreaming,lifecycle,messageCount,model,ordered,pause,paused,pausedHeldInputCount,pausedNoticeCount,pendingDialogs,pendingMessageCount,pendingModelSwitch,pendingQuestions,permissionPreset,permissionPresetSource,permissionPresetStatus,projectTrusted,quiescence,retryAttempt,runPaused,scopedModels,sessionFile,sessionId,sessionModelThinkingLevels,steering,steeringMode,streamStartTimeoutMs,thinkingLevel,thinkingLevelSource,usageTotals}",
++		"ok{activity,answeredUiRequests,atomicQueuedResume,autoCompactionEnabled,clientInputIdentity,contextUsage,cwd,effectivePermissionPreset,effectiveProjectTrust,entries,fastMode,favoriteModels,followUp,followUpMode,holds,isBashRunning,isCompacting,isStreaming,lifecycle,messageCount,model,ordered,pause,paused,pausedHeldInputCount,pausedNoticeCount,pendingDialogs,pendingMessageCount,pendingModelSwitch,pendingQuestions,permissionPreset,permissionPresetSource,permissionPresetStatus,projectTrusted,queueEpoch,quiescence,retryAttempt,runPaused,scopedModels,sessionFile,sessionId,sessionModelThinkingLevels,steering,steeringMode,streamStartTimeoutMs,thinkingLevel,thinkingLevelSource,usageTotals}",
+ 	get_snapshot: '{"tail":0} => ok{entries,history_truncated,markerId,next_before,state}',
+ 	request_self_settle: "ok{epoch,humanInputRevision,reason,recorded}",
+ 	get_effect_status: '{"effectId":"$NO"} => ok{found,searched}',
+diff --git a/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts b/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts
+index b184f03d..af53e2cd 100644
+--- a/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts
++++ b/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts
+@@ -41,6 +41,7 @@ export const REVIEWED_FIELDS = {
+ 		fields: [
+ 			"admissionId",
+ 			"chainCount",
++			"clientInputId",
+ 			"clientMessageId",
+ 			"clientTurnId",
+ 			"content",
+@@ -66,6 +67,7 @@ export const REVIEWED_FIELDS = {
+ 		fields: [
+ 			"admissionId",
+ 			"chainCount",
++			"clientInputId",
+ 			"clientMessageId",
+ 			"clientTurnId",
+ 			"enqueueOrder",
+@@ -85,6 +87,7 @@ export const REVIEWED_FIELDS = {
+ 		fields: [
+ 			"admissionId",
+ 			"chainCount",
++			"clientInputId",
+ 			"clientMessageId",
+ 			"clientTurnId",
+ 			"enqueueOrder",
+@@ -99,6 +102,7 @@ export const REVIEWED_FIELDS = {
+ 			"whenIdle",
+ 		],
+ 	},
++	resume_queued_input: { fields: ["admissionId", "clientInputId", "id", "queueEpoch", "sessionId", "type"] },
+ 	abort: {
+ 		fields: [
+ 			"admissionId",
+diff --git a/packages/coding-agent/test/suite/rpc-delegated-connection.test.ts b/packages/coding-agent/test/suite/rpc-delegated-connection.test.ts
+index 236f3d90..88979bf1 100644
+--- a/packages/coding-agent/test/suite/rpc-delegated-connection.test.ts
++++ b/packages/coding-agent/test/suite/rpc-delegated-connection.test.ts
+@@ -53,7 +53,8 @@ import {
+ // senpi#8834 adds realtime (drive); the shared host refuses this stdio-only command.
+ // senpi#8949 adds cancel_for_run (drive).
+ // senpi#3529 adds list_session_spawns (device_admin).
+-const DIGEST_ON_BASE = "4e51fc56f25e4d3f557069832169181ab80478dce419f0790c66e136d4a766c6";
++// zigmini rpc-port adds resume_queued_input (drive).
++const DIGEST_ON_BASE = "13bef4e371d5ecb39e1e9919fbb0d076c2e2d2cc64e073d6560592ea7e121eab";
+ const FORWARDABLE = [
+ 	"observe",
+ 	"drive",

@@ -1,0 +1,497 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index e774e921..40a3c1a0 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -541,6 +541,7 @@ import {
+ 	type RunBackgroundStopOutcome,
+ 	type StoppedRunBackgroundJob,
+ } from "./run-background-jobs.ts";
++import { type OwnedExecutionOutcome, ownedExecution } from "./run-background-jobs.ts";
+ import {
+ 	type CancelInheritedResult,
+ 	type InheritResult,
+@@ -7055,6 +7056,37 @@ export class AgentSession {
+ 		return this._runBackgroundJobs.stopAll(tried);
+ 	}
+ 
++	/**
++	 * zigmini agent isolation todo 18: the start of a user Stop of the whole session (`interrupt { background: "session" }`), before its
++	 * turn stops. The session's automatic turns hold as after stop() (operator decision q1: one Stop state), so the exit notices of what
++	 * the Stop ends stay held notices; every input queued before the Stop is cancelled as an unstarted effect, and the client ids of those
++	 * inputs are returned so the Stop's answer names them (the client that sent them settles each as cancelled, never as unknown). The
++	 * gateway lifts the hold (resume_session) only right before the session owner's own next input.
++	 */
++	holdForUserStop(): readonly QueuedInput[] {
++		this._runHolds.stamp();
++		this.refreshLifecycle();
++		return this.clearQueue().ordered;
++	}
++
++	/**
++	 * The rest of a session Stop, after the engine's background set (holdForUserStop came first): an idle session gets the session_abort a
++	 * Stop of a running turn emits, then every owned-execution source of the session stops what it owns, one receipt each. A
++	 * session_abort that cannot be delivered is a failed receipt, never a silent success.
++	 */
++	async stopOwnedExecution(idle: boolean): Promise<OwnedExecutionOutcome> {
++		const failed: { kind: string; id: string; reason: string }[] = [];
++		if (idle) {
++			try {
++				await this._emitSessionAbort();
++			} catch (error) {
++				failed.push({ kind: "session", id: "session_abort", reason: error instanceof Error ? error.message : String(error) });
++			}
++		}
++		const owned = await ownedExecution.stop(this.sessionManager.getSessionId());
++		return { stopped: owned.stopped, failed: [...failed, ...owned.failed] };
++	}
++
+ 	/** The live background set: detached eval cells and background bash sessions (senpi#7862). */
+ 	get backgroundSet(): BackgroundSet {
+ 		return projectBackgroundSet((source) => this._wakeSources.itemsOf(source));
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+index 305c937f..3eb40b85 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/extension.ts
+@@ -40,6 +40,7 @@ import { createKillBashTool } from "./tools/kill-bash.ts";
+ import { resolveForegroundWindowSeconds } from "./tools/foreground-window.ts";
+ import { bindTerminalManifestWriter, createMonitorTool } from "./tools/monitor.ts";
+ import { agentExecOwner, agentHandleOwned, agentMonitorDecision } from "../permission-system/dispatch.ts";
++import { type OwnedExecutionReceipt, ownedExecution } from "../../../run-background-jobs.ts";
+ 
+ /**
+  * Only paced (persistent command) watches of a session with a durable state dir get an overflow file.
+@@ -142,8 +143,48 @@ function resumableMonitors(state: TerminalExtensionState): string[] | undefined
+ 		.filter((id) => agentHandleOwned(session, bundle.manager, id, bundle.manager.get(id)));
+ }
+ 
++/**
++ * zigmini agent isolation todo 18: a user Stop of the whole session stops this session's live terminal sessions and watches (a managed
++ * session: only its current owner's, as kill_bash all does). A receipt says `stopped` only once the session's process exited or the
++ * watch is gone; a process still alive after TERM then KILL, or a watch with no runtime here, is `failed`. Sessions that already ended
++ * (the engine's background set stopped them first) are not this Stop's to report.
++ */
++async function stopOwnedTerminals(state: TerminalExtensionState): Promise<OwnedExecutionReceipt> {
++	const bundle = state.bundle;
++	const stopped: { id: string; description?: string }[] = [];
++	const failed: { id: string; reason: string }[] = [];
++	if (bundle === null) return { stopped, failed };
++	const session = state.ctx?.sessionManager;
++	const governed = agentExecOwner(session) !== undefined;
++	const ids = [
++		...new Set([...bundle.manager.list().map((entry) => entry.id), ...bundle.monitors.snapshot().map((entry) => entry.id)]),
++	].filter((id) => !governed || agentHandleOwned(session, bundle.manager, id, bundle.manager.get(id)));
++	for (const id of ids) {
++		try {
++			if ((await bundle.monitors.stopFile(id)) || bundle.monitors.stopRpc(id)) {
++				stopped.push({ id, description: "watch" });
++				continue;
++			}
++			const runtime = bundle.manager.get(id);
++			if (runtime === null) {
++				failed.push({ id, reason: `${id} has no terminal session in this process, which this stop does not reach` });
++				continue;
++			}
++			if (runtime.exited) continue;
++			await bundle.manager.stop(id);
++			if (runtime.exited) stopped.push({ id });
++			else failed.push({ id, reason: `${id} was still running after the stop (TERM, then KILL)` });
++		} catch (error) {
++			failed.push({ id, reason: error instanceof Error ? error.message : String(error) });
++		}
++	}
++	return { stopped, failed };
++}
++
+ export function registerTerminalExtension(pi: ExtensionAPI): void {
+ 	let reducedMotion = false;
++	// zigmini agent isolation todo 18: this session generation's terminals as one owned-execution source of a user Stop.
++	let ownedStop: (() => void) | undefined;
+ 	let agentBusy = false;
+ 	let stopReplay: (() => void) | undefined;
+ 	const state: TerminalExtensionState = {
+@@ -232,6 +273,8 @@ export function registerTerminalExtension(pi: ExtensionAPI): void {
+ 		state.bundle ??= createBundle(state);
+ 		state.bundle.monitors.setRunawayGuard(state.settings.monitorRunaway);
+ 		state.bundle.bind(bundleSinks(pi, state));
++		ownedStop?.();
++		ownedStop = ownedExecution.register(ctx.sessionManager.getSessionId(), "terminal", () => stopOwnedTerminals(state));
+ 		stopReplay?.();
+ 		stopReplay = pi.events?.on(EXTENSION_RPC_SUBSCRIBED_CHANNEL, (reply) => {
+ 			if (typeof reply === "function" && state.bundle)
+@@ -316,6 +359,8 @@ export function registerTerminalExtension(pi: ExtensionAPI): void {
+ 	);
+ 
+ 	pi.on("session_shutdown", async (event, ctx) => {
++		ownedStop?.();
++		ownedStop = undefined;
+ 		stopReplay?.();
+ 		stopReplay = undefined;
+ 		state.monitorNotifier?.dispose();
+diff --git a/packages/coding-agent/src/core/run-background-jobs.ts b/packages/coding-agent/src/core/run-background-jobs.ts
+index 8d5c7694..f564e7f4 100644
+--- a/packages/coding-agent/src/core/run-background-jobs.ts
++++ b/packages/coding-agent/src/core/run-background-jobs.ts
+@@ -37,6 +37,75 @@ function named(job: RunBackgroundJob): StoppedRunBackgroundJob {
+ 	return { kind: job.kind, id: job.id, ...(job.description === undefined ? {} : { description: job.description }) };
+ }
+ 
++/** What one owned-execution source stopped, and what it could not stop with the reason. */
++export interface OwnedExecutionReceipt {
++	readonly stopped: readonly { readonly id: string; readonly description?: string }[];
++	readonly failed: readonly { readonly id: string; readonly reason: string }[];
++}
++/** A user Stop of the whole session: every source's receipt, each item named with its source's kind. */
++export interface OwnedExecutionOutcome {
++	readonly stopped: readonly { readonly kind: string; readonly id: string; readonly description?: string }[];
++	readonly failed: readonly { readonly kind: string; readonly id: string; readonly reason: string }[];
++}
++export interface OwnedExecutionRegistry {
++	register(sessionId: string, kind: string, stop: () => Promise<OwnedExecutionReceipt>): () => void;
++	stop(sessionId: string): Promise<OwnedExecutionOutcome>;
++}
++
++/**
++ * zigmini agent isolation todo 18: the session's own executions that run apart from any turn and that the engine's background set does
++ * not name (terminal watches and sessions, child tasks, eval cells of a session whose runtime failed). Each producer registers one source
++ * per session; a user Stop of the whole session (`interrupt { background: "session" }`) asks every source to stop what it owns and gets
++ * one receipt per execution: `stopped` only once that execution really ended, `failed` (with the reason) otherwise. A source that throws
++ * is one failed receipt, never a success.
++ */
++function ownedExecutionRegistry(): OwnedExecutionRegistry {
++	type Source = { readonly kind: string; readonly stop: () => Promise<OwnedExecutionReceipt> };
++	const sources = new Map<string, Map<symbol, Source>>();
++	return {
++		register(sessionId, kind, stop) {
++			const key = Symbol(kind);
++			const owned = sources.get(sessionId) ?? new Map<symbol, Source>();
++			sources.set(sessionId, owned);
++			owned.set(key, { kind, stop });
++			return () => {
++				const current = sources.get(sessionId);
++				if (current?.delete(key) === true && current.size === 0) sources.delete(sessionId);
++			};
++		},
++		async stop(sessionId) {
++			const stopped: { kind: string; id: string; description?: string }[] = [];
++			const failed: { kind: string; id: string; reason: string }[] = [];
++			for (const { kind, stop } of [...(sources.get(sessionId)?.values() ?? [])]) {
++				try {
++					const receipt = await stop();
++					for (const item of receipt.stopped) stopped.push({ kind, ...item });
++					for (const item of receipt.failed) failed.push({ kind, ...item });
++				} catch (error) {
++					failed.push({ kind, id: kind, reason: error instanceof Error ? error.message : String(error) });
++				}
++			}
++			return { stopped, failed };
++		},
++	};
++}
++// One registry per process on globalThis: the gateway's extensions and the OMO task host register into it from their own module copies.
++const OWNED_EXECUTION = Symbol.for("senpi.ownedExecution");
++function sharedOwnedExecution(): OwnedExecutionRegistry {
++	const existing: unknown = Reflect.get(globalThis, OWNED_EXECUTION);
++	if (
++		typeof existing === "object" &&
++		existing !== null &&
++		typeof Reflect.get(existing, "register") === "function" &&
++		typeof Reflect.get(existing, "stop") === "function"
++	)
++		return existing as OwnedExecutionRegistry;
++	const created = ownedExecutionRegistry();
++	Reflect.set(globalThis, OWNED_EXECUTION, created);
++	return created;
++}
++export const ownedExecution: OwnedExecutionRegistry = sharedOwnedExecution();
++
+ /** The key of jobs that became background while no turn ran (a detached eval cell's bash, a direct tool call). */
+ const NO_TURN = "";
+ 
+diff --git a/packages/coding-agent/src/modes/rpc/automatic-input-gate.ts b/packages/coding-agent/src/modes/rpc/automatic-input-gate.ts
+index 18919ffc..490a1c6e 100644
+--- a/packages/coding-agent/src/modes/rpc/automatic-input-gate.ts
++++ b/packages/coding-agent/src/modes/rpc/automatic-input-gate.ts
+@@ -42,6 +42,17 @@ export function holdAutomaticInput(session: AgentSession, command: InputCommand,
+ 	return session.noteAutomaticInput(command.message);
+ }
+ 
++/**
++ * zigmini agent isolation todo 18 (operator decision q1): a registered agent's session that a user Stop holds takes no input that is not a
++ * person's: the gateway lifts the hold right before the owner's own input, so an input that still meets it is not the owner's and is
++ * refused (it is never kept as a notice, which the owner's next input would deliver as if it were theirs).
++ */
++export function stoppedAgentInputRefusal(session: AgentSession, command: InputCommand, person: boolean): string | undefined {
++	if (person || command.expectedTurnId !== undefined) return undefined;
++	if (!session.hasExternalPermissionAuthority() || !session.automaticInputHoldLive()) return undefined;
++	return "agent_session_stopped: the session owner stopped this agent; only the owner's own input resumes it";
++}
++
+ /** Whether `holdAutomaticInput` would keep this connection's input as a notice right now, without storing anything. */
+ export function automaticInputWouldBeHeld(session: AgentSession, interactiveUser: boolean): boolean {
+ 	return !interactiveUser && session.automaticInputHoldLive();
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index ea8b5a99..da214759 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -104,6 +104,7 @@ import {
+ 	ORIGIN_NOT_PERMITTED_CODE,
+ 	personInput,
+ } from "./automatic-input-gate.ts";
++import { stoppedAgentInputRefusal } from "./automatic-input-gate.ts";
+ import { DURABLE_CLIENT_MESSAGE_ID_CAPABILITY } from "./client-admission-record.ts";
+ import { ClientAdmissions } from "./client-admissions.ts";
+ import { admitInputChain } from "./chain-admission.ts";
+@@ -1715,6 +1716,9 @@ export function createRpcConnectionHandler(
+ 				const chain = admitInputChain(command.chainCount, session.settingsManager);
+ 				if (chain.kind === "refused")
+ 					return error(id, "prompt", chain.refusal.message, chain.refusal.errorCode, chain.refusal.errorData);
++				// zigmini agent isolation todo 18: a stopped registered agent takes only its owner's input.
++				const stoppedAgent = stoppedAgentInputRefusal(session, command, person);
++				if (stoppedAgent !== undefined) return error(id, "prompt", stoppedAgent, "agent_session_stopped");
+ 				if (holdAutomaticInput(session, command, person))
+ 					return success(id, "prompt", { disposition: "handled", heldAsNotice: true });
+ 				turnRequested = true;
+@@ -1800,6 +1804,8 @@ export function createRpcConnectionHandler(
+ 				const chain = admitInputChain(command.chainCount, session.settingsManager);
+ 				if (chain.kind === "refused")
+ 					return error(id, command.type, chain.refusal.message, chain.refusal.errorCode, chain.refusal.errorData);
++				const stoppedAgent = stoppedAgentInputRefusal(session, command, person);
++				if (stoppedAgent !== undefined) return error(id, command.type, stoppedAgent, "agent_session_stopped");
+ 				if (holdAutomaticInput(session, command, person))
+ 					return success(id, command.type, { disposition: "handled", heldAsNotice: true });
+ 				turnRequested = true;
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+index 272c99c5..156cb7b9 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+@@ -136,7 +136,8 @@ const PROMPTING_SCHEMAS = {
+ 	interrupt: session("interrupt", {
+ 		turnId: OptId,
+ 		intent: Opt(literals("stop", "abort")),
+-		background: Opt(literals("stop")),
++		// zigmini agent isolation todo 18: "session" is a user Stop of the whole session (session-control-actions-data.ts).
++		background: Opt(literals("stop", "session")),
+ 		keepQueued: OptBool,
+ 	}),
+ 	hold_input: session("hold_input", {
+diff --git a/packages/coding-agent/src/modes/rpc/pause-command-validation.ts b/packages/coding-agent/src/modes/rpc/pause-command-validation.ts
+index dc8f06d1..36620d7e 100644
+--- a/packages/coding-agent/src/modes/rpc/pause-command-validation.ts
++++ b/packages/coding-agent/src/modes/rpc/pause-command-validation.ts
+@@ -14,7 +14,10 @@ function validRunRef(value: unknown): boolean {
+ 
+ /** `interrupt`'s `background` field, shared by the RPC host and the terminal control endpoint. */
+ export function interruptBackgroundError(background: unknown): string | undefined {
+-	return background === undefined || background === "stop" ? undefined : 'background must be "stop".';
++	// zigmini agent isolation todo 18: "session" is a user Stop of the whole session; the refusal keeps its "background must be " prefix.
++	return background === undefined || background === "stop" || background === "session"
++		? undefined
++		: 'background must be "stop" or "session".';
+ }
+ 
+ export function validatePauseCommand(value: Command): string | undefined {
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+index a4c0c8f9..b74d33ab 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+@@ -145,7 +145,8 @@ export type RpcSessionCommand =
+ 			type: "interrupt";
+ 			turnId?: string;
+ 			intent?: "stop" | "abort";
+-			background?: "stop";
++			/** zigmini agent isolation todo 18: "session" is a user Stop of the whole session. */
++			background?: "stop" | "session";
+ 			/** As on `abort`; with `intent: "stop"` the person's queued input runs next (`stop_keep_person_queued`). */
+ 			keepQueued?: boolean;
+ 	  }
+diff --git a/packages/coding-agent/src/modes/rpc/session-control-actions-data.ts b/packages/coding-agent/src/modes/rpc/session-control-actions-data.ts
+index c1ae1e00..dffbb4fe 100644
+--- a/packages/coding-agent/src/modes/rpc/session-control-actions-data.ts
++++ b/packages/coding-agent/src/modes/rpc/session-control-actions-data.ts
+@@ -7,6 +7,7 @@ import { modelSupportsAssistantPrefill } from "@earendil-works/pi-ai";
+ import type { AgentSession } from "../../core/agent-session.ts";
+ import { getSupportedThinkingLevels } from "../../core/thinking-levels.ts";
+ import { type BackgroundStopOutcome, mergeStopOutcomes, stopBackgroundSet } from "./background-stop.ts";
++import type { OwnedExecutionOutcome } from "../../core/run-background-jobs.ts";
+ 
+ export async function availableModelsData(session: AgentSession): Promise<{ models: readonly object[] }> {
+ 	const registry = session.modelRegistry;
+@@ -39,7 +40,20 @@ export interface InterruptOutcome {
+ 	readonly interrupted: boolean;
+ 	readonly turnId?: string;
+ 	/** Present when the caller asked `background: "stop"`: the background work it stopped (senpi#7862). */
+-	readonly background?: BackgroundStopOutcome;
++	readonly background?: BackgroundStopOutcome | OwnedExecutionOutcome;
++	/** zigmini agent isolation todo 18: the client ids of the queued inputs a user Stop of the whole session cancelled. */
++	readonly cancelledInputs?: readonly string[];
++}
++
++/** zigmini agent isolation todo 18: the engine's background set, then every owned execution of the session, as one receipt. */
++async function stopWholeSession(
++	session: AgentSession,
++	idle: boolean,
++	set: BackgroundStopOutcome | Promise<BackgroundStopOutcome>,
++): Promise<OwnedExecutionOutcome> {
++	const background = await set;
++	const owned = await session.stopOwnedExecution(idle);
++	return { stopped: [...background.stopped, ...owned.stopped], failed: [...background.failed, ...owned.failed] };
+ }
+ 
+ /**
+@@ -57,10 +71,31 @@ export async function interruptRunningTurn(
+ ): Promise<InterruptOutcome> {
+ 	const stopsBackground = background === "stop";
+ 	const set = async () => (stopsBackground ? { background: await stopBackgroundSet(session) } : {});
+-	if (!session.isStreaming && session.retryAttempt === 0) return { interrupted: false, ...(await set()) };
++	// zigmini agent isolation todo 18: `background: "session"` is a user Stop of the whole session. It holds the session and cancels
++	// every input queued before it first, as the engine's own stop() holds first, so nothing the stop below sets free (an exit notice, a
++	// queued steer) starts a turn of its own; then the turn (if any), the engine's background set and every owned execution stop, also
++	// when no turn runs, and the answer names each with its receipt.
++	const wholeSession = background === "session";
++	const held =
++		wholeSession && (requestedTurnId === undefined || requestedTurnId === String(session.externalAdmission.turnEpoch));
++	const cancelled = held
++		? { cancelledInputs: session.holdForUserStop().flatMap((input) => (input.clientMessageId === undefined ? [] : [input.clientMessageId])) }
++		: {};
++	const nothing = { background: { stopped: [], failed: [] } };
++	if (!session.isStreaming && session.retryAttempt === 0) {
++		if (!wholeSession) return { interrupted: false, ...(await set()) };
++		if (requestedTurnId !== undefined) return { interrupted: false, ...nothing, ...cancelled };
++		return { interrupted: false, background: await stopWholeSession(session, true, stopBackgroundSet(session)), ...cancelled };
++	}
+ 	const turnId = String(session.externalAdmission.turnEpoch);
+ 	if (typeof requestedTurnId === "string" && requestedTurnId !== turnId)
+-		return { interrupted: false, turnId, ...(await set()) };
++		return wholeSession ? { interrupted: false, turnId, ...nothing } : { interrupted: false, turnId, ...(await set()) };
++	if (wholeSession) {
++		const [turnJobs] = await Promise.all([session.stopRunBackgroundJobs(turnId), stop()]);
++		const rest = await stopBackgroundSet(session, turnJobs.failed);
++		const stopped = await stopWholeSession(session, false, mergeStopOutcomes(turnJobs, rest));
++		return { interrupted: true, turnId, background: stopped, ...cancelled };
++	}
+ 	if (!stopsBackground) {
+ 		await stop();
+ 		return { interrupted: true, turnId };
+diff --git a/packages/senpi-codemode/src/index.ts b/packages/senpi-codemode/src/index.ts
+index 25cbaa05..f9ff78ae 100644
+--- a/packages/senpi-codemode/src/index.ts
++++ b/packages/senpi-codemode/src/index.ts
+@@ -39,6 +39,7 @@ import { WAKE_SOURCE_STATE_EVENT, type WakeSourceState } from "./extension/wake-
+ import { HandleRegistry } from "./handles/handle-registry.ts";
+ import type { KernelToolsCapability } from "./kernels/js/kernel-tools-types.ts";
+ import { EvalDetachedCellManager, type EvalDetachedCellStatusEntry } from "./tool/detached-cell-manager.ts";
++import { detachedCellIsActive } from "./tool/detached-cell-state.ts";
+ import {
+ 	EVAL_EXECUTION_EVENT,
+ 	type EvalExecutionEventPayload,
+@@ -56,6 +57,47 @@ const SESSION_LIFECYCLE_EVENTS = ["session_start", "session_shutdown"] as const;
+ 
+ type SessionLifecycleEvent = (typeof SESSION_LIFECYCLE_EVENTS)[number];
+ 
++type OwnedReceipt = { stopped: { id: string; description?: string }[]; failed: { id: string; reason: string }[] };
++type OwnedExecutionRegistry = { register(sessionId: string, kind: string, stop: () => Promise<OwnedReceipt>): () => void };
++/** zigmini agent isolation todo 18: the engine's owned-execution registry (senpi core run-background-jobs.ts puts it on globalThis). */
++function ownedExecutionRegistry(): OwnedExecutionRegistry | undefined {
++	const registry: unknown = Reflect.get(globalThis, Symbol.for("senpi.ownedExecution"));
++	if (typeof registry !== "object" || registry === null) return undefined;
++	const register: unknown = Reflect.get(registry, "register");
++	if (typeof register !== "function") return undefined;
++	return {
++		register: (sessionId, kind, stop) => {
++			const unregister: unknown = Reflect.apply(register, registry, [sessionId, kind, stop]);
++			return () => {
++				if (typeof unregister === "function") Reflect.apply(unregister, undefined, []);
++			};
++		},
++	};
++}
++/**
++ * A user Stop of the session stops every cell still live in its managers after the engine's background stop (a cell of the baseline
++ * tool's manager, which `eval_cells.stop_all` does not reach, or one that stop left running); a cell is `stopped` only once it left the
++ * active states and its kernel did not have to abandon a worker still blocked in a synchronous call (that call keeps running).
++ */
++async function stopDetachedCells(managers: readonly (EvalDetachedCellManager | undefined)[]): Promise<OwnedReceipt> {
++	const receipt: OwnedReceipt = { stopped: [], failed: [] };
++	const live = new Set(managers.filter((manager): manager is EvalDetachedCellManager => manager !== undefined));
++	for (const cells of live)
++		for (const cell of cells.liveCells()) {
++			try {
++				const after = await cells.stop(cell.cellId, "Stopped by the user");
++				if (detachedCellIsActive(after.state))
++					receipt.failed.push({ id: cell.cellId, reason: `eval cell ${cell.cellId} is still ${after.state} after the stop` });
++				else if (after.interruptNote?.includes("did not stop") === true)
++					receipt.failed.push({ id: cell.cellId, reason: after.interruptNote.trim() });
++				else receipt.stopped.push({ id: cell.cellId });
++			} catch (error) {
++				receipt.failed.push({ id: cell.cellId, reason: error instanceof Error ? error.message : String(error) });
++			}
++		}
++	return receipt;
++}
++
+ type CodemodeEvent =
+ 	| SessionLifecycleEvent
+ 	| "session_stop"
+@@ -175,6 +217,8 @@ export default function senpiCodemode(pi: CodemodeExtensionAPI, options: SenpiCo
+ 		pi.rpc?.emit(WAKE_SOURCE_STATE_EVENT, state);
+ 		pi.events?.emit(WAKE_SOURCE_STATE_EVENT, state);
+ 	};
++	// zigmini agent isolation todo 18: this session generation's detached cells as one owned-execution source of a user Stop.
++	let ownedStop: (() => void) | undefined;
+ 	const recovery = new StartRecovery(async (event, ctx) => await startSession(event, ctx));
+ 	let latestEvalExecute: ReturnType<typeof createEvalTool>["execute"] | undefined;
+ 	const registerEvalForRuntime = (
+@@ -233,6 +277,8 @@ export default function senpiCodemode(pi: CodemodeExtensionAPI, options: SenpiCo
+ 		pi.registerTool(withStartRecovery(recovery, evalTool, () => latestEvalExecute ?? evalTool.execute));
+ 	};
+ 	const dropRuntime = async (): Promise<void> => {
++		ownedStop?.();
++		ownedStop = undefined;
+ 		bindings?.close();
+ 		const cells = activeCells;
+ 		const handles = activeHandles;
+@@ -252,6 +298,16 @@ export default function senpiCodemode(pi: CodemodeExtensionAPI, options: SenpiCo
+ 		}
+ 	};
+ 	const startupExecuteTool = createExecuteTool(pi);
++	const baselineCells = new EvalDetachedCellManager({
++		notifier,
++		maxDetachedCells: resolveMaxDetachedCells(defaultCodemodeSettings),
++		retainedResultsBytes: resolveRetainedResultsBytes(defaultCodemodeSettings),
++		hardLimitSeconds: resolveHardLimitSeconds(defaultCodemodeSettings),
++		runBudgetSeconds: resolveRunBudgetSeconds(defaultCodemodeSettings),
++		onStatusChange: showDetachedCells(defaultCodemodeSettings.statusTicker),
++		onWakeSourceState: emitWakeSourceState,
++		...(options.now === undefined ? {} : { now: options.now }),
++	});
+ 	pi.registerTool(
+ 		withStartRecovery(
+ 			recovery,
+@@ -267,16 +323,7 @@ export default function senpiCodemode(pi: CodemodeExtensionAPI, options: SenpiCo
+ 				listTools: () => pi.getAllTools(),
+ 				complete,
+ 				settings: defaultCodemodeSettings,
+-				cellManager: new EvalDetachedCellManager({
+-					notifier,
+-					maxDetachedCells: resolveMaxDetachedCells(defaultCodemodeSettings),
+-					retainedResultsBytes: resolveRetainedResultsBytes(defaultCodemodeSettings),
+-					hardLimitSeconds: resolveHardLimitSeconds(defaultCodemodeSettings),
+-					runBudgetSeconds: resolveRunBudgetSeconds(defaultCodemodeSettings),
+-					onStatusChange: showDetachedCells(defaultCodemodeSettings.statusTicker),
+-					onWakeSourceState: emitWakeSourceState,
+-					...(options.now === undefined ? {} : { now: options.now }),
+-				}),
++				cellManager: baselineCells,
+ 				executionTracker: manager,
+ 				renderers,
+ 				// The baseline tool is registered before extensions such as monitor load.
+@@ -295,6 +342,9 @@ export default function senpiCodemode(pi: CodemodeExtensionAPI, options: SenpiCo
+ 	);
+ 
+ 	const startSession = async (event: unknown, ctx: ExtensionContext): Promise<void> => {
++		ownedStop?.();
++		// Registered before the runtime is created: a session whose runtime could not be created runs its cells on the baseline manager.
++		ownedStop = ownedExecutionRegistry()?.register(ctx.sessionManager.getSessionId(), "eval", async () => await stopDetachedCells([activeCells, baselineCells]));
+ 		bindings?.close();
+ 		const previousCells = activeCells;
+ 		const previousHandles = activeHandles;

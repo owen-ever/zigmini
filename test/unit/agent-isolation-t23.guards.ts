@@ -373,22 +373,22 @@ export const Q1_GUARDS: readonly Guard<Modules>[] = [
 		const f = bridgeFixture(m.extension);
 		f.handlers.get("zgw.agent_collaboration_bind")?.({ ...f.bind, identity: { ...f.bind.identity, activationId: null, inputId: "owner-next" },
 			binding: { ...f.bind.binding, activationId: null, inputId: "owner-next" }, requestId: null, rootId: null, inputEvidence: "client_entry" });
-		f.control?.settle();
+		await f.control?.settle();
 		strictEqual(f.control?.identity()?.inputId, "owner-next");
 		// A late client binding for an input that already reached the session is still revoked by settle (existing rule).
 		const ran = bridgeFixture(m.extension);
 		ran.handlers.get("zgw.agent_collaboration_bind")?.({ ...ran.bind, identity: { ...ran.bind.identity, activationId: null, inputId: "owner-ran" },
 			binding: { ...ran.bind.binding, activationId: null, inputId: "owner-ran" }, requestId: null, rootId: null, inputEvidence: "client_entry" });
 		(ran.native.sessionManager as { getEntries: () => unknown[] }).getEntries = () => [{ id: "user-ran", type: "message", message: { role: "user", clientInputId: "owner-ran" } }];
-		ran.control?.settle();
+		await ran.control?.settle();
 		strictEqual(ran.control?.identity(), null);
 		const lone = bridgeFixture(m.extension);
 		lone.handlers.get("zgw.agent_collaboration_bind")?.(lone.bind);
-		lone.control?.settle();
+		await lone.control?.settle();
 		strictEqual(lone.control?.identity(), null);
 		const peer = bridgeFixture(m.extension);
 		peer.activate();
-		peer.control?.settle();
+		await peer.control?.settle();
 		strictEqual(peer.control?.identity(), null);
 	} },
 	{ name: "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once", run: m => withWorld(m, async (w) => {
@@ -878,7 +878,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (binding.stageContinuationId !== undefined && intent.origin !== \"collaboration_stage\") throw new CollaborationStoreError(\"input_source_mismatch\");", lines: 1 },
 	{ file: "src/hub.ts", anchor: "			this.store.endHeldOnOwnerStop(convId);", lines: 2 },
 	{ file: "src/agent/collaboration-session.ts", anchor: "if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;", lines: 1 },
-	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: "	settle(): void {" },
+	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: "	async settle(): Promise<void> {" },
 	// Attempt 3: F10 a final request closes its 294 cards; F11 the Hub wakes a queued final reply.
 	{ file: "src/agent/tool-permissions.ts", anchor: "private closePendingRequests(where: string, value: string, reason: string): string[] {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "closeCollaborationCards(requestId: string): string[] {" },

@@ -39,6 +39,7 @@ async function scenario(advisor: boolean, run: (s: {
 	const skill = join(dirname(dirname(omoUnderTest())), "omo-ai", "plugin", "skills", "init-deep", "SKILL.md");
 	const server = await startInboxServer({
 		modelFixture: join(ROOT, "test/fixtures/init-deep-model.ts"),
+		omoConfig: { agents: { explore: { model: "fake/fake-1" } } },
 		inheritedEnv: { ...process.env, ...GIT_ENV, ZGW_PORT: String(freePort()) },
 		// The advisor proposes only after onboarding finished before the engine started; without it there is no card.
 		prepare: (harness) => {

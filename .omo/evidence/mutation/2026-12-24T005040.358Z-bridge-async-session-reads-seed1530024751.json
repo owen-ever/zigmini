@@ -1,0 +1,150 @@
+{
+  "target": "work 0d5f1d7d bridge session reads awaited for engine 5.1.188 (host/omo-bridge)",
+  "seed": 1530024751,
+  "count": 12,
+  "candidates": 265,
+  "excluded": {},
+  "ms": 2863,
+  "results": [
+    {
+      "id": "host/omo-bridge/task-control.ts#equality-flip#0#if (isMain && (params.kind !== \"question\" ||",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 388,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (isMain && (params.kind !== \"question\" ||",
+      "after": "\t\t\t\t\tif (isMain && (params.kind === \"question\" ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 132
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#boolean-flip#0#sawTodo = true;#copy2",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 135,
+      "operator": "boolean-flip",
+      "before": "\t\t\tsawTodo = true;",
+      "after": "\t\t\tsawTodo = false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 131
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#0#part.id === id && part.name === `zgw_agent_${operation}`);",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 346,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tpart.id === id && part.name === `zgw_agent_${operation}`);",
+      "after": "\t\t\t\t\t\tpart.id !== id && part.name === `zgw_agent_${operation}`);",
+      "killedBy": "a peer tool call proves its consumed client input from the session tree and signs the invocation that made it (sync reads): native_input_mismatch",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!held || requested.has(held.operationId)) return;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 872,
+      "operator": "negation-removal",
+      "before": "\t\tif (!held || requested.has(held.operationId)) return;",
+      "after": "\t\tif (held || requested.has(held.operationId)) return;",
+      "killedBy": "a held agent tool call becomes one request card from the stored operation (sync reads): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "host/omo-bridge/task-control.ts#equality-flip#2#entry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "file": "host/omo-bridge/task-control.ts",
+      "line": 408,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tentry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id === requestKey);",
+      "after": "\t\t\t\t\t\tentry = (await ctx.sessionManager.getEntries()).find((e) => e.type === \"custom\" && e.customType === \"zgw.work_report\" && record(e.data) && e.data.report_id !== requestKey);",
+      "killedBy": "a work report names its command and posts the entry it appended; the same call reuses that entry (sync reads): work_report_entry_missing",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#1#if (entries.some(entry => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) this.revoke();",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 262,
+      "operator": "equality-flip",
+      "before": "\t\tif (entries.some(entry => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.clientInputId === bound.identity.inputId)) this.revoke();",
+      "after": "\t\tif (entries.some(entry => record(entry) && entry.type === \"message\" && record(entry.message) && entry.message.clientInputId !== bound.identity.inputId)) this.revoke();",
+      "killedBy": "a settle keeps an owner input that has not reached the session and ends the one that has (sync reads): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#if (!record(data) || !text(data.reservationId) || !this.runtime) return fail(\"reservation_conflict\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 218,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!record(data) || !text(data.reservationId) || !this.runtime) return fail(\"reservation_conflict\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 133
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#if (entry.message.clientInputId !== bound.identity.inputId || !text(entry.id)) return fail(\"native_input_mismatch\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 281,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (entry.message.clientInputId !== bound.identity.inputId || !text(entry.id)) return fail(\"native_input_mismatch\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 134
+    },
+    {
+      "id": "host/omo-bridge/provider-retry.ts#negation-removal#0#if (!idle(ctx)) return { kind: \"not_eligible\" };",
+      "file": "host/omo-bridge/provider-retry.ts",
+      "line": 64,
+      "operator": "negation-removal",
+      "before": "\t\tif (!idle(ctx)) return { kind: \"not_eligible\" };",
+      "after": "\t\tif (idle(ctx)) return { kind: \"not_eligible\" };",
+      "killedBy": "provider retry admits the due failed run it reads from the session lifecycle, once (sync reads): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#return { inputId: identity.inputId, state: saved.state };#copy2",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 237,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { inputId: identity.inputId, state: saved.state };",
+      "after": "",
+      "killedBy": "a reservation is released only while its input is unsent and still reserved after the read (sync reads): reservation_conflict",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#this.releasedInputs.set(identity.inputId, identity);",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 235,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.releasedInputs.set(identity.inputId, identity);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 133
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (message.role === \"assistant\" && Array.isArray(message.content)) {",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 344,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (message.role === \"assistant\" && Array.isArray(message.content)) {",
+      "after": "\t\t\t\tif (message.role === \"assistant\" || Array.isArray(message.content)) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 132
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/task-control.ts#equality-flip#0#if (isMain && (params.kind !== \"question\" ||",
+    "host/omo-bridge/continuity-control.ts#boolean-flip#0#sawTodo = true;#copy2",
+    "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#if (!record(data) || !text(data.reservationId) || !this.runtime) return fail(\"reservation_conflict\");",
+    "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#if (entry.message.clientInputId !== bound.identity.inputId || !text(entry.id)) return fail(\"native_input_mismatch\");",
+    "host/omo-bridge/agent-collaboration.ts#statement-deletion#0#this.releasedInputs.set(identity.inputId, identity);",
+    "host/omo-bridge/agent-collaboration.ts#logical-flip#0#if (message.role === \"assistant\" && Array.isArray(message.content)) {"
+  ]
+}

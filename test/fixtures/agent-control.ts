@@ -61,6 +61,8 @@ export class FakeExtension implements Api {
 	bus: { emit(channel: string, data: unknown): void } | undefined;
 	readonly events = { emit: (channel: string, data: unknown) => { this.busEvents.push({ channel, data }); this.bus?.emit(channel, data); } };
 	active: string[] = [];
+	/** The system prompt the engine runs the turn with (ctx.getSystemPrompt). */
+	systemPrompt = "";
 	policy: Parameters<Api["registerFilesystemPolicy"]>[0] | undefined;
 	commands = [{ name: "skill:research", source: "skill" }, { name: "skill:unsafe", source: "skill" }];
 	constructor(readonly context: Context, readonly sessionKind = "interactive",
@@ -75,7 +77,7 @@ export class FakeExtension implements Api {
 	async emit(name: string, data: unknown = {}): Promise<unknown> {
 		const fn = this.handlers.get(name);
 		if (typeof fn !== "function") return undefined;
-		return fn(data, { ...this.context, ui: {
+		return fn(data, { ...this.context, getSystemPrompt: () => this.systemPrompt, ui: {
 			notify: (message: string, level: string) => { this.notices.push({ message, level }); },
 			select: (title: string, options: string[], opts?: { toolCallId?: string }) => {
 				this.selects.push({ title, options, toolCallId: opts?.toolCallId });

@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +8,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export type Modules = typeof RequestRules;
 const RULE = "REQUEST_RULE_FIXTURE";
 const BASE = "BASE_SYSTEM_FIXTURE";
+const TURN = "TURN_INSTRUCTIONS_FIXTURE";
 const request = (api: string, payload: unknown): RequestRules.ProviderRequestEvent => ({ model: { api }, streamKind: "main", payload });
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -115,6 +116,35 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.applyRequestRules(request("claude-sdk-oauth", first), RULE), first);
 		}
 	} },
+	{ name: "a turn whose instructions were never made is refused by the engine's error name", run: (m) => {
+		const instructions = new m.TurnInstructions();
+		const payload = Object.freeze({ instructions: BASE });
+		const main = request("openai-responses", payload);
+		strictEqual(instructions.apply(main, () => BASE), payload, "a run without before_agent_start stays as it is");
+		const made = instructions.begin();
+		throws(() => instructions.apply(main, () => BASE), { name: "ProviderRequestRefusedError", message: m.INSTRUCTIONS_MISSING });
+		for (const streamKind of [undefined, "auxiliary"] as const) strictEqual(instructions.apply({ ...main, streamKind }, () => BASE), payload);
+		made(TURN);
+		strictEqual(instructions.apply(main, () => `${BASE}\n\n${TURN}`), payload);
+	} },
+	{ name: "a turn that lost its instructions on the way gets them back, or is refused", run: (m) => {
+		const instructions = new m.TurnInstructions();
+		instructions.begin()(TURN);
+		const payload = Object.freeze({ instructions: BASE });
+		deepStrictEqual(instructions.apply(request("openai-responses", payload), () => BASE), { instructions: `${BASE}\n\n${TURN}` });
+		for (const lost of [request("unhandled-api", payload), request("openai-responses", null)]) {
+			throws(() => instructions.apply(lost, () => BASE), { name: "ProviderRequestRefusedError", message: m.INSTRUCTIONS_MISSING });
+		}
+	} },
+	{ name: "a late answer of an earlier turn never stands for the turn that runs now", run: (m) => {
+		const instructions = new m.TurnInstructions();
+		const payload = Object.freeze({ instructions: BASE });
+		const late = instructions.begin(), made = instructions.begin();
+		late("EARLIER_TURN_FIXTURE");
+		throws(() => instructions.apply(request("openai-responses", payload), () => BASE), { message: m.INSTRUCTIONS_MISSING });
+		made(TURN);
+		deepStrictEqual(instructions.apply(request("openai-responses", payload), () => BASE), { instructions: `${BASE}\n\n${TURN}` });
+	} },
 	{ name: "request file loading drops comments and captures only that file", run: (m) => {
 		const root = mkdtempSync(join(tmpdir(), "zgw-request-rules-"));
 		try {
@@ -132,6 +162,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent-request-rules.ts", anchor: "export function applyRequestRules" },
+	{ file: "src/agent-request-rules.ts", anchor: "export class TurnInstructions" },
+	{ file: "src/agent-request-rules.ts", anchor: "function appendToSystemPrompt" },
 ];
 
 export const load = async (src: string): Promise<Modules> => import(join(src, "agent-request-rules.ts"));

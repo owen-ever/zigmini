@@ -1,7 +1,9 @@
 // Fake model for the sub-task rule contract. The test sends a parent session "SUBRULES_PARENT <id> <base64 JSON {name, args}>";
 // the parent makes exactly that tool call once and then answers. A sub-task is recognized by "SUBRULES_CHILD <id>" in its
 // prompt, or "SUBRULES_LATER <id>" in a later message. Every sub-task request is kept under its newest id. A sub-task whose
-// prompt also holds a SUBRULES_PARENT part after its own mark makes that call too; any other only answers.
+// prompt also holds a SUBRULES_PARENT part after its own mark makes that call too; any other only answers. The answer to a sub-task whose id starts
+// with "hold-" never comes; when the engine gives the request up, that is kept under "gone/<id>".
+// "after/<id>" is what each request holds behind the result of that parent call.
 export {};
 
 type Message = { readonly role: string; readonly content?: unknown; readonly tool_call_id?: string };
@@ -39,8 +41,8 @@ Bun.serve({
 	idleTimeout: 0,
 	async fetch(request) {
 		const path = new URL(request.url).pathname;
-		// Answers once the first request of that sub-task, or the result of that parent call, is here.
-		const control = /^\/__control\/((?:child|result)\/[a-z0-9-]+)$/.exec(path);
+		// Answers once the first request of that sub-task, or the result of that parent call, is here, or a held request was given up.
+		const control = /^\/__control\/((?:child|result|gone|after)\/[a-z0-9-]+)$/.exec(path);
 		if (control) {
 			const entry = at(control[1]!);
 			await entry.first.promise;
@@ -54,7 +56,15 @@ Bun.serve({
 		const users = messages.filter((message) => message.role === "user").map(text);
 		const all = users.join("\n");
 		// A parent may read about its sub-tasks in a notice, so the first mark decides whose session this is.
-		if (/SUBRULES_(PARENT|CHILD) /.exec(all)?.[1] === "CHILD") keep(`child/${[...all.matchAll(/SUBRULES_(?:CHILD|LATER) ([a-z0-9-]+)/g)].at(-1)![1]}`, all);
+		if (/SUBRULES_(PARENT|CHILD) /.exec(all)?.[1] === "CHILD") {
+			const id = [...all.matchAll(/SUBRULES_(?:CHILD|LATER) ([a-z0-9-]+)/g)].at(-1)![1]!;
+			keep(`child/${id}`, all);
+			if (id.startsWith("hold-")) {
+				await new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve(), { once: true }));
+				keep(`gone/${id}`, "");
+				return answer("");
+			}
+		}
 		const parent = [...all.matchAll(/SUBRULES_PARENT ([a-z0-9-]+) (\S+)/g)].at(-1);
 		if (parent) {
 			const [, id, call] = parent as unknown as [string, string, string];
@@ -62,6 +72,7 @@ Bun.serve({
 			const result = messages.find((message) => message.role === "tool" && message.tool_call_id === callId);
 			if (result) {
 				keep(`result/${id}`, text(result));
+				keep(`after/${id}`, messages.slice(messages.indexOf(result) + 1).map(text).join("\n"));
 				return answer("SUBRULES_READY");
 			}
 			const { name, args } = JSON.parse(Buffer.from(call, "base64").toString("utf8")) as { name: string; args: unknown };

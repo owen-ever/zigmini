@@ -1,0 +1,81 @@
+diff --git a/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts b/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts
+index 97dd2625..0ab14cde 100644
+--- a/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts
++++ b/packages/coding-agent/src/modes/rpc/host-handover-reopen.ts
+@@ -259,6 +259,28 @@ async function inheritedParks(
+ 	return inherited;
+ }
+ 
++/** zigmini bug 562: the refusals that mean another live process still holds the path, not a failed open. */
++function isHeldRefusal(code: string): code is "session_path_in_use" | "session_held" {
++	return code === "session_path_in_use" || code === "session_held";
++}
++
++/**
++ * zigmini bug 562: the error a refused successor reopen throws. A held refusal keeps its code and errorData, so
++ * `reopenOne` waits on the holder instead of spending an attempt; any other refusal is an open failure that names its code.
++ */
++export function parkedReopenRefusal(refused: {
++	readonly error: string;
++	readonly errorData?: unknown;
++}): RpcSessionRegistryError {
++	const { error, errorData } = refused;
++	if (!isHeldRefusal(error)) return new RpcSessionRegistryError("open_failed", error);
++	const detail =
++		typeof errorData === "object" && errorData !== null && !Array.isArray(errorData)
++			? Object.fromEntries(Object.entries(errorData))
++			: undefined;
++	return new RpcSessionRegistryError(error, undefined, detail);
++}
++
+ async function reopenOne(
+ 	daemonDir: string,
+ 	open: ParkedSessionOpener,
+@@ -324,7 +346,9 @@ async function reopenOne(
+ 		// NOT counted toward the attempt cap. Only a genuine failure consumes an attempt: if held
+ 		// refusals also counted, ~2s of holding would push the count past the cap, and the first real
+ 		// failure after the predecessor releases the path would drop the entry at once (M1).
+-		const heldByPredecessor = cause instanceof RpcSessionRegistryError && cause.code === "session_path_in_use";
++		// zigmini bug 562: `session_held` is the same wait. A live process outside this host's daemon family holds the
++		// session file (the gateway's other runtime slot, until its drain releases it), so it is never a failed open.
++		const heldByPredecessor = cause instanceof RpcSessionRegistryError && isHeldRefusal(cause.code);
+ 		if (heldByPredecessor) {
+ 			// Throttle the hold log: a slow drain can hold the path for the whole budget, and a line
+ 			// every 250 ms is ~480 lines of noise. Log the first hold, then about once every 10 s.
+diff --git a/packages/coding-agent/src/modes/rpc/multi-session-host.ts b/packages/coding-agent/src/modes/rpc/multi-session-host.ts
+index 569e9cf8..e09920d0 100644
+--- a/packages/coding-agent/src/modes/rpc/multi-session-host.ts
++++ b/packages/coding-agent/src/modes/rpc/multi-session-host.ts
+@@ -31,7 +31,7 @@ import { bindRegisteredEndpoint } from "./host-bare-endpoint-registration.ts";
+ import { createHostDaemonPaths } from "./host-daemon-paths.ts";
+ import { ENDPOINT_OWNER_FENCE_CAPABILITY, HANDOFF_ADMISSION_CAPABILITY } from "./host-decision.ts";
+ import { HandoffAnnouncement } from "./host-handoff-announcement.ts";
+-import { reopenHandoverParkedSessions } from "./host-handover-reopen.ts";
++import { parkedReopenRefusal, reopenHandoverParkedSessions } from "./host-handover-reopen.ts";
+ import { performIdleHandover } from "./host-handover-wire.ts";
+ import { publishHostInstanceId } from "./host-identity-env.ts";
+ import { installSupervisedHostLogPrefix } from "./host-supervisor-log.ts";
+@@ -71,7 +71,7 @@ import { markHostStopping } from "./session-router-close.ts";
+ import { SessionEventWriter } from "./session-event-writer.ts";
+ import { canonicalSessionPath } from "./session-path-key.ts";
+ import { outsideThisMachine } from "./session-path-on-this-machine.ts";
+-import { RpcSessionRegistry, RpcSessionRegistryError } from "./session-registry.ts";
++import { RpcSessionRegistry } from "./session-registry.ts";
+ import {
+ 	PUBLIC_SOCKET_IDENTITY_FILE,
+ 	readSocketIdentityFile,
+@@ -244,13 +244,7 @@ export function createHostCore(
+ 				// zigmini restart-contract: this watch clears the park after the open (host-handover-reopen.ts reopenOne).
+ 				const refused = await router.reopenParked(entry, true);
+ 				if (refused?.success !== false) return;
+-				const detail =
+-					typeof refused.errorData === "object" && refused.errorData !== null && !Array.isArray(refused.errorData)
+-						? Object.fromEntries(Object.entries(refused.errorData))
+-						: undefined;
+-				throw refused.error === "session_path_in_use"
+-					? new RpcSessionRegistryError("session_path_in_use", undefined, detail)
+-					: new RpcSessionRegistryError("open_failed", refused.error);
++				throw parkedReopenRefusal(refused);
+ 			},
+ 			options.agentDir,
+ 			endpointSocket,

@@ -9,13 +9,13 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PatchManifest } from "../../src/engine/install.ts";
-import { BASELINE_MANIFEST, CANDIDATE_MANIFEST, engineSource, FixtureCrash, fixtureRootPrefix, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
+import { engineSource, FixtureCrash, fixtureRootPrefix, OWNER, object, startAgentToolEngine, type AgentToolEngine, type Json } from "../fixtures/agent-tool-engine.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
 import { GUARDS, load } from "../unit/agent-isolation-t06.guards.ts";
+import { engineExports } from "../fixtures/engine-exports.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PROBE = { path: "counter.txt", edits: [{ oldText: "seed", newText: "seed-run" }] };
@@ -49,7 +49,7 @@ describe("registered path: the shared candidate engine with the production bridg
 	const shared: { operationId?: string } = {};
 	const agent = () => h.registeredAgent();
 	const made = (path: string) => existsSync(join(agent().knowledge, path));
-	const finalsWith = (text: string) => h.finals().filter((final: string) => final.includes(text));
+	const finalsWith = async (text: string) => (await h.finals()).filter((final: string) => final.includes(text));
 	/** Real executions of agent-control's zgw_agent_history_search for `query`: the history requests the fixture gateway answered. */
 	const searches = (query: string) => agent().gatewayCalls.filter((call) => call.path === "/internal/agent-history" && JSON.stringify(call.body).includes(query)).length;
 
@@ -63,17 +63,17 @@ describe("registered path: the shared candidate engine with the production bridg
 		const seq = h.store.appendEvent(CONV, "message.user", { text: `${tool} ${JSON.stringify(args)}` }).seq;
 		h.store.appendEvent(CONV, "main.input", { origin: "user", input_ref: { message_seq: seq }, session_path: h.manager.getSessionFile(), handoff: null,
 			input_id: inputId, wire_message: inputId, native_identity: true });
-		const before = h.toolResults().length;
+		const before = (await h.toolResults()).length;
 		await h.turn(`CALL ${tool} ${JSON.stringify(args)}`, inputId);
-		const results = h.toolResults().slice(before);
+		const results = (await h.toolResults()).slice(before);
 		expect(results).toHaveLength(1);
 		return String(object((object(results[0]).content as unknown[])[0]).text);
 	}
 	/** Like callTool, but every text part of the tool result (an attachment read returns its details, then the released content). */
 	async function callToolText(tool: string, args: Json): Promise<string> {
-		const before = h.toolResults().length;
+		const before = (await h.toolResults()).length;
 		await h.turn(`CALL ${tool} ${JSON.stringify(args)}`, `t06-input-${++inputs}`);
-		const results = h.toolResults().slice(before);
+		const results = (await h.toolResults()).slice(before);
 		expect(results).toHaveLength(1);
 		return (object(results[0]).content as unknown[]).map(object).map((part) => String(part.text ?? "")).join("\n");
 	}
@@ -129,14 +129,14 @@ describe("registered path: the shared candidate engine with the production bridg
 		// When: the model's first answer calls edit directly.
 		await h.turn(`CALL edit ${JSON.stringify(PROBE)}`, "input-probe-1");
 		// Then: the call ended with one pending result, the command never ran, one operation is stored.
-		const results = h.toolResults();
+		const results = await h.toolResults();
 		expect(results).toHaveLength(1);
 		const pending = JSON.parse(String(object((object(results[0]).content as unknown[])[0]).text));
 		expect(pending.state).toBe("permission_pending");
 		expect(typeof pending.operationId).toBe("string");
 		expect(counter()).toBe(UNTOUCHED);
-		expect(h.entries("agent_tool_operation")).toHaveLength(1);
-		expect(h.assistantTexts().at(-1)).toContain("permission_pending");
+		expect(await h.entries("agent_tool_operation")).toHaveLength(1);
+		expect((await h.assistantTexts()).at(-1)).toContain("permission_pending");
 		shared.operationId = pending.operationId;
 	}, 60_000);
 
@@ -159,19 +159,19 @@ describe("registered path: the shared candidate engine with the production bridg
 		// When: another restart, then the same continuation is delivered twice.
 		await h.restartEngine();
 		await h.ok("zgw.agent_tool_policy", { policy: { revision: 2, grants: [{ toolName: "edit" }] } });
-		const pendingBefore = h.toolResults().length;
+		const pendingBefore = (await h.toolResults()).length;
 		expect(await h.command("zgw.agent_tool_resume", { operationId, continuationId: "continuation-1" })).toEqual({ accepted: true, duplicate: false });
 		const duplicate = await h.ok("zgw.agent_tool_resume", { operationId, continuationId: "continuation-1" });
 		// Then: one continuation, the original call's real output reached the model, no second run.
 		expect(duplicate).toMatchObject({ accepted: false, duplicate: true });
-		expect(h.entries("agent_tool_resume")).toHaveLength(1);
-		expect(h.entries("agent_tool_result")).toHaveLength(1);
-		const finals = h.finals();
+		expect(await h.entries("agent_tool_resume")).toHaveLength(1);
+		expect(await h.entries("agent_tool_result")).toHaveLength(1);
+		const finals = await h.finals();
 		expect(finals).toHaveLength(1);
 		expect(finals[0]).toContain("counter.txt");
 		expect(finals[0]).not.toContain("permission_pending");
-		expect(h.toolResults()).toHaveLength(pendingBefore);
-		expect(h.entries("agent_tool_operation")).toHaveLength(1);
+		expect(await h.toolResults()).toHaveLength(pendingBefore);
+		expect(await h.entries("agent_tool_operation")).toHaveLength(1);
 		expect(counter()).toBe(EDITED);
 	}, 120_000);
 
@@ -185,7 +185,7 @@ describe("registered path: the shared candidate engine with the production bridg
 		const nested = await live._executeNestedToolCall("parent-call", "edit", PROBE, {});
 		expect(JSON.stringify(nested)).toContain("agent_tool_denied");
 		// Cursor exec bridge: wired preflight blocks; a missing preflight fails closed.
-		const { createCursorExecBridge } = await import(`${native()}/core/cursor-exec-bridge.js`);
+		const { createCursorExecBridge } = await engineExports(native(), "createCursorExecBridge");
 		const run = new AbortController();
 		// E2 (5.1.79): the bridge runs the call on the session's prepared host, so it takes the same execution scope and batch store
 		// options the engine's own wiring passes (core/cursor-exec-bridge-session.js).
@@ -207,7 +207,7 @@ describe("registered path: the shared candidate engine with the production bridg
 	}, 60_000);
 
 	test("Q10: MCP dispatch checks the inner proxy identity and its fence re-checks before dispatch", async () => {
-		const { authorizeToolDispatch } = await import(`${native()}/core/extensions/builtin/permission-system/dispatch.js`);
+		const { authorizeToolDispatch } = await engineExports(native(), "authorizeToolDispatch");
 		const live = h.session;
 		const ctx = { cwd: h.work, agentDir: join(h.temp, "agent"), sessionManager: live.sessionManager, hasUI: false };
 		const call = { toolName: "mcp_fixture_echo", toolCallId: "mcp-1", input: { text: "hi" },
@@ -271,8 +271,8 @@ describe("registered path: the shared candidate engine with the production bridg
 		// Then: one real execution (one history request to the gateway), one stored result, one continuation that answers with that result.
 		expect(outcome.state).toBe("resumed");
 		expect(searches("t06-h-probe")).toBe(1);
-		expect([h.countFor("agent_tool_started", operationId), h.countFor("agent_tool_result", operationId), h.countFor("agent_tool_resume", operationId)]).toEqual([1, 1, 1]);
-		expect(finalsWith("t06-h-probe")).toHaveLength(1);
+		expect([await h.countFor("agent_tool_started", operationId), await h.countFor("agent_tool_result", operationId), await h.countFor("agent_tool_resume", operationId)]).toEqual([1, 1, 1]);
+		expect(await finalsWith("t06-h-probe")).toHaveLength(1);
 		expect(h.store.toolPermissions.invocation(invocationId)?.state).toBe("succeeded");
 		expect(agent().extensionAnswers.filter((answer) => answer.name === "zgw.agent_tool_tools").at(-1)?.answer).toEqual({ revision: 1, applied: true });
 		// Every provider send of the run reached the fixture endpoint through the guarded fetch, and nothing else left the process.
@@ -323,8 +323,8 @@ describe("registered path: the shared candidate engine with the production bridg
 		const again = await h.deliverer(() => true, open.binding).deliver(invocationId);
 		// Then: the engine reports the continuation it already admitted; nothing ran twice and the work answered once.
 		expect(again.state).toBe("duplicate");
-		expect([h.countFor("agent_tool_started", operationId), h.countFor("agent_tool_result", operationId), h.countFor("agent_tool_resume", operationId)]).toEqual([1, 1, 1]);
-		expect(finalsWith("t06-f-admission")).toHaveLength(1);
+		expect([await h.countFor("agent_tool_started", operationId), await h.countFor("agent_tool_result", operationId), await h.countFor("agent_tool_resume", operationId)]).toEqual([1, 1, 1]);
+		expect(await finalsWith("t06-f-admission")).toHaveLength(1);
 		expect(searches("t06-f-admission")).toBe(1);
 		evidence.push({ id: "QA-T06-F/resume-admission", crash: "resume_admission", redelivery: again.state, started: 1, results: 1, resumes: 1, finals: 1, executions: 1 });
 	}, 180_000);
@@ -342,10 +342,10 @@ describe("registered path: the shared candidate engine with the production bridg
 		expect(searches("t06-f-provider")).toBe(1);
 		expect(h.store.toolPermissions.invocation(invocationId)?.state).toBe("succeeded");
 		expect(h.providerRequests.length).toBe(sends + 1);
-		expect(finalsWith("t06-f-provider")).toHaveLength(0);
+		expect(await finalsWith("t06-f-provider")).toHaveLength(0);
 		const again = await h.deliverer(() => true, open.binding).deliver(invocationId);
 		expect(again.state).toBe("duplicate");
-		expect([h.countFor("agent_tool_started", operationId), h.countFor("agent_tool_result", operationId), h.countFor("agent_tool_resume", operationId)]).toEqual([1, 1, 1]);
+		expect([await h.countFor("agent_tool_started", operationId), await h.countFor("agent_tool_result", operationId), await h.countFor("agent_tool_resume", operationId)]).toEqual([1, 1, 1]);
 		expect(searches("t06-f-provider")).toBe(1);
 		expect(h.external).toEqual([]);
 		evidence.push({ id: "QA-T06-F/provider-send", crash: "provider_send", outcome: outcome.state, redelivery: again.state, providerSendsForContinuation: 1, finals: 0, started: 1, executions: 1 });
@@ -401,7 +401,7 @@ describe("registered path: the shared candidate engine with the production bridg
 
 	test("T06-A abort: a turn aborted while its provider send is held leaves no effect, no tool result and no pending waiter; the session keeps working", async () => {
 		await managedOpen();
-		const results = h.toolResults().length;
+		const results = (await h.toolResults()).length;
 		const gate = h.barriers.arm("provider_send");
 		const ended = h.waitFor((event) => event.type === "agent_end", "abort:agent_end");
 		try {
@@ -413,7 +413,7 @@ describe("registered path: the shared candidate engine with the production bridg
 			await ended.promise;
 			await h.idle();
 		} finally { ended.cancel(); }
-		expect(h.toolResults()).toHaveLength(results);
+		expect(await h.toolResults()).toHaveLength(results);
 		expect(made("outputs/a-abort.txt")).toBe(false);
 		expect(h.waiters()).toBe(0);
 		expect(JSON.parse(await writeTurn("outputs/a-after-abort.txt")).state).toBe("permission_pending");
@@ -514,7 +514,7 @@ describe("T06-F: a bad candidate engine is refused before any session and leaves
 		for (const file of locked) chmodSync(file, 0o644);
 		if (scratch) removeOwnedTemp(scratch);
 	});
-	/** An APFS clone (a plain copy elsewhere) of the E1 source inside this file's scratch folder; the installed engine is only read. */
+	/** An APFS clone (a plain copy elsewhere) of the engine inside this file's scratch folder; the installed engine is only read. */
 	function sourceCopy(name: string): string {
 		const dest = join(scratch, name);
 		const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", engineSource(), dest] : ["cp", "-R", engineSource(), dest]);
@@ -536,20 +536,12 @@ describe("T06-F: a bad candidate engine is refused before any session and leaves
 			restored: JSON.stringify({ ...process.env }) === env && process.cwd() === cwd && globalThis.fetch === realFetch };
 	}
 
-	test("T06-F baseline: a source whose revision-8 hash differs is refused before the clone; no temp root is left", async () => {
-		const baseline = JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest;
+	test("T06-F source: an engine that is not the pinned artifact any more is refused before the clone; no temp root is left", async () => {
 		const source = sourceCopy("tampered");
-		const file = scratchFile(join(source, baseline.files[0]!.path));
+		const file = scratchFile(join(source, "engine.json"));
 		writeFileSync(file, `${readFileSync(file, "utf8")}\n// t06 tampered\n`);
-		expect(await refused("hash", { source })).toEqual({ outcome: `engine_hash_mismatch:${baseline.files[0]!.path}`, left: 0, restored: true });
-		evidence.push({ id: "QA-T06-F/baseline-hash", refused: "engine_hash_mismatch", tempLeft: 0 });
-	}, 120_000);
-
-	test("T06-F missing patch: a candidate patch absent from the patch folder is refused before the clone; no temp root is left", async () => {
-		const patchDir = join(scratch, "no-patches");
-		mkdirSync(patchDir);
-		expect(await refused("patch", { patchDir })).toEqual({ outcome: "candidate_patch_missing:omo-5.1.79-agent-isolation-t02.patch", left: 0, restored: true });
-		evidence.push({ id: "QA-T06-F/missing-patch", refused: "candidate_patch_missing", tempLeft: 0 });
+		expect(await refused("hash", { source })).toEqual({ outcome: "contract_engine_not_the_pinned_artifact", left: 0, restored: true });
+		evidence.push({ id: "QA-T06-F/other-source", refused: "contract_engine_not_the_pinned_artifact", tempLeft: 0 });
 	}, 120_000);
 
 	/** The same start in its own process: a refusal found after the first engine open (test/fixtures/agent-tool-engine-refusal.child.ts). */
@@ -565,13 +557,21 @@ describe("T06-F: a bad candidate engine is refused before any session and leaves
 		return JSON.parse(line.slice("AGENT_TOOL_REFUSAL ".length)) as { outcome: string; left: number; restored: boolean };
 	}
 
-	test("T06-F capability: an engine without the managed binding capability (E1 without the candidate patches) is refused after its first open; no temp root is left", async () => {
-		const candidate = JSON.parse(readFileSync(CANDIDATE_MANIFEST, "utf8")) as PatchManifest;
-		const candidateManifest = join(scratch, "empty-candidate.manifest.json");
-		writeFileSync(candidateManifest, JSON.stringify({ ...candidate, patches: [], files: [] }));
+	/** A copy of the artifact engine whose host does not name the binding capability; its receipt still matches. */
+	function withoutCapability(): string {
+		const source = sourceCopy("no-capability");
+		const dist = join(source, "node_modules/@code-yeongyu/senpi/dist/bundle/chunks");
+		const named = [...new Bun.Glob("*.js").scanSync({ cwd: dist })].map((name) => scratchFile(join(dist, name))).filter((file) => readFileSync(file, "utf8").includes("agent_tool_authority_binding"));
+		if (named.length === 0) throw new Error("scratch_capability_missing");
+		for (const file of named) writeFileSync(file, readFileSync(file, "utf8").replaceAll("agent_tool_authority_binding", "fixture_other_capability"));
+		return source;
+	}
+
+	test("T06-F capability: an engine without the managed binding capability is refused after its first open; no temp root is left", async () => {
+		const options = { source: withoutCapability() };
 		// A second engine in this process is refused by the fixture itself (its extension importer is process-wide).
-		expect(await refused("reuse", { candidateManifest })).toEqual({ outcome: "fixture_engine_process_reused", left: 0, restored: true });
-		expect(await refusedInChild("capability", { candidateManifest })).toEqual({ outcome: "fixture_engine_capability_missing:agent_tool_authority_binding", left: 0, restored: true });
+		expect(await refused("reuse", options)).toEqual({ outcome: "fixture_engine_process_reused", left: 0, restored: true });
+		expect(await refusedInChild("capability", options)).toEqual({ outcome: "fixture_engine_capability_missing:agent_tool_authority_binding", left: 0, restored: true });
 		evidence.push({ id: "QA-T06-F/unsupported-capability", refused: "fixture_engine_capability_missing:agent_tool_authority_binding", tempLeft: 0 });
 	}, 180_000);
 

@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/housekeeping-auto-clean.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/housekeeping-auto-clean.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/housekeeping/auto-clean.ts#number-shift#0#writeFileSync(tmp, `${JSON.stringify(setting, null, 2)}\\n`, { mode: 0o600 });":
+		"Changes only the spaces that indent the saved JSON; the file is read with JSON.parse, which gives the same setting.",
+};
 
 test("improvement 683 guard tests kill a seeded sample of code mutants of the automatic update-file clean", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

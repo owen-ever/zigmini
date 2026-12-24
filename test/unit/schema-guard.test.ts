@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as guard from "../../src/engine/schema-guard.ts";
 import * as launchd from "../../src/cli/launchd.ts";
-import { GUARDS, globalOmo } from "./schema-guard.guards.ts";
+import { runtimePaths } from "../../src/runtime/paths.ts";
+import { GUARDS, globalOmo, unknownMessage } from "./schema-guard.guards.ts";
 import { makeOmo, makeStore, workerText } from "./thread-gateway-schema.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -20,10 +21,10 @@ async function withTempAsync(body: (dir: string) => Promise<void>): Promise<void
 	}
 }
 
-async function runBridgeWithEngineSchema7(dir: string, store: number, extra: Record<string, string>) {
+async function runBridgeWithEngineSchema7(dir: string, store: number, extra: Record<string, string>, worker = workerText(7)) {
 	const home = join(dir, "home");
 	mkdirSync(join(home, "omo"), { recursive: true });
-	symlinkSync(makeOmo(join(home, "omo"), "5.1.30", workerText(7)), join(home, "omo", "current"));
+	symlinkSync(makeOmo(join(home, "omo"), "5.1.30", worker), join(home, "omo", "current"));
 	makeStore(join(dir, "agent"), store);
 	const proc = Bun.spawn(["bun", "host/omo-bridge/bridge.ts"], {
 		cwd: ROOT,
@@ -44,6 +45,34 @@ test("the bridge refuses a too-new shared store before it creates a pid file, so
 		expect(guard.readGuardState(join(run.home, "run"))?.state).toBe("too_new");
 		expect(existsSync(join(run.home, "run", "omo-bridge.pid"))).toBe(false);
 		expect(existsSync(join(run.home, "secrets"))).toBe(false);
+	});
+});
+
+test("bug 724: the bridge refuses a pinned engine that does not state its schema support, and a ZGW_OMO_BIN override goes on", async () => {
+	await withTempAsync(async (dir) => {
+		const run = await runBridgeWithEngineSchema7(dir, 7, {}, "var Le=[1,2];");
+		expect(run.code).toBe(0);
+		expect(run.out).toContain("schema guard: 엔진이 지원하는 스키마를 읽지 못해 브리지를 띄우지 않습니다.");
+		expect(guard.readGuardState(join(run.home, "run"))?.message).toBe(unknownMessage("schema_check_not_found:node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs"));
+		expect(existsSync(join(run.home, "run", "omo-bridge.pid"))).toBe(false);
+	});
+	await withTempAsync(async (dir) => {
+		const run = await runBridgeWithEngineSchema7(dir, 7, { ZGW_OMO_BIN: join(dir, "candidate-omo") }, "var Le=[1,2];");
+		expect(run.out).toContain("스키마를 확인하지 못해 검사 없이 시작합니다(schema_check_not_found:");
+		expect(existsSync(join(run.home, "run", "schema-guard.json"))).toBe(false);
+		expect(readFileSync(join(run.home, "run", "omo-bridge.pid"), "utf8").trim()).toMatch(/^\d+$/);
+	});
+});
+
+test("bug 724: zigmini start judges an engine that does not state its schema support like the bridge it starts", async () => {
+	await withTempAsync(async (dir) => {
+		mkdirSync(join(dir, "omo"));
+		symlinkSync(makeOmo(join(dir, "omo"), "5.1.30", "var Le=[1,2];"), join(dir, "omo", "current"));
+		makeStore(join(dir, "agent"), 7);
+		const env = { HOME: dir, ZIGMINI_HOME: dir, ZGW_OMO_AGENT_DIR: join(dir, "agent"), BUN_INSTALL: dir };
+		const refused = (extra: Record<string, string>) => launchd.systemDeps().schemaGuard!({ ...env, ...extra }, runtimePaths(env)).refuse;
+		expect(refused({})).toBe(true);
+		expect(refused({ ZGW_OMO_BIN: join(dir, "candidate-omo") })).toBe(false);
 	});
 });
 

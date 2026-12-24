@@ -1,7 +1,9 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 
 const PACKAGE = "@earendil-works/pi-agent-core";
+const CORE = "@code-yeongyu/senpi";
 type Exports = Readonly<Record<string, unknown>>;
 
 /** The file of the engine package in the tree of an omo (<tree>/node_modules/.bin/omo), or null when there is none. */
@@ -12,19 +14,36 @@ export function packageOf(omo: string | undefined): string | null {
 }
 
 /**
+ * The core packages of the bundled engines (5.1.188) among the loaded files `paths`. A copy in an agent folder counts as the install it was made
+ * from (senpi runtime-snapshot/marker.ts).
+ */
+export function bundledCores(paths: readonly string[]): ReadonlySet<string> {
+	const roots = new Set(paths.filter((path) => path.includes("/dist/bundle/")).map((path) => path.slice(0, path.indexOf("/dist/bundle/"))));
+	return new Set([...roots].map((root) => {
+		const marker = join(root, "runtime-snapshot.json");
+		return existsSync(marker) ? (JSON.parse(readFileSync(marker, "utf8")) as { readonly installPackageDir: string }).installPackageDir : root;
+	}));
+}
+
+/**
  * Bug 715: an engine that loads an extension registers its own packages (PACKAGE and others) by name with Bun.plugin, and Bun keeps
  * that for the whole process. Modules of the engine under test that load later then get the packages of the other engine and fail on a
  * name it does not export. Whether a test met this depended on the files that ran before it. This check runs after every test and fails
  * the one that registered another engine than `file` belongs to; that test needs a process of its own (isolated-contract.ts).
  * Bun.plugin itself cannot be wrapped: it is a read-only property.
  */
-export function engineCheck(file: string, load: (specifier: string) => Promise<Exports>): () => Promise<void> {
+export function engineCheck(file: string, load: (specifier: string) => Promise<Exports>,
+	loaded: () => readonly string[] = () => Object.keys(createRequire(import.meta.url).cache)): () => Promise<void> {
+	const core = join(dirname(file), "../../..", CORE);
 	let reported = false;
 	return async () => {
 		if (reported) return;
 		// The bare name resolves only when an engine registered it: this repository does not have the package.
 		const registered = await load(PACKAGE).catch(() => null);
 		if (registered === null) return;
+		// A bundled engine has PACKAGE inside its own files, so what it registers never is what `file` exports.
+		const cores = bundledCores(loaded());
+		if (cores.size > 0 && [...cores].every((path) => path === core)) return;
 		const own = await load(file);
 		if (Object.keys(own).every((name) => own[name] === registered[name])) return;
 		reported = true;

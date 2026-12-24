@@ -1,0 +1,231 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 98e59545..2ef918e3 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -264,6 +264,7 @@ import {
+ 	type PendingModelSwitch,
+ 	pendingSwitchKeepRecentTokens,
+ } from "./extensions/builtin/compaction/switch-admission.ts";
++import type { OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import { isWakeSourceStateEvent, WAKE_SOURCE_STATE_EVENT } from "./extensions/builtin/monitor-state-event.ts";
+ import { CODEX_RESPONSES_API, type ServiceTier } from "./extensions/builtin/service-tier.ts";
+ import { deriveExtensionRegistrationId } from "./extensions/builtin/tool-search/engine/marker.ts";
+@@ -1451,6 +1452,8 @@ export interface QueuedInputOptions extends ClientMessageIdentity {
+ 	expectedTurnId?: string;
+ 	/** Queue ahead of the input already waiting, as an answer the agent asked for is (senpi#3785). */
+ 	ahead?: boolean;
++	/** zigmini: the verified original-input receipt of a deliberate gateway input; the RPC boundary checked it. */
++	originalInput?: OriginalInputV1;
+ }
+ 
+ /** Internal: the id of the `input` event a queued input passed, so its delivery can report `started`. */
+@@ -1512,6 +1515,8 @@ export interface PromptOptions extends ClientMessageIdentity {
+ 	onTurnAdmitted?: () => void;
+ 	/** Arm the tool barrier for the turn this prompt starts; ignored when the prompt is queued instead (senpi#3717). */
+ 	toolBarrier?: ToolBarrierSpec;
++	/** zigmini: the verified original-input receipt of a deliberate gateway input; the RPC boundary checked it. */
++	originalInput?: OriginalInputV1;
+ }
+ 
+ /** Result from cycleModel() */
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
+index 0c5c85d8..171d1d9b 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/task-intent.ts
+@@ -100,3 +100,46 @@ export function capUtf8Bytes(text: string, maxBytes: number): string {
+ 	}
+ 	return text.slice(0, end).trim();
+ }
++
++/** zigmini: a verified original-input receipt, the accepted text blocks of one input, sent by the gateway beside a prompt. */
++export type OriginalInputV1 = {
++	readonly version: 1;
++	readonly inputId: string;
++	readonly origin: "human" | "delegated";
++	readonly receiptId: string;
++	readonly textBlocks: readonly string[];
++};
++
++const ORIGINAL_INPUT_KEYS = ["version", "inputId", "origin", "receiptId", "textBlocks"] as const;
++const ORIGINAL_INPUT_MAX_CHARACTERS = 1_000_000;
++
++function boundedId(value: unknown, max: number): value is string {
++	return typeof value === "string" && value.length > 0 && value.length <= max;
++}
++
++/** Why a value is not a valid OriginalInputV1 receipt for the input `clientInputId`, or undefined. */
++export function originalInputError(value: unknown, clientInputId: unknown): string | undefined {
++	const receipt =
++		typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
++	if (
++		Object.keys(receipt).length !== ORIGINAL_INPUT_KEYS.length ||
++		!ORIGINAL_INPUT_KEYS.every((key) => Object.hasOwn(receipt, key))
++	)
++		return "originalInput must be { version, inputId, origin, receiptId, textBlocks } and nothing else.";
++	if (receipt.version !== 1) return "originalInput.version must be 1.";
++	if (!boundedId(receipt.inputId, 128))
++		return "originalInput.inputId must be a non-empty string of at most 128 characters.";
++	if (receipt.inputId !== clientInputId) return "originalInput.inputId must equal clientInputId.";
++	if (receipt.origin !== "human" && receipt.origin !== "delegated")
++		return 'originalInput.origin must be "human" or "delegated".';
++	if (!boundedId(receipt.receiptId, 256))
++		return "originalInput.receiptId must be a non-empty string of at most 256 characters.";
++	const blocks: unknown = receipt.textBlocks;
++	if (!Array.isArray(blocks) || !blocks.every((block): block is string => typeof block === "string"))
++		return "originalInput.textBlocks must be a non-empty array of strings.";
++	const characters = blocks.reduce((total, block) => total + block.length, 0);
++	if (characters === 0) return "originalInput.textBlocks must contain text.";
++	if (characters > ORIGINAL_INPUT_MAX_CHARACTERS)
++		return `originalInput.textBlocks exceed ${ORIGINAL_INPUT_MAX_CHARACTERS} characters.`;
++	return undefined;
++}
+diff --git a/packages/coding-agent/src/modes/rpc/client-input-handler.ts b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+index db7dbe4f..759df747 100644
+--- a/packages/coding-agent/src/modes/rpc/client-input-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
+@@ -134,6 +134,7 @@ async function admitClientInput(
+ 							...clientMessageIdentity(command),
+ 							images: command.images,
+ 							content: command.type === "prompt" ? command.content : undefined,
++							...(command.originalInput === undefined ? {} : { originalInput: command.originalInput }),
+ 							...options,
+ 							signal: lifetime.signal,
+ 							source: "rpc",
+@@ -211,6 +212,7 @@ async function admitClientInput(
+ 							});
+ 						const options = {
+ 							...clientMessageIdentity(hooks.identity),
++							...(command.originalInput === undefined ? {} : { originalInput: command.originalInput }),
+ 							enqueueOrder: command.enqueueOrder,
+ 							// Checked where the input enters the queue, in the same step (senpi#5776).
+ 							expectedTurnId: command.expectedTurnId,
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+index e550c19a..c5b8c78c 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
+@@ -1,6 +1,7 @@
+ /** The schemas of the session-routed inbound records (senpi#4324). */
+ 
+ import Type from "typebox";
++import type { OriginalInputV1 } from "../../core/extensions/builtin/compaction/task-intent.ts";
+ import {
+ 	Bool,
+ 	Id,
+@@ -29,6 +30,9 @@ import { DELIVERY_RECORD_SCHEMAS } from "./method-classes-schema-delivery.ts";
+ /** A thread call's hop count: 1 for the first call of a chain, one more per hop. */
+ const ChainCount = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
+ 
++/** zigmini: the original-input receipt; `rpcCommandPayloadError` checks its fields. */
++const OriginalInput = Type.Unsafe<OriginalInputV1>(Type.Object({}));
++
+ const runHold = <const T extends "pause_for_run" | "cancel_for_run">(type: T) =>
+ 	session(type, {
+ 		parentSessionId: Id,
+@@ -46,6 +50,7 @@ const steerOrFollowUp = <const T extends "steer" | "follow_up">(type: T) =>
+ 		clientTurnId: OptId,
+ 		expectedTurnId: OptId,
+ 		chainCount: Opt(ChainCount),
++		originalInput: Opt(OriginalInput),
+ 		origin: Opt(literals("person")),
+ 	});
+ 
+@@ -93,6 +98,7 @@ const PROMPTING_SCHEMAS = {
+ 		expectedLeafId: OptId,
+ 		toolBarrier: Opt(Type.Object({ id: Id, deadlineMs: Num })),
+ 		chainCount: Opt(ChainCount),
++		originalInput: Opt(OriginalInput),
+ 		origin: Opt(literals("person")),
+ 	}),
+ 	release_tool_barrier: session("release_tool_barrier", { barrierId: Id }),
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts b/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
+index e3abefe1..011c2647 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-input-validation.ts
+@@ -1,5 +1,6 @@
+ import { isBrowserEngine } from "../../core/browser-engine.ts";
+ import { clientMessageIdentitySchema } from "../../core/client-message-identity.ts";
++import { originalInputError } from "../../core/extensions/builtin/compaction/task-intent.ts";
+ import { isTelemetryConsent } from "../../core/telemetry-consent.ts";
+ import { MAX_TOOL_BARRIER_ID_LENGTH, toolBarrierSpecError } from "../../core/tool-barrier.ts";
+ import { admitExternalMessageFieldError } from "./admit-external-message-wire.ts";
+@@ -122,6 +123,13 @@ export function rpcCommandPayloadError(command: unknown): string | undefined {
+ 		if (value.type === "prompt" && value.streamingBehavior === undefined)
+ 			return 'expectedTurnId on a prompt needs streamingBehavior "steer" or "followUp".';
+ 	}
++	if (
++		(value.type === "prompt" || value.type === "steer" || value.type === "follow_up") &&
++		value.originalInput !== undefined
++	) {
++		const originalError = originalInputError(value.originalInput, value.clientInputId);
++		if (originalError !== undefined) return originalError;
++	}
+ 	if (value.type === "prompt" && value.toolBarrier !== undefined) {
+ 		const barrierError = toolBarrierSpecError(value.toolBarrier);
+ 		if (barrierError !== undefined) return barrierError;
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+index 753a8b50..98233a61 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
+@@ -7,6 +7,7 @@ import type { SessionRetryFallbackProfile } from "../../core/agent-session-runti
+ import type { BashResult } from "../../core/bash-executor.ts";
+ 
+ import type { ClientMessageIdentity } from "../../core/client-message-identity.ts";
++import type { OriginalInputV1 } from "../../core/extensions/builtin/compaction/task-intent.ts";
+ 
+ import type { RunHoldOwner } from "../../core/run-holds.ts";
+ import type { SessionEntry } from "../../core/session-manager.ts";
+@@ -51,6 +52,8 @@ export type RpcSessionCommand =
+ 			toolBarrier?: ToolBarrierSpec;
+ 			/** A thread call from another session: the hop count of its chain (decision K8); refused `chain_count_limit` past the user's `threads.chainCountLimit`. */
+ 			chainCount?: number;
++			/** zigmini: the verified original-input receipt; inputId must equal clientInputId. */
++			originalInput?: OriginalInputV1;
+ 			origin?: RpcInputOrigin;
+ 	  }
+ 	/** Open the tool barrier armed under `barrierId`; an unknown or cleared id is a successful no-op. */
+@@ -88,6 +91,8 @@ export type RpcSessionCommand =
+ 			origin?: RpcInputOrigin;
+ 			/** A thread call from another session: the hop count of its chain (decision K8); refused `chain_count_limit` past the user's `threads.chainCountLimit`. */
+ 			chainCount?: number;
++			/** zigmini: the verified original-input receipt; inputId must equal clientInputId. */
++			originalInput?: OriginalInputV1;
+ 			/** `"start"` starts a turn with this message when the session is idle (capability `steer_when_idle`). */
+ 			whenIdle?: RpcWhenIdle;
+ 			/** The turn (`get_state.currentTurnId`) this input is for; any other turn refuses it `turn_conflict` (senpi#5776). */
+@@ -102,6 +107,8 @@ export type RpcSessionCommand =
+ 			origin?: RpcInputOrigin;
+ 			/** A thread call from another session: the hop count of its chain (decision K8); refused `chain_count_limit` past the user's `threads.chainCountLimit`. */
+ 			chainCount?: number;
++			/** zigmini: the verified original-input receipt; inputId must equal clientInputId. */
++			originalInput?: OriginalInputV1;
+ 			/** `"start"` starts a turn with this message when the session is idle (capability `steer_when_idle`). */
+ 			whenIdle?: RpcWhenIdle;
+ 			/** The turn (`get_state.currentTurnId`) this input is for; any other turn refuses it `turn_conflict` (senpi#5776). */
+diff --git a/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts b/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts
+index c555c0d7..b184f03d 100644
+--- a/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts
++++ b/packages/coding-agent/test/rpc/method-class-reviewed-fields.ts
+@@ -51,6 +51,7 @@ export const REVIEWED_FIELDS = {
+ 			"images",
+ 			"message",
+ 			"origin",
++			"originalInput",
+ 			"sessionId",
+ 			"sessionTitlePrompt",
+ 			"streamingBehavior",
+@@ -73,6 +74,7 @@ export const REVIEWED_FIELDS = {
+ 			"images",
+ 			"message",
+ 			"origin",
++			"originalInput",
+ 			"sessionId",
+ 			"type",
+ 			"whenIdle",
+@@ -91,6 +93,7 @@ export const REVIEWED_FIELDS = {
+ 			"images",
+ 			"message",
+ 			"origin",
++			"originalInput",
+ 			"sessionId",
+ 			"type",
+ 			"whenIdle",

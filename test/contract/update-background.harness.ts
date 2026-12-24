@@ -208,6 +208,8 @@ export async function scenario(options: ScenarioOptions, run: (s: Scenario) => P
 				return { name: "contract", dir: root };
 			},
 			engineFolder: () => null, preflight: () => null, startRefusal: () => null,
+			// Both slots run the engine under test, so this update never raises the shared store (engine-store-rollback has that case).
+			store: { interrupted: () => false, copy: async () => null, checked: () => {}, promoted: () => {}, putBack: async () => ({ note: null, full: false }) },
 			startBridge: async ({ slot }) => {
 				const bridge = await h.spawnBridge({ ZGW_RUNTIME_SLOT: slot, ZGW_OMO_PORT: String(ports[slot]) }, `bridge-${slot}-${++bridges}`);
 				stops[slot] = bridge.stop;

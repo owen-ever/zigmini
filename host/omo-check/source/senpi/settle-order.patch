@@ -1,0 +1,36 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 8e44f3ec5f7ad664adc25c8962f4f09ddd2a236b..5bf4e541738fd786c2a5987a32c7f3ee4cf852c9 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -4165,18 +4165,21 @@ export class AgentSession {
+ 		const fallbackExhausted = this._takeRunFallbackExhaustion();
+ 		const delivery = Promise.withResolvers<void>();
+ 		try {
++			// zigmini settle-order: clients hear agent_settled after the extension handlers below (the 5.1.51 order).
++			// The gateway binds the next input on this edge, and the bridge extension retires the settled run's
++			// collaboration and task bindings in its agent_settled handler; the reverse order (omo#11419) let that
++			// late handler retire the next input's binding. Upstream's reason for the reverse order:
+ 			// agent_settled is notification-only: the run has settled, so subscribers (RPC clients, the TUI) hear it now.
+ 			// Waiting on extension handlers first let one slow handler hold every client's settle edge (omo#11419);
+ 			// the handlers still run inside the deferral window, under the host budget that reports their stalls.
+ 			const settleYield = Promise.withResolvers<void>();
+ 			this._settledHandlersYield = settleYield;
+-			this._emit({ type: "agent_settled" });
+ 			const handlers = this._extensionRunner.emit({
+ 				type: "agent_settled",
+ 				deliveryDone: delivery.promise,
+ 				...(fallbackExhausted === undefined ? {} : { fallbackExhausted }),
+ 			});
+-			// A subscriber above may already have sent a person's prompt, before any handler was held.
++			// A handler above may already have sent a person's prompt, before any handler was held.
+ 			let yielded = false;
+ 			if (this._settledHandlersYield === undefined) this._yieldHeldSettledHandlers();
+ 			await Promise.race([handlers, settleYield.promise.then(() => (yielded = true))]);
+@@ -4188,6 +4191,7 @@ export class AgentSession {
+ 					}),
+ 				);
+ 			}
++			this._emit({ type: "agent_settled" });
+ 			if (this._abortProvenance.takeLateUserJoin()) await this._emitSessionAbort();
+ 			({ actions: deferredActions, turnClaims: deferredTurnClaims } = this._agentSettledDelivery.finish(
+ 				this._userAbortGeneration,

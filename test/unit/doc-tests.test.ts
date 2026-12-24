@@ -29,6 +29,8 @@ const READ_VIA: Readonly<Record<string, string>> = {
 const TEMP_REPO = "writes or checks a file of that name in its own temporary repository or home, not the repository's file";
 /** Code that names documentation but needs no documentation test. `names` are the exact references the scan finds. */
 const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; readonly reason: string }>> = {
+	"host/omo-check/source/export.ts": { names: ["ls-files"], reason: "looks for new files in an engine checkout, which a source patch cannot add; reads no documentation text" },
+	"scripts/engine-pack.ts": { names: ["README.md"], reason: "writes the README.md of the npm package it makes in a temporary folder; reads no file of the repository's documentation" },
 	"scripts/mutation-select.ts": { names: ["ls-files"], reason: "lists untracked files to pick mutation targets; reads no documentation text" },
 	"src/omo-check-instructions.ts": { names: ["README.md", "host/omo-check/patches/README.md"], reason: "instruction text that tells an agent which file to read; the code reads nothing" },
 	"src/heavy-turn.ts": { names: ["ls-files"], reason: "counts the changed files of the caller's repository at run time; reads no documentation text" },
@@ -40,10 +42,11 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/contract/git-guard.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/contract/guard-dialog-reopen.contract.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/contract/manual.contract.test.ts": { names: ["docs-dir"], reason: "starts a gateway and compares /api/manual with the files, so any manual text passes; test/unit/manual.test.ts (listed) checks that both files exist" },
+	"test/engine-source/evidence-keep-records.guards.ts": { names: ["ls-files"], reason: "text of the engine line a mutation changes; the guard's repositories are temporary" },
+	"test/engine-source/init-deep-advisor.guards.ts": { names: ["AGENTS.md", "README.md"], reason: TEMP_REPO },
 	"test/fixtures/init-deep-model.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
 	"test/fixtures/question-card-markdown-web-qa.ts": { names: ["docs/manual.md"], reason: "manual browser QA script, not part of test:all; the name is question text" },
-	"test/unit/engine-5179-category-models.guards.ts": { names: ["README.md", "host/omo-check/patches/README.md"], reason: "failure text that tells the reader where the steps for a new model are; the guard reads nothing from it" },
-	"test/unit/engine-5179-init-deep-advisor.guards.ts": { names: ["AGENTS.md", "README.md"], reason: TEMP_REPO },
+	"test/unit/engine-store.guards.ts": { names: ["README.md"], reason: "an argument in a made-up list of processes; no file is read" },
 	"test/unit/git-guard-memory.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/git-guard.test.ts": { names: ["README.md"], reason: TEMP_REPO },
 	"test/unit/heavy-slot.guards.ts": { names: ["README.md"], reason: TEMP_REPO },
@@ -55,6 +58,7 @@ const NOT_READ: Readonly<Record<string, { readonly names: readonly string[]; rea
 	"test/unit/no-real-trash.test.ts": { names: ["ls-files"], reason: "reads only tracked code files (its CODE pattern), never documentation" },
 	"test/unit/private-strings.test.ts": { names: ["AGENTS.md", "README.md", "docs/security-check.md", "host/omo-check/patches/README.md"], reason: "the same private data check as zigmini scan, which runs before every dev merge, documentation-only ones too" },
 	"test/unit/profile-prompt.test.ts": { names: ["AGENTS.md"], reason: TEMP_REPO },
+	"test/unit/engine-pack.guards.ts": { names: ["README.md"], reason: "a file name in the npm package it makes in a temporary folder" },
 	"test/unit/release-pack.guards.ts": { names: ["THIRD_PARTY_NOTICES.md", "docs/manual.ko.md", "docs/manual.md", "host/omo-check/patches/LICENSE.md"], reason: "file names of a fake package it builds in a temporary folder" },
 };
 

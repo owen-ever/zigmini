@@ -28,9 +28,11 @@ export interface StrategyContext {
 	readonly request?: UpdateRequest;
 }
 
-/** A failure before anything running was restarted: the helper reinstalls the old package without a stop or a DB restore. */
+/** A failure that left the running gateway alone: the helper reinstalls the old package without a stop or a DB restore. */
 export interface UntouchedFailure {
 	readonly untouched: true;
+	/** The bridge was stopped to put the engine's shared store back (engine-store.ts). */
+	readonly bridgeStopped?: true;
 	readonly message: string;
 }
 
@@ -100,9 +102,9 @@ export function externalHandoff(spawn: (requestId: string) => HandoffProcess): U
 				if (line === HANDOFF_WAITING) ctx.alive();
 				if (line.startsWith(HANDOFF_FAILED)) {
 					try {
-						const failure = JSON.parse(line.slice(HANDOFF_FAILED.length)) as { untouched?: unknown; served?: unknown; engineKept?: unknown; message?: unknown };
+						const failure = JSON.parse(line.slice(HANDOFF_FAILED.length)) as { untouched?: unknown; served?: unknown; engineKept?: unknown; message?: unknown; bridgeStopped?: unknown };
 						const message = typeof failure.message === "string" ? failure.message : say(HANDOFF_FAILED_TEXT);
-						if (failure.untouched === true) return { untouched: true, message };
+						if (failure.untouched === true) return { untouched: true, message, ...(failure.bridgeStopped === true ? { bridgeStopped: true } : {}) };
 						return failure.served === true ? { served: true, engineKept: failure.engineKept === true, message } : message;
 					} catch {
 						return say(HANDOFF_UNREADABLE);

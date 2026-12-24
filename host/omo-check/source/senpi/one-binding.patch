@@ -1,0 +1,37 @@
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts b/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts
+index 7ebe3710..bf3156f7 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-open-binding.ts
+@@ -32,7 +32,31 @@ export function sessionAdvertises(
+ 	);
+ }
+ 
+-export async function installOpenBinding(
++/**
++ * zigmini one-binding (bug 746): the bindings that are still being made. The registry shows a session as open before its
++ * binding exists, so a second open of the same session that arrived in between made a binding of its own, and the session
++ * started twice. That open waits for the first one's binding, and fails with it.
++ */
++const inProgress = new WeakMap<RouterContext, Map<string, Promise<void>>>();
++
++export function installOpenBinding(
++	host: RouterContext,
++	openedSession: OpenRpcSession,
++	entry: RpcSessionEntry,
++	owner: string | undefined,
++	timer: ReturnType<typeof startOpenTimer>,
++): Promise<void> {
++	const { sessionId } = openedSession;
++	const installs = inProgress.get(host) ?? new Map<string, Promise<void>>();
++	inProgress.set(host, installs);
++	const first = installs.get(sessionId);
++	if (first !== undefined) return first;
++	const install = makeOpenBinding(host, openedSession, entry, owner, timer).finally(() => installs.delete(sessionId));
++	installs.set(sessionId, install);
++	return install;
++}
++
++async function makeOpenBinding(
+ 	host: RouterContext,
+ 	openedSession: OpenRpcSession,
+ 	entry: RpcSessionEntry,

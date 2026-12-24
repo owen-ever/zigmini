@@ -1,0 +1,2277 @@
+diff --git a/packages/ai/src/types.ts b/packages/ai/src/types.ts
+index a75450a2..7b26a826 100644
+--- a/packages/ai/src/types.ts
++++ b/packages/ai/src/types.ts
+@@ -852,6 +852,8 @@ export interface AssistantMessage {
+ 		| { type: "config_reference"; reason: ConfigReferenceReason };
+ 	/** Structured provider failure family, minted only by a provider adapter from structured error metadata. */
+ 	providerDiagnostic?: ProviderDiagnostic;
++	/** zigmini: on a failed response, whether the provider got the request; absent when unknown. */
++	requestSent?: boolean;
+ 	/**
+ 	 * Explicit owner of an abort: the provider retry watchdog, or the session's compaction, which stopped the turn to
+ 	 * rebuild its context and continues the work afterwards (senpi#4172).
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 275f2f35..1020483a 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -264,7 +264,15 @@ import {
+ 	type PendingModelSwitch,
+ 	pendingSwitchKeepRecentTokens,
+ } from "./extensions/builtin/compaction/switch-admission.ts";
+-import { compactionFailure, validateSummaryResponse } from "./extensions/builtin/compaction/speculative.ts";
++import {
++	compactionFailure,
++	isSummaryBlock,
++	noteSummaryUnavailable,
++	summaryUnavailable,
++	summaryUnavailableError,
++	validateSummaryResponse,
++	withFailure,
++} from "./extensions/builtin/compaction/speculative.ts";
+ import type { OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import { isWakeSourceStateEvent, WAKE_SOURCE_STATE_EVENT } from "./extensions/builtin/monitor-state-event.ts";
+ import { CODEX_RESPONSES_API, type ServiceTier } from "./extensions/builtin/service-tier.ts";
+@@ -377,7 +385,9 @@ import { registerMemoryReportSession } from "./memory-report/memory-report-regis
+ import {
+ 	type BashExecutionMessage,
+ 	type CustomMessage,
++	compactionImageOptions,
+ 	convertToLlm,
++	elideOldImages,
+ 	filterContextExcludedMessages,
+ } from "./messages.ts";
+ import {
+@@ -2002,6 +2012,10 @@ export class AgentSession {
+ 	private _lastCompactionRejectionCause: CompactionRejectionCause | undefined;
+ 	private _autoCompactionSessionOverride: boolean | undefined;
+ 	private _compactionSkippedTooSmall = false;
++	/** zigmini: the last pre-prompt compaction was cancelled, superseded or left to its owner, so nothing may replace it. */
++	private _lastPrePromptCompactionAborted = false;
++	/** zigmini: the model the running or last compaction asked for its summary; a failure names it. */
++	private _activeCompactionModel: Model<Api> | undefined;
+ 	private _requiredCompactionAdmissionError: RequiredCompactionError | undefined;
+ 	// Message writes the session file refused. Queued event work cannot throw to the prompt, so a
+ 	// prompt-owned run's prompt throws the first one once the queue settles; any other run reports it
+@@ -2704,10 +2718,11 @@ export class AgentSession {
+ 	 * summarization call instead of the session model — this is what lets an
+ 	 * SDK-owned lane (anthropic-subscription) compact on a cheaper/different model.
+ 	 * zigmini: auto selection stays within the active provider (a light family model first, then the session model) and
+-	 * must fit `inputTokens`; an explicit value never falls back. A model is usable only when it is a chat model with
++	 * must fit `inputTokens`; an explicit value that cannot serve falls back to the session model, as upstream does. A model is usable only when it is a chat model with
+ 	 * credentials (once the availability snapshot is published), not spent and fallback-eligible. A session with its own
+ 	 * retry-fallback profile (senpi#4673) compacts only on its session model or a designated chain rung (senpi#6175).
+-	 * Every refusal throws a typed `failure`; authentication stays request-time.
++	 * Every refusal throws a typed `failure`; authentication stays request-time. A chosen model that rests after a quota or
++	 * account block is refused with that block.
+ 	 */
+ 	private _resolveCompactionModel(sessionModel: Model<any>, inputTokens = 0): Model<any> {
+ 		const settings = this._getCompactionSettings();
+@@ -2723,6 +2738,7 @@ export class AgentSession {
+ 				{ failure: { kind, provider: model.provider, model: model.id } satisfies CompactionFailure },
+ 			);
+ 		};
++		const resting = (model: Model<any>) => summaryUnavailable(this.sessionManager, model);
+ 		const chat = this._modelRuntime.getModels();
+ 		const available = this._modelRuntime.getAvailableSnapshot();
+ 		const same = (left: Model<Api>, right: Model<Api>): boolean =>
+@@ -2744,17 +2760,10 @@ export class AgentSession {
+ 			this._retryFallback
+ 				.compactionFallbackCandidates(sessionModel, this.thinkingLevel, Number.MAX_SAFE_INTEGER)
+ 				.some((candidate) => same(candidate, model));
+-		if (explicit) {
+-			if (typeof override !== "string" || !/^[^/\s]+\/\S+$/.test(override)) return fail("invalid_model");
+-			const slash = override.indexOf("/");
+-			const configured = this._modelRuntime.getModel(override.slice(0, slash), override.slice(slash + 1));
+-			if (!configured || !chat.some((model) => same(model, configured))) return fail("invalid_model");
+-			if (this._retryFallback.isSpent(configured)) return fail("quota", configured);
+-			if (!usable(configured) || !inDesignatedChain(configured)) return fail("model_unavailable", configured);
+-			if (!fits(configured)) return fail("context_budget", configured);
+-			return configured;
+-		}
+-		if (this._retryFallback.isSpent(sessionModel)) return fail("quota");
++		const slash = override === undefined ? -1 : override.indexOf("/");
++		const overrideModel =
++			override !== undefined && slash > 0 ? this._modelRuntime.getModel(override.slice(0, slash), override.slice(slash + 1)) : undefined;
++		const configured = overrideModel && inDesignatedChain(overrideModel) ? [overrideModel] : [];
+ 		const family =
+ 			["anthropic", "anthropic-subscription"].includes(sessionModel.provider) && /^claude-/.test(sessionModel.id)
+ 				? /^claude-sonnet-/
+@@ -2768,10 +2777,26 @@ export class AgentSession {
+ 			: [];
+ 		// Stable sort keeps registry order within the regular and fast Luna groups.
+ 		preferred.sort((left, right) => Number(/-luna-fast$/.test(left.id)) - Number(/-luna-fast$/.test(right.id)));
+-		const candidates = [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred, sessionModel];
+-		for (const candidate of candidates) {
+-			if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate)) return candidate;
++		const light = explicit ? [] : [...(family?.test(sessionModel.id) ? [sessionModel] : []), ...preferred];
++		const own = [...configured, ...light, sessionModel];
++		// zigmini: with the active provider's models used up or resting, another signed-in model writes the summary, as
++		// upstream does: a held switch's target, the fallback chain, then any model that fits. A designated session stays in
++		// its chain. A provider with neither a login nor a key is never chosen.
++		const away = own.every((model) => this._retryFallback.isSpent(model) || resting(model) !== undefined);
++		const pending = this._pendingModelSwitch?.model;
++		const others = away
++			? [
++					...(pending ? [pending] : []),
++					...this._retryFallback.compactionFallbackCandidates(sessionModel, this.thinkingLevel, Number.MAX_SAFE_INTEGER),
++					...(designatedPolicy ? [] : chat),
++				].filter((model) => this._modelRuntime.hasConfiguredAuth(model.provider))
++			: [];
++		for (const candidate of [...own, ...others]) {
++			if (usable(candidate) && fits(candidate) && !resting(candidate)) return candidate;
+ 		}
++		const block = own.map(resting).find((entry) => entry !== undefined);
++		if (away && block) throw summaryUnavailableError(block, inputTokens);
++		if (this._retryFallback.isSpent(sessionModel)) return fail("quota");
+ 		return fail(usable(sessionModel) ? "context_budget" : "model_unavailable");
+ 	}
+ 
+@@ -2787,7 +2812,14 @@ export class AgentSession {
+ 		env?: Record<string, string>;
+ 		thinkingLevel: ThinkingLevel;
+ 	}> {
+-		const auth = await this._getSummarizationRequestAuth(model, signal, callbacks);
++		// zigmini: a pooled provider picks a healthy account itself; a token resolved here would turn that rotation off.
++		const rotates =
++			this.agent.streamFunction !== streamSimple &&
++			!isVirtualModel(model) &&
++			this._modelRuntime.couldRotateCredentials(model, undefined);
++		const auth = rotates
++			? { model, thinkingLevel: this.thinkingLevel }
++			: await this._getSummarizationRequestAuth(model, signal, callbacks);
+ 		return {
+ 			...auth,
+ 			extraBody: this._modelRuntime.getCompatibilityRequestConfig(model).extraBody,
+@@ -3612,6 +3644,24 @@ export class AgentSession {
+ 		this._providerWaitTiming(event);
+ 		void this._retryWaitToExtensions(event);
+ 		const produced = event;
++		// zigmini: every failed compaction ends with one fixed text and a typed failure without private data. A model name
++		// outside the catalog is not a model name, so it is left out.
++		if (
++			event.type === "compaction_end" &&
++			!event.aborted &&
++			(event.failure || event.errorMessage || event.accepted === false)
++		) {
++			const { provider, model, ...details } = compactionFailure(
++				{ failure: event.failure },
++				this._activeCompactionModel ?? this.model,
++			);
++			const known = this._modelRuntime.getModels().some((entry) => entry.provider === provider && entry.id === model);
++			event = {
++				...event,
++				failure: { ...details, ...(known ? { provider, model } : {}) },
++				errorMessage: "Compaction failed; previous context retained",
++			};
++		}
+ 		if (
+ 			event.type === "session_paused" ||
+ 			event.type === "session_resumed" ||
+@@ -11409,12 +11459,26 @@ export class AgentSession {
+ 		return brief ? chargeContextTokens([brief], tokenScale) : 0;
+ 	}
+ 
++	/** zigmini: whether the current model's summary would be refused because its summary model rests. */
++	private _summaryUnavailableForSwitch(): boolean {
++		const model = this._limitsModel();
++		if (!model) return false;
++		try {
++			this._resolveCompactionModel(model, estimateMessagesTokens(this._switchContextMessages()));
++			return false;
++		} catch (error) {
++			return isSummaryBlock(error);
++		}
++	}
++
+ 	/**
+ 	 * Repair and apply a held switch, in the one order that works: the model that
+ 	 * can still hold the transcript writes the summary, the reduction aims at the
+ 	 * window the transcript must end up inside, and only a transcript that actually
+ 	 * fits is allowed to carry the switch. The deterministic slice is the floor when
+ 	 * summarization did not get there, so a repairable switch cannot strand itself.
++	 * zigmini: no summary is asked for when the target already fits or the summary model rests, and a cancelled or
++	 * superseded summary leaves the switch held instead of slicing behind the user's back.
+ 	 */
+ 	private async _applyPendingModelSwitch(
+ 		assistantMessage: AssistantMessage | undefined,
+@@ -11424,25 +11488,34 @@ export class AgentSession {
+ 		const pending = this._pendingModelSwitch;
+ 		if (pending === undefined) return false;
+ 		if (!this.model) throw new RequiredCompactionError();
+-
+-		await this._runPrePromptCompaction(
+-			assistantMessage,
+-			skipAbortedCheck,
+-			inlineReason,
+-			false,
+-			false,
+-			pendingSwitchKeepRecentTokens(pending.projection),
+-		);
++		if (skipAbortedCheck && assistantMessage?.stopReason === "aborted") return false;
++		const abortGeneration = this._userAbortGeneration;
++		const superseded = () =>
++			this._pendingModelSwitch !== pending || this._userAbortGeneration !== abortGeneration;
+ 
+ 		// The post-compaction transcript has no reported usage yet, so it is charged
+ 		// at the ratio the switch was admitted on (senpi#3447).
+ 		const tokenScale = this._pendingSwitchTokenScale;
+ 		let projection = this._projectSwitchFit(pending.model, tokenScale);
++		if (!projection.usable && !this._summaryUnavailableForSwitch()) {
++			await this._runPrePromptCompaction(
++				assistantMessage,
++				skipAbortedCheck,
++				inlineReason,
++				false,
++				false,
++				pendingSwitchKeepRecentTokens(pending.projection),
++			);
++			if (superseded() || this._lastPrePromptCompactionAborted) return false;
++			projection = this._projectSwitchFit(pending.model, tokenScale);
++		}
+ 		if (!projection.usable) {
+ 			const source = await this.sessionManager.getBranch(undefined, { forCompaction: true });
++			if (superseded()) return false;
+ 			const plan = planResumeSlice({ entries: source, projection, tokenScale });
+ 			if (plan) {
+-				await this.applyResumeSlice(plan, source);
++				await this.applyResumeSlice(plan, source, "explicit-model-switch");
++				if (superseded()) return false;
+ 				projection = this._projectSwitchFit(pending.model, tokenScale);
+ 			}
+ 		}
+@@ -11453,6 +11526,11 @@ export class AgentSession {
+ 			this._recordRejectedModelChange(pending.model, error);
+ 			throw error;
+ 		}
++		// zigmini: an applied held switch is a manual model change like _setModel's (senpi#6893): it ends the fallback
++		// window and hands a live retry over to the picked model.
++		this._probeBackScheduler.cancel("manual-model-change");
++		this._retryFallback.clearForManualModelChange(pending.model);
++		const previousModel = this.model;
+ 		this._pendingModelSwitch = undefined;
+ 
+ 		try {
+@@ -11477,6 +11555,8 @@ export class AgentSession {
+ 			});
+ 			throw error;
+ 		}
++		if (!modelsAreEqual(previousModel, pending.model) && this.model && modelsAreEqual(this.model, pending.model))
++			this._handOffRetryToManualModel();
+ 		return true;
+ 	}
+ 
+@@ -11515,13 +11595,21 @@ export class AgentSession {
+ 	}
+ 
+ 	/** Reduce an over-window restored context deterministically while the recorded transcript stays intact. */
+-	async applyResumeSlice(plan: ResumeSlicePlan, source?: SessionEntry[]): Promise<void> {
++	async applyResumeSlice(
++		plan: ResumeSlicePlan,
++		source?: SessionEntry[],
++		recoveryOrigin?: "explicit-model-switch",
++	): Promise<void> {
+ 		// The restored context this slice replaces is the agent's, so its user turns name the reply language.
+ 		this.sessionManager.appendCompaction(
+ 			plan.summary,
+ 			plan.firstKeptEntryId,
+ 			plan.tokensBefore,
+-			{ schema: RESUME_SLICE_SCHEMA, origin: RESUME_SLICE_ORIGIN },
++			{
++				schema: RESUME_SLICE_SCHEMA,
++				origin: RESUME_SLICE_ORIGIN,
++				...(recoveryOrigin ? { recoveryOrigin, originalLeafId: this.sessionManager.getLeafId() } : {}),
++			},
+ 			undefined,
+ 			undefined,
+ 			compactionReplyLanguageFields(this.agent.state.messages),
+@@ -11702,6 +11790,9 @@ export class AgentSession {
+ 		// surface its failure a whole message later.
+ 		if (deferral !== undefined) {
+ 			this._admitSwitchCompactionRequired(model, deferral, updateGlobalDefaults, origin, requestedThinkingLevel);
++			// zigmini: the next send could not summarize either, so an idle session switches now through a checkpoint.
++			if (this.isIdle && !this.isCompacting && this._summaryUnavailableForSwitch())
++				await this._applyPendingModelSwitch(undefined, false, "pre_prompt");
+ 			return undefined;
+ 		}
+ 
+@@ -12632,6 +12723,9 @@ export class AgentSession {
+ 		// zigmini: the summary is an auxiliary request with no refusal fallback, and only a normal stop with text and no
+ 		// tool call is a result (validateSummaryResponse); the session's provider-request hook still wraps it.
+ 		const checkedStream: StreamFn = async (model, context, options) => {
++			// The history and the turn prefix are separate requests: a limit the first one hit stops the second.
++			const block = summaryUnavailable(this.sessionManager, model);
++			if (block) throw summaryUnavailableError(block);
+ 			const stream = await this._streamWithProviderRequestHook(model, context, {
+ 				...options,
+ 				refusalFallbacks: undefined,
+@@ -12640,7 +12734,19 @@ export class AgentSession {
+ 			const settle = stream.result.bind(stream);
+ 			stream.result = async () => {
+ 				const response = await settle();
+-				validateSummaryResponse(response);
++				// A request the provider found too large goes back to compact(), which may leave its pictures out once.
++				if (isContextOverflow(response, model.contextWindow)) return response;
++				if (response.stopReason === "error") {
++					const failure = compactionFailure(response, model);
++					noteSummaryUnavailable(this.sessionManager, model, failure);
++					// The provider's words stay on the error: the fallback chain classifies the failure by them (senpi#9320).
++					throw withFailure(new Error(response.errorMessage || "Compaction summary failed"), failure);
++				}
++				try {
++					validateSummaryResponse(response);
++				} catch (error) {
++					throw withFailure(error, { ...compactionFailure(response, model), kind: compactionFailure(error).kind });
++				}
+ 				return response;
+ 			};
+ 			return stream;
+@@ -12755,7 +12861,6 @@ export class AgentSession {
+ 			if (!compactionExecutionOwnsTerminalTransition(error)) {
+ 				throw error;
+ 			}
+-			const message = error instanceof Error ? error.message : String(error);
+ 			const aborted = isCompactionExecutionAborted(error);
+ 			// Clear isCompacting before emitting compaction_end so listeners retrying immediately are not refused (senpi#3931).
+ 			if (
+@@ -12764,9 +12869,7 @@ export class AgentSession {
+ 			) {
+ 				this._compactionAbortController = undefined;
+ 			}
+-			const errorMessage = aborted
+-				? undefined
+-				: formatCompactionFailure("compaction", message, { model: this._compactionFailureModel() });
++			const errorMessage = aborted ? undefined : "Compaction failed; previous context retained";
+ 			this._emit({
+ 				type: "compaction_end",
+ 				reason: "manual",
+@@ -12775,6 +12878,7 @@ export class AgentSession {
+ 				willRetry: false,
+ 				requestId,
+ 				errorMessage,
++				...(aborted ? {} : { failure: compactionFailure(error, this._activeCompactionModel ?? model) }),
+ 			});
+ 			await this._emitSessionCompactFailed({
+ 				reason: "manual",
+@@ -12900,7 +13004,9 @@ export class AgentSession {
+ 				errorMessage: aborted
+ 					? undefined
+ 					: formatCompactionFailure("compaction", message, { model: this._compactionFailureModel() }),
+-				...(aborted ? {} : { accepted: false, failure: compactionFailure(error, this.model) }),
++				...(aborted
++					? {}
++					: { accepted: false, failure: compactionFailure(error, this._activeCompactionModel ?? this.model) }),
+ 			});
+ 			return { applied: false, reason: "rejected" };
+ 		} finally {
+@@ -12914,6 +13020,7 @@ export class AgentSession {
+ 		const controller = new AbortController();
+ 		this._claimCompactionController(controller, "compaction");
+ 		const model = this.model;
++		this._activeCompactionModel = model;
+ 		const requestId = randomUUID();
+ 		this._compactionLifecycle.begin(
+ 			{
+@@ -12985,6 +13092,7 @@ export class AgentSession {
+ 	private async _executeCompaction(request: CompactionExecutionRequest): Promise<CompactionExecutionResult> {
+ 		const model = this.model;
+ 		if (!model) throw new Error(formatNoModelSelectedMessage());
++		this._activeCompactionModel = model;
+ 		const controller = request.controller;
+ 		// Async auth and provider preparation may yield to a newer route. A stale
+ 		// controller must never promote itself into a lifecycle generation.
+@@ -13106,7 +13214,13 @@ export class AgentSession {
+ 					// request is checked again where it is sent (completeSummarization). After a failure the request
+ 					// moves down the fallback chain (senpi#9320), whose rungs all have credentials.
+ 					const inputTokens =
+-						estimateMessagesTokens([...preparation.messagesToSummarize, ...preparation.turnPrefixMessages]) +
++						// This request is text only, so pictures must not rule a model out.
++						estimateMessagesTokens(
++							elideOldImages(
++								convertToLlm([...preparation.messagesToSummarize, ...preparation.turnPrefixMessages]),
++								compactionImageOptions(undefined, true),
++							),
++						) +
+ 						Math.ceil(
+ 							JSON.stringify([
+ 								this.agent.state.systemPrompt,
+@@ -13119,11 +13233,15 @@ export class AgentSession {
+ 					const compactionModel = this._resolveCompactionModel(model, inputTokens);
+ 					const candidates = [
+ 						compactionModel,
+-						...this._retryFallback.compactionFallbackCandidates(compactionModel, this.thinkingLevel),
++						...this._retryFallback
++							.compactionFallbackCandidates(compactionModel, this.thinkingLevel)
++							.filter((candidate) => summaryUnavailable(this.sessionManager, candidate) === undefined),
+ 					];
+ 					for (let index = 0; index < candidates.length; index++) {
+ 						const candidate = candidates[index];
+ 						if (signal.aborted) throw new CompactionCancelledError();
++						this._activeCompactionModel = candidate;
++						let authReady = false;
+ 						try {
+ 							const {
+ 								model: requestModel,
+@@ -13137,6 +13255,7 @@ export class AgentSession {
+ 								signal,
+ 								this._summarizationRetryCallbacks({ source: "compaction", reason: request.reason }),
+ 							);
++							authReady = true;
+ 							compactionResult = await this._runDefaultCompaction(
+ 								preparation,
+ 								requestModel,
+@@ -13162,13 +13281,26 @@ export class AgentSession {
+ 							};
+ 							break;
+ 						} catch (candidateError) {
++							if (signal.aborted || isCompactionExecutionAborted(candidateError)) throw candidateError;
++							const failure = compactionFailure(candidateError, candidate, {
++								inputTokens,
++								...(authReady ? {} : { requestSent: false }),
++							});
++							noteSummaryUnavailable(this.sessionManager, candidate, failure);
++							if (isSummaryBlock({ failure }) && index === candidates.length - 1) {
++								try {
++									const next = this._resolveCompactionModel(model, inputTokens);
++									if (!candidates.includes(next)) candidates.push(next);
++								} catch {
++									// Nothing else can serve: this candidate's own failure is the one to report.
++								}
++							}
+ 							if (
+-								signal.aborted ||
+-								isCompactionExecutionAborted(candidateError) ||
+-								(candidateError instanceof Error && candidateError.name === "SummarizationOverflowExhaustedError") ||
++								// The provider refused this conversation as too large: no other rung is billed for it.
++								(failure.kind === "context_budget" && failure.requestSent === true) ||
+ 								index === candidates.length - 1
+ 							) {
+-								throw candidateError;
++								throw withFailure(candidateError, failure);
+ 							}
+ 							this._retryFallback.noteHealthFailure(candidate, this.thinkingLevel, {
+ 								errorMessage: candidateError instanceof Error ? candidateError.message : String(candidateError),
+@@ -13377,7 +13509,7 @@ export class AgentSession {
+ 					"cancelled-by-extension",
+ 					aborted,
+ 					aborted ? undefined : "Compaction failed; previous context retained",
+-					aborted ? undefined : compactionFailure(error, model),
++					aborted ? undefined : compactionFailure(error, this._activeCompactionModel ?? model),
+ 				);
+ 			}
+ 			throw new CompactionExecutionError(error, ownsTerminalTransition, aborted);
+@@ -13562,6 +13694,9 @@ export class AgentSession {
+ 	 * deeper in compaction or the provider request.
+ 	 */
+ 	private async _assertModelReadyForTurn(): Promise<void> {
++		// zigmini: a held switch leaves a model that cannot summarize before the turn checks that model's login.
++		if (this._pendingModelSwitch !== undefined && this._summaryUnavailableForSwitch())
++			await this._applyPendingModelSwitch(undefined, false, "pre_prompt");
+ 		if (!this.model) {
+ 			throw new ModelNotReadyError(formatNoModelSelectedMessage(), "no_model_selected");
+ 		}
+@@ -13614,6 +13749,12 @@ export class AgentSession {
+ 		inlineReason: "pre_prompt" | "threshold",
+ 		retryAfterCompaction = false,
+ 	): Promise<boolean> {
++		// zigmini: a held switch comes first: its checkpoint can release an admission the old model blocked.
++		if (this._pendingModelSwitch !== undefined) {
++			const applied = await this._applyPendingModelSwitch(assistantMessage, skipAbortedCheck, inlineReason);
++			this._releaseBlockedPostCompactionAdmissionIfReduced();
++			return applied;
++		}
+ 		this._releaseBlockedPostCompactionAdmissionIfReduced();
+ 		const blockedAdmission = this._blockedPostCompactionAssistant;
+ 		if (blockedAdmission !== undefined && blockedAdmission.assistant === assistantMessage) {
+@@ -13622,9 +13763,6 @@ export class AgentSession {
+ 
+ 		const settings = this._getCompactionSettings();
+ 		const model = this.model;
+-		if (this._pendingModelSwitch !== undefined) {
+-			return await this._applyPendingModelSwitch(assistantMessage, skipAbortedCheck, inlineReason);
+-		}
+ 		if (this._resumeCompactionRequirement !== undefined) {
+ 			if (!model) throw new RequiredCompactionError();
+ 			// The requirement was projected at resume, possibly on another model or before a manual
+@@ -14105,6 +14243,7 @@ export class AgentSession {
+ 		// The flag reports THIS attempt's "nothing to compact" outcome only; a value left by an earlier attempt
+ 		// must not make a caller treat a cancelled or rejected compaction as too small (senpi#2925 review).
+ 		this._compactionSkippedTooSmall = false;
++		this._lastPrePromptCompactionAborted = false;
+ 		const blocked = this._automaticCompactionBlocked();
+ 		if (blocked === true || (blocked !== false && (await blocked))) {
+ 			return false;
+@@ -14140,7 +14279,15 @@ export class AgentSession {
+ 				this._overflowRecoveryRungs = 0;
+ 			}
+ 			compacted = execution.accepted;
++			this._lastPrePromptCompactionAborted =
++				controller.signal.aborted ||
++				(!execution.accepted &&
++					(execution.aborted === true ||
++						execution.rejectionCause === "stale-revision" ||
++						execution.rejectionCause === "external-owner"));
+ 		} catch (error) {
++			this._lastPrePromptCompactionAborted =
++				isCompactionExecutionAborted(error) || !compactionExecutionOwnsTerminalTransition(error);
+ 			// An error the execution does not own was already terminalized by its owner; only an owned one is reported here.
+ 			if (compactionExecutionOwnsTerminalTransition(error)) {
+ 				if (lastAssistantMessage && isContextOverflow(lastAssistantMessage, this.model?.contextWindow ?? 0)) {
+@@ -14157,6 +14304,7 @@ export class AgentSession {
+ 					willRetry: false,
+ 					requestId,
+ 					errorMessage: aborted ? undefined : `Pre-prompt compaction failed: ${errorMessage}`,
++					...(aborted ? {} : { failure: compactionFailure(error, this._activeCompactionModel ?? this.model) }),
+ 				});
+ 			}
+ 		} finally {
+@@ -14512,6 +14660,7 @@ export class AgentSession {
+ 				return endBeforeExecution();
+ 			}
+ 
++			this._activeCompactionModel = this.model;
+ 			try {
+ 				// Resolve once before admission so a pending auth refresh remains a
+ 				// cancellable boundary: the controller signal lets abort()/abortCompaction()
+@@ -14630,7 +14779,9 @@ export class AgentSession {
+ 				willRetry: false,
+ 				requestId,
+ 				errorMessage: formattedErrorMessage,
+-				...(aborted ? {} : { accepted: false, failure: compactionFailure(error, this.model) }),
++				...(aborted
++					? {}
++					: { accepted: false, failure: compactionFailure(error, this._activeCompactionModel ?? this.model) }),
+ 			});
+ 			await this._emitSessionCompactFailed({
+ 				reason,
+@@ -14990,6 +15141,7 @@ export class AgentSession {
+ 				offload: (id, args, options) =>
+ 					offload(this._toolDispatcher, this._extensionRunner.getAllChildModules(), id, args, options),
+ 				getModel: () => this.model,
++				getModelSwitchState: () => ({ current: this.model, pending: this._pendingModelSwitch?.model }),
+ 				getServiceTier: () => this.serviceTier,
+ 				getEffectiveServiceTier: () => this.effectiveServiceTier,
+ 				getScopedModels: () => this._scopedModels,
+@@ -15173,6 +15325,9 @@ export class AgentSession {
+ 											: formatCompactionFailure("compaction", err.message, {
+ 													model: this._compactionFailureModel(),
+ 												}),
++										...(aborted
++											? {}
++											: { failure: compactionFailure(error, this._activeCompactionModel ?? this.model) }),
+ 									});
+ 								} catch (observerError) {
+ 									reportCompactFailure(observerError);
+diff --git a/packages/coding-agent/src/core/compaction/compaction-execution.ts b/packages/coding-agent/src/core/compaction/compaction-execution.ts
+index 60828152..e25cd0ef 100644
+--- a/packages/coding-agent/src/core/compaction/compaction-execution.ts
++++ b/packages/coding-agent/src/core/compaction/compaction-execution.ts
+@@ -1,14 +1,6 @@
+ import type { AgentMessage, StreamFn, ThinkingLevel } from "@earendil-works/pi-agent-core";
+ import { isContextOverflow, type RetryCallbacks, type RetryPolicy } from "@earendil-works/pi-ai";
+ import type { AssistantMessage, Model, Usage } from "@earendil-works/pi-ai/compat";
+-import {
+-	allowOverflowRetry,
+-	boundSummarizationInput,
+-	estimateSerializedTokens,
+-	SummarizationOverflowExhaustedError,
+-	shrinkSummarizationInputForOverflowRetry,
+-} from "./overflow-retry.ts";
+-import { serializeSummarizationInput } from "./summarization-input-text.ts";
+ import { convertToLlm } from "../messages.ts";
+ import { combineUsage } from "../usage-totals.ts";
+ import {
+@@ -23,6 +15,8 @@ import {
+ 	generateSummaryWithUsage,
+ 	getSummarizationFailure,
+ 	type SummarizationStreamFn,
++	summaryTooLargeError,
++	withoutContextImages,
+ } from "./compaction.ts";
+ import { appendChunkLog, renderLog } from "./chunks/chunk-log.ts";
+ import { parseChunkAnswer } from "./chunks/chunk-schema.ts";
+@@ -31,7 +25,6 @@ import {
+ 	computeFileLists,
+ 	contentTextForSummary,
+ 	formatFileOperations,
+-	SUMMARIZATION_SYSTEM_PROMPT,
+ 	serializeConversation,
+ } from "./utils.ts";
+ 
+@@ -339,39 +332,14 @@ async function generateTurnPrefixSummary(
+ 	) {
+ 		sourceContext = undefined;
+ 	}
+-	// The standalone request is bounded to the window with the same rule as the history summary (senpi#4079): a
+-	// turn close to the window by itself must not make its prefix summary overflow it, or the compaction never
+-	// succeeds. Inside the turn the request is kept and its oldest tool steps go first.
+-	const promptTokens = Math.ceil(
+-		`${SUMMARIZATION_SYSTEM_PROMPT}# Conversation\n\n\n# Instructions\n${TURN_PREFIX_SUMMARIZATION_PROMPT}`.length /
+-			4,
+-	);
+-	const prepareTextSource = async () => {
++	// zigmini: sent whole, like the history summary; a request that is too large may only lose its pictures.
++	let promptText = SOURCE_CONTEXT_TURN_PREFIX_SUMMARIZATION_PROMPT;
++	if (!sourceContext) {
+ 		const source = transformContext ? await transformContext(messages, signal) : messages;
+-		const fits =
+-			estimateSerializedTokens(serializeConversation(convertToLlm(source))) + promptTokens + maxTokens <=
+-			model.contextWindow;
+-		return {
+-			source,
+-			messages:
+-				model.contextWindow > 0 && !fits
+-					? boundSummarizationInput(source, model.contextWindow, promptTokens)
+-					: source,
+-		};
+-	};
+-	let textSource = sourceContext ? undefined : await prepareTextSource();
+-	const overflowStartedAt = Date.now();
+-	let overflowAttempts = 0;
++		promptText = `# Conversation\n${serializeConversation(convertToLlm(source))}\n\n# Instructions\n${TURN_PREFIX_SUMMARIZATION_PROMPT}`;
++	}
+ 	let response: AssistantMessage;
+ 	while (true) {
+-		let promptText: string;
+-		if (!textSource) {
+-			promptText = SOURCE_CONTEXT_TURN_PREFIX_SUMMARIZATION_PROMPT;
+-		} else {
+-			const conversationText = serializeSummarizationInput(textSource.source, textSource.messages);
+-			promptText = `# Conversation\n${conversationText}\n\n# Instructions\n${TURN_PREFIX_SUMMARIZATION_PROMPT}`;
+-		}
+-
+ 		response = await completeSummarization(
+ 			model,
+ 			buildSummarizationContext(promptText, sourceContext),
+@@ -395,20 +363,8 @@ async function generateTurnPrefixSummary(
+ 			"prefix",
+ 		);
+ 		if (!isContextOverflow(response, model.contextWindow)) break;
+-		if (!textSource) {
+-			// The native context was refused; the text request is smaller and carries no images (senpi#9482).
+-			sourceContext = undefined;
+-			textSource = await prepareTextSource();
+-			continue;
+-		}
+-		if (model.contextWindow <= 0) break;
+-		overflowAttempts += 1;
+-		const elapsedMs = Date.now() - overflowStartedAt;
+-		const shrunk = allowOverflowRetry(overflowAttempts, elapsedMs)
+-			? shrinkSummarizationInputForOverflowRetry(textSource.messages, model.contextWindow, promptTokens)
+-			: undefined;
+-		if (shrunk === undefined) throw new SummarizationOverflowExhaustedError(overflowAttempts, elapsedMs);
+-		textSource = { ...textSource, messages: shrunk };
++		sourceContext = withoutContextImages(sourceContext);
++		if (!sourceContext) throw summaryTooLargeError(model, true);
+ 	}
+ 
+ 	const failure = getSummarizationFailure(response, "Turn prefix summarization");
+diff --git a/packages/coding-agent/src/core/compaction/compaction.ts b/packages/coding-agent/src/core/compaction/compaction.ts
+index 5e742a02..658c7c7c 100644
+--- a/packages/coding-agent/src/core/compaction/compaction.ts
++++ b/packages/coding-agent/src/core/compaction/compaction.ts
+@@ -30,18 +30,15 @@ import type {
+ import { streamSimple } from "@earendil-works/pi-ai/compat";
+ import { beginDeliveryOperation, observeSummaryRetries } from "../delivery-timing.ts";
+ import { estimateContextTokens as estimateProviderContextTokens } from "@earendil-works/pi-ai/utils/estimate";
+-import {
+-	allowOverflowRetry,
+-	boundSummarizationInput,
+-	cjkExtraChars,
+-	estimateSerializedTokens,
+-	SummarizationOverflowExhaustedError,
+-	shrinkSummarizationInputForOverflowRetry,
+-} from "./overflow-retry.ts";
+-import { serializeSummarizationInput } from "./summarization-input-text.ts";
++import { cjkExtraChars } from "./overflow-retry.ts";
+ import { resolveEffectiveReserveTokens } from "../extensions/builtin/compaction/policy.ts";
+ import { withoutServerSearch } from "../extensions/builtin/server-search-fallback.ts";
+-import { convertToLlm, isContextExcludedCustomMessage } from "../messages.ts";
++import {
++	compactionImageOptions,
++	convertToLlm,
++	elideOldImages,
++	isContextExcludedCustomMessage,
++} from "../messages.ts";
+ import {
+ 	buildSessionProjection,
+ 	type CompactionEntry,
+@@ -908,6 +905,20 @@ export function createSummarizationOptions(
+ 	return options;
+ }
+ 
++/** zigmini: a summary request the model cannot hold fails the compaction, and the conversation stays as it is. */
++export function summaryTooLargeError(model: Model<any>, requestSent: boolean): Error {
++	return Object.assign(new Error("Compaction request exceeds the selected model context budget"), {
++		failure: { kind: "context_budget", provider: model.provider, model: model.id, requestSent },
++	});
++}
++
++/** zigmini: `context` with its pictures left out and every text as it was; undefined when it holds no picture. */
++export function withoutContextImages(context: Context | undefined): Context | undefined {
++	if (!context) return undefined;
++	const messages = elideOldImages(context.messages, compactionImageOptions(undefined, true));
++	return messages === context.messages ? undefined : { ...context, messages };
++}
++
+ /**
+  * Shared choke point for every compaction/branch-summary summarization call. Wraps the
+  * single LLM call in {@link retryAssistantCall} so transient stream drops (e.g.
+@@ -942,9 +953,7 @@ export async function completeSummarization(
+ 		model.contextWindow <= 0 ||
+ 		estimateProviderContextTokens(context).tokens + (options.maxTokens ?? 0) > model.contextWindow
+ 	) {
+-		throw Object.assign(new Error("Compaction request exceeds the selected model context budget"), {
+-			failure: { kind: "context_budget", provider: model.provider, model: model.id },
+-		});
++		throw summaryTooLargeError(model, false);
+ 	}
+ 	const callerSignal = options.signal;
+ 	// The 120s floor was tuned for healthy summaries; a large session feeds the
+@@ -1117,8 +1126,6 @@ export function cacheFriendlyContextFits(model: Model<any>, context: TranscriptC
+ 	);
+ }
+ 
+-const SUMMARY_PROMPT_WRAPPERS = "<conversation>\n\n</conversation>\n\n<previous-summary>\n\n</previous-summary>\n\n";
+-
+ /** Generate or update a conversation summary and return its provider usage. */
+ export async function generateSummaryWithUsage(
+ 	currentMessages: AgentMessage[],
+@@ -1157,43 +1164,19 @@ export async function generateSummaryWithUsage(
+ 		sourceContext = undefined;
+ 	}
+ 
+-	// The serialized history is bounded to the window with the builtin compaction's rule (senpi#4032): a history
+-	// that is close to the window by construction (an overflow, a required pre-prompt compaction) must not make the
+-	// summary request overflow the same window, or the compaction - and with it overflow recovery - never succeeds.
+-	const prepareTextSource = async () => {
++	// zigmini: the history is sent whole. Upstream drops old messages to fit the window, before the first request and
++	// again after a refusal (senpi#4032, #4079); here a request that is too large may only lose its pictures.
++	let promptText = sourceContextPrompt;
++	if (!sourceContext) {
+ 		const source = await transformSummarySource(currentMessages, previousSummary, transformContext, signal);
+-		const prompt = withFocus(source.previousSummary ? UPDATE_SUMMARIZATION_PROMPT : SUMMARIZATION_PROMPT);
+-		// Weighed like the history (senpi#4079): a CJK previous summary or focus is part of what is sent.
+-		const promptTokens = estimateSerializedTokens(
+-			`${SUMMARIZATION_SYSTEM_PROMPT}${prompt}${source.previousSummary ?? ""}${SUMMARY_PROMPT_WRAPPERS}`,
+-		);
+-		// Measured on what is sent (serialization already truncates long tool results), so a fitting request is unchanged.
+-		const fits =
+-			estimateSerializedTokens(serializeConversation(convertToLlm(source.messages))) + promptTokens + maxTokens <=
+-			model.contextWindow;
+-		const messages =
+-			model.contextWindow > 0 && !fits
+-				? boundSummarizationInput(source.messages, model.contextWindow, promptTokens)
+-				: source.messages;
+-		return { source, prompt, promptTokens, messages };
+-	};
+-	let textSource = sourceContext ? undefined : await prepareTextSource();
+-	const overflowStartedAt = Date.now();
+-	let overflowAttempts = 0;
++		promptText = `<conversation>\n${serializeConversation(convertToLlm(source.messages))}\n</conversation>\n\n`;
++		if (source.previousSummary) {
++			promptText += `<previous-summary>\n${source.previousSummary}\n</previous-summary>\n\n`;
++		}
++		promptText += withFocus(source.previousSummary ? UPDATE_SUMMARIZATION_PROMPT : SUMMARIZATION_PROMPT);
++	}
+ 	let response: AssistantMessage;
+ 	while (true) {
+-		let promptText = "";
+-		if (textSource) {
+-			// Bounding drops messages from the summary for good: each gap is marked where it is, so the summary records
+-			// it instead of silently losing it (senpi#4079).
+-			const conversationText = serializeSummarizationInput(textSource.source.messages, textSource.messages);
+-			promptText = `<conversation>\n${conversationText}\n</conversation>\n\n`;
+-			if (textSource.source.previousSummary) {
+-				promptText += `<previous-summary>\n${textSource.source.previousSummary}\n</previous-summary>\n\n`;
+-			}
+-		}
+-		promptText += textSource?.prompt ?? sourceContextPrompt;
+-
+ 		const completionOptions = createSummarizationOptions(
+ 			model,
+ 			maxTokens,
+@@ -1217,20 +1200,9 @@ export async function generateSummaryWithUsage(
+ 			summarizationMaxDurationMs,
+ 		);
+ 		if (!isContextOverflow(response, model.contextWindow)) break;
+-		if (!textSource) {
+-			// The native context was refused; the text request is smaller and carries no images (senpi#9482).
+-			sourceContext = undefined;
+-			textSource = await prepareTextSource();
+-			continue;
+-		}
+-		if (model.contextWindow <= 0) break;
+-		overflowAttempts += 1;
+-		const elapsedMs = Date.now() - overflowStartedAt;
+-		const shrunk = allowOverflowRetry(overflowAttempts, elapsedMs)
+-			? shrinkSummarizationInputForOverflowRetry(textSource.messages, model.contextWindow, textSource.promptTokens)
+-			: undefined;
+-		if (shrunk === undefined) throw new SummarizationOverflowExhaustedError(overflowAttempts, elapsedMs);
+-		textSource = { ...textSource, messages: shrunk };
++		// The serialized text request carries no pictures, so only a native context has any to leave out.
++		sourceContext = withoutContextImages(sourceContext);
++		if (!sourceContext) throw summaryTooLargeError(model, true);
+ 	}
+ 
+ 	const failure = getSummarizationFailure(response, "Summarization");
+diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts
+index 0ce0f7d6..f85bd175 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/stream.ts
+@@ -10,6 +10,7 @@ import {
+ import { LONG_CONTEXT_FALLBACK_DIAGNOSTIC, LONG_CONTEXT_FALLBACK_NOTICE } from "../../../provider-notices.ts";
+ import { getSessionClaudeAccountPin } from "./account-command.ts";
+ import { accountLabel } from "./account-context.ts";
++import { AllAccountsBlockedError } from "./affinity.ts";
+ import { queryWithAuthLane } from "./auth-lane.ts";
+ import { coldSeedCalibration, fixedOverheadOverflow, markColdSeedOverflow } from "./cold-seed-budget.ts";
+ import {
+@@ -73,6 +74,7 @@ export function streamAnthropicSubscription(
+ 		let wasAborted = false;
+ 		let started = false;
+ 		let sawStreamEvent = false;
++		let responded = false;
+ 		const onAttemptStart = (): void => {
+ 			delete output.responseId;
+ 			output.usage = emptyOutput(model).usage;
+@@ -353,6 +355,7 @@ export function streamAnthropicSubscription(
+ 					);
+ 
+ 			for await (const message of messages) {
++				if (message.type === "assistant" || message.type === "result" || message.type === "stream_event") responded = true;
+ 				const refusal = refusalError(message);
+ 				if (refusal) throw refusal;
+ 				const failure =
+@@ -451,6 +454,9 @@ export function streamAnthropicSubscription(
+ 			}
+ 			const diagnostic = output.stopReason === "error" ? anthropicSubscriptionDiagnostic(error) : undefined;
+ 			if (diagnostic !== undefined) output.providerDiagnostic = diagnostic;
++			// zigmini: only what is known: Claude answered, or the account pool refused before any query started.
++			if (responded) output.requestSent = true;
++			else if (error instanceof AllAccountsBlockedError && sdkQuery === undefined) output.requestSent = false;
+ 			markColdSeedOverflow(output, model, coldSeedAttempt, coldSeedEstimate, options?.sessionId);
+ 			stream.push({ type: "error", reason: output.stopReason, error: output });
+ 		} finally {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/context-reduction-lifecycle.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/context-reduction-lifecycle.ts
+index fd8768fa..11045827 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/context-reduction-lifecycle.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/context-reduction-lifecycle.ts
+@@ -1,4 +1,5 @@
+ import type { Tool } from "@earendil-works/pi-ai";
++import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import type { SessionEntry } from "../../../session-manager.ts";
+ import type { ContextEvent, ExtensionAPI, ExtensionContext } from "../../types.ts";
+ import { buildCompactionContext } from "./context-pipeline.ts";
+@@ -20,11 +21,24 @@ import { estimateTotalTokens } from "../../../compaction/overflow-retry.ts";
+ import { computeEffectiveThreshold } from "./policy.ts";
+ import type { CompactionYieldSnapshot } from "./state.ts";
+ 
++/**
++ * zigmini: tells a message the session already holds from one still to be saved. A live or cloned message has no entry id,
++ * and a custom message gets a new time when it is saved.
++ */
++function messageKey(message: AgentMessage): string {
++	if (message.role === "custom") return `custom:${message.customType}:${JSON.stringify(message.content)}`;
++	return `${message.role}:${message.timestamp}:${message.role === "toolResult" ? message.toolCallId : ""}`;
++}
++
+ export function registerContextReductionLifecycle(
+ 	pi: ExtensionAPI,
+ 	options: {
+ 		emergencyPruneLatch: EmergencyPruneLatch;
+ 		emergencyInstructions: string;
++		/** zigmini: summaries are off or their model rests, so an oversized context is reduced without one. */
++		needsDeterministicCompaction: (ctx: ExtensionContext) => boolean;
++		/** Reduces the session to fit beside `pendingTokens` of messages it does not hold yet; answers whether it applied. */
++		reduceContext: (ctx: ExtensionContext, pendingTokens: number) => Promise<boolean>;
+ 		getTools: () => Tool[];
+ 		getPolicy: (ctx: ExtensionContext) => {
+ 			lastYield?: CompactionYieldSnapshot;
+@@ -103,6 +117,42 @@ export function registerContextReductionLifecycle(
+ 		pending = undefined;
+ 		persist(before);
+ 	});
++	const track = (event: ContextEvent, ctx: ExtensionContext) => {
++		pending = {
++			count: event.messages.length,
++			cut: state.cutIndex,
++			hash: state.prefixHash,
++			leaf: ctx.sessionManager.getLeafId(),
++		};
++	};
++	/**
++	 * zigmini: the oversized context of a running turn, reduced by a checkpoint instead of a summary. Messages the session
++	 * does not hold yet follow the reduced context; when it still does not fit, the turn stops.
++	 */
++	const reduceWithoutSummary = async (
++		event: ContextEvent,
++		ctx: ExtensionContext,
++		input: Parameters<typeof buildCompactionContext>[0],
++		unreduced: ReturnType<typeof buildCompactionContext>,
++	) => {
++		const held = new Set((await ctx.sessionManager.buildSessionContext()).messages.map(messageKey));
++		const additions = event.messages.filter((message) => !held.has(messageKey(message)));
++		if (!(await options.reduceContext(ctx, estimateTotalTokens(additions)))) {
++			ctx.abort("system");
++			return { messages: unreduced };
++		}
++		// The accepted compaction reset this record; the reduced request starts a new one.
++		sessionId = ctx.sessionManager.getSessionId();
++		const reduced = {
++			...event,
++			messages: [...(await ctx.sessionManager.buildSessionContext()).messages, ...additions],
++		};
++		const branchEntries = input.branchEntries && (await ctx.sessionManager.getBranch());
++		const messages = buildCompactionContext({ ...input, event: reduced, branchEntries, contextReductionState: state });
++		if (state.compactionRequired) ctx.abort("system");
++		else track(reduced, ctx);
++		return { messages };
++	};
+ 	const reduceContext = (event: ContextEvent, ctx: ExtensionContext, branchEntries: SessionEntry[] | undefined) => {
+ 		// The journal may not yet contain the current user/tool message.
+ 		// The dispatcher, not transcript equality, owns request provenance.
+@@ -115,6 +165,7 @@ export function registerContextReductionLifecycle(
+ 		const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? 200_000;
+ 		const settings = ctx.getCompactionSettings();
+ 		const policy = options.getPolicy(ctx);
++		const deterministic = options.needsDeterministicCompaction(ctx);
+ 		const overheadTokens = estimateTotalTokens([
+ 			{ role: "user", content: `${ctx.getSystemPrompt()}\n${JSON.stringify(options.getTools())}`, timestamp: 0 },
+ 		]);
+@@ -131,7 +182,7 @@ export function registerContextReductionLifecycle(
+ 			usage !== undefined &&
+ 			usage.tokens >= contextWindow * computeEffectiveThreshold(contextWindow, policy.lastYield);
+ 		if (breakerFallback) options.logBreakerFallback(ctx, usage.tokens ?? 0);
+-		const messages = buildCompactionContext({
++		const input: Parameters<typeof buildCompactionContext>[0] = {
+ 			event,
+ 			ctx,
+ 			branchEntries,
+@@ -139,24 +190,30 @@ export function registerContextReductionLifecycle(
+ 			promptContextWindow,
+ 			contextReductionState: working,
+ 			contextOverheadTokens: overheadTokens,
+-			reductionCeilingTokens: Math.min(promptContextWindow, contextWindow - reserveTokens, thresholdTokens),
++			reductionCeilingTokens: Math.min(promptContextWindow, contextWindow - reserveTokens, deterministic ? Infinity : thresholdTokens),
+ 			toolAdmissionEnabled: settings.toolAdmissionEnabled !== false,
+ 			breakerFallback,
+ 			laneOwnsCompaction: policy.laneOwnsCompaction,
+ 			appendOnlyTranscript: policy.appendOnlyTranscript,
+ 			emergencyPruneLatch: live ? options.emergencyPruneLatch : { ...options.emergencyPruneLatch },
+ 			logEmergencyPrune: (fields) => options.logEmergencyPrune(ctx, fields),
+-		});
+-		// `compaction.enabled: false` turns off every automatic summarizing compaction, this handoff included;
+-		// the projection above still prunes, it just never pauses the turn to compact (oh-my-openagent#17047).
++		};
++		const messages = buildCompactionContext(input);
++		// `compaction.enabled: false` turns off every automatic summarizing compaction, this handoff included
++		// (oh-my-openagent#17047). zigmini: nothing above shortens the request, so a context over the hard limit is reduced
++		// by a checkpoint, without a summary and without pausing the turn.
+ 		// zigmini: append-only and remote-compaction lanes get no reduction either (context-pipeline.ts), so an
+ 		// oversized context there must stop the turn for compaction as well.
+-		const managed = settings.enabled && !policy.laneOwnsCompaction;
++		const managed = !policy.laneOwnsCompaction;
+ 		if (!live) return { messages };
+ 		if (!managed) {
+ 			pending = undefined;
+ 			return { messages };
+ 		}
++		if (state.compactionRequired && deterministic) {
++			pending = undefined;
++			return reduceWithoutSummary(event, ctx, input, messages);
++		}
+ 		if (state.compactionRequired) {
+ 			pending = undefined;
+ 			persist(before);
+@@ -167,12 +224,7 @@ export function registerContextReductionLifecycle(
+ 			else handoff.request(ctx);
+ 		} else {
+ 			persist(before);
+-			pending = {
+-				count: event.messages.length,
+-				cut: state.cutIndex,
+-				hash: state.prefixHash,
+-				leaf: ctx.sessionManager.getLeafId(),
+-			};
++			track(event, ctx);
+ 		}
+ 		return { messages };
+ 	};
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts
+index 1ff07425..15dd980a 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/index.ts
+@@ -59,6 +59,10 @@ import {
+ 	type SpeculativeCompactionResult,
+ 	type SpeculativeCompactionSnapshot,
+ 	SummaryGenerationError,
++	canStartSummary,
++	isSummaryBlock,
++	noteSummaryUnavailable,
++	summaryUnavailable,
+ } from "./speculative.ts";
+ import { type SpeculativeJob, trackSpeculativeJob } from "./speculative-job.ts";
+ import { assessWarmCandidateFit, readWarmCandidateBranch, type WarmCandidateFit } from "./warm-candidate.ts";
+@@ -67,6 +71,9 @@ import * as todoBridge from "./todo-bridge.ts";
+ 
+ export { getPromptContextWindow } from "./extension-wiring.ts";
+ 
++import { projectModelUsabilityBudget } from "./model-usability-budget.ts";
++import { planResumeSlice, RESUME_SLICE_SCHEMA } from "./resume-slice.ts";
++
+ import {
+ 	createBlockingRemoteCompactionEvent,
+ 	endCompactionFeedback,
+@@ -198,6 +205,7 @@ export default function compactionExtension(
+ 		if (speculativeJob !== job) return skip("superseded");
+ 		if (!sessionIdleSinceAgentEnd) return skip("turn-started");
+ 		if (isContextRetired(ctx)) return;
++		if (ctx.getCompactionSettings().enabled === false) return skip("disabled");
+ 		if (!ctx.isIdle()) return skip("not-idle");
+ 		if (lanePolicy.disablesSenpiCompaction(ctx)) return skip("lane");
+ 		if (breaker.isTripped(state, Date.now())) return skip("breaker");
+@@ -285,11 +293,12 @@ export default function compactionExtension(
+ 	}
+ 
+ 	async function startSpeculativeCompaction(ctx: ExtensionContext, customInstructions: string): Promise<void> {
+-		if (speculativeJob) return;
++		if (speculativeJob || ctx.getCompactionSettings().enabled === false) return;
+ 		if (isAutomaticCompactionBlocked(await ctx.sessionManager.getBranch(), ctx.model, ctx.getCompactionSettings())) {
+ 			return;
+ 		}
+-		const generation = ++speculativeGeneration;
++		const previousGeneration = speculativeGeneration;
++		const generation = previousGeneration + 1;
+ 		const snapshot = await createSpeculativeCompactionSnapshot(ctx, {
+ 			generation,
+ 			customInstructions,
+@@ -297,7 +306,10 @@ export default function compactionExtension(
+ 			tools: getSummarizationTools(),
+ 		});
+ 		// Another start or an invalidation may have landed while the branch was read.
+-		if (!snapshot || speculativeJob || generation !== speculativeGeneration) return;
++		if (!snapshot || speculativeJob || speculativeGeneration !== previousGeneration) return;
++		// zigmini: no warm summary, and no new generation, while the summary model rests.
++		if (!canStartSummary(ctx, snapshot)) return;
++		speculativeGeneration = generation;
+ 		getLogger(ctx).debug("speculative_started", { generation, origin: "speculative" });
+ 		launchSpeculativeJob(ctx, snapshot);
+ 	}
+@@ -416,19 +428,84 @@ export default function compactionExtension(
+ 		return await runExtensionCompaction(ctx, snapshot, signal, onProgress);
+ 	}
+ 
++	/** zigmini: whether the summary model rests after a quota or account block. */
++	function summaryIsUnavailable(ctx: ExtensionContext): boolean {
++		try {
++			return summaryUnavailable(
++				ctx.sessionManager,
++				ctx.getCompactionModel?.(ctx.getContextUsage()?.tokens ?? 0) ?? ctx.model,
++			) !== undefined;
++		} catch (error) {
++			return isSummaryBlock(error);
++		}
++	}
++
++	/** zigmini: no summary may be requested (automatic compaction is off) or can be (its model rests). */
++	function needsDeterministicCompaction(ctx: ExtensionContext): boolean {
++		return ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx);
++	}
++
++	/**
++	 * zigmini: the reduction for a required compaction without a summary request: a checkpoint that keeps the newest
++	 * messages that fit beside `pendingTokens` of input still to come. The whole transcript stays in the session file.
++	 */
++	async function deterministicCompaction(ctx: ExtensionContext, pendingTokens = 0): Promise<CompactionResult> {
++		const model = ctx.model;
++		if (!model) throw new SummaryGenerationError("model_unavailable", "Compaction model unavailable");
++		const entries = await ctx.sessionManager.getBranch();
++		const projection = projectModelUsabilityBudget({
++			model,
++			liveContextTokens: ctx.getContextUsage()?.tokens ?? 0,
++			systemPrompt: ctx.getSystemPrompt(),
++			tools: getSummarizationTools(),
++			compaction: { ...ctx.getCompactionSettings(), enabled: true, speculativeEnabled: false },
++			includeSpeculationLead: false,
++		});
++		const plan = planResumeSlice({
++			entries,
++			projection: { ...projection, safetyMarginTokens: projection.safetyMarginTokens + pendingTokens },
++		});
++		if (!plan)
++			throw new SummaryGenerationError("context_budget", "No replay-safe context suffix fits the request budget");
++		return {
++			summary: plan.summary,
++			firstKeptEntryId: plan.firstKeptEntryId,
++			tokensBefore: plan.tokensBefore,
++			details: {
++				schema: RESUME_SLICE_SCHEMA,
++				recoveryOrigin: "turn-start",
++				originalLeafId: ctx.sessionManager.getLeafId(),
++			},
++		};
++	}
++
+ 	/**
+ 	 * `branch`, when the caller already read it, lets admission and feedback begin before this call first yields.
+ 	 * zigmini: one feedback operation and one failure path for every route (warm job, remote, new summary). A blocked or
+ 	 * failed compaction never rebuilds the context without the model: it ends as a failure and keeps the previous context.
++	 * Only a compaction that may not or cannot ask for a summary at all applies a deterministic checkpoint.
+ 	 */
+ 	async function applyBlockingCompaction(
+ 		ctx: ExtensionContext,
+ 		customInstructions: string,
+ 		branch?: readonly SessionEntry[],
++		pendingTokens = 0,
+ 	): Promise<BlockingCompactionResult> {
+ 		const branchEntries = branch ?? (await ctx.sessionManager.getBranch());
+ 		const feedbackSignal = ctx.beginCompaction?.({ reason: "extension" });
+ 		try {
++			if (needsDeterministicCompaction(ctx)) {
++				invalidateSpeculativeCompaction(ctx);
++				const expectedRevision = ctx.getMessageRevision();
++				const result = await ctx.applyCompaction(await deterministicCompaction(ctx, pendingTokens), {
++					reason: "extension",
++					blocking: true,
++					expectedRevision,
++					signal: feedbackSignal,
++				});
++				endCompactionFeedback(ctx, feedbackSignal, result);
++				return result;
++			}
+ 			const provider = ctx.model?.provider;
+ 			if ((provider === "cursor" || provider === "cursor-cli-oauth") && !ctx.isIdle())
+ 				throw new SummaryGenerationError("provider", "Compaction unavailable while provider is busy");
+@@ -479,8 +556,12 @@ export default function compactionExtension(
+ 						},
+ 						remoteCompactionDependencies,
+ 					);
+-					if (remote.status === "failed")
+-						throw new SummaryGenerationError(remote.failure.kind, "Remote compaction failed", remote.failure);
++					if (remote.status === "failed") {
++						if (!isSummaryBlock(remote))
++							throw new SummaryGenerationError(remote.failure.kind, "Remote compaction failed", remote.failure);
++						// zigmini: the account is used up, so the local summary below asks the next signed-in model.
++						noteSummaryUnavailable(ctx.sessionManager, ctx.model, remote.failure);
++					}
+ 					if (remote.status === "accepted") compaction = remote.compaction;
+ 				}
+ 				compaction ??= await generateCompaction(ctx, snapshot, feedbackSignal, (delta) =>
+@@ -542,6 +623,8 @@ export default function compactionExtension(
+ 			}
+ 
+ 			await capturePendingMetadata(event.requestId, ctx);
++			if (event.reason !== "manual" && needsDeterministicCompaction(ctx))
++				return { compaction: await deterministicCompaction(ctx) };
+ 
+ 			const model = ctx.model;
+ 			if (!model) throw new SummaryGenerationError("model_unavailable", "Compaction model unavailable");
+@@ -573,8 +656,12 @@ export default function compactionExtension(
+ 					},
+ 					remoteCompactionDependencies,
+ 				);
+-				if (remote.status === "failed")
+-					throw new SummaryGenerationError(remote.failure.kind, "Remote compaction failed", remote.failure);
++				if (remote.status === "failed") {
++					if (!isSummaryBlock(remote))
++						throw new SummaryGenerationError(remote.failure.kind, "Remote compaction failed", remote.failure);
++					// zigmini: the account is used up, so the local summary below asks the next signed-in model.
++					noteSummaryUnavailable(ctx.sessionManager, model, remote.failure);
++				}
+ 				if (remote.status === "accepted") {
+ 					getLogger(ctx).debug("core_route_generated", { route: "core-route", requestId: event.requestId });
+ 					return { compaction: remote.compaction };
+@@ -720,7 +807,9 @@ export default function compactionExtension(
+ 		// The SDK owns this lane's context entirely, so even the hard-limit valve stands down;
+ 		// the circuit breaker never blocks that valve for senpi-owned lanes.
+ 		const laneOwnsCompaction = lanePolicy.disablesSenpiCompaction(ctx);
+-		const breakerCoolingDown = breaker.isTripped(state, Date.now()) || laneOwnsCompaction;
++		// zigmini: below the hard limit, a turn simply starts while summaries are off or their model rests.
++		const breakerCoolingDown =
++			breaker.isTripped(state, Date.now()) || laneOwnsCompaction || needsDeterministicCompaction(ctx);
+ 		if (!laneOwnsCompaction) await replaceRewrittenWarmJob(ctx);
+ 		const { reserveTokens, thresholdTokens, leadTokens } = resolveCompactionGeometry({
+ 			contextWindow,
+@@ -738,7 +827,12 @@ export default function compactionExtension(
+ 				threshold: settings.reserveTokens,
+ 			});
+ 			// zigmini: a turn whose required compaction failed does not start on the oversized context.
+-			const result = await applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS);
++			const result = await applyBlockingCompaction(
++				ctx,
++				EMERGENCY_COMPACTION_INSTRUCTIONS,
++				undefined,
++				pendingPromptTokens,
++			);
+ 			if (!result.applied) {
+ 				ctx.abort("system");
+ 				return undefined;
+@@ -820,6 +914,9 @@ export default function compactionExtension(
+ 	const contextReduction = registerContextReductionLifecycle(pi, {
+ 		emergencyPruneLatch,
+ 		emergencyInstructions: EMERGENCY_COMPACTION_INSTRUCTIONS,
++		needsDeterministicCompaction,
++		reduceContext: async (ctx, pendingTokens) =>
++			(await applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS, undefined, pendingTokens)).applied,
+ 		getTools: getSummarizationTools,
+ 		getPolicy: (ctx) => ({
+ 			lastYield: state.lastYield ?? undefined,
+@@ -861,7 +958,7 @@ export default function compactionExtension(
+ 
+ 	pi.on("turn_end", async (_event, ctx) => {
+ 		try {
+-			if (lanePolicy.disablesSenpiCompaction(ctx)) return;
++			if (lanePolicy.disablesSenpiCompaction(ctx) || ctx.getCompactionSettings().enabled === false) return;
+ 			handleTurnEnd(degradationState);
+ 			if (degradationState.recoveryTriggeredThisCycle) return;
+ 			if (state.lastYield && state.lastYield.savedTokens <= 0) {
+@@ -876,7 +973,7 @@ export default function compactionExtension(
+ 
+ 	pi.on("agent_end", async (event, ctx) => {
+ 		state = resetTurnCounter(state, "");
+-		if (lanePolicy.disablesSenpiCompaction(ctx)) return;
++		if (lanePolicy.disablesSenpiCompaction(ctx) || ctx.getCompactionSettings().enabled === false) return;
+ 		const usage = ctx.getContextUsage();
+ 		const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+ 		const settings = ctx.getCompactionSettings();
+@@ -967,7 +1064,11 @@ export default function compactionExtension(
+ 		if (isAbortedAssistantMessage(event)) {
+ 			invalidateSpeculativeCompaction(ctx);
+ 		}
+-		if (isMonitorableMessageEvent(event) && !lanePolicy.disablesSenpiCompaction(ctx)) {
++		if (
++			ctx.getCompactionSettings().enabled !== false &&
++			isMonitorableMessageEvent(event) &&
++			!lanePolicy.disablesSenpiCompaction(ctx)
++		) {
+ 			await handleMessageEnd(degradationState, event, {
+ 				applyCompaction: async (options) => {
+ 					return await applyBlockingCompaction(ctx, options.customInstructions);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-responses-v2.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-responses-v2.ts
+index 7d299569..d4119143 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-responses-v2.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote-responses-v2.ts
+@@ -35,6 +35,8 @@ export type ResponsesV2CompactionResult = CompactionResult<OpenAiRemoteCompactio
+ /** The provider refused a remote compaction request as too large, so no later attempt may send the same images. */
+ export class RemoteRequestTooLargeError extends Error {
+ 	override readonly name = "RemoteRequestTooLargeError";
++	/** zigmini: the kind the gateway shows when leaving the pictures out did not help. */
++	readonly failure: CompactionFailure = { kind: "context_budget", requestSent: true };
+ }
+ 
+ export function throwIfRequestTooLarge(response: AssistantMessage, contextWindow: number): void {
+@@ -147,7 +149,11 @@ export async function runOpenAiResponsesV2Compaction(args: {
+ 	// zigmini: only a normal stop is a result; anything else is a failure, never a silent fallback.
+ 	if (assistant.stopReason !== "stop" || assistant.stopDetails?.type === "refusal") {
+ 		throw Object.assign(new Error("Remote compaction did not finish normally"), {
+-			failure: { kind: assistant.stopDetails?.type === "refusal" ? "refused" : "incomplete" } satisfies CompactionFailure,
++			// zigmini: a provider error keeps its kind, so an account limit moves the summary to another model.
++			failure:
++				assistant.stopReason === "error" && assistant.stopDetails?.type !== "refusal"
++					? compactionFailure(assistant, args.model)
++					: ({ kind: assistant.stopDetails?.type === "refusal" ? "refused" : "incomplete" } satisfies CompactionFailure),
+ 		});
+ 	}
+ 	const compaction = findCompactionOutput(assistant);
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts
+index 72149368..370de028 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/openai-remote.ts
+@@ -242,6 +242,9 @@ function parseOpenAiCompactedResponse(options: {
+ 	now: () => number;
+ }): OpenAiCompactedResponse | undefined {
+ 	if (!isRecord(options.value) || !Array.isArray(options.value.output)) return undefined;
++	// zigmini: an answer the endpoint itself calls unfinished is never a checkpoint.
++	const { status, incomplete_details: incomplete } = options.value;
++	if ((typeof status === "string" && status !== "completed") || isRecord(incomplete)) return undefined;
+ 	if (options.model.api === "openai-responses") {
+ 		if (
+ 			options.value.object !== "response.compaction" ||
+@@ -544,6 +547,7 @@ async function runOpenAiCompactEndpointCompaction(options: {
+ 			modelId: options.model.id,
+ 			reason: "invalid-compact-response",
+ 			transport: "compact-endpoint",
++			failure: { kind: "incomplete" },
+ 		});
+ 		return undefined;
+ 	}
+@@ -786,9 +790,14 @@ async function runRemoteAttempt(
+ 		requestModel.contextWindow - resolveEffectiveReserveTokens(requestModel.contextWindow, requestSettings)
+ 	)
+ 		return undefined;
++	let refusedWithImages = false;
+ 	const report: EmitCompactionEvent = (data) => {
+-		// The next transport must not repeat the images of a request the provider refused as too large.
+-		if (data.action === "remote_fallback" && data.requestTooLarge) request = withImageLimit(true);
++		// The next attempt must not repeat the images of a request the provider refused as too large.
++		if (data.action === "remote_fallback" && data.requestTooLarge) {
++			const { input } = request.body;
++			refusedWithImages = limitInputImages(input, compactionImageOptions(undefined, true)) !== input;
++			request = withImageLimit(true);
++		}
+ 		emit?.(data);
+ 	};
+ 	const remoteTimeoutMs =
+@@ -851,182 +860,189 @@ async function runRemoteAttempt(
+ 	}
+ 
+ 	const siwc = requestModel.api === "openai-responses" && requestModel.compat?.siwc === true;
+-	if (supportsOpenAiResponsesRemoteCompactionV2(requestModel)) {
+-		// The v2 beta header is request-local, so the checkpoint keeps the origin every later
+-		// turn presents; fingerprinting it made replay refuse every v2 checkpoint (senpi#2378).
+-		const result = await attemptOpenAiResponsesV2Compaction({
+-			auth: { apiKey: auth.apiKey, extraBody: auth.extraBody },
+-			emit: report,
+-			event,
+-			// The subscription transport derives its canonical auth headers itself, as for a provider turn.
+-			headers:
+-				requestModel.api === "openai-codex-responses"
+-					? { ...transformedHeaders }
+-					: Object.fromEntries(requestHeaders.entries()),
+-			model: requestModel,
+-			origin,
+-			providerRequest,
+-			request,
+-			requestId: event.requestId,
+-			sessionId: ctx.sessionManager.getSessionId(),
+-			stream: resolveRemoteStreamRunner(ctx, dependencies),
+-			systemPrompt: ctx.getSystemPrompt(),
+-			timeoutMs: remoteDeadline.nextAttemptMs(),
+-			describeTimeout: (waitedMs) =>
+-				timedOut(
+-					waitedMs,
+-					requestModel.api === "openai-codex-responses" || siwc
+-						? "local-summary"
+-						: supportsOpenAiResponsesWebSocket(requestModel)
+-							? "websocket"
+-							: "compact-endpoint",
+-				),
+-		});
+-		// zigmini: a v2 attempt that ran decides the compaction; a failure is never retried over another route.
+-		return result;
+-	}
++	const attempt = async (): Promise<OpenAiRemoteCompactionResult | undefined> => {
++		if (supportsOpenAiResponsesRemoteCompactionV2(requestModel)) {
++			// The v2 beta header is request-local, so the checkpoint keeps the origin every later
++			// turn presents; fingerprinting it made replay refuse every v2 checkpoint (senpi#2378).
++			const result = await attemptOpenAiResponsesV2Compaction({
++				auth: { apiKey: auth.apiKey, extraBody: auth.extraBody },
++				emit: report,
++				event,
++				// The subscription transport derives its canonical auth headers itself, as for a provider turn.
++				headers:
++					requestModel.api === "openai-codex-responses"
++						? { ...transformedHeaders }
++						: Object.fromEntries(requestHeaders.entries()),
++				model: requestModel,
++				origin,
++				providerRequest,
++				request,
++				requestId: event.requestId,
++				sessionId: ctx.sessionManager.getSessionId(),
++				stream: resolveRemoteStreamRunner(ctx, dependencies),
++				systemPrompt: ctx.getSystemPrompt(),
++				timeoutMs: remoteDeadline.nextAttemptMs(),
++				describeTimeout: (waitedMs) =>
++					timedOut(
++						waitedMs,
++						requestModel.api === "openai-codex-responses" || siwc
++							? "local-summary"
++							: supportsOpenAiResponsesWebSocket(requestModel)
++								? "websocket"
++								: "compact-endpoint",
++					),
++			});
++			// zigmini: a v2 attempt that ran decides the compaction; a failure is never retried over another route.
++			return result;
++		}
++
++		// SIWC permits only streaming /responses; unavailable v2 falls back to the local summary.
++		if (siwc) {
++			// A v2 attempt that ran already reported its own outcome; only the skipped attempt is reported here.
++			if (!supportsOpenAiResponsesRemoteCompactionV2(requestModel)) {
++				report({
++					version: 1,
++					action: "remote_fallback",
++					route: "builtin.compaction.openai_remote",
++					requestId: event.requestId,
++					modelId: requestModel.id,
++					reason: "siwc-remote-compaction-v2-unsupported",
++				});
++			}
++			return undefined;
++		}
+ 
+-	// SIWC permits only streaming /responses; unavailable v2 falls back to the local summary.
+-	if (siwc) {
+-		// A v2 attempt that ran already reported its own outcome; only the skipped attempt is reported here.
+-		if (!supportsOpenAiResponsesRemoteCompactionV2(requestModel)) {
++		if (supportsOpenAiResponsesWebSocket(requestModel) && !remoteBudgetExhausted("websocket")) {
++			const websocketHeaders = Object.fromEntries(requestHeaders.entries());
+ 			report({
+ 				version: 1,
+-				action: "remote_fallback",
++				action: "remote_started",
+ 				route: "builtin.compaction.openai_remote",
+ 				requestId: event.requestId,
+ 				modelId: requestModel.id,
+-				reason: "siwc-remote-compaction-v2-unsupported",
++				inputItemCount: request.inputItemCount,
++				transport: "websocket",
+ 			});
+-		}
+-		return undefined;
+-	}
+-
+-	if (supportsOpenAiResponsesWebSocket(requestModel) && !remoteBudgetExhausted("websocket")) {
+-		const websocketHeaders = Object.fromEntries(requestHeaders.entries());
+-		report({
+-			version: 1,
+-			action: "remote_started",
+-			route: "builtin.compaction.openai_remote",
+-			requestId: event.requestId,
+-			modelId: requestModel.id,
+-			inputItemCount: request.inputItemCount,
+-			transport: "websocket",
+-		});
+-		try {
+-			const result = await runWithRemoteTimeout({
+-				signal: event.signal,
+-				timeoutMs: remoteDeadline.nextAttemptMs(),
+-				onTimeout: (waitedMs) =>
++			try {
++				const result = await runWithRemoteTimeout({
++					signal: event.signal,
++					timeoutMs: remoteDeadline.nextAttemptMs(),
++					onTimeout: (waitedMs) =>
++						report({
++							version: 1,
++							action: "remote_fallback",
++							route: "builtin.compaction.openai_remote",
++							requestId: event.requestId,
++							modelId: requestModel.id,
++							reason: REMOTE_COMPACTION_TIMEOUT_REASON,
++							transport: "websocket",
++							timeout: timedOut(waitedMs, "compact-endpoint"),
++						}),
++					run: (signal) =>
++						runOpenAiResponsesStreamCompaction({
++							model: requestModel,
++							auth: { apiKey: auth.apiKey, extraBody: auth.extraBody },
++							firstKeptEntryId: event.preparation.firstKeptEntryId,
++							now: dependencies.now ?? Date.now,
++							request,
++							signal,
++							streamRunner: resolveRemoteStreamRunner(ctx, dependencies),
++							systemPrompt: ctx.getSystemPrompt(),
++							headers: websocketHeaders,
++							providerRequest,
++							origin,
++						}),
++				});
++				if (result) {
+ 					report({
+ 						version: 1,
+-						action: "remote_fallback",
++						action: "remote_completed",
+ 						route: "builtin.compaction.openai_remote",
+ 						requestId: event.requestId,
+ 						modelId: requestModel.id,
+-						reason: REMOTE_COMPACTION_TIMEOUT_REASON,
++						responseId: result.details.responseId,
++						retainedInputItemCount: result.details.retainedInputItemCount,
+ 						transport: "websocket",
+-						timeout: timedOut(waitedMs, "compact-endpoint"),
+-					}),
+-				run: (signal) =>
+-					runOpenAiResponsesStreamCompaction({
+-						model: requestModel,
+-						auth: { apiKey: auth.apiKey, extraBody: auth.extraBody },
+-						firstKeptEntryId: event.preparation.firstKeptEntryId,
+-						now: dependencies.now ?? Date.now,
+-						request,
+-						signal,
+-						streamRunner: resolveRemoteStreamRunner(ctx, dependencies),
+-						systemPrompt: ctx.getSystemPrompt(),
+-						headers: websocketHeaders,
+-						providerRequest,
+-						origin,
+-					}),
+-			});
+-			if (result) {
++					});
++					return result;
++				}
++				report({
++					version: 1,
++					action: "remote_fallback",
++					route: "builtin.compaction.openai_remote",
++					requestId: event.requestId,
++					modelId: requestModel.id,
++					reason: "websocket-compaction-no-result",
++					transport: "websocket",
++				});
++			} catch (error) {
++				if (event.signal.aborted) throw error;
+ 				report({
+ 					version: 1,
+-					action: "remote_completed",
++					action: "remote_fallback",
+ 					route: "builtin.compaction.openai_remote",
+ 					requestId: event.requestId,
+ 					modelId: requestModel.id,
+-					responseId: result.details.responseId,
+-					retainedInputItemCount: result.details.retainedInputItemCount,
++					reason: error instanceof Error ? error.message : String(error),
+ 					transport: "websocket",
++					...(error instanceof RemoteRequestTooLargeError ? { requestTooLarge: true as const } : {}),
++					failure: compactionFailure(error, requestModel),
+ 				});
+-				return result;
+ 			}
++			// zigmini: a WebSocket attempt that ran decides the compaction; the compact endpoint is not tried after it.
++			return undefined;
++		}
++
++		const transformedPayload = providerRequest
++			? await providerRequest.transformPayload(request.body, requestModel)
++			: request.body;
++		if (!isOpenAiCompactBody(transformedPayload)) {
+ 			report({
+ 				version: 1,
+ 				action: "remote_fallback",
+ 				route: "builtin.compaction.openai_remote",
+ 				requestId: event.requestId,
+ 				modelId: requestModel.id,
+-				reason: "websocket-compaction-no-result",
+-				transport: "websocket",
+-			});
+-		} catch (error) {
+-			if (event.signal.aborted) throw error;
+-			report({
+-				version: 1,
+-				action: "remote_fallback",
+-				route: "builtin.compaction.openai_remote",
+-				requestId: event.requestId,
+-				modelId: requestModel.id,
+-				reason: error instanceof Error ? error.message : String(error),
+-				transport: "websocket",
+-				...(error instanceof RemoteRequestTooLargeError ? { requestTooLarge: true as const } : {}),
+-				failure: compactionFailure(error, requestModel),
++				reason: INVALID_COMPACT_REQUEST_PAYLOAD_REASON,
++				transport: "compact-endpoint",
+ 			});
++			return undefined;
+ 		}
+-		// zigmini: a WebSocket attempt that ran decides the compaction; the compact endpoint is not tried after it.
+-		return undefined;
+-	}
++		const transformedRequest = { ...request, body: transformedPayload };
++		if (remoteBudgetExhausted("compact-endpoint")) return undefined;
+ 
+-	const transformedPayload = providerRequest
+-		? await providerRequest.transformPayload(request.body, requestModel)
+-		: request.body;
+-	if (!isOpenAiCompactBody(transformedPayload)) {
+-		report({
+-			version: 1,
+-			action: "remote_fallback",
+-			route: "builtin.compaction.openai_remote",
+-			requestId: event.requestId,
+-			modelId: requestModel.id,
+-			reason: INVALID_COMPACT_REQUEST_PAYLOAD_REASON,
+-			transport: "compact-endpoint",
++		return runWithRemoteTimeout({
++			signal: event.signal,
++			timeoutMs: remoteDeadline.nextAttemptMs(),
++			onTimeout: (waitedMs) =>
++				report({
++					version: 1,
++					action: "remote_fallback",
++					route: "builtin.compaction.openai_remote",
++					requestId: event.requestId,
++					modelId: requestModel.id,
++					reason: REMOTE_COMPACTION_TIMEOUT_REASON,
++					transport: "compact-endpoint",
++					timeout: timedOut(waitedMs, "local-summary"),
++				}),
++			run: (signal) =>
++				runOpenAiCompactEndpointCompaction({
++					fetchImpl: dependencies.fetch ?? fetch,
++					headers: requestHeaders,
++					model: requestModel,
++					request: transformedRequest,
++					requestId: event.requestId,
++					signal,
++					firstKeptEntryId: event.preparation.firstKeptEntryId,
++					now: dependencies.now ?? Date.now,
++					emit: report,
++					origin,
++				}),
+ 		});
+-		return undefined;
+-	}
+-	const transformedRequest = { ...request, body: transformedPayload };
+-	if (remoteBudgetExhausted("compact-endpoint")) return undefined;
+-
+-	return runWithRemoteTimeout({
+-		signal: event.signal,
+-		timeoutMs: remoteDeadline.nextAttemptMs(),
+-		onTimeout: (waitedMs) =>
+-			report({
+-				version: 1,
+-				action: "remote_fallback",
+-				route: "builtin.compaction.openai_remote",
+-				requestId: event.requestId,
+-				modelId: requestModel.id,
+-				reason: REMOTE_COMPACTION_TIMEOUT_REASON,
+-				transport: "compact-endpoint",
+-				timeout: timedOut(waitedMs, "local-summary"),
+-			}),
+-		run: (signal) =>
+-			runOpenAiCompactEndpointCompaction({
+-				fetchImpl: dependencies.fetch ?? fetch,
+-				headers: requestHeaders,
+-				model: requestModel,
+-				request: transformedRequest,
+-				requestId: event.requestId,
+-				signal,
+-				firstKeptEntryId: event.preparation.firstKeptEntryId,
+-				now: dependencies.now ?? Date.now,
+-				emit: report,
+-				origin,
+-			}),
+-	});
++	};
++	const result = await attempt();
++	// zigmini: a request refused as too large is sent once more on the same route without its pictures (senpi#9482). The
++	// text is never shortened, and a request that had no pictures is not repeated.
++	if (result || !refusedWithImages || remoteDeadline.remainingMs() <= 0) return result;
++	return attempt();
+ }
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts
+index b2bbecd0..10802b9e 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative-summary.ts
+@@ -28,7 +28,7 @@ import { compactionImageOptions, convertToLlmForTransport } from "../../../messa
+ import { getSessionContextEntryId } from "../../../session-manager.ts";
+ import { CLAUDE_SDK_OAUTH_API_ID } from "../anthropic-subscription/api-id.ts";
+ import type { buildPrompt } from "./prompts.ts";
+-import type { SpeculativeCompactionContext, SpeculativeCompactionSnapshot } from "./speculative.ts";
++import type { SpeculativeCompactionContext, SpeculativeCompactionSnapshot, SummaryRequestFacts } from "./speculative.ts";
+ import { normalizeSummarizationTurnOrder } from "./summarization-turn-order.ts";
+ 
+ const SUMMARY_TOKEN_HEADROOM = 32_768;
+@@ -250,6 +250,8 @@ export async function generateSummaryMessage(options: {
+ 	/** Called when the request about to be sent carries pictures. */
+ 	onImagesSent?: () => void;
+ 	onProgress?: CompactionProgressCallback;
++	/** zigmini: filled while the request runs, so a failure can say how large it was and whether the provider got it. */
++	request?: SummaryRequestFacts;
+ 	prompt: ReturnType<typeof buildPrompt>;
+ 	signal?: AbortSignal;
+ 	snapshot: SpeculativeCompactionSnapshot;
+@@ -314,9 +316,10 @@ export async function generateSummaryMessage(options: {
+ 			{ role: "user", content: requestContext.systemPrompt, timestamp: 0 },
+ 			{ role: "user", content: JSON.stringify(requestContext.tools ?? []), timestamp: 0 },
+ 		]);
++		if (options.request) options.request.inputTokens = inputTokens;
+ 		if (inputTokens + maxTokens > options.snapshot.contextWindow) {
+ 			throw Object.assign(new Error("Compaction request exceeds the selected model context budget"), {
+-				failure: { kind: "context_budget", provider: model.provider, model: model.id },
++				failure: { kind: "context_budget", provider: model.provider, model: model.id, requestSent: false },
+ 			});
+ 		}
+ 		const headers = providerRequest
+@@ -331,6 +334,9 @@ export async function generateSummaryMessage(options: {
+ 			// zigmini: provider env from request-time auth, and the auxiliary kind so request rules skip the summary.
+ 			...(options.auth.env ? { env: options.auth.env } : {}),
+ 			streamKind: "auxiliary",
++			onResponse: () => {
++				if (options.request) options.request.requestSent = true;
++			},
+ 			onPayload: async (payload, model) => {
+ 				const sanitized = model.api === "anthropic-messages" ? sanitizeAnthropicPayload(payload) : payload;
+ 				return providerRequest ? await providerRequest.transformPayload(sanitized, model) : sanitized;
+diff --git a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts
+index df00bee6..bb6c2e04 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/compaction/speculative.ts
+@@ -1,3 +1,4 @@
++import { homedir } from "node:os";
+ import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import { observeSummaryRetries } from "../../../delivery-timing.ts";
+ import {
+@@ -11,6 +12,7 @@ import {
+ 	retryTransientCall,
+ 	type Tool,
+ } from "@earendil-works/pi-ai";
++import { CHATGPT_USAGE_LIMIT_PREFIX } from "@earendil-works/pi-ai/api/chatgpt-usage-limit";
+ import {
+ 	type CompactionPreparation,
+ 	type CompactionResult,
+@@ -31,8 +33,10 @@ import {
+ 	isWarmSummaryAnchorValid,
+ 	type WarmAnchorSnapshot,
+ } from "../../../compaction/warm-anchor.ts";
++import { ACCOUNT_POOL_REFUSAL_NOTE } from "../../../credential-pool/classify.ts";
+ import { CredentialFailoverError, TURN_RETRY_SUPPRESSION_PREFIX } from "../../../credential-pool/failover.ts";
+-import { convertToLlm } from "../../../messages.ts";
++import { usageLimitResetMs } from "../../../credential-pool/reset-time.ts";
++import { compactionImageOptions, convertToLlm, elideOldImages } from "../../../messages.ts";
+ import { appendChunkLog, renderLog } from "../../../compaction/chunks/chunk-log.ts";
+ import { parseChunkAnswer } from "../../../compaction/chunks/chunk-schema.ts";
+ import type { BudgetConfig, Chunk, Slots } from "../../../compaction/chunks/chunk-core.ts";
+@@ -173,6 +177,7 @@ const COMPACTION_FAILURE_KINDS: readonly CompactionFailure["kind"][] = [
+ 	"auth_missing",
+ 	"auth_expired",
+ 	"quota",
++	"account_blocked",
+ 	"org_denied",
+ 	"model_unavailable",
+ 	"refused",
+@@ -192,14 +197,159 @@ function fieldsOf(value: unknown): Record<string, unknown> {
+ 	return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+ }
+ 
++interface SummaryModel {
++	readonly provider: string;
++	readonly id: string;
++}
++type SummaryBlock = CompactionFailure & { readonly retryAt: number };
++type SummaryOwner = Partial<Pick<ReadonlySessionManager, "getSessionFile" | "getSessionId">>;
++
++/** How long a summary model rests after a limit that named no reset. */
++const DEFAULT_SUMMARY_BLOCK_MS = 30 * 60_000;
++// zigmini: a summary model out of quota or without a usable account rests until its reset, so a session does not repeat a
++// request that cannot succeed. The record belongs to the session, not to one extension load, so a reload keeps it.
++const summaryBlocks = new Map<string | SummaryOwner, Map<string, SummaryBlock>>();
++const summaryOwnerKey = (owner: SummaryOwner): string | SummaryOwner =>
++	owner.getSessionFile?.() ?? owner.getSessionId?.() ?? owner;
++
++/** The recorded failure of a summary model that is still resting. */
++export function summaryUnavailable(
++	owner: SummaryOwner,
++	model: SummaryModel | undefined,
++	now = Date.now(),
++): CompactionFailure | undefined {
++	if (!model) return undefined;
++	const block = summaryBlocks.get(summaryOwnerKey(owner))?.get(`${model.provider}/${model.id}`);
++	return block && now < block.retryAt ? block : undefined;
++}
++
++export function noteSummaryUnavailable(
++	owner: SummaryOwner,
++	model: SummaryModel,
++	failure: CompactionFailure,
++	now = Date.now(),
++): void {
++	if (failure.kind !== "quota" && failure.kind !== "account_blocked") return;
++	const key = summaryOwnerKey(owner);
++	const blocks = summaryBlocks.get(key) ?? new Map<string, SummaryBlock>();
++	blocks.set(`${model.provider}/${model.id}`, { ...failure, retryAt: failure.retryAt ?? now + DEFAULT_SUMMARY_BLOCK_MS });
++	summaryBlocks.set(key, blocks);
++}
++
++/** Whether `error` says that no summary model can be asked now (quota or account block). */
++export function isSummaryBlock(error: unknown): boolean {
++	const kind = fieldsOf(fieldsOf(error).failure).kind;
++	return kind === "quota" || kind === "account_blocked";
++}
++
++/** The failure for a summary that was not requested because its model is resting. */
++export function summaryUnavailableError(failure: CompactionFailure, inputTokens?: number): SummaryGenerationError {
++	return new SummaryGenerationError(failure.kind, "Compaction summary provider unavailable", {
++		...failure,
++		...(inputTokens === undefined ? {} : { inputTokens, inputTokensSource: "estimate" as const }),
++		requestSent: false,
++	});
++}
++
++export function withFailure(error: unknown, failure: CompactionFailure): Error {
++	return Object.assign(error instanceof Error ? error : new Error(String(error)), { failure });
++}
++
++const WITHHELD_DIAGNOSTIC = "Compaction provider failed";
++const MAX_DIAGNOSTIC_CHARS = 512;
++
++/** zigmini: provider text the gateway may show: no credentials, account names, addresses, home paths or conversation. */
++export function sanitizeSummaryDiagnostic(value: unknown): string {
++	if (typeof value !== "string" || value === "") return WITHHELD_DIAGNOSTIC;
++	// Only the provider's message is kept, never a stack, a payload or conversation text after it.
++	const body =
++		/(?:\r?\n\s*at\s+|\b(?:request[ _-]?body|response[ _-]?body|request[ _-]?payload|response[ _-]?payload|prompt|summary|conversation)\s*[:=])/i.exec(
++			value,
++		);
++	return (body ? `${value.slice(0, body.index)}[redacted]` : value)
++		.replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/g, "[redacted]")
++		.replace(/(\bauthorization\b\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\r\n,;]+)/gi, "$1[redacted]")
++		.replace(/\b(?:Bearer|Basic)\s+[^\s"'<>]+/gi, "[redacted]")
++		.replace(
++			/(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|secret)\b\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
++			"$1[redacted]",
++		)
++		.replace(/\bsk-[A-Za-z0-9_-]+\b/g, "[redacted]")
++		.replace(/\b[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\b/g, "[redacted]")
++		.replace(/\b(?:eyJ[A-Za-z0-9_-]*|e30)\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(?=$|[^A-Za-z0-9_-])/g, "[redacted]")
++		.replace(/\/(?:Users|home)\/[^/\s"']+(?=\/|\s|$)/g, "~")
++		.split(homedir())
++		.join("~")
++		.replace(/(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{24,}={0,2}/g, "[redacted]")
++		.replace(/[A-Z0-9.!#$%&'*+/=?^_\x60{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted]")
++		.replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[redacted]@")
++		.replace(/(https?:\/\/[^\s?"'<>]+)\?[^\s"'<>]*/gi, "$1")
++		.replace(/(\baccount(?:[ _-]?(?:name|id))?\s*(?:[:=]\s*)?)(?:'[^']*'|"[^"]*")/gi, "$1[redacted]")
++		.replace(/(\baccount[ _-]?(?:name|id)\s*[:=]\s*)[^\s,;]+/gi, "$1[redacted]")
++		.slice(0, MAX_DIAGNOSTIC_CHARS);
++}
++
++const finite = (value: unknown): number | undefined =>
++	typeof value === "number" && Number.isFinite(value) ? value : undefined;
++
+ /**
+- * zigmini: the typed failure of any compaction error, so the gateway can say what to fix (login, quota, model, size).
+- * A failure the error already carries wins; the model names the request that failed.
++ * The account limit behind a failed summary. Only typed evidence or the two subscriptions' own words count: other prose
++ * that mentions a limit stays an ordinary provider failure.
+  */
+-export function compactionFailure(error: unknown, model?: { provider: string; id: string }): CompactionFailure {
++function summaryLimitKind(
++	fields: Record<string, unknown>,
++	message: string,
++	model: SummaryModel | undefined,
++): "quota" | "account_blocked" | undefined {
++	const code = fieldsOf(fields.providerDiagnostic).code;
++	if (
++		fields.name === "AllAccountsBlockedError" ||
++		(typeof code === "string" && code.startsWith("account_pool_")) ||
++		(model?.provider === "anthropic-subscription" && message.includes(ACCOUNT_POOL_REFUSAL_NOTE))
++	)
++		return "account_blocked";
++	if (
++		fields.name === "AccountUsageLimitError" ||
++		fieldsOf(fields.errorCause).type === "usage_limit" ||
++		(model?.provider === "chatgpt-subscription" && message.startsWith(CHATGPT_USAGE_LIMIT_PREFIX))
++	)
++		return "quota";
++	return undefined;
++}
++
++/** What is known about the summary request itself: its size, and whether the provider got it. */
++export interface SummaryRequestFacts {
++	inputTokens?: number;
++	requestSent?: boolean;
++}
++
++/**
++ * zigmini: the typed failure of any compaction error or failed summary response, so the gateway can say what to fix
++ * (login, quota, model, size) and when to try again. A failure the error already carries wins; the model names the
++ * request that failed.
++ */
++export function compactionFailure(
++	error: unknown,
++	model?: SummaryModel,
++	request: SummaryRequestFacts = {},
++): CompactionFailure {
+ 	const fields = fieldsOf(error);
+ 	const carried = fieldsOf(fields.failure);
+-	const named = fields.refused === true ? "refused" : (carried.kind ?? fields.kind);
++	const text = fields.errorMessage ?? fields.message;
++	const message = typeof text === "string" ? text : "";
++	const limit = summaryLimitKind(fields, message, model);
++	const named = fields.refused === true ? "refused" : (carried.kind ?? limit ?? fields.kind);
++	const resetMs = limit === undefined ? undefined : usageLimitResetMs(message, Date.now());
++	const retryAt =
++		finite(carried.retryAt) ??
++		finite(fields.retryAt) ??
++		finite(fields.resetsAt) ??
++		finite(fields.soonestUnblockAt) ??
++		(limit === undefined ? undefined : finite(fieldsOf(fields.providerDiagnostic).resetsAt)) ??
++		(resetMs === undefined ? undefined : Date.now() + resetMs);
++	const measured = finite(fieldsOf(fieldsOf(fields.usage).contextUsage).input);
++	const inputTokens = measured ?? finite(carried.inputTokens) ?? request.inputTokens;
++	const requestSent = carried.requestSent ?? fields.requestSent ?? request.requestSent;
+ 	const kind = isCompactionFailureKind(named)
+ 		? named
+ 		: error instanceof StreamDurationBudgetError ||
+@@ -215,6 +365,16 @@ export function compactionFailure(error: unknown, model?: { provider: string; id
+ 		...(model ? { provider: model.provider, model: model.id } : {}),
+ 		...(typeof carried.provider === "string" ? { provider: carried.provider } : {}),
+ 		...(typeof carried.model === "string" ? { model: carried.model } : {}),
++		error: sanitizeSummaryDiagnostic(carried.error ?? message),
++		...(inputTokens === undefined
++			? {}
++			: {
++					inputTokens,
++					inputTokensSource:
++						measured !== undefined || carried.inputTokensSource === "provider" ? "provider" : "estimate",
++				}),
++		...(typeof requestSent === "boolean" ? { requestSent } : {}),
++		...(retryAt === undefined ? {} : { retryAt }),
+ 	};
+ }
+ 
+@@ -276,8 +436,13 @@ function isRefusalStop(response: AssistantMessage): boolean {
+ 	return response.stopDetails?.type === "refusal" || response.stopDetails?.type === "sensitive";
+ }
+ 
+-function summaryRequestFailureKind(response: AssistantMessage): SummaryRequestFailureKind | undefined {
++function summaryRequestFailureKind(
++	response: AssistantMessage,
++	model: SummaryModel,
++): SummaryRequestFailureKind | undefined {
+ 	if (isRefusalStop(response)) return undefined;
++	const { kind } = compactionFailure(response, model);
++	if (kind !== "provider") return kind;
+ 	return UPSTREAM_STREAM_TRUNCATED_PATTERN.test(response.errorMessage ?? "") ? "upstream-stream-truncated" : undefined;
+ }
+ 
+@@ -352,6 +517,47 @@ export async function createSpeculativeCompactionSnapshot(
+ 	};
+ }
+ 
++/** The prompt and the model of a snapshot's summary, the model chosen for the full request size (control text included). */
++function selectSummaryModel(context: SpeculativeCompactionContext, snapshot: SpeculativeCompactionSnapshot) {
++	const appendOnly = snapshot.promptVariant === "append-only";
++	const inheritedIntent = appendOnly ? undefined : resolveInheritedTaskIntent(snapshot.branchEntries ?? []);
++	const prompt = buildPrompt({
++		variant: snapshot.promptVariant,
++		previousSummary: appendOnly ? undefined : snapshot.preparation.previousSummary,
++		taskIntent: inheritedIntent,
++		customInstructions: snapshot.customInstructions,
++	});
++	const sourceMessages = [...snapshot.preparation.messagesToSummarize, ...snapshot.preparation.turnPrefixMessages];
++	const choose = (sized: AgentMessage[], withoutImages: boolean) => {
++		const inputTokens = estimateTotalTokens([
++			...sized,
++			{ role: "user", content: prompt.user, timestamp: 0 },
++			{ role: "user", content: snapshot.systemPrompt ?? prompt.system, timestamp: 0 },
++			{ role: "user", content: JSON.stringify(snapshot.tools ?? []), timestamp: 0 },
++		]);
++		const selectedModel = context.getCompactionModel?.(inputTokens) ?? snapshot.model;
++		return { appendOnly, inheritedIntent, prompt, sourceMessages, inputTokens, selectedModel, withoutImages };
++	};
++	try {
++		return choose(sourceMessages, snapshot.withoutImages ?? false);
++	} catch (error) {
++		// Pictures may be the only reason no model can hold the request. They can be left out; text cannot.
++		const converted = convertToLlm(sourceMessages);
++		const pictureless = elideOldImages(converted, compactionImageOptions(undefined, true));
++		if (fieldsOf(fieldsOf(error).failure).kind !== "context_budget" || pictureless === converted) throw error;
++		return choose(pictureless, true);
++	}
++}
++
++/** zigmini: whether a warm summary may start; one whose model is resting would only fail. Other errors surface in the run. */
++export function canStartSummary(context: SpeculativeCompactionContext, snapshot: SpeculativeCompactionSnapshot): boolean {
++	try {
++		return summaryUnavailable(context.sessionManager, selectSummaryModel(context, snapshot).selectedModel) === undefined;
++	} catch (error) {
++		return !isSummaryBlock(error);
++	}
++}
++
+ /**
+  * Generate a compaction summary for the snapshot. Resolves `undefined` only
+  * when the caller signal was aborted; every
+@@ -365,6 +571,29 @@ export async function runExtensionCompaction(
+ 	snapshot: SpeculativeCompactionSnapshot,
+ 	signal?: AbortSignal,
+ 	onProgress?: CompactionProgressCallback,
++): Promise<CompactionResult | undefined> {
++	// zigmini: a model that hits its limit now rests, so the next selection names another signed-in model. Each is asked
++	// once; when none is left, the first limit is the failure.
++	const tried = new Set<string>();
++	let first: unknown;
++	while (true) {
++		try {
++			return await requestExtensionSummary(context, snapshot, signal, onProgress);
++		} catch (error) {
++			if (signal?.aborted || !isSummaryBlock(error)) throw error;
++			const { provider, model } = compactionFailure(error);
++			first ??= error;
++			if (tried.has(`${provider}/${model}`)) throw first;
++			tried.add(`${provider}/${model}`);
++		}
++	}
++}
++
++async function requestExtensionSummary(
++	context: SpeculativeCompactionContext,
++	snapshot: SpeculativeCompactionSnapshot,
++	signal?: AbortSignal,
++	onProgress?: CompactionProgressCallback,
+ ): Promise<CompactionResult | undefined> {
+ 	if (signal?.aborted) return undefined;
+ 	// A provider is authenticated for summarization by a resolved key, a credential
+@@ -377,25 +606,14 @@ export async function runExtensionCompaction(
+ 		Boolean(
+ 			resolved.apiKey || hasCredentialHeaders(resolved.headers) || resolved.ambient || resolved.requestTimeAuth,
+ 		);
+-	const appendOnly = snapshot.promptVariant === "append-only";
+-	const inheritedIntent = appendOnly ? undefined : resolveInheritedTaskIntent(snapshot.branchEntries ?? []);
+-	const prompt = buildPrompt({
+-		variant: snapshot.promptVariant,
+-		previousSummary: appendOnly ? undefined : snapshot.preparation.previousSummary,
+-		taskIntent: inheritedIntent,
+-		customInstructions: snapshot.customInstructions,
+-	});
+-	// zigmini: the whole source is summarized: no tool-result pruning, input bounding or overflow shrinking. The model is
+-	// chosen for the full request size (control text included) and never swapped for the session model afterwards.
+-	const sourceMessages = [...snapshot.preparation.messagesToSummarize, ...snapshot.preparation.turnPrefixMessages];
++	// zigmini: the whole source is summarized: no tool-result pruning, input bounding or overflow shrinking. The selected
++	// model is never swapped for the session model afterwards.
++	const selection = selectSummaryModel(context, snapshot);
++	const { appendOnly, inheritedIntent, prompt, sourceMessages, inputTokens, selectedModel } = selection;
++	let { withoutImages } = selection;
+ 	const messages = sourceMessages;
+-	const inputTokens = estimateTotalTokens([
+-		...sourceMessages,
+-		{ role: "user", content: prompt.user, timestamp: 0 },
+-		{ role: "user", content: snapshot.systemPrompt ?? prompt.system, timestamp: 0 },
+-		{ role: "user", content: JSON.stringify(snapshot.tools ?? []), timestamp: 0 },
+-	]);
+-	const selectedModel = context.getCompactionModel?.(inputTokens) ?? snapshot.model;
++	const resting = summaryUnavailable(context.sessionManager, selectedModel);
++	if (resting) throw summaryUnavailableError(resting, inputTokens);
+ 	const configuredModel = context.getCompactionSettings?.().model;
+ 	const selectionMode = configuredModel === undefined || configuredModel === "auto" ? "auto" : "explicit";
+ 	const selectedSnapshot =
+@@ -403,32 +621,32 @@ export async function runExtensionCompaction(
+ 			? snapshot
+ 			: { ...snapshot, model: selectedModel, contextWindow: selectedModel.contextWindow };
+ 	const session = { sessionId: context.sessionManager.getSessionId() };
+-	const authFailure = (kind: CompactionFailure["kind"], message: string, cause?: unknown): SummaryGenerationError =>
+-		Object.assign(
+-			new SummaryGenerationError(kind, message, { kind, provider: selectedModel.provider, model: selectedModel.id }),
+-			cause === undefined ? {} : { cause },
+-		);
++	const authFailure = (kind: CompactionFailure["kind"], message: string, cause?: unknown): SummaryGenerationError => {
++		const details = compactionFailure(cause, selectedModel, { inputTokens });
++		const failure: CompactionFailure = { ...details, kind, requestSent: false };
++		noteSummaryUnavailable(context.sessionManager, selectedModel, failure);
++		return Object.assign(new SummaryGenerationError(kind, message, failure), cause === undefined ? {} : { cause });
++	};
+ 	let auth: ResolvedRequestAuth | undefined;
+ 	try {
+-		auth = await context.modelRegistry?.getApiKeyAndHeaders(selectedModel, session);
++		// zigmini: a pooled provider picks a healthy account itself. A token resolved here would pin the request to one
++		// account and turn that rotation off.
++		auth = context.modelRegistry?.modelRuntime?.couldRotateCredentials?.(selectedModel, undefined)
++			? { ok: true, ambient: true }
++			: await context.modelRegistry?.getApiKeyAndHeaders(selectedModel, session);
+ 	} catch (error) {
+ 		if (signal?.aborted) return undefined;
+ 		const named = fieldsOf(fieldsOf(error).failure).kind ?? fieldsOf(error).kind;
+-		const kind =
+-			named === "auth"
+-				? "auth_missing"
+-				: named === "auth_missing" ||
+-						named === "auth_expired" ||
+-						named === "quota" ||
+-						named === "org_denied" ||
+-						named === "model_unavailable"
+-					? named
+-					: "provider";
++		const kind = named === "auth" ? "auth_missing" : compactionFailure(error, selectedModel).kind;
+ 		throw authFailure(kind, "Compaction request authentication failed", error);
+ 	}
+ 	if (signal?.aborted) return undefined;
+ 	if (!auth?.ok || !authenticated(auth)) {
+-		throw authFailure("auth_missing", "Compaction request authentication unavailable");
++		const reason = auth?.ok === false ? new Error(auth.error) : undefined;
++		// The registry reports a spent or blocked account as text too; that is not a missing login.
++		const { kind } = compactionFailure(reason, selectedModel);
++		const limited = kind === "quota" || kind === "account_blocked";
++		throw authFailure(limited ? kind : "auth_missing", "Compaction request authentication unavailable", reason);
+ 	}
+ 	const requestAuth = auth;
+ 	const requestSnapshot = requestAuth.baseUrl
+@@ -441,11 +659,12 @@ export async function runExtensionCompaction(
+ 		summarizationTotalBudgetMs(requestSnapshot.preparation.settings.summarizationMaxDurationMs),
+ 	);
+ 	let appendOnlyValidationRetrySpent = false;
+-	const withoutImages = snapshot.withoutImages ?? false;
+ 
+ 	while (true) {
+ 		if (signal?.aborted) return undefined;
+ 		let response: Message | undefined;
++		let request: SummaryRequestFacts = { inputTokens };
++		const sent = { images: false };
+ 		const retryStartedMs = Date.now();
+ 		// Only the routes that block the user's turn retry here. The speculative
+ 		// warm-up owns its own bounded retry (`idle-retry.ts`) with idle/breaker
+@@ -468,13 +687,20 @@ export async function runExtensionCompaction(
+ 			// replaying the same request.
+ 			response = await retryTransientCall(
+ 				async () => {
++					const blocked = summaryUnavailable(context.sessionManager, selectedModel);
++					if (blocked) throw summaryUnavailableError(blocked, inputTokens);
++					request = { inputTokens };
+ 					const attempt = await generateSummaryMessage({
+ 						context,
++						request,
+ 						// Re-clamped per attempt, not per loop turn: a retry that starts
+ 						// near the deadline gets only what is left, and none starts past it.
+ 						maxDurationMs: deadline.attemptBudgetMs(attemptBudgetMs),
+ 						messages,
+ 						withoutImages,
++						onImagesSent: () => {
++							sent.images = true;
++						},
+ 						onProgress,
+ 						prompt,
+ 						signal,
+@@ -493,13 +719,15 @@ export async function runExtensionCompaction(
+ 						(attempt.stopReason === "error" || isRefusalStop(attempt)) &&
+ 						!isContextOverflow(attempt, requestSnapshot.contextWindow)
+ 					) {
+-						const failureKind = summaryRequestFailureKind(attempt);
+-						throw new SummaryRequestError(
++						const failureKind = summaryRequestFailureKind(attempt, selectedModel);
++						const failed = new SummaryRequestError(
+ 							attempt.errorMessage || "Compaction summary request failed",
+ 							attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt),
+ 							failureKind,
+ 							isRefusalStop(attempt),
+ 						);
++						const details = compactionFailure(attempt, selectedModel, request);
++						throw withFailure(failed, { ...details, kind: failed.failure.kind });
+ 					}
+ 					return attempt;
+ 				},
+@@ -514,21 +742,37 @@ export async function runExtensionCompaction(
+ 			);
+ 		} catch (error) {
+ 			if (signal?.aborted) return undefined;
+-			throw error;
++			const failure = compactionFailure(error, selectedModel, request);
++			if (failure.kind === "context_budget" && sent.images) {
++				withoutImages = true;
++				continue;
++			}
++			noteSummaryUnavailable(context.sessionManager, selectedModel, failure);
++			throw withFailure(error, failure);
+ 		}
+ 		// zigmini: only the caller's abort resolves without a result; an aborted stream is an incomplete summary.
+ 		if (!response && signal?.aborted) return undefined;
+ 
+-		// zigmini: an input the provider cannot hold fails the compaction; nothing is shrunk or left out to make it fit.
++		// zigmini: an input the provider cannot hold is asked for once more without its pictures (senpi#9482). The text is
++		// never shortened: still too large, or without pictures, it fails the compaction.
+ 		if (response && isAssistantMessage(response) && isContextOverflow(response, requestSnapshot.contextWindow)) {
++			if (sent.images) {
++				withoutImages = true;
++				continue;
++			}
+ 			throw new SummaryGenerationError("context_budget", "Compaction input exceeds the provider context budget", {
++				...compactionFailure(response, selectedModel, request),
+ 				kind: "context_budget",
+-				provider: selectedModel.provider,
+-				model: selectedModel.id,
+ 			});
+ 		}
+ 
+-		const parsedSummary = validateSummaryResponse(response);
++		let parsedSummary: ReturnType<typeof validateSummaryResponse>;
++		try {
++			parsedSummary = validateSummaryResponse(response);
++		} catch (error) {
++			const details = compactionFailure(response, selectedModel, request);
++			throw withFailure(error, { ...details, kind: compactionFailure(error).kind });
++		}
+ 		const observed =
+ 			response && isAssistantMessage(response) && response.responseModel
+ 				? { observedProvider: response.provider, observedModel: response.responseModel }
+diff --git a/packages/coding-agent/src/core/extensions/runner.ts b/packages/coding-agent/src/core/extensions/runner.ts
+index cc66776d..f996392c 100644
+--- a/packages/coding-agent/src/core/extensions/runner.ts
++++ b/packages/coding-agent/src/core/extensions/runner.ts
+@@ -729,6 +729,7 @@ export class ExtensionRunner {
+ 	/** Waits of the handlers that decide whether and how a prompt starts; no turn owns them yet (senpi#9470). */
+ 	private readonly preflightHandlerWaits = new HeldHandlerWaits();
+ 	private getModel: () => Model<any> | undefined = () => undefined;
++	private getModelSwitchStateFn: ExtensionContextActions["getModelSwitchState"];
+ 	private getServiceTier: () => ServiceTier | undefined = () => undefined;
+ 	private getEffectiveServiceTier: () => ServiceTier | undefined = () => this.getServiceTier();
+ 	private getScopedModels: () => readonly ScopedModel[] = () => [];
+@@ -1031,6 +1032,7 @@ export class ExtensionRunner {
+ 		this.offloadFn = contextActions.offload;
+ 		// Context actions (required)
+ 		this.getModel = contextActions.getModel;
++		this.getModelSwitchStateFn = contextActions.getModelSwitchState;
+ 		this.getServiceTier = contextActions.getServiceTier;
+ 		this.getEffectiveServiceTier = contextActions.getEffectiveServiceTier ?? contextActions.getServiceTier;
+ 		this.getScopedModels = contextActions.getScopedModels;
+@@ -2062,6 +2064,10 @@ export class ExtensionRunner {
+ 				runner.assertActive();
+ 				return getModel();
+ 			},
++			getModelSwitchState: () => {
++				runner.assertActive();
++				return runner.getModelSwitchStateFn?.() ?? { current: getModel(), pending: undefined };
++			},
+ 			get serviceTier() {
+ 				runner.assertActive();
+ 				return getServiceTier();
+diff --git a/packages/coding-agent/src/core/extensions/types.ts b/packages/coding-agent/src/core/extensions/types.ts
+index 164ec767..9e9632cd 100644
+--- a/packages/coding-agent/src/core/extensions/types.ts
++++ b/packages/coding-agent/src/core/extensions/types.ts
+@@ -600,6 +600,7 @@ export interface CompactionFailure {
+ 		| "auth_missing"
+ 		| "auth_expired"
+ 		| "quota"
++		| "account_blocked"
+ 		| "org_denied"
+ 		| "model_unavailable"
+ 		| "refused"
+@@ -611,6 +612,14 @@ export interface CompactionFailure {
+ 		| "provider";
+ 	provider?: string;
+ 	model?: string;
++	/** The provider's own words without private data, at most 512 characters. */
++	error?: string;
++	inputTokens?: number;
++	inputTokensSource?: "estimate" | "provider";
++	/** Whether the provider got the request; absent when unknown. */
++	requestSent?: boolean;
++	/** When a quota or account block ends (epoch ms), when known. */
++	retryAt?: number;
+ }
+ 
+ export interface EndCompactionOptions {
+@@ -835,6 +844,8 @@ export interface ExtensionContext {
+ 	 * `compaction.model` that cannot serve throws a typed failure instead of falling back.
+ 	 */
+ 	getCompactionModel?(inputTokens?: number): Model<Api> | undefined;
++	/** zigmini: the model in force and the one a held switch waits to apply; the gateway shows both. */
++	getModelSwitchState?(): { current: Model<Api> | undefined; pending: Model<Api> | undefined };
+ 	/**
+ 	 * Longest a tool may block in the foreground before the active model's prompt
+ 	 * cache expires, or `undefined` when no cache-derived budget applies. Reads the
+@@ -4353,6 +4364,8 @@ export interface ExtensionContextActions {
+ 	/** Runs a registered child module through the session's tool dispatcher; absent where no session backs the runner. */
+ 	offload?: (id: string, args: unknown, options?: OffloadOptions) => Promise<unknown>;
+ 	getModel: () => Model<any> | undefined;
++	/** Backs `ctx.getModelSwitchState()`; without it the context answers the current model and no pending one. */
++	getModelSwitchState?: () => { current: Model<Api> | undefined; pending: Model<Api> | undefined };
+ 	getServiceTier: () => ServiceTier | undefined;
+ 	/** Effective request tier (fast mode included). Defaults to `getServiceTier` when omitted. */
+ 	getEffectiveServiceTier?: () => ServiceTier | undefined;
+diff --git a/packages/coding-agent/src/core/model-runtime.ts b/packages/coding-agent/src/core/model-runtime.ts
+index dd8ff6fa..d07fcf57 100644
+--- a/packages/coding-agent/src/core/model-runtime.ts
++++ b/packages/coding-agent/src/core/model-runtime.ts
+@@ -1215,8 +1215,9 @@ export class ModelRuntime implements Models {
+ 	 * pool must not even reach the async rotation path: awaiting an async method
+ 	 * costs a microtask hop, which would reorder an ordinary request's provider
+ 	 * call relative to the untouched `streamSimple` path.
++	 * zigmini: public, so a summary leaves the account choice to the rotation instead of resolving one token first.
+ 	 */
+-	private couldRotateCredentials(model: Model<Api>, options: CredentialRotationStreamOptions | undefined): boolean {
++	couldRotateCredentials(model: Model<Api>, options: CredentialRotationStreamOptions | undefined): boolean {
+ 		if (options?.apiKey !== undefined) return false;
+ 		if (this.credentials.hasRuntimeApiKey(model.provider)) return false;
+ 		if (this.config.getProvider(model.provider)?.credentials?.rotation === false) return false;

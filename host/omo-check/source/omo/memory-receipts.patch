@@ -1,0 +1,41 @@
+diff --git a/packages/omo-senpi/src/components/memory/status.ts b/packages/omo-senpi/src/components/memory/status.ts
+index 268e3e66..c3a9ee17 100644
+--- a/packages/omo-senpi/src/components/memory/status.ts
++++ b/packages/omo-senpi/src/components/memory/status.ts
+@@ -2,9 +2,11 @@ import { existsSync, readFile } from "@oh-my-opencode/memory-core/fs"
+ import { join } from "node:path"
+ 
+ import {
++  AGREEMENTS_PATH,
+   GitMemoryRepo,
+   createLockRecord,
+   memoryWriterLockPath,
++  parseAgreementsLedger,
+   readReflectionParkFile,
+   withLock,
+ } from "@oh-my-opencode/memory-core"
+@@ -265,11 +267,23 @@ export async function estimateSystemTokens(repo: GitRepoForStatus, head: string)
+   const paths = await repo.lsTree(head)
+   const systemMarkdownPaths = paths.filter(isSystemMarkdown)
+   if (systemMarkdownPaths.length === 0) return 0
+-  const contents = await Promise.all(systemMarkdownPaths.map((path) => repo.show(head, path)))
++  const contents = await Promise.all(
++    systemMarkdownPaths.map(async (path) => withoutAgreementReceipts(path, await repo.show(head, path))),
++  )
+   const totalBytes = contents.reduce((sum, content) => sum + Buffer.byteLength(content, "utf8"), 0)
+   return Math.floor(totalBytes / 4)
+ }
+ 
++// zigmini: the ledger parser drops receipt lines of system/agreements.md, so the prompt never shows them. Counting them
++// made receipts alone trip the memory advisory and the pressure dream (bug 300), so the estimate drops them the same way.
++function withoutAgreementReceipts(path: string, content: string): string {
++  if (path !== AGREEMENTS_PATH) return content
++  return content
++    .split(/\r?\n/)
++    .filter((line) => parseAgreementsLedger(line).receipts.length === 0)
++    .join("\n")
++}
++
+ function isSystemMarkdown(path: string): boolean {
+   return path.startsWith("system/") && path.endsWith(".md")
+ }

@@ -3,7 +3,7 @@ import { appendFileSync, existsSync } from "node:fs";
 // Deterministic provider for the init-deep work contract test (bugs 426, 429, 430). Main's "ZGW_INIT_DEEP_WORK <repo> <skill>"
 // starts a work in <repo> whose instructions are "ZGW_INIT_DEEP_RUN <repo> <skill>". The work reads the init-deep skill (an
 // explicit run), then runs one isolated child task (a scan chunk in a copy of the repository) and ends its turn. The
-// advisor's "Run now" message ("Read the init-deep skill at ... and follow it.") makes the work read the skill again,
+// advisor's "Run now" message ("Read the built-in `init-deep` skill ... and follow it.") makes the work read the skill again,
 // report kind=completed and answer "ZGW_INIT_DEEP_WORK_DONE <blocked|ran> <accepted|refused ...>".
 // Bug 430 run claim (init-deep-run-claim.contract.test.ts): main's "ZGW_INIT_DEEP_START <HOLD|IDLE|LATE> <args>" starts a
 // work with the instructions "ZGW_INIT_DEEP_<kind> <args>". A HOLD work reads the skill itself (an explicit run); an IDLE
@@ -29,7 +29,7 @@ const usage = `data: ${JSON.stringify({ id: "fake", object: "chat.completion.chu
 const say = (value: string) => chunk({ role: "assistant", content: value }, null) + chunk({}, "stop");
 const call = (id: string, name: string, args: unknown) => chunk({ role: "assistant", tool_calls: [{ index: 0, id, type: "function",
 	function: { name, arguments: JSON.stringify(args) } }] }, null) + chunk({}, "tool_calls");
-const RUN = /^Read the init-deep skill at (.+)\/init-deep\/SKILL\.md with the read tool and follow it\.$/m;
+const RUN = /^Read the built-in `init-deep` skill with the read tool and follow it\.$/m;
 
 async function held(go: string): Promise<void> {
 	while (!existsSync(go)) await Bun.sleep(50);
@@ -66,19 +66,19 @@ async function reply(messages: Message[]): Promise<string> {
 			summary: "init-deep fixture run finished", details: { snapshot: !/error/i.test(text(result(`${p}_w2`))), remaining: [] } });
 		return say(`ZGW_INIT_DEEP_${claim[1]}_DONE`);
 	}
-	const run = RUN.exec(last);
-	if (run && command) {
-		if (!result("idr2")) return call("idr2", "read", { path: `${run[1]}/init-deep/SKILL.md` });
+	// The message names no path (engine 5.1.188): a real model has it from its list of skills, this one from its instructions.
+	const work = /^ZGW_INIT_DEEP_RUN (\S+) (\S+)$/.exec(command?.payload.instructions ?? "");
+	if (work && command && RUN.test(last)) {
+		if (!result("idr2")) return call("idr2", "read", { path: work[2] });
 		const blocked = /Do not start init-deep again/.test(text(result("idr2")));
 		if (!result("idrep")) return call("idrep", "zgw_work_report", { kind: "completed", command_seq: command.command_seq,
 			summary: "init-deep fixture finished", details: { second_read: blocked ? "blocked" : "ran", remaining: [] } });
 		const accepted = !/"error"|required_decisions_pending/.test(text(result("idrep")));
 		return say(`ZGW_INIT_DEEP_WORK_DONE ${blocked ? "blocked" : "ran"} ${accepted ? "accepted" : `refused ${text(result("idrep")).slice(0, 300)}`}`);
 	}
-	const work = /^ZGW_INIT_DEEP_RUN (\S+) (\S+)$/.exec(command?.payload.instructions ?? "");
 	if (work && last.includes("ZGW_WORK_COMMAND ")) {
 		if (!result("idr1")) return call("idr1", "read", { path: work[2] });
-		if (!result("idc")) return call("idc", "task", { subagent_type: "explore", model: "fake/fake-1", run_in_background: false, isolated: true,
+		if (!result("idc")) return call("idc", "task", { subagent_type: "explore", run_in_background: false, isolated: true,
 			name: "scan-c1", prompt: "ZGW_INIT_DEEP_CHILD", description: "Scan chunk c1", task_summary: "Scan chunk c1 of the fixture repository" });
 		return say(`ZGW_INIT_DEEP_EXPLICIT_DONE ${text(result("idc")).includes("ZGW_INIT_DEEP_CHILD_DONE") ? "child-done" : `child-failed ${text(result("idc")).slice(0, 300)}`}`);
 	}

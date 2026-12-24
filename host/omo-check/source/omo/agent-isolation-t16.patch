@@ -1,0 +1,467 @@
+diff --git a/packages/omo-senpi/src/components/thread/control/create-scope.ts b/packages/omo-senpi/src/components/thread/control/create-scope.ts
+index 4a75fa86..881dce62 100644
+--- a/packages/omo-senpi/src/components/thread/control/create-scope.ts
++++ b/packages/omo-senpi/src/components/thread/control/create-scope.ts
+@@ -1,5 +1,8 @@
+-import type { ThreadToolResult } from "../contracts"
++import type { ThreadCreateInput, ThreadDataError, ThreadModel, ThreadToolResult } from "../contracts"
++import { threadToolFailure } from "../errors"
++import type { GatewayStore } from "../gateway/store"
+ import { failure } from "../tools/internals"
++import type { LaunchProfile } from "./create-launch"
+ 
+ /** A new thread's create already finds an existing thread in every workspace, so only `all_scope: false` is refused. */
+ export function createScopeRefusal(): ThreadToolResult {
+@@ -10,3 +13,166 @@ export function createScopeRefusal(): ThreadToolResult {
+     { field: "all_scope" },
+   )
+ }
++
++// zigmini agent isolation todo 16: a session the gateway governs (a registered agent) reaches only itself and the threads it created,
++// and a thread it creates takes its current authority. The engine decides (senpi permission-system/dispatch.ts, through the process-wide
++// lineage registry); these functions pass it the thread store's record of what the caller created and answer its refusals as
++// scope_denied. For any other caller each of them changes nothing.
++type LineageRefusal = { readonly code: string; readonly message: string }
++
++/** The one-time channel that gives a created thread its creator's current authority. */
++export type ThreadAuthorityTransfer = {
++  readonly context: string
++  confirmed(ms?: number): Promise<boolean>
++  close(): void
++}
++
++type ThreadLineage = {
++  governed(sessionId: string): boolean
++  threadRefusal(sessionId: string, tool: string, args: unknown, created: readonly string[]): LineageRefusal | undefined
++  threadOwned(sessionId: string, thread: string, created: readonly string[]): boolean
++  threadModel(sessionId: string): ThreadModel | undefined
++  threadModelRefusal(sessionId: string, model: ThreadModel | undefined): LineageRefusal | undefined
++  transfer(sessionId: string, taskId: string): Promise<ThreadAuthorityTransfer>
++}
++
++type CreationRecord = Pick<GatewayStore, "threadChildren">
++
++const OWN_THREADS = "Use thread_list for the threads you own and address one by its thread value."
++
++function isThreadLineage(value: unknown): value is ThreadLineage {
++  return typeof value === "object" && value !== null && typeof Reflect.get(value, "governed") === "function"
++}
++
++/** The engine's registry when the calling session is governed; undefined for every other caller. */
++function governing(callerId: string): ThreadLineage | undefined {
++  const lineage: unknown = Reflect.get(globalThis, Symbol.for("senpi.agentLineage"))
++  return isThreadLineage(lineage) && lineage.governed(callerId) ? lineage : undefined
++}
++
++function denied({ code, message }: LineageRefusal, next: string): ThreadDataError {
++  return { kind: "error", error: threadToolFailure("scope_denied", message, next, { reason: code }) }
++}
++
++/** The threads the store records as opened by the caller; a record that cannot be read proves none. */
++async function createdBy(store: CreationRecord, callerId: string): Promise<readonly string[]> {
++  try {
++    return (await store.threadChildren(callerId)).map((child) => child.created_durable_id)
++  } catch {
++    return []
++  }
++}
++
++/** Why the governed caller's thread call is refused before anything runs, or undefined. */
++export async function agentThreadRefusal(
++  store: CreationRecord,
++  callerId: string,
++  tool: string,
++  args: unknown,
++): Promise<ThreadDataError | undefined> {
++  const lineage = governing(callerId)
++  if (lineage === undefined) return undefined
++  const refusal = lineage.threadRefusal(callerId, tool, args, await createdBy(store, callerId))
++  return refusal === undefined ? undefined : denied(refusal, OWN_THREADS)
++}
++
++/** The same rule for the thread an address resolved to, so no address reaches a thread its own check did not see. */
++export async function agentThreadNotOwned(
++  store: CreationRecord,
++  callerId: string,
++  thread: string,
++): Promise<ThreadDataError | undefined> {
++  const lineage = governing(callerId)
++  if (lineage === undefined || lineage.threadOwned(callerId, thread, await createdBy(store, callerId))) return undefined
++  const message = "A registered agent reaches only itself and the threads it created, by their id."
++  return denied({ code: "agent_thread_not_owned", message }, OWN_THREADS)
++}
++
++/** The governed caller's listing: its own rows only, `limit` counted on those. `whole` lists without a limit. */
++export async function agentThreadList(
++  store: CreationRecord,
++  callerId: string,
++  limit: number | undefined,
++  whole: (unlimited: boolean) => Promise<ThreadToolResult>,
++): Promise<ThreadToolResult> {
++  const lineage = governing(callerId)
++  if (lineage === undefined) return await whole(false)
++  const listed = await whole(true)
++  if (listed.kind !== "ok" || !("threads" in listed)) return listed
++  const created = await createdBy(store, callerId)
++  const owned = listed.threads.filter((row) => lineage.threadOwned(callerId, row.thread, created))
++  return { ...listed, threads: limit === undefined ? owned : owned.slice(0, limit) }
++}
++
++/** Why the governed caller may not put a thread on `model`, or undefined. */
++export function agentThreadModelRefusal(callerId: string, model: ThreadModel): ThreadDataError | undefined {
++  const refusal = governing(callerId)?.threadModelRefusal(callerId, model)
++  return refusal === undefined
++    ? undefined
++    : denied(refusal, "Keep the thread on your own model or one of its allowed fallbacks.")
++}
++
++/** The launch profile of a create: a governed caller's new thread names a model its creator may use, its own when it names none. */
++export function agentThreadProfile(
++  callerId: string,
++  value: ThreadCreateInput,
++  profile: LaunchProfile,
++): LaunchProfile | ThreadDataError {
++  const lineage = governing(callerId)
++  if (lineage === undefined || value.thread !== undefined) return profile
++  const model =
++    profile.provider === undefined || profile.modelId === undefined
++      ? lineage.threadModel(callerId)
++      : { provider: profile.provider, id: profile.modelId }
++  const refusal = lineage.threadModelRefusal(callerId, model)
++  if (refusal !== undefined) return denied(refusal, "Create the thread on your own model, or leave model unset.")
++  if (model === undefined)
++    return denied(
++      { code: "agent_thread_model_outside_ceiling", message: "A registered agent's thread needs its own model." },
++      "Create the thread once this session has a model.",
++    )
++  return { ...profile, provider: model.provider, modelId: model.id }
++}
++
++/** The channel a governed caller's new thread opens with: undefined for any other caller, a refusal when there can be none. */
++export async function agentThreadAuthority(
++  callerId: string,
++  thread: string | undefined,
++  device: string | undefined,
++): Promise<{ readonly kind: "ok"; readonly transfer: ThreadAuthorityTransfer } | ThreadDataError | undefined> {
++  const lineage = governing(callerId)
++  if (lineage === undefined) return undefined
++  if (device !== undefined)
++    return denied(
++      { code: "agent_thread_device_refused", message: "A registered agent's threads stay on this device." },
++      "Create the thread on this device.",
++    )
++  try {
++    return { kind: "ok", transfer: await lineage.transfer(callerId, thread ?? "thread") }
++  } catch (error) {
++    const cause = error instanceof Error ? error.message : String(error)
++    return denied(
++      {
++        code: "agent_thread_authority_unavailable",
++        message: `The new thread could not take this agent's authority: ${cause}`,
++      },
++      "Retry later; nothing was created.",
++    )
++  }
++}
++
++/** The refusal of a thread that did not confirm it took its creator's authority; it is given no prompt and no creator record. */
++export async function agentThreadUnconfirmed(
++  transfer: ThreadAuthorityTransfer | undefined,
++  thread: string,
++): Promise<ThreadDataError | undefined> {
++  if (transfer === undefined || (await transfer.confirmed())) return undefined
++  transfer.close()
++  return denied(
++    {
++      code: "agent_thread_authority_unconfirmed",
++      message: `Thread ${thread} did not confirm it took this agent's authority, so it was not given a prompt and is not yours.`,
++    },
++    "Retry the create; the unconfirmed thread runs nothing.",
++  )
++}
+diff --git a/packages/omo-senpi/src/components/thread/control/create.ts b/packages/omo-senpi/src/components/thread/control/create.ts
+index e9b6829c..a8e303d7 100644
+--- a/packages/omo-senpi/src/components/thread/control/create.ts
++++ b/packages/omo-senpi/src/components/thread/control/create.ts
+@@ -41,6 +41,12 @@ import {
+ import type { ThreadHostView, ThreadToolSurfaceOptions } from "../tools/ports"
+ import { openedResult } from "../tools/thread-row"
+ import { createLaunch } from "./create-launch"
++import {
++  agentThreadAuthority,
++  agentThreadProfile,
++  agentThreadUnconfirmed,
++  type ThreadAuthorityTransfer,
++} from "./create-scope"
+ import { createLocalSessionHost, workspaceNote } from "./local-session-host"
+ import { locateControl } from "./locate"
+ import { closeThread } from "./operations"
+@@ -98,8 +104,12 @@ export async function createThread(
+   context: CreateContext,
+ ): Promise<ThreadToolResult> {
+   const { operationId, callerId, retrying, view } = context
+-  const launch = createLaunch(value, options.remote?.permissionPreset?.())
+-  if ("kind" in launch) return launch
++  const asked = createLaunch(value, options.remote?.permissionPreset?.())
++  if ("kind" in asked) return asked
++  // zigmini agent isolation todo 16: a registered agent's new thread starts on a model the agent itself may use.
++  const profile = agentThreadProfile(callerId, value, asked.profile)
++  if ("kind" in profile) return profile
++  const launch = { ...asked, profile }
+   // #14050: a blank prompt is no first message (the schema's minLength counts spaces); it would open an empty thread.
+   if (value.prompt !== undefined && value.prompt.trim() === "")
+     return failure(
+@@ -226,10 +236,15 @@ export async function createThread(
+         : null
+     // Only a session file this open made new is this call's to remove; a file an earlier run made, found again, is kept.
+     let madeNew = false
++    // zigmini agent isolation todo 16: the channel that gives a registered agent's new thread its creator's current authority.
++    let authority: ThreadAuthorityTransfer | undefined
+     // #15002: `kept` is the worktree an earlier run under this key made on the far device: the open starts in it, as
+     // that run's would have, and makes none of its own, so the create keeps one worktree and one session.
+     const openNew = async (kept?: ThreadWorktree): Promise<SessionOpenOutcome> => {
+       const { worktree: _asked, ...request } = plan.request
++      const taken = plan.creates ? await agentThreadAuthority(callerId, createdId, plan.host.device) : undefined
++      if (taken?.kind === "error") return taken
++      authority = taken?.transfer
+       const openedBy = plan.creates ? await openerOf(options, current, callerId) : undefined
+       const outcome = await plan.host.open(
+         {
+@@ -242,6 +257,7 @@ export async function createThread(
+           ...(preset === undefined ? {} : { permissionPreset: preset }),
+           ...(plan.creates ? launch.profile : {}),
+           ...(createdId === undefined ? {} : { durableSessionId: createdId }),
++          ...(authority === undefined ? {} : { childAuthority: authority.context }),
+         },
+         // #14397 review L1: every create, a prompt-only and an alias-only one included, is checked for reach.
+         { confirmReach: plan.creates },
+@@ -302,10 +318,18 @@ export async function createThread(
+         madeNew = plan.creates
+       } catch (error) {
+         const found = await reopened()
+-        if (found === undefined) throw error
++        if (found === undefined) {
++          authority?.close()
++          throw error
++        }
+         outcome = found
+       }
+-    if (outcome.kind === "error") return keyedUncertain(outcome)
++    if (outcome.kind === "error") {
++      authority?.close()
++      return keyedUncertain(outcome)
++    }
++    const unconfirmed = await agentThreadUnconfirmed(authority, outcome.thread.thread_id)
++    if (unconfirmed !== undefined) return unconfirmed
+     opened = outcome.thread
+     if (earlier?.kind !== "live" && plan.host.device === undefined)
+       openedHere = {
+diff --git a/packages/omo-senpi/src/components/thread/control/locate.ts b/packages/omo-senpi/src/components/thread/control/locate.ts
+index ca5489fd..8e5de160 100644
+--- a/packages/omo-senpi/src/components/thread/control/locate.ts
++++ b/packages/omo-senpi/src/components/thread/control/locate.ts
+@@ -9,6 +9,7 @@ import { addressBook, failureResult, sendBookFor, targetSession } from "../tools
+ import type { ThreadHostView, ThreadToolSurfaceOptions } from "../tools/ports"
+ import { createLocalControl } from "./local-control"
+ import { notLiveRow, type NotLive } from "./not-live"
++import { agentThreadNotOwned } from "./create-scope"
+ import type { SessionControl } from "./port"
+ import { unacted } from "./unacted"
+ 
+@@ -59,6 +60,9 @@ export async function locateControl(
+   }
+   // Every refusal here comes before any check that would change something, so none is the outcome of a key (#14323).
+   if (resolved.kind === "error") return { kind: "error", result: unacted({ kind: "error", error: resolved }) }
++  // zigmini agent isolation todo 16: every control and read goes through here, so the resolved thread is checked for all of them.
++  const outside = await agentThreadNotOwned(options.store, callerId, resolved.id)
++  if (outside !== undefined) return { kind: "error", result: unacted(outside) }
+   if (resolved.holder.kind === "device" && options.remote !== undefined) {
+     const row = resolved.holder.row
+     return (
+diff --git a/packages/omo-senpi/src/components/thread/control/session-host.ts b/packages/omo-senpi/src/components/thread/control/session-host.ts
+index f504bb2e..fe860c2c 100644
+--- a/packages/omo-senpi/src/components/thread/control/session-host.ts
++++ b/packages/omo-senpi/src/components/thread/control/session-host.ts
+@@ -34,6 +34,8 @@ export type SessionOpenRequest = {
+   readonly durableSessionId?: string
+   /** An explicit reopen of a session its engine retired (senpi#7581); sent only when that engine reports the retirement. */
+   readonly reopenRetired?: true
++  /** zigmini agent isolation todo 16: the one-time channel to a governed creator's authority, carried on the context. */
++  readonly childAuthority?: string
+ }
+ 
+ /**
+diff --git a/packages/omo-senpi/src/components/thread/control/set-model.ts b/packages/omo-senpi/src/components/thread/control/set-model.ts
+index 6bcc69f3..022e26f5 100644
+--- a/packages/omo-senpi/src/components/thread/control/set-model.ts
++++ b/packages/omo-senpi/src/components/thread/control/set-model.ts
+@@ -20,7 +20,14 @@ export async function setModelOn(
+   pattern: string,
+   provider: string | undefined,
+   reasoning?: string,
+-  options: { readonly effectId?: string } = {},
++  {
++    refusedModel,
++    ...options
++  }: {
++    readonly effectId?: string
++    /** zigmini agent isolation todo 16: why the caller may not put a thread on the matched model, asked before each switch. */
++    readonly refusedModel?: (model: ThreadModel) => ThreadToolResult | undefined
++  } = {},
+ ): Promise<ThreadToolResult> {
+   const model = modelWithReasoning(pattern, reasoning)
+   if (typeof model !== "string") return model
+@@ -36,6 +43,8 @@ export async function setModelOn(
+         ? await fresh()
+         : matchModel(first.models, model, provider)
+   if (matched.kind !== "match") return matched
++  const refused = refusedModel?.({ provider: matched.model.provider, id: matched.model.id })
++  if (refused !== undefined) return refused
+   let previous = await stateBeforeSwitch(control, matched.thinkingLevel)
+   let selected: ThreadModel
+   try {
+@@ -51,6 +60,8 @@ export async function setModelOn(
+     }
+     if (rematched.kind !== "match") return rematched
+     if (rematched.model.provider === matched.model.provider && rematched.model.id === matched.model.id) throw error
++    const refusedRematch = refusedModel?.({ provider: rematched.model.provider, id: rematched.model.id })
++    if (refusedRematch !== undefined) return refusedRematch
+     // The engine's refusal is the more specific answer when the target also cannot report its model state now; any other
+     // failure (a transport error reading that state) is its own answer.
+     try {
+diff --git a/packages/omo-senpi/src/components/thread/live-surface.ts b/packages/omo-senpi/src/components/thread/live-surface.ts
+index 53eae2db..6475d468 100644
+--- a/packages/omo-senpi/src/components/thread/live-surface.ts
++++ b/packages/omo-senpi/src/components/thread/live-surface.ts
+@@ -182,7 +182,7 @@ export function createLiveThreadSurface(
+       // goes straight to `closing` and every later call answers `session_closing`.
+       // `initialSkills` rides on the open_session context (`initial-skills.ts`), never as a wire field; `cwd`,
+       // `sessionPath`, `forkFrom` and `permissionPreset` (the mode the session starts in, #12884) are wire fields.
+-      const { initialSkills, refuseApprovals, openedBy, metadata, name, ...openParams } = params
++      const { initialSkills, refuseApprovals, openedBy, metadata, name, childAuthority, ...openParams } = params
+       const result = dataRecord(
+         await callFrame(
+           legacy,
+@@ -190,7 +190,7 @@ export function createLiveThreadSurface(
+           {
+             ...openParams,
+             retain_on_disconnect: true,
+-            ...openContext(initialSkills, openedBy, metadata, refuseApprovals),
++            ...openContext(initialSkills, openedBy, metadata, refuseApprovals, childAuthority),
+           },
+           undefined,
+           undefined,
+diff --git a/packages/omo-senpi/src/components/thread/opened-by.ts b/packages/omo-senpi/src/components/thread/opened-by.ts
+index 10cfae75..9d6a4d08 100644
+--- a/packages/omo-senpi/src/components/thread/opened-by.ts
++++ b/packages/omo-senpi/src/components/thread/opened-by.ts
+@@ -24,13 +24,15 @@ const REFUSE_APPROVALS_CONTEXT = { approvals: "refuse" } as const
+ 
+ /**
+  * The `open_session` context a create sends on either leg: its initial skills, opener, metadata and the refuse-approvals
+- * label, each when present.
++ * label, each when present. `childAuthority` (zigmini agent isolation todo 16) is the one-time channel the engine connects a
++ * governed creator's new thread to before anything runs.
+  */
+ export function openContext(
+   initialSkills: readonly string[] | undefined,
+   openedBy: OpenedBy | undefined,
+   metadata?: unknown,
+   refuseApprovals?: boolean,
++  childAuthority?: string,
+ ): { readonly context: Record<string, string> } | Record<string, never> {
+   const context: Record<string, string> = {}
+   if (refuseApprovals === true) Object.assign(context, REFUSE_APPROVALS_CONTEXT)
+@@ -39,6 +41,7 @@ export function openContext(
+   if (openedBy !== undefined)
+     context[OPENED_BY_CONTEXT_KEY] = JSON.stringify({ thread: openedBy.thread, device: openedBy.device })
+   if (metadata !== undefined) context[METADATA_CONTEXT_KEY] = JSON.stringify(metadata)
++  if (childAuthority !== undefined) context["zgw_child_authority"] = childAuthority
+   return Object.keys(context).length === 0 ? {} : { context }
+ }
+ 
+diff --git a/packages/omo-senpi/src/components/thread/sdk-core/session/controls.ts b/packages/omo-senpi/src/components/thread/sdk-core/session/controls.ts
+index 3d323e92..7ed545f3 100644
+--- a/packages/omo-senpi/src/components/thread/sdk-core/session/controls.ts
++++ b/packages/omo-senpi/src/components/thread/sdk-core/session/controls.ts
+@@ -3,6 +3,7 @@ import { callMutation } from "../../../call-budget/call-deadline"
+ import type { Static } from "typebox"
+ import type { ThreadsUnload } from "../../../omo-sdk/contract/inputs/threads-control"
+ import { unloadAnswer } from "../../control/close-ladder"
++import { agentThreadModelRefusal } from "../../control/create-scope"
+ import { unacted } from "../../control/unacted"
+ import { failure, routingId, sessionPort, targetSession } from "../../tools/internals"
+ import { threadToolFailure } from "../../errors"
+@@ -151,6 +152,7 @@ export function sessionControls({ execute, options }: SessionExecution, operator
+           // #14939: the call's operation id is the switch's effect id, so a retried call is answered from the holder's ledger.
+           return await setModelOn(located.control, value.model, value.provider, value.reasoning, {
+             effectId: modelSwitchEffectId(`session:${callerId}`, operationId),
++            refusedModel: (model) => agentThreadModelRefusal(callerId, model),
+           })
+         },
+         call.signal,
+diff --git a/packages/omo-senpi/src/components/thread/sdk-core/session/execution.ts b/packages/omo-senpi/src/components/thread/sdk-core/session/execution.ts
+index abe5607f..a77f8803 100644
+--- a/packages/omo-senpi/src/components/thread/sdk-core/session/execution.ts
++++ b/packages/omo-senpi/src/components/thread/sdk-core/session/execution.ts
+@@ -13,6 +13,7 @@ import { createGatewayServices } from "../../tools/gateway-services"
+ import { readReceipt } from "../../remote/lazy-ops"
+ import { sessionErrorText } from "../../tools/session-error"
+ import type { HostEnsureFailure } from "../../wake/host-ensure"
++import { agentThreadRefusal } from "../../control/create-scope"
+ import { controlRefusalOf } from "../../control/port"
+ import { CANCELLED_BEFORE_START, createReceipts, type Retrying, withReceiptExpiry } from "../../control/receipts"
+ import { type ThreadHostView, type ThreadHostViewRequest, type ThreadToolSurfaceOptions } from "../../tools/ports"
+@@ -78,6 +79,12 @@ export function createSessionExecution(
+     const parsed = parseThreadParams(operationSchemas[name], args, operator === undefined ? { tool: name } : undefined)
+     if (parsed.kind === "error") return parsed as ThreadToolResult
+     const value = parsed.value as Static<(typeof operationSchemas)[T]>
++    // zigmini agent isolation todo 16: before any read, receipt or view. A list's `device` is only in the call's own arguments.
++    if (operator === undefined) {
++      const asked = name === "thread_list" ? (receiptInput ?? value) : value
++      const outside = await agentThreadRefusal(store, callerId, name, asked)
++      if (outside !== undefined) return outside
++    }
+     if (name === "thread_read" && "cursor" in value && typeof value.cursor === "string" && !isReadCursor(value.cursor))
+       return invalidReadCursor()
+     if (
+diff --git a/packages/omo-senpi/src/components/thread/sdk-core/session/operations.ts b/packages/omo-senpi/src/components/thread/sdk-core/session/operations.ts
+index bd8727e6..9d0827af 100644
+--- a/packages/omo-senpi/src/components/thread/sdk-core/session/operations.ts
++++ b/packages/omo-senpi/src/components/thread/sdk-core/session/operations.ts
+@@ -16,7 +16,7 @@ import {
+ import { resolve } from "../../address/lazy"
+ import { locate, sendThread, sendToTarget, type DeliveryEnvelopeMarks } from "../../sdk-send"
+ import { readThread } from "../reads"
+-import { createScopeRefusal } from "../../control/create-scope"
++import { agentThreadList, createScopeRefusal } from "../../control/create-scope"
+ import { withReadParentage } from "../../tools/parentage"
+ import { withQueuedTurns } from "../../tools/queued-turns"
+ import { createThread } from "../../control/create"
+@@ -144,7 +144,12 @@ export function sessionOperations(surface: ThreadToolSurfaceOptions, operator?:
+         call.id,
+         toolInput,
+         call.callerId,
+-        async (current) => listInView(options, current, args, listAcross),
++        async (current, _value, _operationId, callerId) =>
++          // zigmini agent isolation todo 16: a registered agent's listing holds only its own threads.
++          agentThreadList(store, callerId, args.limit, (unlimited) => {
++            const { limit: _limit, ...every } = args
++            return listInView(options, current, unlimited ? every : args, listAcross)
++          }),
+         call.signal,
+         args,
+       )
+diff --git a/packages/omo-senpi/src/components/thread/tools/ports.ts b/packages/omo-senpi/src/components/thread/tools/ports.ts
+index fb768928..139824c8 100644
+--- a/packages/omo-senpi/src/components/thread/tools/ports.ts
++++ b/packages/omo-senpi/src/components/thread/tools/ports.ts
+@@ -141,6 +141,8 @@ export type ThreadHost = {
+     readonly durableSessionId?: string
+     /** An explicit reopen of a session its engine retired (senpi#7581). */
+     readonly reopenRetired?: true
++    /** zigmini agent isolation todo 16: the one-time channel to a governed creator's authority, carried on the context. */
++    readonly childAuthority?: string
+   }) => Promise<ThreadHostSession>
+   readonly readEntryPage?: (
+     sessionId: string,

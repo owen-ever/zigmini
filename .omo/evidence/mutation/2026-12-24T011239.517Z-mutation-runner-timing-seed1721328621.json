@@ -1,0 +1,60 @@
+{
+  "target": "bug 121 mutation runner (timing)",
+  "seed": 1721328621,
+  "count": 4,
+  "candidates": 12,
+  "excluded": {
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart"
+  },
+  "ms": 4026,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#negation-removal#0#if (!fixed) calibrated.set(key, limitMs);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 439,
+      "operator": "negation-removal",
+      "before": "\tif (!fixed) calibrated.set(key, limitMs);",
+      "after": "\tif (fixed) calibrated.set(key, limitMs);",
+      "killedBy": "control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return control;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 442,
+      "operator": "statement-deletion",
+      "before": "\treturn control;",
+      "after": "",
+      "killedBy": "control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: undefined is not an object (evaluating 'control.verdict')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#number-shift#0#return Math.max(baseMs, Math.min(10 * controlMs, CALIBRATION_CAP * baseMs));",
+      "file": "test/fixtures/mutation.ts",
+      "line": 246,
+      "operator": "number-shift",
+      "before": "\treturn Math.max(baseMs, Math.min(10 * controlMs, CALIBRATION_CAP * baseMs));",
+      "after": "\treturn Math.max(baseMs, Math.min(11 * controlMs, CALIBRATION_CAP * baseMs));",
+      "killedBy": "control-over-a-tenth-of-the-base-calibrates-the-limit-to-ten-times-the-control: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return performance.now() - started > budgetMs * budgetScale;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 254,
+      "operator": "statement-deletion",
+      "before": "\treturn performance.now() - started > budgetMs * budgetScale;",
+      "after": "",
+      "killedBy": "three-times-wall-inflation-at-constant-work-passes-and-scales-the-suite-budget: a 1000 ms budget did not stretch by 2.7",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

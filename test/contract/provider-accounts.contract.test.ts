@@ -76,6 +76,7 @@ test("slash pin updates shared selection without changing credentials or session
 	const settings = readFileSync(join(h.agentDir, "settings.json"), "utf8");
 	type State = {
 		readonly lifecycle: { readonly since: string; readonly humanInputRevision: number; readonly observedAt: string; readonly [key: string]: unknown };
+		readonly quiescence: Readonly<Record<string, unknown>>;
 		readonly [key: string]: unknown;
 	};
 	const state = await h.omo.command<State>("get_state", { sessionId: second });
@@ -91,9 +92,11 @@ test("slash pin updates shared selection without changing credentials or session
 	expect(readFileSync(join(h.agentDir, "settings.json"), "utf8")).toBe(settings);
 	expect(readFileSync(join(h.legacyAgentDir, "auth.json"), "utf8")).toBe(legacy);
 	const after = await h.omo.command<State>("get_state", { sessionId: second });
-	const { lifecycle: beforeLifecycle, ...beforeConfiguration } = state;
-	const { lifecycle: afterLifecycle, ...afterConfiguration } = after;
+	const { lifecycle: beforeLifecycle, quiescence: beforeQuiescence, ...beforeConfiguration } = state;
+	const { lifecycle: afterLifecycle, quiescence: afterQuiescence, ...afterConfiguration } = after;
 	expect(afterConfiguration).toEqual(beforeConfiguration);
+	// Engine 5.1.188 tells the lifecycle's count of human input here, too.
+	expect(afterQuiescence).toEqual({ ...beforeQuiescence, humanInputRevision: afterLifecycle.humanInputRevision });
 	// observedAt is the engine's delivery time of each snapshot (senpi 2026.10.27-2, lifecycle-delivery.js), not session state.
 	const { since: beforeSince, humanInputRevision: beforeRevision, observedAt: beforeObserved, ...beforeLifecycleState } = beforeLifecycle;
 	const { since: afterSince, humanInputRevision: afterRevision, observedAt: afterObserved, ...afterLifecycleState } = afterLifecycle;

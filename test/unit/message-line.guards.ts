@@ -18,12 +18,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private noteSummary(convId: string" },
 	{ file: "src/hub.ts", anchor: "private watchSummary(convId: string" },
 	{ file: "src/hub.ts", anchor: "private endSummary(convId: string" },
-	{ file: "src/hub.ts", anchor: "if (line && input && messageSeq !== undefined && this.omoStatus", lines: 8 },
+	{ file: "src/hub.ts", anchor: "if (line && input && messageSeq !== undefined && this.omoStatus", lines: 7 },
+	{ file: "src/hub.ts", anchor: "function goesAgain(error: unknown)" },
 	{ file: "src/hub.ts", anchor: "if (line && messageSeq !== undefined && !retired", lines: 9 },
 	{ file: "src/hub.ts", anchor: "if (messageSeq !== undefined && rt.stopMessages.delete(messageSeq))", lines: 1 },
 	{ file: "src/hub.ts", anchor: "if (blockingCompaction(event) && !rt.running) this.noteSummary", lines: 1 },
 	{ file: "src/store.ts", anchor: "mainUserDispatched(conv: string, messageSeq: number): boolean" },
-	{ file: "src/store.ts", anchor: "reopenMainUser(conv: string, messageSeq: number): void" },
+	{ file: "src/store.ts", anchor: "reopenMainUser(conv: string, messageSeq: number, reason: string): void" },
 	{ file: "src/hub.ts", anchor: "if (input && !command) rt.unanswered.add(input);", lines: 2 },
 	{ file: "src/hub.ts", anchor: "if (resumable && [...rt.unanswered].some(", lines: 3 },
 	{ file: "src/hub.ts", anchor: "const sending = new Set(", lines: 1 },
@@ -340,6 +341,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await sent;
 		await t.written(2);
 		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.session]), [["one", "rpc-1"], ["one", "rpc-2"]]);
+	}) },
+	{ name: "a-message-refused-while-an-update-hands-the-session-over-goes-to-the-next-engine-and-the-owner-hears-nothing", run: (m) => withRig(m, async (t) => {
+		t.engine.reply = (text, attempt) => text === "one" && attempt === 0
+			? { refuse: "The host handed this session off before the prompt's preflight finished. Nothing was recorded; send it again.", code: "handoff_preflight_expired" } : {};
+		await t.ready();
+		await t.send("one");
+		void t.send("two");
+		await turns();
+		deepStrictEqual([t.wires.map((wire) => wire.text), t.pending(), t.errors()], [["one"], ["one", "two"], []], "the old engine is not asked again at once");
+		strictEqual(t.store.mainTurn("main"), null, "the refused input holds no turn");
+		t.engine.session = "rpc-2";
+		await t.event("session_closed", { sessionId: "rpc-1" });
+		await t.written(3);
+		deepStrictEqual(t.wires.map((wire) => [wire.text, wire.session]), [["one", "rpc-1"], ["one", "rpc-2"], ["two", "rpc-2"]]);
+		strictEqual(t.wires[0]?.id, t.wires[1]?.id, "the same input number, so it cannot run twice");
 	}) },
 	{ name: "a-session-that-is-gone-holds-no-message", run: (m) => withRig(m, async (t) => {
 		t.engine.reply = (text) => text === "one" ? { answer: NEVER } : {};
@@ -731,7 +747,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const seq of [one, two]) t.store.appendEvent("main", "main.user.dispatched", { message_seq: seq });
 		strictEqual(t.store.mainUserDispatched("main", one), true);
 		deepStrictEqual(t.pending(), []);
-		t.store.reopenMainUser("main", one);
+		t.store.reopenMainUser("main", one, "compaction_in_progress");
 		strictEqual(t.store.mainUserDispatched("main", one), false);
 		strictEqual(t.store.mainUserDispatched("main", two), true);
 		deepStrictEqual(t.pending(), ["one"]);

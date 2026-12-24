@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "upstream": {
+    "omo": "5.1.188",
+    "senpi": "2026.12.23-4"
+  },
+  "artifact": {
+    "sha256": "3ccf0a3715d57b38597cccf89bfd5f4eacf186e80704074760339e1eefa14e01",
+    "size": 39450433,
+    "urls": [
+      "npm:zigmini-engine@5.1.188-zgw.1",
+      "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-5.1.188-zgw.1/zigmini-engine-5.1.188-zgw.tar.gz"
+    ]
+  }
+}

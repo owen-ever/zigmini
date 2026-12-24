@@ -2,14 +2,19 @@ import { expect, test } from "bun:test";
 import { once } from "node:events";
 import { createConnection } from "node:net";
 import { join } from "node:path";
+import pin from "../../host/omo-check/patches/omo-5.1.188-gateway-port.manifest.json";
+import { engineVersions } from "../../src/engine/artifact.ts";
 import compatibility from "../../src/engine/compat.json";
 import { startHarness, within } from "./harness.ts";
+
+/** The engine we build says so in its own version. */
+const ENGINE = engineVersions(compatibility, pin.revision).senpi;
 
 test("an enforcing engine authenticates the bridge and preserves first and next turns", async () => {
 	const h = await startHarness({ inheritedEnv: { ...process.env, SENPI_RPC_REQUIRE_TOKEN: "1" } });
 	try {
 		const protocol = await h.omo.command<{ engineVersion: string }>("get_protocol_info");
-		expect(protocol.engineVersion).toBe(compatibility.senpi);
+		expect(protocol.engineVersion).toBe(ENGINE);
 		const opened = await h.omo.command<{ sessionId: string }>("open_session", {
 			sessionPath: join(h.sessionDir, "authenticated.jsonl"), cwd: h.workDir, kind: "interactive",
 		});
@@ -40,7 +45,7 @@ test("an enforcing engine rejects a raw requester while the authenticated bridge
 			const answer: unknown = JSON.parse(String(bytes).trim());
 			expect(answer).toMatchObject({ type: "response", success: false, errorCode: "auth_required" });
 			const info = await h.omo.command<{ engineVersion: string }>("get_protocol_info");
-			expect(info.engineVersion).toBe(compatibility.senpi);
+			expect(info.engineVersion).toBe(ENGINE);
 		} finally { raw.destroy(); }
 	} finally { await h.stop(); }
 }, 120_000);

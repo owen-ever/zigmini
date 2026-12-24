@@ -55,10 +55,10 @@ for (const boundary of ["below", "above", "overflow"] as const) {
 			const records = after.records.filter((entry) => entry.type === "compaction");
 			const requests: { summary: boolean; messages: unknown[]; streamKind?: string }[] = await (await fetch(`${h.fakeModelUrl}/__requests`)).json();
 			// Then: record ownership and actual next HTTP payload are separate observations.
-			for (const entry of before.records) expect(after.records.find((current) => current.id === entry.id)).toEqual(entry);
 			evidence("task-7-continuity", `geometry-observed-${boundary}-${crypto.randomUUID()}`, {
 				geometryBefore, seededTokens: seeded.measuredTokens,
-				terminal: terminal.map((event) => ({ accepted: event.accepted, reason: event.reason,
+				order: h.events.slice(mark).filter((event) => event.sessionId === sessionId && /^(?:agent|turn|compaction|message)_(?:start|end|settled)$/.test(event.type)).map((event) => event.type),
+				terminal: terminal.map((event) => ({ accepted: event.accepted, reason: event.reason, fallback: event.fallback,
 					failure: event.failure, aborted: event.aborted, rejectionCause: event.rejectionCause })),
 				requestKinds: requests.map((request) => request.streamKind ?? "absent"),
 				summaryCount: requests.filter((request) => request.summary).length,
@@ -67,12 +67,15 @@ for (const boundary of ["below", "above", "overflow"] as const) {
 					.map((line) => line.slice(line.indexOf("[senpi-compaction]") + "[senpi-compaction]".length).trim())
 					.map((line) => JSON.parse(line.replaceAll("[bridge] ", ""))),
 			});
+			for (const entry of before.records) expect(after.records.find((current) => current.id === entry.id)).toEqual(entry);
 			if (boundary === "below") {
 				expect(h.processLog()).not.toContain('"event":"threshold_trigger"');
 				expect(h.processLog()).not.toContain('"event":"hard_limit_trigger"');
 				expect(h.processLog()).toContain('"event":"speculative_started"');
 			} else {
 				expect(terminal.some((event) => event.accepted === true)).toBe(true);
+				// A checkpoint made without the model after a failed summary is accepted too, and says so in `fallback`.
+				expect(terminal.map((event) => event.fallback).filter((fallback) => fallback !== undefined)).toEqual([]);
 				if (boundary === "overflow") {
 					expect(requests[0]?.summary).toBe(true);
 					expect(terminal.find((event) => event.accepted === true)?.reason).toBe("pre_prompt");
@@ -114,7 +117,7 @@ for (const mode of ["normal", "refusal"] as const) {
 			],
 			inheritedEnv: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: "public-synthetic-sdk-fixture" },
 		});
-		type State = { starts: number; closes: number; requests: { resident: boolean; content: unknown; ruleCount: number; snapshot: unknown }[];
+		type State = { starts: number; closes: number; requests: { resident: boolean; resumed: string; content: unknown; ruleCount: number; snapshot: unknown }[];
 			resident: { generation: number; sdkSessionId: string; pendingForkReason: string | null; taintedReason: string | null } | null };
 		try {
 			const seeded = await seedCompaction(h, `sdk-${mode}.jsonl`, 150_000);
@@ -170,7 +173,9 @@ for (const mode of ["normal", "refusal"] as const) {
 				await h.omo.command("prompt", { sessionId, message: "PUBLIC_SDK_AFTER_COMPACTION" });
 				await nextSettled;
 				const nextState = await probe<State>({ op: "state" });
-				expect(JSON.stringify(nextState.requests.at(-1)?.content)).toContain("PUBLIC_SDK_AFTER_COMPACTION");
+				// The model gets the owner's message exactly once: in the resumed conversation or in the request itself.
+				const next = nextState.requests.at(-1)!;
+				expect(`${next.resumed}\n${JSON.stringify(next.content)}`.split("PUBLIC_SDK_AFTER_COMPACTION").length - 1).toBe(1);
 				expect(nextState.requests.at(-1)?.ruleCount).toBe(1);
 				expect(nextState.requests.at(-1)?.snapshot).toBe(false);
 			} else {

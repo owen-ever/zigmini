@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
 import { join } from "node:path";
 import type { Envelope } from "../../src/protocol.ts";
 import type { Guard } from "../fixtures/mutation.ts";
@@ -24,7 +24,8 @@ function bridgeState(peer: boolean, activationId: string | null, requestId: stri
 	const seen = { observed: 0, captured: 0 };
 	return { seen, control: {
 		isPeer: () => peer,
-		observeClientInput: () => { seen.observed += 1; },
+		// Work 0d5f1d7d: the proof awaits its session read.
+		observeClientInput: async () => { seen.observed += 1; },
 		capture: () => { seen.captured += 1; return { identity: { activationId }, requestId }; },
 	} };
 }
@@ -53,27 +54,27 @@ function finalReplyWorld(m: Modules) {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "F4-1 the reply run of a request the owner started signs its card as an owner card after proving its consumed input", run: m => {
+	{ name: "F4-1 the reply run of a request the owner started signs its card as an owner card after proving its consumed input", run: async m => {
 		// Given: a bound activation with no request to execute (the root request's reply run).
 		const { seen, control } = bridgeState(true, "activation-reply", null);
 		// When/Then: the card carries no collaboration binding, and the consumed input was checked first.
-		strictEqual(m.control.collaborationToolCard(control), null);
+		strictEqual(await m.control.collaborationToolCard(control), null);
 		deepStrictEqual(seen, { observed: 1, captured: 1 });
 	} },
-	{ name: "F4-1 a peer request execution still signs its card with its activation and names its request", run: m => {
+	{ name: "F4-1 a peer request execution still signs its card with its activation and names its request", run: async m => {
 		const { seen, control } = bridgeState(true, "activation-1", "request-1");
-		deepStrictEqual(m.control.collaborationToolCard(control), { activationId: "activation-1", requestId: "request-1" });
+		deepStrictEqual(await m.control.collaborationToolCard(control), { activationId: "activation-1", requestId: "request-1" });
 		deepStrictEqual(seen, { observed: 1, captured: 1 });
 	} },
-	{ name: "F4-1 a peer without its activation is refused as binding_missing; an owner turn is never checked as a peer", run: m => {
+	{ name: "F4-1 a peer without its activation is refused as binding_missing; an owner turn is never checked as a peer", run: async m => {
 		for (const [activationId, requestId] of [[null, "request-1"], [null, null]] as const) {
 			const { control } = bridgeState(true, activationId, requestId);
-			throws(() => m.control.collaborationToolCard(control), (error: unknown) => error instanceof Error && error.message === "binding_missing", JSON.stringify([activationId, requestId]));
+			await rejects(m.control.collaborationToolCard(control), (error: unknown) => error instanceof Error && error.message === "binding_missing", JSON.stringify([activationId, requestId]));
 		}
 		const owner = bridgeState(false, "activation-1", "request-1");
-		strictEqual(m.control.collaborationToolCard(owner.control), null);
+		strictEqual(await m.control.collaborationToolCard(owner.control), null);
 		deepStrictEqual(owner.seen, { observed: 0, captured: 0 });
-		strictEqual(m.control.collaborationToolCard(undefined), null);
+		strictEqual(await m.control.collaborationToolCard(undefined), null);
 	} },
 	{ name: "F4-2 a result-less final reply maps to one reply notice naming its final state and reason; a malformed one gets none", run: m => inKorean(m, () => {
 		const final = (data: Record<string, unknown>) => ({ type: "agent.collaboration.final_reply", data });

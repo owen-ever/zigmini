@@ -41,6 +41,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const suite of ["unit", "contract"]) strictEqual(m.isSuite(suite), true);
 		for (const other of [undefined, "", "e2e", "mutation", "Unit"]) strictEqual(m.isSuite(other), false);
 	} },
+	{ name: "a run is one suite, the parked files or the engine source files", run: (m) => {
+		for (const mode of ["unit", "contract", "parked", "engine-source"]) strictEqual(m.isMode(mode), true);
+		for (const other of [undefined, "", "engine", "all"]) strictEqual(m.isMode(other), false);
+	} },
+	{ name: "the engine source run has each of its files alone, and no other run has them", run: (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-test-split-"));
+		try {
+			for (const [suite, name] of [["unit", "a"], ["contract", "b"], ["engine-source", "two"], ["engine-source", "one"]] as const) {
+				mkdirSync(join(root, "test", suite), { recursive: true });
+				writeFileSync(join(root, "test", suite, `${name}.test.ts`), "");
+			}
+			for (const file of [m.LIST_FILE, m.PARKED_FILE]) writeFileSync(join(root, file), "[]");
+			deepStrictEqual(m.workOf(root, "engine-source"), { shared: [], alone: ["test/engine-source/one.test.ts", "test/engine-source/two.test.ts"], parked: [] });
+			deepStrictEqual([m.workOf(root, "unit"), m.workOf(root, "contract"), m.workOf(root, "parked")].flatMap(({ shared, alone, parked }) => [...shared, ...alone, ...parked]),
+				["test/unit/a.test.ts", "test/contract/b.test.ts"]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	} },
 	{ name: "suite files are the bun test file names under the suite in a stable order", run: (m) => {
 		const root = mkdtempSync(join(tmpdir(), "zgw-test-split-"));
 		try {
@@ -215,7 +234,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	...["export function isSuite", "export function suiteFiles", "function listEntries", "export function parseTimingList", "export function parseParkedList",
+	...["export function isSuite", "export function isMode", "export function suiteFiles", "function listEntries", "export function parseTimingList", "export function parseParkedList",
 		"export function plan", "export function workOf",
 		"export async function runPlan", "export function runTemp", "export async function runInTemp", "export function runEnv"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 	{ file: SCRIPT_FILE, anchor: "const TEST_FILE", lines: 1 },

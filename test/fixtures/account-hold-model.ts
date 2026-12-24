@@ -1,3 +1,5 @@
+import { isSummaryRequest } from "./summary-request.ts";
+
 // Bug 354 fake model. While a limit is set, every chat request answers HTTP 429 with a subscription usage-limit text; the
 // test sets the limit, lets one turn fail on it, then clears it (the provider recovered). `/__control/requests` lists the
 // user text of every chat request that reached this server, so a test can tell a prompt the engine refused locally (no
@@ -46,7 +48,7 @@ Bun.serve({
 		requests.push(last);
 		if (limit !== undefined) return Response.json({ error: { message: limit, type: "usage_limit_reached" } }, { status: 429 });
 		const model = body.model ?? "fake-1";
-		const answer = body.tool_choice === "none" ? "<summary>Account hold fixture.</summary>" : `HOLD354_SERVED ${last}`;
+		const answer = isSummaryRequest(body.tool_choice, messages) ? "<summary>Account hold fixture.</summary>" : `HOLD354_SERVED ${last}`;
 		return new Response(`${chunk(model, { role: "assistant", content: answer })}${chunk(model, {}, "stop")}data: [DONE]\n\n`, {
 			headers: { "content-type": "text/event-stream" },
 		});

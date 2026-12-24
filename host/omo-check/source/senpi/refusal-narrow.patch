@@ -1,0 +1,570 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 53abebac..34e976d1 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -474,7 +474,7 @@ import {
+ 	type SelectedModel,
+ 	selectedModelOf,
+ } from "./provider-failure.ts";
+-import { refusedExchangeEdits } from "./policy-refusal-exchange.ts";
++import { refusedExchangeEdits, withoutRefusalRemainder } from "./policy-refusal-exchange.ts";
+ import { type BlockedByHistory, BLOCKED_BY_HISTORY_HOLD_KEY, PolicyRefusalStreak } from "./policy-refusal-streak.ts";
+ import { rejectedImageSources } from "./provider-rejected-images.ts";
+ import { createProviderTimeoutRetryPlan, runBoundedRetryContinuation } from "./provider-timeout-retry.ts";
+@@ -4266,7 +4266,7 @@ export class AgentSession {
+ 			llmMessages,
+ 			pendingMessages: this._getPendingBoundaryMessages(),
+ 			canContinue: this._boundaryCanContinue(
+-				llmMessages.map((message) => message.role),
++				llmContextRoles(withoutRefusalRemainder(projection.messages)),
+ 				boundary,
+ 			),
+ 		};
+@@ -4279,7 +4279,8 @@ export class AgentSession {
+ 	 */
+ 	private _sessionCanContinue(boundary: "turn_end" | "agent_before_settle"): boolean {
+ 		const projection = buildSessionProjection(this.sessionManager.getBranchStructure(), this.sessionManager.getLeafId());
+-		return this._boundaryCanContinue(llmContextRoles(projection.messages), boundary);
++		// zigmini: a refusal ends the turn, and the notice it leaves is nothing to continue from.
++		return this._boundaryCanContinue(llmContextRoles(withoutRefusalRemainder(projection.messages)), boundary);
+ 	}
+ 
+ 	private _boundaryCanContinue(
+@@ -5968,7 +5969,9 @@ export class AgentSession {
+ 			const localFailure = this._isLocalFailure(msg);
+ 			endedInProviderError = msg.stopReason === "error" && !localFailure;
+ 			if (msg.stopReason !== "error") this._queuedDrainBackoffAttempt = 0;
+-			if (msg.stopReason !== "error" && msg.stopReason !== "aborted") this._clearBlockedByHistory();
++			// zigmini: a refusal can end with stop reason toolUse too, and that is no answered turn.
++			if (msg.stopReason !== "error" && msg.stopReason !== "aborted" && !isClassifierRefusal(msg))
++				this._clearBlockedByHistory();
+ 			if (endedInProviderError) {
+ 				const resetAt = limitResetAt(msg, this._fallbackWallNow());
+ 				if (resetAt !== undefined) this._runLimitResets.push(resetAt);
+@@ -6147,10 +6150,10 @@ export class AgentSession {
+ 				}
+ 			}
+ 			if (retryOutcome === "not-handled" && !userAbortSuppressedQueuedContinuation && isClassifierRefusal(msg)) {
+-				this._notePolicyRefusal(msg, this.agent.state.messages);
+-				await this._commitBoundaryDrafts(
+-					refusedExchangeEdits(this.agent.state.messages, (message) => this._entryIdsByMessage.get(message)),
+-				);
++				// zigmini: what the refusal leaves out is read from the stored entries, the same as after a restart.
++				const { entries } = await this.sessionManager.buildSessionProjection();
++				this._notePolicyRefusal(msg, entries);
++				await this._commitBoundaryDrafts(refusedExchangeEdits(entries));
+ 			}
+ 			if (retryOutcome === "not-handled" && this._retryAttempt > 0 && msg.errorMessage) {
+ 				// A user abort cancelled the pending retry, as an abort during backoff does.
+@@ -6258,7 +6261,10 @@ export class AgentSession {
+ 				this._requiredCompactionAdmissionError = undefined;
+ 				// A cancelled retry may have removed the failed assistant. Start with the queue,
+ 				// since continuing from that transcript would send the original request again.
+-				if (deadlineStopReleasesQueue || retryCancelled) this._continueWithQueuedInput = true;
++				// zigmini: the same holds for a transcript that ends in what a refusal left.
++				const endsRefused =
++					withoutRefusalRemainder(this.agent.state.messages).length < this.agent.state.messages.length;
++				if (deadlineStopReleasesQueue || retryCancelled || endsRefused) this._continueWithQueuedInput = true;
+ 				this._scheduleContinuationAfterCurrentEvent();
+ 				launchedContinuation = true;
+ 			}
+@@ -11049,8 +11055,13 @@ export class AgentSession {
+ 	 * Records a turn a policy refusal ended. Once the history is the likely cause, automatic turns are held so the engine
+ 	 * does not send the same refused history again by itself; a person's input, Stop and a model switch stay open.
+ 	 */
+-	private _notePolicyRefusal(message: AssistantMessage, messages: readonly AgentMessage[]): void {
+-		const input = messages.findLast((entry) => entry.role === "user");
++	private _notePolicyRefusal(message: AssistantMessage, entries: SessionProjection["entries"]): void {
++		const inputOf = ({ sourceEntry }: SessionProjection["entries"][number]): AgentMessage | undefined => {
++			if (sourceEntry.type === "compaction") return sourceEntry.firstUserMessage?.message;
++			return sourceEntry.type === "message" && sourceEntry.message.role === "user" ? sourceEntry.message : undefined;
++		};
++		const inputIndex = entries.findLastIndex((entry) => inputOf(entry) !== undefined);
++		const input = inputIndex < 0 ? undefined : inputOf(entries[inputIndex]);
+ 		const text =
+ 			input === undefined || input.role !== "user"
+ 				? ""
+@@ -11060,6 +11071,13 @@ export class AgentSession {
+ 		const scope = this._policyRefusals.refused({
+ 			model: `${message.provider}/${message.model}`,
+ 			input: text,
++			inputId: inputIndex < 0 ? "" : entries[inputIndex].sourceEntry.id,
++			partial: entries
++				.slice(Math.max(inputIndex, 0))
++				.some(
++					(entry) =>
++						!entry.refusalCut && entry.messages.some(({ role }) => role === "user" || role === "assistant"),
++				),
+ 			at: new Date().toISOString(),
+ 		});
+ 		if (scope === "context")
+@@ -18013,9 +18031,11 @@ export class AgentSession {
+ 	 */
+ 	async continueFromLeaf(): Promise<void> {
+ 		if (this.isStreaming) throw new ContinueFromLeafError("streaming");
+-		if (this.agent.state.messages.length === 0) throw new ContinueFromLeafError("nothing_to_continue");
++		// zigmini: what a refusal left at the end is no prompt that waits for an answer.
++		const messages = withoutRefusalRemainder(this.agent.state.messages);
++		if (messages.length === 0) throw new ContinueFromLeafError("nothing_to_continue");
+ 		// Only an answer can be continued; a prompt left as the leaf (an edited one) is retried, not continued.
+-		const leaf = this.agent.state.messages[this.agent.state.messages.length - 1];
++		const leaf = messages[messages.length - 1];
+ 		if (leaf?.role !== "assistant") throw new ContinueFromLeafError("leaf_not_assistant");
+ 		const turnClaim = new DeferredTurnClaim();
+ 		const admission = trackTurnAdmission({
+diff --git a/packages/coding-agent/src/core/compaction/branch-summarization.ts b/packages/coding-agent/src/core/compaction/branch-summarization.ts
+index 7cc9345a..9392248f 100644
+--- a/packages/coding-agent/src/core/compaction/branch-summarization.ts
++++ b/packages/coding-agent/src/core/compaction/branch-summarization.ts
+@@ -19,8 +19,8 @@ import {
+ 	createCustomMessage,
+ 	isContextExcludedCustomMessage,
+ } from "../messages.ts";
+-import { refusedTurnIndexes } from "../policy-refusal-exchange.ts";
+-import type { ReadonlySessionManager, SessionEntry, SessionMessageEntry } from "../session-manager.ts";
++import { refusalCuts, refusalNotice } from "../policy-refusal-exchange.ts";
++import type { ReadonlySessionManager, SessionEntry } from "../session-manager.ts";
+ import type { CompactionPreparation } from "./compaction.ts";
+ import { completeSummarization, estimateTokens, getSummarizationFailure } from "./compaction.ts";
+ import {
+@@ -214,13 +214,14 @@ function getMessageFromEntry(entry: SessionEntry): AgentMessage | undefined {
+ export function prepareBranchEntries(entries: SessionEntry[], tokenBudget: number = 0): BranchPreparation {
+ 	const messages: AgentMessage[] = [];
+ 	const fileOps = createFileOps();
+-	const messageEntries: SessionMessageEntry[] = [];
++	const contextEntries: { entry: SessionEntry; message: AgentMessage }[] = [];
+ 	let totalTokens = 0;
+ 
+ 	// Refusal detection and built-in summaries' file history both span the entire branch,
+ 	// including entries outside the token budget.
+ 	for (const entry of entries) {
+-		if (entry.type === "message") messageEntries.push(entry);
++		const message = entry.type === "message" ? entry.message : getMessageFromEntry(entry);
++		if (message) contextEntries.push({ entry, message });
+ 		if (entry.type === "branch_summary" && !entry.fromHook && entry.details) {
+ 			const details = entry.details as BranchSummaryDetails;
+ 			if (Array.isArray(details.readFiles)) {
+@@ -235,16 +236,18 @@ export function prepareBranchEntries(entries: SessionEntry[], tokenBudget: numbe
+ 		}
+ 	}
+ 
+-	// A policy-refused turn is never summarized: the summary would replay what was refused (senpi#7989).
+-	const refusedIndexes = refusedTurnIndexes(messageEntries.map((entry) => entry.message));
+-	const refusedEntries = new Set<SessionMessageEntry>();
+-	for (const index of refusedIndexes) refusedEntries.add(messageEntries[index]);
++	// What a policy refusal left out is never summarized: the summary would replay what was refused (senpi#7989).
++	// zigmini: the notice is a message of its own here, since a summary takes no tool results.
++	const leftOut = new Map<SessionEntry, AgentMessage | undefined>();
++	for (const [index, cut] of refusalCuts(contextEntries.map(({ message }) => message))) {
++		const { entry, message } = contextEntries[index];
++		leftOut.set(entry, cut === "notice" ? refusalNotice(message.timestamp) : undefined);
++	}
+ 
+ 	// Second pass: walk from newest to oldest, adding messages until token budget
+ 	for (let i = entries.length - 1; i >= 0; i--) {
+ 		const entry = entries[i];
+-		if (entry.type === "message" && refusedEntries.has(entry)) continue;
+-		const message = getMessageFromEntry(entry);
++		const message = leftOut.has(entry) ? leftOut.get(entry) : getMessageFromEntry(entry);
+ 		if (!message) continue;
+ 
+ 		// Extract file ops from assistant messages (tool calls)
+diff --git a/packages/coding-agent/src/core/policy-refusal-exchange.ts b/packages/coding-agent/src/core/policy-refusal-exchange.ts
+index b4725187..1db721ff 100644
+--- a/packages/coding-agent/src/core/policy-refusal-exchange.ts
++++ b/packages/coding-agent/src/core/policy-refusal-exchange.ts
+@@ -1,49 +1,150 @@
+ import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import { isClassifierRefusal } from "@earendil-works/pi-ai";
+ import type { ContextEditEntryDraft } from "./extensions/types.ts";
++import type { ProjectedSessionEntry } from "./session-manager.ts";
++
++const NOTICE_TYPE = "refused-content-left-out";
++const NOTICE =
++	"The content before this was refused and left out. Before you do anything again, look at the files and Git first " +
++	"to see what is already done.";
++const EMPTIED_RESULT = "This result was left out too.";
++
++/** zigmini: what a refusal does to one message: gone, the notice in its place, or a tool result without its content. */
++export type RefusalCut = "omit" | "notice" | "empty";
+ 
+ function isExchangeMessage(message: AgentMessage): boolean {
+ 	return message.role === "user" || message.role === "assistant" || message.role === "toolResult";
+ }
+ 
++/** zigmini: input besides the exchange that a request can add to a turn: a notice, a wake-up, a `!` command. */
++function isAddedInput(message: AgentMessage): boolean {
++	return message.role === "custom" || message.role === "bashExecution";
++}
++
+ /**
+- * Indexes of every message in a turn a provider policy refusal ended: from the input that started the turn to the
+- * next input, tool calls together with their results. Replaying the refused input makes every later request refused
+- * again, on any model (senpi#7989), so no request, compaction or summary may carry it. The refusal is recognized from
+- * the recorded message alone, so a session written before the refusal was marked recovers on load.
++ * What every provider policy refusal in `messages` leaves out. Replaying the refused input makes every later request
++ * refused again, on any model (senpi#7989), so no request, compaction or summary may carry it. The refusals are
++ * recognized from the recorded messages alone, so a session written before a refusal was marked recovers on load.
++ *
++ * zigmini: `messages` are the stored ones, before any context edit. A refusal with no refusal since the last accepted
++ * response leaves out what was added after that response in its turn. Two or more in a row leave out each refused turn
++ * from its user message on. An accepted assistant message stays with all of its tool calls, and a request is invalid
++ * when a call has no result. Results that were added after it are therefore emptied, never removed: cutting before the
++ * assistant message instead would forget accepted work. A result goes only together with the message that called it.
+  */
+-export function refusedTurnIndexes(messages: readonly AgentMessage[]): ReadonlySet<number> {
+-	const refused = new Set<number>();
++export function refusalCuts(messages: readonly AgentMessage[]): ReadonlyMap<number, RefusalCut> {
++	const cuts = new Map<number, RefusalCut>();
++	if (!messages.some((message) => message.role === "assistant" && isClassifierRefusal(message))) return cuts;
++	const calls = new Map<string, number>();
++	const callerOf = new Map<number, number>();
+ 	let turnStart = 0;
+-	let turnRefused = false;
+-	const closeTurn = (end: number): void => {
+-		if (!turnRefused) return;
+-		for (let index = turnStart; index < end; index++) {
+-			const message = messages[index];
+-			if (message && isExchangeMessage(message)) refused.add(index);
++	let addedFrom = 0;
++	let refusals: { turnStart: number; addedFrom: number; at: number }[] = [];
++	const closeRefusals = (): void => {
++		for (const refusal of refusals) {
++			for (let index = refusals.length > 1 ? refusal.turnStart : refusal.addedFrom; index <= refusal.at; index++) {
++				const message = messages[index];
++				if (isExchangeMessage(message) || (index >= refusal.addedFrom && isAddedInput(message)))
++					cuts.set(index, "omit");
++			}
++		}
++		refusals = [];
++	};
++	for (const [index, message] of messages.entries()) {
++		if (message.role === "user") turnStart = index;
++		// A summary stands for accepted responses.
++		else if (message.role === "compactionSummary") addedFrom = index + 1;
++		else if (message.role === "toolResult") {
++			const caller = calls.get(message.toolCallId);
++			if (caller !== undefined) callerOf.set(index, caller);
++		} else if (message.role === "assistant") {
++			for (const part of message.content ?? []) if (part.type === "toolCall") calls.set(part.id, index);
++			if (isClassifierRefusal(message)) {
++				refusals.push({ turnStart, addedFrom: Math.max(turnStart, addedFrom), at: index });
++			} else if (message.stopReason !== "error" && message.stopReason !== "aborted") {
++				closeRefusals();
++				addedFrom = index + 1;
++			}
+ 		}
++	}
++	closeRefusals();
++
++	// One notice per left-out range: in the first emptied result, else where the range ends.
++	let noticeAt: number | undefined;
++	const closeRange = (): void => {
++		if (noticeAt !== undefined) cuts.set(noticeAt, "notice");
++		noticeAt = undefined;
+ 	};
+ 	for (const [index, message] of messages.entries()) {
+-		if (message.role === "user") {
+-			closeTurn(index);
+-			turnStart = index;
+-			turnRefused = false;
+-		} else if (message.role === "assistant" && isClassifierRefusal(message)) {
+-			turnRefused = true;
++		const caller = callerOf.get(index);
++		if (caller !== undefined && cuts.has(caller)) cuts.set(index, "omit");
++		else if (caller !== undefined && cuts.has(index)) cuts.set(index, "empty");
++		const cut = cuts.get(index);
++		if (cut === undefined) {
++			if (isExchangeMessage(message)) closeRange();
++		} else if (
++			(noticeAt === undefined || cuts.get(noticeAt) === "omit") &&
++			(message.role !== "toolResult" || cut === "empty")
++		) {
++			noticeAt = index;
+ 		}
+ 	}
+-	closeTurn(messages.length);
+-	return refused;
+-}
+-
+-/** The recorded `context_edit` marking each refused-turn message out of model context; the transcript keeps them. */
+-export function refusedExchangeEdits(
+-	messages: readonly AgentMessage[],
+-	entryIdOf: (message: AgentMessage) => string | undefined,
+-): ContextEditEntryDraft[] {
+-	return [...refusedTurnIndexes(messages)].flatMap((index) => {
+-		const message = messages[index];
+-		const targetId = message === undefined ? undefined : entryIdOf(message);
+-		return targetId === undefined ? [] : [{ type: "context_edit", targetId, replacement: null }];
++	closeRange();
++	return cuts;
++}
++
++/** zigmini: the notice as a message of its own. Hidden and not a user message, so it is never the session's brief. */
++export function refusalNotice(timestamp: number): AgentMessage {
++	return {
++		role: "custom",
++		customType: NOTICE_TYPE,
++		content: [{ type: "text", text: NOTICE }],
++		display: false,
++		timestamp,
++	};
++}
++
++/** zigmini: `message` after its cut, or undefined when nothing stays. */
++export function cutRefusedMessage(message: AgentMessage, cut: RefusalCut): AgentMessage | undefined {
++	if (cut === "omit") return undefined;
++	if (message.role !== "toolResult") return refusalNotice(message.timestamp);
++	// The details go too: a user's words in them are sent as a message of their own (tool-result-user-words.ts).
++	const text = cut === "notice" ? NOTICE : EMPTIED_RESULT;
++	return { ...message, content: [{ type: "text", text }], details: undefined };
++}
++
++function isRefusalRemainder(message: AgentMessage): boolean {
++	if (message.role === "custom") return message.customType === NOTICE_TYPE;
++	if (message.role !== "toolResult") return false;
++	const part = message.content[0];
++	return part?.type === "text" && (part.text === NOTICE || part.text === EMPTIED_RESULT);
++}
++
++/**
++ * zigmini: `messages` without what a refusal left at their end. The refusal ended the turn, so its notice is no input
++ * that still waits for an answer.
++ */
++export function withoutRefusalRemainder(messages: readonly AgentMessage[]): AgentMessage[] {
++	return messages.slice(0, messages.findLastIndex((message) => !isRefusalRemainder(message)) + 1);
++}
++
++/**
++ * The recorded `context_edit` of each message a refusal left out of model context; the transcript keeps them. A target
++ * that an earlier refusal already recorded is not recorded again.
++ */
++export function refusedExchangeEdits(entries: readonly ProjectedSessionEntry[]): ContextEditEntryDraft[] {
++	const recorded = new Map<string, ContextEditEntryDraft["replacement"]>();
++	for (const { sourceEntry } of entries)
++		if (sourceEntry.type === "context_edit") recorded.set(sourceEntry.targetId, sourceEntry.replacement);
++	return entries.flatMap(({ sourceEntry, messages, refusalCut }): ContextEditEntryDraft[] => {
++		const editable =
++			sourceEntry.type === "custom_message" ||
++			(sourceEntry.type === "message" && isExchangeMessage(sourceEntry.message));
++		if (!refusalCut || !editable) return [];
++		const left = messages[0];
++		const replacement = left?.role === "toolResult" ? { content: left.content } : null;
++		const earlier = recorded.get(sourceEntry.id);
++		if (earlier === null || (earlier !== undefined && replacement !== null)) return [];
++		return [{ type: "context_edit", targetId: sourceEntry.id, replacement }];
+ 	});
+ }
+diff --git a/packages/coding-agent/src/core/policy-refusal-streak.ts b/packages/coding-agent/src/core/policy-refusal-streak.ts
+index 16f2d087..4c003bb5 100644
+--- a/packages/coding-agent/src/core/policy-refusal-streak.ts
++++ b/packages/coding-agent/src/core/policy-refusal-streak.ts
+@@ -4,6 +4,11 @@
+  * A refused turn already leaves model context (senpi#7989), so the request after it carries the earlier history plus
+  * the new input. When that request is refused too, on the same model, for a different input, with no answered turn in
+  * between, the history is the likely cause: the session is blocked by its history. No time window applies.
++ *
++ * zigmini: a first refusal can leave accepted work of its turn in context. The next refusal then only shows that this
++ * was not enough and takes the whole turn out, so it is not evidence against the history yet. That is granted once per
++ * streak. Only an answered turn ends a streak, an accepted response inside a turn does not, so a session that keeps
++ * starting turns by itself is held after three refused ones at the latest.
+  */
+ const BLOCKED_BY_HISTORY_REFUSALS = 2;
+ 
+@@ -15,6 +20,10 @@ export interface RefusedTurn {
+ 	readonly model: string;
+ 	/** The user input that started the refused turn. */
+ 	readonly input: string;
++	/** zigmini: the stored entry of that input. The same entry again is a turn the session started by itself. */
++	readonly inputId?: string;
++	/** zigmini: whether accepted work of the refused turn stays in context. */
++	readonly partial?: boolean;
+ 	/** When the refusal ended the turn (ISO). */
+ 	readonly at: string;
+ }
+@@ -31,6 +40,8 @@ export type PolicyRefusalScope = "input" | "context";
+ export class PolicyRefusalStreak {
+ 	private model: string | undefined;
+ 	private lastInput: string | undefined;
++	private lastInputId: string | undefined;
++	private partial = false;
+ 	private refusals = 0;
+ 	private since: string | undefined;
+ 
+@@ -40,10 +51,14 @@ export class PolicyRefusalStreak {
+ 			this.model = turn.model;
+ 			this.refusals = 1;
+ 			this.since = turn.at;
+-		} else if (turn.input !== this.lastInput) {
++			this.partial = turn.partial === true;
++		} else if (this.partial) {
++			this.partial = false;
++		} else if (turn.input !== this.lastInput || (turn.inputId !== undefined && turn.inputId === this.lastInputId)) {
+ 			this.refusals += 1;
+ 		}
+ 		this.lastInput = turn.input;
++		this.lastInputId = turn.inputId;
+ 		return this.blocked === undefined ? "input" : "context";
+ 	}
+ 
+diff --git a/packages/coding-agent/src/core/session-entry-skeleton.ts b/packages/coding-agent/src/core/session-entry-skeleton.ts
+index 8be2d50c..edd4a9ad 100644
+--- a/packages/coding-agent/src/core/session-entry-skeleton.ts
++++ b/packages/coding-agent/src/core/session-entry-skeleton.ts
+@@ -12,6 +12,7 @@
+  * (types, roles, custom types, model names) are interned, so a skeleton holds about two strings of its own: its id and
+  * its timestamp.
+  */
++import { isClassifierRefusal } from "@earendil-works/pi-ai";
+ import { ENGINE_PAUSED_ENTRY_TYPE } from "./engine-paused.ts";
+ import { ENGINE_TURN_START_ENTRY_TYPE } from "./engine-turn-limit.ts";
+ import { SESSION_CONTROL_DELIVERY_TYPE } from "./extensions/session-control-types.ts";
+@@ -138,6 +139,9 @@ function messageSkeleton(message: Json, token: string): Json {
+ 	if (message.role === "assistant")
+ 		skeleton.content = Array.isArray(message.content) ? message.content.map(partSkeleton) : token;
+ 	else skeleton.content = token;
++	// zigmini: a projection of the structure must see the same refusals, whose error text stays in the file.
++	if (message.role === "assistant" && isClassifierRefusal(message as never))
++		skeleton.stopDetails = { type: "refusal" };
+ 	if (isObject(message.usage)) skeleton.usage = message.usage;
+ 	if (isObject(message.details) && message.details.interrupted !== undefined)
+ 		skeleton.details = { interrupted: message.details.interrupted };
+diff --git a/packages/coding-agent/src/core/session-manager.ts b/packages/coding-agent/src/core/session-manager.ts
+index a85ccd27..cfa76a47 100644
+--- a/packages/coding-agent/src/core/session-manager.ts
++++ b/packages/coding-agent/src/core/session-manager.ts
+@@ -10,7 +10,7 @@ import type {
+ 	Usage,
+ 	UserMessage,
+ } from "@earendil-works/pi-ai";
+-import { getCurrentSystemMessage, normalizeProviderId } from "@earendil-works/pi-ai";
++import { getCurrentSystemMessage, isClassifierRefusal, normalizeProviderId } from "@earendil-works/pi-ai";
+ import { beginDeliveryPhase } from "./delivery-timing.ts";
+ import { SESSION_CONTROL_DELIVERY_TYPE } from "./extensions/session-control-types.ts";
+ import { randomBytes, randomUUID } from "crypto";
+@@ -34,7 +34,7 @@ import { APP_NAME, getAgentDir as getDefaultAgentDir, getSessionsDir } from "../
+ import { normalizePath, resolvePath } from "../utils/paths.ts";
+ import { isWarmSummaryAnchorValid, type WarmAnchorSnapshot } from "./compaction/warm-anchor.ts";
+ import { EventLoopSlicer, mapInSlices, runSync } from "./event-loop-slicer.ts";
+-import { refusedTurnIndexes } from "./policy-refusal-exchange.ts";
++import { cutRefusedMessage, refusalCuts } from "./policy-refusal-exchange.ts";
+ import { projectRetainedMessages } from "./extensions/builtin/compaction/retained-message-projection.ts";
+ import {
+ 	type OriginalInputV1,
+@@ -573,6 +573,8 @@ export interface ProjectedSessionEntry {
+ 	sourceEntry: SessionEntry;
+ 	/** Model-visible messages after context edits. Empty for state-only entries and omissions. */
+ 	messages: AgentMessage[];
++	/** zigmini: set when a policy refusal left out content of this entry. */
++	refusalCut?: true;
+ }
+ 
+ export interface SessionProjection {
+@@ -1011,9 +1013,8 @@ function contextEntriesOfPath(path: SessionEntry[]): SessionEntry[] {
+ 	return contextEntries;
+ }
+ 
+-function projectContextEntry(entry: SessionEntry, edit: ContextEditEntry | undefined): AgentMessage[] {
++function projectContextEntry(entry: SessionEntry, edit: ContextEditEntry): AgentMessage[] {
+ 	const messages = sessionEntryToContextMessages(entry);
+-	if (!edit) return messages;
+ 	const replacement = edit.replacement;
+ 	if (replacement === null) return [];
+ 
+@@ -1035,6 +1036,35 @@ function projectContextEntry(entry: SessionEntry, edit: ContextEditEntry | undef
+ 	});
+ }
+ 
++/**
++ * zigmini: the newest context edit of each target, without the omissions a refusal recorded for messages of its own
++ * turn. The projection derives what a refusal leaves out from the stored messages, and an earlier engine recorded the
++ * whole turn. A refusal's omissions are the edits written together up to the one of the refused message itself.
++ */
++function appliedContextEdits(entries: readonly SessionEntry[]): Map<string, ContextEditEntry> {
++	const edits: ContextEditEntry[] = [];
++	const turnOf = new Map<string, number>();
++	const refusedIds = new Set<string>();
++	let turn = 0;
++	let batchStart = 0;
++	for (const entry of entries) {
++		if (entry.type !== "context_edit") {
++			batchStart = edits.length;
++			if (entry.type !== "message") continue;
++			if (entry.message.role === "user") turn++;
++			turnOf.set(entry.id, turn);
++			if (entry.message.role === "assistant" && isClassifierRefusal(entry.message)) refusedIds.add(entry.id);
++			continue;
++		}
++		edits.push(entry);
++		if (entry.replacement !== null || !refusedIds.has(entry.targetId)) continue;
++		const refusedTurn = turnOf.get(entry.targetId);
++		const batch = edits.splice(batchStart);
++		edits.push(...batch.filter((edit) => edit.replacement !== null || turnOf.get(edit.targetId) !== refusedTurn));
++	}
++	return new Map(edits.map((edit) => [edit.targetId, edit]));
++}
++
+ /** One pass over the path: the projection plus the fork's full context settings. */
+ function projectSession(
+ 	entries: SessionEntry[],
+@@ -1045,22 +1075,35 @@ function projectSession(
+ 	const path = knownPath ?? buildSessionPath(entries, leafId, byId);
+ 	const settings = getSessionContextSettings(path);
+ 	const contextEntries = contextEntriesOfPath(path);
+-	const edits = new Map<string, ContextEditEntry>();
+-	for (const entry of contextEntries) {
+-		if (entry.type === "context_edit") edits.set(entry.targetId, entry);
+-	}
++	const edits = appliedContextEdits(contextEntries);
+ 	const projectedEntries = contextEntries.map(
+ 		(sourceEntry, index): ProjectedSessionEntry => ({
+ 			sourceEntry,
+ 			// buildContextEntries() may retain an older compaction entry because its
+ 			// raw ID lies inside the newest retained range. Only the newest compaction
+ 			// at index zero contributes a checkpoint and summary.
+-			messages:
+-				sourceEntry.type === "compaction" && index > 0
+-					? []
+-					: projectContextEntry(sourceEntry, edits.get(sourceEntry.id)),
++			messages: sourceEntry.type === "compaction" && index > 0 ? [] : sessionEntryToContextMessages(sourceEntry),
+ 		}),
+ 	);
++	// What a policy refusal leaves out never reaches the model again, also in sessions recorded before it was marked
++	// (senpi#7989). zigmini: it is decided on the stored messages, so a recorded edit can not hide an earlier refusal.
++	const cuts = refusalCuts(projectedEntries.flatMap((entry) => entry.messages));
++	let messageIndex = 0;
++	for (const entry of projectedEntries) {
++		const firstIndex = messageIndex;
++		messageIndex += entry.messages.length;
++		if (entry.messages.some((_, offset) => cuts.has(firstIndex + offset))) {
++			entry.refusalCut = true;
++			entry.messages = entry.messages.flatMap((message, offset) => {
++				const cut = cuts.get(firstIndex + offset);
++				const left = cut === undefined ? message : cutRefusedMessage(message, cut);
++				return left === undefined ? [] : [withContextEntryId(entry.sourceEntry.id, left)];
++			});
++			continue;
++		}
++		const edit = edits.get(entry.sourceEntry.id);
++		if (edit) entry.messages = projectContextEntry(entry.sourceEntry, edit);
++	}
+ 	annotateCompactionUserLanguage(projectedEntries[0], path);
+ 	const recoveryIndex = path.findLastIndex(
+ 		(entry) =>
+@@ -1081,16 +1124,6 @@ function projectSession(
+ 			entry.messages = entry.messages.map(() => withContextEntryId(entry.sourceEntry.id, repaired[index++]));
+ 		}
+ 	}
+-	// A policy-refused turn never reaches the model again, also in sessions recorded before it was marked (senpi#7989).
+-	const refused = refusedTurnIndexes(projectedEntries.flatMap((entry) => entry.messages));
+-	if (refused.size > 0) {
+-		let messageIndex = 0;
+-		for (const entry of projectedEntries) {
+-			const firstIndex = messageIndex;
+-			messageIndex += entry.messages.length;
+-			entry.messages = entry.messages.filter((_, offset) => !refused.has(firstIndex + offset));
+-		}
+-	}
+ 	return {
+ 		projection: {
+ 			entries: projectedEntries,

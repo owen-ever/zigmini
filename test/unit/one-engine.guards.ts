@@ -15,15 +15,15 @@ export const PACKAGE = "@earendil-works/pi-agent-core";
 const OWN_FILE = `/engines/5.1.79-zgw.23/node_modules/${PACKAGE}/dist/index.js`;
 const own = { Agent: () => "agent", appendRecordWrites: () => "writes" };
 
-/** The check with `registered` under the bare package name (null: nothing registered), and the specifiers it loaded. */
-function check(m: Modules, registered: Record<string, unknown> | null) {
+/** The check with `registered` under the bare package name (null: nothing registered) and the files the process has loaded, and the specifiers it loaded. */
+function check(m: Modules, registered: Record<string, unknown> | null, files: readonly string[] = []) {
 	const loaded: string[] = [];
 	const run = m.engineCheck(OWN_FILE, async (specifier) => {
 		loaded.push(specifier);
 		if (specifier === OWN_FILE) return own;
 		if (registered === null) throw new Error(`Cannot find package '${specifier}'`);
 		return registered;
-	});
+	}, () => files);
 	return { run, loaded };
 }
 
@@ -54,6 +54,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await same.run();
 		deepStrictEqual(same.loaded, [PACKAGE, OWN_FILE, PACKAGE, OWN_FILE]);
 	} },
+	{ name: "a bundled engine registers modules of its own files: the engine under test passes, also from its copy in an agent folder, and another one fails", run: async (m) => {
+		const chunk = (core: string) => `${core}/dist/bundle/chunks/chunk-A.js`;
+		const core = "/engines/5.1.79-zgw.23/node_modules/@code-yeongyu/senpi";
+		const copy = realpathSync(mkdtempSync(join(tmpdir(), "zgw-one-engine-")));
+		try {
+			writeFileSync(join(copy, "runtime-snapshot.json"), JSON.stringify({ buildId: "b", installPackageDir: core }));
+			const bundled = { Agent: () => "the bundle's agent" };
+			await check(m, bundled, [chunk(core), "/repo/test/a.ts"]).run();
+			await check(m, bundled, [chunk(copy)]).run();
+			const other = "/engines/5.1.200/node_modules/@code-yeongyu/senpi";
+			await rejects(check(m, bundled, [chunk(other)]).run(), FOUND);
+			await rejects(check(m, bundled, [chunk(copy), chunk(other)]).run(), FOUND);
+		} finally {
+			rmSync(copy, { recursive: true, force: true });
+		}
+	} },
 	{ name: "the test that registered another engine fails, and the tests after it do not", run: async (m) => {
 		for (const other of [{ Agent: own.Agent }, { ...own, Agent: () => "agent" }]) {
 			const found = check(m, other);
@@ -64,6 +80,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const MUTATION_REGIONS: readonly MutationRegion[] = ["export function packageOf", "export function engineCheck"].map((anchor) => ({ file: FILE, anchor }));
+export const MUTATION_REGIONS: readonly MutationRegion[] = ["export function packageOf", "export function bundledCores", "export function engineCheck"].map((anchor) => ({ file: FILE, anchor }));
 
 export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, FILE)) as Modules;

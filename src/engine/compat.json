@@ -1,7 +1,7 @@
 {
-  "omo": "5.1.79",
-  "senpi": "2026.11.18-3",
-  "threadSchema": 14,
+  "omo": "5.1.188",
+  "senpi": "2026.12.23-4",
+  "threadSchema": 22,
   "capabilities": ["agent_tool_authority", "agent_tool_authority_binding", "auth_rpc"],
-  "verifiedAt": "2026-12-05"
+  "verifiedAt": "2026-12-24"
 }

@@ -1,0 +1,123 @@
+diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
+index 40a3c1a0..2e9e3c39 100644
+--- a/packages/coding-agent/src/core/agent-session.ts
++++ b/packages/coding-agent/src/core/agent-session.ts
+@@ -736,6 +736,8 @@ export {
+ 
+ // Registered-agent tool operations (zigmini 294). Durable custom entries make a held call,
+ // its single execution and its single continuation idempotent across restarts.
++/** zigmini run-resume-repeat (bug 448): well under the 30 s a parent waits for the answer to `resume_for_run`. */
++const RUN_RESUME_ANSWER_MS = 10_000;
+ const AGENT_TOOL_OPERATION_ENTRY = "agent_tool_operation";
+ const AGENT_TOOL_STARTED_ENTRY = "agent_tool_started";
+ const AGENT_TOOL_RESULT_ENTRY = "agent_tool_result";
+@@ -2015,6 +2017,8 @@ export class AgentSession {
+ 	private readonly _humanInputListeners = new Set<(event: HumanInputAdmittedEvent) => void>();
+ 	private readonly _heldInputs: HeldInputs;
+ 	private readonly _runHolds: RunHolds;
++	/** The turn the last run Resume started; a repeat of that Resume joins it (bug 448). */
++	private _runResumeTurn: ReturnType<typeof startRunResumeTurn> | undefined;
+ 	private readonly _runBackgroundJobs = new RunBackgroundJobs();
+ 	private readonly _resumeEffects = new Map<string, ResumeSessionAnswer>();
+ 	private _stopInterrupt: StopInterrupt | undefined;
+@@ -10659,13 +10663,39 @@ export class AgentSession {
+ 		parentPauseSeq: number;
+ 		childSeqCutoff: number;
+ 	}): Promise<ReleaseInheritedResult & { turnId?: string }> {
+-		const released = this._runHolds.releaseInherited(request);
+-		if (!released.released || released.otherHoldLive || this._engineTurnHold.isHeld()) return released;
+-		const { turnId, delivered } = await this._startResumeTurn();
+-		delivered.catch((error: unknown) =>
+-			this._sessionLogger.warn("run_resume_settle_failed", { error: String(error) }),
+-		);
+-		return turnId === undefined ? released : { ...released, turnId };
++		const answer = this._runHolds.releaseInherited(request);
++		if (!answer.released) return answer;
++		const { repeated, ...released } = answer;
++		if (repeated !== true) this._runResumeTurn = undefined;
++		if (released.otherHoldLive) return released;
++		// zigmini run-resume-repeat (bug 448): these two holds only say that a host reopened this child, or gave it up, before
++		// anybody attached. The owner of the run asks for it to go on, which attends it as a person's Resume does. A user's Stop
++		// and a newer pause have answered above, and any other hold still holds.
++		this._engineTurnHold.attend();
++		this._engineTurnHold.release(["unattended", HOST_DRAIN_HOLD_KEY], "run_resume");
++		if (this._engineTurnHold.isHeld()) return { ...released, otherHoldLive: true };
++		// A person resumed the child since: its own turn runs or has ended, so the repeat starts no second one.
++		if (repeated === true && this._runResumeTurn === undefined)
++			return { ...released, turnId: String(this.externalAdmission.turnEpoch) };
++		if (this._runResumeTurn === undefined) {
++			this._runResumeTurn = this._startResumeTurn();
++			this._runResumeTurn
++				.then(({ delivered }) => delivered)
++				.catch((error: unknown) =>
++					this._sessionLogger.warn("run_resume_settle_failed", { error: String(error) }),
++				);
++		}
++		// The turn can wait behind a compaction for longer than the parent waits. The child is released already, so it says so
++		// in time; no turn id means that its turn starts later.
++		let timer: ReturnType<typeof setTimeout> | undefined;
++		const late = new Promise<undefined>((resolve) => {
++			timer = setTimeout(() => resolve(undefined), RUN_RESUME_ANSWER_MS);
++		});
++		const started = await Promise.race([this._runResumeTurn, late]).finally(() => clearTimeout(timer));
++		if (started === undefined) return released;
++		return started.turnId === undefined
++			? { ...released, otherHoldLive: true }
++			: { ...released, turnId: started.turnId };
+ 	}
+ 
+ 	private _pauseState(): { pauseSeq: number; holds: SessionHoldRecord[] } {
+diff --git a/packages/coding-agent/src/core/run-holds.ts b/packages/coding-agent/src/core/run-holds.ts
+index acbfb64e..50603c0c 100644
+--- a/packages/coding-agent/src/core/run-holds.ts
++++ b/packages/coding-agent/src/core/run-holds.ts
+@@ -9,7 +9,9 @@ type LocalSeqData = { localSeq: number };
+ export type InheritResult = { readonly childSeq: number } | { readonly refused: "wrong_parent" };
+ type Refusal = { readonly released: false; readonly reason: "stale" | "wrong_parent" | "not_held" };
+ export type CancelInheritedResult = { readonly released: true } | Refusal;
+-export type ReleaseInheritedResult = { readonly released: true; readonly otherHoldLive: boolean } | Refusal;
++export type ReleaseInheritedResult =
++	| { readonly released: true; readonly otherHoldLive: boolean; readonly repeated?: true }
++	| Refusal;
+ 
+ const INHERITED_KEY = "inherited_hold";
+ const fenceKey = (runRef: RunRef): string => `run_fence:${runRef.kind}:${runRef.id}`;
+@@ -41,6 +43,8 @@ function localSeq(hold: SessionHold): number | undefined {
+  */
+ export class RunHolds {
+ 	private readonly ledger: EngineTurnHold;
++	/** The last pause a parent released here (see `repeatedRelease`). */
++	private lastRelease: { readonly parentSessionId: string; readonly parentPauseSeq: number } | undefined;
+ 
+ 	constructor(ledger: EngineTurnHold) {
+ 		this.ledger = ledger;
+@@ -121,10 +125,28 @@ export class RunHolds {
+ 		childSeqCutoff: number;
+ 	}): ReleaseInheritedResult {
+ 		const refusal = this.refusal(request);
+-		if (refusal) return refusal;
++		if (refusal) return refusal.reason === "not_held" ? this.repeatedRelease(request) : refusal;
+ 		const direct = this.ledger.holds.filter((hold) => hold.kind === "session_hold");
+ 		const observed = direct.filter((hold) => (localSeq(hold) ?? Number.POSITIVE_INFINITY) <= request.childSeqCutoff);
+ 		this.ledger.release([INHERITED_KEY, ...observed.map((hold) => hold.key)], "run_resume");
++		this.lastRelease = { parentSessionId: request.parentSessionId, parentPauseSeq: request.parentPauseSeq };
+ 		return { released: true, otherHoldLive: direct.length > observed.length };
+ 	}
++
++	/**
++	 * zigmini run-resume-repeat (bug 448): the parent asks again for a release this child already made, because the first
++	 * answer did not reach it (a timeout, a lost connection). `not_held` told the parent that the Resume was refused, and its
++	 * record stayed paused for good. Only the same parent's same pause counts, and a Stop that came since is reported as a
++	 * live hold, never as a release.
++	 */
++	private repeatedRelease(request: { parentSessionId: string; parentPauseSeq: number }): ReleaseInheritedResult {
++		const last = this.lastRelease;
++		if (last?.parentSessionId !== request.parentSessionId || last.parentPauseSeq !== request.parentPauseSeq)
++			return { released: false, reason: "not_held" };
++		return {
++			released: true,
++			otherHoldLive: this.ledger.holds.some((hold) => hold.kind === "session_hold"),
++			repeated: true,
++		};
++	}
+ }

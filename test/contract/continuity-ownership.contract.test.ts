@@ -35,6 +35,8 @@ test("native goal todo and child remain owned by the same parent through automat
 	try {
 		h = await startHarness({
 			modelFixture: new URL("../fixtures/continuity-model.ts", import.meta.url).pathname,
+			// A built-in agent takes its model from here only: the engine refuses one named in the call (omo#14367).
+			omoConfig: { agents: { explore: { model: "fake/fake-1" } } },
 			extensions: [new URL("../fixtures/continuity-probe.ts", import.meta.url).pathname],
 			onEvent(event) {
 				if (
@@ -199,6 +201,9 @@ test("native goal todo and child remain owned by the same parent through automat
 		expect(
 			(await (await control(`/__control/entered/${gate}`, "GET")).json()) as { count: number },
 		).toMatchObject({ count: 1 });
+	} catch (error) {
+		console.log(`CONTINUITY_LOG ${h?.processLog().split("\n").slice(-60).join("\n")}`);
+		throw error;
 	} finally {
 		if (h) {
 			await fetch(`${h.fakeModelUrl}/__control/release/${gate}`, {

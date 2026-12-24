@@ -6,15 +6,14 @@ import { basename, dirname, join } from "node:path";
 import type { ServerWebSocket } from "bun";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { definition, FakeExtension, fakeSdk, isBlocked, promptOf, withAgent } from "../fixtures/agent-control.ts";
-import { isolationBaseRoot } from "../fixtures/contract-engine.ts";
-import { removeOwnedTempAtExit } from "../fixtures/owned-temp.ts";
+import { definition, FakeExtension, isBlocked, promptOf, withAgent } from "../fixtures/agent-control.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 5 (the allowed-skill manifest bound to the applied snapshot).
 // Modules are parameters so the mutation run loads mutated copies of src/ and host/omo-bridge/. The extension runs through the hooks
 // and RPC handlers agentControl really registers; the Hub's command menu runs through a real Hub and OmoClient over a wire-level
-// RPC double whose extension requests are answered by that same extension instance.
+// RPC double whose extension requests are answered by that same extension instance. What the engine does with the manifests is
+// guarded in test/engine-source/agent-isolation-t05.guards.ts.
 export interface Modules {
 	readonly control: typeof Control;
 	readonly hub: typeof import("../../src/hub.ts");
@@ -23,104 +22,14 @@ export interface Modules {
 	readonly approvals: typeof import("../../src/approvals.ts");
 	readonly client: typeof import("../../src/omo/client.ts");
 	readonly transcript: typeof import("../../src/transcript.ts");
-	/** The candidate engine built from `root`'s patches (built once, on first use); ENGINE_GUARDS only. */
-	engine(): Promise<Engine>;
-	/** Removes the candidate engine clone, if one was built. */
-	disposeEngine(): void;
 }
 
 export async function load(src: string, root: string): Promise<Modules> {
-	let built: { readonly temp: string; readonly env: Record<string, string | undefined>; readonly engine: Promise<Engine> } | undefined;
 	return {
 		control: await import(join(root, "host/omo-bridge/agent-control.ts")), hub: await import(join(src, "hub.ts")),
 		store: await import(join(src, "store.ts")), files: await import(join(src, "agent/files.ts")),
 		approvals: await import(join(src, "approvals.ts")), client: await import(join(src, "omo/client.ts")),
 		transcript: await import(join(src, "transcript.ts")),
-		engine() {
-			if (!built) {
-				const temp = realpathSync(mkdtempSync(join(tmpdir(), "zgw-t05-engine-")));
-				const env = Object.fromEntries(Object.keys(engineEnv(temp)).map((key) => [key, process.env[key]]));
-				Object.assign(process.env, engineEnv(temp));
-				built = { temp, env, engine: buildEngine(src, root, temp) };
-			}
-			return built.engine;
-		},
-		disposeEngine() {
-			if (!built) return;
-			for (const [key, value] of Object.entries(built.env)) {
-				if (value === undefined) delete process.env[key];
-				else process.env[key] = value;
-			}
-			// The engine's modules stay loaded for the process and later files' imports may get them, so the clone outlives this file.
-			removeOwnedTempAtExit(built.temp);
-			built = undefined;
-		},
-	};
-}
-
-/**
- * The in-process engine's state folder is a temp one (as in agent-tool-resume.contract.inproc.ts): Bun's os.homedir ignores a HOME
- * changed at run time, so only the engine's agent-dir variables keep its logs, caches and extension state out of the real home, and
- * SENPI_TEST_AGENT_DIR_GUARD makes the engine refuse the real agent folder outright. OFFLINE keeps it off the network.
- */
-function engineEnv(temp: string) {
-	const agentDir = join(temp, "agent");
-	return { SENPI_CODING_AGENT_DIR: agentDir, OMO_CODING_AGENT_DIR: agentDir, SENPI_OFFLINE: "1", OMO_OFFLINE: "1", SENPI_TEST_AGENT_DIR_GUARD: "1" };
-}
-
-/** The real engine modules ENGINE_GUARDS drive: the session SDK, the built-in MCP extension and the session event bus. */
-export interface Engine {
-	/** The engine's agent folder (engineEnv): sessions use it as their agent dir. */
-	readonly agentDir: string;
-	readonly sdk: { DefaultResourceLoader: new (options: Record<string, unknown>) => { reload(): Promise<void> };
-		createAgentSession(options: Record<string, unknown>): Promise<{ session: EngineSession }>; SessionManager: { inMemory(cwd: string): unknown } };
-	readonly mcp: { createMcpExtension(service: unknown, sessionOwned: boolean): (pi: unknown) => void };
-	readonly bus: { createEventBus(): { emit(channel: string, data: unknown): void; on(channel: string, handler: (data: unknown) => void): () => void } };
-	readonly access: { skillBindingOf(value: unknown): { readonly sessionId: string; readonly skills: ReadonlyMap<string, unknown> } | undefined };
-	readonly runner: { emitSessionShutdownEvent(runner: unknown, event: { type: "session_shutdown"; reason: string }): Promise<boolean> };
-}
-type EngineSession = { bindExtensions(bindings: Record<string, unknown>): Promise<void>; prompt(text: string): Promise<void>;
-	subscribe(listener: (event: { type: string; skills?: { name: string }[] }) => void): () => void; dispose(): void;
-	readonly extensionRunner: unknown; whenToolChildClosed(): Promise<void> };
-
-const DIST = "node_modules/@code-yeongyu/senpi/dist";
-/**
- * The E2 engine (the 5.1.79 revision-1 build, read only) cloned into `temp` with the candidate manifest's patches from `root` applied by
- * `src`'s applier. The baseline patched hashes and the candidate's original hashes are checked; the patched hashes are not, so a mutated
- * t05 patch is judged by behavior (the candidate's patched hashes are checked by the unit test through buildEngineClone).
- */
-async function buildEngine(src: string, root: string, temp: string): Promise<Engine> {
-	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
-	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = isolationBaseRoot();
-	// The baseline's engine version names the manifest the gateway's manifest reader checks.
-	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
-	const manifest = (name: string) => {
-		const dir = join(temp, `manifest-${name}`);
-		mkdirSync(dir);
-		writeFileSync(join(dir, `omo-${version}-gateway-port.manifest.json`), readFileSync(join(root, `test/fixtures/agent-isolation-${name}.manifest.json`)));
-		const read = manifestOf(version, dir);
-		if (!read) throw new Error(`t05_manifest_empty:${name}`);
-		return read;
-	};
-	const baseline = manifest("baseline"), candidate = manifest("candidate");
-	verifyHashes(source, baseline, "patchedSha256");
-	const agentDir = engineEnv(temp).SENPI_CODING_AGENT_DIR;
-	mkdirSync(agentDir);
-	const engine = join(temp, "engine");
-	const copy = Bun.spawnSync(["cp", "-cR", source, engine]);
-	if (copy.exitCode !== 0) throw new Error(`t05_engine_clone_failed:${copy.stderr.toString()}`);
-	verifyHashes(engine, candidate, "originalSha256");
-	const base = join(engine, candidate.patchRoot);
-	for (const patch of candidate.patches) {
-		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
-			writeFileSync(join(base, path), text);
-		}
-	}
-	return {
-		agentDir, sdk: await import(join(engine, DIST, "index.js")), mcp: await import(join(engine, DIST, "core/extensions/builtin/mcp/index.js")),
-		bus: await import(join(engine, DIST, "core/event-bus.js")), access: await import(join(engine, DIST, "core/skill-access.js")),
-		runner: await import(join(engine, DIST, "core/extensions/runner.js")),
 	};
 }
 
@@ -743,211 +652,6 @@ type Binding = { readonly sessionId: string; readonly manifest: string | null; r
 /** The applied manifests agent-control emitted on the session's extension bus, in order. */
 const bindings = (api: FakeExtension): Binding[] => api.busEvents.filter((event) => event.channel === BINDING).map((event) => event.data as Binding);
 const server = (name: string) => JSON.stringify({ mcpServers: { [name]: { command: `${name}-server` } } });
-/** The registered skills as the engine hands them to before_agent_start (user skills with their package folder). */
-const engineSkills = (regs: readonly Registration[]) => regs.map((reg) => ({ ...reg, sourceInfo: { path: reg.filePath, source: "local", scope: "user", baseDir: reg.baseDir }, provenance: { kind: "user" } }));
-
-/**
- * The candidate engine's built-in MCP extension on `bus` with a recording MCP service: it records the skill servers the extension asks
- * to register and the tools it asks to reveal, and starts no server. Each skill server has one registered tool `mcp_<server>_t`.
- */
-function mcpExtension(e: Engine, bus: ReturnType<Engine["bus"]["createEventBus"]>) {
-	const attached: string[][] = [], revealed: string[][] = [];
-	const tools = ["alpha", "beta", "delta", "gamma", "epsilon"].map((name) => ({ server: name, toolName: "t", name: `mcp_${name}_t` }));
-	const noop = () => undefined;
-	const service = {
-		attachSkillMcpServers: async (declared: Map<string, unknown>) => { attached.push([...declared.keys()].sort()); return []; },
-		activateSkillMcpTools: (targets: string[]) => { revealed.push([...targets]); },
-		getTierBSearchable: () => tools, onWireStatusChanged: () => noop, getNativeToolSearchSetting: () => false, attachSession: async () => {},
-		getServerSnapshots: () => [], getMcpInstructions: () => "", getMcpPromptServers: () => [], getMcpResourceServers: () => [],
-		setMcpInstructions: noop, setMcpElicitationUiProvider: noop, bindMcpMrtrPresentation: noop, refreshWireStatusSnapshot: noop,
-		getConnection: noop, getCachedInstructions: noop, handleSessionShutdown: async () => {},
-	};
-	const handlers = new Map<string, ((event: unknown, ctx: unknown) => unknown)[]>();
-	e.mcp.createMcpExtension(service, true)({ events: bus, registerCommand: noop, registerEntryRenderer: noop,
-		on: (event: string, handler: (event: unknown, ctx: unknown) => unknown) => { handlers.set(event, [...handlers.get(event) ?? [], handler]); } });
-	// E2 (5.1.79): the extension keeps its skill reveal state per execution scope, keyed by the session's own sessionManager object
-	// (mcp/index.js contextKey), so each session keeps one sessionManager across its events as the engine does.
-	const managers = new Map<string, { getSessionId(): string }>();
-	const managerOf = (sessionId: string) => managers.get(sessionId) ?? managers.set(sessionId, { getSessionId: () => sessionId }).get(sessionId)!;
-	const emit = async (event: string, data: unknown, sessionId: string) => {
-		for (const handler of handlers.get(event) ?? []) await handler(data, { hasUI: false, ui: undefined, sessionManager: managerOf(sessionId) });
-	};
-	return {
-		attached, revealed,
-		turn: (sessionId: string, skills: unknown[]) => emit("before_agent_start", { systemPrompt: "BASE", systemPromptOptions: { skills } }, sessionId),
-		input: (sessionId: string, text: string) => emit("input", { text }, sessionId),
-	};
-}
-
-/**
- * A real candidate-engine session in the fixture agent's knowledge folder, with the skills under `<home>/skills/pkg`. `agent`: the
- * session is an agent session running the real agentControl (otherwise a main or work session without it). `onInput` runs as an
- * input handler after agentControl's, i.e. between the gateway's invocation check and the engine's skill read; text it returns
- * replaces the input (an input transform, as the engine's @mcp: resource expansion does). No provider is configured, so a turn
- * stops right after its skills were expanded.
- */
-async function engineSession(m: Modules, f: { readonly home: string; readonly knowledge: string }, options: { readonly agent: boolean; readonly onInput?: (text: string) => string | undefined },
-	run: (s: { prompt(text: string): Promise<Error | null>; readonly invoked: string[] }) => Promise<void>): Promise<void> {
-	const e = await m.engine();
-	const agentDir = e.agentDir;
-	{
-		const loader = new e.sdk.DefaultResourceLoader({ cwd: f.knowledge, agentDir, noSkills: true, noContextFiles: true, additionalSkillPaths: [join(f.home, "skills/pkg")],
-			...(options.agent ? { sessionContext: { zgw_role: "agent", zgw_agent: "fixture" } } : {}),
-			extensionFactories: [...(options.agent ? [(pi: Parameters<Modules["control"]["default"]>[0]) => m.control.default(pi, async () => fakeSdk)] : []),
-				(pi: { on(event: string, handler: (event: { text: string }) => unknown): void }) => {
-					pi.on("input", (event) => { const text = options.onInput?.(event.text); return text === undefined ? undefined : { action: "transform", text }; });
-				}] });
-		await loader.reload();
-		const { session } = await e.sdk.createAgentSession({ cwd: f.knowledge, agentDir, resourceLoader: loader, sessionManager: e.sdk.SessionManager.inMemory(f.knowledge) });
-		try {
-			await session.bindExtensions({});
-			const invoked: string[] = [];
-			session.subscribe((event) => { if (event.type === "skill_invocation") invoked.push(...(event.skills ?? []).map((entry) => entry.name)); });
-			await run({ invoked, prompt: (text) => session.prompt(text).then(() => null, (error: unknown) => error instanceof Error ? error : new Error(String(error))) });
-		} finally {
-			// The engine runtime's own teardown (agent-session-runtime.js dispose): the extensions' session_shutdown, then the session.
-			await e.runner.emitSessionShutdownEvent(session.extensionRunner, { type: "session_shutdown", reason: "quit" });
-			session.dispose();
-			await session.whenToolChildClosed();
-		}
-	}
-}
-
-/** Engine regions killed by ENGINE_GUARDS: the '+' lines of the t05 patch (binding intake, MCP discovery, invocation expansion). */
-const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t05.patch";
-export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: PATCH, anchor: "+export function skillBindingOf(value) {" },
-	{ file: PATCH, anchor: "+export function boundSkill(binding, skill) {" },
-	{ file: PATCH, anchor: "+function readBoundSkillServers(skill, binding) {" },
-	{ file: PATCH, anchor: "+        const { declared, sourcePath, warning } = binding === undefined", lines: 1 },
-	{ file: PATCH, anchor: "+        const unsubscribeSkillBinding = safeEventBusOn(", lines: 5 },
-	{ file: PATCH, anchor: "+                const binding = skillBindings.get(", lines: 4 },
-	{ file: PATCH, anchor: "+            const bound = binding === undefined ? undefined : boundSkill(binding, skill);", lines: 3 },
-	{ file: PATCH, anchor: "+                if (bound !== undefined && skillTextDigest(content) !== bound.digest)", lines: 2 },
-	{ file: PATCH, anchor: "+        this._extensionRunner.eventBus.on(SKILL_BINDING_EVENT", lines: 5 },
-];
-
-export const ENGINE_GUARDS: readonly Guard<Modules>[] = [
-	{ name: "QA-T05-A skill MCP discovery registers only the applied skills' bound declarations; a changed or non-allowed one registers none", run: m => withAgent(m.control, async f => {
-		const e = await m.engine();
-		const bus = e.bus.createEventBus();
-		f.api.bus = bus;
-		{
-			const mcp = mcpExtension(e, bus);
-			// Given: allowed a (mcp.json sidecar) and d (frontmatter mcp block), and b installed with a sidecar but not allowed.
-			const a = pkg(f.home, "a", "A_BODY", { "mcp.json": server("alpha") }), b = pkg(f.home, "b", "B_BODY", { "mcp.json": server("beta") });
-			const d = pkg(f.home, "d", "D_BODY");
-			writeFileSync(d.filePath, "---\nname: d\ndescription: fixture\nmcp:\n  delta: { command: delta-server }\n---\nD_BODY\n");
-			register(f.api, [a, b, d]);
-			await restart(f.api);
-			const all = engineSkills([a, b, d]);
-			// When: the session's turn discovers skill servers.
-			await mcp.turn("session-a", all);
-			// Then: only a's and d's bound declarations reach the MCP service; b's server is never registered.
-			deepStrictEqual(mcp.attached, [["alpha", "delta"]]);
-			// And loading a reveals its server's tool; loading b reveals nothing.
-			await mcp.input("session-a", "/skill:a");
-			await mcp.input("session-a", "/skill:b");
-			deepStrictEqual(mcp.revealed, [["mcp_alpha_t"]]);
-			// When: a's sidecar and d's SKILL.md change on disk after they were applied.
-			writeFileSync(join(a.baseDir, "mcp.json"), server("gamma"));
-			writeFileSync(d.filePath, "---\nname: d\ndescription: fixture\nmcp:\n  epsilon: { command: epsilon-server }\n---\nD_BODY\n");
-			await mcp.turn("session-a", all);
-			// Then: neither changed declaration registers a server.
-			deepStrictEqual(mcp.attached, [["alpha", "delta"]]);
-			// And a session on the bus without an applied manifest keeps the engine's own discovery (b and the changed files included),
-			// and, as before, a turn without skills keeps its last skills revealable.
-			await mcp.turn("unmanaged", all);
-			deepStrictEqual(mcp.attached.at(-1), ["beta", "epsilon", "gamma"]);
-			await mcp.turn("unmanaged", []);
-			await mcp.input("unmanaged", "/skill:b");
-			deepStrictEqual(mcp.revealed, [["mcp_alpha_t"], ["mcp_beta_t"]]);
-			// When: the next application allows no skill.
-			f.settings.definition = definition("skills: []");
-			await restart(f.api);
-			const before = mcp.attached.length;
-			await mcp.turn("session-a", all);
-			await mcp.input("session-a", "/skill:d");
-			// Then: nothing registers and no skill stays revealable for that session.
-			strictEqual(mcp.attached.length, before);
-			deepStrictEqual(mcp.revealed, [["mcp_alpha_t"], ["mcp_beta_t"]]);
-		}
-	}, { extra: "skills: [a, d]" }) },
-	{ name: "QA-T05-A a managed session's turn with no bound skill leaves none of an earlier turn's skills revealable", run: m => withAgent(m.control, async f => {
-		const e = await m.engine();
-		const bus = e.bus.createEventBus();
-		f.api.bus = bus;
-		const mcp = mcpExtension(e, bus);
-		// Given: allowed a with a server; a turn registers it (its server is attached), nothing is loaded yet.
-		const a = pkg(f.home, "a", "A_BODY", { "mcp.json": server("alpha") });
-		register(f.api, [a]);
-		await restart(f.api);
-		await mcp.turn("session-a", engineSkills([a]));
-		deepStrictEqual(mcp.attached, [["alpha"]]);
-		// When: the next turn's registry lists no skill, and a is then loaded.
-		await mcp.turn("session-a", []);
-		await mcp.input("session-a", "/skill:a");
-		// Then: a is no longer revealable for the managed session (unlike an unmanaged one, which keeps its last skills).
-		deepStrictEqual(mcp.revealed, []);
-		// And a later turn that registers a again makes it revealable (the reveal path itself works).
-		await mcp.turn("session-a", engineSkills([a]));
-		await mcp.input("session-a", "/skill:a");
-		deepStrictEqual(mcp.revealed, [["mcp_alpha_t"]]);
-	}, { extra: "skills: [a]" }) },
-	{ name: "QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws", run: async m => {
-		const { skillBindingOf } = (await m.engine()).access;
-		const hex = "a".repeat(64);
-		const entry = { name: "a", filePath: "/fixture/a/SKILL.md", digest: hex, sidecar: null };
-		// Given/When/Then: a payload that names no session is no binding (a session keeps what it had).
-		for (const value of [null, undefined, "zgw", 5, {}, { sessionId: "" }, { sessionId: 5, skills: [entry] }]) strictEqual(skillBindingOf(value), undefined, JSON.stringify(value));
-		// And a well-formed entry binds; a list with any malformed entry binds no skill at all (fail closed, never the engine default).
-		deepStrictEqual([...skillBindingOf({ sessionId: "s", skills: [entry, { ...entry, name: "d", sidecar: hex }] })?.skills.keys() ?? []], ["a", "d"]);
-		for (const skills of ["a", null, [null], [{ ...entry, name: 1 }], [{ ...entry, filePath: 1 }], [{ ...entry, digest: "bad" }], [{ ...entry, sidecar: "bad" }],
-			[{ ...entry, sidecar: undefined }], [entry, 7]]) {
-			const binding = skillBindingOf({ sessionId: "s", skills });
-			deepStrictEqual([binding?.sessionId, binding?.skills.size], ["s", 0], JSON.stringify(skills));
-		}
-	} },
-	{ name: "QA-T05-F an invocation whose skill file changes after the gateway's check is refused by the engine and expands nothing", run: m => withAgent(m.control, async f => {
-		// Given: a real candidate-engine agent session that applied skill a.
-		const a = pkg(join(f.home, "skills"), "a", "A_BODY_V1");
-		let change = false;
-		await engineSession(m, f, { agent: true, onInput: () => { if (change) writeFileSync(a.filePath, "---\nname: a\ndescription: fixture\n---\nA_BODY_V2\n"); return undefined; } }, async (s) => {
-			// When: the unchanged skill is invoked.
-			const first = await s.prompt("/skill:a go");
-			// Then: the engine expands the bound bytes (the turn then stops: no provider is configured).
-			ok(first?.name !== "SkillBindingError", String(first));
-			deepStrictEqual(s.invoked, ["a"]);
-			// When: the file changes after the gateway's input check passed and before the engine reads it.
-			change = true;
-			const refused = await s.prompt("/skill:a go");
-			// Then: the engine expands nothing and refuses the changed bytes.
-			deepStrictEqual(s.invoked, ["a"]);
-			strictEqual(refused?.name, "SkillBindingError", String(refused));
-			ok(refused?.message.includes("skill_changed: a"), refused?.message);
-		});
-	}, { extra: "skills: [a]" }) },
-	{ name: "QA-T05-A the engine refuses a skill outside the applied manifest that a later input transform injects after the gateway's check", run: m => withAgent(m.control, async f => {
-		// Given: allowed a, and b installed but not allowed; untrusted text (say an inlined @mcp: resource) adds an explicit $skill:b.
-		pkg(join(f.home, "skills"), "a", "A_BODY");
-		pkg(join(f.home, "skills"), "b", "B_BODY");
-		const inject = (text: string) => `${text} $skill:b`;
-		await engineSession(m, f, { agent: true, onInput: inject }, async (s) => {
-			// When: the user's message passes the gateway's check and the transform then injects the invocation.
-			const refused = await s.prompt("summarize the resource");
-			// Then: nothing is expanded and the engine refuses b as not applied.
-			deepStrictEqual(s.invoked, []);
-			strictEqual(refused?.name, "SkillBindingError", String(refused));
-			ok(refused?.message.includes("skill_not_applied: b"), refused?.message);
-		});
-		// And a session without an applied manifest (main or work) keeps the engine's expansion.
-		await engineSession(m, f, { agent: false, onInput: inject }, async (s) => {
-			await s.prompt("summarize the resource");
-			deepStrictEqual(s.invoked, ["b"]);
-		});
-	}, { extra: "skills: [a]" }) },
-];
-
 const agentFile = (extra = "") => `---\nname: Coach\ndescription: Practice\n${extra}\n---\nROLE_FIXTURE\n`;
 
 /**
