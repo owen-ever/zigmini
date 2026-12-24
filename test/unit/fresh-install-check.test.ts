@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as check from "../../scripts/fresh-install-check.ts";
 import { removeOwnedTemp } from "../fixtures/owned-temp.ts";
-import { GUARDS } from "./fresh-install-check.guards.ts";
+import { freePort, GUARDS, ROOT } from "./fresh-install-check.guards.ts";
 
-for (const guard of GUARDS) test(`todo 32 guard: ${guard.name}`, () => guard.run({ check }));
+// The guards of bug 789 start real programs, which can take longer than Bun's 5 seconds on a busy Mac.
+for (const guard of GUARDS) test(`todo 32 guard: ${guard.name}`, () => guard.run({ check }), 60_000);
 
 // Bug 644: each test uses its own run id and run folder root, so two test:all runs on one Mac never look for the same run.
 const scratch = mkdtempSync(join(tmpdir(), "zgw-fresh-install-644-"));
@@ -79,6 +80,21 @@ test.if(process.platform === "darwin")("bug 644: cleanup still stops the run's o
 		await own.exited;
 	}
 });
+
+test.if(process.platform === "darwin")("bug 789: cleanup finds a program of the run that was made of several files", async () => {
+	const { l } = ownRun();
+	mkdirSync(l.work, { recursive: true });
+	const port = freePort();
+	const program = check.startProgram(l, await check.bundleProgram(join(ROOT, "test/fixtures/fake-model.ts"), l.work), { FAKE_MODEL_PORT: String(port) });
+	try {
+		await check.waitListening(program, port, "fake model");
+		const result = await check.cleanupRun(l, () => {});
+		expect(result).toEqual({ ok: true, actions: [`kill -TERM ${program.child.pid}`, `delete ${l.root}`], problems: [] });
+	} finally {
+		program.child.kill("SIGKILL");
+		await program.child.exited;
+	}
+}, 60_000);
 
 test.if(process.platform === "darwin")("bug 776: cleanup deletes the run folder and keeps its conversations beside it", async () => {
 	const { l, qa } = ownRun();

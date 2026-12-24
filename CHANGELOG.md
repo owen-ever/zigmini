@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 789, work 2ce64910): the check before a publish starts its fake model again. Why: the check copied `test/fixtures/fake-model.ts` alone into its run folder. With the move to engine 5.1.188 that file began to import one beside it, so the copy died at its first line. The install and update checks of 3.2.0-beta stopped there on 2026-12-25, before they had installed anything, and nothing was published.
+  - The check now puts the program into the run folder as one file, with everything it imports. The fake sign-in gate gets the same.
+  - A program that ends before it listens fails the step at once, with its exit code and its own error text. Before, the check waited 15 seconds and only said that nobody answered.
+  - New tests start both programs from the run folder. Nobody noticed the fault earlier, because no test did that.
+  - Only a development tool changed. The published package is the same.
+
 ## 3.2.0-beta - 2026-12-25
 
 Regular release, Android versionCode 63, engine `5.1.188-zgw.1` (was `5.1.79-zgw.24`). MINOR by semantic versioning: it adds features. What worked before still works, but some habits of the engine change; the entry about the engine lists them. New: OMO 5.1.188 as our own build of the engine's source, with two addresses to download it from (improvements 635 and 726), phone QR codes that appear on **Create** (improvement 762), a tour and a manual for new users, and web addresses that open in the app. Fixed: bugs 387, 714 (the rest), 718 (the engine's part), 719, 720 (instructions to works), 721 to 725, 735, 736, 739, 740, 743, 749, 754, 755, 758 to 761, 763 to 769 and 771. Tests and development tools: bugs 637, 729, 752, 753, 756, 770, 772 to 776, 778 and 786 to 788, and improvement 517. The rest is patch notes and evidence.

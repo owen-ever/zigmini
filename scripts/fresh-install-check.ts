@@ -911,25 +911,49 @@ async function fakeModelStep(state: RunState): Promise<string> {
 	return `가짜 모델 127.0.0.1:${l.ports.model} (pid ${state.fakeModel?.pid}), 에이전트 폴더 ${l.agentDir}`;
 }
 
-/** The fake model of the run, from a copy inside the run folder, so `--cleanup <id>` finds it by its command line. */
-async function startFakeModel(state: RunState): Promise<void> {
-	const { l } = state;
-	const script = join(l.work, "fake-model.ts");
-	copyFileSync(join(REPO, "test/fixtures/fake-model.ts"), script);
-	state.fakeModel = Bun.spawn([process.execPath, script], {
-		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_MODEL_PORT: String(l.ports.model), FAKE_MODEL_LOG: join(l.work, "fake-model.jsonl") },
-		stdin: "ignore", stdout: "ignore", stderr: "ignore",
-	});
-	await waitListening(l.ports.model, "가짜 모델");
+/** A program of test/fixtures that the run starts for itself, and the file its error output goes to. */
+export interface RunProgram { readonly child: ReturnType<typeof Bun.spawn>; readonly errors: string }
+
+const START_LIMIT_MS = 15_000;
+const START_POLL_MS = 250;
+
+/**
+ * Bug 789: `file` as one file in `dir`, together with every file it imports. The run used to copy the file alone, so the fake model died at
+ * its first line once it imported a file beside it, and no release could be published. The name stays, although the text is JavaScript now.
+ */
+export async function bundleProgram(file: string, dir: string): Promise<string> {
+	const { outputs } = await Bun.build({ entrypoints: [file], target: "bun" });
+	const script = join(dir, basename(file));
+	writeFileSync(script, await outputs[0]!.text());
+	return script;
 }
 
-async function waitListening(port: number, what: string): Promise<void> {
-	const deadline = Date.now() + 15_000;
-	while (Date.now() < deadline) {
+/** Works in the run folder, which is how `--cleanup <id>` finds it (runProcessIds). */
+export function startProgram(l: Layout, script: string, env: Readonly<Record<string, string>>): RunProgram {
+	const errors = `${script}.err`;
+	const child = Bun.spawn([process.execPath, script], {
+		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, ...env }, stdin: "ignore", stdout: "ignore", stderr: Bun.file(errors),
+	});
+	return { child, errors };
+}
+
+/** Looks until the program listens. One that ends before that fails the step at once, with its exit code and its own words (bug 789). */
+export async function waitListening({ child, errors }: RunProgram, port: number, what: string, limitMs = START_LIMIT_MS): Promise<void> {
+	for (let waited = 0; ; waited += START_POLL_MS) {
+		const ended = child.exitCode ?? child.signalCode;
+		if (ended !== null) fail(`${what}이 포트를 열기 전에 끝났습니다(종료 ${ended}): ${outputTail(readFileSync(errors, "utf8"), 12).replaceAll("\n", " / ")}`);
 		if (busyPorts([port]).length === 1) return;
-		await Bun.sleep(250);
+		if (waited >= limitMs) fail(`${what}이 ${port} 포트에서 응답하지 않습니다`);
+		await Promise.race([child.exited, Bun.sleep(START_POLL_MS)]);
 	}
-	fail(`${what}이 ${port} 포트에서 응답하지 않습니다`);
+}
+
+async function startFakeModel(state: RunState): Promise<void> {
+	const { l } = state;
+	const program = startProgram(l, await bundleProgram(join(REPO, "test/fixtures/fake-model.ts"), l.work),
+		{ FAKE_MODEL_PORT: String(l.ports.model), FAKE_MODEL_LOG: join(l.work, "fake-model.jsonl") });
+	state.fakeModel = program.child;
+	await waitListening(program, l.ports.model, "가짜 모델");
 }
 
 async function bunInstallStep(state: RunState): Promise<string> {
@@ -1200,7 +1224,7 @@ type FakeAuth = typeof import("../test/fixtures/fake-oauth-provider.ts");
 const fakeAuth = async (): Promise<FakeAuth> => await import(join(REPO, SIGN_IN_FIXTURE)) as FakeAuth;
 
 /**
- * Todo 11, page path: the agent folder without a key that loads the fake sign-in providers (a copy in the run folder, as the
+ * Todo 11, page path: the agent folder without a key that loads the fake sign-in providers (one file in the run folder, as the
  * engine extension and as the auth gate script), the fake model and the gate in front of it. No install home yet.
  */
 async function pageFakeAuthStep(state: RunState): Promise<string> {
@@ -1208,16 +1232,14 @@ async function pageFakeAuthStep(state: RunState): Promise<string> {
 	for (const dir of [l.home, l.agentDir, l.work]) mkdirSync(dir, { recursive: true });
 	chmodSync(l.agentDir, 0o700);
 	const fixture = await fakeAuth();
-	const extension = join(l.work, basename(SIGN_IN_FIXTURE));
-	copyFileSync(join(REPO, SIGN_IN_FIXTURE), extension);
+	const extension = await bundleProgram(join(REPO, SIGN_IN_FIXTURE), l.work);
 	for (const [name, text] of Object.entries(pageAgentFiles(extension, fixture.FAKE_KEY_PROVIDER, fixture.FAKE_AUTH_MODEL))) writeFileSync(join(l.agentDir, name), text, { mode: 0o600 });
 	await startFakeModel(state);
 	const gate = authGatePort(l);
-	state.authGate = Bun.spawn([process.execPath, extension], {
-		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_AUTH_PORT: String(gate), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${l.ports.model}`, FAKE_AUTH_LOG: join(l.work, "fake-auth.jsonl") },
-		stdin: "ignore", stdout: "ignore", stderr: "ignore",
-	});
-	await waitListening(gate, "가짜 로그인 관문");
+	const program = startProgram(l, extension,
+		{ FAKE_AUTH_PORT: String(gate), FAKE_AUTH_UPSTREAM: `http://127.0.0.1:${l.ports.model}`, FAKE_AUTH_LOG: join(l.work, "fake-auth.jsonl") });
+	state.authGate = program.child;
+	await waitListening(program, gate, "가짜 로그인 관문");
 	if (existsSync(l.zigminiHome)) fail("페이지 경로 준비 뒤에 설치 홈이 있습니다");
 	return `키 없는 에이전트 폴더(확장 ${fixture.FAKE_OAUTH_PROVIDER}, ${fixture.FAKE_KEY_PROVIDER}), 가짜 모델 ${l.ports.model}, 관문 ${gate}`;
 }
