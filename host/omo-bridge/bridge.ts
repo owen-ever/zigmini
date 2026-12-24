@@ -107,7 +107,10 @@ function logBridgeError(message: string): void {
 function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
 	const env = { ...process.env, PATH: omoPath, NODE_COMPILE_CACHE: compileCache, ZGW_KEEPER_DIR: keeperDir(paths.run),
 		// The engine's reminder about slow commands names `zigmini heavy` while the slots are on; Windows has no slots.
-		ZGW_HEAVY_SLOTS_DIR: process.platform === "win32" ? undefined : heavySlotsDir(process.env), ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
+		ZGW_HEAVY_SLOTS_DIR: process.platform === "win32" ? undefined : heavySlotsDir(process.env), ...engine.env(agentDir), ...THINKING_SCOPE_ENV,
+		// The engine gives up an extension's tool_result handler after two minutes (omo#14354), also one that waits for a person: the
+		// answer to the card of a refused commit (git-guard.ts) came to nothing after that. 0 waits as before; a Stop ends the wait.
+		SENPI_TOOL_RESULT_HANDLER_TIMEOUT_MS: "0" };
 	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env), paths.ports.web) };
 }
 
