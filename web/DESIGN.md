@@ -70,7 +70,10 @@ until it has completed or been cancelled and the user clicks it (Enter/Space on 
 takes the lowest empty slot in start order. Other cards never clear: a broken card (bug 597) and a failed card (bug 624)
 stay until the work moves on. An empty slot is a dashed box
 reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`) reads
-"하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. An unresponsive work with
+"하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A work that finished its last
+instruction and is still open (gateway `waitingFor: "instruction"`, bug 767) keeps the plain "대기 중" and starts the reason line of
+its tooltip and its spoken text with "다음 지시를 기다립니다"; a `waitingFor` value the page does not know reads as a plain "대기 중".
+An unresponsive work with
 `stopped: true` (bug 765: it stopped before it finished, and nothing of it runs) reads "멈춤" in the unresponsive color. A card shows its title on two lines, the state and the relative time (completed or cancelled: "· 눌러
 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
 Cards carry a per-work hue frame

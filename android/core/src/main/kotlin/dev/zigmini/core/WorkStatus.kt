@@ -180,6 +180,12 @@ private val WORK_STATES = mapOf(
     "unresponsive" to WorkItemState.Unresponsive, "broken" to WorkItemState.Broken,
 )
 
+/**
+ * What a waiting work can wait for (gateway `waitingFor`): its sub-works, or its next instruction (bug 767: it finished the last
+ * one and is still open). Any other value, as a newer gateway may send, is dropped, so that work shows as a plain wait.
+ */
+private val WAITING_FOR = setOf("children", "instruction")
+
 private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
     val o = element as? JsonObject ?: return null
     val (kind, states) = when (o.str("kind")) {
@@ -193,7 +199,7 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
         (o["reported"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: 0
     } else 0
     val waitingFor = if (kind == WorkItemKind.Work && state == WorkItemState.Waiting) {
-        (o["waitingFor"] as? JsonPrimitive)?.takeIf { it.isString && it.content == "children" }?.content
+        (o["waitingFor"] as? JsonPrimitive)?.takeIf { it.isString && it.content in WAITING_FOR }?.content
     } else null
     val stopped = kind == WorkItemKind.Work && state == WorkItemState.Unresponsive &&
         (o["stopped"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull == true
