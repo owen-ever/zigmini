@@ -1,0 +1,99 @@
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/durable-command.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/durable-command.ts
+index fff30bf..db4568a 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/durable-command.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/durable-command.ts
+@@ -31,6 +31,7 @@ import {
+ 	RESTORE_GRACE_MS,
+ } from "./shared.ts";
+ import type { ManifestMonitor } from "./terminal-manifest.ts";
++import { sessionEnvOverrides, sessionSpawnContext } from "./tools/bash.ts";
+ import type { TerminalToolContext } from "./tools/context.ts";
+ import { spawnCommandSession } from "./tools/spawn.ts";
+ 
+@@ -114,7 +115,9 @@ async function restoreEnvironment(
+ 	monitor: ManifestMonitor,
+ 	context: RestoreContext,
+ ): Promise<Record<string, string>> {
++	// zigmini bug 771: the session that restores the watch now, as for bash; nothing of the session was saved with it.
+ 	const env: Record<string, string> = {
++		...sessionEnvOverrides(deps.ctx),
+ 		[MONITOR_ENV_ID]: monitor.monitorId,
+ 		[MONITOR_ENV_RESTORED]: "1",
+ 		[MONITOR_ENV_DOWNTIME_MS]: String(context.downtimeMs),
+@@ -152,7 +155,7 @@ export function createRestartableCommandHandler(deps: RestartableCommandDeps): R
+ 
+ 		let spawned: Awaited<ReturnType<typeof spawnCommandSession>>;
+ 		try {
+-			spawned = await spawn(deps.ctx, {
++			spawned = await spawn(sessionSpawnContext(deps.ctx), {
+ 				command,
+ 				cols: dimension(deps.ctx.defaultCols, DEFAULT_COLS),
+ 				rows: dimension(deps.ctx.defaultRows, DEFAULT_ROWS),
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts
+index 82ba7bc..aebab80 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/bash.ts
+@@ -159,7 +159,7 @@ async function spawnReportingStall(
+ 	}
+ }
+ 
+-type SessionEnvSource = {
++export type SessionEnvSource = {
+ 	sessionManager?: { getSessionId: () => string; getSessionFile: () => string | undefined };
+ 	model?: { provider: string; id: string };
+ 	thinkingLevel?: string;
+@@ -169,7 +169,8 @@ type SessionEnvSource = {
+ 	sessionEnv?: Readonly<Record<string, string>>;
+ };
+ 
+-function sessionSpawnContext(ctx: TerminalToolContext): TerminalToolContext {
++// zigmini bug 771: a command watch and its restore start with these too, so its session owns it as it owns a bash command.
++export function sessionSpawnContext(ctx: TerminalToolContext): TerminalToolContext {
+ 	return {
+ 		...ctx,
+ 		getEnv: () => {
+diff --git a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts
+index 7ab8fe3..8c35bc7 100644
+--- a/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts
++++ b/packages/coding-agent/src/core/extensions/builtin/terminal/tools/monitor.ts
+@@ -11,6 +11,7 @@ import {
+ 	MONITOR_ENV_STATE_DIR,
+ 	TERMINAL_MONITOR_TOOL,
+ } from "../shared.ts";
++import { type SessionEnvSource, sessionEnvOverrides, sessionSpawnContext } from "./bash.ts";
+ import {
+ 	errorResult,
+ 	handleRefusal,
+@@ -48,7 +49,7 @@ async function createMonitor(
+ 	ctx: TerminalToolContext,
+ 	registry: MonitorRegistry,
+ 	input: MonitorCreateInput,
+-	execCtx: { cwd?: string } | undefined,
++	execCtx: SessionEnvSource | undefined,
+ ): Promise<TerminalToolResult> {
+ 	let filter: RegExp | undefined;
+ 	try {
+@@ -65,12 +66,12 @@ async function createMonitor(
+ 	// The stable id is allocated BEFORE the spawn so the command can see it in its environment.
+ 	const monitorId = allocateMonitorId();
+ 	const terminalDir = terminalStateDir(ctx.getSessionContext?.());
+-	const envOverrides: Record<string, string> = { [MONITOR_ENV_ID]: monitorId };
++	const envOverrides: Record<string, string> = { ...sessionEnvOverrides(ctx, execCtx), [MONITOR_ENV_ID]: monitorId };
+ 	if (input.persistent === true && terminalDir !== undefined) {
+ 		envOverrides[MONITOR_ENV_STATE_DIR] = await ensureMonitorStateDir(terminalDir, monitorId);
+ 	}
+ 	const sessionId = manifestSessionKey(ctx);
+-	const { id, runtime } = await spawnCommandSession(ctx, {
++	const { id, runtime } = await spawnCommandSession(sessionSpawnContext(ctx), {
+ 		...(sessionId === undefined ? {} : { sessionId }),
+ 		command: input.command,
+ 		cols: resolveDimension(undefined, ctx.defaultCols || DEFAULT_COLS),
+@@ -145,7 +146,7 @@ export function createMonitorTool(ctx: TerminalToolContext) {
+ 			input: MonitorInput,
+ 			_signal?: AbortSignal,
+ 			_onUpdate?: undefined,
+-			execCtx?: { cwd?: string },
++			execCtx?: SessionEnvSource,
+ 		): Promise<TerminalToolResult> {
+ 			const registry = getRegistry();
+ 			if (input.action === "rearm") {
