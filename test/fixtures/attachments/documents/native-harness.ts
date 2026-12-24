@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, realpathSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { NativeDocumentBuild } from "../../../../src/attachments/document-reader.ts";
 import { removeOwnedTemp } from "../../owned-temp.ts";
+import { copySharedBuild } from "./native-build.ts";
 
 export const repo = resolve(import.meta.dir, "../../../..");
 export const safe = (value: string): string => value.replaceAll(homedir(), "~");
@@ -29,18 +30,55 @@ export async function command(args: readonly string[], input?: Uint8Array, extra
 	} finally { clearTimeout(timer); child.kill(); await child.exited; children.delete(child.pid); }
 }
 
-export async function build() {
+const PROTOCOL = join(repo, "host/document-reader/Protocol.swift");
+const READER = join(repo, "host/document-reader/DocumentRead.swift");
+const GENERATOR = join(import.meta.dir, "Generate.swift");
+const COMMON = ["-parse-as-library", "-target", "arm64-apple-macosx27.0", "-warnings-as-errors"];
+const READER_FLAGS = ["-D", "DOCUMENT_READER_MAIN", "-D", "DOCUMENT_READER_TESTING", "-framework", "PDFKit", "-framework", "Vision", "-framework", "CoreText"];
+const GENERATOR_FLAGS = ["-framework", "PDFKit", "-framework", "CoreText"];
+
+function ownFolder(): string {
 	assert.equal(process.platform, "darwin");
 	assert.equal(process.arch, "arm64");
 	owned = realpathSync(mkdtempSync(join(tmpdir(), "document-reader-t4-")));
 	console.log("DOCUMENT_NATIVE_RESOURCE", safe(owned));
+	return owned;
+}
+
+async function compile(output: string, sources: readonly string[], flags: readonly string[]) {
+	assert(owned);
+	const compiled = await command(["xcrun", "swiftc", ...COMMON, "-module-cache-path", join(owned, "module-cache"), ...sources, "-o", output, ...flags]);
+	console.log("DOCUMENT_NATIVE_BUILD", JSON.stringify(compiled));
+	assert.equal(compiled.exit, 0, compiled.stderr);
+}
+
+/** Bug 729: puts the reader and the generator of the unchanged sources into `to`, from the build all test files share. */
+async function sharedPrograms(to: string) {
+	const version = await command(["xcrun", "swiftc", "--version"]);
+	assert.equal(version.exit, 0, version.stderr);
+	const inputs = async () => sha(JSON.stringify([COMMON, READER_FLAGS, GENERATOR_FLAGS, version.stdout,
+		...await Promise.all([PROTOCOL, READER, GENERATOR].map(async path => sha(await readFile(path))))]));
+	const key = await inputs();
+	await copySharedBuild(key, to, async dir => {
+		await compile(join(dir, "document-reader"), [PROTOCOL, READER], READER_FLAGS);
+		await compile(join(dir, "generate"), [GENERATOR], GENERATOR_FLAGS);
+		assert.equal(await inputs(), key, "native source changed during compile");
+	});
+	console.log("DOCUMENT_NATIVE_SHARED", key);
+}
+
+/** Bug 729: makes the shared build before a suite, so that a cold build does not run inside a test's time limit (scripts/test-split.ts). */
+export async function prepareNativeBuild() {
+	try { await sharedPrograms(ownFolder()); } finally { await cleanup(); }
+}
+
+export async function build() {
+	owned = ownFolder();
 	mkdirSync(join(owned, "fixtures"));
 	binary = join(owned, "document-reader");
-	const protocol = await readFile(join(repo, "host/document-reader/Protocol.swift"));
+	const protocol = await readFile(PROTOCOL);
 	assert.equal(sha(protocol), "2a6d06239010096ae314a7a60142d46b843d0164b6e70284e0de61b4a716c121");
-	const common = ["xcrun", "swiftc", "-parse-as-library", "-target", "arm64-apple-macosx27.0", "-warnings-as-errors",
-		"-module-cache-path", join(owned, "module-cache")];
-	const sourcePath = process.env.DOCUMENT_READER_SOURCE ?? join(repo, "host/document-reader/DocumentRead.swift");
+	const sourcePath = process.env.DOCUMENT_READER_SOURCE ?? READER;
 	const source = await readFile(sourcePath);
 	sourceSha256 = sha(Buffer.concat([protocol, source]));
 	if (process.env.DOCUMENT_READER_PREBUILT !== undefined) {
@@ -50,14 +88,9 @@ export async function build() {
 		assert.equal(sha(await readFile(binary)), process.env.DOCUMENT_READER_PREBUILT_SHA256);
 		console.log("DOCUMENT_NATIVE_PREBUILT_REUSE", JSON.stringify({ sourceSha256,
 			buildSha256: process.env.DOCUMENT_READER_PREBUILT_SHA256, executable: safe(binary) }));
-	} else {
-		const compiled = await command([...common, "-D", "DOCUMENT_READER_MAIN", "-D", "DOCUMENT_READER_TESTING",
-			join(repo, "host/document-reader/Protocol.swift"),
-			sourcePath,
-			"-o", binary, "-framework", "PDFKit", "-framework", "Vision", "-framework", "CoreText"]);
-		console.log("DOCUMENT_NATIVE_BUILD", JSON.stringify(compiled));
-		assert.equal(compiled.exit, 0, compiled.stderr);
-	}
+	} else if (process.env.DOCUMENT_READER_SOURCE === undefined) await sharedPrograms(owned);
+	// A mutated source is compiled in this private folder and never touches the shared build.
+	else await compile(binary, [PROTOCOL, sourcePath], READER_FLAGS);
 	assert.equal(sha(await readFile(sourcePath)), sha(source), "native source changed during compile");
 	console.log("DOCUMENT_NATIVE_IDENTITY", JSON.stringify({ sourceSha256, buildSha256: sha(await readFile(binary)),
 		protocolSha256: sha(protocol), target: "arm64-apple-macosx27.0" }));
@@ -67,9 +100,7 @@ export async function build() {
 		return;
 	}
 	const generator = join(owned, "generate");
-	const generated = await command([...common, join(import.meta.dir, "Generate.swift"), "-o", generator,
-		"-framework", "PDFKit", "-framework", "CoreText"]);
-	assert.equal(generated.exit, 0, generated.stderr);
+	if (!existsSync(generator)) await compile(generator, [GENERATOR], GENERATOR_FLAGS);
 	assert.equal((await command([generator, join(owned, "fixtures")])).exit, 0);
 }
 
@@ -109,3 +140,5 @@ export async function cleanup() {
 	removeOwnedTemp(exact);
 	owned = undefined; binary = undefined; fixtureRoot = undefined;
 }
+
+if (import.meta.main) await prepareNativeBuild();

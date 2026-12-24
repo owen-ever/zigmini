@@ -8,9 +8,10 @@
 // emulation. The fake code reaches the page only from a local vault server, never a REPL command line or this script's output.
 // Not a bun test file (it needs a browser and launchd): run it in one heavy test slot from the checkout:
 //   bun run heavy test --clean-env -- bun test/e2e/web-onboarding.ts
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { SETUP_STEPS, setupView } from "../../web/onboarding.js";
 import { pageAgentFiles, pageStartUrl } from "../../scripts/fresh-install-check.ts";
 import { ARTIFACT_VARIABLE } from "../../src/engine/artifact-install.ts";
 import { artifactPin, buildContractEngine, contractEngineDir, contractEngineInputs, keptArtifact } from "../fixtures/contract-engine.ts";
@@ -21,8 +22,13 @@ const OUT = join(ROOT, ".omo/evidence/web-onboarding-login/task-11-web-onboardin
 const PREFIX = `com.zigmini.qa-wol11-${process.pid}`;
 const SECRETS = [FAKE_CODE, FAKE_KEY, "zgw-fake-access-", "zgw-fake-refresh-"];
 const ANSWER = "the onboarding e2e turn is answered";
+// Bug 772: the step count and label of /setup come from the page's own code (its default language, en, the one this test picks),
+// so a change of the steps cannot leave a stale number here.
+const FIRST_STEP = setupView(0, false).count;
 const STEP_LIMIT_MS = 20 * 60_000;
-const SHORT_TMP = "/tmp";
+// Bug 772: the real path. launchd reports a job's plist by its real path, so with HOME under the /tmp link `stop --uninstall` took
+// its own jobs for another install's, exited 1 and left the engine host running.
+const SHORT_TMP = realpathSync("/tmp");
 const ENGINE = (JSON.parse(readFileSync(join(ROOT, "src/engine/compat.json"), "utf8")) as { omo: string }).omo;
 
 const tilde = (text: string) => (process.env.HOME ? text.replaceAll(process.env.HOME, "~") : text);
@@ -156,7 +162,7 @@ const startStep = `
 	}
 	await visible("#settings.onboarding", 20000);
 	const setup = await ev("({ count: document.getElementById('setup-count').textContent, next: document.getElementById('setup-next').disabled })");
-	check("Start moves the page on to the gateway /setup at step 1 of 4 with Next off until an account is ready", setup.count === "Step 1 of 4" && setup.next, setup);
+	check("Start moves the page on to the gateway /setup at step 1 of ${SETUP_STEPS.length} with Next off until an account is ready", setup.count === ${JSON.stringify(FIRST_STEP)} && setup.next, setup);
 	await shot("06-gateway-setup-step1");
 `;
 

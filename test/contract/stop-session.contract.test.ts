@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { OmoClient } from "../../src/omo/client.ts";
-import { freePort, startHarness, within } from "./harness.ts";
+import { startHarness, within } from "./harness.ts";
 
 // The model's stop_session tool on the real engine (operator decision, 2026-12-24): it ends the sub-tasks, the workflow and the workpool of its own
 // conversation, the workflow starts no next step, another conversation's sub-task goes on, and nothing comes back with the next engine. Upstream's
@@ -12,8 +12,6 @@ test("stop_session ends the sub-tasks, workflow and workpool of its own conversa
 	const h = await startHarness({
 		modelFixture: new URL("../fixtures/sub-task-rules-model.ts", import.meta.url).pathname,
 		omoConfig: { categories: { quick: { model: "fake/fake-1" } }, memory: { enabled: false } },
-		// No gateway answers here (bug 756: without a port the engine's extension asks the installed gateway).
-		inheritedEnv: { ...process.env, ZGW_PORT: String(freePort()) },
 	});
 	let next: OmoClient | undefined;
 	try {

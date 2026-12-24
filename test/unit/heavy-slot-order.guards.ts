@@ -99,8 +99,11 @@ async function withHangingGit(dir: string, body: () => Promise<void>): Promise<v
 	const bin = join(dir, "bin");
 	const pids = join(dir, "git-pids");
 	mkdirSync(bin);
-	writeFileSync(join(bin, "git"), `#!/bin/sh\necho $$ >> "${pids}"\nexec sleep 30\n`);
+	writeFileSync(join(bin, "git"), `#!/bin/sh\n[ "$1" = first-start ] && exit 0\necho $$ >> "${pids}"\nexec sleep 30\n`);
 	chmodSync(join(bin, "git"), 0o755);
+	// Bug 786: the first start of a new program takes 213 to 298 ms on this Mac, later ones a few ms. With the 100 ms the guards give a
+	// git, the calls of the first two steps were killed before their first line; so that start is over before a guard counts.
+	await Bun.spawn([join(bin, "git"), "first-start"], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited;
 	const path = process.env.PATH;
 	process.env.PATH = `${bin}:${path}`;
 	try {

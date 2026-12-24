@@ -114,6 +114,40 @@ test("the documentation test list names existing tests, and each untested entry 
 	expect(list.untested.filter((entry) => !files.some((path) => isDocPath(path) && untestedDoc({ tests: [], untested: [entry] }, path)))).toEqual([]);
 });
 
+/** Full-test files that list files of a repository or name a folder outside the full test, but read no file of ours there. */
+const NOT_A_READER: Readonly<Record<string, string>> = {
+	"test/unit/ci-workflow.test.ts": "checks that the command of test:all does not name the folder",
+	"test/unit/doc-links.test.ts": "lists Markdown files only",
+	"test/unit/heavy-slot.guards.ts": "makes a folder of that name in its own temporary project",
+	"test/unit/heavy-turn.guards.ts": "scripted git answers; no repository is read",
+	"test/unit/mutation-select.guards.ts": "makes a folder of that name in its own temporary repository",
+};
+
+// Bug 774: these keep outsideFullTest of the list true. The private data check (test/unit/private-strings.test.ts) reads every file as
+// well, but it is no reader there: zigmini scan does the same check before every dev merge.
+test("the folders outside the full test are really outside it, and their commands use scripts that exist", () => {
+	const { typecheck, folders, unitFolder, unitCommand, readers } = list.outsideFullTest!;
+	const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+	const files = tracked();
+	expect(scripts["test:all"]).toEndWith("'tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract'");
+	expect(Object.keys(folders).filter((folder) => /^test\/(?:unit|contract)\//.test(folder) || !files.some((path) => path.startsWith(folder)))).toEqual([]);
+	expect(files.some((path) => path.startsWith(unitFolder))).toBe(true);
+	expect(readers.filter((file) => !files.includes(file))).toEqual([]);
+	const used = [typecheck, unitCommand, ...Object.values(folders)].flatMap((command) => [...command.matchAll(/bun run ([\w:-]+)/g)].map((match) => match[1]!));
+	expect(used).toContain("typecheck");
+	expect(used.filter((name) => !(name in scripts))).toEqual([]);
+	expect([...folders["test/engine-source/"]!.matchAll(/bun (test\/\S+\.ts)/g)].map((match) => existsSync(join(ROOT, match[1]!)))).toEqual([true]);
+});
+
+test("every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception", () => {
+	const { folders, readers } = list.outsideFullTest!;
+	const names = Object.keys(folders).map((folder) => folder.slice("test/".length, -1)).join("|");
+	const wholeFolder = new RegExp(`\\bls-files\\b|(?:test|\\.\\.)/(?:${names})/?(?:["'\`]|\\$\\{)`);
+	const found = tracked().filter((path) => /^test\/(?:unit|contract)\/.*\.ts$/.test(path) && existsSync(join(ROOT, path)) && wholeFolder.test(withoutComments(read(path))));
+	expect(found.filter((path) => !(path in NOT_A_READER))).toEqual([...readers].sort());
+	expect(Object.keys(NOT_A_READER).filter((path) => !found.includes(path))).toEqual([]);
+});
+
 test("every code file that names repository documentation is a listed test, read through one, or a listed exception", () => {
 	const found = referencing();
 	expect(found.size).toBeGreaterThan(10);

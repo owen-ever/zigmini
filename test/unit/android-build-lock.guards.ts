@@ -28,7 +28,7 @@ const REAPER = join(import.meta.dir, "../fixtures/build-lock-reaper.pl");
 
 const FAKE_DOCKER = `#!/bin/sh
 [ "$1" = info ] && exit 0
-[ "$1" = image ] && exit 0
+[ "$1" = image ] && { echo fake-image-id; exit 0; }
 if [ "$1" = ps ]; then
 	[ -n "$FAKE_PS_FAIL" ] && exit 1
 	case "$*" in *"--filter volume=zigmini-android-gradle"*) ;; *) exit 0 ;; esac

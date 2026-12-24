@@ -30,6 +30,7 @@ import { acquire as acquireHeavySlot, isBypassed, needsSlot, slotDir, type Env, 
 import { buildFailureContext, failureFields, PS_ARGS, runSuites, type FailureContext, type HeldSlot, type SuiteSpec } from "./failure-context.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir, supportedSchema } from "./thread-gateway-schema.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { homedir } from "node:os";
 import { buildPatched as buildEnginePatched, installBuilt, installStock, manifestOf } from "../../src/engine/install.ts";
@@ -44,7 +45,8 @@ const CURRENT = join(OMO_DIR, "current");
 const CHECKS = join(OMO_DIR, "checks");
 const LOG = join(PATHS.logs, "omo-check.log");
 const COMPAT = join(ROOT, "src", "engine", "compat.json");
-const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
+/** Asked for per request: most of this file also runs on a home that has no gateway (bug 756). */
+const gateway = () => process.env.ZGW_TRUSTED_URL ?? gatewayUrl();
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
 const PATCHES = join(ROOT, "host", "omo-check", "patches");
@@ -52,7 +54,7 @@ const TOKEN = PATHS.omoTokenFile;
 
 function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
 	return maintenanceRequest(
-		GATEWAY,
+		gateway(),
 		readFileSync(TOKEN, "utf8").trim(),
 		body,
 		AbortSignal.timeout(120_000),
@@ -233,7 +235,7 @@ export function suite(name: string, files: string[], env: Record<string, string 
 
 async function notifyPhone(title: string, note: string): Promise<void> {
 	try {
-		const res = await localRequest(`${GATEWAY}/api/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, note }) });
+		const res = await localRequest(`${gateway()}/api/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, note }) });
 		if (!res.ok) log(`폰 알림 실패: ${res.status}`);
 	} catch (error) {
 		log(`폰 알림 실패: ${error instanceof Error ? error.message : String(error)}`);

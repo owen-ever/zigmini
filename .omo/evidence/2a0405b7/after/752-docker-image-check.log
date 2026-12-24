@@ -1,0 +1,15 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/docker-image-check.test.ts:
+MUTATION_ID_FILTER pattern=pin-path-change kept=1 of=41
+MUTATION_SEED seed=623849686 sample=1 candidates=41 excluded=0
+MUTANT {"line":51,"operator":"pin-path-change","before":"COMPAT=src/engine/compat.json","after":"COMPAT=src/engine/compat.jsonx","killedBy":"happy path builds and runs only qa-named resources on the test ports with the compose settings: sed: src/engine/compat.jsonx: No such file or directory"}
+MUTATION_RESULT seed=623849686 killed=1/1 ms=17269
+MUTATION_EVIDENCE /tmp/zgw-752-tools/mutation-evidence/2026-12-24T110804.093Z-docker-image-check-seed623849686.json
+(pass) Todo 39 guard tests kill a seeded sample of shell mutants of scripts/docker-image-check.sh [17272.47ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [17.40s]
+EXIT 0

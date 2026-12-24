@@ -1,0 +1,27 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t07.test.ts:
+MUTATION_ID_FILTER pattern=aunchText =  kept=7 of=33
+MUTATION_CONTROL ms=6174 limit=61740 base=30000
+MUTATION_SEED seed=1532341025 sample=7 candidates=33
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#1#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":96,"operator":"logical-flip","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"/bin/\\u0000sh\"}","verdict":"killed","ms":5091}
+(pass) engine source agent-isolation-t07 sentinel 1/7 kills a seeded mutant of the patch [5145.72ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#negation-removal#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":96,"operator":"negation-removal","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): agent_exec_launch_invalid","verdict":"killed","ms":5493}
+(pass) engine source agent-isolation-t07 sentinel 2/7 kills a seeded mutant of the patch [5579.56ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":96,"operator":"logical-flip","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"/bin/\\u0000sh\"}","verdict":"killed","ms":4263}
+(pass) engine source agent-isolation-t07 sentinel 3/7 kills a seeded mutant of the patch [4321.63ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#nul-check-dropped#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":96,"operator":"nul-check-dropped","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"/bin/\\u0000sh\"}","verdict":"killed","ms":3388}
+(pass) engine source agent-isolation-t07 sentinel 4/7 kills a seeded mutant of the patch [3439.85ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#logical-flip#0#+const absoluteLaunchText = (value: unknown): value is string => launchText(value) && value.startsWith(\"/\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":97,"operator":"logical-flip","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}","verdict":"killed","ms":3283}
+(pass) engine source agent-isolation-t07 sentinel 5/7 kills a seeded mutant of the patch [3336.93ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#prefix-dropped#0#+const absoluteLaunchText = (value: unknown): value is string => launchText(value) && value.startsWith(\"/\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":97,"operator":"prefix-dropped","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): Missing expected rejection: {\"shell\":\"env\"}","verdict":"killed","ms":3350}
+(pass) engine source agent-isolation-t07 sentinel 6/7 kills a seeded mutant of the patch [3402.97ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t07.patch#equality-flip#0#+const launchText = (value: unknown): value is string => typeof value === \"string\" && value.length > 0 && !value.includes(\"\\0\");","file":"host/omo-check/source/senpi/agent-isolation-t07.patch","line":96,"operator":"equality-flip","killedBy":"a prepared launch refuses an aborted request before prepare, an incomplete launch (released) and an abort during prepare (released): agent_exec_launch_invalid","verdict":"killed","ms":3305}
+(pass) engine source agent-isolation-t07 sentinel 7/7 kills a seeded mutant of the patch [3354.98ms]
+MUTATION_RESULT seed=1532341025 killed=7/7
+
+ 7 pass
+ 0 fail
+ 7 expect() calls
+Ran 7 tests across 1 file. [36.94s]
+EXIT 0

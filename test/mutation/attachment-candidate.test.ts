@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { requireTargets } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/attachment-candidate.guards.ts";
 
 const SOURCE = join(import.meta.dir, "../fixtures/attachments/engine/candidate-paths.ts");
@@ -23,6 +24,9 @@ const SPECS = [
 	{ before: "`claude-agent-sdk-${platform}-${arch}`, \"claude\"", after: ["\"claude-agent-sdk\", \"claude\"", "`claude-agent-sdk-${platform}-${arch}`"] },
 ];
 
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+requireTargets(SPECS.map(({ before }) => ({ file: SOURCE, before })));
+
 test("bug 304 candidate location: seeded actual-code mutants are killed", async () => {
 	const seed = process.env.ATTACHMENT_CANDIDATE_MUTATION_SEED === undefined
 		? randomBytes(4).readUInt32LE() : Number(process.env.ATTACHMENT_CANDIDATE_MUTATION_SEED);
@@ -35,7 +39,7 @@ test("bug 304 candidate location: seeded actual-code mutants are killed", async 
 	const results: { index: number; before: string; after: string; killed: boolean; by: string | null }[] = [];
 	const prepared = SPECS.map((spec, index) => {
 		const after = spec.after[next() % spec.after.length];
-		if (after === undefined || source.split(spec.before).length !== 2) throw new Error(`mutation_anchor_mismatch:${index}`);
+		if (after === undefined) throw new Error(`mutation_change_missing:${index}`);
 		const path = join(root, `mutant-${index}.ts`);
 		writeFileSync(path, source.replace(spec.before, after));
 		return { index, spec, after, path };

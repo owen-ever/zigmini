@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { requireTargets, runControl, runGuardsInChild, sampleMutants, type GuardSpec, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { ROOT, SCRIPT_FILE } from "../unit/private-strings.guards.ts";
 
 // Bug 455: each change is a real source regression of the bounded scan; the guard named before "#" must kill it.
@@ -114,6 +114,9 @@ async function killEveryChange(group: string, changes: readonly Change[]) {
 	console.log(`MUTATION_EVIDENCE ${file.replace(join(import.meta.dir, "../.."), ".")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
 }
+
+// Bug 752: the texts of both tests. The anchor check of scripts/mutation-select.ts stops here; at the first sample it would miss the second list.
+requireTargets([...BINARY, ...PASS].map(({ match }) => ({ file: SCRIPT_FILE, before: match, repeats: true })));
 
 test("bounded binary and zip reading: guards kill every fresh-seed source regression", () => killEveryChange("binary", BINARY), 150_000);
 test("all-scope blob reuse and progress: guards kill every fresh-seed source regression", () => killEveryChange("pass", PASS), 150_000);

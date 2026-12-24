@@ -1,0 +1,108 @@
+{
+  "target": "bug 756 gateway address (src/runtime/gateway-url.ts)",
+  "seed": 2007126736,
+  "candidates": 9,
+  "ms": 1262,
+  "results": [
+    {
+      "id": "src/runtime/gateway-url.ts#statement-deletion#0#return `http://127.0.0.1:${DEFAULT_PORTS.web}`;",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn `http://127.0.0.1:${DEFAULT_PORTS.web}`;",
+      "after": "",
+      "killedBy": "an-installed-home-without-an-address-keeps-the-default-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#equality-flip#0#if ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "after": "\tif ((home === join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "killedBy": "an-installed-home-without-an-address-keeps-the-default-port: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#logical-flip#1#if ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "after": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) && !exists(home)) {",
+      "killedBy": "any-other-home-has-to-be-told-its-gateway: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#logical-flip#0#if ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "after": "\tif ((home !== join(user, DEFAULT_HOME) || home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "killedBy": "an-installed-home-without-an-address-keeps-the-default-port: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#logical-flip#0#const user = env.HOME || homedir();",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\tconst user = env.HOME || homedir();",
+      "after": "\tconst user = env.HOME && homedir();",
+      "killedBy": "an-installed-home-without-an-address-keeps-the-default-port: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#negation-removal#0#if ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 20,
+      "operator": "negation-removal",
+      "before": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "after": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || exists(home)) {",
+      "killedBy": "an-installed-home-without-an-address-keeps-the-default-port: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#equality-flip#1#if ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif ((home !== join(user, DEFAULT_HOME) && home !== join(user, LEGACY_HOME)) || !exists(home)) {",
+      "after": "\tif ((home !== join(user, DEFAULT_HOME) && home === join(user, LEGACY_HOME)) || !exists(home)) {",
+      "killedBy": "an-installed-home-without-an-address-keeps-the-default-port: gateway_address_missing: this home is not an installed one; set ZGW_WORK_URL or ZGW_PORT",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#statement-deletion#0#if (env.ZGW_PORT) return `http://127.0.0.1:${env.ZGW_PORT}`;",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 17,
+      "operator": "statement-deletion",
+      "before": "\tif (env.ZGW_PORT) return `http://127.0.0.1:${env.ZGW_PORT}`;",
+      "after": "",
+      "killedBy": "an-address-in-the-environment-wins-over-every-home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/runtime/gateway-url.ts#statement-deletion#0#if (env.ZGW_WORK_URL) return env.ZGW_WORK_URL;",
+      "file": "src/runtime/gateway-url.ts",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "\tif (env.ZGW_WORK_URL) return env.ZGW_WORK_URL;",
+      "after": "",
+      "killedBy": "an-address-in-the-environment-wins-over-every-home: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

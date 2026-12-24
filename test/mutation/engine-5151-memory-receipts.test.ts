@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NUMBER_SHIFT, runControl, runMutant, sampleMutants, type GuardSpec, type Mutant, overBudget } from "../fixtures/mutation.ts";
+import { NUMBER_SHIFT, runControl, runMutant, requireOperators, sampleMutants, type GuardSpec, type Mutant, overBudget } from "../fixtures/mutation.ts";
 import { FIXTURE, MANIFEST, PATCH } from "../unit/engine-5151-memory-receipts.guards.ts";
 
 const SPEC: GuardSpec = {
@@ -26,7 +26,8 @@ const EQUIVALENT = new Set(["number-shift:void 0"]);
 function candidates(): Mutant[] {
 	const lines = readFileSync(join(import.meta.dir, "../..", PATCH), "utf8").split("\n");
 	const index = lines.findIndex((line) => line.startsWith("+") && !line.startsWith("+++ "));
-	const before = lines[index]!;
+	const before = lines[index];
+	if (before === undefined) throw new Error(`mutation_anchor_missing:${PATCH}:+`);
 	const from = 1;
 	const region = before.slice(from);
 	const mutants: Mutant[] = [];
@@ -40,6 +41,8 @@ function candidates(): Mutant[] {
 			mutants.push({ id, file: PATCH, line: index + 1, operator: name, before, after: before.slice(0, at) + replace(match[0]) + before.slice(at + match[0].length) });
 		}
 	}
+	// Bug 752: an operator whose code is gone fails here instead of dropping out of the candidates.
+	requireOperators(OPERATORS, mutants);
 	return mutants;
 }
 

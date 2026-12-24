@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/harness-cleanup.contract.test.ts ./test/contract/harness-gateway-address.contract.test.ts ./test/contract/git-guard-subagent.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/harness-cleanup.contract.test.ts:
+HARNESS_ARCHIVE_FAILURE_TRACE {"root":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-nMBRDW","sourcePreserved":true,"remaining":[]}
+(pass) contract harness cleanup > failed evidence archival preserves its source while stopping owned processes [3494.80ms]
+HARNESS_DRAIN_FAILURE_TRACE {"root":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-CO1r7s","before":[{"pid":3732,"command":"fixture cwd or descendant"}],"after":[],"rootRetained":false,"message":"contract test injected bridge stdout read failure"}
+(pass) contract harness cleanup > stop reports an injected pipe read failure, preserves its log, and removes stopped fixtures [3452.16ms]
+(pass) contract harness cleanup > stop fails when the harness folder is still there afterwards [3095.32ms]
+(pass) contract harness cleanup > stop waits for a process the cleanup cannot see, while it holds a harness pipe [3212.54ms]
+HARNESS_ENGINE_ENDS_ITSELF_TRACE {"before":[3917],"rootExistsAfter":false}
+(pass) contract harness cleanup > after the bridge stopped, the engine ends all of its processes by itself, also with an open question [5875.67ms]
+HARNESS_CLEANUP_TRACE {"root":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-d7jRu2","sessionId":"rpc-eb37f864-a267-1","before":[{"pid":4200,"command":"fixture cwd or descendant"}],"after":[],"rootExistsAfter":false}
+(pass) contract harness cleanup > stop awaits retained worker host exit before removing its root [4345.47ms]
+
+test/contract/harness-gateway-address.contract.test.ts:
+(pass) bug 756: main and work turns never reach an inherited gateway port [5670.02ms]
+
+test/contract/git-guard-subagent.contract.test.ts:
+GG499_PROCESS_EVIDENCE {"direct":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-jdXtbs/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: commit refused | Repository: leak | Findings by rule: private-list 1 (1)","head":"init","denials":1},"clean":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-jdXtbs/gateway/git-guard/hooks GUARD_ENV true EXIT 0","head":"gg499","passes":1},"bash":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-jdXtbs/gateway/git-guard/hooks GUARD_ENV true RAN {\"text\":\"Git security check: commit refused\\nRepository: leak-bash\\nFindings by rule: private-list 1 (1)\\nLocations:\\n- private-list file.txt:1\\nDo not print or copy the found values. The user decides in the inbox card.\\n\\nCommand exited with code 1\",\"images\":[],\"hasError\":true}","head":"init","denials":1},"push":{"mode":"process","response":"GG499_CHILD_DONE HOOKS /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-jdXtbs/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: push refused | Repository: pushed | Findings by rule: private-list 1 (1)","remoteRefs":"","denials":1}}
+(pass) 499 a work's task-host child: its commit and push of a finding are refused by the session hook, a clean commit passes [9382.14ms]
+GG499_UNCHANGED_EVIDENCE {"inProcess":{"mode":"in-process","response":"GG499_CHILD_DONE HOOKS /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-v49yCY/gateway/git-guard/hooks GUARD_ENV true EXIT 1 Git security check: commit refused | Repository: leak | Findings by rule: private-list 1 (1)","head":"init"}}
+(pass) 499 unchanged: a work's in-process child keeps the session hook in the engine process [4979.50ms]
+
+ 9 pass
+ 0 fail
+ 49 expect() calls
+Ran 9 tests across 3 files. [43.53s]
+EXIT 0

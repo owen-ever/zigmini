@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build, cleanup, command, fixture, nativeBuild, owned, repo, sha } from "../fixtures/attachments/documents/native-harness.ts";
+import { requireTargets } from "../fixtures/mutation.ts";
 import { READER_GUARDS } from "../fixtures/attachments/documents/reader-guards.ts";
 import { runCancelCheck, runResourceChecks } from "../fixtures/attachments/documents/resource-supervision.ts";
 
@@ -28,6 +29,13 @@ const supervisorRules = [
 	{ name: "image-ceiling", before: "decoded.length > 4 * 1024 * 1024", after: ["decoded.length > 8 * 1024 * 1024", "decoded.length > 16 * 1024 * 1024"], watcher: "resource" },
 	{ name: "cancel-listener", before: 'context.signal.addEventListener("abort", abort, { once: true });', after: ["void abort;", "void abort, void 0;"], watcher: "cancel" },
 ] as const;
+const READER = "src/attachments/document-reader.ts", NATIVE = "host/document-reader/DocumentRead.swift";
+// Bug 752: the anchor check of scripts/mutation-select.ts stops here, before a build or a control.
+requireTargets([
+	...tsRules.map(({ before }) => ({ file: READER, before, repeats: true })),
+	...nativeRules.map(({ before }) => ({ file: NATIVE, before, repeats: true })),
+	...supervisorRules.map(({ before }) => ({ file: READER, before })),
+]);
 
 test("fresh native and supervisor code mutants are killed by actual behavior watchers", async () => {
 	// Given: independently run real controls; no parser, authority or I/O success mocks.
@@ -37,8 +45,8 @@ test("fresh native and supervisor code mutants are killed by actual behavior wat
 	try {
 		await build(); assert(owned);
 		const manifest = await nativeBuild();
-		const swift = readFileSync(join(repo, "host/document-reader/DocumentRead.swift"), "utf8");
-		const ts = readFileSync(join(repo, "src/attachments/document-reader.ts"), "utf8");
+		const swift = readFileSync(join(repo, NATIVE), "utf8");
+		const ts = readFileSync(join(repo, READER), "utf8");
 		async function nativeWatchers(binary: string): Promise<string[]> {
 			assert(owned);
 			const killed: string[] = [];
@@ -113,7 +121,7 @@ test("fresh native and supervisor code mutants are killed by actual behavior wat
 		assert.deepEqual(await tsWatchers(join(repo, "src/attachments/document-reader.ts")), []);
 		// When: the actual source expressions are changed in generated compiler/runtime inputs only.
 		for (const [index, rule] of tsRules.entries()) {
-			const after = rule.after[(seed >>> index) & 1]; assert(after && ts.includes(rule.before));
+			const after = rule.after[(seed >>> index) & 1]; assert(after);
 			const source = ts.replaceAll(rule.before, after), target = join(owned, `reader-${index}.ts`);
 			// Generated mutant artifact, not an authored source edit.
 			writeFileSync(target, source);
@@ -122,7 +130,7 @@ test("fresh native and supervisor code mutants are killed by actual behavior wat
 			results.push({ language: "typescript", before: rule.before, after, sourceSha256: sha(source), killedBy });
 		}
 		for (const [index, rule] of nativeRules.entries()) {
-			const after = rule.after[(seed >>> (index + 8)) & 1]; assert(after && swift.includes(rule.before));
+			const after = rule.after[(seed >>> (index + 8)) & 1]; assert(after);
 			const source = swift.replaceAll(rule.before, after), target = join(owned, `reader-${index}.swift`);
 			writeFileSync(target, source);
 			const binary = join(owned, `native-mutant-${index}`);
@@ -148,7 +156,7 @@ test("fresh native and supervisor code mutants are killed by actual behavior wat
 		assert.equal(await supervisorKills(controlPath, "resource"), false);
 		assert.equal(await supervisorKills(controlPath, "cancel"), false);
 		for (const [index, rule] of supervisorRules.entries()) {
-			const after = rule.after[(seed >>> (index + 16)) & 1]; assert(after && ts.split(rule.before).length === 2, rule.name);
+			const after = rule.after[(seed >>> (index + 16)) & 1]; assert(after, rule.name);
 			const source = ts.replace(rule.before, after), target = join(owned, `supervisor-${index}.ts`);
 			writeFileSync(target, source);
 			assert(await supervisorKills(target, rule.watcher), `survived:${rule.name}`);

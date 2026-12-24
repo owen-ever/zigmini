@@ -1,0 +1,49 @@
+$ bun host/heavy-slot.ts run test --clean-env -- env "ZIGMINI_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before.KGqdcYlDbN/home" "ZGW_HOME=/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-2a0405b7-before.KGqdcYlDbN/home" bun test test/unit/attachment-read-ocr.test.ts
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 예상 시작 19:10)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+헤비슬롯 대기: test 2번째 (사용 중 1/3, 정상, 기록 없는 명령을 혼자 재는 중, 예상 없음)
+bun test v1.4.2 (744846f84)
+
+test/unit/attachment-read-ocr.test.ts:
+DOCUMENT_NATIVE_RESOURCE /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-reader-t4-6bZjrr
+DOCUMENT_NATIVE_BUILD {"exit":0,"stdout":"","stderr":""}
+DOCUMENT_NATIVE_IDENTITY {"sourceSha256":"4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7","buildSha256":"1fb69ed2ddf7a4c693420285a105dba40a692f9da39624ac37258e9b1c6808e1","protocolSha256":"2a6d06239010096ae314a7a60142d46b843d0164b6e70284e0de61b4a716c121","target":"arm64-apple-macosx27.0"}
+(pass) tool-read OCR limits and per-grant message state > third tool-read OCR waits for one of the two processing slots [1056.86ms]
+(pass) tool-read OCR limits and per-grant message state > concurrent reads of one document share one OCR job [329.48ms]
+(pass) tool-read OCR limits and per-grant message state > aborted tool-read request cancels OCR and frees its lease [51.94ms]
+(pass) tool-read OCR limits and per-grant message state > shared OCR job stops only when its last reader leaves [73.53ms]
+(pass) tool-read OCR limits and per-grant message state > retiring the recipient cancels running tool-read OCR [84.90ms]
+(pass) tool-read OCR limits and per-grant message state > revoking the last grant cancels running tool-read OCR [58.99ms]
+(pass) tool-read OCR limits and per-grant message state > revoking one of two grants keeps OCR running for the other [333.08ms]
+(pass) tool-read OCR limits and per-grant message state > on-demand OCR for the resolver waits in the same queue [844.51ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-Cdn6TZ","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > history marks only the revoked grant of a shared file [32.05ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-E0MgzS","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > live message frame carries the grant state [33.30ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-aUFPik","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > grant state is not written into the stored message [31.47ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-MDdmQj","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > messages without attachments keep their exact shape [27.16ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-7XzPm5","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > referenced attachments report their own grant state [34.16ms]
+ATTACHMENT_CLEANUP {"source":"attachment-store-bEltkS","action":"remove"}
+(pass) tool-read OCR limits and per-grant message state > attachment without a grant row is reported as revoked [24.83ms]
+(pass) tool-read OCR limits and per-grant message state > revoke event names the revoked grants for connected clients [35.64ms]
+DOCUMENT_NATIVE_CLEANUP {"source":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/document-reader-t4-6bZjrr","action":"remove","remainingChildren":0}
+
+ 15 pass
+ 0 fail
+Ran 15 tests across 1 file. [43.95s]
+EXIT 0

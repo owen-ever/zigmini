@@ -1,0 +1,39 @@
+{
+  "target": "improvement 517: how the contract harness ends its engine (test/contract/harness.ts)",
+  "omo": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c6801d895655661f/omo/5.1.188-zgw/node_modules/.bin/omo",
+  "seed": 1934119786,
+  "count": 4,
+  "candidates": 6,
+  "excluded": {},
+  "ms": 81689,
+  "results": [
+    {
+      "id": "test/contract/harness.ts#signal-swap#0#const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "file": "test/contract/harness.ts",
+      "line": 364,
+      "operator": "signal-swap",
+      "before": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "after": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--stop\"];",
+      "killedBy": "harness-cleanup guard: error: expect(received).toContain(expected)"
+    },
+    {
+      "id": "test/contract/harness.ts#equality-flip#0#if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "file": "test/contract/harness.ts",
+      "line": 414,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "after": "\t\t\tif (errors.length !== 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));",
+      "killedBy": "harness-cleanup guard: (fail) contract harness cleanup > stop fails when the harness folder is still there afterwards [2931.24ms]"
+    },
+    {
+      "id": "test/contract/harness.ts#condition-negation#0#const how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "file": "test/contract/harness.ts",
+      "line": 364,
+      "operator": "condition-negation",
+      "before": "\t\t\tconst how = options.q03 ? [\"--stop\"] : options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "after": "\t\t\tconst how = options.q03 ? [\"--stop\"] : !options.engineEndsItself ? [\"--wait\", \"30\"] : [\"--kill\"];",
+      "killedBy": "harness-cleanup guard: error: expect(received).toContain(expected)"
+    }
+  ],
+  "survivors": []
+}

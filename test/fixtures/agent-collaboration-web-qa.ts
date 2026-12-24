@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { omoAi } from "../../src/engine/omo-ai.ts";
@@ -484,26 +484,21 @@ function browserSavedFiles(since: number, name: string, sha256: string): { reado
 	return { files, paths };
 }
 
-/** This run's saved files go to the evidence folder, then to the macOS Trash (never rm); the exit code is the receipt. */
-async function collectBrowserSavedFiles(since: number, seeded: Seed): Promise<{ readonly files: BrowserSavedFile[]; readonly copied: string[]; readonly trashed: string[]; readonly trashExit: number | null; readonly pass: boolean }> {
+/** This run's saved files go to the evidence folder and are then deleted (bug 776). One whose copy is not the same stays, and the check fails. */
+function collectBrowserSavedFiles(since: number, seeded: Seed): { readonly files: BrowserSavedFile[]; readonly copied: string[]; readonly removed: string[]; readonly pass: boolean } {
 	const { files, paths } = browserSavedFiles(since, seeded.artifact.name, seeded.artifact.sha256);
-	const copied: string[] = [];
+	const copied: string[] = [], removed: string[] = [];
 	for (const path of paths) {
 		const target = join("downloads", `saved-${path.split("/").at(-1)!.replaceAll(" ", "_")}`);
 		copyFileSync(path, join(evidenceDir, target));
 		copied.push(target);
+		if (createHash("sha256").update(readFileSync(join(evidenceDir, target))).digest("hex") !== seeded.artifact.sha256) continue;
+		unlinkSync(path);
+		removed.push(tilde(path));
 	}
-	let trashExit: number | null = null;
-	if (paths.length) {
-		const trash = Bun.spawn(["/usr/bin/trash", ...paths], { stdout: "ignore", stderr: "pipe" });
-		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
-		trashExit = exit;
-		if (exit !== 0) console.log(`QA_TRASH_ERROR ${tilde(stderr.trim())}`);
-	}
-	const trashed = trashExit === 0 ? paths.map((path) => tilde(path)) : [];
-	const pass = files.every((file) => file.ours) && (paths.length === 0 || trashExit === 0);
-	console.log(`QA_BROWSER_SAVED pass=${pass} ${JSON.stringify({ files, copied, trashed, trashExit })}`);
-	return { files, copied, trashed, trashExit, pass };
+	const pass = files.every((file) => file.ours) && removed.length === paths.length;
+	console.log(`QA_BROWSER_SAVED pass=${pass} ${JSON.stringify({ files, copied, removed })}`);
+	return { files, copied, removed, pass };
 }
 
 const startedAt = Date.now();
@@ -551,7 +546,7 @@ const controlUrl = `http://127.0.0.1:${control.port}`;
 console.log(`COLLAB_QA_READY ${JSON.stringify({ webUrl: server.webUrl, browserUrl, controlUrl, language: language.status, environment, seed: seeded, listing })}`);
 const results: StepResult[] = [];
 let cleanup: Record<string, unknown> = {};
-let trashedDownloads: string[] = [];
+let removedDownloads: string[] = [];
 try {
 	const api = await apiChecks(browserUrl, seeded);
 	results.push(await runStep("reference-viewport", reference(browserUrl, "reference viewport before any override")));
@@ -575,8 +570,8 @@ try {
 	const listingAfter = await fetch(`${server.webUrl}/api/agent-collaboration/requests?conv=main`, { signal: AbortSignal.timeout(10_000) }).then((res) => res.json()).catch((error) => ({ error: String(error) }));
 	// Byte digest evidence: every file the page handed to the browser's save path, hashed here, against the result digest.
 	const saved = results.flatMap((step) => step.files.map((file) => ({ step: step.name, ...file })));
-	const browserSaved = await collectBrowserSavedFiles(startedAt, seeded);
-	trashedDownloads = browserSaved.trashed;
+	const browserSaved = collectBrowserSavedFiles(startedAt, seeded);
+	removedDownloads = browserSaved.removed;
 	const digest = { result: seeded.artifact.sha256, apiHeader: api.download.header, apiBody: api.download.bodySha256, apiBytes: api.download.bytes, browserBlobs: saved, browserSavedFiles: browserSaved,
 		pass: saved.length >= 2 && saved.every((file) => file.sha256 === seeded.artifact.sha256 && file.bytes === api.download.bytes) && api.download.header === seeded.artifact.sha256 && api.download.bodySha256 === seeded.artifact.sha256 && browserSaved.pass };
 	console.log(`QA_DIGEST pass=${digest.pass} ${JSON.stringify(digest)}`);
@@ -599,7 +594,7 @@ try {
 	control.stop(true);
 	cleanup = { gatewayPid: pid, gatewayStopped: stopError === null, stopError, controlStopped: true, restarts: restarts.length, tabs: "each step closed its own tab in finally",
 		overrides: "viewport and colour scheme are per tab and end with it; a fresh tab was measured against the reference",
-		downloadsFolder: { checked: "~/Downloads", browserSavedFilesTrashed: trashedDownloads, newFilesSinceStartAfterTrash: newDownloads(startedAt) }, at: new Date().toISOString() };
+		downloadsFolder: { checked: "~/Downloads", browserSavedFilesRemoved: removedDownloads, newFilesSinceStartAfterRemoval: newDownloads(startedAt) }, at: new Date().toISOString() };
 	writeFileSync(join(evidenceDir, "cleanup.json"), `${JSON.stringify(cleanup, null, 2)}\n`);
 	console.log(`COLLAB_QA_STOPPED ${JSON.stringify(cleanup)}`);
 }

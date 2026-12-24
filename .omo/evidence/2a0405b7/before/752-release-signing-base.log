@@ -1,0 +1,39 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/android-release-signing.test.ts:
+(pass) release signing: release without any signing variable exits 1 and never starts a container [254.53ms]
+(pass) release signing: release with exactly one variable missing exits 1 naming it, for each of the four variables [357.37ms]
+(pass) release signing: release with a password file that does not exist exits 1 without a container [295.99ms]
+(pass) release signing: release mounts the keystore and both password files read-only and hands the container only container paths [157.45ms]
+(pass) release signing: release copies the APK to dist/zigmini.apk, prints its sha256 and runs apksigner verify --print-certs without the signing mounts [158.99ms]
+(pass) release signing: an exported DOCKER_EXTRA never reaches a docker call of the release build [194.73ms]
+(pass) release signing: release never writes a password into docker arguments, output or the dist folder [331.20ms]
+(pass) release signing: release accepts keystore volume:<volume>/<file> and mounts that volume read-only [191.31ms]
+(pass) release signing: a failing Gradle release build fails the command, leaves no dist APK and skips apksigner [158.54ms]
+(pass) release signing: build.gradle.kts reads exactly the four signing variables and treats an empty value as missing [0.44ms]
+(pass) release signing: build.gradle.kts fails a release task when a variable is missing, naming the variables [0.06ms]
+(pass) release signing: build.gradle.kts signs the release build type with the release config built from the variables and password files [0.05ms]
+(pass) release signing: the CI android job still builds debug only [0.40ms]
+(pass) release signing: build.sh usage lists release and dist/ stays untracked [0.20ms]
+
+test/mutation/android-release-signing.test.ts:
+MUTATION_SEED seed=879790278 sample=10 candidates=79 excluded=0
+MUTANT {"file":"android/app/build.gradle.kts","line":53,"operator":"release-to-debug","before":"signingConfig = signingConfigs.getByName(\"release\")","after":"signingConfig = signingConfigs.getByName(\"debug\")","killedBy":"build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: debug signing referenced"}
+MUTANT {"file":"android/app/build.gradle.kts","line":46,"operator":"statement-deletion","before":"keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()","after":"","killedBy":"build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEY_PASSWORD_FILE not used"}
+MUTANT {"file":"android/app/build.gradle.kts","line":21,"operator":"statement-deletion","before":"val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }","after":"","killedBy":"build.gradle.kts fails a release task when a variable is missing, naming the variables: release task pattern missing or not anchored"}
+MUTANT {"file":"android/app/build.gradle.kts","line":21,"operator":"project-filter","before":"val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }","after":"val releaseTask = allTasks.any { Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }","killedBy":"build.gradle.kts fails a release task when a variable is missing, naming the variables: release task detection wrong"}
+MUTANT {"file":"android/build.sh","line":128,"operator":"variable-rename","before":"for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do","after":"for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS_X ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do","killedBy":"release with exactly one variable missing exits 1 naming it, for each of the four variables: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"}
+MUTANT {"file":"android/app/build.gradle.kts","line":14,"operator":"name-change","before":"\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\",","after":"\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X\",","killedBy":"build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variable list is not exactly the four names"}
+MUTANT {"file":"android/app/build.gradle.kts","line":21,"operator":"anchor-removal","before":"val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }","after":"val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release\").containsMatchIn(it.name) }","killedBy":"build.gradle.kts fails a release task when a variable is missing, naming the variables: release task pattern missing or not anchored"}
+MUTANT {"file":"android/build.sh","line":149,"operator":"variable-rename","before":"-e ZIGMINI_ANDROID_STORE_PASSWORD_FILE=/signing/store.pass -e ZIGMINI_ANDROID_KEY_PASSWORD_FILE=/signing/key.pass)","after":"-e ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X=/signing/store.pass -e ZIGMINI_ANDROID_KEY_PASSWORD_FILE=/signing/key.pass)","killedBy":"release mounts the keystore and both password files read-only and hands the container only container paths: store password env is not the container path"}
+MUTANT {"file":"android/build.sh","line":147,"operator":"mount-flip","before":"DOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -v \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro","after":"DOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -e \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro","killedBy":"release mounts the keystore and both password files read-only and hands the container only container paths: key password file not mounted read-only"}
+MUTANT {"file":"android/build.sh","line":138,"operator":"mount-flip","before":"DOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)","after":"DOCKER_EXTRA=(-e \"${volume%%/*}\":/signing/keystore-volume:ro)","killedBy":"release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"}
+MUTATION_RESULT seed=879790278 killed=10/10 ms=11568
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/test-infra-bugs-2a0405b7-base/.omo/evidence/mutation/2026-12-24T113208.159Z-android-release-signing-seed879790278.json
+(pass) Todo 21 guard tests kill a seeded sample of mutants of build.sh release and the Gradle release signing block [11580.84ms]
+
+ 15 pass
+ 0 fail
+ 6 expect() calls
+Ran 15 tests across 2 files. [13.72s]
+EXIT 0

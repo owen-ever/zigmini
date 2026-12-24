@@ -1,0 +1,20 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun test ./test/contract/agent-tool-aside-hold.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-tool-aside-hold.contract.test.ts:
+(pass) D1/D2 (full-access): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [9528.64ms]
+(pass) D1/D2 (read-only): a fresh agent session lists zgw_aside, holds the ungranted call as one decision, and after the owner's allow through the answer route runs it once and answers once [9423.79ms]
+(pass) tool unit: with the Aside permission from one allowed card, open, read and click run in one turn; no card and no confirmation [9527.97ms]
+(pass) tool unit: an agent without the permission gets one card for its first Aside call; after the allow its next operation runs without a second card [9522.01ms]
+(pass) tool unit: with the Aside permission the agent lists the open tabs itself (protected tabs never listed) and reads the one it picks; no owner picker or card [9424.36ms]
+(pass) T20 QA-T20-H: in one tab of a synthetic site the agent lists, reads and clicks, then opens and closes its own work tab; no extra card [9604.49ms]
+(pass) T20 QA-T20-F: a same-origin login move, a changed href or form target, an account change, an ambiguous open and a Stop right before the click: no forbidden page access, no action [57302.95ms]
+(pass) T20 QA-T20-A: encoded URLs, other loopback spellings, another tab's ref, a forged handle, frames and borrowed-tab navigation or close do not get through [48335.73ms]
+(pass) V2-1 owner-domain: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read [9370.78ms]
+(pass) V2-1 tailscale-serve: the name a proxy puts in front of the gateway web port is refused on every scheme and port; no page is read [9469.32ms]
+
+ 10 pass
+ 0 fail
+ 121 expect() calls
+Ran 10 tests across 1 file. [181.60s]
+EXIT 0

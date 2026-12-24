@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { localRequest } from "../../src/local-request.ts";
 import { servicePath } from "./check.ts";
 import { OMO_CHECK_VERSION } from "../../src/omo-check-policy.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 
 const execute = promisify(execFile);
@@ -46,7 +47,7 @@ export function renderSchedulerPlist(options: {
 	<dict>
 		<key>PATH</key><string>${xml(servicePath(options.path, home))}</string>
 		<key>ZGW_HOME</key><string>${xml(zgwHome)}</string>
-		<key>ZGW_TRUSTED_URL</key><string>${xml(options.trustedUrl ?? "http://127.0.0.1:8700")}</string>
+		<key>ZGW_TRUSTED_URL</key><string>${xml(options.trustedUrl ?? gatewayUrl({ HOME: home, ZGW_HOME: zgwHome }, () => true))}</string>
 	</dict>
 	<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
 	<key>StandardOutPath</key><string>${xml(join(zgwHome, "logs", "omo-check.launchd.log"))}</string>
@@ -61,7 +62,7 @@ export async function main(args: readonly string[] = Bun.argv.slice(2)): Promise
 	if (args.length !== 0) throw new Error("OMO scheduler accepts no arguments");
 	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	if (!token) throw new Error("OMO scheduler token is empty");
-	const url = new URL("/internal/omo-check", process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700");
+	const url = new URL("/internal/omo-check", process.env.ZGW_TRUSTED_URL ?? gatewayUrl());
 	const headers = { authorization: `Bearer ${token}` };
 	const stateResponse = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
 	if (!stateResponse.ok) throw new Error(`OMO check state HTTP ${stateResponse.status}`);

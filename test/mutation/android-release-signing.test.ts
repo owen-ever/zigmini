@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
+import { requireOperators, sampleMutants, type Mutant, type MutantResult, overBudget } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_REGIONS, REPO_FILES, type Files } from "../unit/android-release-signing.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
@@ -15,7 +15,6 @@ const FILE_PATHS = { script: "android/build.sh", gradle: "android/app/build.grad
 
 type Operator = { name: string; pattern: RegExp; replace: (match: string) => string };
 const SHELL_OPERATORS: readonly Operator[] = [
-	{ name: "negation-removal", pattern: /! (?=\[|mkdir)/g, replace: () => "" },
 	{ name: "test-flip", pattern: / -[nzf] /g, replace: (m) => (m === " -n " ? " -z " : m === " -z " ? " -n " : " -d ") },
 	{ name: "exit-change", pattern: /exit 1/g, replace: () => "exit 0" },
 	{ name: "readonly-removal", pattern: /:ro/g, replace: () => "" },
@@ -65,6 +64,8 @@ function enumerate(): Mutant[] {
 			if (region.file === "gradle" && /^(?:val |storeFile|keyAlias|storePassword|keyPassword|signingConfig = )/.test(code)) add("statement-deletion", 0, before.replace(code, ""));
 		}
 	}
+	// Bug 752: an operator whose code is gone fails here instead of dropping out of the candidates.
+	requireOperators([...SHELL_OPERATORS, ...GRADLE_OPERATORS], mutants);
 	return mutants;
 }
 

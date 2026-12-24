@@ -4,7 +4,8 @@
 // Bun install and PATH, `bun add -g`, consent decline and accept, setup, health, doctor, QR enrollment, APK download,
 // `/usage`, an update N -> N+1, a failing update that rolls back, the GC report, and `zigmini stop --uninstall`.
 // Isolation: temp HOME, ZIGMINI_HOME, BUN_INSTALL and TMPDIR under ~/.zigmini/qa/zigmini-qa-32-<id> (QA_ROOT; never /tmp, the
-// OS temp folder or the production files of ~/.zigmini; cleanup moves the run folder to the Trash), ports 18640-18645, launchd labels
+// OS temp folder or the production files of ~/.zigmini; cleanup deletes the run folder and keeps its
+// conversations and token usage in ~/.zigmini/qa/records), ports 18640-18645, launchd labels
 // com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
 // Bug 396: the setup guide steps install Bun in the temp home only to check those steps. Every zigmini command after them
 // runs with the service Bun: the Bun that the production updater's launchd plist runs (chooseServiceBun), so the launchd
@@ -23,7 +24,7 @@
 // and accounts.ready true. The stdin path (scenario "fresh") is unchanged.
 // Exit codes: 0 every step passed (and the cleanup is clean), 1 a step failed, 2 usage error.
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
@@ -562,14 +563,47 @@ function cleanupState(l: Layout, skip: readonly number[]): CleanupState {
 	};
 }
 
+/** Session logs and databases: the conversations of a run and the tokens they used. */
+const RECORD = /\.(?:jsonl|sqlite|db)(?:-(?:wal|shm))?$/;
+
+/** The record files below `dir` as relative paths. Links are not followed, and installed packages hold no records of the run. */
+export function recordFiles(dir: string, at = ""): string[] {
+	return readdirSync(join(dir, at), { withFileTypes: true }).flatMap((entry) => {
+		const path = join(at, entry.name);
+		if (entry.isDirectory()) return entry.name === "node_modules" || entry.name === ".bun" ? [] : recordFiles(dir, path);
+		return entry.isFile() && RECORD.test(entry.name) ? [path] : [];
+	});
+}
+
+/**
+ * Bug 776: deletes the run folder. Every check before a publish used to leave it, a whole install, in the operator's Trash. Its
+ * records are copied to `records` beside it first; ~/.zigmini is no folder that macOS asks permission for. The folder stays, and
+ * the returned problem says why, when it is a link to another place or a copy is not the same as its original.
+ */
+export function removeRun(l: Layout, note: (line: string) => void, copy: (from: string, to: string) => void = copyFileSync): string[] {
+	const qa = dirname(l.root);
+	if (realpathSync(l.root) !== join(realpathSync(qa), `${DIR_PREFIX}${l.id}`)) return [`run_folder_not_own: ${l.root}`];
+	const files = recordFiles(l.root);
+	const records = join(qa, "records", `${basename(l.root)}-${Date.now()}`);
+	for (const file of files) {
+		const from = join(l.root, file), to = join(records, file);
+		mkdirSync(dirname(to), { recursive: true });
+		copy(from, to);
+		if (!readFileSync(from).equals(readFileSync(to))) return [`record_not_kept: ${from}`];
+	}
+	if (files.length > 0) note(`records ${files.length} -> ${records}`);
+	rmSync(l.root, { recursive: true });
+	note(`delete ${l.root}`);
+	return [];
+}
+
 /**
  * Removes everything a run with this id may have left: launchd jobs first (so KeepAlive cannot restart what is killed),
  * then the run's processes (runProcessIds: working in the run folder, or their children), then the run folders. Ports
  * are only reported: a listener that is not this run's process is not touched. `--cleanup <id>` has no pid record of the
  * killed run, so it finds the processes the same way; a process outside the run folder gets no signal.
- * `trash` is the folder the run folder moves to (tests give their own folder, never the operator's Trash).
  */
-export async function cleanupRun(l: Layout, log: (line: string) => void, trash: string = join(homedir(), ".Trash")): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
+export async function cleanupRun(l: Layout, log: (line: string) => void): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
 	const actions: string[] = [];
 	const note = (line: string) => {
 		actions.push(line);
@@ -593,15 +627,18 @@ export async function cleanupRun(l: Layout, log: (line: string) => void, trash: 
 		const deadline = Date.now() + 10_000;
 		while (Date.now() < deadline && processesOf(l, [process.pid]).length > 0) await Bun.sleep(250);
 	}
-	// Checked before the move: a process left in the run folder works in the Trash copy afterwards.
+	// A process still working in the run folder keeps it: its files are not deleted under it.
 	const left = processesOf(l, [process.pid]);
-	// The plists and the Bun folder are inside the run folder, so moving that one folder to the Trash removes all of them.
-	if (existsSync(l.root)) {
-		const trashed = join(trash, `${basename(l.root)}-${Date.now()}`);
-		renameSync(l.root, trashed);
-		note(`trash ${l.root} -> ${trashed}`);
+	const kept: string[] = [];
+	// The plists and the Bun folder are inside the run folder, so deleting that one folder removes all of them.
+	if (left.length === 0 && existsSync(l.root)) {
+		try {
+			kept.push(...removeRun(l, note));
+		} catch (error) {
+			kept.push(`run_folder_kept: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	}
-	const problems = cleanupProblems({ ...cleanupState(l, [process.pid]), processes: left });
+	const problems = [...cleanupProblems({ ...cleanupState(l, [process.pid]), processes: left }), ...kept];
 	return { ok: problems.length === 0, actions, problems };
 }
 

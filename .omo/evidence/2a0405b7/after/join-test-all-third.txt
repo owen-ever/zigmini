@@ -1,0 +1,21 @@
+The verdict lines of the third full test (bun run test:all, 2026-12-25, started 00:28 KST). It passed.
+Totals: {"pass":8898,"fail":0,"skip":12}
+
+Tree (git write-tree, nothing committed): 9804d72ec0085c02beea652dc48f1449e495391d
+TREE_CHECK before rows=347
+TEST_SPLIT shared files=465 exit=0
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=465 alone=5 failed=none
+TEST_SPLIT shared files=130 exit=0
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT parked files=41 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=130 alone=3 failed=none
+TREE_CHECK result clean
+EXIT 0

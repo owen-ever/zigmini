@@ -157,6 +157,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(root, { recursive: true, force: true });
 		}
 	} },
+	{ name: "bug 729: the document reader is prepared only for a run whose files reach it and where Swift is available", run: (m) => {
+		const root = mkdtempSync(join(tmpdir(), "zgw-test-split-"));
+		try {
+			for (const [file, text] of [
+				["test/fixtures/attachments/documents/native-harness.ts", ""],
+				["test/fixtures/guards.ts", 'import { build } from "./attachments/documents/native-harness.ts";'],
+				["test/unit/plain.test.ts", 'import { test } from "bun:test";'],
+				["test/unit/reads.test.ts", 'import { GUARDS } from "../fixtures/guards.ts";'],
+				["test/contract/isolated.test.ts", 'isolatedContract(join(import.meta.dir, "isolated.inproc.ts"), 1);'],
+				["test/contract/isolated.inproc.ts", 'import { build } from "../fixtures/attachments/documents/native-harness.ts";'],
+			] as const) {
+				mkdirSync(join(root, file, ".."), { recursive: true });
+				writeFileSync(join(root, file), text);
+			}
+			const needs = (work: Partial<Record<"shared" | "alone" | "parked", string[]>>, available = true) =>
+				m.needsNativeBuild(root, { shared: [], alone: [], parked: [], ...work }, () => available);
+			strictEqual(needs({ shared: ["test/unit/plain.test.ts", "test/unit/reads.test.ts"] }), true);
+			strictEqual(needs({ alone: ["test/contract/isolated.test.ts"] }), true);
+			strictEqual(needs({ shared: ["test/unit/plain.test.ts"], parked: ["test/unit/reads.test.ts"] }), false);
+			strictEqual(needs({ shared: ["test/unit/reads.test.ts"] }, false), false);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	} },
 	{ name: "the shared run goes first once, then every listed file runs alone once", run: async (m) => {
 		const ok = recorder();
 		strictEqual(await m.runPlan({ shared: ["s1", "s2"], alone: ["t1", "t2"], parked: ["p1"] }, ok.runner, ok.log), 0);
@@ -236,7 +260,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export function isSuite", "export function isMode", "export function suiteFiles", "function listEntries", "export function parseTimingList", "export function parseParkedList",
 		"export function plan", "export function workOf",
-		"export async function runPlan", "export function runTemp", "export async function runInTemp", "export function runEnv"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
+		"export async function runPlan", "export function runTemp", "export async function runInTemp", "export function runEnv", "export function needsNativeBuild"].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
 	{ file: SCRIPT_FILE, anchor: "const TEST_FILE", lines: 1 },
 ];
 

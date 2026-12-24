@@ -1,0 +1,9 @@
+2026-12-24 19:30:38 KST
+docker info: server 29.2.0
+--- old build.sh test
+빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요.
+exit=1
+--- new build.sh test, the same moment
+error: Module not found "<temp>/new/host/heavy-slot.ts"
+exit=1
+2026-12-24 19:30:41 KST

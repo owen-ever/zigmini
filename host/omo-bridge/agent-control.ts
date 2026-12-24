@@ -27,6 +27,7 @@ import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideExecutor, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { registerOwnedExecution } from "../../src/engine/owned-execution.ts";
 import { makeWorkspace, resolveWorkspace, UNBOUND, WORKSPACE_ENTRY, workspaceParts, workspacePath, workspaceWriteDenial, type WorkspaceBinding } from "./agent-skill-workspace.ts";
 import { skillRequirement, type SkillRequirement, unapprovedSdkRoots } from "../../src/agent/skill-requirements.ts";
@@ -682,7 +683,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			if (typeof params.query !== "string" || params.query === "") throw new Error("agent_history_query_required");
 			const limit = typeof params.limit === "number" && Number.isInteger(params.limit) ? Math.min(Math.max(params.limit, 1), HISTORY_LIMIT) : 20;
 			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-			const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+			const base = gatewayUrl();
 			const url = new URL("/internal/agent-history", base);
 			// The agent id comes from the session context, never from the model's arguments.
 			url.search = new URLSearchParams({ agent: id, query: params.query, limit: String(limit) }).toString();
@@ -712,7 +713,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let grantedTools: { open: string; revision: number; pushed: readonly string[] } = { open: "", revision: -1, pushed: [] };
 	// The Hub rotates this session's /internal/agent-tools secret on every open (zgw.agent_tool_bind).
 	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
-	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+	const gatewayBase = () => gatewayUrl();
 	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
 	const gateway = async (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
 		const peer = route === "request" ? await collaborationToolCard(collaboration) : null;
@@ -1222,7 +1223,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.events.emit(SKILL_BINDING_EVENT, skillBinding(null, ctx.sessionManager.getSessionId()));
 		workspaceEntries = (await ctx.sessionManager.getEntries?.() ?? []).filter((entry) => entry.type === "custom" && entry.customType === WORKSPACE_ENTRY);
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
-		const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+		const base = gatewayUrl();
 		const response = await fetch(new URL(`/internal/agent/${encodeURIComponent(id)}`, base), {
 			headers: { authorization: `Bearer ${token}` }, redirect: "error", signal: AbortSignal.timeout(5_000),
 		});

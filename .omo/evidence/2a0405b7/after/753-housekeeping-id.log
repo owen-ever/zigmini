@@ -1,0 +1,16 @@
+bun test v1.4.2 (744846f84)
+
+test/mutation/housekeeping-auto-clean.test.ts:
+MUTATION_ID_FILTER pattern=result\.missing kept=1 of=94
+MUTATION_SEED seed=820360708 sample=1 candidates=94 excluded=1
+MUTATION_CONTROL ms=94 limit=10000 base=10000
+MUTANT {"file":"src/housekeeping/engine.ts","line":135,"operator":"negation-removal","before":"result.missing = ids.filter((id) => !found.has(id));","after":"result.missing = ids.filter((id) => found.has(id));","killedBy":"an-automatic-run-trashes-only-leftover-update-files-with-auto-audit-lines: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=820360708 killed=1/1 ms=322
+MUTATION_EVIDENCE /tmp/zgw-752-tools/mutation-evidence/2026-12-24T110724.779Z-housekeeping-auto-clean-seed820360708.json
+(pass) improvement 683 guard tests kill a seeded sample of code mutants of the automatic update-file clean [323.70ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [349.00ms]
+EXIT 0

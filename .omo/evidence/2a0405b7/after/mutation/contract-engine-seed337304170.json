@@ -1,0 +1,277 @@
+{
+  "target": "test/fixtures/contract-engine.ts, scripts/test-split.ts",
+  "seed": 337304170,
+  "count": 24,
+  "candidates": 103,
+  "excluded": {
+    "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });": "acquireEngineLock has just read this stale lock, so only another process taking it over between that read and this line can remove it first; one process cannot order that (bug 449)"
+  },
+  "ms": 17967,
+  "results": [
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (!/^engine_(?:artifact_no_address|download_failed)\\b/.test(cause)) throw error;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!/^engine_(?:artifact_no_address|download_failed)\\b/.test(cause)) throw error;",
+      "after": "",
+      "killedBy": "artifact: the kept build is installed; without any file one error names the build command, and other failures keep their own: The input did not match the regular expression /^Error: engine_version_mismatch$/. Input:",
+      "verdict": "killed",
+      "ms": 200
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (lockOwnerAlive(lock)) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\t\tif (lockOwnerAlive(lock)) return false;",
+      "after": "",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-YHIFwY/1.0.0-k.lock'",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (exists(omo)) return omo;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\tif (exists(omo)) return omo;",
+      "after": "",
+      "killedBy": "uses the built patched or stock engine of the cache: omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at /c/1.2.3-59adfccabbcc7c0f/omo/1.2.3-zgw.3/node_modules/.bin/omo; run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return processAlive(Number(owner));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 198,
+      "operator": "statement-deletion",
+      "before": "\treturn processAlive(Number(owner));",
+      "after": "",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-m2Hc5g/1.0.0-k.lock'",
+      "verdict": "killed",
+      "ms": 175
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code !== \"ENOENT\") throw error;",
+      "after": "",
+      "killedBy": "bug 449: the lock of a live process of another user is kept, and an unreadable lock is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 394
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 178,
+      "operator": "statement-deletion",
+      "before": "\treturn true;",
+      "after": "",
+      "killedBy": "bug 449: a built cache is ready with and without a manifest: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 392
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (lockOwnerAlive(lock)) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 220,
+      "operator": "boolean-flip",
+      "before": "\t\tif (lockOwnerAlive(lock)) return false;",
+      "after": "\t\tif (lockOwnerAlive(lock)) return true;",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-VvTcVb/1.0.0-k.lock'",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#if (result.exitCode !== 0 || dir === \"\") throw new Error(\"contract_engine_cache_dir_unknown: getconf DARWIN_USER_CACHE_DIR\");",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 40,
+      "operator": "logical-flip",
+      "before": "\tif (result.exitCode !== 0 || dir === \"\") throw new Error(\"contract_engine_cache_dir_unknown: getconf DARWIN_USER_CACHE_DIR\");",
+      "after": "\tif (result.exitCode !== 0 && dir === \"\") throw new Error(\"contract_engine_cache_dir_unknown: getconf DARWIN_USER_CACHE_DIR\");",
+      "killedBy": "bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 365
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\tif (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;",
+      "after": "",
+      "killedBy": "an explicit ZGW_OMO_BIN wins without looking at the cache: omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo; run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)",
+      "verdict": "killed",
+      "ms": 526
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#return artifact === source.sha256 && engineJson === sha256(readFileSync(join(tree, \"engine.json\")));",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "\treturn artifact === source.sha256 && engineJson === sha256(readFileSync(join(tree, \"engine.json\")));",
+      "after": "\treturn artifact === source.sha256 || engineJson === sha256(readFileSync(join(tree, \"engine.json\")));",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 239
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return read();",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 294,
+      "operator": "statement-deletion",
+      "before": "\t\treturn read();",
+      "after": "",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 428
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 232,
+      "operator": "statement-deletion",
+      "before": "\t\tif (Date.now() >= deadline) throw new Error(`contract_engine_lock_timeout:${lock}`);",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10050
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if (manifest === null) return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\tif (manifest === null) return true;",
+      "after": "\tif (manifest !== null) return true;",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 178,
+      "operator": "boolean-flip",
+      "before": "\treturn true;",
+      "after": "\treturn false;",
+      "killedBy": "bug 449: a built cache is ready with and without a manifest: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 280
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (result.exitCode !== 0 || dir === \"\") throw new Error(\"contract_engine_cache_dir_unknown: getconf DARWIN_USER_CACHE_DIR\");",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (result.exitCode !== 0 || dir === \"\") throw new Error(\"contract_engine_cache_dir_unknown: getconf DARWIN_USER_CACHE_DIR\");",
+      "after": "",
+      "killedBy": "bug 449: the macOS user cache folder comes from getconf, and a failed or empty answer is an error: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 309
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!contractEngineReady(dir, version, manifest)) {",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 251,
+      "operator": "negation-removal",
+      "before": "\t\tif (!contractEngineReady(dir, version, manifest)) {",
+      "after": "\t\tif (contractEngineReady(dir, version, manifest)) {",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-Hd4qO2/1.0.0-k/last-used'",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 345,
+      "operator": "boolean-flip",
+      "before": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: true, force: true });",
+      "after": "\t\tif (finished ? idleMs(generation, now) > UNUSED_MS : !builderAlive(generation)) rmSync(generation, { recursive: false, force: true });",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-DR9F7z/1.0.0-k.gen-d",
+      "verdict": "killed",
+      "ms": 423
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const target = inputs.manifestText === null ? inputs.version",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tconst target = inputs.manifestText === null ? inputs.version",
+      "after": "\tconst target = inputs.manifestText !== null ? inputs.version",
+      "killedBy": "uses the built patched or stock engine of the cache: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 263
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (manifest === null) throw new Error(\"contract_engine_manifest_missing\");",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 111,
+      "operator": "statement-deletion",
+      "before": "\tif (manifest === null) throw new Error(\"contract_engine_manifest_missing\");",
+      "after": "",
+      "killedBy": "artifact: the pinned engine is checked by its patched hashes or by its receipt, and a missing manifest is an error: The input did not match the regular expression /^Error: contract_engine_manifest_missing$/. Input:",
+      "verdict": "killed",
+      "ms": 202
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#while (!acquireEngineLock(lock)) {",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 231,
+      "operator": "negation-removal",
+      "before": "\twhile (!acquireEngineLock(lock)) {",
+      "after": "\twhile (acquireEngineLock(lock)) {",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-bBVctA/1.0.0-k.lock'",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(lock, { force: true });#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 330,
+      "operator": "boolean-flip",
+      "before": "\t\t\trmSync(lock, { force: true });",
+      "after": "\t\t\trmSync(lock, { force: false });",
+      "killedBy": "bug 775: a cache link or lock removed outside the lock does not end the pruning: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-LzFHlX/2.0.0-old.lock'",
+      "verdict": "killed",
+      "ms": 324
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return true;#copy2",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 184,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, unlink '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-l7MZ0w/1.0.0-k.lock'",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#rmSync(next, { force: true });",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 282,
+      "operator": "boolean-flip",
+      "before": "\trmSync(next, { force: true });",
+      "after": "\trmSync(next, { force: false });",
+      "killedBy": "artifact: two runs install one cache once; it stays finished while its receipt names the pinned artifact: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-PWTZn6/1.0.0-k.link-5162'",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return undefined;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 296,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return undefined;",
+      "after": "",
+      "killedBy": "bug 449: pruning removes old retired, unlinked and abandoned generations and keeps the rest: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-gvXuNu/zgw-contract-engine-cache-MelMpL/1.0.0-k.gen-f/builder'",
+      "verdict": "killed",
+      "ms": 317
+    }
+  ],
+  "survivors": []
+}

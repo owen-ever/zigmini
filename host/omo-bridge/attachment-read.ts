@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { parseManagedCallIdentity, type ManagedCallIdentity } from "../../src/agent/managed-call.ts";
 import { attachmentDocumentCall, attachmentReadCall } from "../../src/attachments/managed-binding.ts";
 import { localRequest } from "../../src/local-request.ts";
+import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { buildManagedCallProof, type ManagedNativeContext } from "./managed-call.ts";
 
@@ -54,7 +55,7 @@ export function installAttachmentRead(pi: AttachmentExtension): { bound(): boole
 			currentIdentity: () => (binding === current && current.inputId === identity.inputId ? identity : null) },
 		{ method: "POST", route: DOCUMENT_ROUTE, operation: "attachment.document", body, nonce: randomBytes(32).toString("hex") });
 		try {
-			const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+			const base = gatewayUrl();
 			const response = await localRequest(new URL(DOCUMENT_ROUTE, base), { method: "POST", redirect: "error", body,
 				headers: { authorization: `Bearer ${readFileSync(runtimePaths().omoTokenFile, "utf8").trim()}`, "content-type": "application/json",
 					"x-zigmini-managed-call": Buffer.from(JSON.stringify(proof)).toString("base64") },
@@ -86,7 +87,7 @@ export function installAttachmentRead(pi: AttachmentExtension): { bound(): boole
 			const proof = buildManagedCallProof({ native: ctx, nativeInstance: native, identity, secret: current.secret,
 				currentIdentity: () => (binding === current && current.inputId === identity.inputId ? identity : null) },
 			{ method: "POST", route: ROUTE, operation: "attachment.read", body, nonce: randomBytes(32).toString("hex") });
-			const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+			const base = gatewayUrl();
 			const response = await localRequest(new URL(ROUTE, base), { method: "POST", redirect: "error", body,
 				headers: { authorization: `Bearer ${readFileSync(runtimePaths().omoTokenFile, "utf8").trim()}`, "content-type": "application/json",
 					"x-zigmini-managed-call": Buffer.from(JSON.stringify(proof)).toString("base64") },
