@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- The contract tests end their test engine at once instead of waiting until it has shut down in order (improvement 517, work bbd9b2eb). Why: each test starts an engine of its own and deletes its folder right after, so nothing was gained by the wait. In 19 test files, ending an engine now takes 1.4 seconds on average instead of 2.4 (engine 5.1.188, one run each way). A full test run should take about 3 minutes less; that is an estimate.
+  - The script that ends the engine sends no signal at all when the test's folder is outside the temp folders, or when the processes it found include a running `com.zigmini` service or the program that runs the tests.
+  - A test folder left behind now fails the test, as a process left behind already did.
+  - One test still lets the engine shut down by itself, because updates and the cleanup of old engines rely on that.
+  - Running one engine for many tests was dropped (operator decision, 2026-12-24). Nothing changes in the product.
 - Work cards now tell apart a work that waits, one that stopped and one that gives no sign of life (bug 765, work f4553ba6). Why: all three read "Unresponsive", so a card didn't say whether anything was wrong. On 2026-12-24 two works had finished their part and waited for their bundle to merge, and both looked dead.
   - **Waiting**: the work finished its part and waits for its merge turn, or for the work whose branch took its commits in. The card names that work. The gateway reads this from the merge queue and from git, not from the words of the report. Main no longer gets an alert after 10 minutes for such a work, only one after 150 minutes.
   - **Stopped** (new): the work reported progress and then stopped, and nothing shows that it waits for a merge. The card says when it stopped and what it last reported. Main is told after 10 minutes, as before. If the gateway can't read git, the work counts as stopped.

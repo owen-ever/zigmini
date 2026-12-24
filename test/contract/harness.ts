@@ -96,6 +96,8 @@ export interface HarnessOptions {
 	readonly onEvent?: (event: OmoEvent) => void;
 	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
+	/** Improvement 517: stop() asks the engine to end (SIGTERM) and fails unless all of its processes end by themselves. Without it stop() kills them. */
+	readonly engineEndsItself?: boolean;
 	/** Test-only fault injection for the bridge stdout reader. */
 	readonly injectedBridgeStdoutReadFailure?: Promise<never>;
 	/**
@@ -329,12 +331,14 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		}
 	};
 	let omo: OmoClient | null = null;
+	let bridgeEnded = false;
 	let stopPromise: Promise<void> | undefined;
 	const stop = (): Promise<void> => {
 		if (stopPromise !== undefined) return stopPromise;
 		stopPromise = (async () => {
 			const errors: unknown[] = [];
-			if (omo?.currentStatus === "ready") {
+			// After stopBridge() the client can still say "ready" until its close event arrives.
+			if (!bridgeEnded && omo?.currentStatus === "ready") {
 				try {
 					const client = omo;
 					const listed = await within(client.command<{
@@ -355,10 +359,13 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			omo?.stop();
 			let ownedStopped = false;
 			let cleanupAttempted = false;
+			// Improvement 517: the engine takes seconds to shut down in order, and its home is deleted right after, so it is killed once the
+			// bridge has ended. A Q03 host talks to a real account and is still asked first.
+			const how = options.q03 ? ["--stop"] : options.engineEndsItself ? ["--wait", "30"] : ["--kill"];
 			const stopOwned = async () => {
 				cleanupAttempted = true;
 				// The exact fixture cwd identifies detached children without matching unrelated processes.
-				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
+				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, ...how], {
 					stdout: "pipe", stderr: "pipe",
 				});
 				const [code, stdout, stderr] = await Promise.all([
@@ -368,14 +375,15 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				if (code !== 0) throw new Error(options.q03 ? `owned fixture cleanup failed (${code})` : `owned fixture cleanup failed (${code}): ${stderr}`);
 				ownedStopped = true;
 			};
+			// A pipe can fail while the processes are still being ended, so its error is taken from the start.
+			const drained = procs.map((proc) => within(drains.get(proc) ?? Promise.resolve(), `owned process ${proc.pid} descendant drain`, 60_000)
+				.catch((error: unknown) => { errors.push(error); }));
 			for (const proc of [...procs].reverse()) {
 				try {
 					if (proc.exitCode === null) proc.kill("SIGTERM");
 					await within(proc.exited, `owned process ${proc.pid} exit`, 30_000);
 					// A detached Q03 host can retain the bridge pipe after the bridge exits.
 					if (options.q03 && !cleanupAttempted) await stopOwned();
-					const drained = drains.get(proc);
-					if (drained !== undefined) await within(drained, `owned process ${proc.pid} descendant drain`, 30_000);
 				} catch (error) {
 					errors.push(error);
 				}
@@ -383,6 +391,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			if (!cleanupAttempted) {
 				try { await stopOwned(); } catch (error) { errors.push(error); }
 			}
+			await Promise.all(drained);
 			// Preserve diagnostics outside disposable infrastructure before removal.
 			// Never archive credentials or delete another harness's root.
 			const evidenceDir = options.q03 ? undefined : options.evidenceDir ?? process.env.ZGW_TEST_EVIDENCE_DIR;
@@ -402,6 +411,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				if (options.cleanupRoot) await options.cleanupRoot(root);
 				else rmSync(root, { recursive: true, force: true });
 			}
+			if (errors.length === 0 && existsSync(root)) errors.push(new Error(`contract harness folder left behind: ${basename(root)}`));
 			if (errors.length > 0) throw new AggregateError(errors, "contract harness teardown failed");
 		})();
 		return stopPromise;
@@ -649,7 +659,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					.filter(Boolean)
 					.map((l) => JSON.parse(l) as ReturnType<Harness["fakeAuthRequests"]>[number]),
 			spawnBridge,
-			stopBridge: () => stopBridge(bridge),
+			stopBridge: async () => {
+				await stopBridge(bridge);
+				bridgeEnded = true;
+			},
 			waitForOutput,
 			stop,
 		};
