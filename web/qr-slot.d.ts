@@ -4,8 +4,11 @@ export const QR_MARGIN: number;
 
 /** What the token request answered: `text` is what the QR code carries. */
 export interface QrMade { readonly text: string; readonly expiresAt: number }
-/** "unset": nobody chose how the phone connects yet (its line is `qrSlot.unset`). "used": a phone has enrolled with the QR code. */
-export type QrStatus = "unset" | "idle" | "loading" | "ready" | "expired" | "used" | "error";
+/**
+ * "unset": nobody chose how the phone connects yet (its line is `qrSlot.unset`). "used": a phone has enrolled with the QR code.
+ * "denied" and "ended": how the request of a phone ended on this computer (web/enroll.js).
+ */
+export type QrStatus = "unset" | "idle" | "loading" | "ready" | "expired" | "used" | "denied" | "ended" | "error";
 export interface QrState<M extends QrMade> {
 	readonly status: QrStatus;
 	readonly error: string;

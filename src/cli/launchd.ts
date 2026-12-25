@@ -147,7 +147,7 @@ export function parseConfigEnv(text: string): Record<string, string> {
 }
 
 export function badPort(paths: RuntimePaths): string | null {
-	const names = { web: "ZGW_PORT", app: "ZGW_LAN_PORT", bridge: "ZGW_OMO_PORT", stt: "ZGW_STT_PORT", tts: "ZGW_TTS_PORT" } as const;
+	const names = { web: "ZGW_PORT", app: "ZGW_LAN_PORT", appTls: "ZGW_LAN_TLS_PORT", bridge: "ZGW_OMO_PORT", stt: "ZGW_STT_PORT", tts: "ZGW_TTS_PORT" } as const;
 	for (const [key, name] of Object.entries(names) as [keyof typeof names, string][]) {
 		const port = paths.ports[key];
 		if (!Number.isInteger(port) || port < 1 || port > 65535) return name;
@@ -169,6 +169,7 @@ export function serviceEnvironment(ctx: LaunchdContext, config: Readonly<Record<
 	};
 	// The app (LAN) port stays off unless it was asked for; setup (Todo 10/27) writes it to config.env.
 	if (ctx.env.ZGW_LAN_PORT) env.ZGW_LAN_PORT = String(paths.ports.app);
+	if (ctx.env.ZGW_LAN_TLS_PORT) env.ZGW_LAN_TLS_PORT = String(paths.ports.appTls);
 	return { ...env, ...config };
 }
 

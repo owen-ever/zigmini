@@ -1,0 +1,90 @@
+Work 56d17a48, web lane, part 1 (encryption): the tests before the page was changed.
+Tree: the work tree with the new and changed tests only, copied to a temporary folder (no change of web/ yet).
+Command, in that copy: bun run heavy test --clean-env --limit 20 -- bun test <the 14 unit files below>
+Result: exit code 1. Lines kept: every failed test, the first line of each error, and the totals. Long lines are cut at 300 characters.
+$ bun host/heavy-slot.ts run test --clean-env --limit "20" -- bun test test/unit/enroll-web.test.ts test/unit/app-download-web.test.ts test/unit/enroll-page-web.test.ts test/unit/qr-slot.test.ts test/unit/onboarding-web.test.ts "test/unit/settings-i18n-web.test.ts" "test/unit/web-i18n-c.test.ts" tes …
+test/unit/onboarding-web.test.ts:
+error: expect(received).toContain(expected)
+(fail) app.js binds the setup steps to the page, starts setup instead of the tour at /setup, and leaves setup when the settings close [0.35ms]
+test/unit/ui-language.test.ts:
+test/unit/web-i18n-c.test.ts:
+test/unit/app-download-web.test.ts:
+(fail) app-download-web guard: the GitHub release of the app's own version is taken as a link in one form alone, and no other address there [2.88ms]
+(fail) app-download-web guard: the QR code of a GitHub release has its own line under it, and a link on the gateway keeps the line it had [0.23ms]
+(fail) app-download-web guard: a release that is missing, is another file or cannot be checked shows its own reason and keeps the Create button [0.17ms]
+test/unit/cli-access.test.ts:
+24 | 	if (start < 0 || end <= start) throw new Error(`app_function_missing:${name}`);
+error: app_function_missing:renderAccessChoice
+(fail) bug 761: each read of the external access tells both phone QR codes the address in use, null until one is chosen, and nothing makes a QR code by itself [0.69ms]
+test/unit/owner-guard.test.ts:
+test/unit/settings-i18n-web.test.ts:
+test/unit/owner-guard-web.test.ts:
+test/unit/package-shape.test.ts:
+test/unit/qr-slot.test.ts:
+test/unit/enroll-page-web.test.ts:
+(fail) enroll page guard: a device row shows name, model and last contact, the status only when it is not approved, and a second line only for a phone that has to enroll again [1.16ms]
+(fail) enroll page guard: the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again [0.55ms]
+24 | 	if (start < 0 || end <= start) throw new Error(`app_function_missing:${name}`);
+error: app_function_missing:renderAccessChoice
+(fail) enroll page guard: External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet [0.63ms]
+24 | 	if (start < 0 || end <= start) throw new Error(`app_function_missing:${name}`);
+error: app_function_missing:renderAccessChoice
+(fail) enroll page guard: a problem of the encrypted connection that the gateway reports shows as its own line, and goes when the next answer has none [0.62ms]
+24 | 	if (start < 0 || end <= start) throw new Error(`app_function_missing:${name}`);
+error: app_function_missing:renderAccessChoice
+(fail) enroll page guard: the method in the field alone decides the domain box and the line under Home Wi-Fi only [0.62ms]
+error: expect(received).toEqual(expected)
+(fail) the settings hold the new lines where they belong: the note under the enrollment line, the line above the device list, the problem under the address and the Home Wi-Fi line under the form [0.21ms]
+error: expect(received).toContain(expected)
+(fail) app.js binds the method field to the line under it, and the setup page moves the whole External access block [0.97ms]
+test/unit/agent-model-web.test.ts:
+test/unit/enroll-web.test.ts:
+(fail) enroll-web guard: the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet [0.20ms]
+(fail) enroll-web guard: device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests [0.18ms]
+(fail) enroll-web guard: opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open [0.39ms]
+(fail) enroll-web guard: a press on 생성 shows the QR of one token for ten minutes, also after the panel was closed and opened; then the button is back [2.40ms]
+(fail) enroll-web guard: bug 760: 등록 글 복사 puts the text of the shown QR on the clipboard, says how that ended until the QR goes, and does nothing without a QR [2.19ms]
+(fail) enroll-web guard: bug 761: until somebody chose how the phone connects the area says that alone, and a press asks for nothing [0.12ms]
+(fail) enroll-web guard: a refused token shows its reason, the 생성 button and no QR [0.21ms]
+(fail) enroll-web guard: the QR goes when a phone has enrolled with it, and stays through every other change of the device list [2.49ms]
+(fail) enroll-web guard: under a version 2 QR code the area also names the older app's own answer and what to do, with every copy line; under any other text it adds nothing [0.21ms]
+(fail) enroll-web guard: a QR code for the encrypted connection is drawn like any other, shows neither its token nor its fingerprint as text, and takes its note along when it ends [5.39ms]
+(fail) enroll-web guard: a token the gateway refuses because the encrypted connection is not open has its own line and keeps the Create button [0.11ms]
+(fail) enroll-web guard: a phone enrolled before the encrypted connection carries the line that it has to enroll again, and the list gets one line above it while any row has one [0.11ms]
+error: expect(received).toContain(expected)
+(fail) app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, 생성 button, revoke per row [1.92ms]
+error: Received value must be an array type, or both received and expected values must be strings.
+(fail) the note under a version 2 QR code quotes the answer of an older app word for word, in both languages [0.69ms]
+test/unit/tooltip-web.test.ts:
+(fail) app.js binds the setup steps to the page, starts setup instead of the tour at /setup, and leaves setup when the settings close [0.35ms]
+(fail) app-download-web guard: the GitHub release of the app's own version is taken as a link in one form alone, and no other address there [2.88ms]
+(fail) app-download-web guard: the QR code of a GitHub release has its own line under it, and a link on the gateway keeps the line it had [0.23ms]
+(fail) app-download-web guard: a release that is missing, is another file or cannot be checked shows its own reason and keeps the Create button [0.17ms]
+(fail) bug 761: each read of the external access tells both phone QR codes the address in use, null until one is chosen, and nothing makes a QR code by itself [0.69ms]
+(fail) enroll page guard: a device row shows name, model and last contact, the status only when it is not approved, and a second line only for a phone that has to enroll again [1.16ms]
+(fail) enroll page guard: the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again [0.55ms]
+(fail) enroll page guard: External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet [0.63ms]
+(fail) enroll page guard: a problem of the encrypted connection that the gateway reports shows as its own line, and goes when the next answer has none [0.62ms]
+(fail) enroll page guard: the method in the field alone decides the domain box and the line under Home Wi-Fi only [0.62ms]
+(fail) the settings hold the new lines where they belong: the note under the enrollment line, the line above the device list, the problem under the address and the Home Wi-Fi line under the form [0.21ms]
+(fail) app.js binds the method field to the line under it, and the setup page moves the whole External access block [0.97ms]
+(fail) enroll-web guard: the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet [0.20ms]
+(fail) enroll-web guard: device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests [0.18ms]
+(fail) enroll-web guard: opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open [0.39ms]
+(fail) enroll-web guard: a press on 생성 shows the QR of one token for ten minutes, also after the panel was closed and opened; then the button is back [2.40ms]
+(fail) enroll-web guard: bug 760: 등록 글 복사 puts the text of the shown QR on the clipboard, says how that ended until the QR goes, and does nothing without a QR [2.19ms]
+(fail) enroll-web guard: bug 761: until somebody chose how the phone connects the area says that alone, and a press asks for nothing [0.12ms]
+(fail) enroll-web guard: a refused token shows its reason, the 생성 button and no QR [0.21ms]
+(fail) enroll-web guard: the QR goes when a phone has enrolled with it, and stays through every other change of the device list [2.49ms]
+(fail) enroll-web guard: under a version 2 QR code the area also names the older app's own answer and what to do, with every copy line; under any other text it adds nothing [0.21ms]
+(fail) enroll-web guard: a QR code for the encrypted connection is drawn like any other, shows neither its token nor its fingerprint as text, and takes its note along when it ends [5.39ms]
+(fail) enroll-web guard: a token the gateway refuses because the encrypted connection is not open has its own line and keeps the Create button [0.11ms]
+(fail) enroll-web guard: a phone enrolled before the encrypted connection carries the line that it has to enroll again, and the list gets one line above it while any row has one [0.11ms]
+(fail) app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, 생성 button, revoke per row [1.92ms]
+(fail) the note under a version 2 QR code quotes the answer of an older app word for word, in both languages [0.69ms]
+ 177 pass
+ 26 fail
+ 1656 expect() calls
+Ran 203 tests across 14 files. [5.03s]
+error: script "heavy" exited with code 1
+HEAVY_EXIT=1

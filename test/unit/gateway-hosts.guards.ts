@@ -45,7 +45,7 @@ function withHome<T>(access: string | null, run: (home: string) => T): T {
 	}
 }
 
-const PORTS = { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 };
+const PORTS = { web: 8700, app: 8701, appTls: 8702, bridge: 18990, stt: 8787, tts: 23245 };
 const running = (name: string) => JSON.stringify({ BackendState: "Running", Self: { DNSName: `${name}.`, TailscaleIPs: [] } });
 const rand = () => crypto.randomUUID().slice(0, 6);
 
@@ -113,14 +113,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.targets.isProtectedUrl("http://192.0.2.5:8701/", guard.agentTargets(PORTS)), true);
 		});
 	} },
-	{ name: "V2-7 every gateway-owned port (web, app, both bridge slots, speech, voice) is protected on every local name, on http and https", run: async (m) => {
-		const ports = [8700, 8701, 18989, 18990, 18991, 8787, 23245];
+	{ name: "V2-7 every gateway-owned port (web, both app ports, both bridge slots, speech, voice) is protected on every local name, on http and https", run: async (m) => {
+		const ports = [8700, 8701, 8702, 18989, 18990, 18991, 8787, 23245];
 		deepStrictEqual(m.gatewayPortList(PORTS), ports);
 		await inHome(null, async (home) => {
 			const targets = new m.GatewayHostGuard({ listenerHosts: [], home, interfaces: NETWORK, hostname: () => "box.example" }, 60_000, () => 0).agentTargets(PORTS);
 			for (const port of ports) for (const scheme of ["http", "https"]) for (const host of ["127.0.0.1", "192.0.2.5", "box.example"])
 				strictEqual(m.targets.isProtectedUrl(`${scheme}://${host}:${port}/`, targets), true, `${scheme} ${host} ${port}`);
-			strictEqual(m.targets.isProtectedUrl("http://127.0.0.1:8702/", targets), false);
+			strictEqual(m.targets.isProtectedUrl("http://127.0.0.1:8703/", targets), false);
 		});
 	} },
 	{ name: "V2-5 a malformed Tailscale DNS name names nothing, and a refresh that throws (even synchronously) leaves no name and does not reject", run: async (m) => {

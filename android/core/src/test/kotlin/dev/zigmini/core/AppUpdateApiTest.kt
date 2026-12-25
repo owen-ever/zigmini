@@ -15,13 +15,13 @@ class AppUpdateApiTest {
     private val sha = "0123456789abcdef".repeat(4)
     private val seen = mutableListOf<Request>()
 
-    private fun api(code: Int, body: String, base: String = "http://gateway.test"): GatewayApi {
+    private fun api(code: Int, body: String, base: String = "http://gateway.test", pin: String? = null): GatewayApi {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             seen += chain.request()
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("x")
                 .body(body.toResponseBody("application/json".toMediaType())).build()
         }.build()
-        return GatewayApi(base, { "id.secret" }, "zigmini-android/test", http)
+        return GatewayApi(base, { "id.secret" }, "zigmini-android/test", http, pin = pin)
     }
 
     @Test fun theServedVersionIsReadWithTheCredential() {
@@ -37,6 +37,16 @@ class AppUpdateApiTest {
         assertNull(api(404, "not found").appVersion())
         assertEquals("boom", assertFailsWith<GatewayException> { api(500, """{"error":"boom"}""").appVersion() }.error)
         assertEquals("malformed_app_version", assertFailsWith<GatewayException> { api(200, "[]").appVersion() }.error)
+    }
+
+    @Test fun aPinnedGatewaySendsTheBrowserToTheReleaseOnGitHub() {
+        val release = "https://github.com/owner/repo/releases/download/v3.3.0-beta/zigmini.apk"
+        val path = "/app/zigmini.apk?t=Zig1Zig1Zig1Zig1Zig1"
+        fun link(body: String) = api(200, body, "https://192.168.0.7:8702", "A".repeat(43)).appDownloadLink()
+        assertEquals(release, link("""{"path":"$path","url":"$release"}"""))
+        for (body in listOf("""{"path":"$path"}""", """{"path":"$path","url":"https://example.com/zigmini.apk"}""")) {
+            assertEquals("malformed_download_link", assertFailsWith<GatewayException> { link(body) }.error)
+        }
     }
 
     @Test fun theDownloadLinkIsJoinedToTheAddressTheAppAlreadyUses() {

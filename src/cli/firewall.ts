@@ -8,10 +8,11 @@ import type { AccessChoice } from "./access.ts";
 import { type Language, message } from "./messages.ts";
 
 /**
- * Improvement 700: the Windows firewall in front of the app port. While it is on, a phone needs one rule, and only an administrator
- * adds it. While it is off, nothing is asked. The user may take any time to answer the prompt: nothing here gives up on it, and
- * nobody waits for it except `zigmini pair`. The open prompt is noted in a file, so a gateway that restarted meanwhile, or another
- * command, finds it and does not open a second one. A Mac has no part in this.
+ * Improvement 700: the Windows firewall in front of the phone ports (src/phone-ports.ts). While it is on, a phone needs one rule, and
+ * only an administrator adds it. The rule names the ports phones use with the chosen method: the encrypted one for home Wi-Fi, the app
+ * port otherwise. While the firewall is off, nothing is asked. The user may take any time to answer the prompt: nothing here gives up
+ * on it, and nobody waits for it except `zigmini pair`. The open prompt is noted in a file, so a gateway that restarted meanwhile, or
+ * another command, finds it and does not open a second one. A Mac has no part in this.
  */
 export const FIREWALL_RULE = "zigmini-phone";
 
@@ -20,7 +21,7 @@ const CHECK_MS = 10_000;
 const STARTING_MS = 30_000;
 const POLL_MS = 1_000;
 const WATCH_MS = 2_000;
-/** Every minute the gateway looks whether the port may open by now: the user may have turned the firewall off or added the rule. */
+/** Every minute the gateway looks whether a closed port may open by now: the user may have turned the firewall off or added the rule. */
 const RECHECK_TICKS = 30;
 
 export interface FirewallDeps {
@@ -55,7 +56,8 @@ export function systemFirewallDeps(runDir: string, platform: string = process.pl
 		},
 		open: (command) => {
 			try {
-				const child = Bun.spawn([...command], { stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: true, windowsHide: true });
+				// Not in the gateway's folder, the zigmini home: Windows removes no folder that a program works in, and the prompt may stay open for long.
+				const child = Bun.spawn([...command], { cwd: systemRoot, stdin: "ignore", stdout: "ignore", stderr: "ignore", detached: true, windowsHide: true });
 				child.unref();
 				return child.pid;
 			} catch (error) {
@@ -83,16 +85,16 @@ function elevated(systemRoot: string, inner: string): string[] {
 }
 
 /** Deletes an older rule of the name first: netsh would add a second one next to it. */
-export function addRuleCommand(port: number, systemRoot: string): string[] {
-	return elevated(systemRoot, `${netsh(systemRoot)} ${DELETE_RULE} & ${netsh(systemRoot)} advfirewall firewall add rule name=${FIREWALL_RULE} dir=in action=allow protocol=TCP localport=${port} profile=private,domain`);
+export function addRuleCommand(ports: readonly number[], systemRoot: string): string[] {
+	return elevated(systemRoot, `${netsh(systemRoot)} ${DELETE_RULE} & ${netsh(systemRoot)} advfirewall firewall add rule name=${FIREWALL_RULE} dir=in action=allow protocol=TCP localport=${ports} profile=private,domain`);
 }
 
 /**
  * This file as a program: it shows the prompt for the rule and ends with the answer. PowerShell itself cannot be the program that
  * outlives the gateway: such a program gets no console, and without one PowerShell ends at once.
  */
-export function askCommand(port: number): string[] {
-	return [process.execPath, fileURLToPath(import.meta.url), String(port)];
+export function askCommand(ports: readonly number[]): string[] {
+	return [process.execPath, fileURLToPath(import.meta.url), String(ports)];
 }
 
 export function removeRuleCommand(systemRoot: string): string[] {
@@ -116,8 +118,8 @@ export async function removeFirewallRule(deps: FirewallDeps): Promise<boolean> {
 export interface FirewallView {
 	/** The types of the networks in use whose firewall is on; 0 while no firewall stands in the way. */
 	readonly on: number;
-	/** The types and the port of the enabled rule; null without one. */
-	readonly rule: { readonly networks: number; readonly port: string } | null;
+	/** The types and the ports of the enabled rule; null without one. */
+	readonly rule: { readonly networks: number; readonly ports: readonly string[] } | null;
 }
 
 /** Numbers only, so the display language does not matter. INetFwPolicy2 needs no administrator and, unlike the NetSecurity cmdlets, no WMI. */
@@ -132,7 +134,7 @@ export async function readFirewall(deps: FirewallDeps): Promise<FirewallView | n
 		console.error("firewall: Windows did not say whether its firewall is on");
 		return null;
 	}
-	return { on: Number(match[1]), rule: match[2] === undefined ? null : { networks: Number(match[2]), port: match[3]! } };
+	return { on: Number(match[1]), rule: match[2] === undefined ? null : { networks: Number(match[2]), ports: match[3]!.split(",") } };
 }
 
 const startOf = async (pid: number, deps: FirewallDeps) => {
@@ -171,7 +173,7 @@ export async function askOpen(deps: FirewallDeps): Promise<boolean> {
 }
 
 /** Opens the administrator prompt unless one is open, and does not wait for the answer. */
-export async function askApproval(port: number, deps: FirewallDeps): Promise<void> {
+export async function askApproval(ports: readonly number[], deps: FirewallDeps): Promise<void> {
 	if (await askOpen(deps)) return;
 	try {
 		writeFileSync(deps.askFile, "", { flag: "wx", mode: 0o600 });
@@ -180,7 +182,7 @@ export async function askApproval(port: number, deps: FirewallDeps): Promise<voi
 		if ((error as NodeJS.ErrnoException).code === "EEXIST") return;
 		throw error;
 	}
-	const pid = deps.open(askCommand(port));
+	const pid = deps.open(askCommand(ports));
 	const started = pid === null ? "" : await startOf(pid, deps);
 	// Without a start time it has ended already: Windows refused to show the prompt, as in an SSH session.
 	if (started === "") return rmSync(deps.askFile);
@@ -189,76 +191,67 @@ export async function askApproval(port: number, deps: FirewallDeps): Promise<voi
 }
 
 /**
- * What keeps a phone from the app port: "needed" while an administrator has to allow it, "asking" while the prompt for that is open,
- * "public" while the rule leaves out a network in use. Null when nothing does, on a Mac, and when Windows did not say.
+ * What keeps a phone from its ports: "needed" while an administrator has to allow one of them, "asking" while the prompt for that is
+ * open, "public" while the rule leaves out a network in use. Null when nothing does, on a Mac, and when Windows did not say.
  * Only a phone on the home Wi-Fi (`choice` "lan") comes over that network. Tailscale makes its own network private, and whether a
  * proxy gets through is checked with a request, so for those two a public network is no news.
  */
 export type FirewallGate = "needed" | "asking" | "public";
 
-/** Where the last reading found no approval missing. The page and `zigmini pair` read while they wait, so watchAppPort learns of a yes at once. */
-const allowed = new WeakSet<FirewallDeps>();
+export interface FirewallLook {
+	readonly gate: FirewallGate | null;
+	/** Those of the ports that a phone gets to: no other one may open. */
+	readonly allowed: readonly number[];
+}
 
-export async function firewallGate(port: number, deps: FirewallDeps, choice: AccessChoice | null = null): Promise<FirewallGate | null> {
-	allowed.delete(deps);
-	if (await askOpen(deps)) return "asking";
+export async function lookAtFirewall(ports: readonly number[], deps: FirewallDeps, choice: AccessChoice | null = null): Promise<FirewallLook> {
+	const asking = await askOpen(deps);
 	const view = await readFirewall(deps);
 	const inTheWay = view !== null && view.on !== 0;
-	if (inTheWay && view.rule?.port !== String(port)) return "needed";
-	allowed.add(deps);
-	return choice === "lan" && inTheWay && (view.on & ~view.rule!.networks) !== 0 ? "public" : null;
+	const allowed = inTheWay ? ports.filter((port) => view.rule?.ports.includes(String(port))) : ports;
+	if (asking) return { gate: "asking", allowed };
+	if (allowed.length < ports.length) return { gate: "needed", allowed };
+	return { gate: choice === "lan" && inTheWay && view.rule !== null && (view.on & ~view.rule.networks) !== 0 ? "public" : null, allowed };
 }
 
 /**
- * The app port a starting gateway opens: 0, as if it was never turned on, while an administrator has to allow it first. Listening
- * without the rule would make Windows show a dialog of its own, which adds a rule that blocks this program.
+ * Runs in a gateway on Windows and opens the ports that are held closed: at once when one is held, right after an answer to the prompt,
+ * and every minute, because the user may change the firewall instead. Listening without the rule would make Windows show a dialog of its
+ * own, which adds a rule that blocks this program; so a port opens only after a look that lets phones in, and `open` takes that look.
  */
-export async function openableAppPort(port: number, deps: FirewallDeps): Promise<number> {
-	if (port <= 0) return port;
-	const gate = await firewallGate(port, deps);
-	return gate === "needed" || gate === "asking" ? 0 : port;
-}
-
-/**
- * Runs in a gateway whose app port is off. While the port is `wanted`, the gateway restarts to open it as soon as Windows lets a
- * phone through: after a yes, whoever asked, and within a minute when the user changed the firewall instead.
- */
-export async function watchAppPort(wanted: () => boolean, port: number, deps: FirewallDeps, restart: () => Promise<string | null>): Promise<void> {
-	let ticks = 0;
+export async function watchPhonePorts(held: () => boolean, open: () => Promise<unknown>, deps: FirewallDeps): Promise<void> {
+	let wait = 0;
 	for (;;) {
 		await deps.sleep(WATCH_MS);
-		if (!wanted()) continue;
-		if (await askOpen(deps)) {
-			ticks = RECHECK_TICKS;
-			continue;
+		if (!held() || await askOpen(deps)) {
+			wait = 0;
+		} else if (wait > 0) {
+			wait -= 1;
+		} else {
+			wait = RECHECK_TICKS;
+			await open().catch((error: unknown) => { console.error(`firewall: a phone port could not open: ${error instanceof Error ? error.message : String(error)}`); });
 		}
-		if (!allowed.has(deps) && ++ticks < RECHECK_TICKS) continue;
-		ticks = 0;
-		if (await firewallGate(port, deps) === "needed") continue;
-		const error = await restart();
-		if (error === null) return;
-		allowed.delete(deps);
-		console.error(`firewall: the gateway could not restart to open the app port: ${error}`);
 	}
 }
 
 interface Terminal { readonly out: (text: string) => void; readonly err: (text: string) => void }
 
-/** Setup's step: explains and opens the prompt. The running gateway opens the app port after the answer. */
-export async function firewallAskStep(port: number, deps: FirewallDeps, lang: Language, io: Terminal): Promise<void> {
-	if (await firewallGate(port, deps) !== "needed") return;
-	io.out(`${message(lang, "firewallAsk", { port })}\n`);
-	await askApproval(port, deps);
+/** Setup's step: explains and opens the prompt. The running gateway opens the port after the answer. */
+export async function firewallAskStep(ports: readonly number[], deps: FirewallDeps, lang: Language, io: Terminal): Promise<void> {
+	if ((await lookAtFirewall(ports, deps)).gate !== "needed") return;
+	io.out(`${message(lang, "firewallAsk", { port: ports.join(", ") })}\n`);
+	await askApproval(ports, deps);
 }
 
 /** The step of `zigmini pair`: also waits for the answer. False when a phone still cannot connect; the reason was printed. */
-export async function firewallStep(port: number, choice: AccessChoice, deps: FirewallDeps, lang: Language, io: Terminal): Promise<boolean> {
-	let gate = await firewallGate(port, deps, choice);
+export async function firewallStep(ports: readonly number[], choice: AccessChoice, deps: FirewallDeps, lang: Language, io: Terminal): Promise<boolean> {
+	let { gate } = await lookAtFirewall(ports, deps, choice);
 	if (gate === "needed" || gate === "asking") {
+		const port = ports.join(", ");
 		io.out(`${message(lang, "firewallAsk", { port })}\n${message(lang, "firewallWaiting")}\n`);
-		await askApproval(port, deps);
+		await askApproval(ports, deps);
 		while (await askOpen(deps)) await deps.sleep(POLL_MS);
-		gate = await firewallGate(port, deps, choice);
+		({ gate } = await lookAtFirewall(ports, deps, choice));
 		if (gate === null) io.out(`${message(lang, "firewallAdded", { port })}\n`);
 	}
 	if (gate === null) return true;
@@ -268,5 +261,5 @@ export async function firewallStep(port: number, choice: AccessChoice, deps: Fir
 
 if (import.meta.main) {
 	const deps = systemFirewallDeps("");
-	void deps.run(addRuleCommand(Number(process.argv[2]), deps.systemRoot));
+	void deps.run(addRuleCommand(process.argv[2]!.split(",").map(Number), deps.systemRoot));
 }

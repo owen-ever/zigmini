@@ -29,6 +29,7 @@ import { appPortGate } from "../../src/enroll.ts";
 import { Store } from "../../src/store.ts";
 import { openIsolatedEmptyStore } from "./isolated-empty-store.ts";
 import { removeOwnedTemp } from "./owned-temp.ts";
+import { storeDeviceStatus } from "./device-status.ts";
 
 const FIXTURE = "tool-grant-pages";
 const AGENT = "agent-a";
@@ -67,8 +68,7 @@ class World {
 		this.store.setThread("main", "/sessions/main.jsonl");
 		for (const agent of [AGENT, OTHER_AGENT]) this.store.createConversation(`${agent}-conv`, "agent");
 		const cred = newDeviceCredentials();
-		this.store.createDevice({ id: cred.id, name: APP_DEVICE_NAME, secretHash: hashSecret(cred.secret), code: cred.code });
-		this.store.setDeviceStatus(cred.id, "approved");
+		this.store.addDevice({ id: cred.id, name: APP_DEVICE_NAME, model: null, secretHash: hashSecret(cred.secret), code: cred.code, encrypted: false, replaces: null, now: Date.now() });
 		this.deviceId = cred.id;
 		this.credential = `${cred.id}.${cred.secret}`;
 		this.clients = new AgentToolClients({
@@ -83,7 +83,7 @@ class World {
 
 	async handle(req: Request): Promise<Response> {
 		const url = new URL(req.url);
-		const gate = appPortGate(this.store, req.headers);
+		const gate = appPortGate(this.store, req.headers, false);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		const ctx = { trusted: false, device: gate.device };
 		if (agentToolRoute(url.pathname)) {
@@ -205,7 +205,7 @@ const server = Bun.serve({
 			return Response.json(await w.reuse(`http://127.0.0.1:${port}`, url.searchParams.get("folder") ?? "reuse", url.searchParams.get("restore") === "1"));
 		}
 		if (url.pathname === "/fixture/audit") return Response.json(w.audit);
-		if (url.pathname === "/fixture/deny-device" && req.method === "POST") return Response.json({ ok: w.store.setDeviceStatus(w.deviceId, "denied") });
+		if (url.pathname === "/fixture/deny-device" && req.method === "POST") return Response.json({ ok: storeDeviceStatus(w.store, w.deviceId, "denied") });
 		const res = await w.handle(req);
 		w.audit.push({ method: req.method, path: url.pathname, cursor: url.searchParams.get("cursor"), status: res.status });
 		return res;

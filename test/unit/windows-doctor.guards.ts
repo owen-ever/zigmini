@@ -26,7 +26,9 @@ export const load = async (src: string): Promise<Modules> => ({
 
 const GOOD_ACCOUNT = "PATH ok\r\nRUN ok\r\n";
 /** Windows on a private network with its firewall on and the rule for the app port, as src/cli/firewall.ts reads it. */
-const FIREWALL = "2 3 8701\r\n";
+const FIREWALL = "2 3 8702\r\n";
+const LAN = { choice: "lan", url: "http://192.0.2.5:8701" } as const;
+const TAILSCALE = { choice: "tailscale", url: "http://pc.example.com:8701" } as const;
 
 interface PcOptions {
 	readonly doctor?: Partial<Doctor.DoctorDeps>;
@@ -45,7 +47,7 @@ function doctorDeps(w: World, options: PcOptions = {}): Doctor.DoctorDeps {
 		schema: () => ({ state: "ok", store: 7, supported: 7, globalVersion: null, message: null }), diskFree: () => 50 * 1024 ** 3,
 		consent: () => ({ state: "valid", version: 1, noticeVersion: 1 }),
 		windowsChecks: {
-			gitBash: () => "D:\\Git\\bin\\bash.exe", bridgeEngine: async () => "running", accessChoice: () => "lan",
+			gitBash: () => "D:\\Git\\bin\\bash.exe", bridgeEngine: async () => "running", access: () => LAN,
 			firewall: { platform: "win32", systemRoot: "C:\\Windows", askFile: join(HOME, "run", "firewall-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async (command) => {
 				options.asked?.push(command);
 				return { code: 0, stdout: options.firewall ?? FIREWALL };
@@ -93,7 +95,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "every-windows-item-speaks-both-languages-without-a-word-about-a-mac",
 		run: async (m) => {
-			for (const firewall of ["2", "4 3 8701", "", "0"]) for (const [lang, word] of [["en", /[가-힣]/], ["ko", /launchd|this Mac|맥/]] as const) {
+			for (const firewall of ["2", "4 3 8702", "", "0"]) for (const [lang, word] of [["en", /[가-힣]/], ["ko", /launchd|this Mac|맥/]] as const) {
 				const w = world(m, { account: { stdout: () => "PATH late\r\nRUN old\r\n" }, config: "ZGW_LAN_PORT=8701\n" });
 				const deps = { ...w.deps, readText: (path: string) => path === join(HOME, "language") ? lang : w.deps.readText(path) };
 				const own = await m.windows.inspectWindows({ ...doctorDeps(w, { firewall, checks: { gitBash: () => null, bridgeEngine: SILENT } }), readText: deps.readText }, w.ctx);
@@ -219,12 +221,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(status(await collect(m, await installed(m), { asked, doctor: { readText } }), "firewall"), [undefined], String(config));
 			}
 			deepStrictEqual(asked, []);
-			for (const [firewall, choice, want, detail] of [
-				["2", "lan", "warn", "Ask again"], ["4 3 8701", "lan", "warn", "Private"], ["4 3 8701", "tailscale", "ok", "TCP 8701"],
-				["", "lan", "warn", "did not say"], ["0", "lan", "ok", "off"], ["2 3 8701", "lan", "ok", "TCP 8701"],
+			for (const [firewall, access, want, detail] of [
+				["2", LAN, "warn", "TCP port 8702"], ["2 3 8701", LAN, "warn", "Ask again"], ["4 3 8702", LAN, "warn", "Private"], ["4 3 8701", TAILSCALE, "ok", "TCP 8701"], ["2 3 8702", TAILSCALE, "warn", "TCP port 8701"],
+				["", LAN, "warn", "did not say"], ["0", LAN, "ok", "off"], ["2 3 8702", LAN, "ok", "TCP 8702"], ["2 3 8702", null, "ok", "TCP 8702"], ["2 3 8701", "invalid", "ok", "TCP 8701"],
 			] as const) {
-				const seen = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { firewall, checks: { accessChoice: () => choice } });
-				deepStrictEqual([status(seen, "firewall"), seen.ok], [[want], true], `${firewall} ${choice}`);
+				const seen = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { firewall, checks: { access: () => access } });
+				deepStrictEqual([status(seen, "firewall"), seen.ok], [[want], true], `${firewall} ${JSON.stringify(access)}`);
 				ok(find(seen, "firewall")!.detail.includes(detail), find(seen, "firewall")!.detail);
 			}
 			deepStrictEqual(status(await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8702\n" })), "firewall"), ["warn"]);
@@ -419,7 +421,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function serviceItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function accountItems(" },
-	{ file: "src/cli/doctor-windows.ts", anchor: "function phonePort(" },
+	{ file: "src/cli/doctor-windows.ts", anchor: "function phonePortsOf(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function firewallItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "async function engineItems(" },
 	{ file: "src/cli/doctor-windows.ts", anchor: "export function windowsTargets(" },

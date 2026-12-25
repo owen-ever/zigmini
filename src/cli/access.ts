@@ -1,9 +1,12 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, win32 } from "node:path";
+import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { encryptedUrl, enrollsEncrypted, phoneUrl, type SavedAccess } from "../phone-ports.ts";
+import { type Env, runtimePaths } from "../runtime/paths.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
 import { endTree, envValue } from "../runtime/windows-process.ts";
-import { askApproval, type FirewallDeps, type FirewallGate, firewallGate } from "./firewall.ts";
+import { askApproval, type FirewallDeps, type FirewallGate, lookAtFirewall } from "./firewall.ts";
 import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, resolveLanguage } from "./messages.ts";
 
@@ -125,17 +128,6 @@ export function configuredAppPort(configText: string | null, fallback: number): 
 	return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;
 }
 
-/** Whether config.env turns the app port on; false for a broken file, whose line `zigmini start` names. */
-export function appPortChosen(home: string): boolean {
-	const file = join(home, "config.env");
-	try {
-		return existsSync(file) && configuredAppPort(readFileSync(file, "utf8"), 0) > 0;
-	} catch (error) {
-		if (error instanceof ConfigEnvError) return false;
-		throw error;
-	}
-}
-
 export function proxyGuide(url: string, appPort: number, lang: Language = "ko", platform: string = process.platform): string {
 	return [
 		message(lang, isWindows(platform) ? "proxyIntroWindows" : "proxyIntro"),
@@ -173,6 +165,45 @@ export async function accessItem(record: AccessRecord | null | "invalid", ping: 
 		: { id: "access", label, status: "bad", detail: message(lang, "accessCheck", { ...record, detail: result.detail }) };
 }
 
+/** Why the encrypted port of the phones is closed (PhoneListeners.problem), for the web page, `zigmini pair` and the doctor. */
+export function encryptedPortProblem(error: unknown, port: number, lang: Language): string {
+	const detail = (e: unknown) => e instanceof Error ? e.message : String(e);
+	return error instanceof AppIdentityError
+		? message(lang, "identityBroken", { file: `secrets/${APP_IDENTITY_FILE}`, detail: detail(error.cause) })
+		: message(lang, "encryptedPortClosed", { port, detail: detail(error) });
+}
+
+/**
+ * The encrypted port of the installed gateway, for a command in a terminal: config.env wins over the terminal's environment, as in
+ * serviceEnvironment. A broken config.env counts as none here; `zigmini start` names its line.
+ */
+export function serviceTlsPort(home: string, env: Env): number {
+	const file = join(home, "config.env");
+	let config: Record<string, string> = {};
+	try {
+		if (existsSync(file)) config = parseConfigEnv(readFileSync(file, "utf8"));
+	} catch (error) {
+		if (!(error instanceof ConfigEnvError)) throw error;
+	}
+	return runtimePaths({ ...env, ...config }).ports.appTls;
+}
+
+/** The doctor's item for the address the phone really uses. The encrypted one is checked with this computer's own certificate as the only one trusted. */
+export async function phoneAccessItem(home: string, env: Env, lang: Language = "ko"): Promise<AccessItem> {
+	const saved = readAccess(home);
+	if (saved === null || saved === "invalid" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);
+	const tlsPort = serviceTlsPort(home, env);
+	return await accessItem({ ...saved, url: phoneUrl(saved, tlsPort) }, async (url) => {
+		try {
+			const identity = readAppIdentity(join(home, "secrets"));
+			if (identity === null) return { ok: false, detail: message(lang, "identityMissing", { file: `secrets/${APP_IDENTITY_FILE}` }) };
+			return await pingAccess((target, init) => fetch(target, { ...init, tls: trustOnly(identity) }), url);
+		} catch (error) {
+			return { ok: false, detail: encryptedPortProblem(error, tlsPort, lang) };
+		}
+	}, lang);
+}
+
 /**
  * A page from another site open in the owner's browser could otherwise move the address the QR codes carry. Browsers
  * send Origin (or Referer) on these requests; the CLI and curl send neither and stay allowed.
@@ -192,23 +223,48 @@ export interface AccessApiDeps extends ResolveDeps {
 	/** The port setup would turn on (the install's ZGW_LAN_PORT default), used when config.env names none. */
 	readonly defaultAppPort: number;
 	readonly ping: (url: string) => Promise<PingResult>;
+	/** The encrypted port that belongs to an app port. */
+	readonly tlsPort: (appPort: number) => number;
+	/** Opens and closes the phone ports as the saved choice wants, with `allowed` only these; the text of why the encrypted one is closed, or null. */
+	readonly openPorts: (allowed?: readonly number[]) => string | null;
 	/** Restarts only the gateway so it reads the app port from config.env; resolves to an error text, or null once the job runs. */
 	readonly restart: () => Promise<string | null>;
-	/** Improvement 700: the Windows firewall in front of the app port. */
-	readonly firewall?: FirewallDeps;
+	/** Improvement 700: the Windows firewall in front of the phone ports; missing on a Mac. */
+	readonly firewall?: AccessFirewall;
 }
 
-interface FirewallItem { readonly firewall?: { readonly state: FirewallGate; readonly port: number; readonly text: string } }
+export interface AccessFirewall {
+	readonly deps: FirewallDeps;
+	/** The ports phones use with this choice. */
+	readonly ports: (access: SavedAccess, appPort: number) => readonly number[];
+	/** Whether the gateway holds one of them closed, after openPorts. */
+	readonly held: () => boolean;
+}
 
-/** Improvement 700: what keeps a phone out on Windows, for the page. Empty on a Mac and while nothing does. */
-async function firewallItem(port: number, access: AccessRecord | null, lang: Language, deps: AccessApiDeps): Promise<FirewallItem> {
-	const state = deps.firewall === undefined ? null : await firewallGate(port, deps.firewall, access?.choice);
-	if (state === null) return {};
-	// Tailscale's own rule or a proxy on this PC may let the phone in while the app port is on. Without the rule it stays off next time.
-	const connected = access !== null && access.choice !== "lan" && deps.appPort > 0;
-	const needed = access === null ? "firewallAsk" : connected ? "firewallNextStart" : "firewallNeeded";
+interface OpenedPorts { readonly problem: string | null; readonly firewall?: { readonly state: FirewallGate; readonly ports: readonly number[]; readonly held: boolean; readonly text: string } }
+
+/** The saved choice with the address the phone uses. */
+function shown(record: AccessRecord, deps: AccessApiDeps): AccessRecord {
+	return enrollsEncrypted(record) ? { choice: record.choice, url: encryptedUrl(record.url, deps.tlsPort(Number(new URL(record.url).port))) } : record;
+}
+
+/**
+ * Opens the phone ports for a choice. On Windows a look at the firewall comes first, because only the ports it lets through may open;
+ * the answer then says what keeps a phone out. While nothing is chosen, it explains what the first choice will ask for.
+ */
+async function openPorts(saved: SavedAccess, appPort: number, lang: Language, deps: AccessApiDeps): Promise<OpenedPorts> {
+	const { firewall } = deps;
+	if (firewall === undefined) return { problem: deps.openPorts() };
+	const access = saved === "invalid" ? null : saved;
+	const ports = firewall.ports(saved, appPort);
+	const { gate: state, allowed } = await lookAtFirewall(ports, firewall.deps, access?.choice);
+	const problem = deps.openPorts(allowed);
+	if (state === null) return { problem };
+	const held = firewall.held();
+	// An open port may let the phone in without the rule, through Tailscale's own rule or a proxy on this PC. After the next start it stays closed.
+	const needed = access === null ? "firewallAsk" : held || access.choice === "lan" ? "firewallNeeded" : "firewallNextStart";
 	const key = { asking: "firewallAsking", needed, public: "firewallPublic" } as const;
-	return { firewall: { state, port, text: message(lang, key[state], { port }) } };
+	return { problem, firewall: { state, ports, held, text: message(lang, key[state], { port: ports.join(", ") }) } };
 }
 
 /**
@@ -218,16 +274,17 @@ async function firewallItem(port: number, access: AccessRecord | null, lang: Lan
  * answers 202 {restarting:true} and restarts only the gateway; the bridge and its OMO work keep running. A domain is then
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
  * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
- * prompt once the choice is saved and answers 202 without waiting for the user; watchAppPort (src/cli/firewall.ts) opens the app
- * port after the answer. POST {ask:true} asks again for the saved choice.
+ * prompt once the choice is saved and answers 202 without waiting for the user; the port opens after the answer, at the next GET or
+ * by watchPhonePorts (src/cli/firewall.ts). POST {ask:true} asks again for the saved choice.
+ * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps, platform: string = process.platform): Promise<Response> {
 	const lang = resolveLanguage(deps.home, process.env);
 	if (req.method === "GET") {
 		const saved = readAccess(deps.home);
-		const port = deps.appPort > 0 ? deps.appPort : deps.defaultAppPort;
 		const access = saved === "invalid" ? null : saved;
-		return Response.json({ access, invalid: saved === "invalid", appPort: deps.appPort, ...await firewallItem(port, access, lang, deps) });
+		const opened = deps.appPort > 0 ? await openPorts(saved, deps.appPort, lang, deps) : await openPorts(null, deps.defaultAppPort, lang, deps);
+		return Response.json({ access: access === null ? null : shown(access, deps), invalid: saved === "invalid", appPort: deps.appPort, ...opened });
 	}
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
@@ -266,13 +323,18 @@ async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoic
 		writeFileSync(configFile, mergeConfigEnv(configText, appPortEnv(appPort)), { mode: 0o600 });
 		chmodSync(configFile, 0o600);
 	}
-	if (deps.firewall !== undefined && await firewallGate(appPort, deps.firewall) === "needed") await askApproval(appPort, deps.firewall);
-	const item = await firewallItem(appPort, resolved.record, lang, deps);
-	if (item.firewall !== undefined && item.firewall.state !== "public") return Response.json({ access: resolved.record, ...item }, { status: 202 });
-	if (running) return Response.json({ access: resolved.record, ...item });
+	if (deps.firewall !== undefined) {
+		const ports = deps.firewall.ports(resolved.record, appPort);
+		if ((await lookAtFirewall(ports, deps.firewall.deps)).gate === "needed") await askApproval(ports, deps.firewall.deps);
+	}
+	const access = shown(resolved.record, deps);
+	if (running) {
+		const opened = await openPorts(resolved.record, appPort, lang, deps);
+		return Response.json({ access, ...opened }, { status: opened.firewall === undefined || opened.firewall.state === "public" ? 200 : 202 });
+	}
 	const failed = await deps.restart();
 	if (failed !== null) return Response.json({ error: "restart_failed", message: message(lang, "appRestartFailed", { detail: failed }) }, { status: 500 });
-	return Response.json({ access: resolved.record, restarting: true, ...item }, { status: 202 });
+	return Response.json({ access, restarting: true, problem: null }, { status: 202 });
 }
 
 /**

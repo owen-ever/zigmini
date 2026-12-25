@@ -30,6 +30,11 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.gatewayVersion" to ("Gateway version" to "게이트웨이 버전"),
     "screens.unknown" to ("Unknown" to "알 수 없음"),
 
+    "screens.reenroll" to (
+        "Enroll this phone again. The next zigmini version stops accepting its old, unencrypted connection." to
+            "이 폰을 다시 등록하세요. 다음 zigmini 버전부터는 암호화하지 않는 예전 연결을 받지 않습니다."
+        ),
+    "screens.reenroll.button" to ("Enroll again" to "다시 등록"),
     "screens.pair.title" to ("Enroll this device" to "이 기기를 등록해야 합니다"),
     "screens.pair.gateways" to ("Gateways" to "게이트웨이"),
     "screens.pair.active" to ("In use · {url}" to "사용 중 · {url}"),
@@ -44,10 +49,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
     "screens.pair.enroll" to ("Enroll" to "등록"),
     "screens.pair.approveHint" to (
-        "Approve the request on the Zigmini web screen of the Mac within 30 seconds. Make sure the number is the same." to
-            "맥의 웹 지그미니 화면에 뜬 요청을 30초 안에 승인해 주세요. 같은 번호인지 확인하세요."
+        "Look at the computer. If it shows the same number, press Allow there." to
+            "컴퓨터 화면을 보세요. 같은 번호가 보이면 컴퓨터에서 허용을 누르세요."
         ),
-    "screens.pair.timeLeft" to ("About {seconds} s left · {name}" to "남은 시간 약 {seconds}초 · {name}"),
+    "screens.pair.timeLeft" to ("About {minutes} min left" to "남은 시간 약 {minutes}분"),
     "screens.pair.manual" to ("Manual" to "매뉴얼"),
     "screens.pair.allowedValues" to ("Security allowed values" to "보안 허용 값"),
 

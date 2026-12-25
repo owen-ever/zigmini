@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import { SCHEMA_TOO_NEW } from "../engine/schema-guard.ts";
+import { phonePorts, portNumbers, type SavedAccess } from "../phone-ports.ts";
+import { runtimePaths } from "../runtime/paths.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
 import { accountState, commandStep, inspectServices, loginStep, reviveServices } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
-import { firewallGate, readFirewall } from "./firewall.ts";
+import { lookAtFirewall, readFirewall } from "./firewall.ts";
 import { ConfigEnvError, type LaunchdContext, parseConfigEnv, waitReady } from "./launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 
@@ -74,28 +76,30 @@ async function accountItems(deps: DoctorDeps, ctx: LaunchdContext, say: Say): Pr
 	}
 }
 
-/** The app port while the phone connection is on, else null. config.env wins, as in a service's environment. */
-function phonePort(deps: DoctorDeps, ctx: LaunchdContext): number | null {
+/** The ports phones use with the chosen method; none while the phone connection is off. config.env wins, as in a service's environment. */
+function phonePortsOf(deps: DoctorDeps, ctx: LaunchdContext, access: SavedAccess): number[] {
 	try {
-		const port = Number(parseConfigEnv(deps.readText(join(ctx.paths.home, "config.env")) ?? "").ZGW_LAN_PORT ?? ctx.env.ZGW_LAN_PORT);
-		return port > 0 ? port : null;
+		const env = { ...ctx.env, ...parseConfigEnv(deps.readText(join(ctx.paths.home, "config.env")) ?? "") };
+		const { app, appTls } = runtimePaths(env).ports;
+		return portNumbers(phonePorts({ appPort: Number(env.ZGW_LAN_PORT), access, encryptedPhone: false, platform: "win32" }), app, appTls);
 	} catch (error) {
 		// `zigmini start` names the broken line.
-		if (error instanceof ConfigEnvError) return null;
+		if (error instanceof ConfigEnvError) return [];
 		throw error;
 	}
 }
 
 async function firewallItems(deps: DoctorDeps, ctx: LaunchdContext, checks: WindowsChecks, say: Say): Promise<DoctorItem[]> {
-	const port = phonePort(deps, ctx);
-	if (port === null) return [];
+	const access = checks.access();
+	const ports = phonePortsOf(deps, ctx, access);
+	if (ports.length === 0) return [];
 	const item = (status: "ok" | "warn", detail: string): DoctorItem[] => [{ id: "firewall", label: say("doctorFirewallLabel"), status, detail }];
-	const gate = await firewallGate(port, checks.firewall, checks.accessChoice());
+	const { gate } = await lookAtFirewall(ports, checks.firewall, access === "invalid" ? null : access?.choice);
 	if (gate === "public") return item("warn", say("firewallPublic"));
-	if (gate !== null) return item("warn", say("doctorFirewallMissing", { port }));
+	if (gate !== null) return item("warn", say("doctorFirewallMissing", { port: ports.join(", ") }));
 	const view = await readFirewall(checks.firewall);
 	if (view === null) return item("warn", say("doctorFirewallUnread"));
-	return item("ok", view.on === 0 ? say("doctorFirewallOff") : `TCP ${port}`);
+	return item("ok", view.on === 0 ? say("doctorFirewallOff") : `TCP ${ports.join(", ")}`);
 }
 
 export interface WindowsView {

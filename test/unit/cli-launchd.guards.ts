@@ -318,6 +318,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const env = launchd.serviceEnvironment(context(), config);
 		deepStrictEqual([env.PATH, env.ZGW_OMO_PERMISSION_PRESET, env.ZIGMINI_HOME, env.ZGW_LAN_PORT], ["/opt/bin:/usr/bin", "full-access", "/z", undefined]);
 		strictEqual(launchd.serviceEnvironment(context({ ...QA_ENV, ZGW_LAN_PORT: "18181" }), {}).ZGW_LAN_PORT, "18181");
+		strictEqual(env.ZGW_LAN_TLS_PORT, undefined);
+		strictEqual(launchd.serviceEnvironment(context({ ...QA_ENV, ZGW_LAN_TLS_PORT: "18189" }), {}).ZGW_LAN_TLS_PORT, "18189");
 		const xml = launchd.plistXml({ label: "l", args: ["a&b<c>\"d'"], workingDirectory: "/w", env: {}, log: "/l" });
 		ok(xml.includes("<string>a&amp;b&lt;c&gt;&quot;d&apos;</string>"), "values are XML-escaped");
 	} },
@@ -341,6 +343,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(bad({ ZGW_OMO_PORT: "abc" }), "ZGW_OMO_PORT");
 		strictEqual(bad({ ZGW_STT_PORT: "1.5" }), "ZGW_STT_PORT");
 		strictEqual(bad({ ZGW_LAN_PORT: "-1" }), "ZGW_LAN_PORT");
+		strictEqual(bad({ ZGW_LAN_TLS_PORT: "0" }), "ZGW_LAN_TLS_PORT");
 	} },
 	{ name: "protected-folders-and-only-they-are-refused", run: async ({ launchd }) => {
 		strictEqual(launchd.protectedFolder("/u/Documents", "/u"), "/u/Documents");
@@ -664,6 +667,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.restartCommand(foreign.deps, ctx, undefined), 1);
 		deepStrictEqual(foreign.calls, []);
 		ok(foreign.stderr.includes(launchd.LEGACY_REFUSAL) && foreign.stderr.includes(`이 패키지가 만든 plist가 아닙니다: ${GATEWAY_PLIST}`), foreign.stderr);
+		// Another home holds the gateway's registration (test/unit/service-watch.guards.ts has every case of it).
+		const held = fakeSystem({ files: Object.fromEntries(fake.files), loaded: Object.fromEntries(fake.loaded), registeredFrom: { "com.zigmini.qa-9.gateway": "/other-home/gateway.plist" } });
+		deepStrictEqual([await launchd.restartCommand(held.deps, ctx, "gateway"), await launchd.startCommand(held.deps, ctx), await launchd.stopCommand(held.deps, ctx, false)], [1, 1, 1]);
 		const failing = fakeSystem({ files: { [BRIDGE_PLIST]: launchd.plistXml(launchd.agentSpec(ctx, "bridge", {})) }, bootstrapFailures: 10 });
 		strictEqual(await launchd.restartCommand(failing.deps, ctx, "bridge"), 1);
 		strictEqual(failing.healthCalls, 0);

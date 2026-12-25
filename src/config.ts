@@ -7,6 +7,7 @@ export interface GatewayConfig {
 	port: number;
 	host: string;
 	lanPort: number;
+	lanTlsPort: number;
 	lanHost: string;
 	dataDir: string;
 	webDir: string;
@@ -60,6 +61,7 @@ export function loadConfig(platform: string = process.platform): GatewayConfig {
 		port: paths.ports.web,
 		host: env("ZGW_HOST", "127.0.0.1"),
 		lanPort: Number(env("ZGW_LAN_PORT", "0")),
+		lanTlsPort: paths.ports.appTls,
 		lanHost: env("ZGW_LAN_HOST", "0.0.0.0"),
 		dataDir: paths.data,
 		// Improvement 700: a URL pathname keeps percent escapes (a non-ASCII or spaced folder) and a leading slash before a Windows drive.

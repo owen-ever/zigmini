@@ -20,6 +20,8 @@ data class GatewayEntry(
     val name: String? = null,
     /** The agent icon version last read from this gateway's profile (improvement 87); the icon cache keeps that version. */
     val icon: String? = null,
+    /** The computer's fingerprint from a version 2 enrollment text ([pinOf]); null for an address the phone's normal check covers. */
+    val pin: String? = null,
 )
 
 /** The saved gateways and the active one's id (null when there is none). */
@@ -69,9 +71,12 @@ data class GatewayList(val entries: List<GatewayEntry> = emptyList(), val active
 }
 
 /** What an enrollment QR (or a pasted enrollment text) carries. */
-data class EnrollPayload(val baseUrl: String, val token: String, val gatewayId: String, val agentName: String?)
+data class EnrollPayload(val baseUrl: String, val token: String, val gatewayId: String, val agentName: String?, val pin: String? = null)
 
 private const val ENROLL_PREFIX = "zigmini://enroll?"
+
+/** The newest enrollment text version [parseEnrollPayload] reads. */
+private const val ENROLL_VERSION = 2L
 private val TOKEN = Regex("^[A-Za-z0-9_-]{16,128}$")
 private val GATEWAY_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
 
@@ -81,11 +86,8 @@ fun isGatewayId(id: String): Boolean = GATEWAY_ID.matches(id)
 /** A one-time enrollment token as the gateway issues it (base64url); anything else is never sent. */
 fun isEnrollToken(token: String): Boolean = TOKEN.matches(token)
 
-/**
- * `zigmini://enroll?v=1&u=<address>&t=<token>&g=<gateway id>&n=<agent name>` (the gateway's `enrollPayload`). Null for any
- * other text: another scheme, a version other than 1, a repeated or missing field, or an address [isAllowedGatewayUrl] refuses.
- */
-fun parseEnrollPayload(text: String): EnrollPayload? {
+/** The decoded fields of a `zigmini://enroll?` text; null for another scheme or a malformed or repeated field. */
+private fun enrollFields(text: String): Map<String, String>? {
     val trimmed = text.trim()
     if (!trimmed.startsWith(ENROLL_PREFIX)) return null
     val fields = mutableMapOf<String, String>()
@@ -95,12 +97,31 @@ fun parseEnrollPayload(text: String): EnrollPayload? {
         val value = runCatching { URLDecoder.decode(part.substring(eq + 1), Charsets.UTF_8) }.getOrNull() ?: return null
         if (fields.put(part.substring(0, eq), value) != null) return null
     }
-    if (fields["v"] != "1") return null
+    return fields
+}
+
+/** An enrollment text of a later version than this app reads: the app must be updated first. */
+fun isNewerEnrollPayload(text: String): Boolean = (enrollFields(text)?.get("v")?.toLongOrNull() ?: 0L) > ENROLL_VERSION
+
+/**
+ * `zigmini://enroll?v=1&u=<address>&t=<token>&g=<gateway id>&n=<agent name>` (the gateway's `enrollPayload`), or version 2
+ * with the computer's fingerprint as `f` and an `https` address. Null for any other text: another scheme or version, a
+ * repeated or missing field, a fingerprint in version 1, or an address [isAllowedGatewayUrl] refuses.
+ */
+fun parseEnrollPayload(text: String): EnrollPayload? {
+    val fields = enrollFields(text) ?: return null
+    val pin = fields["f"]
+    when (fields["v"]) {
+        "1" -> if (pin != null) return null
+        "2" -> if (pin == null || !isPin(pin)) return null
+        else -> return null
+    }
     val url = fields["u"]?.trim()?.trimEnd('/') ?: return null
     val token = fields["t"] ?: return null
     val id = fields["g"] ?: return null
     if (!isAllowedGatewayUrl(url) || !isEnrollToken(token) || !isGatewayId(id)) return null
-    return EnrollPayload(url, token, id, fields["n"]?.trim()?.takeIf { it.isNotEmpty() })
+    if (pin != null && url.toHttpUrlOrNull()?.isHttps != true) return null
+    return EnrollPayload(url, token, id, fields["n"]?.trim()?.takeIf { it.isNotEmpty() }, pin)
 }
 
 /**
@@ -143,9 +164,18 @@ fun legacyGatewayEntry(server: String?, hasCredential: Boolean, now: Long): Gate
     return GatewayEntry(provisionalGatewayId(url), url, now, legacyCookie = true)
 }
 
-/** `POST /api/enroll/exchange`: the new device credential and the gateway's id. */
+/** What `POST /api/enroll/exchange` answered. */
+sealed interface EnrollAnswer {
+    val gatewayId: String
+}
+
+/** This phone is enrolled: the new device credential and the gateway's id. */
 @Serializable
-data class EnrollResult(val deviceId: String, val credential: String, val gatewayId: String)
+data class EnrollResult(val deviceId: String, val credential: String, override val gatewayId: String) : EnrollAnswer
+
+/** Someone must allow this phone on the computer, which shows the same [code]; [claim] asks for the outcome. */
+@Serializable
+data class EnrollPending(val claim: String, val code: String, val msLeft: Long, override val gatewayId: String) : EnrollAnswer
 
 /** `GET /api/gateway`. */
 @Serializable

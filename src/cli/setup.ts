@@ -19,9 +19,10 @@ import { writeVoiceSetting } from "../voice-setting.ts";
 import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
 import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
+import { phonePorts, phoneUrl, portNumbers } from "../phone-ports.ts";
 import {
 	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
-	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
+	resolveAccess, serviceTlsPort, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
 import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 
@@ -267,7 +268,7 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 	if (choice === undefined) {
 		const saved = readAccess(deps.paths.home);
 		if (saved === null || saved === "invalid") return null;
-		deps.out(message(lang, "accessSaved", { ...saved }));
+		deps.out(message(lang, "accessSaved", { choice: saved.choice, url: phoneUrl(saved, serviceTlsPort(deps.paths.home, deps.env)) }));
 		return saved;
 	}
 	const resolved = resolveAccess(choice, options.domain, deps.paths.ports.app, deps, lang, deps.platform.platform);
@@ -276,7 +277,7 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 		return EXIT_FAILED;
 	}
 	writeAccess(deps.paths.home, resolved.record);
-	deps.out(message(lang, "accessDone", { ...resolved.record, port: deps.paths.ports.app }));
+	deps.out(message(lang, "accessDone", { choice, url: phoneUrl(resolved.record, deps.paths.ports.appTls), port: deps.paths.ports.app }));
 	return resolved.record;
 }
 
@@ -458,7 +459,11 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	deps.out(message(lang, "setupDone", { port: paths.ports.web }));
 	await domainCheckStep(access, deps);
 	// After the start: the running gateway acts on the answer, whenever it comes.
-	if (options.access !== undefined && deps.firewall !== undefined) await firewallAskStep(paths.ports.app, deps.firewall, lang, deps);
+	if (options.access !== undefined && deps.firewall !== undefined) {
+		const { app, appTls } = paths.ports;
+		const ports = phonePorts({ appPort: app, access, encryptedPhone: false, platform: deps.platform.platform });
+		await firewallAskStep(portNumbers(ports, app, appTls), deps.firewall, lang, deps);
+	}
 	phoneStep(access, deps);
 	return 0;
 }

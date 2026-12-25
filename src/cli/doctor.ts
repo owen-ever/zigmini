@@ -26,7 +26,8 @@ import { readState, updateRunning } from "../update/state.ts";
 import { textIn } from "../server-text.ts";
 import { readEngineLink } from "../runtime/engine-link.ts";
 import { unknownRuleIds } from "./rules.ts";
-import { type AccessChoice, accessItem, pingAccess, readAccess } from "./access.ts";
+import type { SavedAccess } from "../phone-ports.ts";
+import { phoneAccessItem, readAccess } from "./access.ts";
 import { type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
@@ -58,8 +59,8 @@ export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "
 export interface WindowsChecks {
 	readonly gitBash: () => string | null;
 	readonly firewall: FirewallDeps;
-	/** How the phone connects; null without a choice that can be read. */
-	readonly accessChoice: () => AccessChoice | null;
+	/** How the phone connects. */
+	readonly access: () => SavedAccess;
 	/** What the active bridge says of its engine; null when it does not answer. */
 	readonly bridgeEngine: () => Promise<"running" | "exited" | null>;
 }
@@ -482,15 +483,12 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
-		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
+		access: () => phoneAccessItem(ctx.paths.home, ctx.env),
 		// The heavy command queue does not run on Windows.
 		...isWindows(platform) ? { windowsChecks: {
 			gitBash: () => findGitBash(ctx.env, existsSync) ?? null,
 			firewall: systemFirewallDeps(ctx.paths.run, platform),
-			accessChoice: () => {
-				const access = readAccess(ctx.paths.home);
-				return access === null || access === "invalid" ? null : access.choice;
-			},
+			access: () => readAccess(ctx.paths.home),
 			bridgeEngine: async () => {
 				const control = slots();
 				const registry = control === null ? null : readSlots(control);

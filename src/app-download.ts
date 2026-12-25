@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { hashSecret } from "./devices.ts";
+import { message } from "./cli/messages.ts";
+import { serverLanguage } from "./server-text.ts";
 
 /**
  * The gateway serves the Android app it ships (plan Todo 20, improvement 88). The package carries
@@ -98,6 +100,52 @@ export class DownloadLinks {
 	}
 }
 
+/** Texts of the refusals (src/cli/messages.ts); `zigmini pair --apk` shows the same ones in its own language. */
+export const RELEASE_PROBLEMS = {
+	apk_release_missing: "apkReleaseMissing",
+	apk_release_differs: "apkReleaseDiffers",
+	apk_release_unreachable: "apkReleaseUnreachable",
+} as const;
+export type ReleaseProblem = keyof typeof RELEASE_PROBLEMS;
+export type ReleaseAnswer = { readonly url: string } | { readonly error: ReleaseProblem };
+export const RELEASE_TIMEOUT_MS = 10_000;
+
+/** `<owner>/<name>` of package.json's `repository.url`. */
+export function githubRepository(url: string): string {
+	return new URL(url.replace(/^git\+/, "")).pathname.replace(/^\/|\.git$/g, "");
+}
+
+/**
+ * With home Wi-Fi the phone's browser gets the app from the GitHub release: it does not know this computer's certificate, and the app
+ * must not come over http. The address is given only after GitHub names the same file (its sha256) as the one in this package.
+ */
+export class GithubRelease {
+	private matched: string | null = null;
+
+	constructor(private readonly repository: string, private readonly fetcher: (url: string, init: RequestInit) => Promise<Response> = fetch) {}
+
+	async find(info: ApkManifest): Promise<ReleaseAnswer> {
+		const url = `https://github.com/${this.repository}/releases/download/v${info.versionName}/${APK_FILE}`;
+		if (this.matched === `${url} ${info.sha256}`) return { url };
+		let assets: { name?: unknown; digest?: unknown }[] | undefined;
+		try {
+			const answer = await this.fetcher(`https://api.github.com/repos/${this.repository}/releases/tags/v${info.versionName}`,
+				{ headers: { accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(RELEASE_TIMEOUT_MS) });
+			if (answer.status === 404) return { error: "apk_release_missing" };
+			if (!answer.ok) return { error: "apk_release_unreachable" };
+			assets = (await answer.json() as { assets?: typeof assets }).assets;
+		} catch {
+			return { error: "apk_release_unreachable" };
+		}
+		if (!Array.isArray(assets)) return { error: "apk_release_unreachable" };
+		const asset = assets.find((a) => a.name === APK_FILE);
+		if (asset === undefined) return { error: "apk_release_missing" };
+		if (asset.digest !== `sha256:${info.sha256}`) return { error: "apk_release_differs" };
+		this.matched = `${url} ${info.sha256}`;
+		return { url };
+	}
+}
+
 export interface LinkDeps {
 	readonly source: Pick<ApkSource, "info">;
 	readonly links: Pick<DownloadLinks, "mint">;
@@ -105,6 +153,8 @@ export interface LinkDeps {
 	readonly baseUrl: () => string | null;
 	/** The web port needs the full address for its QR; the app joins `path` to the address it already uses. */
 	readonly requireUrl: boolean;
+	/** Set for a phone that uses the encrypted port: `url` is then the GitHub release and nothing else. */
+	readonly release: Pick<GithubRelease, "find"> | null;
 }
 
 export function versionBody(info: ApkInfo | { readonly off: ApkOff }): Record<string, unknown> {
@@ -113,16 +163,20 @@ export function versionBody(info: ApkInfo | { readonly off: ApkOff }): Record<st
 }
 
 /** `POST /api/app/download-link`: a new link token as `path` (and `url` when the address is known). */
-export function createDownloadLink(req: Request, deps: LinkDeps): Response {
+export async function createDownloadLink(req: Request, deps: LinkDeps): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const info = deps.source.info();
 	if ("off" in info) return Response.json({ error: "apk_unavailable", reason: info.off }, { status: 404 });
+	const found = deps.release === null ? null : await deps.release.find(info);
+	if (found !== null && "error" in found) {
+		return Response.json({ error: found.error, message: message(serverLanguage(), RELEASE_PROBLEMS[found.error]) }, { status: 503 });
+	}
 	const base = deps.baseUrl();
-	if (base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 });
+	if (found === null && base === null && deps.requireUrl) return Response.json({ error: "access_url_unknown" }, { status: 503 });
 	const { token, expiresAt } = deps.links.mint();
 	const path = `${APK_PATH}?t=${token}`;
 	return Response.json({
-		path, url: base === null ? null : `${base}${path}`, expiresAt: new Date(expiresAt).toISOString(),
+		path, url: found?.url ?? (base === null ? null : `${base}${path}`), expiresAt: new Date(expiresAt).toISOString(),
 		versionCode: info.versionCode, versionName: info.versionName, sha256: info.sha256,
 	});
 }

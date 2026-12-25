@@ -5,6 +5,7 @@ import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isGatewayId
+import dev.zigmini.core.isNewerEnrollPayload
 import dev.zigmini.core.legacyGatewayEntry
 import dev.zigmini.core.parseEnrollPayload
 import dev.zigmini.core.provisionalGatewayId
@@ -23,9 +24,10 @@ internal class EnrollRule(
     val legacy: (String?, Boolean, Long) -> GatewayEntry?,
     val isId: (String) -> Boolean,
     val isToken: (String) -> Boolean,
+    val isNewer: (String) -> Boolean,
 )
 
-internal val shippedEnrollment = EnrollRule(::parseEnrollPayload, ::isAllowedGatewayUrl, ::provisionalGatewayId, ::legacyGatewayEntry, ::isGatewayId, ::isEnrollToken)
+internal val shippedEnrollment = EnrollRule(::parseEnrollPayload, ::isAllowedGatewayUrl, ::provisionalGatewayId, ::legacyGatewayEntry, ::isGatewayId, ::isEnrollToken, ::isNewerEnrollPayload)
 
 private const val TOKEN = "Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB"
 private const val ID = "0123456789abcdef0123456789abcdef"
@@ -63,6 +65,21 @@ internal fun guardPayload(rule: EnrollRule) {
         "",
     )
     for (text in refused) assertNull("must refuse: $text", rule.parse(text))
+}
+
+/** Mutation guard 6: version 2 has a fingerprint and an https address, version 1 has none, and only a later version is "newer". */
+internal fun guardVersions(rule: EnrollRule) {
+    val pin = "Pin_-" + "x".repeat(38)
+    fun text(v: String?, u: String = "https://192.168.0.7:8702", f: String? = null) =
+        enrollText(*listOfNotNull(v?.let { "v" to it }, "u" to u, f?.let { "f" to it }, "t" to TOKEN, "g" to ID, "n" to "Zig").toTypedArray())
+    assertEquals(EnrollPayload("https://192.168.0.7:8702", TOKEN, ID, "Zig", pin), rule.parse(text("2", f = pin)))
+    assertNull("version 1 carries no fingerprint", rule.parse(text("1"))!!.pin)
+    for (refused in listOf(
+        text("1", f = pin), text("2"), text("2", f = pin.drop(1)), text("2", f = pin + "x"),
+        text("2", u = "http://192.168.0.7:8701", f = pin), text("3", f = pin), text("3"), text("0"), text(null, f = pin),
+    )) assertNull("must refuse: $refused", rule.parse(refused))
+    for (newer in listOf(text("3"), text("3", f = pin), text("10"))) assertTrue(newer, rule.isNewer(newer))
+    for (known in listOf(text("2"), text("1"), text("0"), text("x"), text(null), "v=3", text("3") + "&v=3")) assertFalse(known, rule.isNewer(known))
 }
 
 /** Mutation guard 2: HTTPS anywhere; plain HTTP only at the edges of every private, Tailscale and local range. */
@@ -114,9 +131,10 @@ internal fun enrollmentGuards(rule: EnrollRule) {
     guardProvisionalId(rule)
     guardLegacyEntry(rule)
     guardIdsAndTokens(rule)
+    guardVersions(rule)
 }
 
-private val ENROLL_TARGETS = setOf("parseEnrollPayload", "isAllowedGatewayUrl", "isPrivateIPv6", "provisionalGatewayId", "legacyGatewayEntry", "isGatewayId", "isEnrollToken")
+private val ENROLL_TARGETS = setOf("enrollFields", "isNewerEnrollPayload", "parseEnrollPayload", "isAllowedGatewayUrl", "isPrivateIPv6", "provisionalGatewayId", "legacyGatewayEntry", "isGatewayId", "isEnrollToken")
 
 private const val ENROLL_TARGET = "dev.zigmini.core.EnrollmentKt"
 
@@ -130,11 +148,12 @@ private const val MASK = "a default-argument mask: the changed bit is either a p
  * moves them shows up as new survivors or a changed excluded list in the run log.
  */
 private val ENROLL_EQUIVALENT = mapOf(
-    Regex("parseEnrollPayload@ICONST_0#[02345]:.*") to PLACEHOLDER,
+    Regex("enrollFields@ICONST_0#[02345]:.*") to PLACEHOLDER,
     Regex("isAllowedGatewayUrl@ICONST_0#[12356]:.*") to PLACEHOLDER,
-    Regex("(parseEnrollPayload|isAllowedGatewayUrl)@ICONST_2#\\d+:.*") to MASK,
+    Regex("(enrollFields|isAllowedGatewayUrl)@ICONST_2#\\d+:.*") to MASK,
     Regex("isPrivateIPv6@ICONST_2#0:2to3") to MASK,
-    Regex("(parseEnrollPayload|isAllowedGatewayUrl)@BIPUSH#[24]:6to.*") to MASK,
+    Regex("(enrollFields|isAllowedGatewayUrl)@BIPUSH#[24]:6to.*") to MASK,
+    Regex("parseEnrollPayload@ICONST_0#2:.*") to "unreachable: isAllowedGatewayUrl refused every address that does not parse just before",
     Regex("isAllowedGatewayUrl@BIPUSH#2:6to.*") to MASK,
     Regex("provisionalGatewayId@ICONST_0#1:.*") to "the joinToString limit placeholder, never read (its mask bit selects the default)",
     Regex(Regex.escape("provisionalGatewayId\$lambda\$0@ICONST_1#0:1to2")) to "String.format ignores the extra (null) argument",
@@ -264,11 +283,14 @@ internal fun enrollRuleOf(bytes: ByteArray): EnrollRule {
         { server, has, now -> callStatic(m("legacyGatewayEntry"), server, has, now) as GatewayEntry? },
         { invoke(m("isGatewayId"), it) as Boolean },
         { invoke(m("isEnrollToken"), it) as Boolean },
+        { invoke(m("isNewerEnrollPayload"), it) as Boolean },
     )
 }
 
 class EnrollmentGuardTest {
     @Test fun payloadsCarryTheirFieldsAndEveryMalformedOneIsRefused() = guardPayload(shippedEnrollment)
+
+    @Test fun versionTwoNeedsAFingerprintAndHttpsAndOnlyALaterVersionIsNewer() = guardVersions(shippedEnrollment)
 
     @Test fun plainHttpIsOnlyForPrivateTailscaleAndLocalAddresses() = guardAddressRule(shippedEnrollment)
 
