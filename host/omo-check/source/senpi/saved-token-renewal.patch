@@ -1,0 +1,336 @@
+diff --git a/packages/coding-agent/src/core/auth-storage.ts b/packages/coding-agent/src/core/auth-storage.ts
+index 694deb5..30f1b4c 100644
+--- a/packages/coding-agent/src/core/auth-storage.ts
++++ b/packages/coding-agent/src/core/auth-storage.ts
+@@ -1447,6 +1447,27 @@ export class AuthStorage implements CredentialStore {
+ 		return refreshed?.type === "oauth" ? refreshed : undefined;
+ 	}
+ 
++	/**
++	 * zigmini bug 799: renews the expired token of one saved account without a request on it, the way a request does: the exchange
++	 * runs under this store's refresh lock of the account, where the expiry is checked again, so all processes share one exchange.
++	 * `stale` is the provider's entry the caller found the account expired in; another account that took its place is left alone.
++	 */
++	async renewAccount(providerId: string, slotName: string, stale: OAuthCredential): Promise<void> {
++		const oauth = this.oauthAuth(providerId);
++		const account = projectSlot(stale, slotName);
++		if (oauth === undefined || account?.type !== "oauth") return;
++		await refreshOAuthCredential({
++			credentials: this,
++			providerId,
++			oauth,
++			stale: account,
++			slotName,
++			isStale: (credential) => Date.now() >= credential.expires,
++			signal: new AbortController().signal,
++			owning: false,
++		});
++	}
++
+ 	registerOAuthProvider(providerId: string, oauth: OAuthAuth): void {
+ 		this.extensionOAuthProviders.set(providerId, oauth);
+ 	}
+diff --git a/packages/coding-agent/src/core/credential-pool/classify.ts b/packages/coding-agent/src/core/credential-pool/classify.ts
+index 4bb3f35..9f925b3 100644
+--- a/packages/coding-agent/src/core/credential-pool/classify.ts
++++ b/packages/coding-agent/src/core/credential-pool/classify.ts
+@@ -261,7 +261,9 @@ function oauthBodyErrorCode(message: string): string | undefined {
+  * names a client or request fault outranks both. A refresh that failed in any other way (TLS
+  * interception, a captive portal's HTML, a WAF page, a moved endpoint) is not a verdict on the login.
+  */
+-function refreshAuthBlock(refresh: ModelsError): Extract<CredentialBlock, { reason: "auth_error" }> | undefined {
++export function refreshAuthBlock(
++	refresh: Pick<Error, "cause">,
++): Extract<CredentialBlock, { reason: "auth_error" }> | undefined {
+ 	const cause: unknown = refresh.cause;
+ 	if (!(cause instanceof OAuthTokenEndpointError)) return undefined;
+ 	const code = cause.oauthError ?? oauthBodyErrorCode(cause.message);
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts b/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
+index ba0b2df..de16223 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-accounts.ts
+@@ -8,7 +8,7 @@
+  * 796). Tokens never leave this module's callers: they go into one request header and nowhere else.
+  */
+ import { createHash } from "node:crypto";
+-import type { Credential, CredentialStore } from "@earendil-works/pi-ai";
++import type { Credential, CredentialStore, OAuthCredential } from "@earendil-works/pi-ai";
+ import { type CredentialSlot, listSlots, type PooledCredential } from "@earendil-works/pi-ai/auth/pool/slots";
+ import {
+ 	extractChatGptSubscriptionAccountId,
+@@ -32,9 +32,9 @@ import { LIMITS_NOT_SHARED } from "./limit-store.ts";
+ import type { UsageProvider } from "./usage-endpoints.ts";
+ 
+ /**
+- * `undefined`: nothing usable to ask with right now (an expired ChatGPT token a turn will renew). `keychainUnreadable`:
+- * the Keychain item could not be read, and trying again can raise the same macOS access prompt. `tokenExpired`: a claude
+- * CLI login whose access token is past its expiry and which the claude CLI did not renew just now.
++ * `undefined`: nothing usable to ask with right now. `keychainUnreadable`:
++ * the Keychain item could not be read, and trying again can raise the same macOS access prompt. `tokenExpired`: a login
++ * whose access token is past its expiry and has not been renewed.
+  */
+ export type AccessResult =
+ 	| { readonly access: string }
+@@ -73,6 +73,14 @@ export interface AccountSources {
+ 	 * such as one held by a usage limit, would otherwise never be read again. Never rejects: the store tells what came of it.
+ 	 */
+ 	readonly renewClaudeLogin?: (accountDir: string) => Promise<void>;
++	/** zigmini bug 799: renews the expired token of an account kept in auth.json. Never rejects. */
++	readonly renewAccount?: (provider: string, account: string, stale: OAuthCredential) => Promise<RenewedAccount>;
++}
++
++/** The account as it is stored after a renewal; `refused` when only a new sign-in brings it back. */
++export interface RenewedAccount {
++	readonly slot: CredentialSlot | undefined;
++	readonly refused: boolean;
+ }
+ 
+ export const SIGN_IN_NEEDED = "auth stale - run /login";
+@@ -82,7 +90,7 @@ export async function listPollAccounts(sources: AccountSources): Promise<PollAcc
+ 		sources.store.read("anthropic-subscription"),
+ 		sources.store.read("chatgpt-subscription"),
+ 	]);
+-	return [...claudeAccounts(claude, sources), ...chatgptAccounts(chatgpt, sources.now)];
++	return [...claudeAccounts(claude, sources), ...chatgptAccounts(chatgpt, sources)];
+ }
+ 
+ function claudeAccounts(stored: Credential | undefined, sources: AccountSources): PollAccount[] {
+@@ -124,26 +132,34 @@ function claudeAccounts(stored: Credential | undefined, sources: AccountSources)
+ 	});
+ }
+ 
+-function chatgptAccounts(stored: Credential | undefined, now: () => number): PollAccount[] {
++function chatgptAccounts(stored: Credential | undefined, { now, renewAccount }: AccountSources): PollAccount[] {
+ 	if (stored?.type !== "oauth") return [];
+-	return listSlots(stored as PooledCredential).flatMap((slot) =>
+-		slot.access === undefined || slot.access === ""
+-			? []
+-			: [
+-					{
+-						provider: "chatgpt-subscription" as const,
+-						account: slot.name,
+-						mark: accountMark(slot, slot.access),
+-						...(slot.route === "siwc" ? { limitsNotShared: true as const } : {}),
+-						async access() {
+-							if (slot.route === "siwc") return { error: LIMITS_NOT_SHARED };
+-							return slot.expires !== undefined && now() >= slot.expires
+-								? undefined
+-								: { access: slot.access ?? "" };
+-						},
+-					},
+-				],
+-	);
++	return listSlots(stored as PooledCredential).flatMap((slot): PollAccount[] => {
++		if (slot.access === undefined || slot.access === "") return [];
++		const mark = accountMark(slot, slot.access);
++		let current = slot;
++		let refused = false;
++		return [
++			{
++				provider: "chatgpt-subscription",
++				account: slot.name,
++				mark,
++				...(slot.route === "siwc" ? { limitsNotShared: true as const } : {}),
++				async access() {
++					if (slot.route === "siwc") return { error: LIMITS_NOT_SHARED };
++					if (current.expires === undefined || now() < current.expires) return { access: current.access ?? "" };
++					return refused ? { error: SIGN_IN_NEEDED } : { tokenExpired: true };
++				},
++				// zigmini bug 799: an account no request runs on would keep its expired token, and its limits would stay unread.
++				async renew() {
++					const renewed = await renewAccount?.("chatgpt-subscription", slot.name, stored);
++					refused = renewed?.refused === true;
++					// Another account that took the slot meanwhile is read under its own mark at the next pass.
++					if (renewed?.slot?.access && accountMark(renewed.slot, renewed.slot.access) === mark) current = renewed.slot;
++				},
++			},
++		];
++	});
+ }
+ 
+ /** Names an account as the credential pool does: a SIWC one by its registration, a legacy one by the member its token names. */
+diff --git a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+index 9197085..7552a3a 100644
+--- a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
++++ b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
+@@ -8,11 +8,14 @@
+  */
+ import { randomUUID } from "node:crypto";
+ import { join } from "node:path";
++import type { OAuthCredential } from "@earendil-works/pi-ai";
++import { findSlot, listSlots } from "@earendil-works/pi-ai/auth/pool/slots";
+ import { AuthStorage } from "../auth-storage.ts";
++import { refreshAuthBlock } from "../credential-pool/classify.ts";
+ import { readClaudeCliKeychainToken } from "../extensions/builtin/anthropic-subscription/claude-cli-keychain.ts";
+ import { renewClaudeLogin } from "../extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts";
+ import { type SubscriptionLimitStore, subscriptionLimits, TOKEN_EXPIRED } from "./limit-store.ts";
+-import { listPollAccounts, type PollAccount, SIGN_IN_NEEDED } from "./usage-accounts.ts";
++import { listPollAccounts, type PollAccount, type RenewedAccount, SIGN_IN_NEEDED } from "./usage-accounts.ts";
+ import {
+ 	type CachedReading,
+ 	claimedBy,
+@@ -281,7 +284,13 @@ export type UsageRefreshOutcome = "refreshed" | "unavailable" | "timed_out";
+ export type UsageRefresher = (provider: UsageProvider) => Promise<UsageRefreshOutcome>;
+ 
+ let running:
+-	| { stop(): void; refresh(provider: UsageProvider): Promise<void>; fill(provider: UsageProvider): Promise<boolean> }
++	| {
++			stop(): void;
++			refresh(provider: UsageProvider): Promise<void>;
++			fill(provider: UsageProvider): Promise<boolean>;
++			/** zigmini bug 799: renews the expired sign-ins of a provider whose usage is not polled; answers the refused accounts. */
++			renew(provider: string): Promise<string[]>;
++	  }
+ 	| undefined;
+ /** Serves a refresh where this process runs no poller: a session isolate forwards it to its host (senpi#3803). */
+ let served: UsageRefresher | undefined;
+@@ -329,9 +338,19 @@ export async function fillSubscriptionUsage(provider: UsageProvider, waitMs: num
+ 	}
+ }
+ 
+-/** zigmini bug 796: the look of `get_subscription_limits { look }`, over before the snapshot is answered. */
+-export async function lookAtSubscriptionUsage(provider: UsageProvider): Promise<void> {
++/**
++ * zigmini bugs 796 and 799: the look of `get_subscription_limits { look }`, over before the snapshot is answered. Of a provider
++ * whose usage the engine does not poll, only the expired sign-ins are renewed, for a client that asks for the usage itself.
++ * Answers the accounts that only a new sign-in brings back.
++ */
++export async function lookAtSubscriptionUsage(provider: string): Promise<string[]> {
++	if (provider !== "anthropic-subscription" && provider !== "chatgpt-subscription")
++		return (await running?.renew(provider)) ?? [];
+ 	await fillSubscriptionUsage(provider, LOOK_WAIT_MS);
++	return subscriptionLimits
++		.snapshot()
++		.filter((limits) => limits.provider === provider && limits.error === SIGN_IN_NEEDED)
++		.map((limits) => limits.account);
+ }
+ 
+ /**
+@@ -344,6 +363,15 @@ export function startSubscriptionUsagePolling(options: {
+ }): { stop(): void } {
+ 	if (running !== undefined) return running;
+ 	const storage = AuthStorage.create(join(options.agentDir, "auth.json"));
++	const renewAccount = async (provider: string, account: string, stale: OAuthCredential): Promise<RenewedAccount> => {
++		let refused = false;
++		await storage.renewAccount(provider, account, stale).catch((error: unknown) => {
++			refused = error instanceof Error && refreshAuthBlock(error) !== undefined;
++			options.report(`senpi subscription limits: renewing a sign-in of ${provider} failed: ${String(error)}`);
++		});
++		const stored = await storage.read(provider);
++		return { refused, slot: stored?.type === "oauth" ? findSlot(stored, account) : undefined };
++	};
+ 	const sources = {
+ 		env: (name: string) => process.env[name],
+ 		now: Date.now,
+@@ -353,6 +381,7 @@ export function startSubscriptionUsagePolling(options: {
+ 			renewClaudeLogin(accountDir).catch((error: unknown) => {
+ 				options.report(`senpi subscription limits: renewing a Claude login failed: ${String(error)}`);
+ 			}),
++		renewAccount,
+ 	};
+ 	const poller = new UsagePoller({
+ 		store: subscriptionLimits,
+@@ -392,6 +421,15 @@ export function startSubscriptionUsagePolling(options: {
+ 				options.report(`senpi subscription limits: usage refresh failed: ${String(error)}`);
+ 				return true;
+ 			}),
++		renew: async (provider) => {
++			const stored = await storage.read(provider);
++			if (stored?.type !== "oauth") return [];
++			const expired = listSlots(stored).filter(
++				(slot) => slot.access && slot.expires !== undefined && Date.now() >= slot.expires,
++			);
++			const renewed = await Promise.all(expired.map((slot) => renewAccount(provider, slot.name, stored)));
++			return expired.filter((_, index) => renewed[index]?.refused).map((slot) => slot.name);
++		},
+ 	};
+ 	return running;
+ }
+diff --git a/packages/coding-agent/src/modes/rpc/connection-handler.ts b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+index 9bb42b1..7e55b3f 100644
+--- a/packages/coding-agent/src/modes/rpc/connection-handler.ts
++++ b/packages/coding-agent/src/modes/rpc/connection-handler.ts
+@@ -2615,8 +2615,11 @@ export function createRpcConnectionHandler(
+ 			// =================================================================
+ 
+ 			case "get_subscription_limits": {
+-				if (command.look !== undefined) await lookAtSubscriptionUsage(command.look);
+-				return success(id, "get_subscription_limits", { accounts: subscriptionLimits.snapshot() });
++				const signInNeeded = command.look === undefined ? undefined : await lookAtSubscriptionUsage(command.look);
++				return success(id, "get_subscription_limits", {
++					accounts: subscriptionLimits.snapshot(),
++					...(signInNeeded === undefined ? {} : { signInNeeded }),
++				});
+ 			}
+ 
+ 			case "get_messages": {
+diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
+index f29f700..c1aebbb 100644
+--- a/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
++++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts
+@@ -159,10 +159,7 @@ export const HOST_RECORD_SCHEMAS = {
+ 	detach_connection: command("detach_connection", {}),
+ 	find_session: command("find_session", { durableSessionId: Id }),
+ 	retire_session: command("retire_session", { durableSessionId: Id }),
+-	get_subscription_limits: command("get_subscription_limits", {
+-		observe: OptBool,
+-		look: Opt(literals("anthropic-subscription", "chatgpt-subscription")),
+-	}),
++	get_subscription_limits: command("get_subscription_limits", { observe: OptBool, look: OptId }),
+ 	list_sessions: command("list_sessions", { include_workers: OptBool, observe: OptBool }),
+ 	list_session_spawns: command("list_session_spawns", { sessionId: Id, watch: OptBool }),
+ 	subscribe_sessions: command("subscribe_sessions", {
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
+index d4fdf01..3a65662 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts
+@@ -284,9 +284,10 @@ type RpcCommandBody =
+ 			type: "get_subscription_limits";
+ 			/**
+ 			 * zigmini bug 796: first looks at this provider's accounts that have nothing current to show, as `/claude-account` does,
+-			 * and answers when the looks are over.
++			 * and answers when the looks are over. An expired sign-in is renewed first; of a provider whose usage is not polled,
++			 * nothing else happens (bug 799).
+ 			 */
+-			look?: "anthropic-subscription" | "chatgpt-subscription";
++			look?: string;
+ 			/** An observing read, as on `get_protocol_info`. */
+ 			observe?: boolean;
+ 	  }
+diff --git a/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts b/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts
+index 7780f15..0b476f6 100644
+--- a/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts
++++ b/packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts
+@@ -168,7 +168,11 @@ export type RpcHostCommandResponse =
+ 			command: "get_subscription_limits";
+ 			success: true;
+ 			/** An account nothing has reported for is absent: unknown, never 0%. */
+-			data: { accounts: ReadonlyArray<Omit<RpcSubscriptionLimitsEvent, "type">> };
++			data: {
++				accounts: ReadonlyArray<Omit<RpcSubscriptionLimitsEvent, "type">>;
++				/** zigmini bug 799: with `look`, that provider's accounts that only a new sign-in brings back. */
++				signInNeeded?: readonly string[];
++			};
+ 	  }
+ 	| {
+ 			id?: string;
+diff --git a/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts b/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts
+index 807d6d7..7b2a0e5 100644
+--- a/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts
++++ b/packages/coding-agent/src/modes/rpc/session-router-host-reads.ts
+@@ -62,13 +62,13 @@ function connectionIdentity(connectionId: string | undefined): { connectionId?:
+ export async function answerSubscriptionLimits(
+ 	command: Extract<RpcCommand, { type: "get_subscription_limits" }>,
+ ): Promise<RpcResponse> {
+-	if (command.look !== undefined) await lookAtSubscriptionUsage(command.look);
++	const signInNeeded = command.look === undefined ? undefined : await lookAtSubscriptionUsage(command.look);
+ 	return {
+ 		id: command.id,
+ 		type: "response",
+ 		command: "get_subscription_limits",
+ 		success: true,
+-		data: { accounts: subscriptionLimits.snapshot() },
++		data: { accounts: subscriptionLimits.snapshot(), ...(signInNeeded === undefined ? {} : { signInNeeded }) },
+ 	};
+ }
+ 

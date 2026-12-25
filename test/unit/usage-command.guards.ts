@@ -143,24 +143,43 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const { fetch, calls } = fake();
 		const expired = keychain({ [SERVICE]: secret({ accessToken: "t", expiresAt: NOW }) }).read;
 		const at = "2026-10-19T00:00:00.000Z";
-		let looks = 0;
+		const looks: string[] = [];
 		const rows = async (accounts: readonly UsageModule.EngineLimits[], item = expired, auth: object = cliAuth({}, {})) => usage.collectUsage(auth, null, NOW,
-			{ fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: item, engineLimits: async () => { looks++; return accounts; } });
+			{ fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: item, engineLook: async (provider) => { looks.push(provider); return { accounts }; }, readAuth: () => auth });
 		const limits = (account: string, more: Partial<UsageModule.EngineLimits> = {}): UsageModule.EngineLimits =>
 			({ provider: "anthropic-subscription", account, windows: [{ label: "5h", usedPercent: 0 }, { label: "7d fable", usedPercent: 91.6, resetsAt: at }], ...more });
 		const shown = [{ label: "5h", remaining: 100, resetsAt: null }, { label: "7d fable", remaining: 8, resetsAt: Date.parse(at) }];
 		deepStrictEqual((await rows([limits("c1"), limits("c0", { windows: [{ label: "7d", usedPercent: 3 }] }), { ...limits("c0"), provider: "chatgpt-subscription" }])).map((row) => [row.status, row.windows]),
 			[["ok", [{ label: "7d", remaining: 97, resetsAt: null }]], ["ok", shown]]);
-		deepStrictEqual([looks, calls.length], [1, 0], "one look for all accounts, and the expired token is sent nowhere");
+		deepStrictEqual([looks, calls.length], [["anthropic-subscription"], 0], "one look for all accounts, and the expired token is sent nowhere");
 		const notRenewed = "로그인을 갱신하지 못함. 계속되면 설정 > 모델 계정에서 다시 로그인하세요";
 		deepStrictEqual((await rows([limits("c0", { error: "old numbers" }), limits("c1", { windows: [] })], expired, cliAuth({}, {}, {}))).map((row) => [row.status, row.detail, row.windows]),
 			Array.from({ length: 3 }, () => ["failed", notRenewed, []]));
-		looks = 0;
+		looks.length = 0;
 		await rows([], keychain({ [SERVICE]: secret({ accessToken: "t", expiresAt: NOW + 1 }) }).read);
-		deepStrictEqual((await rows([], expired, { xai: { access: "t", expires: NOW } })).map((row) => row.status), ["expired"]);
-		deepStrictEqual(looks, 0, "a login that is still good, and one of another provider, need no look");
-		const [unanswered] = await usage.collectUsage(cliAuth({}), null, NOW, { fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: expired, engineLimits: () => Promise.reject(new Error("runtime_lost")) });
+		deepStrictEqual(looks, [], "a login that is still good needs no look");
+		const [unanswered] = await usage.collectUsage(cliAuth({}), null, NOW, { fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: expired, engineLook: () => Promise.reject(new Error("runtime_lost")) });
 		deepStrictEqual([unanswered?.status, unanswered?.detail], ["expired", undefined]);
+	} },
+	{ name: "expired-token-that-the-engine-renewed-is-read-again-and-asked-with", run: async ({ usage }) => {
+		const entry = (access: string, expires: number, name = "a") => ({ name, access, expires });
+		const answer = async (after: unknown, look: Partial<UsageModule.EngineLook> = {}, before: object = { xai: { accounts: [entry("old", NOW), entry("good", NOW + 1, "b")] } }) => {
+			const { fetch, calls } = fake();
+			const looks: string[] = [];
+			const rows = await usage.collectUsage(before, null, NOW, {
+				fetch, endpoints: ENDPOINTS, engineLook: async (provider) => { looks.push(provider); return { accounts: [], ...look }; }, readAuth: () => after,
+			});
+			return { rows: rows.map((row) => [row.slot, row.status, row.detail]), tokens: calls.map((call) => call.headers.Authorization).sort(), looks };
+		};
+		const renewed = { xai: { accounts: [entry("new", NOW + 1), entry("good", NOW + 1, "b")] } };
+		deepStrictEqual(await answer(renewed), { rows: [["a", "ok", undefined], ["b", "ok", undefined]], tokens: ["Bearer good", "Bearer new"], looks: ["xai"] });
+		deepStrictEqual((await answer({ xai: { accounts: [entry("new", NOW + 1)] } }, {}, { "kimi-coding": { accounts: [entry("old", NOW)] }, xai: { accounts: [entry("old", NOW)] } })).rows.map((row) => row[1]),
+			["failed", "ok"], "a token of another provider is no renewed one");
+		const ended = "로그인이 끝났습니다. 설정 > 모델 계정에서 다시 로그인하세요", notRenewed = "로그인을 갱신하지 못함. 계속되면 설정 > 모델 계정에서 다시 로그인하세요";
+		deepStrictEqual((await answer(renewed, { signInNeeded: ["a"] })).rows[0], ["a", "failed", ended]);
+		deepStrictEqual((await answer(renewed, { signInNeeded: ["b"] })).rows[0], ["a", "ok", undefined]);
+		for (const after of [{ xai: { accounts: [entry("old", NOW)] } }, { xai: { accounts: [entry("", NOW + 1)] } }, { xai: { accounts: [entry("good", NOW + 1, "b")] } }, null])
+			deepStrictEqual(await answer(after), { rows: [["a", "failed", notRenewed], ["b", "ok", undefined]], tokens: ["Bearer good"], looks: ["xai"] });
 	} },
 	{ name: "claude-cli-credential-file-off-macos", run: async ({ usage }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-usage-guard-"));
@@ -297,6 +316,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			writeFileSync(join(dir, "auth.json"), JSON.stringify(cliAuth({})));
 			deepStrictEqual(await run(false), "계정 사용량\n· c0 (anthropic-subscription): 조회 실패 (응답에 사용량 없음)");
 			deepStrictEqual(store.asked.length, 1);
+			const xai = (access: string, expires: number) => writeFileSync(join(dir, "auth.json"), JSON.stringify({ xai: { access, expires } }));
+			xai("old", NOW);
+			const renewing = usage.createUsageReport({ dir, inContainer: false, fetch, endpoints: ENDPOINTS, now: () => NOW, timeZone: "UTC",
+				engineLook: async () => { xai("new", NOW + 1); return { accounts: [] }; } });
+			deepStrictEqual(await renewing(), "계정 사용량\n· default (xai): 7d 남음 70% (초기화 10/19 00:00) · 최근 사용 10/15 09:00");
 		} finally {
 			setServerLanguage(() => "en");
 			rmSync(dir, { recursive: true, force: true });
@@ -313,8 +337,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/usage.ts", anchor: "function claudeWindows(" },
 	{ file: "src/usage.ts", anchor: "function codexWindows(" },
 	{ file: "src/usage.ts", anchor: "function headersFor(" },
-	{ file: "src/usage.ts", anchor: "async function askEngine(" },
+	{ file: "src/usage.ts", anchor: "async function lookupExpired(" },
 	{ file: "src/usage.ts", anchor: "async function lookup(" },
+	{ file: "src/usage.ts", anchor: "async function request(" },
 	{ file: "src/usage.ts", anchor: "export async function collectUsage(" },
 	{ file: "src/usage.ts", anchor: "function describeWindow(" },
 	{ file: "src/usage.ts", anchor: "export function formatUsageReport(" },

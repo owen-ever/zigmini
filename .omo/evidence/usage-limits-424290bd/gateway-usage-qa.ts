@@ -1,7 +1,9 @@
-// An isolated gateway with three made-up accounts, to look at /usage, /claude-account and /gpt-account on its web page.
+// An isolated gateway with made-up accounts, to look at /usage, /claude-account and /gpt-account on its web page.
 //   main     a Claude account in use, its login still good
 //   resting  a pinned Claude account: its login ran out 11 hours ago and a usage limit holds it, though the limit was reset since
-//   default  a ChatGPT account signed in with "Continue with ChatGPT"
+//   siwc     a ChatGPT account signed in with "Continue with ChatGPT"
+//   older    a ChatGPT account of the older sign-in, and an xAI account: nobody used them for two days, so their tokens ran out
+//   ended    a ChatGPT account of the older sign-in whose renewal the provider refuses
 // The gateway, the bridge, the engine and the Claude CLI are the real ones. They run in a temp HOME with a Keychain of its own, and
 // a local proxy answers for the providers and refuses every other address, so no real account, Keychain or server is touched.
 // Usage: bun gateway-usage-qa.ts <source folder of the gateway> <omo of the engine> <folder for the results>; ends when <results>/stop exists.
@@ -22,7 +24,7 @@ const MAIN_DIR = "1".repeat(32), RESTING_DIR = "2".repeat(32), HOUR = 3_600_000,
 const log: string[] = [];
 
 const openssl = (...args: string[]) => execFileSync("/usr/bin/openssl", args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
-const hosts = ["api.anthropic.com", "platform.claude.com", "console.anthropic.com", "claude.ai", "claude.com", "mcp-proxy.anthropic.com"];
+const hosts = ["api.anthropic.com", "platform.claude.com", "console.anthropic.com", "claude.ai", "claude.com", "mcp-proxy.anthropic.com", "auth.openai.com", "chatgpt.com", "auth.x.ai", "cli-chat-proxy.grok.com"];
 writeFileSync(join(root, "leaf.ext"), `subjectAltName=${hosts.map((host) => `DNS:${host}`).join(",")}\n`);
 openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key", "-out", "ca.pem", "-days", "1", "-subj", "/CN=qa ca");
 openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "leaf.key", "-out", "leaf.csr", "-subj", "/CN=api.anthropic.com");
@@ -32,12 +34,26 @@ const usage = (week: number, fable: number) => ({
 	five_hour: { utilization: 0, resets_at: null }, seven_day: { utilization: week, resets_at: new Date(now + 90 * HOUR).toISOString() },
 	seven_day_fable: { utilization: fable, resets_at: new Date(now + 90 * HOUR).toISOString() }, extra_usage: { is_enabled: false },
 });
+const chatgpt = (account: string, issue: string) => ["x", Buffer.from(JSON.stringify({ jti: issue, "https://api.openai.com/auth": { chatgpt_account_id: account } })).toString("base64url"), "y"].join(".");
+/** Refresh token to renewed access token of the accounts the engine renews itself. */
+const renewals = new Map([[made("made", "up", "older", "refresh"), chatgpt("older", "new")], [made("made", "up", "xai", "refresh"), made("made", "up", "xai", "new")]]);
 const provider = Bun.serve({
 	port: 0, hostname: "127.0.0.1", tls: { cert: readFileSync(join(root, "leaf.pem")), key: readFileSync(join(root, "leaf.key")) },
 	async fetch(request) {
 		const path = new URL(request.url).pathname, token = request.headers.get("authorization")?.replace("Bearer ", "");
-		const who = token === GOOD ? "main" : token === OLD ? "resting, old token" : token === NEW ? "resting, new token" : "no token";
+		const renewed = [...renewals.values()].includes(token ?? "");
+		const who = token === GOOD ? "main" : token === OLD ? "resting, old token" : token === NEW ? "resting, new token" : renewed ? "renewed by the engine" : token ? "another token" : "no token";
 		const answer = (status: number, body: unknown) => { log.push(`${request.method} ${path} [${who}] -> ${status}`); return Response.json(body, { status }); };
+		if (path === "/oauth/token" || path === "/oauth2/token") {
+			const sent = new URLSearchParams(await request.text()).get("refresh_token") ?? "";
+			const access = renewals.get(sent);
+			if (access !== undefined) return answer(200, { access_token: access, refresh_token: `${sent}-next`, expires_in: 36_000, token_type: "Bearer" });
+			return answer(401, { error: { code: "refresh_token_reused" } });
+		}
+		if (path === "/backend-api/wham/usage") return renewed
+			? answer(200, { plan_type: "plus", rate_limit: { allowed: true, primary_window: { used_percent: 41, limit_window_seconds: 18_000, reset_at: (now + 3 * HOUR) / 1000 }, secondary_window: { used_percent: 12, limit_window_seconds: 604_800, reset_at: (now + 90 * HOUR) / 1000 } } })
+			: answer(401, { error: { code: "no_matching_rule" } });
+		if (path === "/v1/billing") return renewed ? answer(200, { config: { creditUsagePercent: 30, currentPeriod: { type: "USAGE_PERIOD_TYPE_WEEKLY", end: new Date(now + 90 * HOUR).toISOString() } } }) : answer(401, { error: "expired" });
 		if (path.endsWith("/oauth/token")) {
 			const { refresh_token } = await request.json().catch(() => ({})) as { refresh_token?: string };
 			return refresh_token === `${OLD}-refresh`
@@ -67,6 +83,8 @@ const proxyUrl = `http://127.0.0.1:${(proxy.address() as { port: number }).port}
 const network = { HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: "127.0.0.1,localhost", NODE_EXTRA_CA_CERTS: join(root, "ca.pem") };
 
 const jwt = ["x", Buffer.from(JSON.stringify({ aud: "https://api.openai.com/v1" })).toString("base64url"), "y"].join(".");
+const saved = (name: string, access: string, refresh: string, expires: number) => ({ name, source: "login", access, refresh, expires });
+const older = saved("older", chatgpt("older", "old"), made("made", "up", "older", "refresh"), now - 48 * HOUR);
 const managed = { type: "oauth", access: "claude-sdk-oauth-managed", refresh: "claude-sdk-oauth-managed", expires: 4102444800000 };
 const auth = {
 	fake: { type: "api_key", key: "canonical-key" },
@@ -74,8 +92,12 @@ const auth = {
 		{ name: "resting", source: "login", store: "claude-cli", dirId: RESTING_DIR, blockReason: "rate_limit", blockedAt: now - 15 * HOUR, blockedUntil: now + 24 * HOUR },
 		{ name: "main", source: "login", store: "claude-cli", dirId: MAIN_DIR },
 	] },
-	"chatgpt-subscription": { type: "oauth", access: jwt, refresh: "made-up", expires: now + 200 * HOUR, route: "siwc", issuer: "https://auth.example.com", clientId: "made-up", subject: "made-up", scopes: ["chatgpt.tokens.use.direct"], planUsageEnabled: true,
-		accounts: [{ name: "default", source: "login", access: jwt, refresh: "made-up", expires: now + 200 * HOUR, route: "siwc", issuer: "https://auth.example.com", clientId: "made-up", subject: "made-up", scopes: ["chatgpt.tokens.use.direct"], planUsageEnabled: true }] },
+	"chatgpt-subscription": { type: "oauth", access: older.access, refresh: older.refresh, expires: older.expires, accounts: [
+		older,
+		saved("ended", chatgpt("ended", "old"), made("made", "up", "ended", "refresh"), now - 48 * HOUR),
+		{ ...saved("siwc", jwt, "made-up", now + 200 * HOUR), route: "siwc", issuer: "https://auth.example.com", clientId: "made-up", subject: "made-up", scopes: ["chatgpt.tokens.use.direct"], planUsageEnabled: true },
+	] },
+	xai: { type: "oauth", access: made("made", "up", "xai", "old"), refresh: made("made", "up", "xai", "refresh"), expires: now - 48 * HOUR },
 };
 const realKeychains = () => execFileSync("/usr/bin/security", ["list-keychains"], { encoding: "utf8" }) + execFileSync("/usr/bin/security", ["default-keychain"], { encoding: "utf8" });
 const before = realKeychains();

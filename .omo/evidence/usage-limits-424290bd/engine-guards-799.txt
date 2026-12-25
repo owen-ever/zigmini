@@ -1,0 +1,33 @@
+2026-12-25 KST. "engine without the patch fails" lines are the engine before the fix: each of those cases fails there.
+Account names are random and made up.
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "8" -- bun test ./test/engine-source/saved-token-renewal.test.ts
+bun test v1.4.2 (744846f84)
+
+test/engine-source/saved-token-renewal.test.ts:
+(pass) engine source saved-token-renewal: the engine renews the expired token of a ChatGPT account no request runs on, saves it, and reads the limits; no model is asked [490.52ms]
+(pass) engine source saved-token-renewal: a look renews the expired token of an xAI and of a Kimi account and asks nothing else [8.37ms]
+(pass) engine source saved-token-renewal: an account whose refresh token is refused is named as one that needs a new sign-in, on every provider [6.69ms]
+OAuth refresh unavailable {"provider":"xai","slot":"account-886230d0","cause":"http_503"}
+OAuth refresh unavailable {"provider":"xai","slot":"account-7c39a12d","cause":"connection_refused"}
+OAuth refresh unavailable {"provider":"chatgpt-subscription","slot":"account-c91684ca","cause":"http_503"}
+(pass) engine source saved-token-renewal: a token address that is down or out of reach is no refusal: the account keeps its sign-in, and the next look renews it [11.05ms]
+(pass) engine source saved-token-renewal: engine processes that renew one account at the same time exchange its token once, and the sign-in stays good [1291.64ms]
+(pass) engine source saved-token-renewal: a sign-in that takes the place of the account during the renewal stays as it is, and only the next pass reads it, as the new account [3.82ms]
+(pass) engine source saved-token-renewal: a token that is still good is used as it stands [1.01ms]
+(pass) engine source saved-token-renewal: a Continue with ChatGPT account is asked nothing and not renewed for its limits [0.94ms]
+(pass) engine source saved-token-renewal: limits asked for without a look renew nothing [0.55ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: the engine renews the expired token of a ChatGPT account no request runs on, saves it, and reads the limits; no model is asked [2.76ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a look renews the expired token of an xAI and of a Kimi account and asks nothing else [0.67ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: an account whose refresh token is refused is named as one that needs a new sign-in, on every provider [0.94ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a token address that is down or out of reach is no refusal: the account keeps its sign-in, and the next look renews it [0.57ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: engine processes that renew one account at the same time exchange its token once, and the sign-in stays good [741.74ms]
+(pass) engine source saved-token-renewal, engine without the patch fails: a sign-in that takes the place of the account during the renewal stays as it is, and only the next pass reads it, as the new account [1.38ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: a token that is still good is used as it stands [1.15ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: a Continue with ChatGPT account is asked nothing and not renewed for its limits [1.00ms]
+(pass) engine source saved-token-renewal, engine without the patch also holds: limits asked for without a look renew nothing [0.56ms]
+
+ 18 pass
+ 0 fail
+ 6 expect() calls
+Ran 18 tests across 1 file. [5.12s]

@@ -12,8 +12,8 @@ import { say, type Text } from "./server-text.ts";
  * and asks each provider's usage API itself, the way omo-usage 0.1.0 (MIT, orientpine) does. The token comes from
  * `auth.json`, or, for a Claude account signed in through the Claude CLI (`store: "claude-cli"`, engine 5.1.79), from the
  * CLI's own credential store for that account's config dir. Tokens are read as they stand and never refreshed: a refresh
- * would replace the token the CLI holds. For an expired Claude login the engine is asked instead, which has the Claude CLI
- * renew it (bug 796). Tokens, emails and account ids never leave this module: the report names an account by its slot name only.
+ * would replace the token the CLI holds. For an expired one the engine is asked, which renews it where it is kept (bugs 796
+ * and 799). Tokens, emails and account ids never leave this module: the report names an account by its slot name only.
  */
 const USAGE_DESCRIPTION: Text = { en: "View usage for signed-in model accounts (answered by the gateway)", ko: "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)" };
 export const USAGE_COMMAND = { name: "usage", get description() { return say(USAGE_DESCRIPTION); }, source: "extension" };
@@ -40,6 +40,10 @@ const USAGE_TEXT = {
 	notShared: {
 		en: "This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage",
 		ko: "이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage",
+	},
+	signInEnded: {
+		en: "the sign-in has ended; sign in again under Settings > Model accounts",
+		ko: "로그인이 끝났습니다. 설정 > 모델 계정에서 다시 로그인하세요",
 	},
 	notRenewed: {
 		en: "couldn't renew the sign-in; if this keeps happening, sign in again under Settings > Model accounts",
@@ -374,6 +378,12 @@ export interface EngineLimits {
 	readonly error?: string;
 }
 
+/** The engine's answer after a look at the accounts of a provider; `signInNeeded` names those that only a new sign-in brings back. */
+export interface EngineLook {
+	readonly accounts: readonly EngineLimits[];
+	readonly signInNeeded?: readonly string[];
+}
+
 export interface UsageDeps {
 	readonly fetch?: typeof fetch;
 	readonly endpoints?: Readonly<Record<UsageKind, string>>;
@@ -383,36 +393,59 @@ export interface UsageDeps {
 	/** Picks the Claude CLI credential store: the Keychain on `darwin`, the config dir's file elsewhere. */
 	readonly platform?: string;
 	readonly keychain?: (service: string) => Promise<string | null>;
-	/** Has the engine look at the Claude accounts it knows nothing current of, and tells what it holds afterwards. */
-	readonly engineLimits?: () => Promise<readonly EngineLimits[]>;
+	/** Has the engine renew the expired sign-ins of a provider and look at its accounts. */
+	readonly engineLook?: (provider: string) => Promise<EngineLook>;
+	/** `auth.json` as it stands after that look. */
+	readonly readAuth?: () => unknown;
 }
 
-/** Bug 796: the engine's values for a Claude account whose login has expired. An engine that does not answer leaves it expired. */
-async function askEngine(base: Pick<UsageRow, "provider" | "slot" | "pinned" | "windows">, account: Account, engineLimits: NonNullable<UsageDeps["engineLimits"]>): Promise<UsageRow> {
-	const answer = await engineLimits().catch(() => null);
-	if (answer === null) return { ...base, status: "expired" };
-	const limits = answer.find((entry) => entry.provider === account.provider && entry.account === account.name);
+type EmptyRow = Pick<UsageRow, "provider" | "slot" | "pinned" | "windows">;
+
+async function credentialOf({ credential }: Account, deps: UsageDeps): Promise<Credential> {
+	return "cliDir" in credential ? cliCredential(credential.cliDir, deps) : credential;
+}
+
+/**
+ * Bugs 796 and 799: an account whose token has expired. The engine's values come first; it reads the limits of Claude and ChatGPT
+ * accounts itself. Of xAI and Kimi it only renews the token, so those are asked with it here. An engine that does not answer
+ * leaves the account expired.
+ */
+async function lookupExpired(base: EmptyRow, account: Account, kind: UsageKind, now: number, deps: UsageDeps, engineLook: NonNullable<UsageDeps["engineLook"]>): Promise<UsageRow> {
+	const look = await engineLook(account.provider).catch(() => null);
+	if (look === null) return { ...base, status: "expired" };
+	if (look.signInNeeded?.includes(account.name)) return { ...base, status: "failed", detail: say(USAGE_TEXT.signInEnded) };
+	const same = (entry: { readonly provider: string }, name: string) => entry.provider === account.provider && name === account.name;
+	const limits = look.accounts.find((entry) => same(entry, entry.account));
 	const windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap((window) => windowOf(window.label, window.usedPercent, epoch(window.resetsAt)));
-	return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: say(USAGE_TEXT.notRenewed) };
+	if (windows.length > 0) return { ...base, status: "ok", windows };
+	const renewed = readAccounts(deps.readAuth?.(), deps.dir).find((entry) => same(entry, entry.name));
+	const token = renewed === undefined ? null : await credentialOf(renewed, deps);
+	if (renewed === undefined || token === null || token.access === null || (token.expires !== null && token.expires <= now))
+		return { ...base, status: "failed", detail: say(USAGE_TEXT.notRenewed) };
+	return request(base, renewed, kind, token.access, now, deps);
 }
 
 async function lookup(account: Account, now: number, deps: UsageDeps): Promise<UsageRow> {
 	const base = { provider: account.provider, slot: account.slot, pinned: account.pinned, windows: [] };
 	if (account.kind === null) return { ...base, status: "unsupported" };
-	const { access, expires } = "cliDir" in account.credential ? await cliCredential(account.credential.cliDir, deps) : account.credential;
+	const { access, expires } = await credentialOf(account, deps);
 	// Bug 763: before the expiry, because a renewed token would not bring the limit either.
 	if (account.siwc && access !== null) return { ...base, status: "notShared" };
 	if (expires !== null && expires <= now)
-		return "cliDir" in account.credential && deps.engineLimits !== undefined ? askEngine(base, account, deps.engineLimits) : { ...base, status: "expired" };
+		return deps.engineLook === undefined ? { ...base, status: "expired" } : lookupExpired(base, account, account.kind, now, deps, deps.engineLook);
 	if (access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
+	return request(base, account, account.kind, access, now, deps);
+}
+
+async function request(base: EmptyRow, account: Account, kind: UsageKind, access: string, now: number, deps: UsageDeps): Promise<UsageRow> {
 	try {
-		const response = await (deps.fetch ?? fetch)((deps.endpoints ?? USAGE_ENDPOINTS)[account.kind], {
-			headers: headersFor(account, account.kind, access),
+		const response = await (deps.fetch ?? fetch)((deps.endpoints ?? USAGE_ENDPOINTS)[kind], {
+			headers: headersFor(account, kind, access),
 			redirect: "error",
 			signal: AbortSignal.timeout(deps.timeoutMs ?? 10_000),
 		});
 		if (!response.ok) return { ...base, status: response.status === 429 ? "limited" : "failed", detail: say(USAGE_TEXT.http, { status: response.status }) };
-		const windows = windowsOf(account.kind, await response.json().catch(() => undefined), now);
+		const windows = windowsOf(kind, await response.json().catch(() => undefined), now);
 		return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: say(USAGE_TEXT.noUsage) };
 	} catch (error) {
 		const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
@@ -423,9 +456,9 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 /** `last` holds the newest windows of each account in its slot (key provider/name/owner); a 429 shows them, and without them the slot failed. */
 export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, readonly UsageWindow[]>()): Promise<UsageRow[]> {
 	const used = lastUsed(poolState);
-	const ask = deps.engineLimits;
-	let asked: Promise<readonly EngineLimits[]> | undefined;
-	const own: UsageDeps = ask === undefined ? deps : { ...deps, engineLimits: () => asked ??= ask() };
+	const look = deps.engineLook;
+	const looks = new Map<string, Promise<EngineLook>>();
+	const own: UsageDeps = look === undefined ? deps : { ...deps, engineLook: (provider) => looks.get(provider) ?? looks.set(provider, look(provider)).get(provider)! };
 	return Promise.all(readAccounts(auth, deps.dir).map(async (account) => {
 		const key = `${account.provider}/${account.name}`;
 		const owned = `${key}/${ownerOf(account)}`;
@@ -486,11 +519,15 @@ export function createUsageReport(deps: UsageDeps & { dir: string; inContainer: 
 	const last = new Map<string, readonly UsageWindow[]>();
 	return async () => {
 		if (deps.inContainer) return `${say(USAGE_TEXT.title)}\n${say(USAGE_UNAVAILABLE)}`;
-		const auth = readJson(join(deps.dir, "auth.json"));
+		const readAuth = () => readJson(join(deps.dir, "auth.json"));
+		const auth = readAuth();
 		if ("missing" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.emptyAuth)}`;
 		if ("broken" in auth) return `${say(USAGE_TEXT.title)}\n${say(USAGE_TEXT.brokenAuth)}`;
 		const pool = readJson(join(deps.dir, "credential-pool-state.json"));
-		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), deps, last);
+		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), {
+			...deps,
+			readAuth: () => { const again = readAuth(); return "value" in again ? again.value : null; },
+		}, last);
 		return formatUsageReport(rows, deps.timeZone);
 	};
 }
