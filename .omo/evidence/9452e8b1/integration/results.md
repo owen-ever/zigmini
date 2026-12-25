@@ -10,6 +10,7 @@ The tree holds bugs 791, 794, 800 and 802 and dev c3ef7cfdb. All heavy commands 
 | bun run test:all, ea967d697 | failed: 1 test of 8613. The run ends after the unit tests then, so the contract tests did not run. | test-all-1-failed.txt |
 | bun run test:all, 42d3807ca | passed: exit 0, tree check clean, no new entry in the top folder of ~/.zigmini | test-all-2.txt |
 | bun run test:mutation, 42d3807ca, new seeds | 40 of 41 files passed, all 485 mutation tests find their code | mutation-2.txt, mutation-2/ |
+| The tests that read what changed after 42d3807ca (one test file, notes, CHANGELOG, evidence), 179e0a4e5 | 535 pass, 0 fail in 17 files. zigmini merge-check gave exit 1 for the test file. The instruction of this work is to run only the affected tests when no code of the program changed after the full run. | affected-tests.txt |
 | work-recovery, every mutant, with its region put back and one more guard | seed 1297529365, killed 71/71; typecheck exit 0; 45 unit tests pass | work-recovery-all-mutants-after.txt |
 
 ## What the full run found: a read that grows
