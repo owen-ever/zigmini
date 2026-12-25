@@ -1,0 +1,131 @@
+bun run test:mutation on 4e062162e, base origin/dev 98d0431b5, 2026-12-25 14:28 to 14:38 KST, exit code 0. New random seeds. The (fail) lines are guards
+that failed on a mutated copy, which is how a mutant is caught. The records of the seeds and mutants are in mutation/.
+
+MUTATION_SELECT base=98d0431b5ad90dd1fcb15a407e71760df11b6842 changed=42 files=482 selected=12 outside=3 unwatched=467 unknown=0 pathOnly=8
+MUTATION_SELECTED agent-android.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED android-release-signing.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED attachment-engine.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED attachment-pdf-budget.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED engine-source-claude-login-renewal.test.ts <- target host/omo-check/source/senpi/claude-login-renewal.patch; test code test/mutation/engine-source-claude-login-renewal.test.ts; test code test/engine-source/claude-login-renewal.guards.ts
+MUTATION_SELECTED engine-source-oauth-error-copies.test.ts <- target host/omo-check/source/senpi/oauth-error-copies.patch; test code test/mutation/engine-source-oauth-error-copies.test.ts; test code test/engine-source/oauth-error-copies.guards.ts
+MUTATION_SELECTED engine-source-saved-token-renewal.test.ts <- target host/omo-check/source/senpi/saved-token-renewal.patch; test code test/mutation/engine-source-saved-token-renewal.test.ts; test code test/engine-source/saved-token-renewal.guards.ts
+MUTATION_SELECTED host-selector.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED private-dex.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED private-image.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED test-server-address.test.ts <- target host/omo-check/source/series.json
+MUTATION_SELECTED usage-command.test.ts <- lines src/usage.ts:413-427,429-439,441-455,458-475,519-534; test code test/unit/usage-command.guards.ts
+MUTATION_NOT_SELECTED accounts-web.test.ts <- no change in src/main.ts:926,1077-1081,702-709
+MUTATION_NOT_SELECTED commands-text.test.ts <- no change in src/usage.ts:488-503,19
+MUTATION_NOT_SELECTED usage-chatgpt-sign-in.test.ts <- no change in src/usage.ts:40-42,193,434,465,467,469,141-147,150-153,160-166
+MUTATION_NOT_SELECTED_OTHER count=467 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4410 missing=0 asked=68 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docke
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/usage-limits-424290bd/.omo/evidence/mutation/2026-12-25T052832.425Z-mutation-select.json
+MUTATION_RUN contract engine <user cache>/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta/node_modules/.bin/omo
+MUTATION_SEED seed=432412723
+MUTATION_RESULT seed=432412723 killed=12/12 survived=0
+(pass) Android agent guards kill a seeded sample of real ChatState code mutants [207016.18ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=966177126 sample=10 candidates=79 excluded=0
+MUTATION_RESULT seed=966177126 killed=10/10 ms=9133
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/usage-limits-424290bd/.omo/evidence/mutation/2026-12-25T053212.298Z-android-release-signing-seed966177126.json
+(pass) Todo 21 guard tests kill a seeded sample of mutants of build.sh release and the Gradle release signing block [9137.27ms]
+ 1 pass
+ 0 fail
+T5_MUTATION_SEED 79977693
+(pass) seeded actual-code mutants are killed by document contract watchers [135.81ms]
+T5_HOST_MUTATION_SEED 1621080085
+(pass) seeded real RPC host mutants are killed by the resolver registration watcher [23971.79ms]
+ 2 pass
+ 0 fail
+PDF_BUDGET_MUTATION_SEED 4014418790
+(pass) fresh seed selects real source mutants of the PDF document budgets [93324.74ms]
+ 1 pass
+ 0 fail
+MUTATION_CONTROL ms=2714 limit=60000 base=60000
+MUTATION_SEED seed=1956730395 sample=6 candidates=31
+(pass) engine source claude-login-renewal sentinel 1/6 kills a seeded mutant of the renewal and the lifted block [2671.50ms]
+(pass) engine source claude-login-renewal sentinel 2/6 kills a seeded mutant of the renewal and the lifted block [7829.34ms]
+(pass) engine source claude-login-renewal sentinel 3/6 kills a seeded mutant of the renewal and the lifted block [7424.82ms]
+(pass) engine source claude-login-renewal sentinel 4/6 kills a seeded mutant of the renewal and the lifted block [2410.30ms]
+(pass) engine source claude-login-renewal sentinel 5/6 kills a seeded mutant of the renewal and the lifted block [2498.24ms]
+(pass) engine source claude-login-renewal sentinel 6/6 kills a seeded mutant of the renewal and the lifted block [2790.75ms]
+MUTATION_RESULT seed=1956730395 killed=6/6
+ 6 pass
+ 0 fail
+MUTATION_CONTROL ms=797 limit=60000 base=60000
+MUTATION_SEED seed=260613135 sample=6 candidates=16
+(pass) engine source oauth-error-copies sentinel 1/6 kills a seeded mutant of the marks [1268.59ms]
+(pass) engine source oauth-error-copies sentinel 2/6 kills a seeded mutant of the marks [1180.36ms]
+(pass) engine source oauth-error-copies sentinel 3/6 kills a seeded mutant of the marks [1268.53ms]
+(pass) engine source oauth-error-copies sentinel 4/6 kills a seeded mutant of the marks [1287.27ms]
+(pass) engine source oauth-error-copies sentinel 5/6 kills a seeded mutant of the marks [1296.71ms]
+(pass) engine source oauth-error-copies sentinel 6/6 kills a seeded mutant of the marks [1274.56ms]
+MUTATION_RESULT seed=260613135 killed=6/6
+ 6 pass
+ 0 fail
+MUTATION_CONTROL ms=4127 limit=60000 base=60000
+MUTATION_SEED seed=2019837807 sample=6 candidates=27 excluded=1
+(pass) engine source saved-token-renewal sentinel 1/6 kills a seeded mutant of the renewal and the refused sign-in [2669.89ms]
+(pass) engine source saved-token-renewal sentinel 2/6 kills a seeded mutant of the renewal and the refused sign-in [2334.32ms]
+(pass) engine source saved-token-renewal sentinel 3/6 kills a seeded mutant of the renewal and the refused sign-in [2354.58ms]
+(pass) engine source saved-token-renewal sentinel 4/6 kills a seeded mutant of the renewal and the refused sign-in [2362.91ms]
+(pass) engine source saved-token-renewal sentinel 5/6 kills a seeded mutant of the renewal and the refused sign-in [2315.83ms]
+(pass) engine source saved-token-renewal sentinel 6/6 kills a seeded mutant of the renewal and the refused sign-in [2431.91ms]
+MUTATION_RESULT seed=2019837807 killed=6/6
+ 6 pass
+ 0 fail
+SELECTOR_MUTATION_SEED 170915415
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+ 0 pass
+ 1 fail
+SELECTOR_MUTATION_RESULT {"seed":170915415,"cases":29,"watcherCases":10,"mutations":[{"index":0,"sourceFile":"src/attachments/host-selector.ts","before":"p.scopeKey !== scopeKey(s)","after":"p.scopeKey.length === 0","sourceSha256":"53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b","mutantSha256":"6d2d7e48a7ff1ff8c044148df226264291671e4a4af22c145ddb094a3b03eaee","killedBy":"surveillance scope principal draft conversation recipient and generation are exact","exit":1,"timedOut":false},{"index":1,"sourceFile":"src/attachments/host-selector.ts","before":"if (existing) {","after":"if
+(pass) fresh bounded actual selector code mutations are killed by real native surfaces [183332.67ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=2643763482 sample=12 candidates=26 excluded=0
+MUTATION_CONTROL ms=75 limit=10000 base=10000
+MUTATION_RESULT seed=2643763482 killed=12/12
+(pass) private DEX guards kill fresh bounded source mutations [1754.79ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=1893317012 sample=12 candidates=23 excluded=0
+MUTATION_CONTROL ms=75 limit=10000 base=10000
+MUTATION_RESULT seed=1893317012 killed=12/12
+(pass) private image guards kill fresh bounded source mutations [1738.33ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=1151251435 sample=12 candidates=344 excluded=0
+MUTATION_RESULT seed=1151251435 killed=12/12 ms=2705
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/usage-limits-424290bd/.omo/evidence/mutation/2026-12-25T053821.161Z-test-server-address-seed1151251435.json
+(pass) bug 685 rule kills a seeded sample of test servers that lost their address [2705.75ms]
+ 1 pass
+ 0 fail
+MUTATION_SEED seed=662369772 sample=16 candidates=121 excluded=0
+MUTATION_CONTROL ms=68 limit=10000 base=10000
+MUTATION_RESULT seed=662369772 killed=16/16 ms=1806
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/usage-limits-424290bd/.omo/evidence/mutation/2026-12-25T053823.070Z-usage-command-seed662369772.json
+(pass) Todo 25 and bug 433 guard tests kill a seeded sample of code mutants of the /usage command [1838.14ms]
+ 1 pass
+ 0 fail
+MUTATION_RUN files=12 passed=12 failed=0 timedOut=0 notRun=0 seconds=587

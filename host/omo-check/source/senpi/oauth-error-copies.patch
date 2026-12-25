@@ -1,0 +1,89 @@
+diff --git a/packages/ai/src/auth/refused-refresh.ts b/packages/ai/src/auth/refused-refresh.ts
+index 37f345b..eb99ad2 100644
+--- a/packages/ai/src/auth/refused-refresh.ts
++++ b/packages/ai/src/auth/refused-refresh.ts
+@@ -1,4 +1,4 @@
+-import { OAuthReauthorizationRequiredError } from "../utils/oauth-refresh-error.ts";
++import { isOAuthReauthorizationRequiredError } from "../utils/oauth-refresh-error.ts";
+ import { mergeRefreshed, mergeRefreshedSlot } from "./pool/slots.ts";
+ import type { Credential, CredentialStore, OAuthCredential } from "./types.ts";
+ 
+@@ -15,7 +15,7 @@ export async function forgetRefusedRefresh(
+ 	view: (credential: Credential | undefined) => OAuthCredential | undefined,
+ 	failure: unknown,
+ ): Promise<void> {
+-	if (!(failure instanceof OAuthReauthorizationRequiredError)) return;
++	if (!isOAuthReauthorizationRequiredError(failure)) return;
+ 	try {
+ 		await credentials.modify(providerId, async (stored) => {
+ 			const account = view(stored);
+diff --git a/packages/ai/src/utils/oauth-refresh-error.ts b/packages/ai/src/utils/oauth-refresh-error.ts
+index 80fa18c..853e853 100644
+--- a/packages/ai/src/utils/oauth-refresh-error.ts
++++ b/packages/ai/src/utils/oauth-refresh-error.ts
+@@ -1,6 +1,26 @@
+ import { ModelsError } from "./models-error.ts";
+ 
++/**
++ * zigmini bug 801: the bundle keeps a copy of these classes in the chunk of every sign-in flow, so `instanceof` misses an error a
++ * flow throws. Like `isOAuthRefreshUnavailableError`, the guards below tell the errors by a mark that all copies share.
++ */
++const TOKEN_ENDPOINT = Symbol.for("senpi.oauthTokenEndpoint");
++const REAUTHORIZATION_REQUIRED = Symbol.for("senpi.oauthReauthorizationRequired");
++
++function isMarked(error: unknown, mark: symbol): boolean {
++	return typeof error === "object" && error !== null && Reflect.get(error, mark) === true;
++}
++
++export function isOAuthTokenEndpointError(error: unknown): error is OAuthTokenEndpointError {
++	return isMarked(error, TOKEN_ENDPOINT);
++}
++
++export function isOAuthReauthorizationRequiredError(error: unknown): error is OAuthReauthorizationRequiredError {
++	return isMarked(error, REAUTHORIZATION_REQUIRED);
++}
++
+ export class OAuthTokenEndpointError extends Error {
++	readonly [TOKEN_ENDPOINT] = true;
+ 	readonly status: number;
+ 	/** The OAuth `error` code of the response body (RFC 6749 section 5.2), when the adapter read one. */
+ 	readonly oauthError?: string;
+@@ -29,6 +49,7 @@ export type OAuthReauthorizationCode =
+ 
+ /** The renewable session is unusable; sign in again with its saved client ID. */
+ export class OAuthReauthorizationRequiredError extends OAuthTokenEndpointError {
++	readonly [REAUTHORIZATION_REQUIRED] = true;
+ 	readonly code: OAuthReauthorizationCode;
+ 
+ 	/** `cause` keeps the endpoint's own response (status and diagnostic text) for debugging. */
+diff --git a/packages/coding-agent/src/core/credential-pool/classify.ts b/packages/coding-agent/src/core/credential-pool/classify.ts
+index 9f925b3..d3428c8 100644
+--- a/packages/coding-agent/src/core/credential-pool/classify.ts
++++ b/packages/coding-agent/src/core/credential-pool/classify.ts
+@@ -4,7 +4,7 @@ import { normalizeProviderError } from "@earendil-works/pi-ai/utils/error-body";
+ import { ModelsError } from "@earendil-works/pi-ai/utils/models-error";
+ import {
+ 	isOAuthRefreshUnavailableError,
+-	OAuthTokenEndpointError,
++	isOAuthTokenEndpointError,
+ } from "@earendil-works/pi-ai/utils/oauth-refresh-error";
+ import { getOverflowPatterns } from "@earendil-works/pi-ai/utils/overflow";
+ import { extract429RetryAfterMs, parseRetryAfterMsMarker } from "@earendil-works/pi-ai/utils/retry-hint";
+@@ -265,7 +265,7 @@ export function refreshAuthBlock(
+ 	refresh: Pick<Error, "cause">,
+ ): Extract<CredentialBlock, { reason: "auth_error" }> | undefined {
+ 	const cause: unknown = refresh.cause;
+-	if (!(cause instanceof OAuthTokenEndpointError)) return undefined;
++	if (!isOAuthTokenEndpointError(cause)) return undefined;
+ 	const code = cause.oauthError ?? oauthBodyErrorCode(cause.message);
+ 	if (code !== undefined && CLIENT_FAULT_CODES.has(code)) return undefined;
+ 	if (code !== undefined && REFUSED_GRANT_CODES.has(code) && [400, 401, 403, 404].includes(cause.status)) {
+@@ -293,7 +293,7 @@ function isRefreshNetworkFault(refresh: ModelsError, text: string): boolean {
+ 	let error: unknown = refresh.cause;
+ 	while (typeof error === "object" && error !== null && !seen.has(error) && seen.size < MAX_CAUSE_LINKS) {
+ 		seen.add(error);
+-		if (error instanceof OAuthTokenEndpointError) return false;
++		if (isOAuthTokenEndpointError(error)) return false;
+ 		const code: unknown = Reflect.get(error, "code");
+ 		if (typeof code === "string") return NETWORK_FAULT_CODES.has(code);
+ 		error = Reflect.get(error, "cause");
