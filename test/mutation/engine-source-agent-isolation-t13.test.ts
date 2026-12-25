@@ -14,17 +14,27 @@ const SPEC: GuardSpec = {
 	timeoutMs: 30_000,
 };
 const SENTINELS = 4;
+/** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
+const EQUIVALENT: Record<string, string> = {
+	"host/omo-check/source/senpi/agent-isolation-t13.patch#boolean-flip#0#+\t\tsignal?.addEventListener(\"abort\", onAbort, { once: true });":
+		"An AbortSignal fires abort once. A second call of onAbort would do nothing either: its waiter is already deleted and its promise already rejected.",
+	"host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {":
+		"Both callers (createRpcMonitor and restoreRefusal) pass what parseRpcTarget made. Its \"id\" target always has an id, and its children, all, task and remote " +
+		"targets have no id field, so both sides of the changed && are true together or false together for every target.",
+};
 
 const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
+const all = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
+const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));
 const sample = sampleMutants(candidates, seed, SENTINELS);
 const results: Omit<MutantResult, "before" | "after">[] = [];
 
 beforeAll(async () => {
+	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
 	const first = sample[0];
 	if (!first || sample.length < SENTINELS) throw new Error("engine_source_agent_isolation_t13_mutation_sample_incomplete");
 	await runControl(first, SPEC);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 }, 60_000);
 
 afterAll(() => {
@@ -33,7 +43,7 @@ afterAll(() => {
 	if (directory) {
 		mkdirSync(directory, { recursive: true });
 		writeFileSync(join(directory, `engine-source-agent-isolation-t13-seed${seed}.json`),
-			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), results, survivors }, null, 2)}\n`);
+			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), excluded: EQUIVALENT, results, survivors }, null, 2)}\n`);
 	}
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
 });

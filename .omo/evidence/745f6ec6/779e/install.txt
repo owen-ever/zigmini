@@ -1,0 +1,20 @@
+$ bun host/heavy-slot.ts run test --clean-env -- bun install --frozen-lockfile
+bun install v1.4.2 (744846f84)
+
++ @ast-grep/cli@0.45.0
++ @types/bun@1.4.2
++ fast-check@4.10.2
++ jsqr@1.4.0
++ typescript@7.0.2
++ typescript-language-server@6.0.1
++ typescript-tsserver@6.0.3
+
+14 packages installed [184.00ms]
+
+exit=0
+--- resources before/after
+[exit 1]
+[exit 0]
+2026-12-25 11:04:51
+free_kb=156029428
+fseventsd_rss_kb=11472

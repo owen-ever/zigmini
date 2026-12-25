@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Tests (bug 779, work 745f6ec6): six mutation tests no longer miss a change they're there to catch. Why: a mutation run changes one line of the code and expects a test to fail. In these six the change could stay unnoticed, and then the run of a work that had nothing to do with it failed.
+  - Four of them didn't look at one side of a condition, and now they do: an agent's memory, a stop marker written by an extension, an instruction that waits behind another, and an input that arrives while a finished run is settled.
+  - In the other two the change makes no difference for any input. They're listed as such, with the reason.
+  - A full pass over the four engine tests found eight more of the same kind. They're closed, too. The product code was right in every place. No change for users.
 - Tests (bug 782, work 745f6ec6): the tests of the engine's source now run on the packages they patched. Why: the copy of the engine that such a test makes linked whole folders of installed packages to the unpatched original. Code of omo-senpi so ran on an unpatched senpi-task, and a test could miss what a patch in another package breaks.
   - The copy links each package by itself, and the engine's own packages lead to the copy. That includes lsp-daemon, which Bun installs as a copy instead of a link.
   - New tests look up every package of both engine repositories from every other one. They read the lists from disk, so a package that a new engine version adds is covered, too.

@@ -38,6 +38,8 @@ interface Manager {
 	getSessionFile(): string | undefined;
 	getEntries(): Promise<Entry[]>;
 	appendCustomEntry(type: string, data?: unknown): string;
+	appendCustomMessageEntry(type: string, content: string, display: boolean): string;
+	reduceHistory(reducer: unknown): Promise<readonly Entry[]>;
 	appendMessage(message: object): string;
 }
 type Handler = (event: Loose, ctx: Loose) => Promise<unknown>;
@@ -340,6 +342,23 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "a message an extension writes under a marker's name is no marker: it neither stops nor releases a wake, nor counts as an audit",
+		run: hosted(async (m, h) => {
+			govern(m, h.manager);
+			bind(m, h.manager, "create_goal");
+			const message = (type: string) => h.manager.appendCustomMessageEntry(type, "x", false);
+			message(STOP);
+			await continueGoal(m, h);
+			strictEqual(h.sent.length, 1);
+			h.manager.appendCustomEntry(STOP, {});
+			message(RELEASE);
+			message(AUDIT);
+			await continueGoal(m, h);
+			strictEqual(h.sent.length, 1);
+			deepStrictEqual((await h.manager.reduceHistory(m.at(DISPATCH).AGENT_WAKE_MARKERS)).map((entry) => entry.customType), [STOP]);
+		}),
+	},
+	{
 		name: "a user abort or a person's full stop holds a governed session's wakes; a system abort and the agent's own stop do not",
 		run: hosted(async (m, h) => {
 			(fn(m.at(GOAL), "default"))(h.pi);
@@ -432,6 +451,24 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			await sent;
 			await job.live.replan();
 			deepStrictEqual([h.sent.length, await job.states(), await h.entries(REFUSED)], [1, [], []]);
+		}),
+	},
+	{
+		name: "a change of the schedule folder after the bind gets a pass of its own, also when an earlier change came while the policy was pending",
+		run: hosted(async (m, h) => {
+			govern(m, h.manager);
+			// A later prompt stays pending, so every pass arms the timer again.
+			await fn(m.at(SCHEDULE_STORE), "createScheduledJob")(join(h.dir, "agent", "schedule"),
+				{ sessionId: h.manager.getSessionId(), sessionFile: null, cwd: h.dir, prompt: "later", dueAt: 1_000_000_060_000, everyMs: null }, 1);
+			const job = await scheduled(m, h);
+			job.change();
+			// Reading the folder ends after the change was handled.
+			deepStrictEqual(await job.states(), ["pending", "pending"]);
+			deepStrictEqual(job.armed.map(({ delay }) => delay), [15_000]);
+			bind(m, h.manager, "schedule_prompt");
+			job.change();
+			await job.live.replan();
+			deepStrictEqual([h.sent.length, job.armed.map(({ delay }) => delay)], [1, [15_000, 60_000, 60_000, 60_000]]);
 		}),
 	},
 	{
