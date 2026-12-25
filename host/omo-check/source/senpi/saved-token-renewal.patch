@@ -1,5 +1,5 @@
 diff --git a/packages/coding-agent/src/core/auth-storage.ts b/packages/coding-agent/src/core/auth-storage.ts
-index 694deb5..30f1b4c 100644
+index 694deb5..8b5660c 100644
 --- a/packages/coding-agent/src/core/auth-storage.ts
 +++ b/packages/coding-agent/src/core/auth-storage.ts
 @@ -1447,6 +1447,27 @@ export class AuthStorage implements CredentialStore {
@@ -7,8 +7,8 @@ index 694deb5..30f1b4c 100644
  	}
  
 +	/**
-+	 * zigmini bug 799: renews the expired token of one saved account without a request on it, the way a request does: the exchange
-+	 * runs under this store's refresh lock of the account, where the expiry is checked again, so all processes share one exchange.
++	 * zigmini bug 799: renews the token of one saved account, if it has expired, without a request on the account but the way a
++	 * request does: under this store's refresh lock of the account, where the expiry is checked, so all processes share one exchange.
 +	 * `stale` is the provider's entry the caller found the account expired in; another account that took its place is left alone.
 +	 */
 +	async renewAccount(providerId: string, slotName: string, stale: OAuthCredential): Promise<void> {
@@ -150,7 +150,7 @@ index ba0b2df..de16223 100644
  
  /** Names an account as the credential pool does: a SIWC one by its registration, a legacy one by the member its token names. */
 diff --git a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
-index 9197085..7552a3a 100644
+index 9197085..2a3648e 100644
 --- a/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
 +++ b/packages/coding-agent/src/core/subscription-limits/usage-poller.ts
 @@ -8,11 +8,14 @@
@@ -230,18 +230,16 @@ index 9197085..7552a3a 100644
  	};
  	const poller = new UsagePoller({
  		store: subscriptionLimits,
-@@ -392,6 +421,15 @@ export function startSubscriptionUsagePolling(options: {
+@@ -392,6 +421,13 @@ export function startSubscriptionUsagePolling(options: {
  				options.report(`senpi subscription limits: usage refresh failed: ${String(error)}`);
  				return true;
  			}),
 +		renew: async (provider) => {
 +			const stored = await storage.read(provider);
 +			if (stored?.type !== "oauth") return [];
-+			const expired = listSlots(stored).filter(
-+				(slot) => slot.access && slot.expires !== undefined && Date.now() >= slot.expires,
-+			);
-+			const renewed = await Promise.all(expired.map((slot) => renewAccount(provider, slot.name, stored)));
-+			return expired.filter((_, index) => renewed[index]?.refused).map((slot) => slot.name);
++			const accounts = listSlots(stored);
++			const renewed = await Promise.all(accounts.map((slot) => renewAccount(provider, slot.name, stored)));
++			return accounts.filter((_, index) => renewed[index]?.refused).map((slot) => slot.name);
 +		},
  	};
  	return running;

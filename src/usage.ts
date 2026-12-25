@@ -419,10 +419,11 @@ async function lookupExpired(base: EmptyRow, account: Account, kind: UsageKind, 
 	const windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap((window) => windowOf(window.label, window.usedPercent, epoch(window.resetsAt)));
 	if (windows.length > 0) return { ...base, status: "ok", windows };
 	const renewed = readAccounts(deps.readAuth?.(), deps.dir).find((entry) => same(entry, entry.name));
-	const token = renewed === undefined ? null : await credentialOf(renewed, deps);
-	if (renewed === undefined || token === null || token.access === null || (token.expires !== null && token.expires <= now))
-		return { ...base, status: "failed", detail: say(USAGE_TEXT.notRenewed) };
-	return request(base, renewed, kind, token.access, now, deps);
+	if (renewed !== undefined) {
+		const { access, expires } = await credentialOf(renewed, deps);
+		if (access !== null && (expires === null || expires > now)) return request(base, renewed, kind, access, now, deps);
+	}
+	return { ...base, status: "failed", detail: say(USAGE_TEXT.notRenewed) };
 }
 
 async function lookup(account: Account, now: number, deps: UsageDeps): Promise<UsageRow> {

@@ -51,7 +51,7 @@ index e08cf4b..d7f34f4 100644
  	return { blocked: true, ...(blockedReason === undefined ? {} : { blockedReason }), blockedUntil };
  }
 diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts
-index 3c31f07..1bce0cf 100644
+index 3c31f07..c53a232 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/claude-cli-linked-login.ts
 @@ -6,8 +6,9 @@ import { buildClaudeCliEnvironment } from "./claude-cli-environment.ts";
@@ -92,7 +92,7 @@ index 3c31f07..1bce0cf 100644
 +		refresh: async (signal) => {
 +			const abortController = new AbortController();
 +			const abort = (): void => abortController.abort(signal.reason);
-+			signal.addEventListener("abort", abort, { once: true });
++			signal.addEventListener("abort", abort);
 +			const query = getSdkBoundary().query({
 +				prompt: silence(abortController.signal),
 +				options: {

@@ -2,7 +2,8 @@
 //   main     a Claude account in use, its login still good
 //   resting  a pinned Claude account: its login ran out 11 hours ago and a usage limit holds it, though the limit was reset since
 //   siwc     a ChatGPT account signed in with "Continue with ChatGPT"
-//   older    a ChatGPT account of the older sign-in, and an xAI account: nobody used them for two days, so their tokens ran out
+//   first, second  two ChatGPT accounts of the older sign-in, and two xAI accounts: nobody used them for two days, so their tokens
+//            ran out. The engine renews the first of a provider by itself when it starts.
 //   ended    a ChatGPT account of the older sign-in whose renewal the provider refuses
 // The gateway, the bridge, the engine and the Claude CLI are the real ones. They run in a temp HOME with a Keychain of its own, and
 // a local proxy answers for the providers and refuses every other address, so no real account, Keychain or server is touched.
@@ -36,7 +37,10 @@ const usage = (week: number, fable: number) => ({
 });
 const chatgpt = (account: string, issue: string) => ["x", Buffer.from(JSON.stringify({ jti: issue, "https://api.openai.com/auth": { chatgpt_account_id: account } })).toString("base64url"), "y"].join(".");
 /** Refresh token to renewed access token of the accounts the engine renews itself. */
-const renewals = new Map([[made("made", "up", "older", "refresh"), chatgpt("older", "new")], [made("made", "up", "xai", "refresh"), made("made", "up", "xai", "new")]]);
+const renewals = new Map(["first", "second"].flatMap((name) => [
+	[made("made", "up", name, "refresh"), chatgpt(name, "new")] as const,
+	[made("made", "up", "xai", name, "refresh"), made("made", "up", "xai", name, "new")] as const,
+]));
 const provider = Bun.serve({
 	port: 0, hostname: "127.0.0.1", tls: { cert: readFileSync(join(root, "leaf.pem")), key: readFileSync(join(root, "leaf.key")) },
 	async fetch(request) {
@@ -83,8 +87,11 @@ const proxyUrl = `http://127.0.0.1:${(proxy.address() as { port: number }).port}
 const network = { HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: "127.0.0.1,localhost", NODE_EXTRA_CA_CERTS: join(root, "ca.pem") };
 
 const jwt = ["x", Buffer.from(JSON.stringify({ aud: "https://api.openai.com/v1" })).toString("base64url"), "y"].join(".");
+type Saved = ReturnType<typeof saved>;
 const saved = (name: string, access: string, refresh: string, expires: number) => ({ name, source: "login", access, refresh, expires });
-const older = saved("older", chatgpt("older", "old"), made("made", "up", "older", "refresh"), now - 48 * HOUR);
+const [first, second] = ["first", "second"].map((name) => saved(name, chatgpt(name, "old"), made("made", "up", name, "refresh"), now - 48 * HOUR)) as [Saved, Saved];
+const xai = ["first", "second"].map((name) => saved(name, made("made", "up", "xai", name, "old"), made("made", "up", "xai", name, "refresh"), now - 48 * HOUR)) as [Saved, Saved];
+const flat = ({ access, refresh, expires }: Saved) => ({ type: "oauth", access, refresh, expires });
 const managed = { type: "oauth", access: "claude-sdk-oauth-managed", refresh: "claude-sdk-oauth-managed", expires: 4102444800000 };
 const auth = {
 	fake: { type: "api_key", key: "canonical-key" },
@@ -92,12 +99,12 @@ const auth = {
 		{ name: "resting", source: "login", store: "claude-cli", dirId: RESTING_DIR, blockReason: "rate_limit", blockedAt: now - 15 * HOUR, blockedUntil: now + 24 * HOUR },
 		{ name: "main", source: "login", store: "claude-cli", dirId: MAIN_DIR },
 	] },
-	"chatgpt-subscription": { type: "oauth", access: older.access, refresh: older.refresh, expires: older.expires, accounts: [
-		older,
+	"chatgpt-subscription": { ...flat(first), accounts: [
+		first, second,
 		saved("ended", chatgpt("ended", "old"), made("made", "up", "ended", "refresh"), now - 48 * HOUR),
 		{ ...saved("siwc", jwt, "made-up", now + 200 * HOUR), route: "siwc", issuer: "https://auth.example.com", clientId: "made-up", subject: "made-up", scopes: ["chatgpt.tokens.use.direct"], planUsageEnabled: true },
 	] },
-	xai: { type: "oauth", access: made("made", "up", "xai", "old"), refresh: made("made", "up", "xai", "refresh"), expires: now - 48 * HOUR },
+	xai: { ...flat(xai[0]), accounts: xai },
 };
 const realKeychains = () => execFileSync("/usr/bin/security", ["list-keychains"], { encoding: "utf8" }) + execFileSync("/usr/bin/security", ["default-keychain"], { encoding: "utf8" });
 const before = realKeychains();

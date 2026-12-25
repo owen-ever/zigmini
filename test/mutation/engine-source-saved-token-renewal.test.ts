@@ -13,18 +13,24 @@ const SPEC: GuardSpec = {
 	timeoutMs: 60_000,
 };
 const SENTINELS = 6;
+const EQUIVALENT: Record<string, string> = {
+	"host/omo-check/source/senpi/saved-token-renewal.patch#boolean-flip#0#+\t\t\t\t\treturn refused ? { error: SIGN_IN_NEEDED } : { tokenExpired: true };":
+		"The value of tokenExpired is never read: UsagePoller.#read, the only caller, just asks `\"tokenExpired\" in credential`, and its type allows only true.",
+};
 
 const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 // Only added lines are code under test; a mutated context line just stops the patch from applying.
-const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS).filter((mutant) => mutant.before.startsWith("+"));
+const all = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS).filter((mutant) => mutant.before.startsWith("+"));
+const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));
 const sample = sampleMutants(candidates, seed, SENTINELS);
 const results: Omit<MutantResult, "before" | "after">[] = [];
 
 beforeAll(async () => {
+	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
 	const first = sample[0];
 	if (!first || sample.length < SENTINELS) throw new Error("engine_source_saved_token_renewal_mutation_sample_incomplete");
 	await runControl(first, SPEC);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 }, 60_000);
 
 afterAll(() => {
@@ -33,7 +39,7 @@ afterAll(() => {
 	if (directory) {
 		mkdirSync(directory, { recursive: true });
 		writeFileSync(join(directory, `engine-source-saved-token-renewal-seed${seed}.json`),
-			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), results, survivors }, null, 2)}\n`);
+			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), excluded: EQUIVALENT, results, survivors }, null, 2)}\n`);
 	}
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
 });

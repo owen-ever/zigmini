@@ -72,6 +72,8 @@ interface Setup {
 	readonly exchange?: Exchange;
 	/** More fields of the saved account. */
 	readonly fields?: object;
+	/** The saved account as it stands, instead of an expired one. */
+	readonly saved?: object;
 	/** Runs while the token address answers. */
 	readonly duringExchange?: (r: ReturnType<typeof parts>) => void;
 }
@@ -97,6 +99,7 @@ function parts(m: Modules, dir: string, setup: Setup) {
 		writeFileSync(authPath, JSON.stringify({ [provider]: { type: "oauth", ...saved, ...setup.fields, accounts: [{ name, source: "login", ...saved, ...setup.fields }] } }));
 	};
 	save("one", "old", setup.expires ?? Date.now() - 50 * HOUR);
+	if (setup.saved !== undefined) writeFileSync(authPath, JSON.stringify({ [provider]: { type: "oauth", access: "", refresh: "", expires: 0, accounts: [{ name, source: "login", ...setup.saved }] } }));
 	const asked: string[] = [], reports: string[] = [];
 	const token = { usable: refreshOf("one", "old"), exchanges: 0 };
 	let polling: { stop(): void } | undefined;
@@ -243,6 +246,28 @@ export const PATCH_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(r.readAs(), createHash("sha256").update("two").digest("hex"));
 		}),
 	},
+	{
+		name: "a look at ChatGPT accounts reads their limits before it is answered",
+		run: (m) => rig(m, {}, async (r) => {
+			await r.poll();
+			r.signIn("two");
+			const { accounts, signInNeeded } = await r.look();
+			deepStrictEqual(r.asked, ["token", "usage, new token", "usage, other account"]);
+			// The process keeps the limits of accounts it has seen, so the refused ones of other guards may be named, too.
+			deepStrictEqual([accounts.find((limits) => limits.account === r.name)?.windows.length, signInNeeded?.includes(r.name)], [1, false]);
+		}),
+	},
+	{
+		name: "a sign-in that the engine cannot renew is left alone, without a report",
+		run: async (m) => {
+			for (const setup of [{ provider: "a-provider-without-sign-in" }, { provider: XAI, saved: { access: "fake-access", refresh: "fake-refresh" } }]) await rig(m, setup, async (r) => {
+				r.begin();
+				const before = readFileSync(r.authPath, "utf8");
+				deepStrictEqual([(await r.look()).signInNeeded, r.asked, r.reports], [[], [], []], setup.provider);
+				strictEqual(readFileSync(r.authPath, "utf8"), before, setup.provider);
+			});
+		},
+	},
 ];
 
 /** What the patch must leave as it is; these hold on the engine without it too. */
@@ -259,6 +284,14 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => rig(m, { fields: { route: "siwc", issuer: "https://auth.example.com", subject: "fake", clientId: "fake" } }, async (r) => {
 			await r.poll();
 			deepStrictEqual([r.asked, r.saved().refresh], [[], refreshOf("one", "old")]);
+		}),
+	},
+	{
+		name: "a look leaves a token alone that is still good",
+		run: (m) => rig(m, { provider: XAI, expires: Date.now() + 5 * HOUR }, async (r) => {
+			r.begin();
+			await r.look();
+			deepStrictEqual([r.asked, r.saved().refresh, r.reports], [[], refreshOf("one", "old"), []]);
 		}),
 	},
 	{
@@ -285,8 +318,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	line("+		.filter((limits) => limits.provider === provider"),
 	line("+			refused = error instanceof Error", 2),
 	line("+		return { refused, slot:"),
-	line("+				(slot) => slot.access && slot.expires !== undefined"),
-	line("+			return expired.filter("),
+	line("+			return accounts.filter("),
 	line("+	const signInNeeded = command.look"),
 	line("+		data: { accounts: subscriptionLimits.snapshot()"),
 ];
@@ -297,6 +329,5 @@ export const MUTATION_OPERATORS: readonly MutationOperator[] = [
 	{ name: "every-failure-is-a-refusal", pattern: /refreshAuthBlock\(error\) !== undefined/g, replace: () => "true" },
 	{ name: "failure-not-reported", pattern: /options\.report\(.*\);/g, replace: () => ";" },
 	{ name: "another-account-is-read", pattern: / && accountMark\(renewed\.slot, renewed\.slot\.access\) === mark/g, replace: () => "" },
-	{ name: "good-tokens-are-renewed", pattern: / && Date\.now\(\) >= slot\.expires/g, replace: () => "" },
 	{ name: "refused-accounts-not-named", pattern: /renewed\[index\]\?\.refused/g, replace: () => "false" },
 ];
