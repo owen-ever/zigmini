@@ -1,0 +1,186 @@
+{
+  "target": "bug 794 answers a turn end judges (src/decisions.ts, src/work.ts, src/hub.ts, src/main.ts, src/store.ts)",
+  "seed": 1999233276,
+  "candidates": 38,
+  "excluded": {},
+  "ms": 6487,
+  "results": [
+    {
+      "id": "src/decisions.ts#no-seq#0#const readSeq = this.store.newestSeq();",
+      "file": "src/decisions.ts",
+      "line": 908,
+      "operator": "no-seq",
+      "before": "\t\t\t\t\tconst readSeq = this.store.newestSeq();",
+      "after": "\t\t\t\t\tconst readSeq = 0;",
+      "killedBy": "802 main: an answer sent before a GET goes into review when its read is refused; a card without an answer stays open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 473
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#} else if (now >= started + this.receiptMs ||",
+      "file": "src/decisions.ts",
+      "line": 808,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t} else if (now >= started + this.receiptMs ||",
+      "after": "\t\t\t\t\t} else if (now >= started + this.receiptMs &&",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.review(decision.id, control ? \"recheck_incomplete\" : \"receipt_unknown\");",
+      "file": "src/decisions.ts",
+      "line": 810,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.review(decision.id, control ? \"recheck_incomplete\" : \"receipt_unknown\");",
+      "after": "",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 246
+    },
+    {
+      "id": "src/main.ts#seq-when-judged-main#0#decisions.settled(owner.scope, seq);",
+      "file": "src/main.ts",
+      "line": 560,
+      "operator": "seq-when-judged-main",
+      "before": "\t\tdecisions.settled(owner.scope, seq);",
+      "after": "\t\tdecisions.settled(owner.scope, store.newestSeq());",
+      "killedBy": "work: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 228
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (current.status === \"submitted\" && this.sentBy(current, readSeq)) this.review(id, \"receipt_unknown\");",
+      "file": "src/decisions.ts",
+      "line": 919,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (current.status === \"submitted\" && this.sentBy(current, readSeq)) this.review(id, \"receipt_unknown\");",
+      "after": "\t\t\t\t\t\tif (current.status === \"submitted\" || this.sentBy(current, readSeq)) this.review(id, \"receipt_unknown\");",
+      "killedBy": "802 main: an answer sent while a GET reads the session is not judged when that read is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 462
+    },
+    {
+      "id": "src/decisions.ts#operation-only#0#times.push(Date.parse(this.lastSent(decision)?.ts ?? decision.updatedAt) + this.receiptMs);",
+      "file": "src/decisions.ts",
+      "line": 852,
+      "operator": "operation-only",
+      "before": "\t\t\t\t\ttimes.push(Date.parse(this.lastSent(decision)?.ts ?? decision.updatedAt) + this.receiptMs);",
+      "after": "\t\t\t\t\ttimes.push(Date.parse(this.store.latestDecisionOperation(decision.id)?.ts ?? decision.updatedAt) + this.receiptMs);",
+      "killedBy": "main: the receipt time of a stored answer starts when it goes out, however old the answer is: the gateway looks again when that time is over",
+      "verdict": "killed",
+      "ms": 688
+    },
+    {
+      "id": "src/hub.ts#no-seq#0#const turnEndSeq = this.store.newestSeq();",
+      "file": "src/hub.ts",
+      "line": 4522,
+      "operator": "no-seq",
+      "before": "\t\t\t\tconst turnEndSeq = this.store.newestSeq();",
+      "after": "\t\t\t\tconst turnEndSeq = 0;",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 244
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#const control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "after": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent || decision.reason !== \"reissue_resend\";",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 248
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#const control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "after": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) || !resent && decision.reason !== \"reissue_resend\";",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 253
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#return (this.lastSent(decision)?.seq ?? 0) <= seq;",
+      "file": "src/decisions.ts",
+      "line": 750,
+      "operator": "statement-deletion",
+      "before": "\t\treturn (this.lastSent(decision)?.seq ?? 0) <= seq;",
+      "after": "",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 245
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "file": "src/decisions.ts",
+      "line": 809,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "after": "\t\t\t\t\t\t(settledScope === decision.scope || decision.answerRoute === \"live_response\")) {",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): rig: the answer went to the engine",
+      "verdict": "killed",
+      "ms": 184
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.refresh({ scope, seq });",
+      "file": "src/decisions.ts",
+      "line": 755,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refresh({ scope, seq });",
+      "after": "",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 249
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "file": "src/decisions.ts",
+      "line": 809,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"live_response\")) {",
+      "after": "\t\t\t\t\t\t(settledScope === decision.scope && decision.answerRoute === \"follow_up_command\")) {",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 250
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "file": "src/decisions.ts",
+      "line": 806,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t} else if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "after": "\t\t\t\t\t} else if (control || settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {",
+      "killedBy": "main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 389
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#const control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "after": "\t\t\t\t\tconst control = operation && [\"answer\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "killedBy": "main: an answer sent before the turn ended goes into review when no receipt came (question): Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#const settledScope = settled && this.sentBy(decision, settled.seq) ? settled.scope : undefined;",
+      "file": "src/decisions.ts",
+      "line": 797,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst settledScope = settled && this.sentBy(decision, settled.seq) ? settled.scope : undefined;",
+      "after": "\t\t\t\t\tconst settledScope = settled || this.sentBy(decision, settled.seq) ? settled.scope : undefined;",
+      "killedBy": "main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question): undefined is not an object (evaluating 'settled.seq')",
+      "verdict": "killed",
+      "ms": 187
+    }
+  ],
+  "survivors": []
+}

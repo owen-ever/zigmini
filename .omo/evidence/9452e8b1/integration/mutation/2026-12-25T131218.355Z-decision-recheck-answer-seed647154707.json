@@ -1,0 +1,189 @@
+{
+  "target": "bug 511 stored-answer recheck and reissue code",
+  "seed": 647154707,
+  "count": 16,
+  "candidates": 94,
+  "excluded": {
+    "src/store.ts#logical-flip#1#if (decision.workId !== null || decision.permission || decision.answerRoute !== \"follow_up_command\" ||": "Store sets command_id only with answer_route follow_up_command (claimDecision's follow-up branch; transitionDecision takes a commandId only for that route; rebindQuestion clears it when the route turns live), and never for a permission. For any other decision commandId is null, so the only matching operation has commandId null and mainInputSeq null, for which decisionOperationReceived returns false (every operation with a mainInputSeq has commandId main:<seq>). The delivered transition cannot fire for those decisions with or without the term."
+  },
+  "ms": 4072,
+  "results": [
+    {
+      "id": "src/decisions.ts#literal-swap#0#const control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "after": "\t\t\t\t\tconst control = operation && [\"answer\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "killedBy": "a recheck command the work cannot receive yet does not send the card back to recheck: reason",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const control = !resend && (request.mode === \"recheck\" || request.mode === \"request_permission\");",
+      "file": "src/store.ts",
+      "line": 5154,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst control = !resend && (request.mode === \"recheck\" || request.mode === \"request_permission\");",
+      "after": "\t\t\tconst control = !resend && (request.mode === \"recheck\" || request.mode !== \"request_permission\");",
+      "killedBy": "an answer stored with no live binding waits for review and is not sent anywhere: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath &&",
+      "file": "src/store.ts",
+      "line": 5161,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tconst live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath &&",
+      "after": "\t\t\t\t\tconst live = liveBinding !== undefined && liveBinding.sourceSessionPath !== decision.sourceSessionPath &&",
+      "killedBy": "a recheck of a stored answer to a question with a deadline sends it live when the request is back, with no command: answerRoute",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return !decision.permission && decision.submissionId !== null && decision.answerRoute === null &&",
+      "file": "src/store.ts",
+      "line": 619,
+      "operator": "logical-flip",
+      "before": "\treturn !decision.permission && decision.submissionId !== null && decision.answerRoute === null &&",
+      "after": "\treturn !decision.permission || decision.submissionId !== null && decision.answerRoute === null &&",
+      "killedBy": "a question asked again after its answer command was sent opens a new card and never sends the answer twice: invalid_delivery_transition",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#this.getWorkCommand(decision.commandId)?.delivery === \"pending\");",
+      "file": "src/store.ts",
+      "line": 5824,
+      "operator": "equality-flip",
+      "before": "\t\t\tthis.getWorkCommand(decision.commandId)?.delivery === \"pending\");",
+      "after": "\t\t\tthis.getWorkCommand(decision.commandId)?.delivery !== \"pending\");",
+      "killedBy": "a question asked again replaces the stored answer's command the work has not received yet: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#if (siblings.length !== 1 || candidates.length !== 1) return null;",
+      "file": "src/decisions.ts",
+      "line": 571,
+      "operator": "equality-flip",
+      "before": "\t\tif (siblings.length !== 1 || candidates.length !== 1) return null;",
+      "after": "\t\tif (siblings.length === 1 || candidates.length !== 1) return null;",
+      "killedBy": "a question the reopened session asks again takes the stored answer, with no new card: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 161
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#return !decision.permission && decision.submissionId !== null && decision.answerRoute === null &&",
+      "file": "src/store.ts",
+      "line": 619,
+      "operator": "equality-flip",
+      "before": "\treturn !decision.permission && decision.submissionId !== null && decision.answerRoute === null &&",
+      "after": "\treturn !decision.permission && decision.submissionId !== null && decision.answerRoute !== null &&",
+      "killedBy": "a recheck of a stored answer that never left the gateway sends that answer to the work, not a new question: answerRoute",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#if (command?.delivery === \"pending\" && command.error !== null && decision.reason !== \"owner_unavailable\") {",
+      "file": "src/decisions.ts",
+      "line": 803,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (command?.delivery === \"pending\" && command.error !== null && decision.reason !== \"owner_unavailable\") {",
+      "after": "\t\t\t\t\t\tif (command?.delivery === \"pending\" && command.error !== null || decision.reason !== \"owner_unavailable\") {",
+      "killedBy": "a recheck command the work cannot receive yet does not send the card back to recheck: reason",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#if ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason === \"recheck_resend\") && decision.answerRoute === \"live_response\") {",
+      "file": "src/decisions.ts",
+      "line": 375,
+      "operator": "equality-flip",
+      "before": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason === \"recheck_resend\") && decision.answerRoute === \"live_response\") {",
+      "after": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason !== \"recheck_resend\") && decision.answerRoute === \"live_response\") {",
+      "killedBy": "a recheck of a stored answer with the question live again resends it to the engine once, with no command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#if ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason === \"recheck_resend\") && decision.answerRoute === \"live_response\") {",
+      "file": "src/decisions.ts",
+      "line": 375,
+      "operator": "logical-flip",
+      "before": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason === \"recheck_resend\") && decision.answerRoute === \"live_response\") {",
+      "after": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || decision.reason === \"recheck_resend\") || decision.answerRoute === \"live_response\") {",
+      "killedBy": "an answer stored with no live binding waits for review and is not sent anywhere: reason",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#const control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "after": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent || decision.reason !== \"reissue_resend\";",
+      "killedBy": "an answer that went live is never sent again: its recheck asks the owner and a second recheck is refused: reason",
+      "verdict": "killed",
+      "ms": 247
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (resend && d.commandId !== null) this.setWorkCommandDelivery(d.commandId, \"superseded\", { disposition: `reissued_question:${next.sourceRequestId}` });",
+      "file": "src/store.ts",
+      "line": 5759,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (resend && d.commandId !== null) this.setWorkCommandDelivery(d.commandId, \"superseded\", { disposition: `reissued_question:${next.sourceRequestId}` });",
+      "after": "\t\t\tif (resend || d.commandId !== null) this.setWorkCommandDelivery(d.commandId, \"superseded\", { disposition: `reissued_question:${next.sourceRequestId}` });",
+      "killedBy": "a question the reopened session asks again takes the stored answer, with no new card: command_not_found",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (command?.delivery === \"pending\" && command.error !== null && decision.reason !== \"owner_unavailable\") {",
+      "file": "src/decisions.ts",
+      "line": 803,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (command?.delivery === \"pending\" && command.error !== null && decision.reason !== \"owner_unavailable\") {",
+      "after": "\t\t\t\t\t\tif (command?.delivery === \"pending\" || command.error !== null && decision.reason !== \"owner_unavailable\") {",
+      "killedBy": "a recheck command the work cannot receive yet does not send the card back to recheck: reason",
+      "verdict": "killed",
+      "ms": 215
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#const control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "file": "src/decisions.ts",
+      "line": 796,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) && !resent && decision.reason !== \"reissue_resend\";",
+      "after": "\t\t\t\t\tconst control = operation && [\"recheck\", \"request_permission\"].includes(operation.data.request.mode) || !resent && decision.reason !== \"reissue_resend\";",
+      "killedBy": "an answer that went live is never sent again: its recheck asks the owner and a second recheck is refused: reason",
+      "verdict": "killed",
+      "ms": 250
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#const resend = request.mode === \"recheck\" && contextReason === null && unsentAnswer(decision);",
+      "file": "src/store.ts",
+      "line": 5153,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst resend = request.mode === \"recheck\" && contextReason === null && unsentAnswer(decision);",
+      "after": "\t\t\tconst resend = request.mode === \"recheck\" && contextReason === null || unsentAnswer(decision);",
+      "killedBy": "a recheck command the work cannot receive yet does not send the card back to recheck: reason",
+      "verdict": "killed",
+      "ms": 222
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (decision.workId !== null || decision.permission || decision.answerRoute !== \"follow_up_command\" ||",
+      "file": "src/store.ts",
+      "line": 5580,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (decision.workId !== null || decision.permission || decision.answerRoute !== \"follow_up_command\" ||",
+      "after": "\t\t\t\tif (decision.workId !== null && decision.permission || decision.answerRoute !== \"follow_up_command\" ||",
+      "killedBy": "a recheck of a stored answer that never left the gateway sends that answer to the work, not a new question: invalid_decision_transition",
+      "verdict": "killed",
+      "ms": 132
+    }
+  ],
+  "survivors": []
+}

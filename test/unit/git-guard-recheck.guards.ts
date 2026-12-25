@@ -315,6 +315,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([t.store.getDecision(mains.id)!.bindingState, t.state(mains.id).allowedActions], ["live", ["answer"]]);
 		deepStrictEqual(t.release(t.workOwner, true), [], "only once");
 	}) },
+	// A forced rotation expires the open cards of the old session and then releases that session (bug 72).
+	{ name: "a card that a rotation expired keeps that state and reason when its session is released next", run: (m) => withSetup(m, (t) => {
+		const card = t.guardCard(t.workOwner, {});
+		t.service.rotated(t.workOwner);
+		const expired = t.store.getDecision(card.id)!;
+		deepStrictEqual([expired.bindingState, expired.reason], ["expired", "session_rotated"]);
+		deepStrictEqual(t.release(), []);
+		deepStrictEqual(t.store.getDecision(card.id), expired);
+	}) },
 	{ name: "704 a session that only lost its connection keeps its permission cards", run: (m) => withSetup(m, (t) => {
 		const permission = t.guardCard(t.workOwner, {}, true), guard = t.guardCard();
 		deepStrictEqual(t.release(), []);
