@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (work 9452e8b1): the notes list bug 800, two update requests at almost the same time. It was only in the notes of the Windows branch until now. The bugs 791, 794 and 800 are being fixed. No change for users.
 - Tests (bug 790, work 745f6ec6): the test of the global OMO warning looks at each engine folder by itself, and a new one covers a gateway without an engine. Why: a mutation run with another seed changed a line of this fix and no test noticed. No change for users.
 - Tests (work 745f6ec6): the records of the final checks are kept with the evidence. The full test run passed 9,109 tests and none failed; the unit tests ran once more after the last change of a test and passed. 3.2.0-beta and 3.1.0-beta update to the engine `0.0.1-beta`, and go back to their old engine when the update fails. The mutation tests of the changed lines found all 453 mutants. No change for users.
 - Fix (bug 784, work 745f6ec6): **Run now** on the Init-deep card no longer starts a second run while the first one is still going. Why: when a work had already started init-deep by itself, a **Run now** that arrived during that same turn wasn't recognized as the card's request. The work then surveyed the whole repository again, and both runs could write the same files. The engine now looks at the message it's answering, not at how the turn began.
