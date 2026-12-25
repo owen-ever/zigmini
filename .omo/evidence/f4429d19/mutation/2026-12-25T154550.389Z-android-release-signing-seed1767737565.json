@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 1767737565,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 5905,
+  "results": [
+    {
+      "id": "statement-deletion#0#android/build.sh:-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "file": "android/build.sh",
+      "line": 151,
+      "operator": "statement-deletion",
+      "before": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: keystore env is not the container path"
+    },
+    {
+      "id": "mount-flip#0#android/build.sh:DOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -v \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro",
+      "file": "android/build.sh",
+      "line": 150,
+      "operator": "mount-flip",
+      "before": "\tDOCKER_EXTRA+=(-v \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -v \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro",
+      "after": "\tDOCKER_EXTRA+=(-e \"$ZIGMINI_ANDROID_STORE_PASSWORD_FILE\":/signing/store.pass:ro -v \"$ZIGMINI_ANDROID_KEY_PASSWORD_FILE\":/signing/key.pass:ro",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: store password file not mounted read-only"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:keyAlias = signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_ALIAS\")",
+      "file": "android/app/build.gradle.kts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "                keyAlias = signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_ALIAS\")",
+      "after": "                ",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEY_ALIAS not used"
+    },
+    {
+      "id": "volume-pattern#0#android/build.sh:volume:*/*)",
+      "file": "android/build.sh",
+      "line": 139,
+      "operator": "volume-pattern",
+      "before": "\tvolume:*/*)",
+      "after": "\tvolume:*)",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: volume without a file name: exit 0"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys",
+      "file": "android/app/build.gradle.kts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys",
+      "after": "",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: empty values are not treated as missing"
+    },
+    {
+      "id": "variable-rename#1#android/build.sh:for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 134,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE_X; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_KEY_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "project-filter#0#android/app/build.gradle.kts:val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "file": "android/app/build.gradle.kts",
+      "line": 21,
+      "operator": "project-filter",
+      "before": "    val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "after": "    val releaseTask = allTasks.any { Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: release task detection wrong"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 134,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "variable-rename#1#android/build.sh:-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "file": "android/build.sh",
+      "line": 151,
+      "operator": "variable-rename",
+      "before": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "after": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS_X\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: /tmp/zgw-mutant-run-8sbggp/zgw-release-sign-DHfMGU/android/build.sh: line 152: ZIGMINI_ANDROID_KEY_ALIAS_X: unbound variable"
+    },
+    {
+      "id": "test-flip#0#android/build.sh:[ -n \"${!name:-}\" ] || { echo \"릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 132,
+      "operator": "test-flip",
+      "before": "\t\t[ -n \"${!name:-}\" ] || { echo \"릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)\" >&2; exit 1; }",
+      "after": "\t\t[ -z \"${!name:-}\" ] || { echo \"릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)\" >&2; exit 1; }",
+      "killedBy": "release without any signing variable exits 1 and never starts a container: message does not name the first missing variable"
+    }
+  ],
+  "survivors": []
+}

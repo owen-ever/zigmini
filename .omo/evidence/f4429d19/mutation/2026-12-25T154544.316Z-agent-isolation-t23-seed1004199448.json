@@ -1,0 +1,186 @@
+{
+  "target": "agent isolation todo 23: src/store.ts 294 outcome re-read, final publish authority, Q1 park/resume, Q2 stage continuation; collaboration-admission.ts; hub.ts definite refusals",
+  "seed": 1004199448,
+  "candidates": 239,
+  "excluded": {},
+  "ms": 15103,
+  "results": [
+    {
+      "id": "src/agent/collaboration-session.ts#equality-flip#1#if (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "file": "src/agent/collaboration-session.ts",
+      "line": 80,
+      "operator": "equality-flip",
+      "before": "\t\tif (conv !== undefined && inputs !== undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "after": "\t\tif (conv !== undefined && inputs === undefined && !inputs.has(this.sessions.get(conv)?.binding.inputId ?? \"\")) return;",
+      "killedBy": "T23-A2 F9 a settle retires only the gateway session of an input it consumed; the bridge keeps a binding whose input has not run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 638
+    },
+    {
+      "id": "src/hub.ts#return-change#0#return null;",
+      "file": "src/hub.ts",
+      "line": 1087,
+      "operator": "return-change",
+      "before": "\t\t\treturn null;",
+      "after": "\t\t\treturn \"context_changed\";",
+      "killedBy": "T23-Q1 the Hub answers a parked deny with no continuation, tells the requester at once, and refuses an outcome of an unknown execution: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 625
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (gate.mode === \"authority\" && source.agentId !== null) {",
+      "file": "src/store.ts",
+      "line": 2853,
+      "operator": "logical-flip",
+      "before": "\t\tif (gate.mode === \"authority\" && source.agentId !== null) {",
+      "after": "\t\tif (gate.mode === \"authority\" || source.agentId !== null) {",
+      "killedBy": "T23-Q2 an execution's stage waits for its asking run to settle, then continues that request once as an owner_answer activation: gate.access is not a function. (In 'gate.access(this.db, source.agentId)', 'gate.access' is undefined)",
+      "verdict": "killed",
+      "ms": 970
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!stage) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "file": "src/store.ts",
+      "line": 2870,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!stage) throw new CollaborationStoreError(\"stage_not_found\", 404);",
+      "after": "",
+      "killedBy": "T23-Q2 a stage without an owner decision has no continuation, and an unknown transfer has no outcome: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1035
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.refuseAgentRequest(request, \"owner_stop\");",
+      "file": "src/store.ts",
+      "line": 2785,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.refuseAgentRequest(request, \"owner_stop\");",
+      "after": "",
+      "killedBy": "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 692
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!this.agentRequestHeldOnPermission(request.id)) continue;",
+      "file": "src/store.ts",
+      "line": 2779,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!this.agentRequestHeldOnPermission(request.id)) continue;",
+      "after": "\t\t\t\tif (this.agentRequestHeldOnPermission(request.id)) continue;",
+      "killedBy": "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 704
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "file": "src/store.ts",
+      "line": 1230,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "after": "\t\t\t\t\tif (request || !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "killedBy": "T23-Q1 an owner input while the peer request waits on its own 294 card parks it: not ended, the card stays open, its requester is not told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 394
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (asking && !asking.quiesced) return null;",
+      "file": "src/store.ts",
+      "line": 2833,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (asking && !asking.quiesced) return null;",
+      "after": "\t\t\tif (asking && asking.quiesced) return null;",
+      "killedBy": "T23-Q2 an execution's stage waits for its asking run to settle, then continues that request once as an owner_answer activation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1062
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#fresh.inputId === input.previousBinding.inputId || fresh.sessionPath !== input.previousBinding.sessionPath ||",
+      "file": "src/store.ts",
+      "line": 2911,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tfresh.inputId === input.previousBinding.inputId || fresh.sessionPath !== input.previousBinding.sessionPath ||",
+      "after": "\t\t\t\tfresh.inputId === input.previousBinding.inputId && fresh.sessionPath !== input.previousBinding.sessionPath ||",
+      "killedBy": "T23-Q2 the owner-turn continuation's admission refuses every binding that is not its own fresh input, and waits while the owner's turn is open: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1150
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!(error instanceof CollaborationStoreError) || !COLLABORATION_DEFINITE_REFUSALS.has(error.code)) throw error;",
+      "file": "src/store.ts",
+      "line": 2020,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (!(error instanceof CollaborationStoreError) || !COLLABORATION_DEFINITE_REFUSALS.has(error.code)) throw error;",
+      "after": "",
+      "killedBy": "T23-D3 a commit refusal that is not an authority refusal still surfaces and the request stays result_preparing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 364
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!(error instanceof CollaborationStoreError) || !COLLABORATION_DEFINITE_REFUSALS.has(error.code)) throw error;",
+      "file": "src/store.ts",
+      "line": 2020,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t\tif (!(error instanceof CollaborationStoreError) || !COLLABORATION_DEFINITE_REFUSALS.has(error.code)) throw error;",
+      "after": "\t\t\t\t\tif ((error instanceof CollaborationStoreError) || !COLLABORATION_DEFINITE_REFUSALS.has(error.code)) throw error;",
+      "killedBy": "T23-D3 a revoke-all and regrant during the run (new authority epoch) refuses the final publish: no result, the request ends interrupted and the requester is told: authority_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 337
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!isDeepStrictEqual(this.agentBinding(source.convId), source)) throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "file": "src/store.ts",
+      "line": 2860,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!isDeepStrictEqual(this.agentBinding(source.convId), source)) throw new CollaborationStoreError(\"transfer_scope_changed\");",
+      "after": "",
+      "killedBy": "T23-Q2 a denied owner-turn stage whose binding was replaced can no longer continue and is skipped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1111
+    },
+    {
+      "id": "host/omo-bridge/agent-collaboration.ts#equality-flip#1#if (reservationId !== undefined && (data.inputEvidence !== \"client_entry\" || !continuation)) return fail(\"invalid_binding\");",
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 186,
+      "operator": "equality-flip",
+      "before": "\t\tif (reservationId !== undefined && (data.inputEvidence !== \"client_entry\" || !continuation)) return fail(\"invalid_binding\");",
+      "after": "\t\tif (reservationId !== undefined && (data.inputEvidence === \"client_entry\" || !continuation)) return fail(\"invalid_binding\");",
+      "killedBy": "T23-Q2 the bridge binds a stage continuation only as a reserved peer input, keeps it writable, and refuses it beside a read continuation: invalid_binding",
+      "verdict": "killed",
+      "ms": 1185
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);#copy2",
+      "file": "src/store.ts",
+      "line": 2782,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.writeAgentActivation({ ...activation, state: \"rejected\", quiesced: true, revision: activation.revision + 1 }, activation.revision);",
+      "after": "",
+      "killedBy": "T23-A2 F4 Stop after an allow queued for the parked request rejects that continuation and ends the request once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 707
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "file": "src/store.ts",
+      "line": 1230,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (request && !agentRequestTerminal(request.state) && request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "after": "\t\t\t\t\tif (request && !agentRequestTerminal(request.state) || request.state !== \"cancel_requested\" && !this.agentRequestHeldOnPermission(request.id)) {",
+      "killedBy": "T23-Q1 an owner input while the peer request waits on its own 294 card parks it: not ended, the card stays open, its requester is not told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 375
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#if (!decision || decision.revision !== stage.decisionRevision || decision.submissionId === null || ![\"delivered\", \"closed\"].includes(decision.status)) {",
+      "file": "src/store.ts",
+      "line": 2847,
+      "operator": "logical-flip",
+      "before": "\t\tif (!decision || decision.revision !== stage.decisionRevision || decision.submissionId === null || ![\"delivered\", \"closed\"].includes(decision.status)) {",
+      "after": "\t\tif (!decision || decision.revision !== stage.decisionRevision || decision.submissionId === null && ![\"delivered\", \"closed\"].includes(decision.status)) {",
+      "killedBy": "T23-Q2 the stage decision is re-read: a changed revision, a missing submission or a reopened status refuses the continuation: submission_id=NULL",
+      "verdict": "killed",
+      "ms": 1077
+    }
+  ],
+  "survivors": []
+}
