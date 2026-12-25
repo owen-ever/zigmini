@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { engineSourceFolder } from "./engine-source-checkout.ts";
 
 // Loader of the engine source patch guards (engine 5.1.188 and later). The gateway's engine changes are patches of the
@@ -55,12 +55,28 @@ function removeOrphans(temp: string): void {
 	}
 }
 
-/** Clones the packages of `base` (copy on write on APFS), without their installed packages, and writes `texts` into the clone. */
+/**
+ * Gives `folder` of the clone its node_modules: a folder of links, one per package. A link to the whole folder would bring in the
+ * workspace packages of `base`, which no patch changes (bug 782), so those lead to the clone's own. The other packages lead to `base`.
+ * Of a `file:` dependency Bun installs a copy, so its folder comes from the manifest.
+ */
+function linkInstalled(base: string, tree: string, folder: string): void {
+	const installed = join(base, folder, "node_modules"), own = join(tree, folder, "node_modules");
+	if (!existsSync(installed)) return;
+	const { dependencies, devDependencies } = JSON.parse(readFileSync(join(base, folder, "package.json"), "utf8")) as Record<string, Record<string, string> | undefined>;
+	const declared = { ...devDependencies, ...dependencies };
+	for (const name of readdirSync(installed).flatMap((entry) => entry.startsWith("@") ? readdirSync(join(installed, entry)).map((part) => join(entry, part)) : [entry])) {
+		const path = declared[name]?.startsWith("file:") ? join(folder, declared[name].slice(5)) : relative(realpathSync(base), realpathSync(join(installed, name)));
+		mkdirSync(dirname(join(own, name)), { recursive: true });
+		symlinkSync(join(path.includes("node_modules") ? base : tree, path), join(own, name));
+	}
+}
+
+/** Clones the packages of `base` (copy on write on APFS), with links to their installed packages, and writes `texts` into the clone. */
 function cloneOf(base: string, texts: ReadonlyMap<string, string>): string {
 	const temp = realpathSync(tmpdir());
 	removeOrphans(temp);
 	const tree = mkdtempSync(join(temp, `zgw-engine-source-${process.pid}-`));
-	const link = (from: string, to: string) => { mkdirSync(dirname(to), { recursive: true }); symlinkSync(from, to); };
 	const copyPackages = (folder: string): void => {
 		for (const name of readdirSync(join(base, folder))) {
 			const path = join(folder, name);
@@ -71,17 +87,14 @@ function cloneOf(base: string, texts: ReadonlyMap<string, string>): string {
 			for (const part of readdirSync(join(base, path))) if (!LEFT_OUT.has(part)) cpSync(join(base, path, part), join(tree, path, part), { recursive: true });
 			for (const part of ["test/helpers", "test/support"])
 				if (existsSync(join(base, path, part))) cpSync(join(base, path, part), join(tree, path, part), { recursive: true });
-			if (existsSync(join(base, path, "node_modules"))) link(join(base, path, "node_modules"), join(tree, path, "node_modules"));
-			// A workspace package is found here before the installed ones, whose links lead to the unmodified packages.
-			const { name: packageName } = JSON.parse(readFileSync(join(base, path, "package.json"), "utf8")) as { name?: string };
-			if (packageName !== undefined) link(join(tree, path), join(tree, "packages/node_modules", packageName));
+			linkInstalled(base, tree, path);
 		}
 	};
 	copyPackages("packages");
 	// The shared helpers of upstream's test fixtures; a guard may build its run with such a fixture.
 	if (existsSync(join(base, "test-support"))) cpSync(join(base, "test-support"), join(tree, "test-support"), { recursive: true });
 	for (const name of readdirSync(base)) if (/^(?:package|tsconfig[^/]*)\.json$/.test(name)) cpSync(join(base, name), join(tree, name));
-	link(join(base, "node_modules"), join(tree, "node_modules"));
+	linkInstalled(base, tree, ".");
 	for (const [path, text] of texts) {
 		mkdirSync(dirname(join(tree, path)), { recursive: true });
 		writeFileSync(join(tree, path), text);
