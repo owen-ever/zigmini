@@ -86,6 +86,13 @@ fun isGatewayId(id: String): Boolean = GATEWAY_ID.matches(id)
 /** A one-time enrollment token as the gateway issues it (base64url); anything else is never sent. */
 fun isEnrollToken(token: String): Boolean = TOKEN.matches(token)
 
+/** One decoded value of an enrollment text; null when it is malformed. The overload that takes a Charset exists only since Android 13 (bug 824). */
+fun decodeEnrollValue(value: String): String? = try {
+    URLDecoder.decode(value, "UTF-8")
+} catch (_: IllegalArgumentException) {
+    null
+}
+
 /** The decoded fields of a `zigmini://enroll?` text; null for another scheme or a malformed or repeated field. */
 private fun enrollFields(text: String): Map<String, String>? {
     val trimmed = text.trim()
@@ -94,7 +101,7 @@ private fun enrollFields(text: String): Map<String, String>? {
     for (part in trimmed.substring(ENROLL_PREFIX.length).split('&')) {
         val eq = part.indexOf('=')
         if (eq <= 0) return null
-        val value = runCatching { URLDecoder.decode(part.substring(eq + 1), Charsets.UTF_8) }.getOrNull() ?: return null
+        val value = decodeEnrollValue(part.substring(eq + 1)) ?: return null
         if (fields.put(part.substring(0, eq), value) != null) return null
     }
     return fields

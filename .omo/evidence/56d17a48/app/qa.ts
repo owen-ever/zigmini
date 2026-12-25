@@ -6,9 +6,11 @@ import { createServer, type Server } from "node:tls";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { deflateSync } from "node:zlib";
+import { Database } from "bun:sqlite";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine } from "../../../../test/contract/harness.ts";
 import { removeOwnedTemp } from "../../../../test/fixtures/owned-temp.ts";
 import { appIdentity } from "../../../../src/app-tls.ts";
+import { hashSecret } from "../../../../src/devices.ts";
 
 const [api, apk, olderApk, emulator, out] = process.argv.slice(2) as [string, string, string, string, string];
 if (!out) throw new Error("usage: qa.ts <26|33> <new apk> <3.2.0-beta apk> <emulator.sh> <output folder>");
@@ -115,9 +117,15 @@ function newHome(name: string, access: object): void {
 	setAccess(access);
 }
 let stopGateway: (() => Promise<void>) | null = null;
+/** The gateway stores QR tokens and device credentials as hashes only; these tell a secret in its log from a long name. */
+const secretHashes = new Set<string>();
 async function gatewayDown(): Promise<void> {
-	await stopGateway?.();
+	if (stopGateway === null) return;
+	await stopGateway();
 	stopGateway = null;
+	const db = new Database(join(home, "data", "gateway.sqlite"));
+	for (const { hash } of db.query<{ hash: string }, []>("SELECT secret_hash AS hash FROM devices UNION SELECT token_hash FROM enroll_tokens").all()) secretHashes.add(hash);
+	db.close();
 }
 async function gatewayUp(): Promise<void> {
 	const child = Bun.spawn(["bun", "src/main.ts"], {
@@ -335,6 +343,20 @@ async function phoneBefore(): Promise<void> {
 }
 
 async function olderApp(): Promise<void> {
+	if (Number(api) < 33) {
+		// Bug 824: on these phones the released app reads no enrollment text at all, so it cannot enroll the way before either.
+		newHome("older", BEFORE);
+		await gatewayUp();
+		await install(olderApk);
+		await freshApp();
+		await paste((await mint("1")).payload);
+		await until("the older app's sentence", withText(T.unknownQr));
+		await shoot("older-0-version-1-qr");
+		check((await devices()).length === 0, "the older app sent nothing");
+		step("3.2.0-beta app: reads no enrollment text on this Android (bug 824)");
+		await gatewayDown();
+		return;
+	}
 	await enrolledBefore("older", olderApk);
 	step("3.2.0-beta app: enrolled before, still works");
 	await freshApp();
@@ -370,8 +392,12 @@ try {
 	await h.stop();
 	removeOwnedTemp(root);
 }
-const secretLines = log.join("").split("\n").filter((line) => /[A-Za-z0-9_-]{43}/.test(line)).length;
-if (secretLines > 0) failure ??= `${secretLines} gateway log lines have a long secret`;
+const LONG = /[A-Za-z0-9_-]{43,}/g, longNames = log.join("").match(LONG) ?? [];
+const leaked = longNames.filter((text) => secretHashes.has(hashSecret(text))).length;
+// The lines without what stands in the long names: they say what those names are.
+const longLines = [...new Set(log.join("").split("\n").filter((line) => line.match(LONG)).map((line) => line.replace(LONG, (text) => `<${text.length}>`).replace(/[0-9a-f-]{8,}/g, "<id>").replace(/\d+/g, "N").slice(0, 140)))];
+console.log("LOG", JSON.stringify({ knownSecrets: secretHashes.size, longNames: longNames.length, leaked, longLines }));
+if (secretHashes.size === 0 || leaked > 0) failure ??= `${leaked} of ${secretHashes.size} known secrets are in the gateway log`;
 writeFileSync(join(out, `api${api}-result.json`), `${JSON.stringify({ api, steps, failure }, null, 1)}\n`);
 console.log(failure === null ? `APP_QA_PASSED api=${api} steps=${steps.length}` : `APP_QA_FAILED ${failure}`);
 process.exit(failure === null ? 0 : 1);
