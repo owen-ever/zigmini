@@ -139,6 +139,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		]);
 		deepStrictEqual(calls.length, 2);
 	} },
+	{ name: "expired-claude-login-shows-what-the-engine-holds-after-a-look", run: async ({ usage }) => {
+		const { fetch, calls } = fake();
+		const expired = keychain({ [SERVICE]: secret({ accessToken: "t", expiresAt: NOW }) }).read;
+		const at = "2026-10-19T00:00:00.000Z";
+		let looks = 0;
+		const rows = async (accounts: readonly UsageModule.EngineLimits[], item = expired, auth: object = cliAuth({}, {})) => usage.collectUsage(auth, null, NOW,
+			{ fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: item, engineLimits: async () => { looks++; return accounts; } });
+		const limits = (account: string, more: Partial<UsageModule.EngineLimits> = {}): UsageModule.EngineLimits =>
+			({ provider: "anthropic-subscription", account, windows: [{ label: "5h", usedPercent: 0 }, { label: "7d fable", usedPercent: 91.6, resetsAt: at }], ...more });
+		const shown = [{ label: "5h", remaining: 100, resetsAt: null }, { label: "7d fable", remaining: 8, resetsAt: Date.parse(at) }];
+		deepStrictEqual((await rows([limits("c1"), limits("c0", { windows: [{ label: "7d", usedPercent: 3 }] }), { ...limits("c0"), provider: "chatgpt-subscription" }])).map((row) => [row.status, row.windows]),
+			[["ok", [{ label: "7d", remaining: 97, resetsAt: null }]], ["ok", shown]]);
+		deepStrictEqual([looks, calls.length], [1, 0], "one look for all accounts, and the expired token is sent nowhere");
+		const notRenewed = "로그인을 갱신하지 못함. 계속되면 설정 > 모델 계정에서 다시 로그인하세요";
+		deepStrictEqual((await rows([limits("c0", { error: "old numbers" }), limits("c1", { windows: [] })], expired, cliAuth({}, {}, {}))).map((row) => [row.status, row.detail, row.windows]),
+			Array.from({ length: 3 }, () => ["failed", notRenewed, []]));
+		looks = 0;
+		await rows([], keychain({ [SERVICE]: secret({ accessToken: "t", expiresAt: NOW + 1 }) }).read);
+		deepStrictEqual((await rows([], expired, { xai: { access: "t", expires: NOW } })).map((row) => row.status), ["expired"]);
+		deepStrictEqual(looks, 0, "a login that is still good, and one of another provider, need no look");
+		const [unanswered] = await usage.collectUsage(cliAuth({}), null, NOW, { fetch, endpoints: ENDPOINTS, dir: AGENT, platform: "darwin", keychain: expired, engineLimits: () => Promise.reject(new Error("runtime_lost")) });
+		deepStrictEqual([unanswered?.status, unanswered?.detail], ["expired", undefined]);
+	} },
 	{ name: "claude-cli-credential-file-off-macos", run: async ({ usage }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-usage-guard-"));
 		try {
@@ -290,6 +313,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/usage.ts", anchor: "function claudeWindows(" },
 	{ file: "src/usage.ts", anchor: "function codexWindows(" },
 	{ file: "src/usage.ts", anchor: "function headersFor(" },
+	{ file: "src/usage.ts", anchor: "async function askEngine(" },
 	{ file: "src/usage.ts", anchor: "async function lookup(" },
 	{ file: "src/usage.ts", anchor: "export async function collectUsage(" },
 	{ file: "src/usage.ts", anchor: "function describeWindow(" },

@@ -87,12 +87,13 @@ import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { recoverWorks } from "./work-recovery.ts";
 import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { createUsageReport } from "./usage.ts";
+import { createUsageReport, type EngineLimits } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
+import { CLAUDE_PROVIDER } from "./accounts/engine-methods.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
@@ -314,7 +315,10 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
-		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
+		usageReport: createUsageReport({
+			dir: agentDir(), inContainer: existsSync("/.dockerenv"),
+			engineLimits: async () => (await omo.command<{ accounts: EngineLimits[] }>("get_subscription_limits", { look: CLAUDE_PROVIDER })).accounts,
+		}),
 		guard: messageGuard,
 		documents: attachmentService,
 		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },

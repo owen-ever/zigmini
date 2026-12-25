@@ -1,0 +1,45 @@
+2026-12-25 12:59 KST, read-only requests with the "Continue with ChatGPT" sign-in of this computer; no token, account or body is kept
+
+token: audience "https://api.openai.com/v1", scopes "chatgpt.tokens.use.direct email offline_access openid profile resource.invoke", claim names aud, client_id, exp, https://api.openai.com/auth, iat, iss, jti, nbf, scope, sub
+
+the model list, a control that must work
+GET https://api.openai.com/v1/models -> 200 
+body fields: models
+headers about limits: none
+header names: access-control-expose-headers, alt-svc, cache-control, cf-cache-status, cf-ray, connection, content-encoding, content-type, date, etag, server, set-cookie, set-cookie, set-cookie, strict-transport-security, transfer-encoding, x-content-type-options, x-oai-request-id, x-openai-proxy-wasm
+
+Codex CLI with a ChatGPT login
+GET https://chatgpt.com/backend-api/wham/usage -> 401 no_matching_rule rejected_by_access_enforcement
+body fields: error, status
+headers about limits: none
+header names: cf-cache-status, cf-ray, connection, content-length, content-type, cross-origin-opener-policy, date, nel, referrer-policy, report-to, server, set-cookie, set-cookie, set-cookie, strict-transport-security, x-content-type-options, x-error-json, x-openai-authorization-error, x-openai-ide-error-code, x-openai-internal-caller
+
+the usage page of the ChatGPT settings, per app
+GET https://chatgpt.com/backend-api/wham/usage/chatpass/apps -> 401 no_matching_rule rejected_by_access_enforcement
+body fields: error, status
+headers about limits: none
+header names: cf-cache-status, cf-ray, connection, content-length, content-type, cross-origin-opener-policy, date, nel, referrer-policy, report-to, server, set-cookie, set-cookie, set-cookie, strict-transport-security, x-content-type-options, x-error-json, x-openai-authorization-error, x-openai-ide-error-code, x-openai-internal-caller
+
+Codex CLI, path style CodexApi
+GET https://chatgpt.com/api/codex/usage -> 200 
+body fields: not JSON
+headers about limits: none
+header names: cache-control, cf-cache-status, cf-ray, connection, content-encoding, content-security-policy, content-security-policy-report-only, content-type, cross-origin-opener-policy, date, link, referrer-policy, report-to, reporting-endpoints, server, server-timing, set-cookie, set-cookie, set-cookie, set-cookie, set-cookie, strict-transport-security, transfer-encoding, x-content-type-options, x-openai-proxy-wasm, x-powered-by
+
+the same path on the API host
+GET https://api.openai.com/api/codex/usage -> 404 
+body fields: not JSON
+headers about limits: none
+header names: access-control-expose-headers, alt-svc, cf-cache-status, cf-ray, connection, date, server, set-cookie, strict-transport-security, transfer-encoding, x-content-type-options
+
+the same path under /v1
+GET https://api.openai.com/v1/codex/usage -> 404 
+body fields: not JSON
+headers about limits: none
+header names: access-control-expose-headers, alt-svc, cf-cache-status, cf-ray, connection, date, server, set-cookie, strict-transport-security, transfer-encoding, x-content-type-options
+
+the usual name under /v1
+GET https://api.openai.com/v1/usage -> 401 no_matching_rule rejected_by_access_enforcement
+body fields: error, status
+headers about limits: none
+header names: access-control-expose-headers, alt-svc, cf-cache-status, cf-ray, connection, content-length, content-type, date, server, set-cookie, strict-transport-security, x-content-type-options, x-error-json, x-openai-authorization-error, x-openai-ide-error-code, x-openai-internal-caller, x-request-id

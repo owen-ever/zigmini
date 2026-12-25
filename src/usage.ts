@@ -12,8 +12,8 @@ import { say, type Text } from "./server-text.ts";
  * and asks each provider's usage API itself, the way omo-usage 0.1.0 (MIT, orientpine) does. The token comes from
  * `auth.json`, or, for a Claude account signed in through the Claude CLI (`store: "claude-cli"`, engine 5.1.79), from the
  * CLI's own credential store for that account's config dir. Tokens are read as they stand and never refreshed: a refresh
- * would replace the token the CLI holds. Tokens, emails and account ids never leave this module: the report names an
- * account by its slot name only.
+ * would replace the token the CLI holds. For an expired Claude login the engine is asked instead, which has the Claude CLI
+ * renew it (bug 796). Tokens, emails and account ids never leave this module: the report names an account by its slot name only.
  */
 const USAGE_DESCRIPTION: Text = { en: "View usage for signed-in model accounts (answered by the gateway)", ko: "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)" };
 export const USAGE_COMMAND = { name: "usage", get description() { return say(USAGE_DESCRIPTION); }, source: "extension" };
@@ -40,6 +40,10 @@ const USAGE_TEXT = {
 	notShared: {
 		en: "This sign-in doesn't report the remaining limit. You can see it on the usage page in the ChatGPT settings: https://chatgpt.com/settings/usage",
 		ko: "이 로그인 방식은 남은 한도를 알려 주지 않습니다. ChatGPT 설정의 사용량 페이지에서 볼 수 있습니다: https://chatgpt.com/settings/usage",
+	},
+	notRenewed: {
+		en: "couldn't renew the sign-in; if this keeps happening, sign in again under Settings > Model accounts",
+		ko: "로그인을 갱신하지 못함. 계속되면 설정 > 모델 계정에서 다시 로그인하세요",
 	},
 	noToken: { en: "No token", ko: "토큰 없음" },
 	http: { en: "HTTP {status}", ko: "HTTP {status}" },
@@ -362,6 +366,14 @@ function headersFor(account: Account, kind: UsageKind, access: string): Record<s
 	return headers;
 }
 
+/** One account in the engine's answer to `get_subscription_limits`; `error` says why its last look brought nothing newer. */
+export interface EngineLimits {
+	readonly provider: string;
+	readonly account: string;
+	readonly windows: readonly { readonly label: string; readonly usedPercent: number; readonly resetsAt?: string }[];
+	readonly error?: string;
+}
+
 export interface UsageDeps {
 	readonly fetch?: typeof fetch;
 	readonly endpoints?: Readonly<Record<UsageKind, string>>;
@@ -371,6 +383,17 @@ export interface UsageDeps {
 	/** Picks the Claude CLI credential store: the Keychain on `darwin`, the config dir's file elsewhere. */
 	readonly platform?: string;
 	readonly keychain?: (service: string) => Promise<string | null>;
+	/** Has the engine look at the Claude accounts it knows nothing current of, and tells what it holds afterwards. */
+	readonly engineLimits?: () => Promise<readonly EngineLimits[]>;
+}
+
+/** Bug 796: the engine's values for a Claude account whose login has expired. An engine that does not answer leaves it expired. */
+async function askEngine(base: Pick<UsageRow, "provider" | "slot" | "pinned" | "windows">, account: Account, engineLimits: NonNullable<UsageDeps["engineLimits"]>): Promise<UsageRow> {
+	const answer = await engineLimits().catch(() => null);
+	if (answer === null) return { ...base, status: "expired" };
+	const limits = answer.find((entry) => entry.provider === account.provider && entry.account === account.name);
+	const windows = limits === undefined || limits.error !== undefined ? [] : limits.windows.flatMap((window) => windowOf(window.label, window.usedPercent, epoch(window.resetsAt)));
+	return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: say(USAGE_TEXT.notRenewed) };
 }
 
 async function lookup(account: Account, now: number, deps: UsageDeps): Promise<UsageRow> {
@@ -379,7 +402,8 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 	const { access, expires } = "cliDir" in account.credential ? await cliCredential(account.credential.cliDir, deps) : account.credential;
 	// Bug 763: before the expiry, because a renewed token would not bring the limit either.
 	if (account.siwc && access !== null) return { ...base, status: "notShared" };
-	if (expires !== null && expires <= now) return { ...base, status: "expired" };
+	if (expires !== null && expires <= now)
+		return "cliDir" in account.credential && deps.engineLimits !== undefined ? askEngine(base, account, deps.engineLimits) : { ...base, status: "expired" };
 	if (access === null) return { ...base, status: "failed", detail: say(USAGE_TEXT.noToken) };
 	try {
 		const response = await (deps.fetch ?? fetch)((deps.endpoints ?? USAGE_ENDPOINTS)[account.kind], {
@@ -399,10 +423,13 @@ async function lookup(account: Account, now: number, deps: UsageDeps): Promise<U
 /** `last` holds the newest windows of each account in its slot (key provider/name/owner); a 429 shows them, and without them the slot failed. */
 export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}, last = new Map<string, readonly UsageWindow[]>()): Promise<UsageRow[]> {
 	const used = lastUsed(poolState);
+	const ask = deps.engineLimits;
+	let asked: Promise<readonly EngineLimits[]> | undefined;
+	const own: UsageDeps = ask === undefined ? deps : { ...deps, engineLimits: () => asked ??= ask() };
 	return Promise.all(readAccounts(auth, deps.dir).map(async (account) => {
 		const key = `${account.provider}/${account.name}`;
 		const owned = `${key}/${ownerOf(account)}`;
-		let row = await lookup(account, now, deps);
+		let row = await lookup(account, now, own);
 		if (row.status === "ok") last.set(owned, row.windows);
 		if (row.status === "limited") {
 			const windows = last.get(owned);
