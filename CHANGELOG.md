@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Tests (work 745f6ec6): the records of the checks before the full test run are kept with the evidence. 3.2.0-beta and 3.1.0-beta update to the engine `0.0.1-beta`, and go back to their old engine when the update fails. The mutation tests of the changed lines found all 453 mutants. No change for users.
 - Fix (bug 784, work 745f6ec6): **Run now** on the Init-deep card no longer starts a second run while the first one is still going. Why: when a work had already started init-deep by itself, a **Run now** that arrived during that same turn wasn't recognized as the card's request. The work then surveyed the whole repository again, and both runs could write the same files. The engine now looks at the message it's answering, not at how the turn began.
   - **Run now** still works in a work that never ran init-deep, during its turn and after it. If you ask for init-deep again yourself, it runs.
   - This is an engine patch (`init-deep-advisor`). It's in the engine `0.0.1-beta`, which the gateway now uses (was `5.1.188-zgw.1`). The update installs it, so there's no step for users.
