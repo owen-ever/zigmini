@@ -1,5 +1,5 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
-import { GIT_GUARD_CLEARED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
+import { GIT_GUARD_CLEARED, GIT_GUARD_ENDED, PERMISSION_WITHDRAWN, type DecisionOwner, type DecisionService } from "./decisions.ts";
 import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, goesAgain, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
@@ -10,7 +10,7 @@ import type { AccountsStatus } from "./accounts/types.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { mediaFile } from "./media.ts";
-import { DecisionStoreError, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
+import { DecisionStoreError, markedGuardCard, releasedWorkQuestion, instructionDone, type Decision, type DecisionSubmission, type LedgerEntry, type LedgerEntryInput, type LedgerState, type MainInput, type MainInputSource, type Store, type StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
@@ -51,6 +51,7 @@ import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected, SUMMARY_DAMAGED } from "./engine/original-input.ts";
 import { idleProviderRetry, PROVIDER_RETRY_RPC, ProviderRetryQueue, providerRetry, sameProviderRetry, type ProviderRetry } from "./engine/provider-retry.ts";
 import { testCrashPoint } from "./test-crash.ts";
+import { dialogReceipts } from "./work.ts";
 import { ownedStopReceipt } from "./work-watch.ts";
 import { stopSession as stopEngineSession } from "./engine/owned-execution.ts";
 import { takeGuardAllow, type GuardAllow } from "./security/git-guard.ts";
@@ -2066,14 +2067,14 @@ export class Hub {
 					await this.ensureSession(current);
 					await this.drainLine(conv.id);
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
-				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
+				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0 || this.hasOpenGuardCard(current)) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
 				if (conv.id === "main" && this.reconnectProviderRetry && current.threadId) {
 					const { sessionId } = await this.ensureSession(current);
 					const state = await this.requireOmo().command<unknown>("get_state", { sessionId });
 					if (generation !== this.generation || this.rt("main").sessionId !== sessionId) return;
 					this.reconnectProviderRetry = false;
-					this.observeMainProviderRetry(sessionId, idleProviderRetry(state));
+					this.observeMainProviderRetry(sessionId, this.mainProviderRetryOffer(state));
 				}
 				if (this.options.replies?.settings().mode === "all-replies" && current.threadId) {
 					if (this.rt(conv.id).sessionId) await this.syncLedger(conv.id);
@@ -2712,6 +2713,7 @@ export class Hub {
 		const generation = this.generation;
 		const from = conv.threadId;
 		const admittedUser = this.store.lastSeq(convId, "message.user");
+		const admittedAnswer = this.store.lastSeq(convId, "decision.operation");
 		const handoffThrough = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
 		const latch = Promise.withResolvers<void>();
 		rt.rotating = true;
@@ -2788,6 +2790,8 @@ export class Hub {
 				rt.sessionId !== sessionId ||
 				from !== source ||
 				this.store.lastSeq(convId, "message.user") !== admittedUser ||
+				// Bug 812: an answer given since then may start a turn the state read above did not see yet; the old session keeps it.
+				this.store.lastSeq(convId, "decision.operation") !== admittedAnswer ||
 				(this.rotationHeldFor(convId, forced) && (residue === null || this.residualTurn(convId, reason) !== residue))
 			) {
 				throw new Error("turn_running");
@@ -4536,7 +4540,7 @@ export class Hub {
 				rt.statsMessageIndex = 0;
 				this.publishActivity(conv);
 				this.unwatchConversation(conv);
-				this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.turnEnded));
+				this.dialogs.endTurn(owner.scope, say(HUB_TEXT.turnEnded));
 				this.toolMigrationIdle(conv);
 				if (this.decisions) {
 					const settledPath = this.store.getConversation(conv)?.threadId;
@@ -4585,6 +4589,12 @@ export class Hub {
 		}
 	}
 
+	/** Bug 812: main's guard card belongs to no running call, so the engine's wait on it does not hold the retry. */
+	private mainProviderRetryOffer(state: unknown): ProviderRetry | null {
+		return idleProviderRetry(state, (dialog) => !(typeof dialog === "object" && dialog !== null &&
+			"title" in dialog && typeof dialog.title === "string" && takeGuardAllow(dialog.title).guard));
+	}
+
 	private observeMainProviderRetry(sessionId: string, retry: ProviderRetry | null): void {
 		if (retry && this.mainProviderRetryStopped) {
 			this.mainProviderRetryStopped = false;
@@ -4599,13 +4609,13 @@ export class Hub {
 				this.rt("main").admitting > 0 || this.rt("main").promptAdmissions.size > 0 || this.rt("main").wake !== null ||
 				this.store.pendingMainUsers("main").length > 0 ||
 				this.openQuestionCards("main", this.conversationScope("main")).size > 0 ||
-				this.dialogs.listScope(this.conversationScope("main")).length > 0 ||
-				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main"));
+				this.dialogs.listScope(this.conversationScope("main")).some(dialog => !dialog.outlivesTurn) ||
+				this.ownedOpenDecisions("main").some(decision => decision.scope === this.conversationScope("main") && !markedGuardCard(decision));
 			if (blocked()) return;
 			const rpc = this.requireOmo();
 			const state = await rpc.command<unknown>("get_state", { sessionId });
 			if (!current() || !this.providerRetries.current("main", failed)) return;
-			const live = idleProviderRetry(state);
+			const live = this.mainProviderRetryOffer(state);
 			if (live && sameProviderRetry(live, failed)) {
 				if (!blocked() && this.providerRetries.claimDispatch("main", failed)) {
 					await rpc.command("extension_request", { sessionId, name: PROVIDER_RETRY_RPC, data: failed });
@@ -4663,6 +4673,9 @@ export class Hub {
 		const { title: rawTitle, allow, guard } = takeGuardAllow(typeof event.title === "string" ? event.title : "");
 		const permission = method === "select" && (event.nativePermission === undefined
 			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
+		const guardCard = method === "select" && guard && !permission;
+		// Bug 812: main's guard refused git at once and waits for the answer on its own; a work's guard waits inside its tool call.
+		const outlivesTurn = guardCard && owner.scope === this.conversationScope(owner.conv);
 		const [firstLine, ...rest] = rawTitle.split("\n");
 		const detailParts = [rest.join("\n").trim(), typeof event.message === "string" ? event.message : "", typeof event.prefill === "string" ? event.prefill : ""];
 		const actionId = scopedActionId(owner.scope, requestId);
@@ -4680,6 +4693,7 @@ export class Hub {
 				title: permission ? say(HUB_TEXT.permissionTitle, { tool: firstLine?.slice(PERMISSION_PREFIX.length).trim() ?? "" }) : (firstLine ?? ""),
 				detail: detailParts.filter(Boolean).join("\n\n"),
 				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
+				...(outlivesTurn ? { outlivesTurn } : {}),
 			},
 			// A git security card's "allow and proceed" belongs to this card only; the gate accepts only its own options.
 			(resolution) => this.onDialogResolved(owner, requestId, resolution, method === "select" ? allow : null),
@@ -4691,11 +4705,12 @@ export class Hub {
 			payload: { title: request.title, detail: request.detail, options: request.options,
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}),
 				...(typeof event.toolCallId === "string" ? { toolCallId: event.toolCallId } : {}),
-				...(method === "select" && guard && !permission ? { gitGuard: true } : {}) },
+				...(guardCard ? { gitGuard: true } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
 		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
+		if (decision) this.decisions?.resendGuardAnswer(decision.id);
 	}
 
 	/**
@@ -4704,7 +4719,9 @@ export class Hub {
 	 * the dialog's receipt, for every extension. A timeout or cancel needs no receipt.
 	 */
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution, allow: GuardAllow | null = null): void {
-		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
+		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
+		const omo = this.omo;
+		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by, current !== null && omo !== null);
 		if (allow !== null && resolution.by === "user" && resolution.answer.kind === "value" && resolution.answer.value === allow.option) {
 			try { this.options.gitGuardAllow?.(allow.values, resolution.actionId); }
 			catch (error) {
@@ -4713,8 +4730,6 @@ export class Hub {
 				this.emit(owner.conv, "notice", { message: say(HUB_TEXT.gitGuardAllowFailed), level: "error" });
 			}
 		}
-		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
-		const omo = this.omo;
 		if (current && omo) {
 			const a = resolution.answer;
 			const answer = a.kind === "value" ? { value: a.value } : a.kind === "confirm" ? { confirmed: a.confirmed } : { cancelled: true };
@@ -4726,7 +4741,11 @@ export class Hub {
 					...(submissionId === null ? {} : { answerId: submissionId }) })
 					.then(() => {
 						if (submissionId !== null) this.decisions?.dialogAnswersReceived(current, [{ uiRequestId: sourceRequestId, answerId: submissionId }]);
-					}, (error) => console.error(`dialog answer ${sourceRequestId}: ${errorMessage(error)}`));
+					}, (error) => {
+						console.error(`dialog answer ${sourceRequestId}: ${errorMessage(error)}`);
+						// Any other error (a lost link) proves nothing: the next open reads the engine's receipts and waiting dialogs.
+						if (submissionId !== null && error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);
+					});
 			}
 		}
 		this.emit(owner.conv, "action.resolved", resolution);
@@ -4878,6 +4897,15 @@ export class Hub {
 		this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.userStopped));
 	}
 
+	/**
+	 * Bug 812: whether the conversation's session still has an open guard card. An idle main has nothing else that opens its
+	 * session after a reconnect, and only the open session raises the card's dialog again or shows that the guard is gone.
+	 */
+	private hasOpenGuardCard(conv: ConversationInfo): boolean {
+		return this.store.openDecisions(this.conversationScope(conv.id)).some((decision) => markedGuardCard(decision) &&
+			decision.sourceSessionPath === conv.threadId);
+	}
+
 	/** ids of question cards in the conversation history that have no action.resolved yet. */
 	private openQuestionCards(conv: string, scope: string): Set<string> {
 		const open = new Set<string>();
@@ -4929,6 +4957,11 @@ export class Hub {
 	releaseScopedUiOwner(owner: ScopedUiOwner, moved = false): void {
 		const current = this.uiOwners.get(owner.scope);
 		if (!current || current.sessionId !== owner.sessionId || current.sessionPath !== owner.sessionPath) return;
+		// Bug 812: a conversation's session is released only when it is over or moves to another engine, and its waiting guard ends with it.
+		const ended = owner.scope === this.conversationScope(owner.conv) ? this.decisions?.guardCardsEnded(owner, null) ?? [] : [];
+		for (const decision of ended) {
+			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(GIT_GUARD_ENDED));
+		}
 		for (const decision of this.decisions?.release(owner, moved) ?? []) {
 			this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(PERMISSION_WITHDRAWN));
 		}
@@ -4968,7 +5001,7 @@ export class Hub {
 		if (conv.id === "main" && !streaming) {
 			const state = await this.requireOmo().command<unknown>("get_state", { sessionId });
 			if (generation !== this.generation || rt.sessionId !== sessionId) return;
-			const retry = idleProviderRetry(state);
+			const retry = this.mainProviderRetryOffer(state);
 			if (retry) {
 				// This was a settled provider failure, not a turn interrupted by the disconnect.
 				this.observeMainProviderRetry(sessionId, retry);
@@ -5366,7 +5399,7 @@ export class Hub {
 		// so main's own level is read before the open. ensureSession restores it when the open was such a cold empty reopen.
 		const fileLevel = conv.id === "main" ? sessionFileThinkingLevel(sessionPath) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
-			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
+			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[]; pendingDialogs?: OmoEvent[]; answeredUiRequests?: unknown;
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean; responseInterrupt?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
 			messageCount?: number; model?: OmoModel | null; pendingModelSwitch?: { provider: string; id: string } | null;
@@ -5512,6 +5545,10 @@ export class Hub {
 				}
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
+				// Bug 812: the open reply names the dialogs the engine waits on. Read before any wait, so a dialog raised later is not judged by it.
+				const waiting = data.state?.pendingDialogs;
+				this.decisions?.dialogAnswersReceived(owner, dialogReceipts(data.state?.answeredUiRequests));
+				if (Array.isArray(waiting)) this.decisions?.guardCardsEnded(owner, new Set(waiting.map((dialog) => dialog.id)));
 				await this.bindDocuments(conv, data.sessionId, sessionPath, rt, generation);
 				await this.bindAgentTools(conv, data.sessionId, sessionPath, rt, generation);
 				let reopened = false, applyGlobal = false;

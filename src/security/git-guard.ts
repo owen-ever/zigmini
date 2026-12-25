@@ -204,10 +204,12 @@ export class GuardState {
 		renameSync(temporary, this.path(kind, name));
 	}
 	recordPass(key: string): void { this.put("pass", key, `${this.now()}\n`); }
-	hasPass(key: string): boolean {
-		try { return this.now() - Number(readFileSync(this.path("pass", key), "utf8").trim()) < PASS_TTL_MS; }
+	/** Whether the time a pass or an approval file holds is within PASS_TTL_MS; false without the file. */
+	private recent(file: string): boolean {
+		try { return this.now() - Number(readFileSync(file, "utf8").trim()) < PASS_TTL_MS; }
 		catch { return false; }
 	}
+	hasPass(key: string): boolean { return this.recent(this.path("pass", key)); }
 	/** An approval's file: the content key and the session it belongs to, so sessions never touch each other's approvals. */
 	private approvalName(key: string, sessionFile: string | null): string {
 		return `${key}-${createHash("sha256").update(JSON.stringify(sessionFile)).digest("hex")}`;
@@ -222,9 +224,11 @@ export class GuardState {
 		const claimed = this.path("approved", `.${randomUUID()}.used`);
 		try { renameSync(this.path("approved", this.approvalName(key, sessionFile)), claimed); }
 		catch { return false; }
-		try { return this.now() - Number(readFileSync(claimed, "utf8").trim()) < PASS_TTL_MS; }
+		try { return this.recent(claimed); }
 		finally { rmSync(claimed, { force: true }); }
 	}
+	/** Bug 406: whether consumeApproval would take an approval now. It uses nothing up, so the hook of the git still does. */
+	hasApproval(key: string, sessionFile: string | null): boolean { return this.recent(this.path("approved", this.approvalName(key, sessionFile))); }
 	recordDenial(denial: GuardDenial): void { this.put("denials", `${denial.at}-${randomUUID()}.json`, JSON.stringify(denial)); }
 	/**
 	 * The records of `kind` written at or after `since` (named `<at>-<id>.json`) that `accept` takes, each returned to exactly

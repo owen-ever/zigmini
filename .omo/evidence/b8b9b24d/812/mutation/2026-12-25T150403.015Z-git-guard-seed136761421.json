@@ -1,0 +1,128 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 136761421,
+  "count": 10,
+  "candidates": 370,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
+    "src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);": "readsOnly (bug 397): the third argument only sets call.envReset, and readsOnly never reads envReset",
+    "src/security/git-guard.ts#statement-deletion#0#if (passes.length === 0) return [];": "claimClearedCards (bug 419): with no pass the next claim's filter (passes.some) accepts no card, so it renames nothing and returns [] too; found by the full sweep of bug 499",
+    "src/security/git-guard.ts#statement-deletion#0#return null;#copy3": "scanError's last line (git-guard.ts:65): without it the function returns undefined, and its only caller (classifyScan, git-guard.ts:92) reads it through ??, which treats undefined as null"
+  },
+  "ms": 3284,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (code[i] === \"{\") depth++;",
+      "file": "src/security/git-guard.ts",
+      "line": 674,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (code[i] === \"{\") depth++;",
+      "after": "\t\t\tif (code[i] !== \"{\") depth++;",
+      "killedBy": "bug-397-harmless-eval-cells-pass: print(f\"{{x}} {y}\")  # --no-verify for commit",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (typeof counts?.total !== \"number\" || counts.total < 1) return { kind: \"unable\", reason: \"scan_report_invalid\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\tif (typeof counts?.total !== \"number\" || counts.total < 1) return { kind: \"unable\", reason: \"scan_report_invalid\" };",
+      "after": "\tif (typeof counts?.total === \"number\" || counts.total < 1) return { kind: \"unable\", reason: \"scan_report_invalid\" };",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const passes = this.claim<GuardPass>(\"passed\", since, (pass) => pass.sessionFile === sessionFile);",
+      "file": "src/security/git-guard.ts",
+      "line": 273,
+      "operator": "equality-flip",
+      "before": "\t\tconst passes = this.claim<GuardPass>(\"passed\", since, (pass) => pass.sessionFile === sessionFile);",
+      "after": "\t\tconst passes = this.claim<GuardPass>(\"passed\", since, (pass) => pass.sessionFile !== sessionFile);",
+      "killedBy": "bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once: a pass before the call or of another session closes nothing",
+      "verdict": "killed",
+      "ms": 412
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#natural((mark as Record<string, unknown>).line) && natural((mark as Record<string, unknown>).start) && natural((mark as Record<string, unknown>).end));",
+      "file": "src/security/git-guard.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\tnatural((mark as Record<string, unknown>).line) && natural((mark as Record<string, unknown>).start) && natural((mark as Record<string, unknown>).end));",
+      "after": "\t\tnatural((mark as Record<string, unknown>).line) && natural((mark as Record<string, unknown>).start) || natural((mark as Record<string, unknown>).end));",
+      "killedBy": "scan-reveal-rows-reach-the-card-in-their-own-shape-only: {\"first\":1,\"lines\":[],\"marks\":[{\"line\":1,\"start\":-1,\"end\":1}]}",
+      "verdict": "killed",
+      "ms": 494
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (arg === \"--\") return false;",
+      "file": "src/security/git-guard.ts",
+      "line": 569,
+      "operator": "statement-deletion",
+      "before": "\t\tif (arg === \"--\") return false;",
+      "after": "",
+      "killedBy": "ordinary-commands-pass: git commit -m x -- -n",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (ch === \"{\") depth++;",
+      "file": "src/security/git-guard.ts",
+      "line": 716,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ch === \"{\") depth++;",
+      "after": "\t\t\tif (ch !== \"{\") depth++;",
+      "killedBy": "bug-397-harmless-eval-cells-pass: const W = `${process.env.HOME}/w`;",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (locations.length === 0 || locations.some((l) => l.allowable !== true || !l.values?.length)) return null;",
+      "file": "src/security/git-guard.ts",
+      "line": 330,
+      "operator": "equality-flip",
+      "before": "\tif (locations.length === 0 || locations.some((l) => l.allowable !== true || !l.values?.length)) return null;",
+      "after": "\tif (locations.length !== 0 || locations.some((l) => l.allowable !== true || !l.values?.length)) return null;",
+      "killedBy": "card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model: false == true",
+      "verdict": "killed",
+      "ms": 383
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#4#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote !== undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 392
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#3#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 800,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" && letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: git commit -c HEAD",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return null;",
+      "file": "src/security/git-guard.ts",
+      "line": 635,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "ordinary-commands-pass: git commit -am 'fix: x'",
+      "verdict": "killed",
+      "ms": 65
+    }
+  ],
+  "survivors": []
+}

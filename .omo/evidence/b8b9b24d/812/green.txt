@@ -1,0 +1,1398 @@
+== typecheck
+$ tsc --noEmit
+STEP typecheck exit=0
+== unit
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): main's guard card stays answerable after its turn and later turns, and the answer reaches the waiting guard once [47.34ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): the card of the engine's own git (no tool call) stays answerable after the turn too [17.39ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a turn end still cancels the permission and every other dialog of the turn, and their cards stay as before [18.66ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before [18.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a Stop does not close a card whose answer is on its way; its delivery is unknown [17.50ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): interrupting a work closes that work's guard card and leaves main's [17.70ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a lost link keeps the card open; the reconnect opens idle main's session again and the raised dialog is answerable [18.61ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an idle main with no guard card, or only a closed one, is not opened by a reconnect [18.83ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): after a reconnect a guard card the engine no longer waits on closes, and one it waits on stays [19.71ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an engine that does not list its dialogs proves nothing about the card [15.91ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a card whose time runs out after the turn closes as expired and the guard gets no approval [75.90ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open guard card does not hold main's provider retry [19.59ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): the retry a reconnect picks up again is not held by the guard card either [19.30ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): any other open dialog still holds the provider retry until it ends [537.14ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open decision whose dialog the turn end cancelled still holds the provider retry [26.93ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a stopped decision service closes no card [21.09ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an engine state with a dialog that is not the guard's offers no retry [24.02ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a forced rotation closes the open guard card with its reason and leaves no dialog; an age rotation waits for it [25.57ms]
+dialog answer choice: extension_ui_response: unknown_extension_ui_request
+dialog answer guard: extension_ui_response: unknown_extension_ui_request
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays [22.64ms]
+dialog answer guard: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a refusal counts only for the card's own answer, while the card is open and the service runs [23.35ms]
+dialog answer guard: omo_disconnected
+dialog answer choice: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's [24.77ms]
+dialog answer guard: omo_disconnected
+(pass) bug 812 guard (unmutated): a guard answer that cannot go again says that its delivery is unknown [20.67ms]
+dialog answer lost: omo_disconnected
+dialog answer taken: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): after a reconnect an answer no guard waits for closes its card as not arrived, and one the engine lists as taken is delivered [22.15ms]
+dialog answer guard: omo_disconnected
+dialog answer choice: omo_disconnected
+(pass) bug 812 guard (unmutated): a receipt after a lost link delivers a guard card, and leaves another dialog's card held for its lost owner as before [21.61ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a receipt delivers another dialog's card held as unknown, as before [21.10ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+dialog answer guard: extension_ui_response: unknown_extension_ui_request
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a session that ends while the answer is on its way keeps the card until the engine's word on that answer [45.04ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an answer given while a rotation reads the session keeps that session, so its approval is not lost [20.05ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a session the engine closed or an update moved closes its guard card with the same true reason [20.02ms]
+
+test/unit/git-guard-approval.test.ts:
+(pass) bug 406 guard (unmutated): main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again [894.57ms]
+(pass) bug 406 guard (unmutated): an answer that is not a proceed approves nothing [479.87ms]
+(pass) bug 406 guard (unmutated): a file changed after the card opened is asked about again, whether it changed before or after the answer [776.51ms]
+(pass) bug 406 guard (unmutated): content that already passed, and a commit with nothing staged, reach git without a check as before [204.73ms]
+(pass) bug 406 guard (unmutated): only the same session's approval counts: not another session's, not engine git's [435.83ms]
+(pass) bug 406 guard (unmutated): an approval ten minutes old no longer counts [260.82ms]
+(pass) bug 406 guard (unmutated): where git would run without the guard's hook an approval does not open the check [296.93ms]
+(pass) bug 406 guard (unmutated): a work still asks inside its call, also with an unused approval of its session [253.60ms]
+(pass) bug 406 guard (unmutated): a push approval counts once for the commits its card showed; changed commits are refused [958.46ms]
+
+test/unit/bridge-async-session-reads.test.ts:
+(pass) work 0d5f1d7d async session reads: provider retry admits the due failed run it reads from the session lifecycle, once (sync reads) [8.06ms]
+(pass) work 0d5f1d7d async session reads: provider retry admits the due failed run it reads from the session lifecycle, once (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: provider retry admits nothing when a turn starts or the session stops being idle while the lifecycle is read (sync reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: provider retry admits nothing when a turn starts or the session stops being idle while the lifecycle is read (async reads) [0.05ms]
+(pass) work 0d5f1d7d async session reads: provider retry refuses a malformed or early offer and a session that is not idle, and takes the offer at its exact time (sync reads) [0.15ms]
+(pass) work 0d5f1d7d async session reads: provider retry refuses a malformed or early offer and a session that is not idle, and takes the offer at its exact time (async reads) [0.05ms]
+(pass) work 0d5f1d7d async session reads: provider retry needs the same provider failure in the last lifecycle entry and a free admission gate (sync reads) [0.14ms]
+(pass) work 0d5f1d7d async session reads: provider retry needs the same provider failure in the last lifecycle entry and a free admission gate (async reads) [0.08ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the last todo state from the todo tools too, and from no other entry (sync reads) [0.56ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the last todo state from the todo tools too, and from no other entry (async reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: main readiness refuses a todo state it cannot read, and names a missing status unknown (sync reads) [0.39ms]
+(pass) work 0d5f1d7d async session reads: main readiness refuses a todo state it cannot read, and names a missing status unknown (async reads) [0.16ms]
+(pass) work 0d5f1d7d async session reads: main readiness holds for an unreadable or open goal, and answers a session that is busy at the start without a read (sync reads) [0.60ms]
+(pass) work 0d5f1d7d async session reads: main readiness holds for an unreadable or open goal, and answers a session that is busy at the start without a read (async reads) [0.34ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the open todo branch and the unresolved tool history, and the takeover lists both (sync reads) [0.14ms]
+(pass) work 0d5f1d7d async session reads: main readiness reads the open todo branch and the unresolved tool history, and the takeover lists both (async reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: main readiness answers the live state after its proofs: a run or a new session that starts during the read wins (sync reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: main readiness answers the live state after its proofs: a run or a new session that starts during the read wins (async reads) [0.05ms]
+(pass) work 0d5f1d7d async session reads: a settle keeps an owner input that has not reached the session and ends the one that has (sync reads) [0.42ms]
+(pass) work 0d5f1d7d async session reads: a settle keeps an owner input that has not reached the session and ends the one that has (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: a bind that arrives while a settle reads the session keeps its new binding (sync reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: a bind that arrives while a settle reads the session keeps its new binding (async reads) [0.04ms]
+(pass) work 0d5f1d7d async session reads: a reservation is released only while its input is unsent and still reserved after the read (sync reads) [0.25ms]
+(pass) work 0d5f1d7d async session reads: a reservation is released only while its input is unsent and still reserved after the read (async reads) [0.08ms]
+(pass) work 0d5f1d7d async session reads: a reservation call needs its id, its exact identity and the session it was made in, and arms once (sync reads) [0.15ms]
+(pass) work 0d5f1d7d async session reads: a reservation call needs its id, its exact identity and the session it was made in, and arms once (async reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: a release passes over other entries and ends its binding, and a session file that changes during the read refuses it (sync reads) [0.10ms]
+(pass) work 0d5f1d7d async session reads: a release passes over other entries and ends its binding, and a session file that changes during the read refuses it (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: a settle ends a binding without client evidence, and other entries do not end one that waits for its input (sync reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: a settle ends a binding without client evidence, and other entries do not end one that waits for its input (async reads) [0.05ms]
+(pass) work 0d5f1d7d async session reads: observing a client input takes the nearest user message of the branch, and only when it is the bound input (sync reads) [0.35ms]
+(pass) work 0d5f1d7d async session reads: observing a client input takes the nearest user message of the branch, and only when it is the bound input (async reads) [0.12ms]
+(pass) work 0d5f1d7d async session reads: a bind during the tree read of an observed input or of a tool call ends that call and signs nothing (sync reads) [0.56ms]
+(pass) work 0d5f1d7d async session reads: a bind during the tree read of an observed input or of a tool call ends that call and signs nothing (async reads) [0.08ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence signs its own part of the assistant message above the bound input (sync reads) [0.31ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence signs its own part of the assistant message above the bound input (async reads) [0.08ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence is refused without its invocation, its input or its own session (sync reads) [0.19ms]
+(pass) work 0d5f1d7d async session reads: a tool call with client evidence is refused without its invocation, its input or its own session (async reads) [0.09ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence needs no client input id in the session (sync reads) [0.10ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence needs no client input id in the session (async reads) [0.05ms]
+(pass) work 0d5f1d7d async session reads: a peer tool call proves its consumed client input from the session tree and signs the invocation that made it (sync reads) [0.11ms]
+(pass) work 0d5f1d7d async session reads: a peer tool call proves its consumed client input from the session tree and signs the invocation that made it (async reads) [0.06ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence finds the invocation in the session history (sync reads) [0.07ms]
+(pass) work 0d5f1d7d async session reads: an owner tool call without client evidence finds the invocation in the session history (async reads) [0.04ms]
+(pass) work 0d5f1d7d async session reads: a held tool call signs the native input of its turn, and a rebind during the read signs nothing (sync reads) [0.20ms]
+(pass) work 0d5f1d7d async session reads: a held tool call signs the native input of its turn, and a rebind during the read signs nothing (async reads) [0.04ms]
+(pass) work 0d5f1d7d async session reads: a work's failed git check reports to main with the latest command and the report entry it read back (sync reads) [5.49ms]
+(pass) work 0d5f1d7d async session reads: a work's failed git check reports to main with the latest command and the report entry it read back (async reads) [2.10ms]
+(pass) work 0d5f1d7d async session reads: a failed git check of a session without a file, or of a work without a command, reports nothing (sync reads) [2.18ms]
+(pass) work 0d5f1d7d async session reads: a failed git check of a session without a file, or of a work without a command, reports nothing (async reads) [1.93ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report names its command and posts the entry it appended; the same call reuses that entry (sync reads) [2.91ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report names its command and posts the entry it appended; the same call reuses that entry (async reads) [1.57ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report is refused when its call already reported something else or its entry was not stored (sync reads) [1.53ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: a work report is refused when its call already reported something else or its entry was not stored (async reads) [1.40ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: main reports only a replacement question for a decision command it received, and never in a peer's turn (sync reads) [1.72ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+(pass) work 0d5f1d7d async session reads: main reports only a replacement question for a decision command it received, and never in a peer's turn (async reads) [1.50ms]
+(pass) work 0d5f1d7d async session reads: a held agent tool call becomes one request card from the stored operation (sync reads) [9.20ms]
+(pass) work 0d5f1d7d async session reads: a held agent tool call becomes one request card from the stored operation (async reads) [5.15ms]
+(pass) work 0d5f1d7d async session reads: a call that is not held or has no stored operation asks nothing, and a failed request is reported and can be asked again (sync reads) [5.30ms]
+(pass) work 0d5f1d7d async session reads: a call that is not held or has no stored operation asks nothing, and a failed request is reported and can be asked again (async reads) [4.81ms]
+(pass) work 0d5f1d7d async session reads: R1 exact unsent release preserves owner and permits only a fresh reservation [0.33ms]
+(pass) work 0d5f1d7d async session reads: R1 armed but unconsumed or unknown input cannot be released or rebound [0.11ms]
+(pass) work 0d5f1d7d async session reads: R1 an arm during the session read of a release decides, and the release is refused [0.07ms]
+(pass) work 0d5f1d7d async session reads: R1 persisted input cannot be released even without a dispatch arm [0.06ms]
+(pass) work 0d5f1d7d async session reads: R1 foreign identity cannot release a reservation or alter current owner [0.06ms]
+(pass) work 0d5f1d7d async session reads: R1 released peer identity cannot be repurposed as owner [0.07ms]
+(pass) work 0d5f1d7d async session reads: R1 reservation grants no tool capability before arm [0.08ms]
+(pass) work 0d5f1d7d async session reads: R1 gateway release follows durable claim evidence when committed=false [37.12ms]
+(pass) work 0d5f1d7d async session reads: R1 gateway release follows durable claim evidence when committed=true [19.93ms]
+
+test/unit/work-mode.test.ts:
+(pass) work 013ff0d3 work mode: a start with each mode sends the skill command, then the envelope, and the receipt is the envelope alone [20.95ms]
+(pass) work 013ff0d3 work mode: a skill word between quotes, backslashes or backticks of the instructions stays inside one JSON string of a mode start [19.74ms]
+(pass) work 013ff0d3 work mode: a text that is no envelope reads as null, whatever it is [0.10ms]
+(pass) work 013ff0d3 work mode: a start without a mode keeps today's bytes and payload [17.54ms]
+(pass) work 013ff0d3 work mode: later instruct and cancel commands of a mode work go out as plain envelopes [16.50ms]
+(pass) work 013ff0d3 work mode: retry_command_id and the takeover after a restart send the same bytes as the first send would [20.00ms]
+(pass) work 013ff0d3 work mode: an invalid mode is refused and stores nothing [18.08ms]
+(pass) work 013ff0d3 work mode: a repeated start replays with the same mode and is request_key_conflict with another or none, even while a mode is needed [20.36ms]
+(pass) work 013ff0d3 work mode: work_mode_required names the live operator message's mode until a work with it was started since that message [26.18ms]
+(pass) work 013ff0d3 work mode: mode none starts a different work for a plain message while a button message waits, before and after the mode work exists [21.54ms]
+(pass) work 013ff0d3 work mode: a work stored in the same millisecond as a later message does not count for that message [15.10ms]
+(pass) work 013ff0d3 work mode: a plain live message, a finished turn and an explicit mode need no mode [21.23ms]
+(pass) work 013ff0d3 work mode: the router's receipt evidence reads the raw and the expanded form and never a forged text [18.03ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: the report tool finds a mode start in both forms, refuses forged texts, and the gateway accepts the report [24.41ms]
+(pass) work 013ff0d3 work mode: the git guard's latest command reads both forms of a mode start and later plain commands, and never a forged text [0.18ms]
+agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=used(~/.zigmini/rules.md)
+(pass) work 013ff0d3 work mode: zgw_work_start offers the mode ultra, swarm or none and posts it as given [1.86ms]
+
+test/unit/git-guard.test.ts:
+(pass) git guard guard: bypass-commands-are-refused [0.48ms]
+(pass) git guard guard: ordinary-commands-pass [0.08ms]
+(pass) git guard guard: eval-code-bypass-words [0.41ms]
+(pass) git guard guard: bug-397-harmless-eval-cells-pass [0.59ms]
+(pass) git guard guard: bug-397-ways-around-the-guard-in-eval-cells-stay-refused [0.53ms]
+(pass) git guard guard: bug-397-bash-reads-of-guard-words-pass-and-writes-stay-refused [0.07ms]
+(pass) git guard guard: commit-plans-scan-plain-commits-only [0.09ms]
+(pass) git guard guard: scan-exit-codes-map-to-outcomes [0.07ms]
+(pass) git guard guard: session-git-environment-round-trips [0.08ms]
+(pass) git guard guard: bug-499-guard-home-is-the-home-of-the-guard-state [0.01ms]
+(pass) git guard guard: bug-499-a-guard-scan-asks-the-gateway-the-guard-belongs-to [0.02ms]
+(pass) git guard guard: engine-memory-root-follows-the-engine-environment [0.04ms]
+(pass) git guard guard: memory-root-environment-is-a-way-around [0.05ms]
+(pass) git guard guard: memory-store-is-the-real-root-only [285.56ms]
+(pass) git guard guard: push-input-and-scopes [0.12ms]
+(pass) git guard guard: state-approval-is-used-once-and-passes-expire [1.61ms]
+(pass) git guard guard: denials-are-claimed-only-by-the-session-that-made-them [1.01ms]
+(pass) git guard guard: engine-denials-are-carded-only-while-actionable [1.59ms]
+(pass) git guard guard: approval-is-bound-to-its-session-and-ten-minutes [1.16ms]
+(pass) git guard guard: card-shows-rules-locations-and-choices [0.23ms]
+(pass) git guard guard: card-shows-the-found-text-in-its-lines-and-hides-it-from-the-model [0.35ms]
+(pass) git guard guard: card-offers-allow-only-when-every-value-can-be-kept-and-shown [0.29ms]
+(pass) git guard guard: card-cuts-long-lines-around-the-found-text-and-lists-the-rest [0.18ms]
+(pass) git guard guard: allow-line-travels-with-the-card-title-and-only-a-well-formed-one-counts [0.19ms]
+(pass) git guard guard: scan-reveal-rows-reach-the-card-in-their-own-shape-only [0.14ms]
+(pass) git guard guard: finding-excerpt-marks-the-located-values-in-their-lines [0.13ms]
+(pass) git guard guard: bug-381-a-failed-scan-names-its-own-reason [0.08ms]
+(pass) git guard guard: bug-419-a-pass-closes-the-cards-of-its-session-repository-and-kind-once [17.01ms]
+(pass) git guard guard: scan-guard-scopes-parse [0.29ms]
+(pass) a clean commit passes the guard hook and the repository's own pre-commit hook still runs [675.84ms]
+(pass) a commit with a baseline value is refused with rule, location and count, never the value [209.24ms]
+(pass) commit -a is checked with the content it really records [193.84ms]
+(pass) the output check switch off lets the commit pass (scan exit 4) [302.72ms]
+(pass) a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check [196.13ms]
+(pass) bug 381: a failed baseline revision check names the scan's own reason on the card and in the guard's denial record [206.74ms]
+(pass) a push is refused when a middle commit added a value that the next commit removed [862.36ms]
+(pass) a clean push passes and the repository's own pre-push hook gets the same input [421.49ms]
+(pass) content that already passed is not scanned again by the hook (one check per content) [191.33ms]
+(pass) a one-time approval lets exactly one hook run through [344.28ms]
+(pass) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [2909.01ms]
+(pass) the real scan CLI reports progress lines for the staged scope [176.13ms]
+(pass) PreToolUse refuses a way around the guard before git runs [0.23ms]
+(pass) bug 397: PreToolUse lets an eval cell that only reads the hooks path run, refuses an override, and reads the cell in its language [0.17ms]
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [603.85ms]
+(pass) bug 756: a notice to main that cannot even be addressed is logged and leaves no unhandled rejection [193.97ms]
+(pass) the real scan CLI reveals the found values, their lines and whether they can be allowed only with --reveal [285.17ms]
+(pass) work 5e22b96e: a value allowed on one file's card passes in another file and repository until it is deleted, for each kind of finding [2269.84ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [216.85ms]
+(pass) a refusal by the session hook (push, eval scripts) becomes the same card through the tool result [0.58ms]
+(pass) the hook records the caller's session file: a bash child, an eval Bun.$ child, and engine git without a session [420.04ms]
+(pass) two work sessions with open calls: only the session whose git was refused gets the card; engine git goes to neither [318.72ms]
+(pass) main shows engine git's sessionless denial without a tool call, and its proceed answer approves engine git only [428.16ms]
+git guard: dropped 1 engine denial(s) older than 10 minutes without a card
+(pass) main drops stale engine denials (left by the old code, or older than 10 minutes) without a card and still shows a fresh one (bug 399) [1.36ms]
+
+test/unit/git-guard-allow.test.ts:
+(pass) git guard allow guard (unmutated): the card shows no allow line and its allow answer keeps the values before the engine gets the answer [19.72ms]
+(pass) git guard allow guard (unmutated): other answers, a cancel and a card without the option keep nothing [15.41ms]
+(pass) git guard allow guard (unmutated): a card the engine sends again keeps its allow, and an answer after the card ended keeps nothing [13.97ms]
+git guard allow down: Error
+(pass) git guard allow guard (unmutated): a failed keep is a notice and the answer still reaches the engine [15.16ms]
+(pass) git guard allow guard (unmutated): the store keeps allowed values for messages and the repository, once each, in one revision [15.01ms]
+
+test/unit/git-guard-recheck.test.ts:
+(pass) git guard recheck guard: the other Mac's timeline: a work's guard card that timed out closes as expired, and a later main instruction, recheck or report finds no dead end [25.82ms]
+(pass) git guard recheck guard: a later main instruction leaves a work's waiting guard card answerable, and the answer goes live to the waiting tool call [21.52ms]
+(pass) git guard recheck guard: an ordinary select card without the guard mark still becomes recheck-only after a main instruction or a main chat message [16.01ms]
+(pass) git guard recheck guard: a guard card from before the mark (a work card with the guard's tool call id) is a guard card too [14.28ms]
+(pass) git guard recheck guard: the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command [15.40ms]
+(pass) git guard recheck guard: a recheck of a guard card that is still pending keeps it answerable and sends the work nothing [14.23ms]
+(pass) git guard recheck guard: an ordinary card under review for a lost owner takes the context reason a later instruction gives it [14.05ms]
+(pass) git guard recheck guard: a main question and a work's blocked question stay answerable after a chat message or a later instruction [14.47ms]
+(pass) git guard recheck guard: main's guard card (marked, no tool call: the engine's own git) stays answerable after a chat message and closes when its dialog times out [14.18ms]
+(pass) git guard recheck guard: no path but the live answer carries a choice on a guard card: no resume, no answer without the waiting tool call, and a recheck never answers [14.44ms]
+(pass) git guard recheck guard: a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting [16.15ms]
+(pass) git guard recheck guard: the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it [0.21ms]
+(pass) git guard recheck guard: 704 the unanswered permission cards of a session that moved to another engine close, and nothing else does [17.99ms]
+(pass) git guard recheck guard: 704 a session that only lost its connection keeps its permission cards [15.08ms]
+
+test/unit/git-guard-memory.test.ts:
+(pass) a commit with a baseline value in the engine memory store passes the session hook [188.09ms]
+(pass) a push of a value from the engine memory store passes the session hook [299.95ms]
+(pass) the same value in an ordinary repository is still refused for commit and push [463.95ms]
+(pass) a symbolic link inside the memory root to an ordinary repository gets no exemption [197.70ms]
+(pass) a worktree of an ordinary repository placed inside the memory root gets no exemption [266.97ms]
+(pass) a repository that only copies the memory path's name, or reaches it through '..', gets no exemption [616.87ms]
+(pass) with no memory root (unknown engine root) the memory store is checked as before [178.00ms]
+(pass) the repository's own hook still runs in the memory store, and no denial is written [191.25ms]
+(pass) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [343.22ms]
+
+test/unit/dialog-reopen.test.ts:
+(pass) bug 453 guard (unmutated): waiting requests of a bound session without a card are named, and carded ones are not [26.15ms]
+(pass) bug 453 guard (unmutated): a session the gateway has not bound has no cards, so every waiting request is named [16.84ms]
+(pass) bug 453 guard (unmutated): a card of another scope does not count for this work [17.04ms]
+(pass) bug 453 guard (unmutated): interrupting a work ends its open dialogs in the engine and in the inbox, and leaves main's [17.66ms]
+(pass) bug 453 guard (unmutated): an interrupt of an owner that is no longer current ends nothing [18.61ms]
+(pass) bug 453 guard (unmutated): one state read without a card is no alert; the same request in the next read is, since the first read [0.40ms]
+(pass) bug 453 guard (unmutated): each state read makes the watcher judge the works again, also when nothing is waiting [0.03ms]
+(pass) bug 453 guard (unmutated): a different request in the next read starts over [0.03ms]
+(pass) bug 453 guard (unmutated): a waiting request without a card makes the work broken with its request ids [0.32ms]
+(pass) bug 453 guard (unmutated): an open card or no waiting request keeps the usual verdict [0.09ms]
+
+test/unit/approvals.test.ts:
+(pass) DialogGate > first valid answer wins and later answers are rejected [0.05ms]
+(pass) DialogGate > a select answer outside the offered options is refused [0.03ms]
+(pass) DialogGate > deadline expiry cancels with a reason [21.08ms]
+(pass) DialogGate > cancelConversation settles only that conversation [0.14ms]
+(pass) DialogGate > scope-qualified IDs isolate equal source IDs and a legacy alias is accepted only when unique [0.06ms]
+(pass) DialogGate > scope cancellation does not cancel a worker displayed in the same conversation [0.04ms]
+
+test/unit/hub.test.ts:
+(pass) agent snapshot guard: snapshot-omits-hidden-conversation-and-activity-but-id-lookup-recovers-it [22.78ms]
+compaction_failed {"failureKind":"invalid_model","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_missing","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_expired","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"org_denied","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"model_unavailable","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"timeout","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"incomplete","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"empty","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"context_budget","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"stale","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"account_blocked","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: all-structured-failures-use-safe-recovery-actions [25.75ms]
+(pass) compaction notice guard: request-dedup-survives-a-new-hub-and-separates-requests [20.11ms]
+(pass) compaction notice guard: warmup-never-emits-chat-or-completion-records [16.85ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: actual-abort-differs-from-failed-extension-and-old-engine [17.19ms]
+(pass) native completed-turn statistics > native stats persist once on the matching final and stay out of answer text [15.49ms]
+(pass) native completed-turn statistics > bug 457: an engine tps still sending zgw.turn_* neither replaces the gateway turn nor adds a row [13.49ms]
+(pass) native completed-turn statistics > foreign sessions and timestamps cannot bind statistics to a registered answer [14.11ms]
+(pass) native completed-turn statistics > aborted and failed final answers cannot receive successful statistics [30.44ms]
+(pass) native completed-turn statistics > a gateway publication cannot inherit the preceding native answer's statistics [16.10ms]
+(pass) native completed-turn statistics > a textless final sharing a timestamp with an earlier tool reply cannot receive that reply's statistics [16.07ms]
+(pass) native completed-turn statistics > same-millisecond tool and final replies attach statistics to the final position only [16.47ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) native main reply notifications > live completion reconciles every native message including identical tool-use replies [16.88ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) native main reply notifications > post-persistence entry hook closes message_end identity gap and ignores foreign sessions [15.75ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":4}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) native main reply notifications > recovery includes enabled downtime entries once and excludes native failures [18.20ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) native main reply notifications > activation snapshots historical main entries even when the ledger was already populated [16.52ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) native main reply notifications > synthetic work publication and failed chat finals do not create reply notifications [14.49ms]
+(pass) Hub message references > resolves canonical text in the current conversation and deduplicates selected identities [14.56ms]
+(pass) Hub message references > rejects a missing source before accepting a message [14.02ms]
+(pass) Hub message references > rejects a other-conversation source before accepting a message [12.60ms]
+(pass) Hub message references > rejects a delta source before accepting a message [13.36ms]
+(pass) Hub message references > rejects a notice source before accepting a message [13.05ms]
+(pass) Hub message references > rejects a empty source before accepting a message [14.43ms]
+(pass) Hub message references > rejects malformed references null [14.58ms]
+(pass) Hub message references > rejects malformed references "1" [15.17ms]
+(pass) Hub message references > rejects malformed references -1 [13.87ms]
+(pass) Hub message references > rejects malformed references 1.5 [13.95ms]
+(pass) Hub message references > rejects malformed references "1" [12.25ms]
+(pass) Hub message references > rejects malformed references {"seq":1,"text":"forged"} [11.75ms]
+(pass) Hub message references > rejects more than four distinct references [15.66ms]
+(pass) Hub message references > allows reference-only input without recursively expanding older references [17.93ms]
+(pass) Hub message references > treats slash text with references as user input rather than a gateway command [15.61ms]
+(pass) Hub message references > recovers definitely-unsent input with the same canonical reference snapshots [14.25ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub message references > bug 99: recovery sends every definitely-unsent input once, in order, and never an already dispatched one [20.25ms]
+(pass) Hub message references > forwards referenced images once while preserving their original message identity [17.13ms]
+(pass) Hub message references > rejects a reference whose image is unavailable instead of silently dropping context [14.97ms]
+(pass) Hub message references > rejects reference images exceeding the existing attachment bound [13.10ms]
+(pass) Hub conversation activity > publishes initial activity after conversation creation [11.21ms]
+(pass) Hub conversation activity > activity follows main and durable worker state without changing turn authority [13.93ms]
+(pass) Hub conversation activity > activity recovery rejects stale completion and keeps snapshot observation separate from publication [14.82ms]
+(pass) Hub (native omo RPC) > native reload replaces an unanswered question from the same owning tool without losing required intent [22.49ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > native identity binds transformed skill/template messages, not started ACK or equal prose [16.90ms]
+(pass) Hub (native omo RPC) > manual rotation retires an ambiguous input only on a proven-idle engine and never replays it [16.41ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > bootstrap settle cannot complete an acknowledged user input before native consumption [15.45ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > identical user inputs keep separate identities and carry the unconsumed input [20.00ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) Hub (native omo RPC) > reconnect cannot use an unrelated old final to complete an acknowledged input [19.39ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+(pass) Hub (native omo RPC) > reconnect completes the exact consumed input once without replay [18.90ms]
+(pass) Hub (native omo RPC) > native commands keep their syntax and handled receipts do not claim model consumption [13.56ms]
+(pass) Hub (native omo RPC) > /version is answered by the gateway as a notice and never reaches omo [10.86ms]
+(pass) Hub (native omo RPC) > /usage is answered by the gateway as a notice, never reaches omo, and is listed once in the slash menu [12.09ms]
+(pass) Hub (native omo RPC) > without a usage reporter /usage stays ordinary input [13.99ms]
+(pass) Hub (native omo RPC) > without a version reporter /version stays ordinary input [13.84ms]
+(pass) Hub (native omo RPC) > an absolute path is ordinary user text, not a native command [12.03ms]
+(pass) Hub (native omo RPC) > first message opens a retained read-only session, then prompts; a running turn is steered [11.70ms]
+(pass) Hub (native omo RPC) > a fresh session keeps native effective automatic compaction before the first prompt [11.51ms]
+(pass) Hub (native omo RPC) > interrupt aborts the turn and cancels a pending permission prompt so the turn can end [11.19ms]
+(pass) Hub (native omo RPC) > an aborted answer is reported as a notice, not an error [10.69ms]
+(pass) Hub (native omo RPC) > assistant streaming maps to delta/final and settle completes the turn [11.92ms]
+(pass) Hub (native omo RPC) > a legacy app-server thread id is replaced by an absolute session path [11.65ms]
+(pass) Hub (native omo RPC) > thinking streams and finalizes under the same item as the answer [12.40ms]
+(pass) Hub (native omo RPC) > events of unknown sessions are ignored [12.45ms]
+(pass) Hub (native omo RPC) > permission select is relayed and the chosen option goes back as extension_ui_response [13.67ms]
+(pass) Hub (native omo RPC) > confirm and input dialogs map to confirmed / value responses [13.83ms]
+(pass) Hub (native omo RPC) > an ask_user_question request shows one card, the answer goes back as answers/comment, and omo's resolution closes it [13.19ms]
+(pass) Hub (native omo RPC) > native dialog and question cards carry their observed durable decision identities [20.66ms]
+(pass) Hub (native omo RPC) > main and worker questions displayed in one conversation keep independent identities and answer routes [12.24ms]
+(pass) Hub (native omo RPC) > main settle, interrupt, and rotation leave worker-owned UI requests answerable [14.91ms]
+(pass) Hub (native omo RPC) > disconnect rejects stale worker handles, then replay binds the card to the reconnected owner [12.33ms]
+(pass) Hub (native omo RPC) > generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles [12.19ms]
+(pass) Hub (native omo RPC) > a raw alias shared by a generic dialog and grouped question is rejected before dispatch [13.35ms]
+(pass) Hub (native omo RPC) > released stale events and pending sync cannot establish authority before a legitimate reattachment [12.45ms]
+(pass) Hub (native omo RPC) > disconnected events cannot bind an unstarted transport or consume generic cards [12.34ms]
+(pass) Hub (native omo RPC) > connecting with no unfinished turn opens no session [12.21ms]
+(pass) Hub (native omo RPC) > voice input is transcribed and marked with the voice trust tier [12.55ms]
+omo history read {"conv":"main","kind":"full","entries":4}
+(pass) Hub recovery after a gateway restart > a turn still running in omo is reattached, missed answers are filled, and live events finish it [13.06ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) Hub recovery after a gateway restart > a turn that finished while the gateway was down shows its answer and completes, advancing the ledger cursor [13.91ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) Hub recovery after a gateway restart > a legacy continuation with uncertain consumption is not dispatched again [15.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub recovery after a gateway restart > a prompt that never reached omo is sent again as the original instruction [14.67ms]
+(pass) Hub recovery after a gateway restart > failed activity recovery remains unknown instead of claiming idle [13.96ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub recovery after a gateway restart > a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed [14.47ms]
+(pass) Hub recovery after a gateway restart > an open question card alone reattaches the session after a restart, even with no unfinished turn [12.92ms]
+(pass) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card [14.50ms]
+(pass) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [14.54ms]
+(pass) Hub ask_user_question whose card never arrives > a card that arrives normally cancels the recovery [12.90ms]
+(pass) Hub session rotation > manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once [23.51ms]
+(pass) Hub session rotation > the hand-off names the agent's lines with the agent name the gateway keeps [23.80ms]
+(pass) Hub session rotation > missing or unknown readiness retains the exact source without closing it [20.01ms]
+(pass) Hub session rotation > input queued during readiness invalidates retirement and dispatches once on the source [17.53ms]
+(pass) Hub session rotation > input admitted after close starts waits and dispatches once on the successor [20.36ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+(pass) Hub session rotation > uncertain close pins queued input until inventory confirms retirement [22.96ms]
+(pass) Hub session rotation > uncertain retirement close-error reconciles ownership before input replay [21.35ms]
+(pass) Hub session rotation > uncertain retirement retained-attachment reconciles ownership before input replay [18.78ms]
+(pass) Hub session rotation > uncertain retirement malformed-registry reconciles ownership before input replay [18.25ms]
+(pass) Hub session rotation > gateway reports and pending approvals hold ordinary manual retirement [14.10ms]
+(pass) Hub session rotation > an admitted model change holds retirement until its native mutation finishes [12.96ms]
+(pass) Hub session rotation > rotation is refused while a turn is running [13.44ms]
+(pass) Hub session rotation > a session file over the old size limit stays on the same session [109.77ms]
+(pass) Hub session rotation > the automatic sweep treats three hours as eligibility and rotates only a used quiet session [23.19ms]
+(pass) Hub session rotation > a synchronous overflow failure keeps the session and never replays the prompt [16.95ms]
+(pass) Hub session rotation > an asynchronous overflow failure keeps the session and never replays the prompt [18.68ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > public Android envelopes match notices emitted by the real Hub [17.95ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > blocking compaction deduplicates safe progress and structured failure through reconnect [20.19ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction cancellation and failure are surfaced without replacing the session [16.00ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [13.08ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [17.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [16.37ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [16.41ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [12.64ms]
+(pass) Hub image attachments > attached uploads reach omo as image blocks with their Mac path, and the echo lists them; unknown names are dropped [15.05ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [10.87ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [12.89ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [19.64ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [15.96ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [15.13ms]
+(pass) Hub model choice > explicit model selection still changes an attached session [17.09ms]
+(pass) Hub model choice > the list is what omo offers, without dated snapshots of an offered alias, and names the current model [14.47ms]
+(pass) Hub model choice > choosing a model switches the open session, tells every client, and survives a restart [18.96ms]
+(pass) Hub model choice > a switch held until compaction is reported as pending, not as the current model, and clears once it applies [15.78ms]
+(pass) Hub model choice > a hold found by reading the model (e.g. after a gateway restart) is announced once it applies [13.61ms]
+(pass) Hub model choice > an immediate switch reports no pending model [11.94ms]
+(pass) Hub model choice > a model omo does not offer is refused and nothing is remembered [14.40ms]
+(pass) Hub security check (improvement 165) > receipt write failure rolls back accepted input before recovery and restart [32.74ms]
+(pass) Hub security check (improvement 165) > a message with a finding is held: no prompt, no stored event, the card goes out as a broadcast; send delivers it [15.59ms]
+(pass) Hub security check (improvement 165) > a dropped held message never reaches omo or the store [16.27ms]
+(pass) Hub security check (improvement 165) > a referenced message with a finding blocks the new message too [14.54ms]
+(pass) Hub security check (improvement 165) > a clean message and a guarded message with the check off reach omo [28.10ms]
+(pass) Hub security check (improvement 165) > held dispatch uses inspected references and never resolves edited reference ids [11.97ms]
+(pass) Hub security check (improvement 165) > same message submission returns its held identity before any second dispatch [13.17ms]
+(pass) Hub security check (improvement 165) > held provider errors never copy sensitive exception text into general events [14.62ms]
+
+test/unit/hub-text.test.ts:
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) hub text guard: compaction-notices-use-the-language-at-the-moment-they-are-made [15.53ms]
+(pass) hub text guard: rotation-reasons-are-named-in-the-asked-language [13.87ms]
+(pass) hub text guard: a-refused-compact-notice-is-said-in-the-ui-language-and-a-protected-payload-fails [14.37ms]
+(pass) hub text guard: the-missed-answer-note-counts-in-both-languages [0.12ms]
+(pass) hub text guard: the-transcript-names-a-session-change-in-the-ui-language [0.08ms]
+(pass) hub text guard: a-dialog-past-its-deadline-is-cancelled-with-a-reason-in-the-ui-language [2.41ms]
+(pass) every hub text has an English copy without Hangul and a Korean copy with the same placeholders [0.19ms]
+(pass) the held-rotation message keeps its Korean copy and is recognized in both languages [0.02ms]
+(pass) inbox deletion reasons have both copies and keep the Korean text [0.01ms]
+(pass) a permission dialog title and its cancel reason follow the UI language [15.44ms]
+
+test/unit/provider-retry.test.ts:
+(pass) bug 421: (bug 555) a due attempt blocked before the native send keeps the run for a fresh observation [2.52ms]
+provider_retry_delivery_failed Error
+(pass) bug 421: (bug 555) a due state read that fails keeps the run, and the queue sends it later by itself [502.20ms]
+(pass) bug 421: only a persisted unowned provider failure can be offered [0.21ms]
+(pass) bug 421: a fresh question, prompt or compaction revokes the offer [0.06ms]
+(pass) bug 421: a reconnect may replace a due read but cannot repeat a claimed native dispatch [2.45ms]
+(pass) bug 421: an old run, input revision, deadline or Stop cannot enter native admission [0.25ms]
+(pass) bug 421: a scheduled retry keeps the work waiting rather than broken [0.11ms]
+(pass) bug 421: (bug 556) a main Stop that reaches no engine cancels the failed run the reconnect reads, until the next turn [389.47ms]
+(pass) bug 421: reconnect waits for the deadline and offers the same failed run only once [0.22ms]
+(pass) bug 421: a Stop cancels a scheduled run even if its failure frame is repeated [0.04ms]
+
+test/unit/decision-rotation.test.ts:
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: size [28.36ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compactions [20.66ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: age [20.00ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual [25.13ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: manual_force [22.45ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: compaction_failed [24.06ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: main's required question takes its answer in the new session after a replacement: lost_close [28.26ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a chat message as the first event after the replacement leaves the question answerable [22.75ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a question main did not wait for takes its answer in the new session [18.14ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a selection card of main takes its answer in the new session [21.02ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a question an earlier version held as owner_unknown takes its answer again, in the inbox only [24.14ms]
+decision routing: 3345 | 		}
+3346 | 		return { entries: path.reverse(), anchored: false };
+3347 | 	}
+3348 | 
+3349 | 	lastSeq(conv: string, type: string): number {
+3350 | 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
+                        ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at lastSeq (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3350:18)
+      at mainTurn (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3363:26)
+      at notifyWorkUpdates (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2336:29)
+      at walkLine (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:3656:46)
+
+(pass) bug 739: a timed out question held as owner_unknown takes its answer again and stays expired [30.42ms]
+(pass) bug 739: a permission card of the replaced session takes no answer [22.36ms]
+(pass) bug 739: a git guard card of the replaced session is closed and takes no answer [23.12ms]
+(pass) bug 739: a permission card held as owner_unknown stays as it is [27.17ms]
+5841 | 		return this.db.transaction(() => {
+5842 | 			const d = this.decisionAtRevision(id, expectedRevision);
+5843 | 			if (d.status === "delivered" || d.status === "closed" ||
+5844 | 				(transition.status === "delivered" && (d.submissionId === null || d.answerRoute === null || (object(d.answer) && d.answer.cancelled === true))) ||
+5845 | 				(transition.commandId !== undefined && (d.answerRoute !== "follow_up_command" || (d.commandId !== null && d.commandId !== transition.commandId)))) {
+5846 | 				throw new DecisionStoreError("invalid_decision_transition", d);
+                 ^
+error: invalid_decision_transition
+   decision: {
+  id: "e249de57-5332-409d-b2d4-98fa444bc6a2",
+  revision: 3,
+  ownerConv: "main",
+  scope: "conv:main",
+  workId: null,
+  sourceSessionPath: "<user temp>/zgw-decision-rotation-uvPWga/sessions/zgw-main-old.jsonl",
+  sourceRequestId: "card-1",
+  sourceCommandSeq: null,
+  legacyActionId: null,
+  method: "select",
+  permission: false,
+  required: true,
+  payload: [Object ...],
+  bindingState: "closed",
+  deadlineAt: null,
+  status: "closed",
+  submissionId: null,
+  submissionRevision: null,
+  submissionMode: null,
+  answer: null,
+  commandId: null,
+  answerRoute: null,
+  supersededBy: null,
+  reason: "git_guard_ended",
+  createdAt: "2026-12-25T15:01:06.487Z",
+  updatedAt: "2026-12-25T15:01:06.488Z",
+},
+ awaitsHistory: false,
+       code: "invalid_decision_transition"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:5846:11)
+      at transaction (bun:sqlite:400:27)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/decision-rotation.guards.ts:252:18)
+      at async withRig (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/decision-rotation.guards.ts:145:9)
+(fail) bug 739: a git guard card held as owner_unknown stays as it is [29.25ms]
+(pass) bug 739: a question the engine may have answered held as owner_unknown stays as it is [18.45ms]
+(pass) bug 739: a question no session is recorded for held as owner_unknown stays as it is [17.19ms]
+(pass) bug 739: a question that already has an answer is not opened for a second one [22.57ms]
+(pass) bug 739: a question a session still waits on is not answerable from another session [20.83ms]
+
+test/unit/forced-rotation.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 72 forced rotation guard: an-unconsumed-input-carried-past-two-idle-settles-is-released-and-stops-holding-rotation [22.23ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 72 forced rotation guard: an-input-native-still-queues-or-runs-is-not-released [23.11ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 72 forced rotation guard: a-session-file-at-the-size-limit-rotates-between-turns-with-works-and-decisions-open [17.96ms]
+(pass) bug 72 forced rotation guard: the-tenth-update-compaction-forces-a-rotation-and-only-completed-ones-of-the-session-count [17.84ms]
+(pass) bug 72 forced rotation guard: a-forced-rotation-expires-only-live-non-permission-waits-of-the-closed-session [21.55ms]
+(pass) bug 72 forced rotation guard: a-conversation-without-a-session-file-is-never-forced [15.40ms]
+(pass) bug 72 forced rotation guard: an-unconfirmed-session-close-holds-a-forced-rotation-without-retrying [16.40ms]
+(pass) bug 72 forced rotation guard: below-both-limits-a-young-session-is-not-rotated-and-an-open-work-holds-nothing [17.01ms]
+(pass) bug 72 forced rotation guard: the-forced-reason-is-named-in-the-handoff-and-the-notice [21.29ms]
+
+test/unit/forced-takeover.test.ts:
+(pass) work 6f7ef2d9 forced takeover guard: takeover-readiness-lists-every-background-owner-and-waits-only-for-the-stopping-kinds [0.61ms]
+(pass) work 6f7ef2d9 forced takeover guard: monitors-and-category-children-alone-never-hold-a-takeover [0.26ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-unfinished-goal-and-todo-move-to-the-carry-instead-of-holding [0.65ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-busy-native-still-reports-its-lists [0.39ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-unknown-task-registry-or-child-kind-waits-and-is-named [0.41ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-category-child-still-starting-holds-the-takeover-until-its-launch-ends [0.29ms]
+(pass) work 6f7ef2d9 forced takeover guard: reattach-sends-one-cross-session-task-send-per-child [0.57ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) work 6f7ef2d9 forced takeover guard: a-forced-rotation-asked-during-a-main-turn-runs-right-after-that-turn [19.39ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-open-question-holds-a-forced-rotation-until-it-closes [17.32ms]
+(pass) work 6f7ef2d9 forced takeover guard: background-items-are-waited-for-up-to-the-cap-then-closed-and-listed-in-the-memo [19.11ms]
+(pass) work 6f7ef2d9 forced takeover guard: the-carry-goes-into-the-memo-and-the-new-session-is-reconnected-and-told-once [20.49ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-starting-child-holds-the-forced-rotation-and-the-notice-names-it [20.38ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-forced-rotation-with-nothing-to-carry-sends-no-continuation [19.77ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-unconfirmed-session-close-or-a-running-rotation-holds-a-forced-rotation [19.10ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-reattach-without-an-answer-is-named-unknown-or-error [20.81ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-busy-native-or-maintenance-is-waited-for-not-failed [19.36ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-unknown-conversation-is-refused-by-name [17.74ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-unexpected-readiness-ends-the-schedule-as-failed [16.95ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-refused-continuation-keeps-the-memo-for-the-next-message [19.83ms]
+(pass) work 6f7ef2d9 forced takeover guard: an-agent-conversation-refuses-a-forced-rotation [17.44ms]
+(pass) work 6f7ef2d9 forced takeover guard: the-preview-names-the-wait-and-what-moves-and-stops [21.36ms]
+(pass) work 6f7ef2d9 forced takeover guard: the-preview-says-whether-a-plain-new-session-is-held-and-why [20.42ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-held-plain-new-session-is-refused-with-a-held-code [0.10ms]
+(pass) work 6f7ef2d9 forced takeover guard: five-update-compactions-force-a-rotation-by-default [27.57ms]
+(pass) work 6f7ef2d9 forced takeover guard: a-20-mb-session-file-forces-a-rotation-by-default [28.91ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) work 6f7ef2d9 forced takeover guard: a-session-rotates-for-age-after-3-hours-and-10-quiet-minutes-by-default [23.32ms]
+(pass) work 6f7ef2d9: the configured age rotation defaults to 3 hours and 10 quiet minutes [11.79ms]
+
+test/unit/rotation-ownership.test.ts:
+(pass) bugs 86/72 guard: a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result [0.57ms]
+(pass) bugs 86/72 guard: an-unresolved-call-is-named-by-its-id-and-tool [0.11ms]
+(pass) bugs 86/72 guard: a-live-wake-owner-still-holds-the-main-session [0.20ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 86/72 guard: an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session [31.98ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 86/72 guard: an-age-or-manual-rotation-waits-only-for-a-main-turn [24.45ms]
+(pass) bugs 86/72 guard: a-session-main-never-used-is-not-rotated-by-age [20.32ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 86/72 guard: an-age-rotation-waits-the-full-quiet-time [25.28ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 86/72 guard: an-age-rotation-waits-the-full-session-age [22.25ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 86/72 guard: an-unconfirmed-session-close-holds-an-age-rotation-without-trying [20.07ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bugs 86/72 guard: an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health [20.20ms]
+
+test/unit/rotation-recovery.test.ts:
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+(pass) bugs 152/153 guard: absent-old-session-finishes-rotation-and-replays-queued-user [22.64ms]
+(pass) bugs 152/153 guard: present-old-session-resolves-uncertainty-without-rotation [24.43ms]
+(pass) bugs 152/153 guard: rejected-close-retains-the-existing-attachment-without-duplicating-it [23.42ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+(pass) bugs 152/153 guard: startup-reconciles-persisted-legacy-unknown-close [21.61ms]
+(pass) bugs 152/153 guard: unavailable-list-exhausts-bounded-retries-and-reports-visible-error [20.22ms]
+(pass) bugs 152/153 guard: unrelated-malformed-list-entries-do-not-prevent-retirement [17.49ms]
+(pass) bugs 152/153 guard: target-path-alone-prevents-retirement-and-keeps-old-session [18.30ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+(pass) bugs 152/153 guard: hung-inventory-times-out-before-the-next-bounded-attempt [20.23ms]
+(pass) bugs 152/153 guard: invalid-inventory-does-not-prove-absence [76.66ms]
+(pass) bugs 152/153 guard: monitors-do-not-block-but-other-wake-owners-still-block [0.33ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+(pass) admitted security input stays unconfirmed after close recovery exhaustion and follows its receipt [25.87ms]
+
+test/unit/main-move.test.ts:
+(pass) 704 an idle main is opened on the new engine after the old one released it, and its state alone is the check [0.49ms]
+(pass) 704 a main in the middle of a turn has moved when the model answered it on the new engine [0.19ms]
+(pass) 704 a release and an answer that come while the move still asks the engines count, too [0.07ms]
+(pass) 704 what main answered before its move does not count for the new engine, also when both engines give main the same id [0.16ms]
+(pass) 704 main with another session, another model, no model or a failed open is a failed check [0.29ms]
+(pass) 704 the old engine is not told to drain before the works are open again, except after a failed check [0.14ms]
+(pass) 704 an old engine without the step boundary moves nothing, and a main that is closed or already moved is only checked [0.06ms]
+
+test/unit/work-question-handoff.test.ts:
+(pass) bug 127 guard: bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes [32.20ms]
+(pass) bug 127 guard: bug-401-answer-consumed-is-refused-for-a-native-question-and-a-permission [28.11ms]
+(pass) bug 127 guard: bug-401-answer-consumed-is-refused-for-an-unanswered-or-follow-up-answered-card [27.20ms]
+(pass) bug 127 guard: bug-401-answer-consumed-must-be-true-and-alone [29.40ms]
+(pass) bug 127 guard: bug-401-answer-consumed-does-not-close-a-card-already-delivered-or-closed [17.13ms]
+(pass) bug 127 guard: a-replacement-report-does-not-replace-a-card-already-delivered-or-closed [15.49ms]
+(pass) bug 127 guard: bug-401-answer-consumed-is-refused-for-a-main-conversation-card [16.65ms]
+(pass) bug 127 guard: bug-426-a-work-session-forwards-its-ui-events-and-native-permission-evidence-only [0.08ms]
+(pass) bug 127 guard: bug-426-the-engine-receipt-delivers-only-the-card-of-its-own-request-session-and-submission [23.85ms]
+(pass) bug 127 guard: bug-426-a-receipt-unknown-dialog-card-is-delivered-but-not-another-review-a-question-a-permission-or-a-resume [26.38ms]
+(pass) bug 127 guard: bug-426-an-answered-dialog-card-holds-back-completion-until-the-engine-receipt [19.43ms]
+(pass) bug 127 guard: bug-426-dialog-receipts-read-the-engine-answer-ledger [0.10ms]
+(pass) bug 127 guard: bug-343-a-session-waits-only-for-its-children-or-background-work [0.06ms]
+(pass) bug 127 guard: bug-475-a-human-wait-with-no-open-question-counts-as-waiting-only-while-a-child-or-background-wait-is-live [0.12ms]
+(pass) bug 127 guard: a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer [23.22ms]
+(pass) bug 127 guard: a-live-detached-question-refuses-a-resume-answer [22.82ms]
+(pass) bug 127 guard: a-closed-detached-question-reissued-with-other-questions-gets-a-new-decision [17.58ms]
+(pass) bug 127 guard: a-waiting-work-question-closed-by-the-engine-stays-recheck-only [15.57ms]
+(pass) bug 127 guard: a-detached-question-that-times-out-expires-as-before [16.61ms]
+(pass) bug 127 guard: a-detached-question-answered-live-keeps-the-receipt-review [17.84ms]
+(pass) bug 127 guard: a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it [17.80ms]
+(pass) bug 127 guard: a-detached-question-missing-from-the-reopened-session-stays-resumable [14.43ms]
+(pass) bug 127 guard: a-recheck-turn-that-ends-without-a-replacement-leaves-the-question-resumable [22.53ms]
+(pass) bug 127 guard: a-permission-whose-recheck-ended-without-a-replacement-is-never-resumed [14.87ms]
+(pass) bug 127 guard: a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question [15.52ms]
+(pass) bug 127 guard: a-question-report-on-an-ordinary-command-keeps-its-string-details [14.15ms]
+(pass) bug 127 guard: bug-419-a-pass-closes-only-the-unanswered-guard-card-of-its-call-and-title [15.90ms]
+(pass) bug 127 guard: bug-591-a-guard-card-whose-dialog-timed-out-says-it-expired-in-the-chat [17.90ms]
+(pass) bug 127 guard: bug-509-a-stopped-service-closes-no-guard-card [17.31ms]
+(pass) bug 127 guard: a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again [18.59ms]
+
+test/unit/work-question-release.test.ts:
+(pass) work question release guard: a live required work question is released into an open inbox item, once [18.45ms]
+(pass) work question release guard: a newer instruction leaves a released work question answerable, while it makes an optional one stale [22.59ms]
+(pass) work question release guard: the late answer to a released work question reaches the work as a follow-up command [22.01ms]
+(pass) work question release guard: an optional work question, a main question, an answered question and a stopped service release nothing [24.23ms]
+(pass) work question release guard: a chat-card answer to a released work question is a resume; a live one stays a native answer [24.93ms]
+(pass) work question release guard: a work question whose native wait closed for another reason is not resumed by a chat-card answer [18.08ms]
+
+test/unit/work-watch-retest.test.ts:
+(pass) work watcher retest: bug 668: a status request answered with a question gets its ten minutes from the answer, not a breakdown at once [57.28ms]
+(pass) work watcher retest: bug 668: the same when the operator deletes the answered card whose receipt was lost [54.29ms]
+(pass) work watcher retest: bug 668: a background command the work started after the status request ends, and the work gets its ten minutes from the end [31.07ms]
+(pass) work watcher retest: bug 669: main received 'keep waiting' after the work ran again and stopped; the unanswered status request is a new breakage [42.92ms]
+(pass) work watcher retest: bug 669: the work ran again after 'keep waiting', then the gateway restarted; the unanswered status request is a new breakage [47.39ms]
+(pass) work watcher retest: bug 669 pair: main received 'keep waiting' at once, the same run and stop alerts the same [40.57ms]
+(pass) work watcher retest: bug 670: a work that replied while the gateway was away closes its broken card as recovered [24.97ms]
+(pass) work watcher retest: bug 670 pair: an aborted reply written while the gateway was away is no recovery: it can be the cut of the run that broke [30.89ms]
+(pass) work watcher retest: bug 670 pair: a command written while the gateway was away is no recovery either [33.09ms]
+(pass) work watcher retest: bug 671: an answer sent after a gateway restart keeps the work waiting for input until the work receives it [38.92ms]
+(pass) work watcher retest: bug 672: a notice still to be sent when the engine comes back after twelve minutes is sent, and main is not told [26.37ms]
+(pass) work watcher retest: bug 671 pair: a work that runs on while its optional question is open is cut off by a disconnect, so it is asked at once [24.26ms]
+(pass) work watcher retest: bug 672 pair: a notice whose receipt is unknown since before a long break is told right after the engine comes back [29.35ms]
+(pass) work watcher retest: bug 673: an engine wait that starts and ends again and again with no record wakes main ten minutes after the first end [37.64ms]
+(pass) work watcher retest: bug 673 pair: a work that left a record after the first wait gets its ten minutes again from the next end [26.22ms]
+(pass) work watcher retest: bug 673 pair: a record at the very minute a wait ends counts as the work waking, so the next end gives its ten minutes again [26.85ms]
+(pass) work watcher retest: bug 673: heavy commands of a sub-task do not hold off the breakdown of its parent's quiet run [46.87ms]
+(pass) work watcher retest: bug 673 pair: a parent inside a tool call may wait for its sub-task, so the sub-task's heavy command still explains the quiet [45.84ms]
+(pass) work watcher retest: bug 675: a git guard card that a recheck closes as expired ends the work's wait for input, so its stop is judged [25.67ms]
+(pass) work watcher retest: bug 676: a command that waits behind a notice whose receipt is unknown wakes main once, ten minutes after it was made [32.85ms]
+(pass) work watcher retest: bug 676 pair: a command behind a confirmed notice only waits to be sent [28.03ms]
+(pass) work watcher retest: bug 676 pair: a command behind one that is still to be sent, or being sent, only waits for it: neither blocks it for good [38.96ms]
+
+test/unit/generation-recovery.test.ts:
+recovery: conversation main waits for runtime slot a to release its session
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 345 guard: bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation [16.47ms]
+(pass) bug 345 guard: bug345-a-failure-on-the-active-generation-still-shows-recovery-failed [14.93ms]
+(pass) bug 345 guard: bug345-a-command-for-a-dropped-draining-generation-is-refused-without-reaching-it [0.21ms]
+(pass) bug 345 guard: bug345-only-the-draining-generation-turns-a-lost-link-into-unavailable [0.16ms]
+(pass) bug 345 guard: bug345-a-refused-generation-reports-released-once-when-its-omo-exits-and-not-on-each-reconnect [0.17ms]
+(pass) bug 345 guard: bug345-a-refused-generation-that-owns-nothing-still-reports-released-when-its-omo-exits [0.21ms]
+(pass) bug 345 guard: bug345-a-refused-generation-that-comes-back-reports-released-so-recovery-runs-again [0.14ms]
+(pass) bug 345 guard: bug345-a-late-exit-answer-for-a-replaced-generation-releases-nothing [0.13ms]
+(pass) bug 345 guard: bug345-a-removed-generation-that-refused-a-command-reports-released [0.10ms]
+(pass) bug 345 guard: bug714-an-open-answer-without-a-session-id-is-passed-on-and-names-no-session [0.07ms]
+
+test/unit/compaction-deadlock.test.ts:
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: failed compactions cannot start a second retirement during manual rotation [32.39ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: fresh retirement releases only the old prompt admission and late settlement keeps the new hold [11.33ms]
+(pass) bug 224: manual rotation waits for user prompt admission until its RPC settles [9.16ms]
+(pass) bug 224: a prompt the engine refused before acceptance closes only its input and keeps the message [8.17ms]
+(pass) bug 224: the rollback engine's refusal wording also closes only its input [8.66ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: a late refusal from the retired session neither closes its input again nor reports an error [7.62ms]
+(pass) bug 224: repeated refusals close each input and nothing accumulates [6.84ms]
+(pass) bug 224: unknown delivery and look-alike errors keep the input open [43.59ms]
+(pass) bug 224: a refused native continuation stays open [5.04ms]
+(pass) bug 224: manual rotation retires a residual turn on a proven-idle engine and never replays it [5.96ms]
+(pass) bug 224: manual rotation over a residual turn still refuses a busy or unproven engine [37.10ms]
+(pass) bug 224: manual rotation still refuses a running turn and an in-flight work wake [15.36ms]
+(pass) bug 224: manual rotation over a residual turn refuses when the turn changes while the engine is asked [23.85ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: cancelled compactions neither count nor reset the failures in a row [7.99ms]
+(pass) bug 224: manual rotation over a residual turn still waits for an open dialog [5.54ms]
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: maintenance keeps the session after failures in a row [6.42ms]
+(pass) bug 224: manual rotation still waits for a user message that was never sent [7.52ms]
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: one failed compaction keeps the session [6.20ms]
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: a completed compaction between failures resets the count [5.65ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: a fresh session does not keep the old session's running turn [6.06ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: a repeated failure event counts once [5.64ms]
+session rotation (main): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) bug 224: two failed compactions in a row open a fresh session that takes the next message alone [7.31ms]
+
+test/unit/decision-recheck-answer.test.ts:
+(pass) decision recheck answer guard: an answer stored with no live binding waits for review and is not sent anywhere [19.84ms]
+(pass) decision recheck answer guard: a recheck of a stored answer that never left the gateway sends that answer to the work, not a new question [17.98ms]
+(pass) decision recheck answer guard: a recheck of a stored answer with the question live again resends it to the engine once, with no command [18.72ms]
+(pass) decision recheck answer guard: a recheck of a stored answer to a question with a deadline sends it live when the request is back, with no command [17.67ms]
+(pass) decision recheck answer guard: a question the reopened session asks again takes the stored answer, with no new card [18.45ms]
+(pass) decision recheck answer guard: a question asked again replaces the stored answer's command the work has not received yet [18.19ms]
+(pass) decision recheck answer guard: a question asked again after its answer command was sent opens a new card and never sends the answer twice [16.24ms]
+(pass) decision recheck answer guard: a command the work cannot receive yet keeps the card waiting with that reason, then delivers [17.23ms]
+(pass) decision recheck answer guard: a recheck command the work cannot receive yet does not send the card back to recheck [14.93ms]
+(pass) decision recheck answer guard: a stored cancel or a changed context still asks the owner to recheck without an answer [17.27ms]
+(pass) decision recheck answer guard: an answer that went live is never sent again: its recheck asks the owner and a second recheck is refused [16.52ms]
+(pass) decision recheck answer guard: a stored answer sent by command whose receipt is unknown asks for a recheck of its delivery [16.13ms]
+(pass) decision recheck answer guard: main's receipt of the stored answer after its receipt went unknown marks the answer delivered [15.68ms]
+(pass) decision recheck answer guard: main's receipt of a later recheck does not count as the receipt of the stored answer [15.80ms]
+(pass) decision recheck answer guard: a recheck after a late follow-up answer still waits for a new question, not for that answer [16.92ms]
+(pass) decision recheck answer guard: an unanswered question parked by a handoff comes back as the same answerable card [16.57ms]
+(pass) decision recheck answer guard: a recheck of main's stored answer sends that answer to main and its input receipt delivers it [15.31ms]
+
+test/unit/update-parked-work.test.ts:
+(pass) 704 works that were going on open after a release; completed, cancelled, stopped and asking works do not [17.68ms]
+(pass) 754 a work that is quiet because its engine hands it over opens after the release, and the next engine shows whether it stopped [15.17ms]
+(pass) 704 a work main instructed again after a Stop counts as going on, and a gateway notice after a cancel does not [14.93ms]
+(pass) 704 an instruction refused while the old engine still held the work goes out once after the release [32.54ms]
+(pass) 704 the works count as open again only after each was asked for its session, and not after the connection is lost [14.28ms]
+(pass) 704 a work that cannot be opened is logged and does not hold back the others, nor the works a decision waits on [15.41ms]
+(pass) 704 a work the deadline cut gets one stored instruction, delivered once on the new engine, whatever closes after it [15.56ms]
+(pass) 704 a gateway restart before the cut instruction left delivers the stored one once [15.76ms]
+(pass) 704 a cancelled or finished work is not told to go on when the deadline ends its session, and a plain close is still a loss [20.12ms]
+
+test/unit/blocked-main-question.test.ts:
+(pass) bug 43 guard: only a live main question without an idle deadline blocks main [0.03ms]
+(pass) bug 43 guard: a blocked main question stays answerable while chat queues and its answer reaches the pending request [16.76ms]
+(pass) bug 43 guard: a recheck of a pending blocked question rebinds it in the gateway without main input [14.31ms]
+(pass) bug 43 guard: a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight [15.24ms]
+(pass) bug 43 guard: a recheck with a stale revision is a conflict and changes nothing [14.53ms]
+(pass) bug 43 guard: the store settles a local recheck only for a pending, unresolved blocked question with its own live binding [18.25ms]
+(pass) bug 43 guard: a remote recheck (optional question, or a native wait seen to end) never resends a committed answer [19.66ms]
+(pass) bug 43 guard: bug 93: an optional main question stays answerable after chat, and the answer goes to its native wait [17.02ms]
+(pass) bug 43 guard: bug 93: a main question already held as context_changed before the fix takes the answer again [18.01ms]
+(pass) bug 43 guard: bug 93: chat still changes the context of a main decision that is not a question, or of a permission [16.38ms]
+PROPERTY_SEED blocked-main-question-sequences seed=1939781838 runs=40
+(pass) property: chat, reconnect and recheck sequences never strand a blocked main question or queue input to main [750.11ms]
+PROPERTY_SEED optional-main-question-context seed=2075183599 runs=40
+(pass) property: an optional main question stays answerable whatever chat messages follow it [690.47ms]
+PROPERTY_SEED decision-shape-context seed=571354074 runs=40
+(pass) property: chat changes the context only of main decisions that are not questions [639.00ms]
+
+test/unit/agent-session.test.ts:
+(pass) model-read-cannot-return-a-retired-session-with-a-reused-native-handle [31.29ms]
+(pass) model-global-change-targets-main-and-proven-global-only [49.17ms]
+(pass) model-rotation-replaces-dedicated-provenance-only-at-new-open [23.17ms]
+(pass) model-reattach-preserves-global-snapshot-after-opposite-definition-edit [22.51ms]
+(pass) model-reattach-preserves-dedicated-snapshot-after-opposite-definition-edit [19.05ms]
+(pass) model-unrecorded-absent-snapshot-without-a-definition-model-inherits-global [15.11ms]
+(pass) model-unrecorded-mixed-snapshot-without-a-definition-model-inherits-global [18.58ms]
+(pass) model-unrecorded-partial-snapshot-without-a-definition-model-inherits-global [16.10ms]
+(pass) model-cold-resume-with-a-new-designation-stays-out-of-global-changes [20.02ms]
+(pass) model-cold-resume-after-clearing-a-designation-keeps-the-file-model-out-of-global-changes [17.31ms]
+(pass) model-unrecorded-snapshot-with-a-definition-model-stays-out-of-global-changes [14.64ms]
+(pass) model-unstarted-read-uses-merged-definition-without-opening-agent [13.65ms]
+(pass) model-existing-file-without-a-record-follows-the-definition [15.09ms]
+(pass) model-conversation-change-for-a-plain-or-missing-conversation-is-refused [8.79ms]
+(pass) model-conversation-options-and-choices-come-only-from-the-engine-catalog [13.13ms]
+(pass) model-active-state-distinguishes-pending-and-rejected-switch [17.89ms]
+(pass) model-invalid-hidden-and-malformed-definition-reads-have-no-agent-rpc [13.81ms]
+(pass) model-global-change-during-agent-open-reaches-the-opening-session [15.04ms]
+(pass) model-conversation-change-during-agent-open-reaches-the-opening-session [15.17ms]
+(pass) model-restart-restores-recorded-origins-for-unopened-agent-reads [30.79ms]
+(pass) model-conversation-change-applies-only-to-that-session-and-its-next-open [26.70ms]
+(pass) model-conversation-change-is-refused-while-designated-and-allowed-after-clearing [18.88ms]
+(pass) model-choice-saved-while-unopened-applies-when-the-resumed-session-reopens [16.79ms]
+(pass) model-choice-saved-while-unopened-applies-when-the-attached-session-reopens [18.67ms]
+(pass) model-choice-saved-after-clearing-a-designation-applies-when-the-session-reopens [24.68ms]
+(pass) model-stale-choice-is-not-applied-when-a-designated-session-reopens [47.13ms]
+(pass) model-designation-added-while-open-takes-the-session-out-of-global-changes [23.12ms]
+(pass) model-open-session-read-survives-a-broken-definition [25.66ms]
+(pass) model-conversation-choice-is-removed-when-the-agent-conversation-is-deleted [20.00ms]
+(pass) model-follow-global-reverts-an-open-conversation-and-survives-restart [20.76ms]
+(pass) model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens [21.51ms]
+(pass) model-follow-global-while-unopened-survives-a-restart-and-reads-as-global [28.96ms]
+(pass) model-reopened-inherited-session-without-a-revert-keeps-its-file-model [21.80ms]
+(pass) model-follow-global-during-agent-open-reaches-the-opening-session [26.80ms]
+(pass) model-follow-global-is-refused-while-a-session-rotates-and-keeps-the-choice [29.37ms]
+(pass) model-follow-global-is-refused-for-designated-plain-and-missing-conversations [22.21ms]
+(pass) late-definition-report-from-old-generation-cannot-clear-replacement-stale-success [28.58ms]
+agent startup warnings failed (cmy34bpjw2): extension_request: fixture_warnings_failed
+(pass) late-definition-report-from-old-generation-cannot-clear-replacement-stale-failure [31.01ms]
+(pass) late-definition-report-is-dropped-after-closed-without-generation-change [20.32ms]
+session rotation (cmy34bplb2): the retired session's thinking level is unknown; the next session starts at the configured default
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) late-definition-report-is-dropped-after-rotated-without-generation-change [20.55ms]
+(pass) late-definition-report-is-dropped-after-rotation-record-without-generation-change [17.75ms]
+(pass) stale-3-model-save-during-open-cannot-claim-one-definition [24.00ms]
+(pass) stale-3-thinking-save-during-open-cannot-claim-one-definition [22.15ms]
+(pass) stale-4-5-new-conversation-and-unrecorded-live-attachment [24.15ms]
+agent startup warnings failed (cmy34bpob2): extension_request: fixture_warnings_failed
+(pass) stale-6-7-reattach-failure-keeps-known-applied-record [22.94ms]
+(pass) stale-6-7-reattach-missing-keeps-known-applied-record [22.26ms]
+agent startup warnings failed (cmy34bppl2): extension_request: fixture_warnings_failed
+(pass) stale-6-7-reattach-failure-keeps-unknown-applied-record [22.95ms]
+(pass) stale-6-7-reattach-missing-keeps-unknown-applied-record [37.62ms]
+agent startup warnings failed (cmy34bprh2): extension_request: fixture_warnings_failed
+(pass) stale-8-fresh-open-with-rpc-failure-keeps-legacy-fallback [33.24ms]
+(pass) stale-9-reattach-same-sha-is-idempotent-and-different-sha-is-mixed [28.53ms]
+(pass) reattach-mixed-snapshot-preserves-the-live-notification-policy [39.13ms]
+(pass) reattach-reads-applied-sha-without-replaying-startup-warnings [19.08ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-model [26.24ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-thinking [27.09ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-body [27.07ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-same [21.26ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-legacy [25.73ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-malformed [24.09ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-absent [24.50ms]
+agent startup warnings failed (cmy34bpzh2): extension_request: fixture_warnings_failed
+(pass) stale-11-12-resumed-session-compares-stored-controls-rpc-failure [23.28ms]
+(pass) stale-11-12-resumed-session-compares-stored-controls-rpc-missing [21.04ms]
+(pass) stale-13-new-file-records-matching-extension-sha-and-controls [17.41ms]
+(pass) resumed-definition-save-before-extension-read-uses-the-matching-snapshot [53.35ms]
+(pass) resumed-definition-save-after-extension-read-uses-the-matching-snapshot [29.57ms]
+(pass) merged-definition-controls-native-open-and-applied-transcript [19.86ms]
+(pass) absent-model-and-thinking-preserve-main-fallback [43.82ms]
+(pass) broken-definition-refuses-open-and-broadcasts-one-durable-error [39.72ms]
+(pass) missing-definition-on-recovery-never-falls-back-to-main [31.99ms]
+(pass) live-edit-and-reattach-preserve-applied-sha-without-model-switch [29.82ms]
+(pass) rotation-applies-latest-defaults-on-the-next-session [36.66ms]
+(pass) notifications-default-off-and-live-definition-edits-do-not-backfill [22.43ms]
+(pass) unapplied-or-pre-rotation-policy-never-enables-agent-notifications [13.42ms]
+(pass) failed-native-open-never-records-definition-as-applied [13.74ms]
+(pass) open:true 회전 뒤 에이전트 세션 열기 [61.47ms]
+
+test/unit/doc-tests.test.ts:
+(pass) the scan finds names, the docs folder and file lists, and skips comments [0.11ms]
+(pass) the documentation test list names existing tests, and each untested entry matches a tracked file [18.95ms]
+(pass) the folders outside the full test are really outside it, and their commands use scripts that exist [19.01ms]
+(pass) every full-test file that reads the whole tree or a folder outside the full test is a listed reader or an exception [94.28ms]
+(pass) every code file that names repository documentation is a listed test, read through one, or a listed exception [388.81ms]
+(pass) every exception still holds: readers are imported by a listed test, and each listed name is still there [347.32ms]
+
+test/unit/manual.test.ts:
+(pass) manual guard: lang-query-picks-korean-by-default [0.04ms]
+(pass) manual guard: route-serves-the-chosen-file [0.99ms]
+(pass) manual guard: route-refuses-other-methods-and-languages [0.42ms]
+(pass) manual guard: route-missing-file-is-404-with-a-hint [0.28ms]
+(pass) manual guard: web-url-and-language-switch [0.02ms]
+(pass) manual guard: web-language-links-are-recognized [0.06ms]
+(pass) manual guard: web-section-links-are-recognized [0.05ms]
+(pass) manual guard: web-failure-lines-in-both-languages [0.09ms]
+(pass) both manuals exist where the route reads them and link each other on the first line [0.27ms]
+(pass) every link of a manual to one of its sections names exactly one heading, and both manuals link the same sections [0.96ms]
+(pass) every manual section the first-run tour links to is a heading of the manual in that language [0.30ms]
+(pass) the npm package ships both manuals [0.07ms]
+(pass) the gateway routes /api/manual before the app-port-only and native paths, for both ports [0.08ms]
+(pass) 설정 has the 매뉴얼 button and app.js renders the fetched Markdown with the chat renderer [0.66ms]
+(pass) the manual opens in the UI language, its texts come from web/i18n/manual.js, and a language change reloads an open manual [0.43ms]
+
+test/unit/web-i18n-c.test.ts:
+(pass) web i18n guard: commands-understand-korean-and-english-in-any-ui-language [0.25ms]
+(pass) web i18n guard: commands-english-names-of-the-status-devices-and-read-commands [0.05ms]
+(pass) web i18n guard: commands-leave-ordinary-chat-alone [0.04ms]
+(pass) web i18n guard: wake-and-cancel-words-work-in-both-languages [0.13ms]
+(pass) web i18n guard: triple-hey-needs-three-calls-in-either-language [0.04ms]
+(pass) web i18n guard: last-sent-strip-follows-the-ui-language [0.08ms]
+(pass) web i18n guard: work-id-copy-toast-follows-the-ui-language [0.03ms]
+(pass) web i18n guard: voice-texts-follow-the-ui-language [0.12ms]
+(pass) web i18n guard: voice-install-progress-and-retry-text [0.05ms]
+(pass) web i18n guard: notification-errors-follow-the-ui-language-when-shown [0.22ms]
+(pass) the dictionaries of these modules have the same keys, no blank text and the same placeholders in en and ko [0.76ms]
+(pass) the icon editor refuses a wrong file in the UI language [0.05ms]
+(pass) blank names and built-in defaults become the default of the UI language [0.13ms]
+(pass) the notification status line follows the UI language while saving, waiting and checking [0.13ms]
+
+test/unit/settings-i18n-web.test.ts:
+(pass) settings i18n guard: a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip [0.39ms]
+(pass) settings i18n guard: dates-use-the-korean-locale-only-for-the-korean-ui [0.07ms]
+(pass) settings i18n guard: formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text [0.59ms]
+(pass) settings i18n guard: the-formal-verification-group-stays-hidden-until-the-concurrency-work-shows-it-again [0.04ms]
+(pass) settings i18n guard: showing-the-formal-verification-group-sets-the-hidden-attribute-of-its-section [0.15ms]
+(pass) settings i18n guard: the-install-control-of-a-tool-row-follows-its-status [0.16ms]
+(pass) settings i18n guard: an-older-formal-state-never-replaces-a-newer-one [0.19ms]
+(pass) settings i18n guard: a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs [1.28ms]
+(pass) settings i18n guard: pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state [0.50ms]
+(pass) settings i18n guard: the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language [0.40ms]
+(pass) settings i18n guard: saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching [0.32ms]
+(pass) settings i18n guard: the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language [0.63ms]
+(pass) the message check and the output check are role=switch buttons with a label, a 1-2 line summary and an info icon holding the full description [0.61ms]
+(pass) the formal verification group is only a title over the tools list; the master switch, its info icon, its summary, the busy mark and the status line are gone [1.18ms]
+(pass) the stylesheet draws a switch from aria-checked with the existing tokens, and the info icon and the last-sent prefix follow [0.22ms]
+(pass) the settings have a Language select that app.js fills from UI_LANGUAGES, saves with PUT /api/settings/language, reads before the first render and follows ui-language.updated [0.46ms]
+(pass) a language change redraws every text app.js owns, and an open manual reloads in the new language [0.56ms]
+(pass) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [2.77ms]
+
+1 tests failed:
+(fail) bug 739: a git guard card held as owner_unknown stays as it is [29.25ms]
+
+ 707 pass
+ 1 fail
+ 2842 expect() calls
+Ran 708 tests across 32 files. [33.01s]
+STEP unit exit=1
+== contract
+bun test v1.4.2 (744846f84)
+
+test/contract/git-guard.contract.test.ts:
+GIT_GUARD_E2E {"refused":{"title":"Git security check: commit refused","detail":"Repository: leak\nFindings by rule: private-list 1 (1)\n\nFile content this commit adds. A + line has a finding; ^ marks the found text.\n\n**file.txt:1** · private-list\n```diff\n+ 1 | value zz-guard-e2e-4e1e\n            ^^^^^^^^^^^^^^^^^\n  2 | \n```\n\n\"Allow and proceed\" keeps these values in the allow list. Until you delete them there, they pass in any file, repository and session:\n- `zz-guard-e2e-4e1e` (private-list)","options":["Fix and try again","Proceed this time","Allow and proceed"],"committed":false},"proceed":{"cardDelivered":true,"followUp":true,"otherSessionRefused":true,"approvedOnceForMain":true,"nextContentRefused":true},"engineGit":{"mainCardWithoutToolCall":true,"delivered":true,"mainSessionRefused":true,"approvedOnceForEngine":true},"clean":{"committed":true},"memoryStore":{"bashTool":"ran","engineProcess":"ran","newCards":0,"newDenials":0}}
+GIT_GUARD_E2E cleanup=gateway,bridge,native,fake-model,temp-repos
+(pass) real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs [10513.80ms]
+
+test/contract/git-guard-idle-main.contract.test.ts:
+GUARD_IDLE_MAIN {"afterRestart":{"status":"pending","bindingState":"live","sameCard":true},"commits":["e2e","init"]}
+(pass) main's card takes its answer after the turn and a gateway restart; the same commit passes once, changed content asks again [9058.37ms]
+GUARD_CARD_EXPIRED {"inboxOpen":false,"reason":"git_guard_expired","chat":{"kind":"cancel","reason":"Closed: no answer came in time, so the git command stayed blocked. Run it again to get a new card","supersededBy":null},"mainTold":0}
+(pass) main's card nobody answers closes when its time runs out, says why in the inbox and the chat, and main is not told [12706.73ms]
+
+test/contract/git-guard-work.contract.test.ts:
+GIT_GUARD_WORK_E2E {"mainBetweenWorkDenialAndResult":{"mainCallSpannedWorkDenial":true,"guardDenial":false},"refused":{"scope":"work:8a7c2fa5-08e8-4a0c-9cd0-3871cc759630","title":"Git security check: commit refused","committed":false},"proceed":{"cardStatus":"delivered","commit":"e2e"},"work":{"status":"completed","reports":["completed"]}}
+GIT_GUARD_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work commit card is delivered after proceed, main gets no work denial, and the work completes [11552.66ms]
+
+test/contract/git-guard-recommit.contract.test.ts:
+GIT_GUARD_RECOMMIT_E2E {"refused":{"scope":"work:d595bf8b-771b-4997-8fe1-40dac3429f4b","required":true,"committed":false},"expired":{"status":"closed","bindingState":"expired","reason":"git_guard_expired"},"afterFix":{"status":"closed","reason":"git_guard_expired","reported":false},"work":{"status":"completed","reports":["completed"]}}
+GIT_GUARD_RECOMMIT_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work's expired guard card closes when the work fixes the file and the commit passes, and the work completes [23205.31ms]
+
+test/contract/guard-dialog-reopen.contract.test.ts:
+GUARD_REOPEN_E2E {"mode":"fail","raisedWhileDetached":{"at":"2026-12-25T15:02:28.788Z","requestId":"c2fd0b22-6382-401c-94c2-5216a9a8dbbf"},"bridgeLoss":"omo_requester_disconnected","card":{"status":"pending","bindingState":"live"},"outcome":{"delivered":true,"cards":1}}
+(pass) a guard card raised after the bridge failed the gateway link opens when the work session is reopened [9292.76ms]
+GUARD_REOPEN_E2E {"mode":"restart","raisedWhileDetached":{"at":"2026-12-25T15:02:38.412Z","requestId":"8279603b-3ce0-4177-ae8a-ca7cf8300b45"},"card":{"status":"pending","bindingState":"live"},"outcome":{"delivered":true,"cards":1}}
+(pass) a guard card raised while the gateway restarts opens once from the bridge replay and the engine state [8920.61ms]
+
+ 7 pass
+ 0 fail
+ 95 expect() calls
+Ran 7 tests across 5 files. [85.30s]
+STEP contract exit=0
+== mutation-targets
+MUTATION_SELECT base=c3ef7cfdb86c323437c1536380158a1bfbe94799 changed=31 files=484 selected=32 outside=102 unwatched=350 unknown=0 pathOnly=8
+MUTATION_SELECTED agent-collaboration-admission.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-cancel.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-f3.test.ts <- target src/hub.ts; target src/store.ts; target web/app.js
+MUTATION_SELECTED agent-collaboration-f4.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-final-reply.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-counterexample.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-engine.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-http.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-race.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-gaps-restart.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-lineage.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-notice.test.ts <- target src/hub.ts; target web/app.js
+MUTATION_SELECTED agent-collaboration-questions.test.ts <- target src/decisions.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-read.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-recovery.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-results.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-stop.test.ts <- target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-collaboration-store.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-terminal.test.ts <- target src/store.ts
+MUTATION_SELECTED agent-collaboration-tool-permission.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+MUTATION_SELECTED agent-isolation-t23.test.ts <- target src/decisions.ts; target src/hub.ts; target src/store.ts
+MUTATION_SELECTED attachment-api-b.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-api.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-lifecycle.test.ts <- target src/hub.ts
+MUTATION_SELECTED attachment-read-ocr.test.ts <- target src/hub.ts
+MUTATION_SELECTED decision-rotation.test.ts <- test code test/unit/decision-rotation.guards.ts
+MUTATION_SELECTED git-guard-allow.test.ts <- lines src/hub.ts:4725-4732
+MUTATION_SELECTED git-guard-approval.test.ts <- lines host/omo-bridge/git-guard.ts:140-143,168; lines src/security/git-guard.ts:208-211,231; test code test/mutation/git-guard-approval.test.ts; test code test/unit/git-guard-approval.guards.ts
+MUTATION_SELECTED git-guard-turn-end.test.ts <- lines src/approvals.ts:85-87; lines src/decisions.ts:696-700,714-721,723-726,632,639-645,651-657; lines src/engine/provider-retry.ts:46; lines src/hub.ts:4678,4593-4596,4612-4613,4904-4907,5548-5552,4961-4964,4747,2794; lines src/store.ts:482-484; test code test/mutation/git-guard-turn-end.test.ts; test code test/unit/git-guard-turn-end.guards.ts
+MUTATION_SELECTED git-guard.test.ts <- lines src/security/git-guard.ts:212,223-229
+MUTATION_SELECTED hub-collaboration-closed.test.ts <- target src/hub.ts
+MUTATION_SELECTED work-question-handoff.test.ts <- lines src/decisions.ts:626-636
+MUTATION_NOT_SELECTED accounts-attention.test.ts <- no change in src/hub.ts:1006-1009,1031-1038,1040-1046,4004-4010,3989-3991,2040,4326,4506
+MUTATION_NOT_SELECTED agent-compaction.test.ts <- no change in src/hub.ts:5623-5625,5555-5626,3987,2689-2693
+MUTATION_NOT_SELECTED agent-draft-reopen.test.ts <- no change in web/app.js:6378,6384,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED agent-history.test.ts <- no change in src/store.ts:3716,3717,3715,3728-3729
+MUTATION_NOT_SELECTED agent-isolation-f1-rows.test.ts <- no change in src/store.ts:1558,1894
+MUTATION_NOT_SELECTED agent-isolation-t02.test.ts <- no change in src/decisions.ts:226-250; no change in src/hub.ts:5387-5394,5776,5782,5790,6010-6014,6016,6018; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-isolation-t03.test.ts <- no change in src/decisions.ts:226-250; no change in src/hub.ts:6129-6135; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-isolation-t05.test.ts <- no change in src/hub.ts:4262-4265,606-608,4268-4282,616-621,4352-4354
+MUTATION_NOT_SELECTED agent-isolation-t09.test.ts <- no change in src/hub.ts:1909-1913,1915-1918,887-891,893-897,1920-1925,1931-1939,5375,5470,1777,1783,1752,5555-5626,3987,2689-2693
+MUTATION_NOT_SELECTED agent-isolation-t10.test.ts <- no change in src/decisions.ts:226-250; no change in src/hub.ts:5387-5394,5776,5782,5790,6010-6014,6016,6018; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-isolation-t11.test.ts <- no change in src/hub.ts:5358,5420
+MUTATION_NOT_SELECTED agent-isolation-t16.test.ts <- no change in src/decisions.ts:226-250; no change in src/hub.ts:5976-5982,5990-5994,5397,5488-5489,2900-2903,2726,5490,2732-2734,5387-5394,5776,5782,5790,6010-6014,6016,6018; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-isolation-t18.test.ts <- no change in src/hub.ts:4072,4127-4134,4137-4140,4146-4151,4113-4124,4178; no change in src/store.ts:4621-4622
+MUTATION_NOT_SELECTED agent-isolation-t24.test.ts <- no change in src/store.ts:2627-2628,2630-2631,2648,2669-2670,2685
+MUTATION_NOT_SELECTED agent-isolation-t26.test.ts <- no change in src/hub.ts:606-608
+MUTATION_NOT_SELECTED agent-lock.test.ts <- no change in src/hub.ts:5139-5141,2703,5147-5150
+MUTATION_NOT_SELECTED agent-migration.test.ts <- no change in src/store.ts:797-810,3567-3578
+MUTATION_NOT_SELECTED agent-model-web.test.ts <- no change in web/app.js:1992-1997,2260,2264,2332,2357,2366,2373,2363,2259,1913-1915,2335,2262-2263,2277,2279,2292,2365-2367,2372,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED agent-session.test.ts <- no change in src/hub.ts:5380,1500-1502,1782,859,1743,1884,1720-1721,1851,5629-5633,5619,5616-5618,5621-5622,1714-1715,1785-1789,1710-1711,1875,1823-1840,1847-1851,1986-1987,1884-1887,5352,861,5555-5626,3987,2689-2693
+MUTATION_NOT_SELECTED agent-skill-sdk-readiness.test.ts <- no change in src/hub.ts:616-621,4352-4354
+MUTATION_NOT_SELECTED agent-store-columns.test.ts <- no change in src/hub.ts:1644-1649; no change in src/store.ts:795-796,3554-3561,3567-3578,3580-3582
+MUTATION_NOT_SELECTED agent-tool-application.test.ts <- no change in src/decisions.ts:226-250; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-tool-blocked-web.test.ts <- no change in web/app.js:7763,7826-7831,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED agent-tool-continuation-action.test.ts <- no change in src/hub.ts:5945-5947,5413; no change in src/store.ts:4777-4799
+MUTATION_NOT_SELECTED agent-tool-edit.test.ts <- no change in src/decisions.ts:226-250; no change in src/store.ts:4821-4826,4832-4852
+MUTATION_NOT_SELECTED agent-tool-migration.test.ts <- no change in src/decisions.ts:226-250; no change in src/store.ts:4805-4818,4832-4852
+MUTATION_NOT_SELECTED agent-tool-permissions-ledger.test.ts <- no change in src/decisions.ts:226-250; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-tool-request.test.ts <- no change in src/decisions.ts:226-250; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED agent-tool-resume.test.ts <- no change in src/decisions.ts:240-244
+MUTATION_NOT_SELECTED agent-web.test.ts <- no change in src/hub.ts:624-626
+MUTATION_NOT_SELECTED blocked-main-question.test.ts <- no change in src/decisions.ts:373-378,387; no change in src/store.ts:504-506,5079,5250-5277
+MUTATION_NOT_SELECTED bridge-async-session-reads.test.ts <- no change in host/omo-bridge/git-guard.ts:74-95; no change in src/decisions.ts:226-250; no change in src/hub.ts:5387-5394,5776,5782,5790,6010-6014,6016,6018; no change in src/store.ts:4832-4852
+MUTATION_NOT_SELECTED chat-labels-web.test.ts <- no change in web/app.js:777-788,760-767,867-882,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED compaction-deadlock.test.ts <- no change in src/hub.ts:3801-3802,2995,3797,3941-3942,3952-3956,3958,2710-2711,2795,2849-2858,2969-2977,4511,3005-3008,2867-2891
+MUTATION_NOT_SELECTED compaction-failure-log.test.ts <- no change in src/hub.ts:183-199,206-227,2933-2940,1754,4509,3801-3802,2995,3797,3941-3942,3952-3956,3958,2710-2711,2795,2849-2858,2969-2977,4511,3005-3008,2867-2891
+MUTATION_NOT_SELECTED compaction-notices.test.ts <- no change in src/hub.ts:4483,4492
+MUTATION_NOT_SELECTED compaction-original-input.test.ts <- no change in src/hub.ts:5537,3821-3826,3833,2953-2959,3669,1428,2942-2951,4518
+MUTATION_NOT_SELECTED decision-recheck-answer.test.ts <- no change in src/decisions.ts:580-583,528-530,840-841,844-849,387; no change in src/store.ts:623-626,5153-5154,5160-5164,5822-5824,5758-5761,5580-5584
+MUTATION_NOT_SELECTED decision-reconcile.test.ts <- no change in src/store.ts:5571-5578,5631-5636,5930-5933
+MUTATION_NOT_SELECTED device-list-refresh.test.ts <- no change in src/store.ts:813-814,3837-3846,3849-3864
+MUTATION_NOT_SELECTED dialog-reopen.test.ts <- no change in src/hub.ts:4884-4892,4895-4898
+MUTATION_NOT_SELECTED empty-main-model.test.ts <- no change in src/hub.ts:5501-5502,5504,5514,5507,5400,5519,5521,5522-5523
+MUTATION_NOT_SELECTED engine-5148-compaction.test.ts <- no change in src/hub.ts:4483,4492
+MUTATION_NOT_SELECTED engine-compaction-preservation.test.ts <- no change in src/hub.ts:4483,4492
+MUTATION_NOT_SELECTED enroll.test.ts <- no change in src/store.ts:813-814,3837-3846,3849-3864
+MUTATION_NOT_SELECTED event-key-lookups.test.ts <- no change in src/store.ts:704-707,750,1488,3754-3755
+MUTATION_NOT_SELECTED event-type-index.test.ts <- no change in src/store.ts:697,700-701,908-909,859-871,900-905,3893-3895,4558-4560,5571-5578,5631-5636,5930-5933
+MUTATION_NOT_SELECTED forced-rotation.test.ts <- no change in src/decisions.ts:763-770; no change in src/hub.ts:2620-2626,2708-2709,2779-2780,3206-3220,3237-3239,3252-3259,3286-3296,381-388; no change in src/store.ts:3643-3647,3650-3655
+MUTATION_NOT_SELECTED forced-takeover.test.ts <- no change in src/hub.ts:236-239,3304-3320,3409-3416,3418-3441,3444-3456,557-561,3486-3508,3515-3540,3323-3352,3359-3382,549-555
+MUTATION_NOT_SELECTED generation-recovery.test.ts <- no change in src/hub.ts:2097-2100,2105
+MUTATION_NOT_SELECTED git-guard-recheck.test.ts <- no change in src/decisions.ts:776-791,831-834,818-819; no change in src/security/git-guard.ts:428-430,433-447; no change in src/store.ts:476-479,5068,5079,5129-5132,5140-5148,4668-4676
+MUTATION_NOT_SELECTED heavy-slots-web.test.ts <- no change in web/app.js:3685-3721,6047-6051,6081-6086,6095-6098,6123-6131,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED hub-text.test.ts <- no change in src/approvals.ts:50-52; no change in src/hub.ts:3557-3564,4239-4242,5935-5938,4483,4492
+MUTATION_NOT_SELECTED inbox-chat-question.test.ts <- no change in src/decisions.ts:494-499
+MUTATION_NOT_SELECTED main-question-release.test.ts <- no change in src/decisions.ts:467-468,480,541-548,323,373-378,387; no change in src/store.ts:603-610,5806,504-506,5079,5250-5277
+MUTATION_NOT_SELECTED manual-compact.test.ts <- no change in src/hub.ts:2145,2168,2159,4239-4242,4189-4236,2974,4253,4485,4497; no change in src/store.ts:3630
+MUTATION_NOT_SELECTED merge-notice-decision.test.ts <- no change in src/store.ts:512-514,5070-5073,4580
+MUTATION_NOT_SELECTED message-line.test.ts <- no change in src/hub.ts:3613-3619,3626-3658,3678-3703,3706-3716,3719-3729,3735-3741,3744-3757,3759-3766,3932-3938,2590-2602,3925,3943-3951,3800,4482,3908-3909,3835,5539,2604-2606,2564,2596-2597,3916,2623-2624,2648-2653,2656-2661,2664-2669,3660-3662,2343,2405,2426,4375,4068; no change in src/store.ts:3658-3662,3665-3667
+MUTATION_NOT_SELECTED misc-text.test.ts <- no change in src/store.ts:5956
+MUTATION_NOT_SELECTED notification-server.test.ts <- no change in src/hub.ts:2087; no change in src/store.ts:3765,4713
+MUTATION_NOT_SELECTED open-agent-records.test.ts <- no change in src/store.ts:1177-1182,1169-1174,2163-2183,3015-3018,3714-3732,3673-3691,679,4141-4144,4147-4154,4157-4160,4116-4119,4122-4125,4541-4551,3911-3918,3951-3954
+MUTATION_NOT_SELECTED open-records.test.ts <- no change in src/store.ts:3673-3691,679,4141-4144,4147-4154,4157-4160,4116-4119,4122-4125,4541-4551,3911-3918,3951-3954
+MUTATION_NOT_SELECTED outbox-web.test.ts <- no change in web/app.js:605,671-678,680-701,707-719,1770,2446,2454,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED owner-guard.test.ts <- no change in web/app.js:5477-5483,5489-5490,5499-5500,5613,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED pending-main-users.test.ts <- no change in src/store.ts:3694-3699
+MUTATION_NOT_SELECTED phone-reminders.test.ts <- no change in src/store.ts:3169-3171,3173-3175,3178-3183
+MUTATION_NOT_SELECTED provider-retry.test.ts <- no change in src/engine/provider-retry.ts:25,33,44-45,75,109,84,112,118; no change in src/hub.ts:4081,4599,4601,4370
+MUTATION_NOT_SELECTED question-card-markdown-web.test.ts <- no change in web/app.js:817-822,830-836,825-827,1123,1142,4547,4608-4609,4613,4956,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED question-deadlock.test.ts <- no change in src/decisions.ts:376-377; no change in src/store.ts:451-454,505,5065-5068,5265,5740-5743
+MUTATION_NOT_SELECTED question-input-split-web.test.ts <- no change in web/app.js:4465-4470,4472-4485,991,1153,1161-1162,1168-1171,4554,4562-4565,4577-4582,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED question-multiline-web.test.ts <- no change in web/app.js:1147-1149,1174-1177,1183-1188,1200-1204,1213,1217-1220,4218-4221,4532-4541,4550,4577,4585-4594,4465-4470,4472-4485,991,1153,1161-1162,1168-1171,4554,4562-4565,4577-4582,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED question-rebind.test.ts <- no change in src/decisions.ts:570-586; no change in src/store.ts:5755-5772
+MUTATION_NOT_SELECTED reconcile-store.test.ts <- no change in src/store.ts:4008-4027,4059-4061,4070-4073
+MUTATION_NOT_SELECTED replacement-question-ids.test.ts <- no change in src/decisions.ts:373-378,387; no change in src/store.ts:581-597,5421,504-506,5079,5250-5277
+MUTATION_NOT_SELECTED report-refused-once.test.ts <- no change in src/hub.ts:1456-1464; no change in src/store.ts:5486,5502-5511,5517-5533
+MUTATION_NOT_SELECTED rotation-hold.test.ts <- no change in src/hub.ts:3138-3141,3156-3158,3165-3168,3171-3181,3184-3197; no change in src/store.ts:3982-3999
+MUTATION_NOT_SELECTED rotation-ownership.test.ts <- no change in src/hub.ts:3246-3249,3237-3239,3165-3168,3542-3554,3286-3296
+MUTATION_NOT_SELECTED rotation-recovery.test.ts <- no change in src/hub.ts:2979-2982,2985-2991,3111,3088,3095,3101,3246-3249,3237-3239,3165-3168,3542-3554,3286-3296
+MUTATION_NOT_SELECTED rotation-retry.test.ts <- no change in src/hub.ts:3224-3235
+MUTATION_NOT_SELECTED scheduled-runs.test.ts <- no change in src/decisions.ts:256-273,360,942-945,298-300; no change in src/store.ts:347-353,4213,4226,4248-4254,4267-4274,4298-4305,4317-4341,4349,4387-4390,4860-4868,4870-4872,4880-4883,4890-4919,4921-4954,5922
+MUTATION_NOT_SELECTED security-baseline.test.ts <- no change in src/store.ts:2946-2955,2965-2983,2985-2996,2998-3012
+MUTATION_NOT_SELECTED security-check.test.ts <- no change in src/store.ts:3055-3072,3074-3097,3135-3147
+MUTATION_NOT_SELECTED security-scan-cli.test.ts <- no change in src/store.ts:2946-2955,2965-2983,2985-2996,2998-3012
+MUTATION_NOT_SELECTED send-mode-message.test.ts <- no change in src/hub.ts:5133-5137,2118,2202,2125,2210,2133,2148,2162,2217,2232,3667,5122
+MUTATION_NOT_SELECTED sendmode-web.test.ts <- no change in web/app.js:2543-2545,2552-2564,2965-2968,2509-2511,2674,3102-3108,1481,690,1498,2825,2532,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404,3082,3084,3110,3126,3127,3129
+MUTATION_NOT_SELECTED settings-i18n-web.test.ts <- no change in web/app.js:91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED settings-refusal.test.ts <- no change in src/hub.ts:4016-4029,4032-4034,4477
+MUTATION_NOT_SELECTED skill-context.test.ts <- no change in src/hub.ts:3814,3817,3826,3879,3924,3954-3955
+MUTATION_NOT_SELECTED slash-ime.test.ts <- no change in web/app.js:3082,3084,3110,3126,3127,3129,91-93,96-99,102-105,108-119,121-134,140-144,147-154,3731,3864-3866,3736-3739,3742-3746,3749-3753,3760-3764,3813-3817,3772-3806,3848-3861,3266-3271,3386-3388,2402-2404
+MUTATION_NOT_SELECTED text-receipts.test.ts <- no change in src/hub.ts:2122-2123,2126,2135-2136,2140-2141,2153,2165-2166,2188-2189; no change in src/store.ts:3628
+MUTATION_NOT_SELECTED thinking-scope.test.ts <- no change in src/hub.ts:2786,2784-2787,5381-5382,5411,3030-3036
+MUTATION_NOT_SELECTED turn-stats.test.ts <- no change in src/store.ts:3600-3618
+MUTATION_NOT_SELECTED work-broken-card.test.ts <- no change in src/decisions.ts:313-315,814; no change in src/store.ts:5058-5061,5122
+MUTATION_NOT_SELECTED work-failed-card.test.ts <- no change in src/store.ts:4468,4624
+MUTATION_NOT_SELECTED work-instruction-done.test.ts <- no change in src/hub.ts:2395,2398; no change in src/store.ts:520-522,4033-4048,4193-4195,4466-4468,4529-4532,4524-4526,4618,4646,4661-4665
+MUTATION_NOT_SELECTED work-mode.test.ts <- no change in host/omo-bridge/git-guard.ts:44-55
+MUTATION_NOT_SELECTED work-model.test.ts <- no change in src/store.ts:3936-3944,3951-3954
+MUTATION_NOT_SELECTED work-question-release.test.ts <- no change in src/decisions.ts:555-562,467; no change in src/store.ts:498-501,5068,617
+MUTATION_NOT_SELECTED work-refused-resend.test.ts <- no change in src/store.ts:4482
+MUTATION_NOT_SELECTED work-retitle.test.ts <- no change in src/store.ts:3878-3881
+MUTATION_NOT_SELECTED work-watch-retest.test.ts <- no change in src/store.ts:5148,4064-4067,5852,5920,5861-5866
+MUTATION_NOT_SELECTED work-watch-verdict.test.ts <- no change in src/store.ts:4064-4067,5852,5920,5861-5866
+MUTATION_NOT_SELECTED_OTHER count=350 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4431 missing=0 asked=68 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=63,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=122,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=290,test-server-address.test.ts=344,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/.omo/evidence/mutation/2026-12-25T150246.210Z-mutation-select.json
+STEP mutation-targets exit=0

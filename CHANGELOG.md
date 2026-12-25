@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bugs 812 and 406, work b8b9b24d): you can answer main's Git security card after main's turn has ended, and "Proceed this time" then works. Why: when the check finds something, main's commit is refused at once and main ends its turn, while the check waits for your answer. The gateway cancelled the card at the end of the turn, so you had only seconds to answer it. And if you did, main's next try of the same commit was refused again, because the check before the command didn't look at your approval.
+  - The card stays open through main's later turns and through a restart of the gateway, until you answer it or its ten minutes run out. The approval counts once, for exactly the files the card showed. If a file changes, the check runs again and asks again.
+  - The card closes at once and says why when nobody waits for the answer anymore: you stopped main, its session was replaced, or an update or a restart ended the engine. If your answer doesn't arrive, the card says so. The web and the app have the new words.
+  - Main's regular session change (every three hours) waits for an open card, so up to ten minutes. The automatic retry after a model error doesn't wait for it.
+  - Works are unchanged: their git command waits for your answer. Nothing to do when you update.
 - Docs (bugs 810 to 813, work f4429d19): the notes list four new bugs that were found while bug 809 was being fixed. In three of them a card ends before you've answered it. No change for users yet.
   - Bug 810: an update that has to cut a step after ten minutes also drops the question that was waiting beside it.
   - Bug 811: a question that comes back after an update or a restart is cancelled after about 30 minutes.

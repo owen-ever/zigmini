@@ -478,6 +478,11 @@ export function gitGuardCard(decision: Pick<Decision, "method" | "permission" | 
 		(decision.payload.gitGuard === true || typeof decision.payload.toolCallId === "string");
 }
 
+/** Bug 812: a card the git guard itself raised. gitGuardCard also takes a card from before the guard's mark, which only looks like one. */
+export function markedGuardCard(decision: Pick<Decision, "method" | "permission" | "payload">): boolean {
+	return gitGuardCard(decision) && object(decision.payload) && decision.payload.gitGuard === true;
+}
+
 /**
  * Bug 739: a card of main that no session waits on any more. Its answer goes to main as a new message, so main's current session
  * takes it, whichever session asked. A permission and a git guard card belong to a tool call of the session that asked.
