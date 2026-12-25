@@ -3,8 +3,8 @@ import { join, win32 } from "node:path";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
 import { insideFolder, isWindows } from "../runtime/platform.ts";
 import { endTree, envValue } from "../runtime/windows-process.ts";
-import { addFirewallRule, type FirewallDeps, firewallMissing } from "./firewall.ts";
-import { type ConfigEnvError, parseConfigEnv } from "./launchd.ts";
+import { askApproval, type FirewallDeps, type FirewallGate, firewallGate } from "./firewall.ts";
+import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, resolveLanguage } from "./messages.ts";
 
 /**
@@ -125,6 +125,17 @@ export function configuredAppPort(configText: string | null, fallback: number): 
 	return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : fallback;
 }
 
+/** Whether config.env turns the app port on; false for a broken file, whose line `zigmini start` names. */
+export function appPortChosen(home: string): boolean {
+	const file = join(home, "config.env");
+	try {
+		return existsSync(file) && configuredAppPort(readFileSync(file, "utf8"), 0) > 0;
+	} catch (error) {
+		if (error instanceof ConfigEnvError) return false;
+		throw error;
+	}
+}
+
 export function proxyGuide(url: string, appPort: number, lang: Language = "ko", platform: string = process.platform): string {
 	return [
 		message(lang, isWindows(platform) ? "proxyIntroWindows" : "proxyIntro"),
@@ -187,28 +198,48 @@ export interface AccessApiDeps extends ResolveDeps {
 	readonly firewall?: FirewallDeps;
 }
 
+interface FirewallItem { readonly firewall?: { readonly state: FirewallGate; readonly port: number; readonly text: string } }
+
+/** Improvement 700: what keeps a phone out on Windows, for the page. Empty on a Mac and while nothing does. */
+async function firewallItem(port: number, access: AccessRecord | null, lang: Language, deps: AccessApiDeps): Promise<FirewallItem> {
+	const state = deps.firewall === undefined ? null : await firewallGate(port, deps.firewall, access?.choice);
+	if (state === null) return {};
+	// Tailscale's own rule or a proxy on this PC may let the phone in while the app port is on. Without the rule it stays off next time.
+	const connected = access !== null && access.choice !== "lan" && deps.appPort > 0;
+	const needed = access === null ? "firewallAsk" : connected ? "firewallNextStart" : "firewallNeeded";
+	const key = { asking: "firewallAsking", needed, public: "firewallPublic" } as const;
+	return { firewall: { state, port, text: message(lang, key[state], { port }) } };
+}
+
 /**
  * `/api/access` on the web port (127.0.0.1): GET shows the saved choice, POST picks again. While the app port is on, a
  * domain is checked right away and saved only when the ping passes. Web onboarding todo 12 (improvement 170): while the
  * app port is off, POST writes the app port into config.env (the keys setup writes), saves the choice on that port,
  * answers 202 {restarting:true} and restarts only the gateway; the bridge and its OMO work keep running. A domain is then
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
- * Improvement 700: while the Windows firewall rule is missing, GET adds the sentence that explains the administrator prompt as
- * `notice`, and POST opens the prompt once the choice is saved. A declined prompt keeps the choice and adds a `warning`.
+ * Improvement 700: while the Windows firewall keeps a phone out, GET and POST say so in `firewall`. POST opens the administrator
+ * prompt once the choice is saved and answers 202 without waiting for the user; watchAppPort (src/cli/firewall.ts) opens the app
+ * port after the answer. POST {ask:true} asks again for the saved choice.
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps, platform: string = process.platform): Promise<Response> {
 	const lang = resolveLanguage(deps.home, process.env);
 	if (req.method === "GET") {
 		const saved = readAccess(deps.home);
 		const port = deps.appPort > 0 ? deps.appPort : deps.defaultAppPort;
-		const askFirst = deps.firewall !== undefined && await firewallMissing(port, deps.firewall);
-		return Response.json({ access: saved === "invalid" ? null : saved, invalid: saved === "invalid", appPort: deps.appPort,
-			...(askFirst ? { notice: message(lang, "firewallAsk", { port }) } : {}) });
+		const access = saved === "invalid" ? null : saved;
+		return Response.json({ access, invalid: saved === "invalid", appPort: deps.appPort, ...await firewallItem(port, access, lang, deps) });
 	}
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
-	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown } | null;
+	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown; ask?: unknown } | null;
+	const saved = body?.ask === true ? readAccess(deps.home) : null;
+	if (saved !== null && saved !== "invalid") return await applyAccess(saved, lang, deps, platform);
 	if (!isAccessChoice(body?.choice)) return Response.json({ error: "bad_choice", message: message(lang, "apiChoice", { choices: ACCESS_CHOICES.join(", ") }) }, { status: 400 });
+	return await applyAccess({ choice: body.choice, domain: typeof body.domain === "string" ? body.domain : undefined }, lang, deps, platform);
+}
+
+/** Saves a new choice, or takes the saved one (it has its url), and turns the app port on. */
+async function applyAccess(wanted: AccessRecord | { readonly choice: AccessChoice; readonly domain: string | undefined }, lang: Language, deps: AccessApiDeps, platform: string): Promise<Response> {
 	const running = deps.appPort > 0;
 	const configFile = join(deps.home, "config.env");
 	const configText = existsSync(configFile) ? readFileSync(configFile, "utf8") : "";
@@ -220,10 +251,9 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps, platfor
 			return Response.json({ error: "config_env", message: (error as ConfigEnvError).message }, { status: 500 });
 		}
 	}
-	const domain = typeof body.domain === "string" ? body.domain : undefined;
-	const resolved = resolveAccess(body.choice, domain, appPort, deps, lang, platform);
+	const resolved: Resolved = "url" in wanted ? { ok: true, record: wanted } : resolveAccess(wanted.choice, wanted.domain, appPort, deps, lang, platform);
 	if (!resolved.ok) return Response.json({ error: "unresolved", message: resolved.message }, { status: 422 });
-	if (running && resolved.record.choice === "domain") {
+	if (running && !("url" in wanted) && resolved.record.choice === "domain") {
 		const result = await deps.ping(resolved.record.url);
 		if (!result.ok) {
 			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, appPort, lang, platform) }) }, { status: 502 });
@@ -236,13 +266,13 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps, platfor
 		writeFileSync(configFile, mergeConfigEnv(configText, appPortEnv(appPort)), { mode: 0o600 });
 		chmodSync(configFile, 0o600);
 	}
-	// Before the restart: a gateway that listens on the app port without the rule makes Windows show its own dialog.
-	const skipped = deps.firewall !== undefined && await firewallMissing(appPort, deps.firewall) && !(await addFirewallRule(appPort, deps.firewall));
-	const warning = skipped ? { warning: message(lang, "firewallSkipped") } : {};
-	if (running) return Response.json({ access: resolved.record, ...warning });
+	if (deps.firewall !== undefined && await firewallGate(appPort, deps.firewall) === "needed") await askApproval(appPort, deps.firewall);
+	const item = await firewallItem(appPort, resolved.record, lang, deps);
+	if (item.firewall !== undefined && item.firewall.state !== "public") return Response.json({ access: resolved.record, ...item }, { status: 202 });
+	if (running) return Response.json({ access: resolved.record, ...item });
 	const failed = await deps.restart();
 	if (failed !== null) return Response.json({ error: "restart_failed", message: message(lang, "appRestartFailed", { detail: failed }) }, { status: 500 });
-	return Response.json({ access: resolved.record, restarting: true, ...warning }, { status: 202 });
+	return Response.json({ access: resolved.record, restarting: true, ...item }, { status: 202 });
 }
 
 /**

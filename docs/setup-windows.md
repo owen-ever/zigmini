@@ -200,11 +200,11 @@ The [user manual](manual.md) describes every screen.
 
 ## Phone
 
-You need an Android phone. The phone connects to the app port (TCP 8701) of the PC. Windows blocks this port until an administrator approves one firewall rule. The rule covers private and domain networks only.
+You need an Android phone. The phone connects to the app port (TCP 8701) of the PC. While the Windows firewall is on, the phone needs one firewall rule, and an administrator has to approve it. The rule covers private and domain networks only. If the firewall is off, Windows asks nothing.
 
-The approval window hasn't been tried on a real PC yet. If something looks different from these steps, stop and check the message on the web page.
+Adding the rule hasn't been tried on a PC with the firewall on yet. If something looks different from these steps, stop and check the message on the web page.
 
-1. Check that Windows treats your home network as private.
+1. If you want **Home Wi-Fi only**, or your proxy runs on another computer: check that Windows treats your home network as private. For **Tailscale**, go to step 2. Tailscale makes its own network private, so the PC's Wi-Fi may stay public. We read this in Tailscale's source and haven't tried it on Windows yet.
    ```powershell
    Get-NetConnectionProfile | Select-Object Name, NetworkCategory
    ```
@@ -215,9 +215,10 @@ The approval window hasn't been tried on a real PC yet. If something looks diffe
    - **Home Wi-Fi only**: the phone connects when it is on the same network as the PC.
    - **Tailscale**: the phone connects from anywhere. First install [Tailscale](https://tailscale.com/download/windows) on the PC and on the phone, and log in with the same account.
    - **Your own domain (https)**: for people who already run an HTTPS reverse proxy.
-4. Windows asks for an administrator's approval. Choose Yes. If you don't see the question, look at the taskbar.
-   - If you choose No, your choice is still saved, but the phone may not be able to connect. To see the question again, press **Change** again.
-   - The gateway may restart for a few seconds to turn on the app port.
+4. If the firewall is on, Windows asks for an administrator's approval. Choose Yes. If the administrator account has no password, leave the password field empty. If you don't see the question, look at the taskbar.
+   - You can take your time. The web page waits for your answer and then says what happened.
+   - If you choose No, your choice is still saved, but the phone connection stays off. To see the question again, press **Ask again**.
+   - The gateway restarts for a few seconds to turn on the app port.
 5. Find **Download the app**. Scan the QR code with the phone's camera, download the app and install it. If Android asks to allow "unknown apps", allow it.
 6. Find **Device enrollment**. In the app, press "Enroll with a QR code" and scan this QR code. It works once and for 10 minutes.
 

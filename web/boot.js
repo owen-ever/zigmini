@@ -1,5 +1,5 @@
 import dict from "./i18n/boot.js";
-import { applyI18n, isUiLanguage, registerStrings, setLanguage, t } from "./i18n.js";
+import { applyI18n, isUiLanguage, registerStrings, setLanguage, setWindows, t } from "./i18n.js";
 
 registerStrings(dict);
 
@@ -10,7 +10,10 @@ async function pickLanguage() {
 	try {
 		const res = await fetch("/api/settings/language", { cache: "no-store" });
 		const body = res.ok ? await res.json() : null;
-		if (isUiLanguage(body?.language)) return setLanguage(body.language);
+		if (isUiLanguage(body?.language)) {
+			setWindows(body.windows === true);
+			return setLanguage(body.language);
+		}
 	} catch {
 		// Fall through to the browser language.
 	}

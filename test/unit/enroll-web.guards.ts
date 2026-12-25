@@ -221,7 +221,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([h.last.view, tokens(h)], [IDLE_VIEW, 0]);
 	} },
 	{ name: "a refused token shows its reason, the 생성 button and no QR", run: async (m) => {
-		for (const [response, error] of [[() => json(503, { error: "access_url_unknown" }), "access_url_unknown"], [() => json(503, { error: "access_url_unknown", windows: true }), "access_url_unknown_windows"], [() => json(200, { payload: PAYLOAD }), "http_200"]] as const) {
+		for (const [response, error] of [[() => json(503, { error: "access_url_unknown" }), "access_url_unknown"], [() => json(200, { payload: PAYLOAD }), "http_200"]] as const) {
 			const h = new Harness(m);
 			h.tokenResponse = response;
 			const panel = m.createEnrollment(h.deps());

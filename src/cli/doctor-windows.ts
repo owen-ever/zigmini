@@ -4,7 +4,7 @@ import { activeRecord, readRegistry } from "../runtime/slots.ts";
 import { commandFolder } from "../supervisor/account.ts";
 import { accountState, commandStep, inspectServices, loginStep, reviveServices } from "../supervisor/commands.ts";
 import type { DoctorDeps, DoctorItem, DoctorReport, Service, WindowsChecks } from "./doctor.ts";
-import { firewallRuleExists } from "./firewall.ts";
+import { firewallGate, readFirewall } from "./firewall.ts";
 import { ConfigEnvError, type LaunchdContext, parseConfigEnv, waitReady } from "./launchd.ts";
 import { type MessageKey, message, resolveLanguage } from "./messages.ts";
 
@@ -89,8 +89,13 @@ function phonePort(deps: DoctorDeps, ctx: LaunchdContext): number | null {
 async function firewallItems(deps: DoctorDeps, ctx: LaunchdContext, checks: WindowsChecks, say: Say): Promise<DoctorItem[]> {
 	const port = phonePort(deps, ctx);
 	if (port === null) return [];
-	const there = await firewallRuleExists(checks.firewall, port);
-	return [{ id: "firewall", label: say("doctorFirewallLabel"), status: there ? "ok" : "warn", detail: there ? `TCP ${port}` : say("doctorFirewallMissing", { port }) }];
+	const item = (status: "ok" | "warn", detail: string): DoctorItem[] => [{ id: "firewall", label: say("doctorFirewallLabel"), status, detail }];
+	const gate = await firewallGate(port, checks.firewall, checks.accessChoice());
+	if (gate === "public") return item("warn", say("firewallPublic"));
+	if (gate !== null) return item("warn", say("doctorFirewallMissing", { port }));
+	const view = await readFirewall(checks.firewall);
+	if (view === null) return item("warn", say("doctorFirewallUnread"));
+	return item("ok", view.on === 0 ? say("doctorFirewallOff") : `TCP ${port}`);
 }
 
 export interface WindowsView {

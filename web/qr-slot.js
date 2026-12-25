@@ -63,7 +63,7 @@ export function createQrSlot(area, deps) {
 		} catch {}
 		if (turn !== s.turn) return;
 		const made = status === 200 ? area.parse(body) : null;
-		if (made === null) clear("error", status === 0 ? "network" : typeof body?.error === "string" ? `${body.error}${body.windows === true ? "_windows" : ""}` : `http_${status}`);
+		if (made === null) clear("error", status === 0 ? "network" : typeof body?.error === "string" ? body.error : `http_${status}`);
 		else if (typeof deps.qrcode !== "function") clear("error", "qr_unavailable");
 		else {
 			s.status = "ready";

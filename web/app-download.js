@@ -18,7 +18,7 @@ export function parseDownloadLink(body) {
 }
 
 export function errorLine(error) {
-	return t(({ apk_unavailable: "appDownload.apkUnavailable", access_url_unknown: "appDownload.accessUrlUnknown", access_url_unknown_windows: "appDownload.accessUrlUnknownWindows", qr_unavailable: "appDownload.qrUnavailable", network: "appDownload.network" })[error] ?? "appDownload.error", { error });
+	return t(({ apk_unavailable: "appDownload.apkUnavailable", access_url_unknown: "appDownload.accessUrlUnknown", qr_unavailable: "appDownload.qrUnavailable", network: "appDownload.network" })[error] ?? "appDownload.error", { error });
 }
 
 /**

@@ -285,8 +285,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}, webPort: 18400, now: () => T0, out: () => {}, err: () => {} });
 		deepStrictEqual([plain, urls], [1, ["http://127.0.0.1:18400/api/enroll/tokens"]]);
 	} },
-	...borrowed(windowsPhone, ({ dl }: Modules) => ({ download: dl }),
-		"an unknown address is marked as a Windows PC's only on Windows, so the page does not say Mac"),
+	...borrowed(windowsPhone, ({ pair }: Modules) => ({ pair }),
+		"pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

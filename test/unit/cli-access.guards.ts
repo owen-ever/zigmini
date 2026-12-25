@@ -338,9 +338,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ nonInteractive: false, acceptLicense: false, engineOnly: false, access: "domain", domain: "https://localhost:18546" });
 	} },
 	...borrowed(windowsPhone, ({ access, setup }: Modules) => ({ access, setup }),
-		"setup asks only for a new --access choice on Windows, and a declined prompt keeps setup and the choice",
-		"the web shows the sentence while the rule is missing and prompts only when a choice is saved",
-		"a declined prompt in the web keeps the choice and adds the warning, with the app port on or off",
+		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off",
+		"while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac",
+		"the web answers while the approval window is open, says what the answer led to, and asks again only on request",
+		"a network that Windows treats as public is named, and the app port still opens",
 		"the texts that name the Mac have a Windows wording there, and a Mac keeps its own"),
 ];
 

@@ -8,6 +8,7 @@ import type * as SetupModule from "../../src/cli/setup.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { borrowed } from "../fixtures/windows-guards.ts";
+import * as windowsPhone from "./windows-phone.guards.ts";
 import * as windowsSetup from "./windows-setup.guards.ts";
 import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
 import { acceptEngineLicense, ENGINE_PHASES, engineLicenseAccepted } from "../../src/engine/install.ts";
@@ -522,8 +523,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["/a", "/h", { ZGW_OMO_BIN: "/cand/omo" }, "env OMO_CODING_AGENT_DIR=/a SENPI_CODING_AGENT_DIR=/a /b/bun /cand/omo"],
 			["/a b", "/h i", {}, "env OMO_CODING_AGENT_DIR='/a b' SENPI_CODING_AGENT_DIR='/a b' /b/bun '/h i/omo/current/node_modules/.bin/omo'"],
 		] as const;
+		// PowerShell: no env program, and a quote inside a literal is doubled.
+		const windows = setup.loginCommand("C:\\Users\\O'Neil\\.omo\\agent", "/h", "C:\\b\\bun.exe", {}, "win32").replaceAll("\\omo\\", "/omo/").replaceAll("\\h/", "/h/");
+		strictEqual(windows.replace(/\/h[\\/].*$/, ""), "$env:OMO_CODING_AGENT_DIR='C:\\Users\\O''Neil\\.omo\\agent'; $env:SENPI_CODING_AGENT_DIR='C:\\Users\\O''Neil\\.omo\\agent'; & 'C:\\b\\bun.exe' '");
+		ok(/[\\/]omo[\\/]current[\\/]node_modules[\\/]omo-ai[\\/]bin[\\/]omo\.js'$/.test(windows), windows);
+		ok(setup.loginCommand("a", "/h", "b", { ZGW_OMO_BIN: "C:\\cand\\omo.js" }, "win32").endsWith("& 'b' 'C:\\cand\\omo.js'"));
 		for (const [agent, home, env, want] of cases) {
-			strictEqual(setup.loginCommand(agent, home, "/b/bun", env), want);
+			strictEqual(setup.loginCommand(agent, home, "/b/bun", env, "darwin"), want);
 			for (const lang of ["en", "ko"] as const) {
 				const hint = setup.loginHint(agent, home, "/b/bun", env, lang);
 				deepStrictEqual([hint.split("`")[1], hint], [want, message(lang, "loginHint", { command: want })], lang);
@@ -600,6 +606,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"a Windows PC without Git Bash is told what to install before setup changes anything",
 		"service PATH on Windows splits on ';' and compares folders without case; the Mac keeps ':' and exact names",
 		"a Windows terminal says what the engine install is doing; a Mac's output stays as it was"),
+	...borrowed(windowsPhone, ({ setup }: Modules) => ({ setup }),
+		"setup asks for a new --access choice once the services run, does not wait for the answer, and asks nothing while the firewall is off"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

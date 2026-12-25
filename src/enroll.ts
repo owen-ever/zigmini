@@ -126,11 +126,10 @@ export interface TokenDeps {
 }
 
 /** `POST /api/enroll/tokens`, web port only. The response is the only place the token appears. */
-export async function createEnrollToken(req: Request, deps: TokenDeps, platform: string = process.platform): Promise<Response> {
+export async function createEnrollToken(req: Request, deps: TokenDeps): Promise<Response> {
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const url = deps.accessUrl();
-	// `windows`: the page then says PC where its text says Mac.
-	if (!url) return Response.json({ error: "access_url_unknown", ...(isWindows(platform) ? { windows: true } : {}) }, { status: 503 });
+	if (!url) return Response.json({ error: "access_url_unknown" }, { status: 503 });
 	const body = (await req.json().catch(() => null)) as { createdBy?: unknown } | null;
 	const createdBy = typeof body?.createdBy === "string" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : "web";
 	const token = randomBytes(32).toString("base64url");

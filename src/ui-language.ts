@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isLanguage, LANGUAGE_FILE, type Language, saveLanguage } from "./cli/messages.ts";
+import { isWindows } from "./runtime/platform.ts";
 
 /**
  * The gateway-wide UI language of the web and the app (English or Korean). It lives in the install home's `language`
@@ -18,10 +19,13 @@ export function readUiLanguage(home: string): Language {
 	return isLanguage(saved) ? saved : DEFAULT_UI_LANGUAGE;
 }
 
-/** GET and PUT of UI_LANGUAGE_PATH on both ports (the app port is already behind the device gate). */
-export async function handleUiLanguage(req: Request, home: string, publish: (language: Language) => void): Promise<Response | null> {
+/**
+ * GET and PUT of UI_LANGUAGE_PATH on both ports (the app port is already behind the device gate). On Windows the GET answer also
+ * says so (improvement 700): the page then takes its Windows wording (web/i18n.js), whatever computer the browser runs on.
+ */
+export async function handleUiLanguage(req: Request, home: string, publish: (language: Language) => void, platform: string = process.platform): Promise<Response | null> {
 	const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
-	if (req.method === "GET") return json({ language: readUiLanguage(home) });
+	if (req.method === "GET") return json({ language: readUiLanguage(home), ...(isWindows(platform) ? { windows: true } : {}) });
 	if (req.method !== "PUT") return null;
 	const body = (await req.json().catch(() => null)) as { language?: unknown } | null;
 	const language = body?.language;

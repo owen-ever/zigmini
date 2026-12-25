@@ -236,8 +236,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		"the-restarter-restarts-the-gateway-alone-with-the-settings-read-again",
 		"the-jobs-run-once-beside-the-services-and-never-bring-a-supervisor-up"),
 	...borrowed(windowsPhone, ({ access }: Modules) => ({ access }),
-		"the web shows the sentence while the rule is missing and prompts only when a choice is saved",
-		"a declined prompt in the web keeps the choice and adds the warning, with the app port on or off"),
+		"while the firewall is off the web asks nobody, and a choice turns the app port on as on a Mac",
+		"the web answers while the approval window is open, says what the answer led to, and asks again only on request",
+		"a network that Windows treats as public is named, and the app port still opens"),
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

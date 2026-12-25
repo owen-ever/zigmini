@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { AGENTS_LOCKED, agentFeatureLocked, agentRouteLocked, agentsLockedResponse } from "./agent/lock.ts";
 import { forbiddenHost, GatewayHostGuard } from "./gateway-hosts.ts";
 import { httpAnswers } from "./http-answers.ts";
-import { ACCESS_PATH, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
+import { ACCESS_PATH, appPortChosen, handleAccessApi, pingAccess, readAccess, systemTailscale, systemTailscaleAsync } from "./cli/access.ts";
 import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
 import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
 import { ManagedBindings } from "./attachments/managed-binding.ts";
@@ -91,9 +91,9 @@ import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { type RuntimeSlot, runtimeHome, runtimePaths, runtimeSlot, slotSuffix } from "./runtime/paths.ts";
-import { systemFirewallDeps } from "./cli/firewall.ts";
+import { openableAppPort, systemFirewallDeps, watchAppPort } from "./cli/firewall.ts";
 import { insideFolder, isWindows, unsupportedFeature } from "./runtime/platform.ts";
-import { shutdownAnswer } from "./runtime/shutdown-request.ts";
+import { answersLeft, shutdownAnswer } from "./runtime/shutdown-request.ts";
 import { AccountsService } from "./accounts/service.ts";
 import { AccountsApi } from "./accounts/api.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -102,7 +102,7 @@ import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { ensureWatchAgent, launchGatewayRestart, launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { takeWatchNotice } from "./cli/service-watch.ts";
-import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
+import { acceptUpdateConsent, CONSENT_ONLY_ON_MAC_MESSAGE, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, updateRunning, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
@@ -1059,14 +1059,14 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === ACCESS_PATH) {
 			const denied = req.method === "POST" ? await macOnly(req, trusted, agentToolClients) : null;
 			if (denied) return denied;
-			// The answer waits for the Windows administrator prompt, which outlives Bun's 10 s idle limit.
-			if (isWindows() && req.method === "POST") srv.timeout(req, 200);
+			// PowerShell tells what the Windows firewall does; on a busy PC that can outlast Bun's 10 s idle limit.
+			if (isWindows()) srv.timeout(req, 60);
 			return handleAccessApi(req, {
 				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, defaultAppPort: runtime.ports.app, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
 				// Web onboarding todo 12: the app port was turned on in config.env; only this gateway restarts (a one-shot launchd job).
-				restart: () => launchGatewayRestart(systemDeps(), systemContext()),
-				firewall: systemFirewallDeps(),
+				restart: restartForAppPort,
+				firewall,
 			});
 		}
 		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
@@ -1197,7 +1197,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		return Response.json(answer.body, { status: answer.status });
 	}
 	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
-		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say({ en: "Permission consent is only accepted on the Mac", ko: "권한 동의는 맥에서만 받습니다" }) }, { status: 403 });
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: say(CONSENT_ONLY_ON_MAC_MESSAGE) }, { status: 403 });
 		const denied = await macOnly(req, trusted, agentToolClients);
 		if (denied) return denied;
 		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
@@ -1225,7 +1225,7 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 	if (denied) return denied;
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	const body = await req.json().catch(() => null) as { action?: unknown } | null;
-	const ending = shutdownAnswer(body, () => shutdown(0));
+	const ending = shutdownAnswer(body, () => void answersLeft(() => trustedServer.pendingRequests + (lanServer?.pendingRequests ?? 0)).then(() => shutdown(0)));
 	if (ending !== null) return ending;
 	if (body?.action === "reload") {
 		let registry;
@@ -1452,6 +1452,16 @@ const hostGuard = new GatewayHostGuard({ listenerHosts: [config.host, config.lan
 // The Tailscale name (Tailscale Serve in front of the web port, docs/operator.md) is read before listening and every minute after.
 await hostGuard.refreshTailscale(systemTailscaleAsync);
 setInterval(() => void hostGuard.refreshTailscale(systemTailscaleAsync), 60_000).unref();
+const firewall = systemFirewallDeps(runtime.run);
+const wantedAppPort = config.lanPort;
+config.lanPort = await openableAppPort(wantedAppPort, firewall);
+let restarting = false;
+async function restartForAppPort(): Promise<string | null> {
+	restarting = true;
+	const error = await launchGatewayRestart(systemDeps(), systemContext());
+	if (error !== null) restarting = false;
+	return error;
+}
 const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host,
 	...httpAnswers<Conn>((req, srv) => hostGuard.allows(req.headers.get("host")) ? handle(req, srv, true) : forbiddenHost()), websocket });
 const lanServer = config.lanPort
@@ -1526,6 +1536,8 @@ void ensureWatchAgent(systemDeps(), systemContext()).then((error) => { if (error
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
+if (config.lanPort !== wantedAppPort) console.log(`app port ${wantedAppPort} stays off until an administrator allows it in the Windows firewall`);
+if (isWindows() && lanServer === null) void watchAppPort(() => !restarting && appPortChosen(runtime.home), runtime.ports.app, firewall, restartForAppPort);
 housekeepingScan("start");
 
 let shuttingDown = false;

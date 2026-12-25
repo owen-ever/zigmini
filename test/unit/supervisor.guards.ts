@@ -415,6 +415,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
+		name: "a-service-that-ends-lets-the-answers-under-way-leave-first-but-waits-for-none-forever",
+		run: async (m) => {
+			const wait = async (pending: number[]) => {
+				const slept: number[] = [];
+				await m.shutdown.answersLeft(() => pending.length > 1 ? pending.shift()! : pending[0]!, async (ms) => { slept.push(ms); });
+				return slept;
+			};
+			deepStrictEqual(await wait([0]), []);
+			deepStrictEqual(await wait([2, 1, 0]), [100, 100]);
+			strictEqual((await wait([1])).reduce((sum, ms) => sum + ms, 0), 3_000);
+		},
+	},
+	{
 		name: "stop-forces-at-once-where-a-normal-end-cannot-be-asked",
 		run: async (m) => {
 			const h = harness(m, { askable: false });
@@ -590,6 +603,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/supervisor/core.ts", anchor: "export function createSupervisor(" },
 	{ file: "src/supervisor/control.ts", anchor: "export function serveControl(" },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownAnswer(" },
+	{ file: "src/runtime/shutdown-request.ts", anchor: "export async function answersLeft(" },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export function shutdownUrl(" },
 	{ file: "src/runtime/shutdown-request.ts", anchor: "export async function requestShutdown(" },
 	{ file: "src/supervisor/services.ts", anchor: "export function firstServices(" },

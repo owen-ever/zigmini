@@ -152,6 +152,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				writeFileSync(join(bin, "omo"), "");
 				strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false }, box.deps), 0);
 				deepStrictEqual([box.calls.opened.length, box.calls.start], [1, 1], platform.platform);
+				ok(!box.out.join("").includes("ssh -L"), "the page opened here");
+				strictEqual(await setup.runSetup({ ...BASE, nonInteractive: false }, { ...box.deps, env: { ...box.deps.env, SSH_CONNECTION: "x" } }), 0);
+				ok(box.out.join("").includes(platform === WIN ? "<이 PC>" : "<이 맥>"), platform.platform);
 			});
 		}
 	} },
@@ -164,6 +167,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function pinnedEngineReady(" },
 	{ file: "src/cli/setup.ts", anchor: "export function openCommand(" },
+	{ file: "src/cli/setup.ts", anchor: "async function showPage(" },
 ];
 
 export const load = async (src: string): Promise<Modules> => ({

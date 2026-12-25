@@ -136,7 +136,7 @@ export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boo
 		engines: async () => options.engines ?? [],
 		services: (config) => [spec("bridge", config), spec("gateway", config)],
 		account: account.io,
-		firewall: { platform: "win32", systemRoot: "C:\\Windows", run: async (command) => {
+		firewall: { platform: "win32", systemRoot: "C:\\Windows", askFile: "firewall-ask", open: () => null, alive: () => false, sleep: async () => {}, run: async (command) => {
 			// Only the elevated command carries RunAs; the check needs no administrator.
 			if (command.join(" ").includes("RunAs")) {
 				w.elevated.push(command);

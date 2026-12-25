@@ -1,4 +1,4 @@
-import { getLanguage, onLanguageChange, registerStrings, subjectName, t } from "./i18n.js";
+import { getLanguage, onLanguageChange, onWindows, registerStrings, subjectName, t } from "./i18n.js";
 import strings from "./i18n/tour.js";
 import { TIP_QUIET_ATTR } from "./tooltip.js";
 
@@ -38,6 +38,7 @@ const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
 /**
  * The steps. `target`: the selector the hole frames (comma-separated selectors frame their union); `or`: what it frames
  * while the page shows none of the target; `needs`: the step is part of the tour only while the page holds this selector;
+ * `macOnly`: the step is left out when the gateway runs on Windows (the Aside browser runs on Macs only);
  * `advance`: how the step ends - "input" (the user types in the target), "click" (a click on `hit`, by default the target,
  * after the page handled it), "edit" (the target stays usable and only 다음 goes on) or "next" (the 다음 button, the real
  * element shielded). `next`: the step also shows 다음 beside its own way on. `drawer`: a step in the sidebar, which opens the
@@ -49,7 +50,7 @@ const AGENTS_OPEN = `#toggle-agents:not([${TOUR_TEXT_ATTR}])`;
  */
 export const TOUR_STEPS = Object.freeze([
 	Object.freeze({ id: "input", target: "#input", advance: "input", next: true }),
-	Object.freeze({ id: "aside", target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
+	Object.freeze({ id: "aside", macOnly: true, target: "#composer", advance: "next", text: Object.freeze(["tour.step.aside", "tour.step.aside.why", "tour.step.aside.optional"]), site: Object.freeze({ href: "https://aside.com/download", text: "tour.link.aside" }), link: Object.freeze({ en: "55-aside-browser-recommended", ko: "55-aside-브라우저-추천" }) }),
 	Object.freeze({ id: "sendModes", target: ".send-modes.open .send-mode", or: "#composer", advance: "next", text: Object.freeze(["tour.step.sendModes", "tour.step.sendModes.ultra", "tour.step.sendModes.swarm", "tour.step.sendModes.plain"]), link: Object.freeze({ en: "ultra-send-and-swarm-send", ko: "울트라-전송과-스웜-전송" }) }),
 	Object.freeze({ id: "workStatus", target: "#work-status", or: "#toggle-status", advance: "next" }),
 	Object.freeze({ id: "sidebar", target: "#conv-list, #agent-group", hit: "#conv-list li, #agent-list li[data-conv]", advance: "click", next: true, drawer: true, needs: AGENTS_OPEN }),
@@ -288,8 +289,8 @@ export function installTour(doc, win, storage) {
 		}
 	};
 
-	/** The steps this page offers: one whose `needs` the page does not hold is left out and not counted. */
-	const offered = () => TOUR_STEPS.filter((each) => !each.needs || doc.querySelector(each.needs));
+	/** The steps this page offers: one whose `needs` the page does not hold, or a `macOnly` one on Windows, is left out and not counted. */
+	const offered = () => TOUR_STEPS.filter((each) => !(each.macOnly && onWindows()) && (!each.needs || doc.querySelector(each.needs)));
 	/** What the step frames now: its target, or its stand-in while the page shows none of the target. */
 	const framed = () => (step.or && visibleBoxes(doc, step.target).length === 0 ? step.or : step.target);
 

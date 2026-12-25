@@ -1,5 +1,7 @@
 import { localRequest } from "../local-request.ts";
 import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
+import { isWindows } from "../runtime/platform.ts";
+import type { AccessChoice } from "./access.ts";
 import { type FirewallDeps, firewallStep } from "./firewall.ts";
 import { type Language, message } from "./messages.ts";
 
@@ -137,12 +139,8 @@ export function apkLinkText(qrcode: QRCodeFactory, link: ApkLink, now: number, l
 	return message(lang, "apkText", { version: link.versionName, minutes: minutesLeft(link.expiresAt, now), qr: qrAnsi(qrcode, link.url), url: new URL(link.url).origin, permission: message(lang, "apkPermission") });
 }
 
-/** Runs with the address the phone will use, before the QR text is made. */
-type BeforeQr = (url: string) => Promise<void>;
-
-export async function apkQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko", before: BeforeQr = async () => {}): Promise<string> {
+export async function apkQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko"): Promise<string> {
 	const link = await mintApkLink(fetchFn, webPort);
-	await before(link.url);
 	return apkLinkText(await loadQrcode(), link, now(), lang);
 }
 
@@ -151,24 +149,48 @@ async function loadQrcode(): Promise<QRCodeFactory> {
 }
 
 /** The QR text for `zigmini pair`; throws PairError when the gateway cannot give a token. */
-export async function enrollmentQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko", before: BeforeQr = async () => {}): Promise<string> {
+export async function enrollmentQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko"): Promise<string> {
 	const enrollment = await mintEnrollment(fetchFn, webPort);
-	await before(enrollment.url);
 	return enrollmentText(await loadQrcode(), enrollment, now(), lang);
 }
 
-/** The address names the app port, except an own https domain: its proxy reaches the app port, not the phone. */
-async function openFirewall(url: string, deps: PairDeps, lang: Language): Promise<void> {
-	const { protocol, port } = new URL(url);
-	if (deps.firewall !== undefined && protocol === "http:") await firewallStep(Number(port), deps.firewall, lang, deps);
+interface AccessAnswer { readonly access: { readonly choice: AccessChoice } | null; readonly appPort: number; readonly firewall?: { readonly port: number } }
+
+/** Null while the gateway does not answer, or restarts in the middle of an answer; the request for the QR code says why. */
+async function askGateway(deps: PairDeps): Promise<AccessAnswer | null> {
+	const answer = deps.fetch(`http://127.0.0.1:${deps.webPort}/api/access`, {}).then((response) => response.status === 200 ? response.json() as Promise<AccessAnswer> : null);
+	return await answer.catch(() => null);
+}
+
+const APP_PORT_SECONDS = 60;
+
+/**
+ * Improvement 700: while the Windows firewall keeps phones out, asks for the approval and waits for the answer and for the app port.
+ * It comes before the QR code, whose token lives for minutes only. Only a phone on the home Wi-Fi needs it once the app port is on:
+ * Tailscale has a rule of its own, and a proxy reaches the port, not the phone. False when a phone cannot connect; the reason was printed.
+ */
+async function phoneMayConnect(deps: PairDeps, lang: Language): Promise<boolean> {
+	const { firewall } = deps;
+	if (firewall === undefined || !isWindows(firewall.platform)) return true;
+	const answer = await askGateway(deps);
+	if (!answer?.access || answer.firewall === undefined || (answer.access.choice !== "lan" && answer.appPort > 0)) return true;
+	if (!(await firewallStep(answer.firewall.port, answer.access.choice, firewall, lang, deps))) return false;
+	const open = async () => ((await askGateway(deps))?.appPort ?? 0) > 0;
+	let opened = await open();
+	for (let second = 1; !opened && second <= APP_PORT_SECONDS; second++) {
+		await firewall.sleep(1_000);
+		opened = await open();
+	}
+	if (!opened) deps.err(`${message(lang, "firewallPortSlow", { seconds: APP_PORT_SECONDS })}\n`);
+	return opened;
 }
 
 /** `zigmini pair` draws the enrollment QR; `zigmini pair --apk` draws the APK download QR instead. */
 export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {
 	const lang = deps.lang ?? "ko";
-	const before = (url: string) => openFirewall(url, deps, lang);
+	if (!(await phoneMayConnect(deps, lang))) return 1;
 	try {
-		deps.out(await (apk ? apkQr : enrollmentQr)(deps.fetch, deps.webPort, deps.now, lang, before));
+		deps.out(await (apk ? apkQr : enrollmentQr)(deps.fetch, deps.webPort, deps.now, lang));
 		return 0;
 	} catch (error) {
 		deps.err(`${apk ? apkFailureLine(error, lang) : pairFailureLine(error, lang)}\n`);

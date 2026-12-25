@@ -25,13 +25,13 @@ export const load = async (src: string): Promise<Modules> => ({
 });
 
 const GOOD_ACCOUNT = "PATH ok\r\nRUN ok\r\n";
-const RULE = "LocalPort:   8701\r\n";
+/** Windows on a private network with its firewall on and the rule for the app port, as src/cli/firewall.ts reads it. */
+const FIREWALL = "2 3 8701\r\n";
 
 interface PcOptions {
 	readonly doctor?: Partial<Doctor.DoctorDeps>;
 	readonly checks?: Partial<Doctor.WindowsChecks>;
-	/** What netsh prints for the firewall rule; null when there is none. */
-	readonly rule?: string | null;
+	readonly firewall?: string;
 	readonly asked?: (readonly string[])[];
 }
 
@@ -45,10 +45,10 @@ function doctorDeps(w: World, options: PcOptions = {}): Doctor.DoctorDeps {
 		schema: () => ({ state: "ok", store: 7, supported: 7, globalVersion: null, message: null }), diskFree: () => 50 * 1024 ** 3,
 		consent: () => ({ state: "valid", version: 1, noticeVersion: 1 }),
 		windowsChecks: {
-			gitBash: () => "D:\\Git\\bin\\bash.exe", bridgeEngine: async () => "running",
-			firewall: { platform: "win32", systemRoot: "C:\\Windows", run: async (command) => {
+			gitBash: () => "D:\\Git\\bin\\bash.exe", bridgeEngine: async () => "running", accessChoice: () => "lan",
+			firewall: { platform: "win32", systemRoot: "C:\\Windows", askFile: join(HOME, "run", "firewall-ask"), open: () => null, alive: () => false, sleep: async () => {}, run: async (command) => {
 				options.asked?.push(command);
-				return options.rule === null ? { code: 1, stdout: "" } : { code: 0, stdout: options.rule ?? RULE };
+				return { code: 0, stdout: options.firewall ?? FIREWALL };
 			} },
 			...options.checks,
 		},
@@ -93,10 +93,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{
 		name: "every-windows-item-speaks-both-languages-without-a-word-about-a-mac",
 		run: async (m) => {
-			for (const [lang, word] of [["en", /[가-힣]/], ["ko", /launchd|this Mac|맥/]] as const) {
+			for (const firewall of ["2", "4 3 8701", "", "0"]) for (const [lang, word] of [["en", /[가-힣]/], ["ko", /launchd|this Mac|맥/]] as const) {
 				const w = world(m, { account: { stdout: () => "PATH late\r\nRUN old\r\n" }, config: "ZGW_LAN_PORT=8701\n" });
 				const deps = { ...w.deps, readText: (path: string) => path === join(HOME, "language") ? lang : w.deps.readText(path) };
-				const own = await m.windows.inspectWindows({ ...doctorDeps(w, { rule: null, checks: { gitBash: () => null, bridgeEngine: SILENT } }), readText: deps.readText }, w.ctx);
+				const own = await m.windows.inspectWindows({ ...doctorDeps(w, { firewall, checks: { gitBash: () => null, bridgeEngine: SILENT } }), readText: deps.readText }, w.ctx);
 				const items = [...own.services, ...await own.engine("connecting", true), ...own.account];
 				deepStrictEqual(items.map((item) => item.id), ["supervisor", "service.gateway", "service.bridge", "bridge.engine", "account.command", "account.path", "account.login", "git.bash", "firewall"]);
 				for (const item of items) ok(!word.test(item.label + item.detail) && item.detail !== "", `${lang} ${JSON.stringify(item)}`);
@@ -219,8 +219,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				deepStrictEqual(status(await collect(m, await installed(m), { asked, doctor: { readText } }), "firewall"), [undefined], String(config));
 			}
 			deepStrictEqual(asked, []);
-			const missing = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { rule: null });
-			deepStrictEqual([status(missing, "firewall"), missing.ok], [["warn"], true]);
+			for (const [firewall, choice, want, detail] of [
+				["2", "lan", "warn", "Ask again"], ["4 3 8701", "lan", "warn", "Private"], ["4 3 8701", "tailscale", "ok", "TCP 8701"],
+				["", "lan", "warn", "did not say"], ["0", "lan", "ok", "off"], ["2 3 8701", "lan", "ok", "TCP 8701"],
+			] as const) {
+				const seen = await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8701\n" }), { firewall, checks: { accessChoice: () => choice } });
+				deepStrictEqual([status(seen, "firewall"), seen.ok], [[want], true], `${firewall} ${choice}`);
+				ok(find(seen, "firewall")!.detail.includes(detail), find(seen, "firewall")!.detail);
+			}
 			deepStrictEqual(status(await collect(m, await installed(m, { config: "ZGW_LAN_PORT=8702\n" })), "firewall"), ["warn"]);
 			const w = await installed(m);
 			const shell = await m.doctor.collect(doctorDeps(w), { ...w.ctx, env: { ...w.ctx.env, ZGW_LAN_PORT: "8701" } }, "win32");

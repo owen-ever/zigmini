@@ -127,14 +127,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ over: { consent: null }, code: "consent_required", en: "You must agree to the new permission notice (notice version 1) before updating",
 				ko: "새 권한 안내(안내문 버전 1)에 동의해야 업데이트합니다" },
 		];
-		for (const [lang, key] of [["en", "en"], ["ko", "ko"]] as const) {
-			await inLanguage(m, lang, () => {
-				for (const c of cases) {
-					const answer = check(c.over);
-					strictEqual(answer.code, c.code);
-					strictEqual(answer.message, c[key]);
-				}
-			});
+		const pc = { en: "You must agree to the new permission notice on the PC", ko: "PC에서 새 권한 안내에 동의해야 합니다" };
+		try {
+			for (const platform of ["darwin", "win32"]) for (const [lang, key] of [["en", "en"], ["ko", "ko"]] as const) {
+				m.text.setServerPlatform(platform);
+				await inLanguage(m, lang, () => {
+					for (const c of cases) {
+						const answer = check(c.over);
+						strictEqual(answer.code, c.code);
+						strictEqual(answer.message, platform === "win32" && c.code === "consent_on_mac" ? pc[key] : c[key]);
+					}
+				});
+			}
+		} finally {
+			m.text.setServerPlatform(process.platform);
 		}
 	} },
 	{ name: "the-schema-confirmation-lines-and-the-incompatible-store-refusal-follow-the-language", run: async (m) => {

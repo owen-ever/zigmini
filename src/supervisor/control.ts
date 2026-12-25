@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { KILL_WAIT_MS, STOP_WAIT_MS } from "../cli/launchd.ts";
+import { localRequest } from "../local-request.ts";
 import { parseSpec, type ServiceSpec, type Supervisor, SupervisorError, type SupervisorErrorCode } from "./core.ts";
 
 /**
@@ -103,7 +104,7 @@ export class SupervisorRequestError extends Error {
 
 export async function supervisorRequest(record: ControlRecord, request: ControlRequest): Promise<unknown> {
 	const slow = request.action === "stop" || request.action === "remove" || request.action === "restart" || request.action === "stopAll";
-	const response = await fetch(`http://127.0.0.1:${record.port}/request`, {
+	const response = await localRequest(`http://127.0.0.1:${record.port}/request`, {
 		method: "POST",
 		headers: { authorization: `Bearer ${record.token}`, "content-type": "application/json" },
 		body: JSON.stringify({ version: SUPERVISOR_PROTOCOL, ...request }),

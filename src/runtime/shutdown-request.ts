@@ -1,3 +1,4 @@
+import { localRequest } from "../local-request.ts";
 import { isWindows } from "./platform.ts";
 
 /**
@@ -22,6 +23,16 @@ export function shutdownAnswer(body: unknown, end: () => void, pid: number = pro
 	return new Response(null, { status: 202 });
 }
 
+const ANSWERS_LIMIT_MS = 3_000;
+
+/**
+ * Resolves once no request is being answered, at most ANSWERS_LIMIT_MS later. A choice in the web restarts the gateway that is still
+ * answering it, and a page takes a lost answer for a failure.
+ */
+export async function answersLeft(pending: () => number, sleep: (ms: number) => Promise<unknown> = Bun.sleep): Promise<void> {
+	for (let waited = 0; pending() > 0 && waited < ANSWERS_LIMIT_MS; waited += ANSWER_MS) await sleep(ANSWER_MS);
+}
+
 /** Where a saved service takes the request, or null for one that takes none (the one-shot jobs). */
 export function shutdownUrl(service: { readonly name: string; readonly env: Readonly<Record<string, string | undefined>> }): string | null {
 	if (service.name === "gateway") return `http://127.0.0.1:${service.env.ZGW_PORT}/internal/runtime`;
@@ -32,7 +43,7 @@ export function shutdownUrl(service: { readonly name: string; readonly env: Read
 /** True once process `pid` accepted the request; false when nothing answers there or another process does. */
 export async function requestShutdown(url: string, token: string, pid: number): Promise<boolean> {
 	try {
-		const answer = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ action: ACTION, pid }),
+		const answer = await localRequest(url, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ action: ACTION, pid }),
 			signal: AbortSignal.timeout(REQUEST_MS) });
 		return answer.ok;
 	} catch {

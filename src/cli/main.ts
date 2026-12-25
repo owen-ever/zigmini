@@ -77,7 +77,7 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 	if (command === "pair") {
 		const apk = rest.length === 1 && rest[0] === "--apk";
 		if (rest.length !== 0 && !apk) return usage();
-		return await pairCommand({ lang: resolveLanguage(ctx.paths.home, ctx.env), fetch: (url, init) => fetch(url, init), webPort: ctx.paths.ports.web, now: Date.now, out: deps.out, err: deps.err, firewall: systemFirewallDeps() }, apk);
+		return await pairCommand({ lang: resolveLanguage(ctx.paths.home, ctx.env), fetch: (url, init) => fetch(url, init), webPort: ctx.paths.ports.web, now: Date.now, out: deps.out, err: deps.err, firewall: systemFirewallDeps(ctx.paths.run) }, apk);
 	}
 	return null;
 }

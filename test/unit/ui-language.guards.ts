@@ -34,12 +34,38 @@ function element(attrs: Record<string, string> = {}, children: FakeElement[] = [
 	return el;
 }
 
+const UI_LANGS = ["en", "ko"] as const;
+
 function inTempHome(run: (home: string) => void | Promise<void>): Promise<void> {
 	const home = mkdtempSync(join(tmpdir(), "zgw-ui-language-"));
 	return Promise.resolve(run(home)).finally(() => rmSync(home, { recursive: true, force: true }));
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "improvement-700-the-windows-wording-of-a-key-shows-only-after-the-gateway-said-it-runs-on-windows", run: (m) => {
+		m.web.registerStrings({ en: { "guard.pc": "On the Mac {n}", "guard.pc@windows": "On the PC {n}", "guard.same": "Same" },
+			ko: { "guard.pc": "맥에서 {n}", "guard.pc@windows": "PC에서 {n}", "guard.same": "같음" } });
+		const shown = () => UI_LANGS.map((lang) => { m.web.setLanguage(lang, null); return [m.web.t("guard.pc", { n: 1 }), m.web.t("guard.same"), m.web.t("guard.missing")]; });
+		const mac = [["On the Mac 1", "Same", "guard.missing"], ["맥에서 1", "같음", "guard.missing"]];
+		try {
+			// Before any answer of the gateway the page shows the Mac texts.
+			deepStrictEqual([m.web.onWindows(), shown()], [false, mac]);
+			deepStrictEqual([m.web.setWindows(false), m.web.setWindows(true), m.web.setWindows(true), m.web.onWindows()], [false, true, false, true]);
+			deepStrictEqual(shown(), [["On the PC 1", "Same", "guard.missing"], ["PC에서 1", "같음", "guard.missing"]]);
+			deepStrictEqual([m.web.setWindows(false), m.web.onWindows(), shown()], [true, false, mac]);
+		} finally {
+			m.web.setWindows(false);
+			m.web.setLanguage("en", null);
+		}
+	} },
+	{ name: "improvement-700-the-language-answer-names-windows-only-on-windows", run: (m) => inTempHome(async (home) => {
+		const body = async (platform: string | undefined, method: string, sent?: unknown) => await (await m.lang.handleUiLanguage(new Request(`http://127.0.0.1${m.lang.UI_LANGUAGE_PATH}`,
+			{ method, body: sent === undefined ? undefined : JSON.stringify(sent) }), home, () => {}, platform))!.text();
+		strictEqual(await body("win32", "GET"), '{"language":"en","windows":true}');
+		strictEqual(await body("darwin", "GET"), '{"language":"en"}');
+		strictEqual(await body(undefined, "GET"), process.platform === "win32" ? '{"language":"en","windows":true}' : '{"language":"en"}');
+		strictEqual(await body("win32", "PUT", { language: "ko" }), '{"language":"ko"}');
+	}) },
 	{ name: "t-falls-back-to-english-then-the-key-and-fills-only-given-placeholders", run: (m) => {
 		m.web.setLanguage("en", null);
 		m.web.registerStrings({ en: { "guard.hello": "Hello {name}", "guard.only-en": "Only English" }, ko: { "guard.hello": "{name}님, 안녕하세요" } });
@@ -115,7 +141,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change", run: (m) => inTempHome(async (home) => {
 		const published: string[] = [];
 		const call = (method: string, body?: unknown) => m.lang.handleUiLanguage(new Request(`http://127.0.0.1${m.lang.UI_LANGUAGE_PATH}`,
-			{ method, body: body === undefined ? undefined : JSON.stringify(body) }), home, (lang) => published.push(lang));
+			{ method, body: body === undefined ? undefined : JSON.stringify(body) }), home, (lang) => published.push(lang), "darwin");
 		const get = await call("GET");
 		strictEqual(get?.status, 200);
 		strictEqual(get?.headers.get("Cache-Control"), "no-store");
@@ -144,6 +170,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/ui-language.ts", anchor: "export async function handleUiLanguage" },
 	{ file: "web/i18n.js", anchor: "export function isUiLanguage(" },
 	{ file: "web/i18n.js", anchor: "export function registerStrings(" },
+	{ file: "web/i18n.js", anchor: "let windows = ", lines: 1 },
+	{ file: "web/i18n.js", anchor: "export function setWindows(" },
+	{ file: "web/i18n.js", anchor: "export function onWindows(" },
 	{ file: "web/i18n.js", anchor: "export function t(" },
 	{ file: "web/i18n.js", anchor: "function translate(" },
 	{ file: "web/i18n.js", anchor: "export function applyI18n(" },

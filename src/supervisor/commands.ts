@@ -67,7 +67,7 @@ export function systemWindowsDeps(ctx: LaunchdContext): WindowsDeps {
 		engines: (agentDir) => enginesLeft(ctx, agentDir),
 		services: (config) => firstServices(ctx, config, base),
 		account: ACCOUNT_IO,
-		firewall: systemFirewallDeps(),
+		firewall: systemFirewallDeps(run),
 		base,
 	};
 }

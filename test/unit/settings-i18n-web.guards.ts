@@ -12,6 +12,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	/** The text of web/app.js. */
 	readonly app: string;
+	/** The text of web/boot.js. */
+	readonly boot: string;
 	readonly i18n: typeof WebI18n;
 	/** The dictionary of web/i18n/main.js. */
 	readonly strings: Dictionary;
@@ -271,6 +273,56 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(lines[3]![0], "설치를 시작하지 못했습니다: network down");
 		m.i18n.setLanguage("en", null);
 	} },
+	{ name: "improvement-700-the-page-redraws-in-the-windows-wording-when-the-language-answer-says-windows-and-a-lost-answer-keeps-it", run: async (m) => {
+		english(m);
+		const select = new FakeNode("select");
+		const answers: Answer[] = [];
+		const { fetch } = fakeFetch(answers, select);
+		const changes: string[] = [];
+		const stop = m.i18n.onLanguageChange((lang) => changes.push(lang));
+		const { readUiLanguage } = appFunctions<{ readUiLanguage: (first?: boolean) => Promise<void> }>(m.app, ["readUiLanguage"],
+			{ fetch, renderLanguageSelect: () => {}, console: { warn: () => {} }, UI_LANGUAGE_PATH: "/api/settings/language",
+				getLanguage: m.i18n.getLanguage, setLanguage: m.i18n.setLanguage, isUiLanguage: m.i18n.isUiLanguage, setWindows: m.i18n.setWindows });
+		const read = async (body: unknown, first = false) => {
+			if (body !== null) answers.push({ ok: true, status: 200, body });
+			await readUiLanguage(first);
+			return [m.i18n.onWindows(), changes.length];
+		};
+		try {
+			deepStrictEqual(await read({ language: "en" }), [false, 0]);
+			// The first read failed and the reconnect read brings the answer: the same language is drawn once more.
+			deepStrictEqual(await read({ language: "en", windows: true }), [true, 1]);
+			deepStrictEqual(await read({ language: "en", windows: true }), [true, 1]);
+			deepStrictEqual(await read(null), [true, 1]);
+			deepStrictEqual(await read({ language: "en" }), [false, 2]);
+			deepStrictEqual(await read({ language: "en", windows: true }, true), [true, 3]);
+		} finally {
+			stop();
+			m.i18n.setWindows(false);
+		}
+	} },
+	{ name: "improvement-700-the-registration-page-takes-language-and-windows-from-the-gateway-and-a-refusal-leaves-the-browser-language", run: async (m) => {
+		english(m);
+		const pick = async (answer: Answer | null) => {
+			const fetch = async () => {
+				if (answer === null) throw new TypeError("network down");
+				return { ok: answer.ok, json: async () => answer.body };
+			};
+			m.i18n.setWindows(false);
+			await appFunctions<{ pickLanguage: () => Promise<void> }>(m.boot, ["pickLanguage"],
+				{ fetch, navigator: { language: "ko-KR" }, isUiLanguage: m.i18n.isUiLanguage, setLanguage: m.i18n.setLanguage, setWindows: m.i18n.setWindows }).pickLanguage();
+			return [m.i18n.getLanguage(), m.i18n.onWindows()];
+		};
+		try {
+			deepStrictEqual(await pick({ ok: true, status: 200, body: { language: "en", windows: true } }), ["en", true]);
+			deepStrictEqual(await pick({ ok: true, status: 200, body: { language: "en" } }), ["en", false]);
+			deepStrictEqual(await pick({ ok: false, status: 403, body: { error: "forbidden" } }), ["ko", false]);
+			deepStrictEqual(await pick(null), ["ko", false]);
+		} finally {
+			m.i18n.setWindows(false);
+			m.i18n.setLanguage("en", null);
+		}
+	} },
 	{ name: "the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language", run: async (m) => {
 		english(m);
 		const select = new FakeNode("select");
@@ -282,7 +334,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const fns = appFunctions<{ readUiLanguage: (first?: boolean) => Promise<void>; applyUiLanguage: (body: unknown) => void; renderLanguageSelect: () => void }>(
 				m.app, ["readUiLanguage", "applyUiLanguage", "renderLanguageSelect"],
 				{ fetch, languageSelect: select, Option: FakeOption, console: { warn: () => {} }, UI_LANGUAGE_PATH: "/api/settings/language",
-					UI_LANGUAGES: m.i18n.UI_LANGUAGES, t: m.i18n.t, getLanguage: m.i18n.getLanguage, setLanguage: m.i18n.setLanguage, isUiLanguage: m.i18n.isUiLanguage });
+					UI_LANGUAGES: m.i18n.UI_LANGUAGES, t: m.i18n.t, getLanguage: m.i18n.getLanguage, setLanguage: m.i18n.setLanguage, isUiLanguage: m.i18n.isUiLanguage, setWindows: m.i18n.setWindows });
 			// First read: the saved Korean becomes the page language, and the select lists every language under its own name.
 			answers.push({ ok: true, status: 200, body: { language: "ko" } });
 			await fns.readUiLanguage(true);
@@ -385,6 +437,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/boot.js", anchor: "async function pickLanguage(" },
 	{ file: "web/app.js", anchor: "function uiLocale(" },
 	{ file: "web/app.js", anchor: "function renderLanguageSelect(" },
 	{ file: "web/app.js", anchor: "function applyUiLanguage(" },
@@ -406,9 +459,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "function renderConn(" },
 ];
 
-/** The app.js text and the i18n modules of a mutant tree (runMutant copies web/app.js, web/i18n.js and web/i18n/main.js). */
+/** The app.js and boot.js texts and the i18n modules of a mutant tree (runMutant copies web/app.js, web/boot.js, web/i18n.js and web/i18n/main.js). */
 export const load = async (_src: string, root: string): Promise<Modules> => ({
 	app: readFileSync(join(root, "web/app.js"), "utf8"),
+	boot: readFileSync(join(root, "web/boot.js"), "utf8"),
 	i18n: await import(join(root, "web/i18n.js")),
 	strings: (await import(join(root, "web/i18n/main.js"))).default as Dictionary,
 });

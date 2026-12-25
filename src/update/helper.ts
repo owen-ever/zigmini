@@ -39,6 +39,10 @@ const LIST_REPAIRED: Text = { en: "The install list was tangled ({problem}) and 
 const LIST_TANGLED: Text = {
 	en: "The install list is tangled ({problem}) and could not be repaired ({detail}). When the Mac is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.",
 	ko: "설치 목록이 꼬여 있고({problem}) 정리하지 못했습니다({detail}). 맥이 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.",
+	windows: {
+		en: "The install list is tangled ({problem}) and could not be repaired ({detail}). When the PC is online, run `zigmini doctor --fix`. If this version is a development build from a .tgz file, install that file again with `bun add -g <file>`.",
+		ko: "설치 목록이 꼬여 있고({problem}) 정리하지 못했습니다({detail}). PC가 인터넷에 연결된 때 `zigmini doctor --fix`를 실행하세요. 이 버전이 .tgz 파일로 설치한 개발판이면 `bun add -g <파일>`로 그 파일을 다시 설치하세요.",
+	},
 };
 const STEP_FAILED: Text = { en: "{what} failed: {detail}", ko: "{what} 실패: {detail}" };
 const SAVE_FAILED: Text = { en: "Saving the current version failed: {detail}", ko: "지금 버전 저장 실패: {detail}" };

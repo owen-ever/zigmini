@@ -2,6 +2,7 @@ export default {
 	en: {
 		"documents.title": "Files on this Mac",
 		"documents.unsupported": "This gateway does not support Mac file attachments.",
+		"documents.unsupported@windows": "File attachments are not supported on Windows yet.",
 		"documents.offline": "Reconnect to select or send files.", "documents.empty": "No matching items in this folder.", "documents.folder_not_found": "This folder doesn't exist. Check the path after @.",
 		"documents.loading": "Loading files…", "documents.next": "Next 50",
 		"documents.close": "Close file picker", "documents.retry": "Retry", "documents.remove": "Remove {name}",
@@ -38,6 +39,7 @@ export default {
 	ko: {
 		"documents.title": "이 Mac의 파일",
 		"documents.unsupported": "이 게이트웨이는 Mac 파일 첨부를 지원하지 않습니다.",
+		"documents.unsupported@windows": "윈도우에서는 파일 첨부를 아직 지원하지 않습니다.",
 		"documents.offline": "파일을 선택하거나 보내려면 다시 연결하세요.", "documents.empty": "이 폴더에 맞는 항목이 없습니다.", "documents.folder_not_found": "이 폴더가 없습니다. @ 뒤의 경로를 확인하세요.",
 		"documents.loading": "파일 목록을 불러오는 중입니다.", "documents.next": "다음 50개",
 		"documents.close": "파일 선택 닫기", "documents.retry": "다시 시도", "documents.remove": "{name} 첨부 빼기",

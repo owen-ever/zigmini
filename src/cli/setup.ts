@@ -23,7 +23,7 @@ import {
 	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
 	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
-import { type FirewallDeps, firewallStep, systemFirewallDeps } from "./firewall.ts";
+import { firewallAskStep, type FirewallDeps, systemFirewallDeps } from "./firewall.ts";
 
 export { ACCESS_CHOICES, type AccessChoice };
 
@@ -184,11 +184,18 @@ function quote(text: string): string {
 	return /^[\w./=:-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-/** The command that starts the engine in a terminal. Never throws: the engine's pinned launcher path (or the ZGW_OMO_BIN test candidate), whether or not it exists yet. */
-export function loginCommand(agent: string, home: string, bunPath: string, env: Env): string {
-	const assignments = Object.entries(engine.env(agent)).map(([key, value]) => `${key}=${quote(value)}`).join(" ");
-	const bin = env.ZGW_OMO_BIN || join(home, "omo", "current", "node_modules", ".bin", "omo");
-	return `env ${assignments} ${quote(bunPath)} ${quote(bin)}`;
+/**
+ * The command that starts the engine in a terminal, on Windows in PowerShell. Never throws: the engine's pinned launcher path (or the
+ * ZGW_OMO_BIN test candidate), whether or not it exists yet.
+ */
+export function loginCommand(agent: string, home: string, bunPath: string, env: Env, platform: string = process.platform): string {
+	const bin = env.ZGW_OMO_BIN || engineExecutable(join(home, "omo", "current"), platform);
+	const settings = Object.entries(engine.env(agent));
+	if (isWindows(platform)) {
+		const literal = (text: string) => `'${text.replaceAll("'", "''")}'`;
+		return `${settings.map(([key, value]) => `$env:${key}=${literal(value)}; `).join("")}& ${literal(bunPath)} ${literal(bin)}`;
+	}
+	return `env ${settings.map(([key, value]) => `${key}=${quote(value)}`).join(" ")} ${quote(bunPath)} ${quote(bin)}`;
 }
 
 /** `zigmini doctor` shows it as the terminal alternative to the web login. */
@@ -270,7 +277,6 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 	}
 	writeAccess(deps.paths.home, resolved.record);
 	deps.out(message(lang, "accessDone", { ...resolved.record, port: deps.paths.ports.app }));
-	if (deps.firewall !== undefined) await firewallStep(deps.paths.ports.app, deps.firewall, lang, deps);
 	return resolved.record;
 }
 
@@ -341,7 +347,7 @@ async function showPage(options: SetupOptions, deps: SetupDeps, url: string, por
 	const lang = deps.lang ?? "en";
 	deps.out(line);
 	const opened = options.noOpen === true ? true : await deps.openUrl(url);
-	if (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, "pageRemote", { port }));
+	if (!opened || Boolean(deps.env.SSH_CONNECTION)) deps.out(message(lang, isWindows(deps.platform.platform) ? "pageRemoteWindows" : "pageRemote", { port }));
 }
 
 const DONE_LABEL = { consent: "stepConsent", license: "stepLicense", engine: "stepEngine" } as const satisfies Record<DoneStep, string>;
@@ -451,6 +457,8 @@ async function finishSetup(options: SetupOptions, deps: SetupDeps): Promise<numb
 	}
 	deps.out(message(lang, "setupDone", { port: paths.ports.web }));
 	await domainCheckStep(access, deps);
+	// After the start: the running gateway acts on the answer, whenever it comes.
+	if (options.access !== undefined && deps.firewall !== undefined) await firewallAskStep(paths.ports.app, deps.firewall, lang, deps);
 	phoneStep(access, deps);
 	return 0;
 }
@@ -563,7 +571,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		prompt: stdinPrompt(),
 		network: SYSTEM_NETWORK,
 		tailscale: systemTailscale,
-		firewall: systemFirewallDeps(),
+		firewall: systemFirewallDeps(ctx.paths.run),
 		ping: (url) => pingAccess((target, init) => fetch(target, init), url, undefined, resolveLanguage(ctx.paths.home, env)),
 		isDir: (path) => {
 			try {

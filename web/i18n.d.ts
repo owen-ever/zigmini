@@ -14,6 +14,8 @@ export const UI_LANGUAGES: readonly UiLanguage[];
 export function isUiLanguage(value: unknown): value is UiLanguage;
 export function registerStrings(dict: Partial<Dictionary>): void;
 export function getLanguage(): UiLanguage;
+export function setWindows(on: boolean): boolean;
+export function onWindows(): boolean;
 export function subjectName(name: string, lang?: string): string;
 export function t(key: string, params?: Readonly<Record<string, string | number>>): string;
 export function applyI18n(root?: I18nRoot | null): void;

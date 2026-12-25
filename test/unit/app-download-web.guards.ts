@@ -123,7 +123,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			[() => { throw new Error("down"); }, m.errorLine("network"), true],
 			[() => json(404, { error: "apk_unavailable" }), m.errorLine("apk_unavailable"), false],
 			[() => json(503, { error: "access_url_unknown" }), m.errorLine("access_url_unknown"), true],
-			[() => json(503, { error: "access_url_unknown", windows: true }), m.errorLine("access_url_unknown_windows"), true],
 			[() => json(200, { ...GOOD, url: "https://x.example.com/other" }), m.errorLine("http_200"), true],
 		];
 		for (const [answer, message, renew] of reasons) {
