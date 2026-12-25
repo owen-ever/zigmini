@@ -495,12 +495,11 @@ async function reviewed(t: Rig, place: "main" | "work"): Promise<Decision> {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/decisions.ts", anchor: "settled(scope: string, seq: number): void {" },
-	{ file: "src/decisions.ts", anchor: "private lastSent(decision: Decision)" },
 	{ file: "src/decisions.ts", anchor: "private sentBy(decision: Decision, seq: number)" },
 	{ file: "src/decisions.ts", anchor: "const started = Date.parse(", lines: 1 },
 	{ file: "src/decisions.ts", anchor: "&& !resent && decision.reason !== \"reissue_resend\";", lines: 1 },
 	{ file: "src/decisions.ts", anchor: "const settledScope = settled &&", lines: 1 },
-	{ file: "src/decisions.ts", anchor: "times.push(Date.parse(this.lastSent(decision)", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "times.push(Date.parse(this.store.lastDecisionSend(decision.id)", lines: 1 },
 	// Bug 802: the GET route.
 	{ file: "src/decisions.ts", anchor: "const readSeq = this.store.newestSeq();", lines: 1 },
 	{ file: "src/decisions.ts", anchor: "if (current.status === \"submitted\" && this.sentBy(current, readSeq))", lines: 1 },
@@ -511,6 +510,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "this.decisions?.settled(owner.scope, turnEndSeq);", lines: 1 },
 	{ file: "src/main.ts", anchor: "onSettled(owner, seq) {" },
 	{ file: "src/store.ts", anchor: "newestSeq(): number {" },
+	{ file: "src/store.ts", anchor: "lastDecisionSend(id: string)" },
 ];
 
 /** The ways this fix can be lost: the turn end or the read is dated when it is judged, or not at all, or a resent answer by its old operation. */
@@ -518,7 +518,9 @@ export const OPERATORS: readonly MutationOperator[] = [
 	{ name: "seq-when-judged", pattern: /(?<=, )(?:turnEndSeq|readSeq)(?=\))/g, replace: () => "this.store.newestSeq()" },
 	{ name: "seq-when-judged-main", pattern: /(?<=decisions\.settled\(owner\.scope, )seq(?=\);)/g, replace: () => "store.newestSeq()" },
 	{ name: "no-seq", pattern: /(?<=const (?:turnEndSeq|readSeq) = )this\.store\.newestSeq\(\)/g, replace: () => "0" },
-	{ name: "operation-only", pattern: /this\.lastSent\(decision\)/g, replace: () => "this.store.latestDecisionOperation(decision.id)" },
+	{ name: "operation-only", pattern: /this\.store\.lastDecisionSend\(decision\.id\)/g, replace: () => "this.store.latestDecisionOperation(decision.id)" },
+	{ name: "operation-only-lookup", pattern: /,'decision\.rebound'/g, replace: () => "" },
+	{ name: "first-send", pattern: / DESC LIMIT 1/g, replace: () => " LIMIT 1" },
 	{ name: "oldest-seq", pattern: /MAX\(seq\)/g, replace: () => "MIN(seq)" },
 ];
 

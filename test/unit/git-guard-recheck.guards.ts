@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Decisions from "../../src/decisions.ts";
+import type { DecisionInfo } from "../../src/protocol.ts";
 import type * as GitGuard from "../../src/security/git-guard.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type { Guard } from "../fixtures/mutation.ts";
@@ -41,6 +42,8 @@ function setup(m: Modules) {
 	/** The dialogs the engine still waits on (the hub's pending dialog of the current owner session). */
 	const waiting = new Set<string>();
 	const sent: string[] = [];
+	/** What the service told the web and the app. */
+	const told: DecisionInfo[] = [];
 	const service = new m.DecisionService(store, {
 		liveBinding: (decision) => waiting.has(decision.sourceRequestId) && decision.sourceSessionPath !== null
 			? { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId } : undefined,
@@ -48,7 +51,7 @@ function setup(m: Modules) {
 		dispatchWork: async () => {},
 		dispatchMain: async () => {},
 		reconcile: async () => {},
-	}, () => {});
+	}, ({ decision }) => { told.push(decision); });
 	const workOwner = { conv: "main", scope: `work:${work.id}`, sessionPath: WORK_PATH };
 	const mainOwner = { conv: "main", scope: "conv:main", sessionPath: MAIN_PATH };
 	/** A git guard card as the hub stores it: the guard's mark (gitGuard) and its tool call, 10-minute deadline. */
@@ -69,7 +72,7 @@ function setup(m: Modules) {
 		service.dialogEnded(owner, decision.sourceRequestId, "timeout");
 	};
 	/** The owner session went away (park, restart): the dialog may or may not come back. */
-	const release = (owner = workOwner, moved = false) => service.release(owner, moved);
+	const release = (owner = workOwner, moved?: boolean) => service.release(owner, moved);
 	const instruct = (text: string) => {
 		const added = store.addWorkCommand(work.id, { kind: "instruct", requestKey: JSON.stringify([MAIN_PATH, crypto.randomUUID()]), sourceSessionPath: MAIN_PATH, payload: { instructions: text } });
 		store.setWorkCommandDelivery(added.id, "accepted");
@@ -87,7 +90,7 @@ function setup(m: Modules) {
 	const workCommands = () => store["listWorkCommands"](work.id).length;
 	const recheck = (id: string) => service.answer(id, { expectedRevision: service.get(id).revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	const close = () => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, service, work, start, workOwner, mainOwner, waiting, sent, guardCard, timeout, release, instruct, chat, state, workCommands, recheck, close };
+	return { store, service, work, start, workOwner, mainOwner, waiting, sent, told, guardCard, timeout, release, instruct, chat, state, workCommands, recheck, close };
 }
 
 function withSetup(m: Modules, body: (t: ReturnType<typeof setup>) => void): void {
@@ -323,6 +326,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([expired.bindingState, expired.reason], ["expired", "session_rotated"]);
 		deepStrictEqual(t.release(), []);
 		deepStrictEqual(t.store.getDecision(card.id), expired);
+	}) },
+	{ name: "a released question that no tool call waits on stays open for a later answer, and the change is told at once", run: (m) => withSetup(m, (t) => {
+		const requestId = crypto.randomUUID();
+		const question = t.service.observe(t.workOwner, {
+			actionId: `${t.workOwner.scope}::${requestId}`, sourceRequestId: requestId, method: "question", permission: false, required: false,
+			payload: { title: "DB", detail: "", options: [], questions: [{ id: "q1", header: "DB", question: "Which one?", options: [{ label: "a" }, { label: "b" }], multiSelect: false }], waitForAnswer: false },
+			deadlineAt: Date.now() + 600_000,
+		})!;
+		t.told.length = 0;
+		deepStrictEqual(t.release(), []);
+		deepStrictEqual(t.told.map((card) => [card.id, card.status, card.bindingState, card.reason]), [[question.id, "pending", "closed", "async_wait_closed"]]);
+	}) },
+	{ name: "a stopped service releases nothing", run: (m) => withSetup(m, (t) => {
+		const card = t.store.getDecision(t.guardCard().id);
+		t.service.stop();
+		deepStrictEqual(t.release(), []);
+		deepStrictEqual(t.store.getDecision(card!.id), card);
+	}) },
+	{ name: "675 a recheck that closes the work's last guard card ends the work's wait for input", run: (m) => withSetup(m, (t) => {
+		const card = t.guardCard();
+		t.store.observeWork(t.work.id, "waiting_input", "required_decisions_pending");
+		t.release();
+		t.waiting.delete(card.sourceRequestId);
+		strictEqual(t.recheck(card.id).status, "closed");
+		const work = t.store.getWork(t.work.id)!;
+		deepStrictEqual([work.status, work.statusReason], ["running", "decision_closed"]);
 	}) },
 	{ name: "704 a session that only lost its connection keeps its permission cards", run: (m) => withSetup(m, (t) => {
 		const permission = t.guardCard(t.workOwner, {}, true), guard = t.guardCard();

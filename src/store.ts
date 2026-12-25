@@ -902,6 +902,9 @@ export class Store {
 						WHERE type = 'decision.operation';
 					CREATE INDEX IF NOT EXISTS decision_operation_decision ON events(json_extract(data, '$.decisionId'), seq)
 						WHERE type = 'decision.operation';
+					-- Bug 794: every refresh asks when a card's answer last went out, so that reads the card's own newest record only.
+					CREATE INDEX IF NOT EXISTS decision_sent ON events(json_extract(data, '$.decisionId'), seq)
+						WHERE type IN ('decision.operation','decision.rebound');
 				`);
 				this.backfillDecisions();
 			}).immediate();
@@ -5039,6 +5042,13 @@ export class Store {
 			"SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.request.submissionId') = ?",
 		).get(submissionId);
 		return row ? { ...row, data: JSON.parse(row.data) as DecisionOperation } : null;
+	}
+
+	/** Bug 794: when this decision's answer or recheck last went out. A question asked again gets its stored answer without a new operation. */
+	lastDecisionSend(id: string): Pick<StoredEvent, "seq" | "ts"> | null {
+		return this.db.query<Pick<StoredEvent, "seq" | "ts">, [string]>(
+			"SELECT seq, ts FROM events WHERE type IN ('decision.operation','decision.rebound') AND json_extract(data, '$.decisionId') = ? ORDER BY seq DESC LIMIT 1",
+		).get(id);
 	}
 
 	latestDecisionOperation(id: string): DecisionOperationEvent | null {

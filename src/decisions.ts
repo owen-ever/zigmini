@@ -738,16 +738,9 @@ export class DecisionService {
 		this.store.transitionDecision(id, decision.revision, { status: "needs_review", reason });
 	}
 
-	/** Bug 794: the event that last sent this decision's answer or recheck. A question asked again gets its stored answer without a new operation. */
-	private lastSent(decision: Decision): StoredEvent | null {
-		const operation = this.store.latestDecisionOperation(decision.id);
-		return this.store.eventsOf(decision.ownerConv, ["decision.rebound"], operation?.seq ?? 0)
-			.filter((event) => (event.data as { decisionId: string }).decisionId === decision.id).at(-1) ?? operation;
-	}
-
 	/** Bugs 794 and 802: a turn end or a failed read judges only what was sent before it began, when `seq` was the newest event. */
 	private sentBy(decision: Decision, seq: number): boolean {
-		return (this.lastSent(decision)?.seq ?? 0) <= seq;
+		return (this.store.lastDecisionSend(decision.id)?.seq ?? 0) <= seq;
 	}
 
 	/** Bug 794: `seq` is the newest event when the turn-end signal came. The session is read in between, and an answer sent meanwhile is not that turn's. */
@@ -790,7 +783,7 @@ export class DecisionService {
 				}
 				if (decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
-					const started = Date.parse(this.lastSent(decision)?.ts ?? decision.updatedAt);
+					const started = Date.parse(this.store.lastDecisionSend(decision.id)?.ts ?? decision.updatedAt);
 					// A recheck that sent the stored answer (bug 511) waits for that answer's receipt, not for a new question.
 					const resent = decision.reason === "recheck_resend" || (decision.commandId !== null && operation?.data.commandId === decision.commandId);
 					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode) && !resent && decision.reason !== "reissue_resend";
@@ -849,7 +842,7 @@ export class DecisionService {
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
 				if (!securityDecision(decision) && !collaborationStageDecision(decision) && decision.status === "submitted") {
-					times.push(Date.parse(this.lastSent(decision)?.ts ?? decision.updatedAt) + this.receiptMs);
+					times.push(Date.parse(this.store.lastDecisionSend(decision.id)?.ts ?? decision.updatedAt) + this.receiptMs);
 				}
 				const at = times.length ? Math.min(...times) : null;
 				const alarm = this.alarms.get(decision.id);
