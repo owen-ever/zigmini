@@ -88,7 +88,7 @@ class GatewayLiveTest {
         assertEquals(401, unapprovedStatus.status)
         assertEquals("device_not_approved", unapprovedStatus.error)
         assertEquals(401, runCatching { api.memo() }.exceptionOrNull().let { (it as GatewayException).status })
-        val enrolled = api.exchange(mintEnrollToken(), "Android · 지그미니 앱", "test-live")
+        val enrolled = api.exchange(mintEnrollToken(), "Android · 지그미니 앱", "test-live") as EnrollResult
         assertTrue(isGatewayId(enrolled.gatewayId))
         credential = enrolled.credential
         assertEquals(enrolled.deviceId, deviceIdOf(credential!!))

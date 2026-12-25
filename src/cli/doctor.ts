@@ -23,7 +23,7 @@ import { type InstallList, judgeInstallList, PROBLEM_TEXT, problemValues, readIn
 import { readState, updateRunning } from "../update/state.ts";
 import { textIn } from "../server-text.ts";
 import { unknownRuleIds } from "./rules.ts";
-import { accessItem, pingAccess, readAccess } from "./access.ts";
+import { phoneAccessItem } from "./access.ts";
 import { message } from "./messages.ts";
 import { loginHint, setupPageUrl } from "./setup.ts";
 import { agentState, bootstrap, bridgeAgents, bunInstallRoot, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
@@ -461,7 +461,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
-		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
+		access: () => phoneAccessItem(ctx.paths.home, ctx.env),
 		heavySlots: () => heavySlotsItem(heavySlotsDir(ctx.env), Date.now()),
 		...kind === "npm" ? {
 			installList: () => readInstallList(ctx.packageRoot),

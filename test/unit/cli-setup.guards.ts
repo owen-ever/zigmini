@@ -281,7 +281,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(box.calls.start, 1);
 			ok(box.out.join("").includes("제공자 1개"));
 			ok(box.out.join("").includes(`에이전트 폴더: ${box.agent} (전용)`));
-			ok(box.out.join("").includes("외부 접속: lan http://192.168.1.20:8701"));
+			ok(box.out.join("").includes("외부 접속: lan https://192.168.1.20:8702"));
 			deepStrictEqual(box.calls.prompts, []);
 		});
 	} },

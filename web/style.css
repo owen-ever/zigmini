@@ -350,16 +350,12 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .last-sent { flex: none; padding: 4px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
 .last-sent::before { content: attr(data-label); }
 .last-sent.open { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
-.device-request { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #3a2f12; border-bottom: 1px solid var(--warn); font-size: 14px; }
-.device-request span { flex: 1; }
+/* A phone that asks to connect (work 56d17a48), above the chat. The text takes the width that is left; on a narrow page the
+   two answers go under it. */
+.device-request { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #3a2f12; border-bottom: 1px solid var(--warn); font-size: 14px; line-height: 1.4; }
+.device-request > span { flex: 1 1 240px; min-width: 0; }
 .device-request b { color: var(--warn); font-size: 16px; letter-spacing: 0.1em; }
-.pairing { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--bg-chat); }
-.pairing-card { max-width: 360px; text-align: center; }
-.pairing-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 24px; }
-.pairing-card h1 { font-size: 20px; margin: 0 0 8px; }
-.pairing-msg { color: var(--muted); line-height: 1.5; }
-.pairing-code { margin: 20px 0; font-size: 44px; font-weight: 800; letter-spacing: 0.2em; color: var(--warn); }
-.pairing-btn { padding: 10px 20px; font-size: 15px; }
+.device-request:focus-visible, .enroll-request:focus-visible { outline: 2px solid #a3acff; outline-offset: -2px; }
 .stop { border: 0; border-radius: 6px; padding: 6px 12px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; }
 .mic.recording { background: var(--danger); }
 .mic.busy { background: var(--warn); color: #111; }
@@ -665,6 +661,17 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .enroll-message.error { color: #f38b8d; }
 .enroll-actions { display: flex; justify-content: center; min-height: 0; }
 .enroll-actions:empty { display: none; }
+/* The same request in the place of the QR code: a card in the device-row look with the needs-attention outline. The number is
+   what the user compares with the phone, so it is the largest thing in the card, in the colour the number has above the chat. */
+.enroll-requests { display: flex; flex-direction: column; gap: 8px; }
+.enroll-requests:empty { display: none; }
+.enroll-request { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--warn); border-radius: 6px; }
+.enroll-request-head { display: flex; align-items: flex-start; gap: 8px; }
+.enroll-request-left { flex: none; font-size: 12px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+.enroll-request-code { text-align: center; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: 0.2em; text-indent: 0.2em; color: var(--warn); font-variant-numeric: tabular-nums; }
+.enroll-request .enroll-message:not(.error) { color: var(--text); }
+.enroll-request .update-buttons { justify-content: center; margin-top: 0; }
+.enroll-request .update-buttons[hidden] { display: none; }
 .access-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .access-input { flex: 1 1 140px; min-width: 0; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
 .access-input[hidden] { display: none; }
@@ -676,6 +683,10 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .device-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-revoke { flex: none; }
+/* A phone enrolled before the encrypted connection (work 56d17a48): its row takes the needs-attention outline of an account
+   card, and the reason is a further line that wraps. */
+.device-row.reenroll { border-color: var(--warn); }
+.device-reenroll { white-space: normal; color: var(--warn); }
 .device-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 16px 8px; }
 /* Model accounts (web onboarding todo 7). A provider is one card in the device-row look (same padding, #4e5058 hairline, 6px
    radius); its accounts, a key field, a running sign-in and a removal confirmation stack inside it, 8px apart. The existing
@@ -780,10 +791,14 @@ textarea.approval-input[rows="6"] { min-height: calc(6lh + 14px); }
 .manual-status.error { color: #f38b8d; }
 .manual-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 @media (max-width: 640px) {
-	.settings { padding: 0; }
+	/* The column takes the width of the screen and no more: a row whose text does not wrap (an English device row) made the
+	   card wider than a phone, and cut its right edge off. */
+	.settings { padding: 0; grid-template-columns: minmax(0, 1fr); }
 	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
 	.device-revoke { min-height: 44px; }
 	#accounts .text-btn, #accounts .update-run, #enroll .text-btn, #app-download .text-btn, .setup-foot .text-btn, .setup-foot .update-run { min-height: 44px; }
+	#enroll .btn, .device-request .btn { min-height: 44px; }
+	.device-request > span { flex-basis: 100%; }
 	#scheduled-runs-settings .text-btn, #scheduled-runs-settings .update-run, #scheduled-runs-settings .gc-all, #scheduled-runs-settings .access-input, .schedule-head { min-height: 44px; }
 	.gc-auto .access-input, .gc-auto .text-btn { min-height: 44px; }
 }

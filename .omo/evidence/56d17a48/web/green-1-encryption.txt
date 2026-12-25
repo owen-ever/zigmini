@@ -1,0 +1,42 @@
+Work 56d17a48, web lane, part 1 (encryption): the same 14 unit files after the page was changed, and the type check.
+Tree: the first version of the part 1 commit (ecd0be60e), as an APFS copy of the work tree with exactly that content staged.
+Not on this record: the two changes the review asked for afterwards (External access shows the gateway's sentence alone;
+the fixture uses such a sentence). They change web/app.js (3 lines), web/i18n/main.js (1 key removed), one guard, the fixture and web/DESIGN.md.
+Command, in that copy: bun run heavy test --clean-env --limit 30 -- sh <script>, where the script runs
+  bun test <the 14 unit files of the red record>   and then   bun run typecheck   (tsc --noEmit)
+Result: exit code 0 (UNIT_EXIT=0 TYPECHECK_EXIT=0). Lines kept: the totals, and the 26 tests that failed in red-1-encryption.txt, now passing.
+(pass) app.js binds the setup steps to the page, starts setup instead of the tour at /setup, and leaves setup when the settings close [0.63ms]
+(pass) app-download-web guard: the GitHub release of the app's own version is taken as a link in one form alone, and no other address there [0.05ms]
+(pass) app-download-web guard: the QR code of a GitHub release has its own line under it, and a link on the gateway keeps the line it had [3.40ms]
+(pass) app-download-web guard: a release that is missing, is another file or cannot be checked shows its own reason and keeps the Create button [0.12ms]
+(pass) bug 761: each read of the external access tells both phone QR codes the address in use, null until one is chosen, and nothing makes a QR code by itself [1.18ms]
+(pass) enroll page guard: a device row shows name, model and last contact, the status only when it is not approved, and a second line only for a phone that has to enroll again [0.97ms]
+(pass) enroll page guard: the enrollment area draws its view: the QR drawing only with a QR view, the note under a version 2 QR code, and the line above the list while a phone has to enroll again [0.55ms]
+(pass) enroll page guard: External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet [0.72ms]
+(pass) enroll page guard: a problem of the encrypted connection that the gateway reports shows as its own line, and goes when the next answer has none [0.51ms]
+(pass) enroll page guard: the method in the field alone decides the domain box and the line under Home Wi-Fi only [0.46ms]
+(pass) the settings hold the new lines where they belong: the note under the enrollment line, the line above the device list, the problem under the address and the Home Wi-Fi line under the form [0.16ms]
+(pass) app.js binds the method field to the line under it, and the setup page moves the whole External access block [0.10ms]
+(pass) enroll-web guard: the view shows the QR with the remaining time and no 생성 button; without a QR the button is there unless one is on its way or the phone cannot connect yet [0.09ms]
+(pass) enroll-web guard: device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests [0.06ms]
+(pass) enroll-web guard: opening the panel lists the devices and shows the 생성 button without asking for a token, however long it stays open [0.22ms]
+(pass) enroll-web guard: a press on 생성 shows the QR of one token for ten minutes, also after the panel was closed and opened; then the button is back [6.54ms]
+(pass) enroll-web guard: bug 760: 등록 글 복사 puts the text of the shown QR on the clipboard, says how that ended until the QR goes, and does nothing without a QR [6.10ms]
+(pass) enroll-web guard: bug 761: until somebody chose how the phone connects the area says that alone, and a press asks for nothing [0.13ms]
+(pass) enroll-web guard: a refused token shows its reason, the 생성 button and no QR [0.16ms]
+(pass) enroll-web guard: the QR goes when a phone has enrolled with it, and stays through every other change of the device list [1.99ms]
+(pass) enroll-web guard: under a version 2 QR code the area also names the older app's own answer and what to do, with every copy line; under any other text it adds nothing [0.05ms]
+(pass) enroll-web guard: a QR code for the encrypted connection is drawn like any other, shows neither its token nor its fingerprint as text, and takes its note along when it ends [5.95ms]
+(pass) enroll-web guard: a token the gateway refuses because the encrypted connection is not open has its own line and keeps the Create button [0.10ms]
+(pass) enroll-web guard: a phone enrolled before the encrypted connection carries the line that it has to enroll again, and the list gets one line above it while any row has one [0.07ms]
+(pass) app.js drives the panel through web/enroll.js: start on open, stop on close, device.list pushes, 생성 button, revoke per row [0.69ms]
+(pass) the note under a version 2 QR code quotes the answer of an older app word for word, in both languages [0.34ms]
+
+$ bun host/heavy-slot.ts run test --clean-env --limit "30" -- sh "<tmp>/checks.sh"
+ 203 pass
+ 0 fail
+ 1688 expect() calls
+Ran 203 tests across 14 files. [4.27s]
+$ tsc --noEmit
+UNIT_EXIT=0 TYPECHECK_EXIT=0
+HEAVY_EXIT=0

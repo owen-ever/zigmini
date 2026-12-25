@@ -4,6 +4,29 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Feature (improvement 818, work 56d17a48): with **Home Wi-Fi only**, a new phone connects only after you allow it on the computer. Why: scanning a QR code was enough before, no matter who scanned it.
+  - After the scan, the phone and the computer show the same number. If they match, press **Allow** on the web page. It shows where the QR code was, and at the top of the page. With `zigmini pair`, answer in the terminal.
+  - Allowing works only on the computer itself, not through Tailscale Serve or a proxy.
+  - The request waits for 10 minutes, as long as the QR code. After that, or when the gateway restarts, make a new QR code and scan it. Closing the web page doesn't end it.
+  - **Cancel** on the phone ends the request on both sides. A gateway the phone already uses stays connected.
+  - The old request with a four-digit number is gone, and so are its 30-second limit, the lock after three tries and the unlock button.
+  - Your own domain and Tailscale enroll as before, without this step.
+- Fix (work 56d17a48): on a phone-wide screen, the settings page in English no longer gets wider than the screen. Why: the button in a device row pushed it out.
+- Feature (improvement 818, work 56d17a48): with **Home Wi-Fi only**, the phone and the computer now talk over an encrypted connection, and the phone checks that it is talking to your computer. Why: this way of connecting used plain http, while your own domain and Tailscale were encrypted already.
+  - **What to do:** update the app, then enroll each phone once more. Press **Create** under Device enrollment and scan the new QR code. The new registration replaces the old one.
+  - Until you do, a phone enrolled before keeps working for one more version. The web page marks it **Enroll again**, and the app shows a notice. The version after this one closes the old way (improvement 819).
+  - An older app can't read the new QR code. It says "This is not a Zigmini device enrollment QR code." Update the app first; the web page and `zigmini pair` say so next to the QR code.
+  - **Your own domain and Tailscale don't change.** Their phones stay enrolled, and a reverse proxy on another device still reaches the app port (8701) over http.
+  - The gateway opens one more port for this, the app port + 1 (8702 by default; `ZGW_LAN_TLS_PORT` changes it). There is nothing to set. If a firewall stands between the phone and the computer, let that port through. If another program holds the port, the web page says so and the gateway tries again every minute. While the app port is off, this port is off too.
+  - The computer keeps its identity in `~/.zigmini/secrets/app-tls.json`. Restarts and updates keep it. If the file is lost, every phone has to enroll again.
+  - With Home Wi-Fi only, the QR code for the app and the update button in the app now lead to the release on GitHub, so the phone needs the internet for that. The gateway gives the address only when the file there is the same as the one it ships.
+  - Going back to an older version: phones enrolled the new way can't connect until you update again. Phones enrolled before are not affected.
+  - The old Docker setup publishes only the app port, so a phone can't enroll there with Home Wi-Fi only. Your own domain and Tailscale work as before.
+- Change (improvement 818, work 56d17a48): the release guide now puts the GitHub release with the app before `npm publish`. Why: an updated gateway looks for its app on GitHub, and it has to be there by then.
+- Tests (improvement 818, work 56d17a48): the guards of the approval also compare the keyboard focus after every step and the state in the first answer to a phone. Why: a mutation run showed that nothing would notice a mistake there. No change for users.
+- Fix (bug 824, work 56d17a48): phones with Android 8 to 12 can enroll now. Why: to read a QR code or the enrollment text the app used a call that Android only has since version 13. On older phones it always answered "This is not a Zigmini device enrollment QR code." This was so since 0.7.0-beta.15. The app now uses a call that every supported phone has. A new app test compares every Java call of the app with the Android SDK's version table, so a call like this can't come back unnoticed. **What to do:** update the app on such a phone, then enroll it.
+- Tests (work 56d17a48): the Android app tests continue in a new process after every 65 test classes (`android/app/build.gradle.kts`). Why: one process for all of them only grew. Without this work the processes of a test run from an empty build folder already held 90% of the container's memory limit; the new tests took it over the limit, and the run was stopped. The limit stays as it was. No change for users.
+- Notes (improvements 819 to 821, work 56d17a48): the notes list what follows the encrypted home Wi-Fi connection: closing the old app port one version later, the Windows firewall, and API keys from a phone. The rules that the gateway, the web page and the app share are in `.omo/evidence/56d17a48/contract.md`. No change for users.
 - Fix (bug 809, work f4429d19): a work's question card takes your answer whenever you give it. Why: the engine ends every turn after six hours, and it counted the time in which the work only waited for you. After that the card lost its choices, and the work stopped without your answer.
   - The wait for your answer doesn't count towards the six hours anymore. When you answer, the same turn goes on with the time it had left. A work that asks several times still has six hours of working time in all.
   - Questions that a work doesn't have to wait for behave as before.

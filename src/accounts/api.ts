@@ -37,8 +37,8 @@ const REFUSALS: Readonly<Record<string, Text>> = {
 	},
 	mac_only_method: { en: "This sign-in method needs the gateway web page on the Mac", ko: "이 로그인 방식은 맥의 게이트웨이 웹 화면에서만 됩니다" },
 	key_needs_secure_link: {
-		en: "API keys need Tailscale or an https address; enter the key on the Mac on a home Wi-Fi link",
-		ko: "API 키는 Tailscale이나 https 주소로 연결했을 때만 받습니다. 집 Wi-Fi 연결이면 맥에서 입력하세요",
+		en: "API keys are accepted from a phone over Tailscale or your own domain. With Home Wi-Fi only, enter the key on the Mac.",
+		ko: "API 키는 폰이 Tailscale이나 자기 도메인으로 연결했을 때만 받습니다. 집 Wi-Fi만을 쓰면 맥에서 입력하세요.",
 	},
 };
 
@@ -49,8 +49,8 @@ export interface AccountsApiDeps {
 	readonly service: AccountsApiService;
 	/** The Mac-only rule for the trusted listener (src/owner-guard.ts macOnly). */
 	readonly macOnly: (req: Request) => Promise<Response | null>;
-	/** The app listener's device check (src/enroll.ts appPortGate). */
-	readonly appGate: (headers: Headers) => { readonly device: { readonly id: string } } | { readonly status: number; readonly error: string };
+	/** The device check of the app port the request came through (src/enroll.ts appPortGate). */
+	readonly appGate: (headers: Headers, encrypted: boolean) => { readonly device: { readonly id: string } } | { readonly status: number; readonly error: string };
 	/** The saved app access (src/cli/access.ts readAccess), read per request. */
 	readonly access: () => AccessRecord | null | "invalid";
 	/** The accounts service's busy reason (maintenance, update, handoff): reads then never reopen the accounts session. */
@@ -79,7 +79,7 @@ export function accountsRoute(path: string): boolean {
 	return within(path, ACCOUNTS_PATH) || within(path, APP_ACCOUNTS_PATH);
 }
 
-/** Plan D6: a phone sends a key only over Tailscale or an https domain, never over a plain home Wi-Fi link (src/cli/access.ts). */
+/** Plan D6: a phone sends a key only over Tailscale or an https domain, never with home Wi-Fi, encrypted or not (src/cli/access.ts). */
 function secureLink(access: AccessRecord | null | "invalid"): boolean {
 	if (access === null || access === "invalid") return false;
 	return access.choice === "tailscale" || (access.choice === "domain" && access.url.startsWith("https://"));
@@ -197,13 +197,13 @@ export class AccountsApi {
 	};
 
 	/** The response for an accounts route, or null for any other path. The trusted listener is the Mac's; the other one the app's. */
-	async handle(req: Request, url: URL, trusted: boolean): Promise<Response | null> {
+	async handle(req: Request, url: URL, trusted: boolean, encrypted = false): Promise<Response | null> {
 		const path = url.pathname;
 		if (!accountsRoute(path)) return null;
 		try {
 			let owner = MAC;
 			if (!trusted) {
-				const gate = this.deps.appGate(req.headers);
+				const gate = this.deps.appGate(req.headers, encrypted);
 				if ("error" in gate) return reply({ error: gate.error }, gate.status);
 				owner = { surface: "device", deviceId: gate.device.id };
 			}

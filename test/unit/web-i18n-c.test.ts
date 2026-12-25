@@ -14,11 +14,11 @@ import * as workid from "../../web/workid.js";
 import { dictionaryProblems } from "./i18n-dictionaries.ts";
 import { GUARDS } from "./web-i18n-c.guards.ts";
 
-// English/Korean text of the web modules commands, voice, agent-icon, boot, profile, lastsent, wake, notifications,
+// English/Korean text of the web modules commands, voice, agent-icon, profile, lastsent, wake, notifications,
 // diagram and workid (improvement af188563). activity.js and workstatus-gl.js show no text of their own.
 
 const modules = { commands, wake, lastsent, workid, voice, notifications, i18n };
-const AREAS = ["commands", "voice", "agent-icon", "boot", "profile", "lastsent", "wake", "notifications", "diagram", "workid"];
+const AREAS = ["commands", "voice", "agent-icon", "profile", "lastsent", "wake", "notifications", "diagram", "workid"];
 
 afterEach(() => setLanguage("en"));
 

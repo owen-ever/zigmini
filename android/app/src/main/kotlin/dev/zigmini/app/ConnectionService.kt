@@ -14,7 +14,6 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.content.ContextCompat
 import dev.zigmini.core.Envelope
-import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.gatewayLabel
 import java.util.concurrent.Executors
@@ -70,14 +69,11 @@ class ConnectionService : Service() {
     }
 
     private fun openSocket(target: GatewayTarget, listener: GatewaySocket.Listener): GatewaySocket =
-        GatewaySocket(api(target), BuildConfig.VERSION_NAME, listener, notifyOnly = true)
-
-    private fun api(target: GatewayTarget) =
-        GatewayApi(target.entry.baseUrl, { target.credential }, userAgent(), legacyCookie = { target.entry.legacyCookie })
+        GatewaySocket(target.api(userAgent()), BuildConfig.VERSION_NAME, listener, notifyOnly = true)
 
     /** The gateway's agent name (`GET /api/gateway`) and icon (`GET /api/profile/icon`); either may be missing. */
     private fun readProfile(target: GatewayTarget): GatewayProfile {
-        val api = api(target)
+        val api = target.api(userAgent())
         val name = runCatching { api.gateway()?.agentName }.getOrNull()
         val icon = runCatching { api.profileIcon()?.let(::iconBitmap) }.getOrNull()
         return GatewayProfile(gatewayLabel(name, target.entry.name, target.entry.baseUrl), icon)

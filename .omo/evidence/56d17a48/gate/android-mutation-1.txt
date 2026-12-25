@@ -1,0 +1,137 @@
+Android mutation tests of the changed rules with every mutant (ZGW_MUTANTS=all), 2026-12-26 04:23 to 04:26 KST, exit 0, no mutant missed.
+EnrollmentMutationTest ran again after the fix of bug 824: see mutation-2.txt.
+
+android-app-update-20261226-042458-seed513215949358.txt | seed=513215949358 mutants=51 excluded=12 candidates=39 skip=0 chosen=39 | killed 39 survived 0
+android-enroll-approval-20261226-042535-seed550821348292.txt | seed=550821348292 excluded=20 candidates=56 chosen=56 | killed 56 survived 0
+android-enrollment-20261226-042439-seed493018092974.txt | seed=493018092974 mutants=282 excluded=78 candidates=204 skip=0 chosen=204 | killed 204 survived 0
+android-gateway-failure-http-decisions-20261226-042516-seed531928668617.txt | seed=531928668617 group=http-decisions mutants=21 excluded=1 chosen=20 | killed 20 survived 0
+android-gateway-failure-http-outcomes-20261226-042516-seed531928668617.txt | seed=531928668617 group=http-outcomes mutants=1 excluded=0 chosen=1 | killed 1 survived 0
+android-gateway-failure-transport-decisions-20261226-042516-seed531928668617.txt | seed=531928668617 group=transport-decisions mutants=7 excluded=0 chosen=7 | killed 7 survived 0
+android-gateway-failure-transport-outcomes-20261226-042516-seed531928668617.txt | seed=531928668617 group=transport-outcomes mutants=1 excluded=0 chosen=1 | killed 1 survived 0
+android-gateway-failure-transport-priority-20261226-042516-seed531928668617.txt | seed=531928668617 group=transport-priority mutants=2 excluded=0 chosen=2 | killed 2 survived 0
+android-pairing-status-20261226-042555-seed569781460676.txt | seed=569781460676 mutants=36 excluded=7 chosen=29 | killed 29 survived 0
+android-pinned-client-20261226-042418-seed472267608048.txt | seed=472267608048 | killed 24 survived 0
+
+Excluded as equivalent, with the reason:
+excluded enrollAnswerOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-EnrollApprovalKt$enrollAnswerOf$answer$1, never read
+excluded enrollAnswerOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-EnrollApprovalKt$enrollAnswerOf$answer$1, never read
+excluded enrollAnswerOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$1, never read
+excluded enrollAnswerOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$1, never read
+excluded enrollAnswerOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$2, never read
+excluded enrollAnswerOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$answer$1$2, never read
+excluded enrollAnswerOf@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$1, never read
+excluded enrollAnswerOf@ICONST_0#6:0to1: dead store to the inline marker $i$a$-takeIf-EnrollApprovalKt$enrollAnswerOf$1, never read
+excluded enrollAnswerOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded enrollAnswerOf@ICONST_1#1:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded enrollAnswerOf@ICONST_1#2:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded enrollAnswerOf@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollAnswerOf@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollFields@ARETURN#0:returnNull: this return already returns null
+excluded enrollFields@ARETURN#1:returnNull: this return already returns null
+excluded enrollFields@ARETURN#2:returnNull: this return already returns null
+excluded enrollFields@ARETURN#3:returnNull: this return already returns null
+excluded enrollFields@BIPUSH#2:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@BIPUSH#2:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@BIPUSH#4:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@BIPUSH#4:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@ICONST_0#0:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#0:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#3:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#3:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#4:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#4:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#5:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#5:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded enrollFields@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-runCatching-EnrollmentKt$enrollFields$value$1, never read
+excluded enrollFields@ICONST_0#6:0to1: dead store to the inline marker $i$a$-runCatching-EnrollmentKt$enrollFields$value$1, never read
+excluded enrollFields@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollFields@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded enrollProgressOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-EnrollApprovalKt$enrollProgressOf$1, never read
+excluded enrollProgressOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-EnrollApprovalKt$enrollProgressOf$1, never read
+excluded enrollProgressOf@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded enrollProgressOf@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded gatewayHttpFailure@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded isAllowedGatewayUrl@BIPUSH#2:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@BIPUSH#2:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@BIPUSH#3:10to11: the initial capacity hint of the octet list
+excluded isAllowedGatewayUrl@BIPUSH#3:10to9: the initial capacity hint of the octet list
+excluded isAllowedGatewayUrl@ICONST_0#1:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#1:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#3:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#3:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#5:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#5:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#6:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#6:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#7:0to-1: dead store to the inline marker $i$f$map, never read
+excluded isAllowedGatewayUrl@ICONST_0#7:0to1: dead store to the inline marker $i$f$map, never read
+excluded isAllowedGatewayUrl@ICONST_0#8:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded isAllowedGatewayUrl@ICONST_0#8:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded isAllowedGatewayUrl@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-map-EnrollmentKt$isAllowedGatewayUrl$octets$1, never read
+excluded isAllowedGatewayUrl@ICONST_0#9:0to1: dead store to the inline marker $i$a$-map-EnrollmentKt$isAllowedGatewayUrl$octets$1, never read
+excluded isAllowedGatewayUrl@ICONST_1#2:1to2: the host split also splits at U+0000, which an OkHttp host never contains
+excluded isAllowedGatewayUrl@ICONST_1#4:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded isAllowedGatewayUrl@ICONST_1#5:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded isAllowedGatewayUrl@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#1:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#1:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#2:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#2:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isPinMismatch@ICONST_0#0:0to-1: dead store to the inline marker $i$f$any, never read
+excluded isPinMismatch@ICONST_0#0:0to1: dead store to the inline marker $i$f$any, never read
+excluded isPinMismatch@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-any-PinnedClientKt$isPinMismatch$2, never read
+excluded isPinMismatch@ICONST_0#1:0to1: dead store to the inline marker $i$a$-any-PinnedClientKt$isPinMismatch$2, never read
+excluded isPrivateIPv6@ICONST_0#1:0to-1: unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses
+excluded isPrivateIPv6@ICONST_0#1:0to1: unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses
+excluded isPrivateIPv6@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded legacyGatewayEntry@ARETURN#0:returnNull: this return already returns null
+excluded legacyGatewayEntry@ARETURN#1:returnNull: this return already returns null
+excluded legacyGatewayEntry@BIPUSH#1:112to113: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded legacyGatewayEntry@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$legacyGatewayEntry$url$1, never read
+excluded legacyGatewayEntry@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$legacyGatewayEntry$url$1, never read
+excluded legacyGatewayEntry@ICONST_1#1:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded pairingStatusOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$pairingStatusOf$json$1, never read
+excluded pairingStatusOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$pairingStatusOf$json$1, never read
+excluded pairingStatusOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded pairingStatusOf@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing (javap -c)
+excluded pairingStatusOf@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing (javap -c)
+excluded pairingStatusOf@ICONST_4#1:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing (javap -c)
+excluded pairingStatusOf@ICONST_4#1:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing (javap -c)
+excluded parseEnrollPayload@ARETURN#0:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#1:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#2:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#3:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#4:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#5:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#6:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#7:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#8:returnNull: this return already returns null
+excluded parseEnrollPayload@ICONST_0#2:0to-1: unreachable: isAllowedGatewayUrl refused every address that does not parse just before
+excluded parseEnrollPayload@ICONST_0#2:0to1: unreachable: isAllowedGatewayUrl refused every address that does not parse just before
+excluded parseEnrollPayload@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$parseEnrollPayload$1, never read
+excluded parseEnrollPayload@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$parseEnrollPayload$1, never read
+excluded parseEnrollPayload@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded parseEnrollPayload@ICONST_1#3:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded provisionalGatewayId$lambda$0@ICONST_1#0:1to2: String.format ignores the extra (null) argument
+excluded provisionalGatewayId@ICONST_0#1:0to-1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded provisionalGatewayId@ICONST_0#1:0to1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded refuseFailure@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded refuseFailure@ICONST_4#0:4to3: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded refuseFailure@ICONST_4#0:4to5: GatewayException has one defaulted parameter, detail, and its default is null: the call passes null in that place too, so the mask bit changes nothing
+excluded servedAppOf@ARETURN#0:returnNull: this return already returns null
+excluded servedAppOf@ARETURN#1:returnNull: this return already returns null
+excluded servedAppOf@ARETURN#2:returnNull: this return already returns null
+excluded servedAppOf@ARETURN#3:returnNull: this return already returns null
+excluded servedAppOf@ARETURN#4:returnNull: this return already returns null
+excluded servedAppOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$code$1, never read
+excluded servedAppOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$code$1, never read
+excluded servedAppOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$name$1, never read
+excluded servedAppOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$name$1, never read
+excluded servedAppOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$sha$1, never read
+excluded servedAppOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$sha$1, never read
+excluded servedAppOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch

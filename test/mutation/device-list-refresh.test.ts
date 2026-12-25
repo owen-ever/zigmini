@@ -12,8 +12,8 @@ test("bug 100 guards kill seeded enrollment notification mutants", async () => {
 	const budgetMs = 60_000;
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		NUMBER_SHIFT,
-		{ name: "notification-removal", pattern: /deps\.onEnrolled\(\);/g, replace: () => "" },
-		{ name: "notification-duplication", pattern: /deps\.onEnrolled\(\);/g, replace: (code) => `${code} ${code}` },
+		{ name: "notification-removal", pattern: /deps\.onEnrolled\(\w*\);/g, replace: () => "" },
+		{ name: "notification-duplication", pattern: /deps\.onEnrolled\(\w*\);/g, replace: (code) => `${code} ${code}` },
 	]);
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
