@@ -82,6 +82,16 @@ port, and the other way round.
 | 200 `{ state: "denied" }` | denied on the computer | says so |
 | 410 `{ error: "request_ended" }` | 10 minutes passed, or the gateway restarted | says so: make a new QR code and scan it |
 
+**Cancel on the phone** (main, 2026-12-26): `DELETE /api/enroll/request` with the claim, app only. 200 `{ ok: true }`; 410 `request_ended` when there is nothing to
+cancel, which the app ignores. The request leaves the lists of the computer at once. A cancel that comes after the computer allowed the phone also takes back
+what was collected: the new device row goes. When the cancel does not reach the computer, the request ends after its 10 minutes.
+
+The earlier registration (`replaces`) is therefore removed when the new credential is used for the first time, not when it is handed out: after a cancel or a
+lost answer the phone still has a working connection.
+
+While the phone waits, its screen shows only the instruction, the number, the time left and Cancel. Cancel and the Back button end the waiting and lead to the
+screen from before the scan. A phone that is connected to a gateway stays connected to it.
+
 - Requests live in memory. The credential and the device row are made when the phone collects the approval, so a phone that never comes
   back leaves no registration. A repeated question after a lost answer gets the same credential until the request ends.
 - **Time limit: 10 minutes from the scan**, the same as the QR code. Why a limit: a forgotten request must not wait for an accidental click hours
@@ -98,6 +108,9 @@ port, and the other way round.
   unlock button, `POST /api/device/request` and the browser cookie pairing go away.
 
 ## 7. Phones enrolled before, on a Mac with "Home Wi-Fi only"
+
+Only when the saved choice is `lan`. While nothing is chosen, a proxy set up by hand may stand in front of the plain port: new QR codes are version 2 there
+too (they always carried the Wi-Fi address), but no phone is told to enroll again, and the next version does not close the plain port.
 
 - They keep working on the plain port for one version. Next version: with this method the plain port stays closed (follow-up in the notes).
 - `GET /api/device/status` answers `{ state: "approved", reenroll: true }` to them; the new app shows a notice to enroll again. An older app ignores the key.
