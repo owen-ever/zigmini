@@ -1,0 +1,42 @@
+== probe813.ts: one lookup per case (unmodified engine 5.1.188 / senpi 2026.12.23-4, commit 7f6a3391282907042e93871933e1cac2989526e4, 0 changed files)
+plain_long_no_slash      paths 0 longest 0 0ms ok
+one_long_name            paths 1 longest 1739 4ms REFUSED the lookup failed with ENAMETOOLONG
+long_text_short_names    paths 1 longest 1757 1ms REFUSED the lookup failed with ENAMETOOLONG
+korean_long_text         paths 1 longest 1757 1ms REFUSED the lookup failed with ENAMETOOLONG
+just_1000                paths 1 longest 937 13ms ok
+nul                      paths 1 longest 42 0ms REFUSED the lookup failed with ERR_INVALID_ARG_VALUE
+below_file               paths 1 longest 45 0ms ok
+below_file_long          paths 1 longest 1542 7ms REFUSED the lookup failed with ENAMETOOLONG
+loop                     paths 1 longest 44 0ms REFUSED the lookup failed with ELOOP
+locked                   paths 1 longest 48 0ms REFUSED the lookup failed with EACCES
+locked_long              paths 1 longest 1547 0ms REFUSED the lookup failed with EACCES
+dotdot_long              paths 1 longest 2037 4ms REFUSED the lookup failed with ENAMETOOLONG
+newline_text             paths 1 longest 2117 2ms REFUSED the lookup failed with ENAMETOOLONG
+== kinds.ts: failures of the file system through the tool_call handler (unmodified engine 5.1.188 / senpi 2026.12.23-4, commit 7f6a3391282907042e93871933e1cac2989526e4, 0 changed files)
+fd 3                               4ms REFUSED Could not check whether /dev/fd/3 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 9                               0ms REFUSED Could not check whether /dev/fd/9 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 40                              0ms REFUSED Could not check whether /dev/fd/40 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 99                              0ms REFUSED Could not check whether /dev/fd/99 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 250                             0ms REFUSED Could not check whether /dev/fd/250 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd below                           0ms REFUSED Could not check whether /dev/fd/99/x is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd long                            9ms REFUSED /ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+/var/root                          0ms REFUSED Could not check whether /var/root/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root long                     1ms REFUSED ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root long name                0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root 300 name                 0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root 300 then more            1ms REFUSED x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo               0ms REFUSED Could not check whether /private/var/db/sudo/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo long          8ms REFUSED ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo long name     0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo 300 name      0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo 300 then more 1ms REFUSED x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/root                              1ms allowed
+/root long                         7ms REFUSED ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+/root long name                    0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+/root 300 name                     0ms allowed
+/root 300 then more                7ms REFUSED x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+/etc/ssl/private                   0ms allowed
+/etc/ssl/private long              7ms REFUSED ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+/etc/ssl/private long name         0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
+/etc/ssl/private 300 name          0ms allowed
+/etc/ssl/private 300 then more     7ms REFUSED x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x is in a folder that moved: the lookup failed with ENAMETOOLONG. Nothing was run.
