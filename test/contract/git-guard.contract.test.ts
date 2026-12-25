@@ -58,7 +58,7 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		sockets.push(socket);
 		const answer = (decision: DecisionInfo, value: string) => device.request(`/api/decisions/${decision.id}/answer`, {
 			method: "POST", headers: { "content-type": "application/json" },
-			body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { value } }),
+			body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: decision.allowedActions[0], response: { value } }),
 		});
 		// Native permission prompts (read-only preset: eval, bash, outside folder) are allowed once, for the whole test.
 		const handled = new Set<string>();
@@ -86,19 +86,19 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_GIT_GUARD_E2E leak ${leak}` } }));
 		const card = await guardCard;
 		await doneLeak;
-		// Bug 812: the owner answers after main's turn is over. The refused git has ended; main's guard waits for the answer on its own.
+		// Bug 812, improvement 822: the owner answers after main's turn is over. The gateway keeps the card, and nothing waits on it.
 		await socket.wait((e) => e.type === "activity.updated" && e.conv === "main" && (e.data as { state?: unknown }).state === "idle",
 			socket.events.findIndex((e) => decisionOf(e)?.id === card.id), 60_000);
 		const listed = await (await device.request("/api/decisions")).json() as { decisions: DecisionInfo[] };
 		const shown = listed.decisions.find((d) => d.id === card.id);
-		expect({ status: shown?.status, bindingState: shown?.bindingState, allowedActions: shown?.allowedActions })
-			.toEqual({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
+		expect({ status: shown?.status, reason: shown?.reason, allowedActions: shown?.allowedActions, deadlineAt: shown?.deadlineAt })
+			.toEqual({ status: "pending", reason: "main_released", allowedActions: ["resume"], deadlineAt: null });
 		const payload = card.payload as { title: string; detail: string; options: string[] };
 		expect(payload.title).toBe("Git security check: commit refused");
 		// Work 5e22b96e: the card shows the found text in its line; the agent's tool results and replies never hold it.
 		expect(payload.detail).toContain("**file.txt:1** · private-list");
 		expect(payload.detail).toContain(`+ 1 | value ${TERM}\n${" ".repeat("+ 1 | value ".length)}${"^".repeat(TERM.length)}`);
-		expect(JSON.stringify(card)).not.toContain("zgw-git-guard-allow:");
+		expect(JSON.stringify(card)).not.toMatch(/zgw-git-guard-(allow|card):/);
 		expect(payload.options).toEqual(["Fix and try again", "Proceed this time", "Allow and proceed"]);
 		expect(JSON.stringify(server.rpcEvents.filter((e) => e.type === "tool_execution_end" || e.type === "message_end"))).not.toContain(TERM);
 		expect(execFileSync("git", ["-C", leak, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("init");
@@ -144,6 +144,8 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		const engineDelivered = socket.wait((e) => decisionOf(e)?.id === second.id && decisionOf(e)?.status === "delivered", socket.events.length, 60_000);
 		expect((await answer(second, "Proceed this time")).status).toBe(200);
 		await engineDelivered;
+		// Main got both answers, and neither message held the found value.
+		expect(JSON.stringify(server.rpcEvents.filter((e) => e.type === "message_end" || e.type === "message_start"))).not.toContain(TERM);
 		expect(spawnSync("git", ["-C", engine, "commit", "-q", "-m", "e2e"], { env: asSession(mainFile) }).status).not.toBe(0);
 		expect(spawnSync("git", ["-C", engine, "commit", "-q", "-m", "e2e"], { env: hookEnv }).status).toBe(0);
 		evidence.engineGit = { mainCardWithoutToolCall: true, delivered: true, mainSessionRefused: true, approvedOnceForEngine: true };

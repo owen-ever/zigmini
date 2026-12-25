@@ -1,0 +1,121 @@
+{
+  "target": "improvement 822 main's guard card (src/security/git-guard.ts, host/omo-bridge/git-guard.ts, src/store.ts, src/decisions.ts, src/hub.ts)",
+  "seed": 68166677,
+  "count": 10,
+  "candidates": 199,
+  "excluded": {},
+  "ms": 126503,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (!card.approves.includes(answer)) return this.dropMainCard(name);",
+      "file": "src/security/git-guard.ts",
+      "line": 340,
+      "operator": "negation-removal",
+      "before": "\t\tif (!card.approves.includes(answer)) return this.dropMainCard(name);",
+      "after": "\t\tif (card.approves.includes(answer)) return this.dropMainCard(name);",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 764
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#catch { return true; }",
+      "file": "src/security/git-guard.ts",
+      "line": 983,
+      "operator": "boolean-flip",
+      "before": "\tcatch { return true; }",
+      "after": "\tcatch { return false; }",
+      "killedBy": "a card stays when git cannot tell about its commits or its repository, and a record that is gone already is no error: false == true",
+      "verdict": "killed",
+      "ms": 12528
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#try { git(repo, [\"merge-base\", \"--is-ancestor\", older, newer], env); return true; }",
+      "file": "src/security/git-guard.ts",
+      "line": 976,
+      "operator": "boolean-flip",
+      "before": "\ttry { git(repo, [\"merge-base\", \"--is-ancestor\", older, newer], env); return true; }",
+      "after": "\ttry { git(repo, [\"merge-base\", \"--is-ancestor\", older, newer], env); return false; }",
+      "killedBy": "a refused push of the refused commits and more asks in one card, which takes the place of the first: 2 open guard cards",
+      "verdict": "killed",
+      "ms": 12794
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#catch { return false; }",
+      "file": "src/security/git-guard.ts",
+      "line": 977,
+      "operator": "boolean-flip",
+      "before": "\tcatch { return false; }",
+      "after": "\tcatch { return true; }",
+      "killedBy": "a push card closes with the push that replaces its commits, not with a push of another branch: the refused commits are still on their branch",
+      "verdict": "killed",
+      "ms": 12731
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#} catch { return false; }",
+      "file": "src/security/git-guard.ts",
+      "line": 1012,
+      "operator": "boolean-flip",
+      "before": "\t} catch { return false; }",
+      "after": "\t} catch { return true; }",
+      "killedBy": "a card stays when git cannot tell about its commits or its repository, and a record that is gone already is no error: false == true",
+      "verdict": "killed",
+      "ms": 13679
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#dropMainCard(name: string): void { rmSync(this.path(\"main-cards\", name), { force: true }); }",
+      "file": "src/security/git-guard.ts",
+      "line": 317,
+      "operator": "boolean-flip",
+      "before": "\tdropMainCard(name: string): void { rmSync(this.path(\"main-cards\", name), { force: true }); }",
+      "after": "\tdropMainCard(name: string): void { rmSync(this.path(\"main-cards\", name), { force: false }); }",
+      "killedBy": "a card stays when git cannot tell about its commits or its repository, and a record that is gone already is no error: ENOENT: no such file or directory, lstat '$TMPDIR/zgw-mutant-tmp-1RoVcC/zgw-guard-held-5j0ews/home/git-guard/state/main-cards/1798232998325-c6d5c29f-04ae-4e90-9833-b12b02cb0d25.json'",
+      "verdict": "killed",
+      "ms": 13236
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (!card.approves.includes(answer)) return this.dropMainCard(name);",
+      "file": "src/security/git-guard.ts",
+      "line": 340,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!card.approves.includes(answer)) return this.dropMainCard(name);",
+      "after": "",
+      "killedBy": "a refusal approves nothing, and main hears it: false == true",
+      "verdict": "killed",
+      "ms": 7628
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (card.mode === \"push\") return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 1004,
+      "operator": "statement-deletion",
+      "before": "\tif (card.mode === \"push\") return true;",
+      "after": "",
+      "killedBy": "a push card closes with the push that replaces its commits, not with a push of another branch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 11981
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (card.mode === \"push\") return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 1004,
+      "operator": "equality-flip",
+      "before": "\tif (card.mode === \"push\") return true;",
+      "after": "\tif (card.mode !== \"push\") return true;",
+      "killedBy": "a clean part of the refused file is committed, but the refused content still waits: the card stays: staged",
+      "verdict": "killed",
+      "ms": 9636
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#if (card.mode === \"push\") return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 1004,
+      "operator": "boolean-flip",
+      "before": "\tif (card.mode === \"push\") return true;",
+      "after": "\tif (card.mode === \"push\") return false;",
+      "killedBy": "a push card closes with the push that replaces its commits, not with a push of another branch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 11981
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,56 @@
+{
+  "seed": 479731368,
+  "candidates": [
+    "host/omo-check/source/senpi/held-queued-input.patch#boolean-flip#0#+\t\t\t\t.peekQueuedMessages({ all: true })",
+    "host/omo-check/source/senpi/held-queued-input.patch#first-queued-only#0#+\t\t\t\t.peekQueuedMessages({ all: true })",
+    "host/omo-check/source/senpi/held-queued-input.patch#receipt-negated#0#+\t\t\t\t.filter((queued) => this._originalInputs.has(queued))",
+    "host/omo-check/source/senpi/held-queued-input.patch#receipt-ignored#0#+\t\t\t\t.filter((queued) => this._originalInputs.has(queued))",
+    "host/omo-check/source/senpi/held-queued-input.patch#id-lost#0#+\t\t\t\t.map((queued) => readClientMessageIdentity(queued).clientMessageId),",
+    "host/omo-check/source/senpi/held-queued-input.patch#logical-flip#0#+\t\t\t\t!input.clientMessageId.startsWith(TUI_INPUT_ID_PREFIX) &&",
+    "host/omo-check/source/senpi/held-queued-input.patch#negation-removal#0#+\t\t\t\t!input.clientMessageId.startsWith(TUI_INPUT_ID_PREFIX) &&",
+    "host/omo-check/source/senpi/held-queued-input.patch#and-to-or#0#+\t\t\t\t!input.clientMessageId.startsWith(TUI_INPUT_ID_PREFIX) &&",
+    "host/omo-check/source/senpi/held-queued-input.patch#negation-removal#0#+\t\t\t\t!kept.has(input.clientMessageId),",
+    "host/omo-check/source/senpi/held-queued-input.patch#id-lost#0#+\t\t\t\t!kept.has(input.clientMessageId),",
+    "host/omo-check/source/senpi/held-queued-input.patch#kept-refused#0#+\t\t\t\t!kept.has(input.clientMessageId),",
+    "host/omo-check/source/senpi/held-queued-input.patch#others-kept#0#+\t\t\t\t!kept.has(input.clientMessageId),"
+  ],
+  "results": [
+    {
+      "id": "host/omo-check/source/senpi/held-queued-input.patch#receipt-negated#0#+\t\t\t\t.filter((queued) => this._originalInputs.has(queued))",
+      "file": "host/omo-check/source/senpi/held-queued-input.patch",
+      "line": 16,
+      "operator": "receipt-negated",
+      "killedBy": "an original input behind a turn that meets a stated limit stays queued and reaches the conversation when it is resumed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2861
+    },
+    {
+      "id": "host/omo-check/source/senpi/held-queued-input.patch#id-lost#0#+\t\t\t\t.map((queued) => readClientMessageIdentity(queued).clientMessageId),",
+      "file": "host/omo-check/source/senpi/held-queued-input.patch",
+      "line": 17,
+      "operator": "id-lost",
+      "killedBy": "an original input behind a turn that meets a stated limit stays queued and reaches the conversation when it is resumed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2758
+    },
+    {
+      "id": "host/omo-check/source/senpi/held-queued-input.patch#first-queued-only#0#+\t\t\t\t.peekQueuedMessages({ all: true })",
+      "file": "host/omo-check/source/senpi/held-queued-input.patch",
+      "line": 15,
+      "operator": "first-queued-only",
+      "killedBy": "only the original inputs stay, in both queues: an automated input beside them is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2801
+    },
+    {
+      "id": "host/omo-check/source/senpi/held-queued-input.patch#negation-removal#0#+\t\t\t\t!kept.has(input.clientMessageId),",
+      "file": "host/omo-check/source/senpi/held-queued-input.patch",
+      "line": 24,
+      "operator": "negation-removal",
+      "killedBy": "an original input behind a turn that meets a stated limit stays queued and reaches the conversation when it is resumed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 2771
+    }
+  ],
+  "survivors": []
+}

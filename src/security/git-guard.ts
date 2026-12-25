@@ -150,6 +150,12 @@ export function targetKey(mode: GuardMode, commonDir: string, entries: readonly 
 	return createHash("sha256").update(["git-guard-v1", mode, commonDir, ...rows].join("\n")).digest("hex");
 }
 
+/** The files a commit or push would record, and for a push the commits at its tips. */
+export interface GuardContent {
+	readonly entries: readonly BlobEntry[];
+	readonly tips: readonly string[];
+}
+
 export interface GuardDenial {
 	readonly key: string;
 	readonly mode: GuardMode;
@@ -160,6 +166,8 @@ export interface GuardDenial {
 	readonly sessionFile: string | null;
 	/** The repository's top folder (bug 419); absent in a record the code before it wrote. */
 	readonly repo?: string;
+	/** What was refused; absent when the check could not read it. */
+	readonly content?: GuardContent;
 }
 
 /** Bug 419: a card the guard showed on a tool call of a session, for a refused commit or push in one repository. */
@@ -172,12 +180,35 @@ export interface GuardCard {
 	readonly title: string;
 }
 
+/**
+ * Improvement 822: main's card. The gateway keeps the card itself, so it outlives the session that raised it; this record says what
+ * the owner's answer approves and for which git (answerCard).
+ */
+export interface MainCard {
+	readonly conv: string;
+	readonly repo: string;
+	readonly mode: GuardMode;
+	/** Git the engine process runs itself, which has no session and no tool call. */
+	readonly engine: boolean;
+	readonly toolCallId: string | null;
+	/** The card's first line, as the inbox shows it. */
+	readonly title: string;
+	readonly key: string;
+	/** The answers that approve; every other one refuses. */
+	readonly approves: readonly string[];
+	/** The files the card asks about, and the refused tips of a push. */
+	readonly content: GuardContent;
+	/** The session that got the card's one approval (null: the engine's own git); absent until an approving answer. */
+	readonly approvedFor?: string | null;
+}
+
 /** Bug 419: the guard let a commit or push of a session through in a repository (a clean scan, a passed content or an approval). */
 export interface GuardPass {
 	readonly sessionFile: string;
 	readonly repo: string;
 	readonly mode: GuardMode;
 	readonly at: number;
+	readonly content?: GuardContent;
 }
 
 /**
@@ -214,7 +245,7 @@ export class GuardState {
 	private approvalName(key: string, sessionFile: string | null): string {
 		return `${key}-${createHash("sha256").update(JSON.stringify(sessionFile)).digest("hex")}`;
 	}
-	approve(key: string, sessionFile: string | null): void { this.put("approved", this.approvalName(key, sessionFile), `${this.now()}\n`); }
+	approve(key: string, sessionFile: string | null, at = this.now()): void { this.put("approved", this.approvalName(key, sessionFile), `${at}\n`); }
 	/**
 	 * True once per approval, only for the same session file (null matches only null: engine git) and within PASS_TTL_MS
 	 * of the answer (bug 399). The rename to a unique name is the claim. An approval file of the old form (named by the key
@@ -270,10 +301,52 @@ export class GuardState {
 	 * asked about is settled. Both are claimed, so each pass and each card is used once.
 	 */
 	claimClearedCards(since: number, sessionFile: string): GuardCard[] {
-		const passes = this.claim<GuardPass>("passed", since, (pass) => pass.sessionFile === sessionFile);
+		const passes = this.claimPasses(since, sessionFile);
 		if (passes.length === 0) return [];
 		return this.claim<GuardCard>("cards", 0, (card) => card.sessionFile === sessionFile &&
 			passes.some((pass) => pass.repo === card.repo && pass.mode === card.mode));
+	}
+	claimPasses(since: number, sessionFile: string): GuardPass[] {
+		return this.claim<GuardPass>("passed", since, (pass) => pass.sessionFile === sessionFile);
+	}
+	keepMainCard(card: MainCard): string {
+		const name = `${this.now()}-${randomUUID()}.json`;
+		this.put("main-cards", name, JSON.stringify(card));
+		return name;
+	}
+	dropMainCard(name: string): void { rmSync(this.path("main-cards", name), { force: true }); }
+	private mainCard(name: string): MainCard | null {
+		try { return JSON.parse(readFileSync(this.path("main-cards", name), "utf8")) as MainCard; }
+		catch { return null; }
+	}
+	/** The records of main's cards for one repository and kind of git, whichever session of `conv` raised them. */
+	mainCards({ conv, repo, mode, engine }: Pick<MainCard, "conv" | "repo" | "mode" | "engine">): { readonly name: string; readonly card: MainCard }[] {
+		const dir = join(this.dir, "main-cards");
+		if (!existsSync(dir)) return [];
+		return readdirSync(dir).filter((name) => name.endsWith(".json")).flatMap((name) => {
+			const card = this.mainCard(name);
+			return card && card.conv === conv && card.repo === repo && card.mode === mode && card.engine === engine ? [{ name, card }] : [];
+		});
+	}
+	/**
+	 * Improvement 822: the owner's answer to main's card, given `at`, reaches main's session `sessionFile`. A card makes one approval:
+	 * its record says so before the approval is written, so an answer that is delivered again (a lost link, a crash in between) makes
+	 * no second one. When main's session changed before the message with the answer ran, the unused approval goes along. The rename
+	 * takes it from the old session in the same step, and one that was used has nothing left to move. Its time stays the answer's.
+	 */
+	answerCard(name: string, answer: string, at: number, sessionFile: string): void {
+		const card = this.mainCard(name);
+		if (!card) return;
+		if (!card.approves.includes(answer)) return this.dropMainCard(name);
+		const target = card.engine ? null : sessionFile, given = card.approvedFor;
+		if (given === target) return;
+		if (given !== undefined) this.moveApproval(card.key, given, target);
+		this.put("main-cards", name, JSON.stringify({ ...card, approvedFor: target }));
+		if (given === undefined) this.approve(card.key, target, Math.min(at, this.now()));
+	}
+	private moveApproval(key: string, from: string | null, to: string | null): void {
+		try { renameSync(this.path("approved", this.approvalName(key, from)), this.path("approved", this.approvalName(key, to))); }
+		catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
 	}
 	/**
 	 * Engine git's (sessionless) denials for main's card, only while they are actionable: written within PASS_TTL_MS, the
@@ -444,6 +517,63 @@ export function takeGuardAllow(title: string): { readonly title: string; readonl
 	const valid = entries.every(({ value, rule }) => typeof value === "string" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&
 		!/[\r\n]/.test(value) && typeof rule === "string" && /^[a-z0-9-]{1,64}$/.test(rule));
 	return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) }, guard: true } : rest;
+}
+
+/** Improvement 822: what main's guard tells the gateway about its card, so that the gateway can keep it without the session. */
+export interface HeldCard {
+	/** The guard's own record of the card (MainCard): the answer goes back with it. */
+	readonly card: string;
+	readonly key: string;
+	readonly mode: GuardMode;
+	readonly repository: string;
+	readonly engine: boolean;
+	/** The option that approves this one time. */
+	readonly proceed: string;
+	/** The records of older cards this one takes the place of. */
+	readonly replaces: readonly string[];
+}
+
+const GUARD_CARD_PREFIX = "zgw-git-guard-card:";
+const CARD_NAME = /^\d+-[0-9a-f-]{36}\.json$/;
+/** Adds the line that hands `held` to the gateway with the card; it stands before the line of withGuardAllow. */
+export function withHeldCard(title: string, held: HeldCard): string {
+	return `${title}\n${GUARD_CARD_PREFIX}${Buffer.from(JSON.stringify(held)).toString("base64url")}`;
+}
+
+/** The title without the line of withHeldCard, and what it holds; null when there is none or it has another shape. */
+export function takeHeldCard(title: string): { readonly title: string; readonly held: HeldCard | null } {
+	const at = title.lastIndexOf("\n");
+	if (at < 0 || !title.startsWith(GUARD_CARD_PREFIX, at + 1)) return { title, held: null };
+	const rest = title.slice(0, at);
+	let input: Record<string, unknown> | null;
+	try { input = JSON.parse(Buffer.from(title.slice(at + 1 + GUARD_CARD_PREFIX.length), "base64url").toString("utf8")) as Record<string, unknown> | null; }
+	catch { return { title: rest, held: null }; }
+	const { card, key, mode, repository, engine, proceed, replaces } = input ?? {};
+	const name = (value: unknown): value is string => typeof value === "string" && CARD_NAME.test(value);
+	if (!name(card) || typeof key !== "string" || (mode !== "commit" && mode !== "push") || typeof repository !== "string" ||
+		typeof engine !== "boolean" || typeof proceed !== "string" || !Array.isArray(replaces) || !replaces.every(name)) return { title: rest, held: null };
+	return { title: rest, held: { card, key, mode, repository, engine, proceed, replaces } };
+}
+
+/** The gateway hands main's guard the owner's answer with this extension request, right before the message that tells main. */
+export const GIT_GUARD_ANSWER_RPC = "zgw.git_guard_answer";
+
+/** What main reads about its card. The found text is only for the owner, so the card's body never goes along. */
+export function heldCardQuestion(title: unknown, held: HeldCard): Record<string, unknown> {
+	return { title, repository: held.repository, kind: held.mode, key: held.key.slice(0, 12) };
+}
+
+/** What main does with the owner's answer to its card. */
+export function heldCardInstructions(held: HeldCard, allow: GuardAllow | null, answer: unknown): string {
+	const allowed = allow !== null && answer === allow.option;
+	if (answer !== held.proceed && !allowed) {
+		return held.engine ? "The user did not approve this git, which the engine itself runs. Do nothing."
+			: "The user did not approve this git command. Fix the files, then run git again. The security check runs again.";
+	}
+	if (held.engine) return "The user approved this git one time. The engine itself runs it again. Do nothing.";
+	return `${allowed ? "The user put the found values in the allow list and approved this git command." : "The user approved this git command one time."} ` +
+		"Run the same git command again in this session. The approval is for exactly the files the card showed and ends ten minutes after the answer. " +
+		"If a file changed, or the time is over, the check runs again and the user gets a new card.";
 }
 
 /** Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items. */
@@ -835,6 +965,53 @@ export function commitTarget(repo: string, all: boolean, env: NodeJS.ProcessEnv,
 	return { repo: top, commonDir, entries, key: targetKey("commit", commonDir, entries), env: indexEnv, cleanup };
 }
 
+/** The files a card asks about: those with a finding, or all of them when the check could not finish or names a file they do not have. */
+export function askedEntries(outcome: GuardDenial["outcome"], entries: readonly BlobEntry[]): readonly BlobEntry[] {
+	if (outcome.kind === "unable") return entries;
+	const found = new Set(outcome.locations.map(({ file }) => file.split("!")[0])), asked = entries.filter(({ path }) => found.has(path));
+	return asked.length > 0 && new Set(asked.map(({ path }) => path)).size === found.size ? asked : entries;
+}
+
+function isAncestor(repo: string, older: string, newer: string, env: NodeJS.ProcessEnv): boolean {
+	try { git(repo, ["merge-base", "--is-ancestor", older, newer], env); return true; }
+	catch { return false; }
+}
+
+/** Whether a local branch still has the commit; also true when git cannot tell. */
+function onLocalBranch(repo: string, sha: string, env: NodeJS.ProcessEnv): boolean {
+	try { return git(repo, ["for-each-ref", "--count=1", `--contains=${sha}`, "--format=%(refname)", "refs/heads"], env) !== ""; }
+	catch { return true; }
+}
+
+/**
+ * Improvement 822: whether `later`, another commit or push of main in the card's repository, is about what the card asks: it has every
+ * file the card asks about, and each refused tip of a push is part of it or gone from the local branches (amended, rebased). An
+ * unrelated commit is not, nor is a push of another branch while the refused commits wait on theirs.
+ */
+export function aboutCard({ repo, content }: MainCard, later: GuardContent, env: NodeJS.ProcessEnv): boolean {
+	const paths = new Set(later.entries.map(({ path }) => path));
+	return content.entries.length > 0 && content.entries.every(({ path }) => paths.has(path)) &&
+		content.tips.every((tip) => later.tips.some((sha) => isAncestor(repo, tip, sha, env)) || !onLocalBranch(repo, tip, env));
+}
+
+/**
+ * Whether a commit or push that passed leaves main's card nothing to ask: it was about the card, and no refused file waits any more,
+ * staged or in the folder. A commit of a clean part of a file is not enough while the refused rest is still there. When git cannot
+ * tell (the repository is gone), the card stays.
+ */
+export function settlesCard(card: MainCard, passed: GuardContent, env: NodeJS.ProcessEnv): boolean {
+	if (!aboutCard(card, passed, env)) return false;
+	if (card.mode === "push") return true;
+	try {
+		const waiting = new Set([false, true].flatMap((all) => {
+			const target = commitTarget(card.repo, all, env);
+			target.cleanup();
+			return target.entries.map(({ path, oid }) => `${path}\0${oid}`);
+		}));
+		return !card.content.entries.some(({ path, oid }) => waiting.has(`${path}\0${oid}`));
+	} catch { return false; }
+}
+
 export interface PushUpdate { readonly localSha: string; readonly remoteSha: string }
 
 /** pre-push standard input: "<local ref> <local sha> <remote ref> <remote sha>" per line; deletions push no content. */
@@ -1005,8 +1182,8 @@ export async function runHook(name: string, args: readonly string[], input: stri
 	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain)) {
 		const sessionFile = hookSessionFile(env);
 		const mode: GuardMode = name === "pre-push" ? "push" : "commit";
-		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
-			const denial: GuardDenial = { key, mode, repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile, repo: top };
+		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null, content?: GuardContent) => {
+			const denial: GuardDenial = { key, mode, repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile, repo: top, ...(content ? { content } : {}) };
 			state?.recordDenial(denial);
 			return { code: 1, message: `${guardCard(denial, deps.lang).text}\n` };
 		};
@@ -1017,16 +1194,17 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		let target: GuardTarget;
 		try { target = name === "pre-push" ? pushTarget(top, remote, updates, plain) : commitTarget(top, false, plain); }
 		catch { return fail({ kind: "unable", reason: "target_failed" }, "", state); }
+		const content: GuardContent = { entries: target.entries, tips: updates.map(({ localSha }) => localSha) };
 		if (target.entries.length > 0 && !state.consumeApproval(target.key, sessionFile) && !state.hasPass(target.key)) {
 			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
 			for (const scope of scopes) {
 				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: guardScanEnv(env, plain), stallMs: deps.stallMs, totalMs: deps.totalMs });
-				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state);
+				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state, content);
 				if (outcome.kind === "disabled") break;
 			}
 			state.recordPass(target.key);
 		}
-		if (sessionFile !== null) state.recordPassed({ sessionFile, repo: top, mode, at: (deps.now ?? Date.now)() });
+		if (sessionFile !== null) state.recordPassed({ sessionFile, repo: top, mode, at: (deps.now ?? Date.now)(), content });
 	}
 	const original = join(originalHooksDir(top, plain), name);
 	if (!existsSync(original) || (statSync(original).mode & 0o111) === 0) return { code: 0, message: "" };

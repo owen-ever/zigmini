@@ -27,17 +27,14 @@ function between(source: string, start: string, end: string): string {
 	return source.slice(from, to);
 }
 
-test("only enabled:false in a body or event turns voice off; any other shape keeps the current behavior (on)", () => {
+// Bug 815: a body that doesn't say the setting used to count as on, and on makes the page ask for the microphone.
+test("a body or event says on or off with a boolean; any other shape says nothing", () => {
 	expect(voiceEnabledFrom({ enabled: false })).toBe(false);
 	expect(voiceEnabledFrom({ enabled: true })).toBe(true);
-	expect(voiceEnabledFrom({})).toBe(true);
-	expect(voiceEnabledFrom({ enabled: "false" })).toBe(true);
-	expect(voiceEnabledFrom(null)).toBe(true);
-	expect(voiceEnabledFrom(undefined)).toBe(true);
-	expect(voiceEnabledFrom("off")).toBe(true);
+	for (const body of [{}, { enabled: "false" }, null, undefined, "off"]) expect(voiceEnabledFrom(body)).toBeNull();
 });
 
-test("the setting is read from GET /api/settings/voice uncached; a 404 (older gateway), a network error or a bad body keeps voice on", async () => {
+test("the setting is read from GET /api/settings/voice uncached; an error status, a network error or a bad body is no answer", async () => {
 	const calls: unknown[][] = [];
 	const gateway = (status: number, body: unknown) => async (...args: unknown[]) => {
 		calls.push(args);
@@ -47,10 +44,10 @@ test("the setting is read from GET /api/settings/voice uncached; a 404 (older ga
 	expect(calls).toEqual([[VOICE_SETTING_PATH, { cache: "no-store" }]]);
 	expect(VOICE_SETTING_PATH).toBe("/api/settings/voice");
 	expect(await fetchVoiceEnabled(gateway(200, { enabled: true }))).toBe(true);
-	expect(await fetchVoiceEnabled(gateway(404, { error: "not_found" }))).toBe(true);
-	expect(await fetchVoiceEnabled(gateway(503, { enabled: false }))).toBe(true);
-	expect(await fetchVoiceEnabled(async () => { throw new TypeError("Failed to fetch"); })).toBe(true);
-	expect(await fetchVoiceEnabled(async () => ({ ok: true, json: async () => { throw new SyntaxError("bad json"); } }))).toBe(true);
+	expect(await fetchVoiceEnabled(gateway(404, { error: "not_found" }))).toBeNull();
+	expect(await fetchVoiceEnabled(gateway(503, { enabled: true }))).toBeNull();
+	expect(await fetchVoiceEnabled(async () => { throw new TypeError("Failed to fetch"); })).toBeNull();
+	expect(await fetchVoiceEnabled(async () => ({ ok: true, json: async () => { throw new SyntaxError("bad json"); } }))).toBeNull();
 });
 
 test("while voice is off the slash menu drops tts/wake/clap on|off and read and keeps voice on|off, 옵션 and 기기; on shows the full list", () => {
@@ -165,7 +162,7 @@ test("every path to /api/tts, /api/tts/summary, /api/transcribe and /api/voice r
 	expect(apply).not.toContain("localStorage.setItem");
 	expect(between(app, "async function stopWake() {", "wakeButton.onclick")).not.toContain("localStorage");
 	expect(between(app, "async function stopClap() {", "clapButton.onclick")).not.toContain("localStorage");
-	const auto = between(app, "function autoStartClap() {", "autoStartClap();");
+	const auto = between(app, "function autoStartClap() {", "// ---- Improvement 71");
 	expect(auto).toContain("restorePlan(localStorage, micAvailable).clap");
 	expect(auto).not.toContain("localStorage.setItem");
 	expect(between(app, "clapButton.onclick = async () => {", "renderClapToggle();\n};")).toContain("if (voice.enabled) localStorage.setItem(CLAP_KEY");

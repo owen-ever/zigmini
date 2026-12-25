@@ -365,7 +365,7 @@ export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function gitGuardCard(" },
 	{ file: "src/store.ts", anchor: "if (blockedQuestion(decision) || releasedWorkQuestion(decision) || gitGuardCard(decision)) return null;", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (gitGuardCard(decision) || (decision.method === \"question\" && !decision.permission)) return null;", lines: 1 },
-	{ file: "src/store.ts", anchor: "// Bug 591: a git guard card takes a choice only live", lines: 4 },
+	{ file: "src/store.ts", anchor: "// Bug 591: any other git guard card takes a choice only live", lines: 4 },
 	{ file: "src/store.ts", anchor: "// Bug 591: the gateway settles a guard card's recheck", lines: 9 },
 	{ file: "src/store.ts", anchor: "private noteReplacementRejected(" },
 	{ file: "src/decisions.ts", anchor: "// Bug 591: a guard card whose tool call ended without an answer", lines: 4 },

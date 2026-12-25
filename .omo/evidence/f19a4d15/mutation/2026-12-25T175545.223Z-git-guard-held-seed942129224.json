@@ -1,0 +1,123 @@
+{
+  "target": "improvement 822 main's guard card (src/security/git-guard.ts, host/omo-bridge/git-guard.ts, src/store.ts, src/decisions.ts, src/hub.ts)",
+  "seed": 942129224,
+  "count": 10,
+  "candidates": 203,
+  "excluded": {},
+  "ms": 132395,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#1#method: d.method === \"select\" ? \"select\" : \"question\", permission: false, title: typeof payload.title === \"string\" ? payload.title : \"\",",
+      "file": "src/hub.ts",
+      "line": 791,
+      "operator": "equality-flip",
+      "before": "\t\tmethod: d.method === \"select\" ? \"select\" : \"question\", permission: false, title: typeof payload.title === \"string\" ? payload.title : \"\",",
+      "after": "\t\tmethod: d.method === \"select\" ? \"select\" : \"question\", permission: false, title: typeof payload.title !== \"string\" ? payload.title : \"\",",
+      "killedBy": "every client sees the held card with its choices, also after a restart of the gateway, and the chat card answers it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 7203
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (answer !== held.proceed && !allowed) {",
+      "file": "src/security/git-guard.ts",
+      "line": 569,
+      "operator": "equality-flip",
+      "before": "\tif (answer !== held.proceed && !allowed) {",
+      "after": "\tif (answer === held.proceed && !allowed) {",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: The user did not approve this git command. Fix the files, then run git again. The security check runs again.",
+      "verdict": "killed",
+      "ms": 642
+    },
+    {
+      "id": "src/store.ts#logical-flip#3#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "file": "src/store.ts",
+      "line": 510,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&",
+      "after": "\treturn decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 30169
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "file": "src/decisions.ts",
+      "line": 771,
+      "operator": "negation-removal",
+      "before": "\t\t\tif ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "after": "\t\t\tif ((decision.sourceSessionPath !== owner.sessionPath && heldGuard(decision)) || decision.method !== \"select\" || decision.permission ||",
+      "killedBy": "a clean commit of the fixed file in main's next session closes the card of the session before: the card's end",
+      "verdict": "killed",
+      "ms": 28447
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#if (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;",
+      "file": "src/decisions.ts",
+      "line": 558,
+      "operator": "equality-flip",
+      "before": "\t\tif (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;",
+      "after": "\t\tif (open.some(({ decision, held }) => held.key !== guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;",
+      "killedBy": "a changed file gets a new card, and the card it replaces closes and says why: false == true",
+      "verdict": "killed",
+      "ms": 17368
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (!name(card) || typeof key !== \"string\" || (mode !== \"commit\" && mode !== \"push\") || typeof repository !== \"string\" ||",
+      "file": "src/security/git-guard.ts",
+      "line": 553,
+      "operator": "negation-removal",
+      "before": "\tif (!name(card) || typeof key !== \"string\" || (mode !== \"commit\" && mode !== \"push\") || typeof repository !== \"string\" ||",
+      "after": "\tif (name(card) || typeof key !== \"string\" || (mode !== \"commit\" && mode !== \"push\") || typeof repository !== \"string\" ||",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 936
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (card.mode === \"push\") return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 1004,
+      "operator": "equality-flip",
+      "before": "\tif (card.mode === \"push\") return true;",
+      "after": "\tif (card.mode !== \"push\") return true;",
+      "killedBy": "a clean part of the refused file is committed, but the refused content still waits: the card stays: staged",
+      "verdict": "killed",
+      "ms": 11369
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (!name(card) || typeof key !== \"string\" || (mode !== \"commit\" && mode !== \"push\") || typeof repository !== \"string\" ||",
+      "file": "src/security/git-guard.ts",
+      "line": 553,
+      "operator": "equality-flip",
+      "before": "\tif (!name(card) || typeof key !== \"string\" || (mode !== \"commit\" && mode !== \"push\") || typeof repository !== \"string\" ||",
+      "after": "\tif (!name(card) || typeof key === \"string\" || (mode !== \"commit\" && mode !== \"push\") || typeof repository !== \"string\" ||",
+      "killedBy": "main's card is still open days after every time limit, and its answer lets the refused commit run once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 449
+    },
+    {
+      "id": "host/omo-bridge/git-guard.ts#equality-flip#0#state.claimPasses(since, sessionFile).flatMap(({ repo, mode, content }) => content === undefined ? []",
+      "file": "host/omo-bridge/git-guard.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\t\tstate.claimPasses(since, sessionFile).flatMap(({ repo, mode, content }) => content === undefined ? []",
+      "after": "\t\tstate.claimPasses(since, sessionFile).flatMap(({ repo, mode, content }) => content !== undefined ? []",
+      "killedBy": "a clean commit of the fixed file in main's next session closes the card of the session before: the card's end",
+      "verdict": "killed",
+      "ms": 13631
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "file": "src/store.ts",
+      "line": 511,
+      "operator": "logical-flip",
+      "before": "\t\t(decision.bindingState === \"expired\" || decision.bindingState === \"closed\");",
+      "after": "\t\t(decision.bindingState === \"expired\" && decision.bindingState === \"closed\");",
+      "killedBy": "the three-hour session change: the same card stays answerable, the answer goes to main's session of then, and only that session's git gets the approval: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1156
+    }
+  ],
+  "survivors": [
+    "src/store.ts#logical-flip#3#return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&"
+  ]
+}

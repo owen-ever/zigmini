@@ -1,0 +1,143 @@
+{
+  "target": "the microphone asked for only after voice is known to be on (web/app.js, web/voice.js)",
+  "seed": 2107793865,
+  "count": 12,
+  "candidates": 43,
+  "excluded": {},
+  "ms": 1195,
+  "results": [
+    {
+      "id": "web/app.js#boolean-flip#2#const voice = { enabled: true, known: false, busy: false, reads: 0, install: null };",
+      "file": "web/app.js",
+      "line": 2041,
+      "operator": "boolean-flip",
+      "before": "const voice = { enabled: true, known: false, busy: false, reads: 0, install: null };",
+      "after": "const voice = { enabled: true, known: false, busy: true, reads: 0, install: null };",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#statement-drop#0#stopSpeech();",
+      "file": "web/app.js",
+      "line": 3666,
+      "operator": "statement-drop",
+      "before": "\tstopSpeech();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#statement-drop#0#await stopWake();",
+      "file": "web/app.js",
+      "line": 3669,
+      "operator": "statement-drop",
+      "before": "\tawait stopWake();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#statement-drop#0#await stopClap();",
+      "file": "web/app.js",
+      "line": 3670,
+      "operator": "statement-drop",
+      "before": "\tawait stopClap();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (clap.ctx?.state !== \"suspended\") return;",
+      "file": "web/app.js",
+      "line": 3629,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (clap.ctx?.state !== \"suspended\") return;",
+      "after": "\t\t\tif (clap.ctx?.state === \"suspended\") return;",
+      "killedBy": "V02 with voice on the page asks once, after it has read the setting, and clap detection runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#boolean-flip#0#voice.known = true;",
+      "file": "web/app.js",
+      "line": 3650,
+      "operator": "boolean-flip",
+      "before": "\tvoice.known = true;",
+      "after": "\tvoice.known = false;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!restorePlan(localStorage, micAvailable).clap) return;",
+      "file": "web/app.js",
+      "line": 3625,
+      "operator": "negation-removal",
+      "before": "\tif (!restorePlan(localStorage, micAvailable).clap) return;",
+      "after": "\tif (restorePlan(localStorage, micAvailable).clap) return;",
+      "killedBy": "V02 with voice on the page asks once, after it has read the setting, and clap detection runs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (enabled === null) return;",
+      "file": "web/app.js",
+      "line": 3647,
+      "operator": "equality-flip",
+      "before": "\tif (enabled === null) return;",
+      "after": "\tif (enabled !== null) return;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#return typeof body?.enabled === \"boolean\" ? body.enabled : null;",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\treturn typeof body?.enabled === \"boolean\" ? body.enabled : null;",
+      "after": "\treturn typeof body?.enabled !== \"boolean\" ? body.enabled : null;",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#statement-drop#0#if (recorder && recorder.state === \"recording\") recorder.stop();",
+      "file": "web/app.js",
+      "line": 3668,
+      "operator": "statement-drop",
+      "before": "\tif (recorder && recorder.state === \"recording\") recorder.stop();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/app.js#statement-drop#0#renderClapToggle();#copy2",
+      "file": "web/app.js",
+      "line": 3671,
+      "operator": "statement-drop",
+      "before": "\trenderClapToggle();",
+      "after": "",
+      "killedBy": "V05 the voice button turns everything on and off as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/app.js#negation-removal#0#els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);",
+      "file": "web/app.js",
+      "line": 3652,
+      "operator": "negation-removal",
+      "before": "\tels.app.classList.toggle(VOICE_OFF_CLASS, !enabled);",
+      "after": "\tels.app.classList.toggle(VOICE_OFF_CLASS, enabled);",
+      "killedBy": "V01 with voice off the page never asks for the microphone and says nothing about it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

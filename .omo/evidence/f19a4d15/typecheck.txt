@@ -1,0 +1,4 @@
+bun run heavy test --clean-env -- bun run typecheck, on the changed tree, 2026-12-26 KST. Exit code 0.
+
+$ bun host/heavy-slot.ts run test --clean-env -- bun run typecheck
+$ tsc --noEmit

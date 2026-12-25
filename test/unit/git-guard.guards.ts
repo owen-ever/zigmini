@@ -600,7 +600,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function pushScopes(" },
 	{ file: "src/security/git-guard.ts", anchor: "\thasPass(key: string): boolean {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tprivate approvalName(" },
-	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null): void {", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null, at = this.now()): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string, sessionFile: string | null): boolean {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimDenials(since: number, sessionFile: string | null): GuardDenial[] {" },
 	// Bugs 419 and 381: the shared claim, the cards a pass closes, and the scan's own failure reason.

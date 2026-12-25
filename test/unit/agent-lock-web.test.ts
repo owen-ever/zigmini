@@ -242,7 +242,7 @@ function conversationRig(locked: boolean) {
 	const history: unknown[] = [];
 	const stubs = Object.fromEntries([
 		"saveDocumentDraftView", "clearPendingReportSpeech", "clearReferences", "renderReferences", "resetSlashCommands", "loadModels", "restoreDocumentDraftView",
-		"renderAgentHeader", "renderConversations", "renderAgentProfile", "renderInterrupt", "renderActivity", "renderSessionTransition", "clearMessages",
+		"renderAgentHeader", "renderConversations", "renderAgentProfile", "renderInterrupt", "renderOmo", "renderSessionTransition", "clearMessages",
 	].map((name) => [name, noop]));
 	const fns = appFunctions<{ selectConversation(requested: string, resume?: boolean): void }>(app, ["selectConversation"], {
 		...stubs, state, els, agentState: { locked }, refs: { state: {} }, documents: { close: noop, render: noop }, hist: { conv: "main", newest: 0 }, HISTORY_PAGE: 100,

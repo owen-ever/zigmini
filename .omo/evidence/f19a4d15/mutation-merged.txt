@@ -1,0 +1,24 @@
+bun run heavy mutation --clean-env -- bun run test:mutation on the merged tree df93880a1, new seeds, 2026-12-26 07:41 to 07:53 KST. Exit code 0.
+
+MUTATION_SELECT base=321c70b582a9aa1790af328b16f30b0dacb549ee changed=109 files=495 selected=42 outside=103 unwatched=350 unknown=0 pathOnly=8
+MUTATION_ANCHORS checked=4575 missing=0 asked=69 unread=0
+MUTATION_RUN files=42 passed=42 failed=0 timedOut=0 notRun=0 seconds=713
+
+agent-isolation-t23: seed 1960429297, 16/16
+chat-overflow-web: seed 915732162, 10/10
+compaction-deadlock: seed 328152461, 16/16
+compaction-failure-log: seed 846393159, 16/16
+decision-rotation: seed 533630057, 16/16
+git-guard-allow: seed 1100736098, 10/10
+git-guard-approval: seed 1298350473, 10/10
+git-guard-held: seed 784761119, 10/10
+git-guard-recheck: seed 1608816720, 16/16
+git-guard-turn-end: seed 1082819278, 10/10
+git-guard: seed 2097742898, 10/10
+head-avatar-web: seed 1183456729, 11/11
+voice-mic-web: seed 2107793865, 12/12
+voice-web: seed 1516714341, 16/16
+work-broken-card: seed 892340235, 14/14
+work-question-handoff: seed 1305492365, 16/16
+
+No mutant survived. The records of each file are in mutation-merged/.

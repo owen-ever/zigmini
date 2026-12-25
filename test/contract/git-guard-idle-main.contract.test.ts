@@ -3,15 +3,16 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GIT_GUARD_EXPIRED } from "../../src/decisions.ts";
+import { GIT_GUARD_REPLACED } from "../../src/decisions.ts";
 import type { DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/protocol.ts";
 import { cleanupInbox, startInboxServer, type InboxSocket } from "../fixtures/inbox-server.ts";
 import { freePort } from "./harness.ts";
 
-// Bugs 812 and 406 end to end: an isolated gateway, the real bridge (git guard extension and session hooks) and the native
-// engine with a scripted model. Main's refused commit leaves a card that outlives main's turn. First test: the gateway alone
-// restarts, the card takes its answer, main runs the same commit once through its bash tool, and changed content asks again.
-// Second test: nobody answers and the card's time (short here) runs out.
+// Improvement 822 (before it bugs 812 and 406) end to end: an isolated gateway, the real bridge (git guard extension and
+// session hooks) and the native engine with a scripted model. Main's refused commit leaves a card that has no time limit.
+// First test: main's session is replaced, then the gateway restarts; the same card takes its answer, main's new session runs
+// the same commit once through its bash tool, and changed content asks again in a new card that takes the place of the old one.
+// Second test: every dialog's time limit (short here) passes, and the card still takes its answer.
 
 const ROOT = join(import.meta.dir, "..", "..");
 const TERM = "zz-guard-e2e-812";
@@ -22,6 +23,8 @@ function decisionOf(event: Envelope): DecisionInfo | undefined {
 }
 const guardCard = (d: DecisionInfo | undefined): d is DecisionInfo => d !== undefined && !d.permission && d.scope === "conv:main" &&
 	String((d.payload as { title?: unknown }).title ?? "").startsWith("Git security check:");
+const shown = ({ status, reason, allowedActions, deadlineAt }: DecisionInfo) => ({ status, reason, allowedActions, deadlineAt });
+const HELD: ReturnType<typeof shown> = { status: "pending", reason: "main_released", allowedActions: ["resume"], deadlineAt: null };
 
 async function withGateway(approvalTimeoutMs: number | undefined, body: (t: Awaited<ReturnType<typeof rig>>) => Promise<void>): Promise<void> {
 	const temp = mkdtempSync(join(tmpdir(), "zgw-guard-idle-main-"));
@@ -32,9 +35,10 @@ async function withGateway(approvalTimeoutMs: number | undefined, body: (t: Awai
 		await body(t);
 	} catch (error) {
 		const seen = sockets.flatMap((socket) => socket.events).map(decisionOf).filter((d) => d !== undefined)
-			.map((d) => [d.method, d.permission, d.status, d.reason, d.bindingState]);
-		console.log(`GUARD_IDLE_MAIN_FAILURE ${JSON.stringify(seen)}`);
-		console.log(t?.server.log().slice(-6000));
+			.map((d) => [d.id.slice(0, 8), String((d.payload as { title?: unknown }).title ?? d.method).split("\n")[0], d.status, d.reason, d.bindingState].join(" | "));
+		const refusals = sockets.flatMap((socket) => socket.events).filter((e) => e.type === "error").map((e) => e.data);
+		console.log(`GUARD_IDLE_MAIN_FAILURE ${JSON.stringify({ seen, refusals }, null, 1)}`);
+		console.log(t?.server.log().split("\n").filter((line) => !line.startsWith("zgw.")).join("\n").slice(-6000));
 		throw error;
 	} finally {
 		if (t) t.stopAllowing();
@@ -71,10 +75,11 @@ async function rig(temp: string, sockets: InboxSocket[], approvalTimeoutMs: numb
 	const device = await server.pair();
 	const answer = (decision: DecisionInfo, value: string) => device.request(`/api/decisions/${decision.id}/answer`, {
 		method: "POST", headers: { "content-type": "application/json" },
-		body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { value } }),
+		body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: decision.allowedActions[0] ?? "resume", response: { value } }),
 	});
 	let allowing = true;
-	/** A client connection that allows every native permission prompt (read-only preset: eval, bash, outside folder) once. */
+	let hold: ((decision: DecisionInfo) => void) | null = null;
+	/** Allows every native permission prompt (read-only preset: eval, bash, outside folder) once, but leaves the one `hold` waits for open. */
 	const connect = async () => {
 		const socket = await device.connect();
 		sockets.push(socket);
@@ -90,20 +95,14 @@ async function rig(temp: string, sockets: InboxSocket[], approvalTimeoutMs: numb
 				const decision = decisionOf(event)!;
 				handled.add(decision.id);
 				from = socket.events.indexOf(event) + 1;
+				if (hold) { hold(decision); hold = null; continue; }
 				if (allowing) await answer(decision, "Allow once").catch(() => null);
 			}
 		})();
 		return socket;
 	};
 	const open = async () => (await (await device.request("/api/decisions")).json() as { decisions: DecisionInfo[] }).decisions;
-	/** The open decision `id` once `ready` accepts it, read again at every change the socket reports. */
-	const listed = async (socket: InboxSocket, id: string, ready: (d: DecisionInfo) => boolean) => {
-		for (;;) {
-			const from = socket.events.length, found = (await open()).find((d) => d.id === id);
-			if (found && ready(found)) return found;
-			await socket.wait((e) => decisionOf(e)?.id === id, from, 60_000);
-		}
-	};
+	const card = async (id: string) => await (await device.request(`/api/decisions/${id}`)).json() as DecisionInfo;
 	const said = (marker: string) => server.waitRpc(marker, (e) => e.type === "message_end" && JSON.stringify(e.message ?? "").includes(marker), server.rpcEvents.length, 90_000);
 	const activity = (state: string) => (e: Envelope) => e.type === "activity.updated" && e.conv === "main" && (e.data as { state?: unknown }).state === state;
 	/** Resolves when the turn main starts after event `from` is over. */
@@ -121,35 +120,44 @@ async function rig(temp: string, sockets: InboxSocket[], approvalTimeoutMs: numb
 	};
 	const nextCard = (socket: InboxSocket) => {
 		const known = new Set(sockets.flatMap((s) => s.events).map(decisionOf).filter(guardCard).map((d) => d.id));
-		return socket.wait((e) => { const d = decisionOf(e); return guardCard(d) && d.status === "pending" && !known.has(d.id); }, socket.events.length, 90_000)
+		return socket.wait((e) => { const d = decisionOf(e); return guardCard(d) && d.status === "pending" && d.reason === "main_released" && !known.has(d.id); }, socket.events.length, 90_000)
 			.then((e) => decisionOf(e)!);
 	};
-	/** Answers "proceed" and waits until the guard took the answer and told main. */
-	const proceed = async (socket: InboxSocket, card: DecisionInfo) => {
-		const told = said("ZGW_GIT_GUARD_FOLLOWUP"), from = socket.events.length;
-		const delivered = socket.wait((e) => decisionOf(e)?.id === card.id && decisionOf(e)?.status === "delivered", from, 60_000);
-		expect((await answer(card, PROCEED)).status).toBe(200);
+	/** Answers "proceed" and waits until main heard it and its turn is over. */
+	const proceed = async (socket: InboxSocket, id: string) => {
+		const told = said(`ZGW_GIT_GUARD_FOLLOWUP ${PROCEED}`), from = socket.events.length;
+		const delivered = socket.wait((e) => decisionOf(e)?.id === id && decisionOf(e)?.status === "delivered", from, 60_000);
+		expect((await answer(await card(id), PROCEED)).status).toBe(200);
 		await told;
 		await delivered;
 		await turnOver(socket, from);
 	};
-	return { server, repo, connect, open, listed, mainCommits, nextCard, proceed, answer, stopAllowing: () => { allowing = false; } };
+	/** The web's "New session" for main; resolves with the old and the new session file. */
+	const rotate = async (socket: InboxSocket) => {
+		const from = socket.events.length;
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main", open: true }));
+		const answer = await socket.wait((e) => (e.type === "session.rotated" || e.type === "error") && e.conv === "main", from, 60_000);
+		expect(answer).toMatchObject({ type: "session.rotated" });
+		return answer.data as { from: string; to: string };
+	};
+	return { server, repo, connect, open, card, mainCommits, nextCard, proceed, rotate, answer,
+		holdNextPermission: () => new Promise<DecisionInfo>((resolve) => { hold = resolve; }), stopAllowing: () => { allowing = false; } };
 }
 
-test("main's card takes its answer after the turn and a gateway restart; the same commit passes once, changed content asks again", () => withGateway(undefined, async (t) => {
+test("main's card takes its answer after a new session and a gateway restart; the same commit passes once there, changed content asks again", () => withGateway(undefined, async (t) => {
 	const leak = t.repo("leak", `one ${TERM}\n`);
 	let socket = await t.connect();
 	const raised = t.nextCard(socket);
 	expect(await t.mainCommits(socket, "first", leak.dir)).toBe("blocked");
-	const card = await raised;
+	const { id } = await raised;
 
-	// Only the gateway restarts; the engine and its waiting guard live on.
+	const session = await t.rotate(socket);
+	expect(session.to).not.toBe(session.from);
+	expect(shown(await t.card(id))).toEqual(HELD);
 	await t.server.restart();
 	socket = await t.connect();
-	const back = await t.listed(socket, card.id, (d) => d.bindingState === "live");
-	expect({ status: back.status, allowedActions: back.allowedActions }).toEqual({ status: "pending", allowedActions: ["answer"] });
-	await t.proceed(socket, back);
-
+	expect(shown(await t.card(id))).toEqual(HELD);
+	await t.proceed(socket, id);
 	expect(await t.mainCommits(socket, "again", leak.dir)).toBe("ran");
 	expect(leak.subjects()).toEqual(["e2e", "init"]);
 
@@ -157,33 +165,37 @@ test("main's card takes its answer after the turn and a gateway restart; the sam
 	const secondRaised = t.nextCard(socket);
 	expect(await t.mainCommits(socket, "second", leak.dir)).toBe("blocked");
 	const second = await secondRaised;
-	// The file changes while the card is open: the approval covers what the card showed, not this.
+	// The file changes while the card is open: a new card takes its place, and only the new content's approval counts.
 	leak.stage(`three ${TERM}\n`);
-	await t.proceed(socket, await t.listed(socket, second.id, (d) => d.allowedActions.includes("answer")));
-	const thirdRaised = t.nextCard(socket);
+	const thirdRaised = t.nextCard(socket), from = socket.events.length;
 	expect(await t.mainCommits(socket, "third", leak.dir)).toBe("blocked");
-	expect((await thirdRaised).id).not.toBe(second.id);
+	const third = await thirdRaised;
+	const replaced = await t.card(second.id);
+	expect({ status: replaced.status, reason: replaced.reason, allowedActions: replaced.allowedActions }).toEqual({ status: "closed", reason: "git_guard_replaced", allowedActions: [] });
+	const chat = await socket.wait((e) => e.type === "action.resolved" && (e.data as { decisionId?: unknown }).decisionId === second.id, from, 60_000);
+	expect((chat.data as { answer: unknown }).answer).toEqual({ kind: "cancel", reason: GIT_GUARD_REPLACED.en, supersededBy: null });
+	expect((await t.answer(replaced, PROCEED)).status).toBe(409);
+	expect((await t.open()).filter(guardCard).map((d) => d.id)).toEqual([third.id]);
 	expect(leak.subjects()).toEqual(["e2e", "init"]);
-	console.log(`GUARD_IDLE_MAIN ${JSON.stringify({ afterRestart: { status: back.status, bindingState: back.bindingState, sameCard: back.id === card.id }, commits: leak.subjects() })}`);
+	console.log(`GUARD_IDLE_MAIN ${JSON.stringify({ sameCard: true, sessionChanged: session.to !== session.from, commits: leak.subjects(), replaced: replaced.reason })}`);
 }), 300_000);
 
-test("main's card nobody answers closes when its time runs out, says why in the inbox and the chat, and main is not told", () => withGateway(4_000, async (t) => {
-	const leak = t.repo("leak", `one ${TERM}\n`), clean = t.repo("clean", "clean\n");
+test("main's card outlives the time limit of every other dialog, and its answer then lets the commit run", () => withGateway(4_000, async (t) => {
+	const leak = t.repo("leak", `one ${TERM}\n`);
 	const socket = await t.connect();
 	const raised = t.nextCard(socket);
 	expect(await t.mainCommits(socket, "first", leak.dir)).toBe("blocked");
-	const card = await raised;
-	const closed = decisionOf(await socket.wait((e) => decisionOf(e)?.id === card.id && decisionOf(e)?.status === "closed", 0, 60_000))!;
-	expect({ reason: closed.reason, bindingState: closed.bindingState, allowedActions: closed.allowedActions })
-		.toEqual({ reason: "git_guard_expired", bindingState: "expired", allowedActions: [] });
-	expect((await t.open()).some((d) => d.id === card.id)).toBe(false);
-	const chat = await socket.wait((e) => e.type === "action.resolved" && (e.data as { decisionId?: unknown }).decisionId === card.id, 0, 60_000);
-	expect((chat.data as { answer: unknown }).answer).toEqual({ kind: "cancel", reason: GIT_GUARD_EXPIRED.en, supersededBy: null });
-	expect((await t.answer(closed, PROCEED)).status).toBe(409);
-	// Main's next turn runs after everything the guard could have told it.
-	expect(await t.mainCommits(socket, "clean", clean.dir)).toBe("ran");
-	const told = t.server.rpcEvents.filter((e) => e.type === "message_end" && JSON.stringify(e.message ?? "").includes("[git guard]"));
-	expect(told).toEqual([]);
-	expect(leak.subjects()).toEqual(["init"]);
-	console.log(`GUARD_CARD_EXPIRED ${JSON.stringify({ inboxOpen: false, reason: closed.reason, chat: (chat.data as { answer: unknown }).answer, mainTold: told.length })}`);
+	const { id } = await raised;
+	// A permission prompt raised after the card runs out of time, so the card's own time would have passed too.
+	const held = t.holdNextPermission();
+	const other = t.repo("other", "clean\n");
+	const failed = t.mainCommits(socket, "late", other.dir);
+	const permission = await held;
+	await socket.wait((e) => decisionOf(e)?.id === permission.id && decisionOf(e)?.bindingState === "expired", 0, 60_000);
+	await failed;
+	expect(shown(await t.card(id))).toEqual(HELD);
+	await t.proceed(socket, id);
+	expect(await t.mainCommits(socket, "again", leak.dir)).toBe("ran");
+	expect(leak.subjects()).toEqual(["e2e", "init"]);
+	console.log(`GUARD_CARD_NO_LIMIT ${JSON.stringify({ otherDialog: "expired", card: "answered", commits: leak.subjects() })}`);
 }), 240_000);
