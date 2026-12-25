@@ -174,30 +174,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const unknownGlobal = await collectWith(modules, { deps: { globalEngine: () => null } });
 		strictEqual(detail(unknownGlobal.report, "omo.version"), "고정 5.1.30, 전역 ?, npm 최신 5.1.30");
 	} },
-	{ name: "bug-790-a-global-omo-of-the-same-version-is-not-newer-than-the-engine-built-on-it", run: async (modules) => {
-		for (const [folder, omo, newer, shown] of [
-			["5.1.188-zgw", "5.1.188", "5.1.189", "5.1.188-zgw (OMO 5.1.188)"],
-			["5.1.79-zgw.24", "5.1.79", "5.1.188", "5.1.79-zgw.24 (OMO 5.1.79)"],
-			["0.0.1-beta", "5.1.188", "5.1.189", "0.0.1-beta (OMO 5.1.188)"],
-		]) {
+	{ name: "without-an-engine-link-no-engine-and-no-omo-is-pinned", run: (modules) => {
+		const home = "/nonexistent-zgw-doctor-home";
+		const deps = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home }), "checkout");
+		deepStrictEqual([deps.pinnedEngine(), deps.pinnedOmo()], [null, null]);
+	} },
+	...([["5.1.188-zgw", "5.1.188", "5.1.189"], ["5.1.79-zgw.24", "5.1.79", "5.1.188"], ["0.0.1-beta", "5.1.188", "5.1.189"]] as const).map(([folder, omo, newer]): Guard<Modules> => ({
+		name: `bug-790-a-global-omo-is-newer-only-than-an-engine-of-an-older-omo-${folder}`, run: async (modules) => {
 			const home = mkdtempSync(join(tmpdir(), "zgw-doctor-global-"));
 			try {
 				const global = join(home, "bun/install/global/node_modules/omo-ai");
-				for (const path of [global, join(home, "omo", folder!)]) mkdirSync(path, { recursive: true });
-				symlinkSync(folder!, join(home, "omo/current"));
+				for (const path of [global, join(home, "omo", folder)]) mkdirSync(path, { recursive: true });
+				symlinkSync(folder, join(home, "omo/current"));
 				if (folder === "0.0.1-beta") writeFileSync(join(home, "omo", folder, "engine.json"), JSON.stringify({ upstream: { omo } }));
 				const { pinnedEngine, pinnedOmo, globalEngine } = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home, BUN_INSTALL: join(home, "bun") }), "checkout");
 				for (const [version, warned] of [[omo, undefined], [newer, "warn"]]) {
 					writeFileSync(join(global, "package.json"), JSON.stringify({ version }));
 					const { report } = await collectWith(modules, { deps: { pinnedEngine, pinnedOmo, globalEngine } });
 					strictEqual(status(report, "omo.global"), warned, `${folder} with global ${version}`);
-					strictEqual(detail(report, "omo.version"), `고정 ${shown}, 전역 ${version}, npm 최신 5.1.30`);
+					strictEqual(detail(report, "omo.version"), `고정 ${folder} (OMO ${omo}), 전역 ${version}, npm 최신 5.1.30`);
 				}
 			} finally {
 				rmSync(home, { recursive: true });
 			}
-		}
-	} },
+		},
+	})),
 	{ name: "the-schema-item-warns-only-for-a-too-new-store-and-never-makes-the-report-bad", run: async (modules) => {
 		const tooNew = await collectWith(modules, { deps: { schema: () => ({ state: "too_new", store: 8, supported: 7, globalVersion: "5.2.0", message: "스키마가 새롭습니다" }) } });
 		strictEqual(status(tooNew.report, "schema"), "warn");
