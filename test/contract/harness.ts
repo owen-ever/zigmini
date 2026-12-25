@@ -694,10 +694,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
  */
 export { omoUnderTest };
 
-/** The upstream omo version, as src/engine/compat.json pins it (an engine zigmini builds prints 5.1.188-zgw.1), and the senpi version the engine tells. */
+/** The upstream omo version, as src/engine/compat.json pins it (an engine zigmini builds prints 5.1.188-zigmini.0.0.1-beta, or 5.1.188-zgw.1 before it had a version), and the senpi version the engine tells. */
 export function installedVersions(): { omo: string; senpi: string } {
 	const out = Bun.spawnSync([omoUnderTest(), "--version"]).stdout.toString();
 	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
 	if (!m) throw new Error(`unrecognised omo --version output: ${out}`);
-	return { omo: (m[1] as string).replace(/-zgw\.\d+$/, ""), senpi: m[2] as string };
+	return { omo: (m[1] as string).replace(/-(?:zgw|zigmini)\..+$/, ""), senpi: m[2] as string };
 }

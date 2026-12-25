@@ -15,7 +15,7 @@ export interface Modules {
 
 const facts: VersionModule.VersionFacts = {
 	gateway: { version: "1.2.3", build: "abc123" },
-	omo: { install: "5.1.10-zgw", engine: "2026.10.1" },
+	omo: { install: "5.1.10-zgw", omo: "5.1.10", engine: "2026.10.1" },
 	omoStatus: "ready",
 	pin: { omo: "5.1.10", senpi: "2026.10.1" },
 	latest: { version: "5.1.11" },
@@ -31,6 +31,20 @@ function rows(detail: string): UsageModule.UsageRow[] {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages", run: ({ version, text }) => {
+		const own: VersionModule.VersionFacts = { ...facts, omo: { install: "0.0.1-beta", omo: "5.1.10", engine: null }, pin: { version: "0.0.1-beta", omo: "5.1.10" }, latest: { version: "5.1.10" } };
+		const lines = (reported: VersionModule.VersionFacts) => version.formatVersionReport(reported).split("\n").slice(2).join("\n");
+		try {
+			text.setServerLanguage(() => "en");
+			strictEqual(lines(own), "· Engine: 0.0.1-beta, based on OMO 5.1.10 · Repository-pinned engine 0.0.1-beta / OMO 5.1.10\n· Latest engine: 5.1.10 (npm omo-ai)");
+			strictEqual(lines({ ...own, omo: { install: "0.0.1-beta", omo: null, engine: null } }).includes("Update available"), false);
+			text.setServerLanguage(() => "ko");
+			strictEqual(lines({ ...own, latest: { version: "5.1.11" } }), "· 엔진: 0.0.1-beta, OMO 5.1.10 기반 · 저장소 고정 엔진 0.0.1-beta / OMO 5.1.10\n· 최신 엔진: 5.1.11 (npm omo-ai)\n"
+				+ "업데이트 가능: 5.1.10 → 5.1.11 (자동으로 업데이트하지 않습니다)");
+		} finally {
+			text.setServerLanguage(() => "en");
+		}
+	} },
 	{ name: "version-reply-and-command-description-follow-language", run: async ({ version, text }) => {
 		try {
 			text.setServerLanguage(() => "en");

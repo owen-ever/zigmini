@@ -20,7 +20,7 @@ async function repo(artifact: EngineArtifact, urls: readonly string[] | "patched
 		mkdirSync(join(root, "src/engine"), { recursive: true });
 		mkdirSync(join(root, "host/omo-check/patches"), { recursive: true });
 		writeFileSync(join(root, "src/engine/compat.json"), JSON.stringify({ omo: "1.0.0" }));
-		writeFileSync(join(root, "host/omo-check/patches/omo-1.0.0-gateway-port.manifest.json"), JSON.stringify({ revision: 1, upstream: artifact.info.upstream,
+		writeFileSync(join(root, "host/omo-check/patches/omo-1.0.0-gateway-port.manifest.json"), JSON.stringify({ version: artifact.info.version, revision: artifact.info.revision ?? 2, upstream: artifact.info.upstream,
 			...(urls === "patched" ? {} : { artifact: artifact.source(...urls) }) }));
 		const file = join(root, "engine-from-the-build.tar.gz");
 		writeFileSync(file, artifact.bytes);
@@ -39,6 +39,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await repo(artifact, "patched", async (root, file) => {
 			strictEqual(m.enginePin(root), null);
 			deepStrictEqual(await m.enginePack(root, file), ["engine_not_built_by_zigmini"]);
+		});
+	} },
+	{ name: "an-engine-with-a-version-of-its-own-names-the-package-the-file-and-the-record-by-it", run: async (m) => {
+		const artifact = engineArtifact({ version: "0.0.1-beta" }), file = "zigmini-engine-0.0.1-beta.tar.gz";
+		const urls = ["npm:zigmini-engine@0.0.1-beta", `https://example.com/zigmini-engine-0.0.1-beta/${file}`];
+		await repo(artifact, urls, async (root, built) => {
+			const pin = m.enginePin(root)!;
+			deepStrictEqual(pin, { version: "0.0.1-beta", file, source: artifact.source(...urls) });
+			deepStrictEqual(m.addressProblems(pin), []);
+			deepStrictEqual(await m.enginePack(root, built), []);
+			const files = await readPack(readFileSync(join(root, "dist/release/zigmini-engine-0.0.1-beta.tgz")));
+			ok(Buffer.from(files.get(file)!).equals(artifact.bytes));
+			const { name, version } = JSON.parse(Buffer.from(files.get("package.json")!).toString()) as Record<string, unknown>;
+			deepStrictEqual([name, version], ["zigmini-engine", "0.0.1-beta"]);
+			strictEqual(existsSync(join(root, ".omo/evidence/release/zigmini-engine-0.0.1-beta/pack.json")), true);
 		});
 	} },
 	{ name: "a-release-needs-the-npm-package-first-and-an-https-address-of-the-file-as-the-spare", run: (m) => {

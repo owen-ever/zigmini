@@ -171,6 +171,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual((await omoWorld(m, { links: {} })).found, []);
 		deepStrictEqual((await omoWorld(m, { dirs: {} })).found, [], "a readable current link is not enough if the engine directory cannot be listed");
 	} },
+	{ name: "omo-keeps-the-running-and-the-previous-engine-whatever-kind-of-name-they-have", run: async (m) => {
+		// 0.0.1-beta is newer than 5.1.188-zgw although it sorts lower: only the link and the record count.
+		const names = ["0.0.1-beta", "5.1.188-zgw", "5.1.79-zgw.24"];
+		for (const [current, previous, listed] of [["0.0.1-beta", "5.1.188-zgw", "5.1.79-zgw.24"], ["0.0.1-beta", "5.1.79-zgw.24", "5.1.188-zgw"], ["5.1.188-zgw", "0.0.1-beta", "5.1.79-zgw.24"]] as const) {
+			const { found } = await omoWorld(m, { pinned: "5.1.188", dirs: { [ROOTS.omo]: names.map((name) => dir(name, DAY)) },
+				links: { [`${ROOTS.omo}/current`]: current }, texts: { [`${ROOTS.update}/prev-engine`]: `${previous}\n` } });
+			deepStrictEqual(targets(found), [`${ROOTS.omo}/${listed}`]);
+		}
+	} },
 	{ name: "omo-never-lists-the-pinned-stock-folder", run: async (m) => {
 		// Bug 722: the next engine build starts from the stock folder of the pinned version.
 		const { found } = await omoWorld(m, { pinned: "5.1.10", texts: { [`${ROOTS.update}/prev-engine`]: "5.1.19-zgw\n" } });

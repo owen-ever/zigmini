@@ -9,7 +9,7 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 | `series.json` | the engine release (tag and commit of senpi and omo) and the patches in the order they are applied |
 | `senpi/*.patch`, `omo/*.patch` | one patch per change, against the source with every earlier patch of the list |
 | `inputs.json` | the build's other inputs with their sha256: native files, the signed keychain helper, the Bun version |
-| `build.ts` | builds the engine file the installer takes (`zigmini-engine-<version>-zgw.<revision>.tar.gz`) |
+| `build.ts` | builds the engine file the installer takes (`zigmini-engine-<engine version>.tar.gz`) |
 | `export.ts` | writes a patch from a checkout: index = the state before the patch, working tree = the state after it |
 
 ## Change a patch
@@ -20,22 +20,33 @@ Source patches survive a new bundle layout, are checked by the engine's own type
 3. Give the change a guard file in `test/engine-source/`: each entry of `PATCH_GUARDS` fails on the engine without the patch, `KEPT_GUARDS`
    hold on both. A guard runs the engine's code; it does not search its text. Mutation tests are in `test/mutation/engine-source-*`.
    Leave upstream's own tests alone: they are not in the built engine, and every changed file is work at the next engine version.
-4. `bun run heavy test -- bun run test:engine-source`, then build with the next revision. A published revision is never built again with
-   other content.
+4. `bun run heavy test -- bun run test:engine-source`, then build with the next engine version (below). A published version is never built
+   again with other content.
 
 The guards run on clones of the unmodified checkout in the user's cache folder (`ZGW_ENGINE_SOURCE` names another one). Every guard file
 runs alone, because it loads whole engines.
 
+## Versions
+
+The engine has a semantic version of its own (operator decision, 2026-12-25): a bug fix raises PATCH, a feature raises MINOR, and no number
+follows `beta`. The first one is `0.0.1-beta`; the engines before it were called `<OMO version>-zgw` and keep those names. `src/engine/build-id.ts`
+makes every name from it. The OMO and senpi releases below are in `upstream` of `engine.json`, and the packages inside keep upstream's numbers
+in front (`5.1.188-zigmini.0.0.1-beta`), because the engine compares those itself.
+
+The manifest keeps its file name with the OMO version and has the engine's `version`. Beside it stands a `revision` that no engine of the same
+OMO version had before: gateways up to 3.2.0-beta read only that number, and without a new one they do not install the engine. `REVISIONS` in
+`test/unit/engine-revision.test.ts` lists them.
+
 ## Build
 
 ```sh
-bun run heavy build -- bun host/omo-check/source/build.ts --revision <n> --out <folder> --node <node 24 or later> --npm <npm> --bun <bun of inputs.json>
+bun run heavy build -- bun host/omo-check/source/build.ts --version <x.y.z-beta> --out <folder> --node <node 24 or later> --npm <npm> --bun <bun of inputs.json>
 ```
 
 The build uses the fixed folder `/private/tmp/zigmini-engine-build`: the bundler writes the source path into the result, so a home folder
 would end up on every user's computer. It stops when the result holds a home path or the user name, when a licence text is missing, when
 `plugin/runtime/bunshin-ts/sdk.js` (which may not be passed on) is still there, or when a trial install does not start. Building uploads
-nothing. The addresses of the finished file are in the manifest of the release (`../patches/omo-<version>-gateway-port.manifest.json`):
+nothing. The addresses of the finished file are in the manifest of the release (`../patches/omo-<OMO version>-gateway-port.manifest.json`):
 the npm package `zigmini-engine` first, then a GitHub release. `scripts/engine-pack.ts` makes the npm package and checks both addresses; nothing is
 uploaded without the operator's permission.
 The packages inside carry a hash of their content in the file name, because Bun caches a local package by its path alone: a second build

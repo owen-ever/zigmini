@@ -63,10 +63,18 @@ export function questionRefusal(titles: readonly string[]): Refusal | null {
 
 export type Precheck = { readonly ok: true; readonly noticeChanged: boolean; readonly engineChanged: boolean } | Refusal;
 
+/** What runs now: the gateway's version and the names of the engine it pins. */
+export interface CurrentVersions {
+	readonly version: string;
+	readonly engineOmo: string | null;
+	readonly engineVersion?: string;
+	readonly engineRevision?: number;
+}
+
 export interface PrecheckInput {
 	readonly kind: InstallKind;
 	readonly origin: Origin;
-	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
+	readonly current: CurrentVersions;
 	readonly target: TargetInfo;
 	readonly consent: ConsentRecord | null;
 	readonly pending: ConsentRecord | null;
@@ -118,8 +126,9 @@ export function precheck(input: PrecheckInput): Precheck {
 	if (noticeChanged && !pendingMatches(input.pending, notice)) {
 		return refuse("consent_required", say(CONSENT_REQUIRED, { version: notice.version }), { notice });
 	}
-	const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||
-		engineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));
+	const { engineOmo, engineVersion, engineRevision } = input.current;
+	const engineChanged = input.target.engine !== null && (engineOmo === null ||
+		engineBuildId(input.target.engine.omo, input.target.engine) !== engineBuildId(engineOmo, { version: engineVersion, revision: engineRevision }));
 	const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;
 	if (lines !== null) return refuse("schema_confirm", say(ROLLBACK_SCHEMA_WARNING), { lines });
 	return { ok: true, noticeChanged, engineChanged };
@@ -140,7 +149,7 @@ export interface UpdateApiDeps {
 	readonly kind: InstallKind;
 	readonly home: string;
 	readonly backups: string;
-	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
+	readonly current: CurrentVersions;
 	readonly resolve: (version: string) => Promise<TargetInfo>;
 	readonly busy: () => boolean;
 	/** Titles of the inbox questions that wait for the user ([questionRefusal]). */

@@ -6,7 +6,7 @@ import type { Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
 import { parseVersion, registryUrl } from "./check.ts";
 import { HANDOFF_STRATEGY } from "./strategy.ts";
-import { engineRevision } from "../engine/build-id.ts";
+import { type EngineBuild, engineBuild } from "../engine/build-id.ts";
 
 /**
  * The version an update installs, read before anything changes (plan Todo 23): its permission notice (re-consent when
@@ -15,7 +15,7 @@ import { engineRevision } from "../engine/build-id.ts";
  * its sha512 integrity checked, or from ZIGMINI_UPDATE_SOURCE (a local tarball, tests only).
  */
 
-export interface EnginePinInfo { readonly omo: string; readonly revision?: number; readonly threadSchema: number | null }
+export interface EnginePinInfo extends EngineBuild { readonly omo: string; readonly threadSchema: number | null }
 
 export interface TargetInfo {
 	readonly version: string;
@@ -73,7 +73,7 @@ export function parseTarget(pkgText: string | null, compatText: string | null, s
 	let engine = parseEnginePin(compatText);
 	if (engine !== null && manifestText != null) {
 		try {
-			engine = { ...engine, revision: engineRevision(JSON.parse(manifestText).revision) };
+			engine = { ...engine, ...engineBuild(JSON.parse(manifestText)) };
 		} catch {
 			throw new TargetError(say(BAD_REVISION));
 		}

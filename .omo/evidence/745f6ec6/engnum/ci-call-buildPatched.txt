@@ -1,0 +1,13 @@
+ 98 | 	return file;
+ 99 | }
+100 | 
+101 | export function verifyHashes(root: string, manifest: PatchManifest, side: "originalSha256" | "patchedSha256"): void {
+102 | 	// It lists no files, so the loop below would accept any folder.
+103 | 	if (manifest.artifact !== undefined) throw new Error("engine_manifest_not_patches");
+                                                      ^
+error: engine_manifest_not_patches
+      at verifyHashes (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/src/engine/install.ts:103:49)
+      at buildPatched (~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/src/engine/install.ts:125:2)
+      at ~/Documents/zigmini-output/tmp/745f6ec6/logs-engnum/before-tree/[eval]:1:71
+
+Bun v1.4.2 (macOS arm64)

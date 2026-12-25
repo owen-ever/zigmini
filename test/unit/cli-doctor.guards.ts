@@ -5,7 +5,7 @@ import type { InstallList } from "../../src/update/install-list.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
 import { join } from "node:path";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { claim } from "../../src/heavy-slot.ts";
 
@@ -43,6 +43,7 @@ export function doctorSystem(launchd: Modules["launchd"], options: DoctorOptions
 		probe: async (url) => { probes.push(url); return true; },
 		doctorApi: async () => ({ devices: { approved: 2 }, conversations: { turns: 7 }, providers: 1 }),
 		pinnedEngine: () => "5.1.30",
+		pinnedOmo: () => "5.1.30",
 		globalEngine: () => "5.1.30",
 		latestEngine: async () => "5.1.30",
 		rpcDaemons: () => [],
@@ -160,7 +161,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(report.ok, true);
 	} },
 	{ name: "omo-versions-warn-when-nothing-is-pinned-or-the-global-omo-is-newer", run: async (modules) => {
-		const unpinned = await collectWith(modules, { deps: { pinnedEngine: () => null, latestEngine: async () => null } });
+		const unpinned = await collectWith(modules, { deps: { pinnedEngine: () => null, pinnedOmo: () => null, latestEngine: async () => null } });
 		strictEqual(status(unpinned.report, "omo.version"), "warn");
 		strictEqual(detail(unpinned.report, "omo.version"), "고정 없음, 전역 5.1.30, npm 최신 확인 실패");
 		strictEqual(status(unpinned.report, "omo.global"), undefined);
@@ -172,6 +173,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(newer.report.ok, true);
 		const unknownGlobal = await collectWith(modules, { deps: { globalEngine: () => null } });
 		strictEqual(detail(unknownGlobal.report, "omo.version"), "고정 5.1.30, 전역 ?, npm 최신 5.1.30");
+	} },
+	{ name: "bug-790-a-global-omo-of-the-same-version-is-not-newer-than-the-engine-built-on-it", run: async (modules) => {
+		for (const [folder, omo, newer, shown] of [
+			["5.1.188-zgw", "5.1.188", "5.1.189", "5.1.188-zgw (OMO 5.1.188)"],
+			["5.1.79-zgw.24", "5.1.79", "5.1.188", "5.1.79-zgw.24 (OMO 5.1.79)"],
+			["0.0.1-beta", "5.1.188", "5.1.189", "0.0.1-beta (OMO 5.1.188)"],
+		]) {
+			const home = mkdtempSync(join(tmpdir(), "zgw-doctor-global-"));
+			try {
+				const global = join(home, "bun/install/global/node_modules/omo-ai");
+				for (const path of [global, join(home, "omo", folder!)]) mkdirSync(path, { recursive: true });
+				symlinkSync(folder!, join(home, "omo/current"));
+				if (folder === "0.0.1-beta") writeFileSync(join(home, "omo", folder, "engine.json"), JSON.stringify({ upstream: { omo } }));
+				const { pinnedEngine, pinnedOmo, globalEngine } = modules.doctor.systemDoctorDeps(fakeSystem().deps, context({ HOME: home, ZIGMINI_HOME: home, BUN_INSTALL: join(home, "bun") }), "checkout");
+				for (const [version, warned] of [[omo, undefined], [newer, "warn"]]) {
+					writeFileSync(join(global, "package.json"), JSON.stringify({ version }));
+					const { report } = await collectWith(modules, { deps: { pinnedEngine, pinnedOmo, globalEngine } });
+					strictEqual(status(report, "omo.global"), warned, `${folder} with global ${version}`);
+					strictEqual(detail(report, "omo.version"), `고정 ${shown}, 전역 ${version}, npm 최신 5.1.30`);
+				}
+			} finally {
+				rmSync(home, { recursive: true });
+			}
+		}
 	} },
 	{ name: "the-schema-item-warns-only-for-a-too-new-store-and-never-makes-the-report-bad", run: async (modules) => {
 		const tooNew = await collectWith(modules, { deps: { schema: () => ({ state: "too_new", store: 8, supported: 7, globalVersion: "5.2.0", message: "스키마가 새롭습니다" }) } });
@@ -533,6 +558,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "function count(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function parseCounts(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
+	{ file: "src/cli/doctor.ts", anchor: "const pinnedEngine = ()" },
+	{ file: "src/cli/doctor.ts", anchor: "pinnedOmo: () => {" },
 	{ file: "src/cli/doctor.ts", anchor: "export function installListItem(" },
 	{ file: "src/cli/doctor.ts", anchor: "async function tidy(" },
 	// Improvement 514 todo 16: the reason words moved to the list the CLI wait line shares.

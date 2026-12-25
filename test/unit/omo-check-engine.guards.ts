@@ -32,6 +32,8 @@ interface Options {
 	readonly spec?: string;
 	/** An engine zigmini built itself, installed before, instead of the stock engine and its patches; npm knows no such version. */
 	readonly artifact?: "good" | "damaged";
+	/** That engine's own version instead of revision 3. */
+	readonly version?: string;
 	readonly accept?: boolean;
 	/** The migration count of the engine's store worker; null leaves the worker out. */
 	readonly schema?: number | null;
@@ -70,8 +72,8 @@ async function check({ root }: Modules, options: Options) {
 		write(join(patches, "omo-2.0.0-gateway-port.manifest.json"),
 			JSON.stringify(manifest(3, ["whole.patch"], "old\n", "new\n")));
 		if (options.artifact !== undefined) {
-			const artifact = engineArtifact({ omo: "2.0.0", senpi: "2.5.0-1", revision: 3 });
-			write(join(patches, "omo-2.0.0-gateway-port.manifest.json"), JSON.stringify({ revision: 3, artifact: artifact.source() }));
+			const artifact = engineArtifact({ omo: "2.0.0", senpi: "2.5.0-1", version: options.version, revision: 3 });
+			write(join(patches, "omo-2.0.0-gateway-port.manifest.json"), JSON.stringify({ version: options.version, revision: 3, artifact: artifact.source() }));
 			await prebuilt(omo, artifact);
 			if (options.artifact === "damaged") write(join(omo, TARGET, "node_modules/omo-ai/index.js"), "damaged\n");
 		}
@@ -115,6 +117,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([r.exit, r.after.current, r.suites, r.operations], [0, TARGET, "run\nrun\n", ["acquire", "begin", "release"]], r.text);
 		const { omo, senpi, threadSchema, capabilities } = JSON.parse(r.after.compat) as typeof COMPAT;
 		deepStrictEqual({ omo, senpi, threadSchema, capabilities }, { omo: "2.0.0", senpi: "2.5.0-1.zgw.3", threadSchema: 3, capabilities: COMPAT.capabilities });
+	} },
+	{ name: "an artifact engine with a version of its own is pinned by it, and compat.json keeps the upstream OMO version", run: async (m) => {
+		const r = await check(m, { artifact: "good", version: "0.0.1-beta", accept: true });
+		deepStrictEqual([r.exit, r.after.current, r.suites], [0, "0.0.1-beta", "run\nrun\n"], r.text);
+		const { omo, senpi } = JSON.parse(r.after.compat) as typeof COMPAT;
+		deepStrictEqual({ omo, senpi }, { omo: "2.0.0", senpi: "2.5.0-1.zigmini.0.0.1-beta" });
 	} },
 	{ name: "a damaged artifact engine ends the check before the suites and the pin", run: async (m) => {
 		const r = await check(m, { artifact: "damaged", accept: true });

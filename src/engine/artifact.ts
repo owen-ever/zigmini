@@ -1,6 +1,6 @@
 /**
  * The engine artifact: the one .tar.gz file that host/omo-check/source/build.ts makes from the patched upstream source. This
- * module holds what the build, the installer and the tests share: the names, engine.json, the archive format and checkArtifact.
+ * module holds what the build, the installer and the tests share: engine.json, the archive format and checkArtifact. The names are in build-id.ts.
  *
  * Unpacked, the artifact is a folder that `bun install --frozen-lockfile --ignore-scripts` turns into an engine:
  *   package.json, bun.lock   omo-ai as the dependency, every senpi package as an override, all as file:packs/<file>.tgz
@@ -12,11 +12,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { brotliDecompressSync, gzipSync } from "node:zlib";
 import { patchPath } from "./apply-patch.ts";
-import { engineBuildId, engineRevision } from "./build-id.ts";
+import { type EngineBuild, engineBuildId, type EngineVersions, engineVersions } from "./build-id.ts";
 import { countElements } from "./thread-schema.ts";
 
-/** The engine file and the npm package that carries it are named after this (the operator's choice, not upstream's name). */
-export const ENGINE_NAME = "zigmini-engine";
 export const OMO_PACKAGE = "omo-ai";
 export const SENPI_PACKAGE = "@code-yeongyu/senpi";
 /**
@@ -67,12 +65,11 @@ export function packLicenses(name: string): readonly string[] {
 export interface SourceRef { readonly url: string; readonly tag: string; readonly commit: string }
 export interface PatchRecord { readonly repo: string; readonly name: string; readonly sha256: string }
 export interface PackRecord { readonly name: string; readonly version: string; readonly file: string; readonly size: number; readonly sha256: string }
-export interface EngineVersions { readonly omo: string; readonly senpi: string }
-export interface EngineInfo {
+/** `version` is the engine's own; engines built before it had one state a `revision`. */
+export interface EngineInfo extends EngineBuild {
 	readonly format: 1;
 	/** The folder name of the installed engine, src/engine/build-id.ts. */
 	readonly id: string;
-	readonly revision: number;
 	/** The upstream releases. */
 	readonly upstream: EngineVersions;
 	/** The versions of our packages; `omo --version` prints `omo <omo> (engine: senpi <senpi>)`. */
@@ -94,18 +91,6 @@ export type PackFiles = ReadonlyMap<string, Uint8Array>;
 
 export const sha256 = (data: string | Uint8Array): string => new Bun.CryptoHasher("sha256").update(data).digest("hex");
 const text = (bytes: Uint8Array | undefined): string => bytes === undefined ? "" : new TextDecoder().decode(bytes);
-
-/**
- * The version names of our packages: `5.1.188-zgw.1` and `2026.12.23-4.zgw.1`. A senpi release without a counter is the
- * first of its day, which senpi's own check reads as `-1`.
- */
-export function engineVersions(upstream: EngineVersions, revision: number): EngineVersions {
-	const own = `zgw.${engineRevision(revision)}`;
-	return {
-		omo: upstream.omo.includes("-") ? `${upstream.omo}.${own}` : `${upstream.omo}-${own}`,
-		senpi: `${upstream.senpi.includes("-") ? upstream.senpi : `${upstream.senpi}-1`}.${own}`,
-	};
-}
 
 export function seriesHash(patches: readonly PatchRecord[]): string {
 	return sha256(patches.map((patch) => `${patch.repo}/${patch.name} ${patch.sha256}\n`).join(""));
@@ -308,8 +293,8 @@ export function infoProblems(info: EngineInfo, files: PackFiles): string[] {
 	const problems: string[] = [];
 	const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 	if (info.format !== 1) return [`format:${String(info.format)}`];
-	if (info.id !== engineBuildId(info.upstream.omo, info.revision)) problems.push("engine_id");
-	if (!same(info.packages, engineVersions(info.upstream, info.revision))) problems.push("engine_versions");
+	if (info.id !== engineBuildId(info.upstream.omo, info)) problems.push("engine_id");
+	if (!same(info.packages, engineVersions(info.upstream, info))) problems.push("engine_versions");
 	if (info.patches.sha256 !== seriesHash(info.patches.list)) problems.push("patch_series_hash");
 	if (!same(info.leftOut, LEFT_OUT)) problems.push("left_out_list");
 	if (!same(info.packs.map((pack) => pack.name).sort(), ENGINE_PACKAGES)) problems.push("pack_list");

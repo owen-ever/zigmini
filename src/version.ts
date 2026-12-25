@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { CORE_NAME, ENGINE_PACKAGE, PLUGIN, OMO_REGISTRY_URL, readEnginePin, formatEnginePin, type EnginePin } from "./engine/index.ts";
+import { engineOmo } from "./engine/build-id.ts";
+import { manifestOf } from "./engine/install.ts";
 import { say, type Text } from "./server-text.ts";
 export { OMO_REGISTRY_URL } from "./engine/index.ts";
 
@@ -14,7 +16,8 @@ const VERSION_TEXT = {
 	buildUnknown: { en: "Build commit unknown", ko: "빌드 커밋 알 수 없음" },
 	gateway: { en: "· Gateway: {version} ({build})", ko: "· 게이트웨이: {version} ({build})" },
 	omoDisconnected: { en: "· Engine: check failed (engine connection status {status}){pin}", ko: "· 엔진: 확인 실패 (엔진 연결 상태 {status}){pin}" },
-	omoReady: { en: "· Engine: {install}{engine}{pin}", ko: "· 엔진: {install}{engine}{pin}" },
+	omoReady: { en: "· Engine: {install}{based}{engine}{pin}", ko: "· 엔진: {install}{based}{engine}{pin}" },
+	basedOn: { en: ", based on OMO {version}", ko: ", OMO {version} 기반" },
 	installUnknown: { en: "Install path unavailable", ko: "설치 경로 확인 실패" },
 	engineVersion: { en: " ({name} {version})", ko: " ({name} {version})" },
 	pinned: { en: " · Repository-pinned engine {version}", ko: " · 저장소 고정 엔진 {version}" },
@@ -33,8 +36,10 @@ export function isVersionCommand(text: string): boolean {
 }
 
 export interface OmoRuntime {
-	/** The omo install the bridge launched, e.g. `5.1.10-zgw` for `<home>/omo/5.1.10-zgw` (home from src/runtime/paths.ts). */
+	/** The engine folder the bridge launched, e.g. `0.0.1-beta` for `<home>/omo/0.0.1-beta` (home from src/runtime/paths.ts). */
 	install: string | null;
+	/** The OMO release that engine is based on. */
+	omo: string | null;
 	engine: string | null;
 }
 
@@ -44,16 +49,18 @@ export function omoRuntime(info: unknown): OmoRuntime {
 	const engine = typeof data.engineVersion === "string" ? data.engineVersion : typeof data.serverVersion === "string" ? data.serverVersion : null;
 	const extensions = data.launch_profile?.core?.extensions;
 	let install: string | null = null;
+	let omo: string | null = null;
 	if (Array.isArray(extensions)) {
 		for (const path of extensions) {
 			const match = typeof path === "string" ? PLUGIN.exec(path) : null;
 			if (match?.[1]) {
 				install = match[1].split("/").pop() || null;
+				omo = engineOmo(match[1]);
 				break;
 			}
 		}
 	}
-	return { install, engine };
+	return { install, omo, engine };
 }
 
 function semver(value: string | null | undefined): number[] | null {
@@ -129,16 +136,19 @@ export function formatVersionReport(facts: VersionFacts): string {
 	const pin = facts.pin?.omo
 		? say(VERSION_TEXT.pinned, { version: formatEnginePin(facts.pin) })
 		: say(VERSION_TEXT.pinUnavailable);
-	let running: string | null = null;
+	// npm knows OMO releases only, so the notice compares the one below the engine, never the engine's own version.
+	let current = facts.pin?.omo ?? null;
 	if (!facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));
 	else {
-		running = facts.omo.install;
+		const { install, omo } = facts.omo;
+		const own = install !== null && omo !== null && !install.startsWith(omo);
+		if (install !== null) current = omo === null || own ? omo : install;
+		const based = own ? say(VERSION_TEXT.basedOn, { version: omo }) : "";
 		const engine = facts.omo.engine ? say(VERSION_TEXT.engineVersion, { name: CORE_NAME, version: facts.omo.engine }) : "";
-		lines.push(say(VERSION_TEXT.omoReady, { install: facts.omo.install ?? say(VERSION_TEXT.installUnknown), engine, pin }));
+		lines.push(say(VERSION_TEXT.omoReady, { install: install ?? say(VERSION_TEXT.installUnknown), based, engine, pin }));
 	}
 	if ("version" in facts.latest) {
 		lines.push(say(VERSION_TEXT.latest, { version: facts.latest.version, package: ENGINE_PACKAGE }));
-		const current = running ?? facts.pin?.omo ?? null;
 		if (current && isNewer(facts.latest.version, current)) {
 			lines.push(say(VERSION_TEXT.update, { current, latest: facts.latest.version }));
 		}
@@ -171,6 +181,8 @@ export function createVersionReport(deps: {
 }): () => Promise<string> {
 	const pkg = readJson(deps.packageUrl ?? new URL("../package.json", import.meta.url));
 	const compat = readJson(deps.compatUrl ?? new URL("./engine/compat.json", import.meta.url));
+	const read = compat ? readEnginePin(compat) : null;
+	const pin = read?.omo ? { ...read, version: manifestOf(read.omo)?.version } : read;
 	// ZGW_BUILD_SHA (Docker) wins; an npm install falls back to the packaged commit; a checkout has neither.
 	const packaged = str(readJson(deps.buildUrl ?? new URL("../assets/build.json", import.meta.url))?.commit);
 	const build = deps.build || (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);
@@ -181,7 +193,7 @@ export function createVersionReport(deps: {
 			gateway: { version: str(pkg?.version) ?? null, build },
 			omo: info ? omoRuntime(info) : null,
 			omoStatus: status,
-			pin: compat ? readEnginePin(compat) : null,
+			pin,
 			latest: await deps.latest.get(),
 		});
 	};

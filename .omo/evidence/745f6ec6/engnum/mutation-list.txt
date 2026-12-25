@@ -1,0 +1,47 @@
+$ bun scripts/mutation-run.ts --list
+MUTATION_SELECT base=a1718378375c4fb2a027b880ebd47977503699bc changed=81 files=478 selected=25 outside=14 unwatched=439 unknown=0 pathOnly=8
+MUTATION_SELECTED access-restart.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED bridge-plist-sync.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED cli-access.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED cli-doctor.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; test code test/unit/cli-doctor.guards.ts
+MUTATION_SELECTED cli-migrate.test.ts <- lines src/cli/migrate.ts:244-253; test code test/unit/cli-migrate.guards.ts
+MUTATION_SELECTED commands-text.test.ts <- lines src/version.ts:132-157; test code test/unit/commands-text.guards.ts
+MUTATION_SELECTED contract-engine.test.ts <- lines test/fixtures/contract-engine.ts:67-76,160-179,125-138; test code test/unit/contract-engine.guards.ts
+MUTATION_SELECTED doctor-active-slot.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431
+MUTATION_SELECTED engine-adapter.test.ts <- lines src/engine/omo-ai.ts:21-23
+MUTATION_SELECTED engine-artifact-install.test.ts <- lines src/engine/artifact-install.ts:227-237; test code test/unit/engine-artifact-install.guards.ts
+MUTATION_SELECTED engine-build.test.ts <- lines src/engine/artifact.ts:292-315; test code test/unit/engine-build.guards.ts
+MUTATION_SELECTED engine-compaction-package.test.ts <- lines src/engine/install.ts:114; test code test/unit/engine-compaction-package.guards.ts
+MUTATION_SELECTED engine-install.test.ts <- lines src/engine/install.ts:76,77-80; test code test/unit/engine-install.guards.ts
+MUTATION_SELECTED engine-pack.test.ts <- lines scripts/package-shape.ts:98-104; test code test/unit/engine-pack.guards.ts
+MUTATION_SELECTED engine-revision.test.ts <- lines src/engine/build-id.ts:35-39,42-46,58-65,68-70,76-83; lines src/update/request.ts:130-131; test code test/unit/engine-revision.guards.ts
+MUTATION_SELECTED gc.test.ts <- test code test/unit/gc.guards.ts
+MUTATION_SELECTED harness-mcp-isolation.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+MUTATION_SELECTED harness-stop.test.ts <- target test/contract/harness.ts; test code test/contract/harness.ts
+MUTATION_SELECTED omo-check-engine.test.ts <- test code test/unit/omo-check-engine.guards.ts
+MUTATION_SELECTED onboarding-server.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED settings-text.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431
+MUTATION_SELECTED setup-wizard.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431; lines src/engine/install.ts:482-503
+MUTATION_SELECTED update-helper.test.ts <- lines src/update/request.ts:116-135; lines src/update/target.ts:57-84; test code test/unit/update-helper.guards.ts
+MUTATION_SELECTED version.test.ts <- lines src/version.ts:172-200,132-157; test code test/unit/version.guards.ts
+MUTATION_SELECTED voice-install.test.ts <- lines src/cli/doctor.ts:160-241,384-390,428-431
+MUTATION_NOT_SELECTED accounts-rpc.test.ts <- no change in test/contract/harness.ts:136-145
+MUTATION_NOT_SELECTED accounts-web.test.ts <- no change in src/main.ts:923,1074-1078,699-706
+MUTATION_NOT_SELECTED agent-tool-packaging.test.ts <- no change in scripts/package-shape.ts:107-111,114-126,129-131; no change in src/engine/install.ts:264-303,306-318,321-325,477,419,500
+MUTATION_NOT_SELECTED cli-setup.test.ts <- no change in src/cli/setup.ts:34-37,91-117,119-125,127-133,136-144,147-159,166-170,173-175,190-193,195-198,207-226,260-297,384-426,299-308,431-435,444-485
+MUTATION_NOT_SELECTED consent.test.ts <- no change in src/cli/setup.ts:280-284,34-37,91-117,119-125,127-133,136-144,147-159,166-170,173-175,190-193,195-198,207-226,260-297,384-426,299-308,431-435,444-485
+MUTATION_NOT_SELECTED document-package.test.ts <- no change in scripts/package-shape.ts:134-136,155-183,188-198,209-222,233-249,252-263
+MUTATION_NOT_SELECTED engine-auth-rpc-probe.test.ts <- no change in src/engine/install.ts:297-302
+MUTATION_NOT_SELECTED omo-check-version.test.ts <- no change in host/omo-check/check.ts:189-194,213-218
+MUTATION_NOT_SELECTED package-shape.test.ts <- no change in scripts/package-shape.ts:12,51-56,64-71,74-80,266-280
+MUTATION_NOT_SELECTED release-publish.test.ts <- no change in scripts/release-publish.ts:84-103,118-129,132-141,144-162,191-206,208-215,217-297,299-303,305-329
+MUTATION_NOT_SELECTED update-check.test.ts <- no change in src/cli/doctor.ts:123-132; no change in src/update/request.ts:58-62,109-114
+MUTATION_NOT_SELECTED update-handoff-health.test.ts <- no change in src/update/request.ts:58-62,109-114
+MUTATION_NOT_SELECTED update-handoff.test.ts <- no change in src/update/request.ts:58-62,109-114
+MUTATION_NOT_SELECTED update-text.test.ts <- no change in src/update/request.ts:58-62,109-114
+MUTATION_NOT_SELECTED_OTHER count=439 <- no file they watch changed
+MUTATION_TARGETS_UNKNOWN count=0 files=
+MUTATION_TARGETS_BY_PATH count=8 files=agent-android.test.ts,android-release-signing.test.ts,attachment-engine.test.ts,attachment-pdf-budget.test.ts,host-selector.test.ts,private-dex.test.ts,private-image.test.ts,test-server-address.test.ts
+MUTATION_ANCHORS checked=4372 missing=0 asked=68 unread=0
+MUTATION_ANCHORS_ASKED agent-android.test.ts=1,agent-collaboration-artifacts.test.ts=12,agent-collaboration-baseline.test.ts=8,agent-collaboration-copy.test.ts=9,agent-collaboration-f3.test.ts=15,agent-collaboration-f4.test.ts=9,agent-collaboration-final-reply.test.ts=12,agent-collaboration-gaps-restart.test.ts=8,agent-collaboration-lineage.test.ts=4,agent-collaboration-mutable-core.test.ts=3,agent-collaboration-store.test.ts=18,agent-collaboration-terminal.test.ts=10,agent-collaboration-tool-permission.test.ts=15,android-build-lock-cleanup.test.ts=6,android-build-lock.test.ts=23,android-docker-preflight.test.ts=15,android-mutation-evidence.test.ts=16,android-release-signing.test.ts=79,attachment-admission.test.ts=4,attachment-api-b.test.ts=16,attachment-api.test.ts=17,attachment-candidate.test.ts=8,attachment-contract.test.ts=2,attachment-engine.test.ts=13,attachment-lifecycle.test.ts=19,attachment-pdf-budget.test.ts=10,attachment-protocol.test.ts=9,attachment-read-ocr.test.ts=14,chat-overflow-web.test.ts=24,ci-workflow.test.ts=47,deploy-script.test.ts=22,diagram-web.test.ts=4,docker-image-check.test.ts=41,docker-timeout.test.ts=7,document-package.test.ts=7,document-prepare.test.ts=6,document-reader.test.ts=15,engine-5151-memory-receipts.test.ts=11,engine-source-agent-isolation-t17.test.ts=73,engine-source-agent-isolation-t19.test.ts=26,engine-source-command-keeper.test.ts=50,engine-source-evidence-keep-records.test.ts=2,engine-source-omo-agent-isolation-t19.test.ts=8,engine-source-omo-task-send-lane.test.ts=39,engine-source-one-binding.test.ts=5,engine-source-person-stop-kept.test.ts=7,engine-source-required-question-safe-point.test.ts=1,engine-source-restart-contract.test.ts=1,engine-source-rpc-login.test.ts=1,engine-source-session-held-reopen.test.ts=3,engine-source-update-background.test.ts=63,harness-mcp-isolation.test.ts=4,harness-stop.test.ts=6,heavy-turn.test.ts=69,heavy-use.test.ts=122,host-selector.test.ts=10,hub-collaboration-closed.test.ts=5,mutation-select.test.ts=519,onboarding-bootstrap.test.ts=15,private-dex.test.ts=24,private-git-scope.test.ts=13,private-image.test.ts=23,scan-cache.test.ts=18,scan-memory.test.ts=21,security-baseline.test.ts=165,security-scan-cli.test.ts=290,test-server-address.test.ts=340,voice-host.test.ts=35
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/lane-engnum-745f6ec6/.omo/evidence/mutation/2026-12-25T023820.315Z-mutation-select.json

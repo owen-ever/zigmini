@@ -420,6 +420,20 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.state.readState(b.home)?.result?.rolledBack, true);
 		});
 	} },
+	{ name: "a-failed-update-to-an-engine-with-a-version-of-its-own-goes-back-to-the-old-engine-folder", run: async (m) => {
+		for (const old of ["5.1.188-zgw", "5.1.79-zgw.24"]) {
+			await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], newEngine: "0.0.1-beta" }, async (b) => {
+				const current = join(b.home, "omo", "current");
+				m.helper.setEngineLink(current, old);
+				const restart = b.deps.restart, seen: (string | null)[] = [];
+				const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), { ...b.deps, restart: async (target) => {
+					seen.push(m.helper.engineLink(current));
+					return await restart(target);
+				} });
+				deepStrictEqual([result.ok, result.rolledBack, seen[0], m.helper.engineLink(current)], [false, true, "0.0.1-beta", old]);
+			});
+		}
+	} },
 	{ name: "bug-706-a-request-that-runs-again-or-days-late-is-rolled-back-without-putting-its-old-db-backup-back", run: async (m) => {
 		const asked = Date.parse(request().requestedAt);
 		const rolledBack = async (last: { id: string; phase: StateModule.Phase } | null, late: number) => {
@@ -634,6 +648,7 @@ const KO_GUARDS: readonly Guard<Modules>[] = [
 		const pkg = JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } } });
 		const pin = '{"omo":"5.1.48","threadSchema":10}';
 		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"revision":2}').engine, { omo: "5.1.48", threadSchema: 10, revision: 2 });
+		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", '{"version":"0.0.1-beta","revision":2}').engine, { omo: "5.1.48", threadSchema: 10, version: "0.0.1-beta", revision: 2 });
 		strictEqual(m.target.parseTarget(pkg, null, "s", '{"revision":2}').engine, null);
 		deepStrictEqual(m.target.parseTarget(pkg, pin, "s", null).engine, { omo: "5.1.48", threadSchema: 10 });
 		let thrown: unknown = null;

@@ -1,7 +1,8 @@
 import { readFileSync, readlinkSync, statfsSync } from "node:fs";
 import { createConnection } from "node:net";
-import { relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
+import { engineOmo } from "../engine/build-id.ts";
 import { OMO_REGISTRY_URL, engine } from "../engine/index.ts";
 import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, readStoreSchema, SCHEMA_TOO_NEW, type SchemaCheck } from "../engine/schema-guard.ts";
 import { HOUSEKEEPING_PATH } from "../housekeeping/api.ts";
@@ -54,6 +55,8 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly doctorApi: (url: string) => Promise<DoctorCounts | null>;
 	/** Version folder name `omo/current` points at, or null. */
 	readonly pinnedEngine: () => string | null;
+	/** The OMO release that engine is based on: what the global OMO and npm's latest are compared with. */
+	readonly pinnedOmo: () => string | null;
 	readonly globalEngine: () => string | null;
 	readonly latestEngine: () => Promise<string | null>;
 	/** One line per RPC host daemon (listing only); null when the listing failed. */
@@ -189,11 +192,13 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	}
 
 	const pinned = deps.pinnedEngine();
+	const pinnedOmo = deps.pinnedOmo();
 	const global = deps.globalEngine();
 	const latest = await deps.latestEngine();
 	items.push({ id: "omo.version", label: "엔진 버전", status: pinned === null ? "warn" : "info",
-		detail: `고정 ${pinned ?? "없음"}, 전역 ${global ?? "?"}, npm 최신 ${latest ?? "확인 실패"}` });
-	const globalWarning = pinned === null ? null : globalEngineWarning(global, pinned);
+		detail: `고정 ${pinned ?? "없음"}${pinnedOmo === null || pinnedOmo === pinned ? "" : ` (OMO ${pinnedOmo})`}, 전역 ${global ?? "?"}, npm 최신 ${latest ?? "확인 실패"}` });
+	// Bug 790: the folder name 5.1.188-zgw reads as a prerelease of 5.1.188, so the same global OMO looked newer.
+	const globalWarning = pinnedOmo === null ? null : globalEngineWarning(global, pinnedOmo);
 	if (globalWarning !== null) items.push({ id: "omo.global", label: "전역 OMO", status: "warn", detail: globalWarning });
 
 	const rpc = deps.rpcDaemons();
@@ -376,6 +381,13 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 			return null;
 		}
 	};
+	const pinnedEngine = (): string | null => {
+		try {
+			return engineFolder(ctx.paths.omo, readlinkSync(ctx.paths.omoCurrent));
+		} catch {
+			return null;
+		}
+	};
 	// One doctor scan per run serves both role counts.
 	let scanned: Promise<{ reconcile: number; gc: number } | null> | null = null;
 	const housekeeping = () => scanned ??= (async () => {
@@ -412,12 +424,10 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		},
 		gcCandidates: async () => (await housekeeping())?.gc ?? null,
 		reconcileCandidates: async () => (await housekeeping())?.reconcile ?? null,
-		pinnedEngine: () => {
-			try {
-				return engineFolder(ctx.paths.omo, readlinkSync(ctx.paths.omoCurrent));
-			} catch {
-				return null;
-			}
+		pinnedEngine,
+		pinnedOmo: () => {
+			const folder = pinnedEngine();
+			return folder === null ? null : engineOmo(join(ctx.paths.omo, folder));
 		},
 		globalEngine: () => globalEngineVersion(bunInstallDir(ctx.env)),
 		latestEngine: async () => {
