@@ -1,5 +1,5 @@
 diff --git a/packages/agent/src/agent-loop.ts b/packages/agent/src/agent-loop.ts
-index 18e0edd..08f3df4 100644
+index 18e0edda..08f3df43 100644
 --- a/packages/agent/src/agent-loop.ts
 +++ b/packages/agent/src/agent-loop.ts
 @@ -36,8 +36,11 @@ import {
@@ -83,7 +83,7 @@ index 18e0edd..08f3df4 100644
  		requestAbortController.abort();
  		detachCallerAbort?.();
 diff --git a/packages/agent/src/agent.ts b/packages/agent/src/agent.ts
-index a04ffec..5970d08 100644
+index a04ffec2..5970d084 100644
 --- a/packages/agent/src/agent.ts
 +++ b/packages/agent/src/agent.ts
 @@ -351,6 +351,11 @@ export class Agent {
@@ -145,7 +145,7 @@ index a04ffec..5970d08 100644
  		try {
  			await executor(abortController.signal);
 diff --git a/packages/agent/src/assistant-terminal-state.ts b/packages/agent/src/assistant-terminal-state.ts
-index 6701c54..70a11eb 100644
+index 6701c54f..70a11ebf 100644
 --- a/packages/agent/src/assistant-terminal-state.ts
 +++ b/packages/agent/src/assistant-terminal-state.ts
 @@ -23,6 +23,27 @@ const EMPTY_USAGE = {
@@ -177,7 +177,7 @@ index 6701c54..70a11eb 100644
   * The reason a session passes when its compaction stops the running turn to rebuild the context. The terminal message
   * carries `abortSource: "compaction"` and this neutral text; it claims no resume, which only an admitted continuation
 diff --git a/packages/agent/src/index.ts b/packages/agent/src/index.ts
-index e880916..f1819dc 100644
+index e8809163..f1819dc3 100644
 --- a/packages/agent/src/index.ts
 +++ b/packages/agent/src/index.ts
 @@ -48,6 +48,8 @@ export {
@@ -190,7 +190,7 @@ index e880916..f1819dc 100644
  export {
  	StreamTransportSilentError,
 diff --git a/packages/agent/src/types.ts b/packages/agent/src/types.ts
-index 2064d0e..b5277a4 100644
+index 2064d0ee..b5277a47 100644
 --- a/packages/agent/src/types.ts
 +++ b/packages/agent/src/types.ts
 @@ -413,6 +413,16 @@ export interface AgentLoopConfig extends SimpleStreamOptions {
@@ -211,10 +211,10 @@ index 2064d0e..b5277a4 100644
  	 * Tool execution mode.
  	 * - "sequential": execute tool calls one by one
 diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
-index 2fd5f3c..0b87562 100644
+index 3ee8d7f8..ff208dcb 100644
 --- a/packages/coding-agent/src/core/agent-session.ts
 +++ b/packages/coding-agent/src/core/agent-session.ts
-@@ -1654,6 +1654,8 @@ export interface QueuedInputOptions extends ClientMessageIdentity {
+@@ -1655,6 +1655,8 @@ export interface QueuedInputOptions extends ClientMessageIdentity {
  	ahead?: boolean;
  	/** zigmini: the verified original-input receipt of a deliberate gateway input; the RPC boundary checked it. */
  	originalInput?: OriginalInputV1;
@@ -223,7 +223,7 @@ index 2fd5f3c..0b87562 100644
  }
  
  /** Internal: the id of the `input` event a queued input passed, so its delivery can report `started`. */
-@@ -1717,6 +1719,8 @@ export interface PromptOptions extends ClientMessageIdentity {
+@@ -1718,6 +1720,8 @@ export interface PromptOptions extends ClientMessageIdentity {
  	toolBarrier?: ToolBarrierSpec;
  	/** zigmini: the verified original-input receipt of a deliberate gateway input; the RPC boundary checked it. */
  	originalInput?: OriginalInputV1;
@@ -232,7 +232,7 @@ index 2fd5f3c..0b87562 100644
  }
  
  /** Result from cycleModel() */
-@@ -9488,7 +9492,7 @@ export class AgentSession {
+@@ -9501,7 +9505,7 @@ export class AgentSession {
  			if (ahead) deferred.unshift(message);
  			else deferred.push(message);
  		} else if (input.mode === "steer") {
@@ -242,7 +242,7 @@ index 2fd5f3c..0b87562 100644
  			this.agent.followUp(message, { ahead });
  		}
 diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts
-index 4d4ff60..59901b7 100644
+index 4d4ff608..59901b75 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-pump.ts
 @@ -1,3 +1,4 @@
@@ -290,7 +290,7 @@ index 4d4ff60..59901b7 100644
  		throw new Error("Anthropic Subscription session closed while a turn waited for admission");
  	}
 diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
-index f34ef8e..fff003f 100644
+index f34ef8e1..fff003fb 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-registry-wiring.ts
 @@ -1,3 +1,4 @@
@@ -310,7 +310,7 @@ index f34ef8e..fff003f 100644
  		if (outcome === "rewritten") {
  			recordPendingFork(sessionId, "assistant_rewritten", divergedPath);
 diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
-index 01e360a..557fefb 100644
+index 01e360af..557fefb1 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-attempt.ts
 @@ -1,3 +1,4 @@
@@ -335,7 +335,7 @@ index 01e360a..557fefb 100644
  					// A process kept after a clean interrupt still holds this turn: the binding stays on its lineage,
  					// which the live entry keeps serving.
 diff --git a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts
-index e4f6923..4967770 100644
+index e4f69234..4967770b 100644
 --- a/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts
 +++ b/packages/coding-agent/src/core/extensions/builtin/anthropic-subscription/session-turn-types.ts
 @@ -4,6 +4,8 @@ export interface SessionTurnResult {
@@ -348,7 +348,7 @@ index e4f6923..4967770 100644
  
  export interface ActiveTurn {
 diff --git a/packages/coding-agent/src/modes/rpc/client-input-handler.ts b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
-index a5b3f76..ea5ed54 100644
+index a5b3f764..ea5ed546 100644
 --- a/packages/coding-agent/src/modes/rpc/client-input-handler.ts
 +++ b/packages/coding-agent/src/modes/rpc/client-input-handler.ts
 @@ -19,6 +19,7 @@ type PromptPathOptions = Pick<
@@ -368,7 +368,7 @@ index a5b3f76..ea5ed54 100644
  					}
  					case "steer":
 diff --git a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
-index 156cb7b..27cb9e2 100644
+index 156cb7b9..27cb9e2a 100644
 --- a/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
 +++ b/packages/coding-agent/src/modes/rpc/method-classes-schema-session.ts
 @@ -101,6 +101,7 @@ const PROMPTING_SCHEMAS = {
@@ -380,7 +380,7 @@ index 156cb7b..27cb9e2 100644
  	}),
  	release_tool_barrier: session("release_tool_barrier", { barrierId: Id }),
 diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
-index b74d33a..0a06274 100644
+index b74d33ab..0a062749 100644
 --- a/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
 +++ b/packages/coding-agent/src/modes/rpc/rpc-session-command-types.ts
 @@ -55,6 +55,8 @@ export type RpcSessionCommand =
@@ -393,7 +393,7 @@ index b74d33a..0a06274 100644
  	  }
  	/** Open the tool barrier armed under `barrierId`; an unknown or cleared id is a successful no-op. */
 diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
-index 7c988e4..58c7ccb 100644
+index 7c988e43..58c7ccb1 100644
 --- a/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
 +++ b/packages/coding-agent/src/modes/rpc/rpc-session-state-types.ts
 @@ -177,6 +177,8 @@ export interface RpcSessionState extends Partial<PermissionMode> {
@@ -406,7 +406,7 @@ index 7c988e4..58c7ccb 100644
  	/** Engine verdict for this state snapshot. Absent on older hosts. */
  	quiescence?: SessionQuiescence;
 diff --git a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
-index b3707ee..014b147 100644
+index b3707ee8..014b1473 100644
 --- a/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
 +++ b/packages/coding-agent/src/modes/rpc/rpc-session-state.ts
 @@ -49,6 +49,7 @@ export function buildRpcSessionState(session: AgentSession, lastAbortSource?: Ag

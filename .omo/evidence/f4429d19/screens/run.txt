@@ -1,0 +1,4 @@
+QA_ASKED {"webUrl":"http://127.0.0.1:61284","limitMs":30000,"card":{"status":"pending","bindingState":"live","reason":null,"allowedActions":["answer"]}}
+QA_LIMIT_PASSED {"deadline":{"kind":"max_runtime","limitMs":30000,"elapsedMs":30001},"card":{"status":"pending","bindingState":"live","reason":null,"allowedActions":["answer"]},"workStoppedByLimit":false}
+QA_ANSWERED {"card":{"status":"delivered","bindingState":"closed","reason":"question_receipt","allowedActions":[]},"work":"completed","lastAnswerOfWork":[{"type":"toolCall","id":"wd_40118ecf81ac4c8697f8fbec7c2e94e8","name":"zgw_work_report","arguments":{"kind":"completed","scope":"work","command_seq":1,"summary":"Fixture result","details":{"remaining":[]}},"runtimeItemKey":"blk:f0e17ffd-f147-4f7a-bf3f-41871d828c9b:0"}]}
+QA_CLEANED {}

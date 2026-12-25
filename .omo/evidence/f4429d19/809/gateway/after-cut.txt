@@ -1,0 +1,92 @@
+Bug 809: state after the cut on the pinned engine 5.1.188 (scratch probes, deleted afterwards; the fake model plays the work).
+
+== 1. The cut itself (limit 20 s). The probe then waited for a 'closed' card that this path never gives; its own time-out ends the run. ==
+$ bun test probe
+bun test v1.4.2 (744846f84)
+
+../../../../../private/tmp/zgw809-f4429d19/gateway/probe.test.ts:
+PROBE_RESOLVED {"type":"question_resolved","id":"ee1acedb-b914-4d26-9788-4fdc0f305dde","requestId":"wq_d3b7557c71be48d4a62d76719e3cdbd3","toolCallId":"wq_d3b7557c71be48d4a62d76719e3cdbd3","outcome":"cancelled","answers":{},"unanswered":["q1"],"deadlineAtMs":null,"sessionId":"rpc-ee9cbb84-949d-2"}
+PROBE_CUT {"id":"28d235dd-acf4-472a-aaa5-0e9308f8db1e","method":"question","status":"needs_review","bindingState":"closed","reason":"engine_wait_closed","allowedActions":["recheck"],"answer":null,"route":null,"supersededBy":null,"work":{"id":"4f69c477-6ebb-48a1-a77e-9aabd0d27860","title":"probe","status":"unknown","statusReason":"runtime_not_running"}}
+PROBE_ENGINE_EVENTS [{"type":"turn_deadline_stop","deadline":{"kind":"max_runtime","limitMs":20000,"elapsedMs":20002}},"entry_appended","entry_appended","session_lifecycle","question_resolved","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","tool_hook_status","session_lifecycle","tool_execution_end","message_start","message_end","entry_appended","turn_end","entry_appended","extension_ui_request","extension_event","entry_appended","session_lifecycle",{"type":"agent_end","deadline":{"kind":"max_runtime","limitMs":20000,"elapsedMs":20002},"willRetry":false},"extension_ui_request","agent_settled","agent_idle","entry_appended"]
+PROBE_FILE
+session |  | 
+model_change |  | 
+thinking_level_change |  | 
+custom | permission_mode | 
+custom | pi-rules.scan | 
+custom | omo-model-profile:unavailable | 
+custom | senpi-memory.session-binding | 
+custom | omo-memory:projection-pin | 
+custom | omo-memory:accepted-turns | 
+custom | rpc_client_message_admission | 
+custom | session-lifecycle | 
+custom_message | environment-context | 
+custom_message | senpi-task.usage | 
+message | user | [{"type":"text","text":"ZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"4f69c477-6ebb-48a1-a77e-9aabd0d27860\",\"command_id\":\"d3b7557c-71be-48d4-a62d-76719e3cdbd3\",\"command_seq\":1,\"kind\":\"start\",\"payload\":{\"instructions\":\"fixture:ask-wait:probe\"},\"report_rule\":\"Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. After a newer main or user command, a report on an older command_seq does not close the work. A completed report needs a scope. Scope \\\"instruction\\\": this instruction is done and the work stays open for the next one, for example after one step of several. Scope \\\"work\\\": the goal of the whole work is met and
+custom_message | senpi.todo-first-turn | 
+message | assistant | [{"type":"toolCall","id":"wq_d3b7557c71be48d4a62d76719e3cdbd3","name":"ask_user_question","arguments":{"waitForAnswer":true,"questions":[{"header":"Install","question":"Install the fixture?","multiSelect":false,"options":[{"label":"Yes"},{"label":"No"}]}]},"runtimeItemKey":"blk:9af845c1-c2d2-408c-ab87-bebf96754978:0"}]
+custom | zgw.native_permission_replied | 
+custom | ask-user:question | 
+custom | session-lifecycle | 
+custom | deadline-stop | {"kind":"max_runtime","limitMs":20000,"elapsedMs":20002,"at":1798203733516}
+custom | session-lifecycle | 
+message | toolResult | [{"type":"text","text":"Tool execution aborted"}]
+custom | senpi.hooks.stop-state | 
+custom | session-lifecycle | 
+custom | rpc_client_message_admission | 
+custom | session-lifecycle | 
+PROBE_TRY answer 400 {"error":"invalid_decision_answer","decision":{"id":"28d235dd-acf4-472a-aaa5-0e9308f8db1e","revision":3,"ownerConv":"main","scope":"work:4f69c477-6ebb-48a1-a77e-9aabd0d27860","workId":"4f69c477-6ebb-48a1-a77e-9aabd0d27860","sourceSessionPath":"<tmp> {"id":"28d235dd-acf4-472a-aaa5-0e9308f8db1e","method":"question","status":"needs_review","bindingState":"closed","reason":"engine_wait_closed","allowedActions":["recheck"],"answer":null,"route":null,"supersededBy":null,"work":{"id":"4f69c477-6ebb-48a1-a77e-9aabd0d27860","title":"probe","status":"unknown","statusReason":"runtime_not_running"}}
+PROBE_TRY resume 200 {"id":"28d235dd-acf4-472a-aaa5-0e9308f8db1e","revision":4,"ownerConv":"main","scope":"work:4f69c477-6ebb-48a1-a77e-9aabd0d27860","workId":"4f69c477-6ebb-48a1-a77e-9aabd0d27860","sourceSessionPath":"<tmp>/zgw-contract-M9aBWj/gateway/omo-agent/session {"id":"28d235dd-acf4-472a-aaa5-0e9308f8db1e","method":"question","status":"needs_review","bindingState":"closed","reason":"binding_unknown","allowedActions":["recheck"],"answer":{"answers":{"q1":{"selected":["Yes"]}}},"route":null,"supersededBy":null,"work":{"id":"4f69c477-6ebb-48a1-a77e-9aabd0d27860","title":"probe","status":"unknown","statusReason":"runtime_not_running"}}
+PROBE_RECHECK 200 {"id":"28d235dd-acf4-472a-aaa5-0e9308f8db1e","method":"question","status":"submitted","bindingState":"closed","reason":"command_pending","allowedActions":[],"answer":{"answers":{"q1":{"selected":["Yes"]}}},"route":"follow_up_command","supersededBy":null,"work":{"id":"4f69c477-6ebb-48a1-a77e-9aabd0d27860","title":"probe","status":"submitted","statusReason":null}}
+57 | 			const waiter = {
+58 | 				predicate,
+59 | 				resolve: (event: Envelope) => { finish(); resolve(event); },
+60 | 				reject: (error: Error) => { finish(); reject(error); },
+61 | 			};
+62 | 			const timer = setTimeout(() => waiter.reject(new Error("inbox_event_timeout")), timeoutMs);
+                                                         ^
+error: inbox_event_timeout
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-gateway-809/test/fixtures/inbox-server.ts:62:53)
+(fail) probe [100679.30ms]
+
+ 0 pass
+ 1 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [106.29s]
+EXIT 1
+
+
+== 2. B: only recheck, as the card offers it. A: the answer posted as 'resume' (not offered by the card), then recheck. Limit 6 s. ==
+bun test v1.4.2 (744846f84)
+
+../../../../../private/tmp/zgw809-f4429d19/gateway/probe2.test.ts:
+B_RECHECK 200
+B_REPLACED {"id":"008f951a-8ae3-4c1e-ba99-1bee74684c0b","method":"question","status":"closed","bindingState":"closed","reason":"replaced","allowedActions":[],"answer":null,"route":null,"supersededBy":"5fab878c-0f48-4c36-9866-cee79be179d7","work":{"id":"90e73b20-1048-45e5-b413-0cd2daff367a","title":"probe-recheck","status":"waiting_input","statusReason":"Current work question"}} {"id":"5fab878c-0f48-4c36-9866-cee79be179d7","method":"select","status":"pending","bindingState":"closed","reason":"report_only","allowedActions":["resume","recheck"],"answer":null,"route":null,"supersededBy":null,"work":{"id":"90e73b20-1048-45e5-b413-0cd2daff367a","title":"probe-recheck","status":"waiting_input","statusReason":"Current work question"}}
+B_SECOND_ANSWER 200
+B_SECOND_DELIVERED {"id":"5fab878c-0f48-4c36-9866-cee79be179d7","method":"select","status":"delivered","bindingState":"closed","reason":"command_receipt","allowedActions":[],"answer":{"value":"Continue"},"route":"follow_up_command","supersededBy":null,"work":{"id":"90e73b20-1048-45e5-b413-0cd2daff367a","title":"probe-recheck","status":"submitted","statusReason":null}}
+B_FILE
+message | user | [{"type":"text","text":"ZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"90e73b20-1048-45e5-b413-0cd2daff367a\",\"command_id\":\"b6e478be-df55-4f23-af8b-92178aedec51\",\"command_seq\":2,\"kind\":\"instruct\",\"payload\":{\"decision_id\":\"008f951a-8ae3-4c1e-ba99-1bee74684c0b\",\"decision_operation\":\"recheck\",\"decision_revision\":3,\"submission_id\":\"c418f9b2-39ae-4df1-aff3-93e9f8aac4c6\",\"method\":\"question\",\"question\":{\"title\":\"Install\",\"detail\":\"\",\"options\":[],\"questions\":[{\"id\":\"q1\",\"header\":\"Install\",\"question\":\"Install the fixture?\",\"options\":[{\"label\":\"Yes\"},{\"label\":\"No\"}],\"multiSelect\":false}],\"toolCallId\":\"wq_27ad4c631493495c94945e06b715
+message | assistant | [{"type":"toolCall","id":"wr_b6e478bedf554f23af8b92178aedec51","name":"zgw_work_report","arguments":{"kind":"question","command_seq":2,"summary":"Current work question","details":"{\"replaces_decision_id\":\"008f951a-8ae3-4c1e-ba99-1bee74684c0b\",\"submission_id\":\"c418f9b2-39ae-4df1-aff3-93e9f8aac4c6\",\"replacement\":{\"method\":\"select\",\"required\":true,\"payload\":{\"title\":\"Work string choice\",\"options\":[\"Continue\",\"Change\"]}}}"},"runtimeItemKey":"blk:c1e50ba0-ad80-407e-a90a-7d792190fcca:0"}]
+message | toolResult | [{"type":"text","text":"{\"update\":{\"sourceKey\":\"[\\\"<tmp>/zgw-contract-ukHEFc/gateway/omo-agent/sessions/zgw-work-830180efab598b85b8adb879b054cbc4c90f5fca4648b2021ae3e9bf5b77279e.jsonl\\\",\\\"wr_b6e478bedf554f23af8b92178aedec51\\\"]\",\"kind\":\"question\",\"commandSeq\":2,\"summary\":\"Current work question\",\"details\":{\"replaces_decision_id\":\"008f951a-8ae3-4c1e-ba99-1bee74684c0b\",\"submission_id\":\"c418f9b2-39ae-4df1-aff3-93e9f8aac4c6\",\"replacement\":{\"method\":\"select\",\"required\":true,\"payload\":{\"title\":\"Work string choice\",\"options\":[\"Continue\",\"Change\"]}}},\"id\":\"7273feb1-647d-40c7-884b-be6158f5b8b6\",
+message | assistant | [{"type":"text","text":"ZGW_WORK_RECHECKED b6e478be-df55-4f23-af8b-92178aedec51"}]
+message | user | [{"type":"text","text":"ZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"90e73b20-1048-45e5-b413-0cd2daff367a\",\"command_id\":\"fd7b86b5-9660-45bf-83b0-2255e64993be\",\"command_seq\":3,\"kind\":\"instruct\",\"payload\":{\"decision_id\":\"5fab878c-0f48-4c36-9866-cee79be179d7\",\"decision_operation\":\"answer\",\"decision_revision\":1,\"submission_id\":\"8481600b-e2c7-4c46-8fc6-72e596075f22\",\"method\":\"select\",\"question\":{\"title\":\"Work string choice\",\"options\":[\"Continue\",\"Change\"]},\"instructions\":\"Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.\",\"response\":{\"value\":\"Conti
+message | assistant | [{"type":"toolCall","id":"call_work_report_fd7b86b5-9660-45bf-83b0-2255e64993be","name":"zgw_work_report","arguments":{"kind":"completed","scope":"work","command_seq":3,"summary":"Fixture result","details":{"fake_model":true,"remaining":[]}},"runtimeItemKey":"blk:b96ec382-59a9-4a9a-8414-1507d1efd843:0"}]
+message | toolResult | [{"type":"text","text":"{\"update\":{\"sourceKey\":\"[\\\"<tmp>/zgw-contract-ukHEFc/gateway/omo-agent/sessions/zgw-work-830180efab598b85b8adb879b054cbc4c90f5fca4648b2021ae3e9bf5b77279e.jsonl\\\",\\\"call_work_report_fd7b86b5-9660-45bf-83b0-2255e64993be\\\"]\",\"kind\":\"completed\",\"commandSeq\":3,\"summary\":\"Fixture result\",\"details\":{\"fake_model\":true,\"remaining\":[]},\"id\":\"ee9791ef-0b9c-4289-9fc3-b76c50f3b988\",\"workId\":\"90e73b20-1048-45e5-b413-0cd2daff367a\",\"receivedAt\":\"2026-12-25T13:16:28.444Z\",\"notifiedSessionPath\":null,\"reportedEventSeq\":null},\"decisions\":[],\"decisions_remaining\":0}"}]
+message | assistant | [{"type":"text","text":"The note step finished. Done."}]
+(pass) recheck only [7158.49ms]
+A_RESUME 200
+A_STORED {"id":"f1e1704a-a37e-4c1f-a059-3524047cf114","method":"question","status":"needs_review","bindingState":"closed","reason":"binding_unknown","allowedActions":["recheck"],"answer":{"answers":{"q1":{"selected":["Yes"]}}},"route":null,"supersededBy":null,"work":{"id":"7f5ea732-ef19-4880-87ea-d5ab101774e3","title":"probe-resume","status":"unknown","statusReason":"runtime_not_running"}}
+A_RECHECK 200
+A_DELIVERED {"id":"f1e1704a-a37e-4c1f-a059-3524047cf114","method":"question","status":"delivered","bindingState":"closed","reason":"command_receipt","allowedActions":[],"answer":{"answers":{"q1":{"selected":["Yes"]}}},"route":"follow_up_command","supersededBy":null,"work":{"id":"7f5ea732-ef19-4880-87ea-d5ab101774e3","title":"probe-resume","status":"submitted","statusReason":null}}
+A_FILE
+message | user | [{"type":"text","text":"ZGW_WORK_COMMAND {\"version\":1,\"work_id\":\"7f5ea732-ef19-4880-87ea-d5ab101774e3\",\"command_id\":\"6addffa5-e8bc-4dba-80c5-08365c7bea02\",\"command_seq\":2,\"kind\":\"instruct\",\"payload\":{\"decision_id\":\"f1e1704a-a37e-4c1f-a059-3524047cf114\",\"decision_operation\":\"answer\",\"decision_revision\":3,\"submission_id\":\"37162cc3-cbbe-4317-bc57-ef24b68ebdd2\",\"method\":\"question\",\"question\":{\"title\":\"Install\",\"detail\":\"\",\"options\":[],\"questions\":[{\"id\":\"q1\",\"header\":\"Install\",\"question\":\"Install the fixture?\",\"options\":[{\"label\":\"Yes\"},{\"label\":\"No\"}],\"multiSelect\":false}],\"toolCallId\":\"wq_bfbe7f2e69b640c9899f02928b37d
+message | assistant | [{"type":"toolCall","id":"call_work_report_6addffa5-e8bc-4dba-80c5-08365c7bea02","name":"zgw_work_report","arguments":{"kind":"completed","scope":"work","command_seq":2,"summary":"Fixture result","details":{"fake_model":true,"remaining":[]}},"runtimeItemKey":"blk:0dd8a084-240f-486f-9849-321452bc891e:0"}]
+message | toolResult | [{"type":"text","text":"{\"update\":{\"sourceKey\":\"[\\\"<tmp>/zgw-contract-ukHEFc/gateway/omo-agent/sessions/zgw-work-495f1c4b033e968e414e02f0acef38b878743996947c3905c8fe64dcf4fb7e67.jsonl\\\",\\\"call_work_report_6addffa5-e8bc-4dba-80c5-08365c7bea02\\\"]\",\"kind\":\"completed\",\"commandSeq\":2,\"summary\":\"Fixture result\",\"details\":{\"fake_model\":true,\"remaining\":[]},\"id\":\"0728da35-3a9d-4726-9298-47ae18580112\",\"workId\":\"7f5ea732-ef19-4880-87ea-d5ab101774e3\",\"receivedAt\":\"2026-12-25T13:16:35.735Z\",\"notifiedSessionPath\":null,\"reportedEventSeq\":null},\"decisions\":[],\"decisions_remaining\":0}"}]
+message | assistant | [{"type":"text","text":"The note step finished. Done."}]
+(pass) answer stored by the hidden resume, then recheck [7248.44ms]
+
+ 2 pass
+ 0 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [20.36s]
+EXIT 0

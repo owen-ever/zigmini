@@ -152,6 +152,8 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.reason.command_pending" to ("A follow-up instruction is on its way" to "후속 지시를 보내는 중입니다"),
     "screens.reason.owner_unavailable" to ("The work session cannot take it yet" to "작업 세션이 아직 받을 수 없습니다"),
     "screens.reason.git_guard_expired" to ("No answer came in time, so the git command stayed blocked. Run it again to get a new card" to "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다"),
+    "screens.reason.git_guard_ended" to ("Closed before an answer came: the task was stopped, or its session was replaced or restarted. The git command stayed blocked. Run it again to get a new card" to "답이 오기 전에 작업이 중단됐거나 세션이 바뀌거나 다시 시작돼 닫았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다"),
+    "screens.reason.git_guard_unsent" to ("Closed: your answer did not arrive, because the git check no longer waited for it. The git command stayed blocked. Run it again to get a new card" to "답이 전달되지 않아 닫았습니다. git 검사가 더는 답을 기다리지 않았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다"),
     "screens.reason.replacement_rejected" to ("The gateway refused the recheck result the work sent" to "작업이 보낸 재확인 결과를 게이트웨이가 받지 않았습니다"),
     // How the owner answered a tool card (the store closes it with tool_grant_<outcome>): the web's decisions.tool.outcome.* words.
     "screens.reason.tool_grant_allowed" to ("Tool access allowed" to "도구 권한을 허용했습니다"),

@@ -86,6 +86,13 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_GIT_GUARD_E2E leak ${leak}` } }));
 		const card = await guardCard;
 		await doneLeak;
+		// Bug 812: the owner answers after main's turn is over. The refused git has ended; main's guard waits for the answer on its own.
+		await socket.wait((e) => e.type === "activity.updated" && e.conv === "main" && (e.data as { state?: unknown }).state === "idle",
+			socket.events.findIndex((e) => decisionOf(e)?.id === card.id), 60_000);
+		const listed = await (await device.request("/api/decisions")).json() as { decisions: DecisionInfo[] };
+		const shown = listed.decisions.find((d) => d.id === card.id);
+		expect({ status: shown?.status, bindingState: shown?.bindingState, allowedActions: shown?.allowedActions })
+			.toEqual({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
 		const payload = card.payload as { title: string; detail: string; options: string[] };
 		expect(payload.title).toBe("Git security check: commit refused");
 		// Work 5e22b96e: the card shows the found text in its line; the agent's tool results and replies never hold it.
@@ -111,7 +118,12 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		const mainFile = join(server.harness.sessionDir, "zgw-main.jsonl");
 		const asSession = (file: string) => ({ ...hookEnv, PI_SESSION_FILE: file });
 		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "approved"], { env: asSession(join(temp, "other-session.jsonl")) }).status).not.toBe(0);
-		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "approved"], { env: asSession(mainFile) }).status).toBe(0);
+		// Bug 406: main runs the same commit again through its bash tool, as the follow-up message tells it to.
+		const doneAgain = server.waitRpc("approved commit turn done", (e) => e.type === "message_end" &&
+			JSON.stringify(e.message ?? "").includes("ZGW_GIT_GUARD_DONE again "), server.rpcEvents.length, 90_000);
+		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_GIT_GUARD_E2E again ${leak}` } }));
+		expect(JSON.stringify((await doneAgain).message ?? "")).toContain("ZGW_GIT_GUARD_DONE again ran");
+		expect(execFileSync("git", ["-C", leak, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("e2e");
 		writeFileSync(join(leak, "file.txt"), `again ${TERM}\n`);
 		execFileSync("git", ["-C", leak, "add", "file.txt"], { env: { ...process.env, ...gitEnv } });
 		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "second"], { env: asSession(mainFile) }).status).not.toBe(0);
