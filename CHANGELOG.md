@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 800, work 9452e8b1): when you ask for an update twice at almost the same time, the second request is now refused with "An update is already in progress". Why: the gateway only noted an update as running after it had fetched the new version. A second request that came in meanwhile got through as well. One of the two then couldn't start the update helper, and the running update showed as failed until it finished.
+  - It also decides which version you get. If the two asked for different versions, the one that finished fetching last won. Now it's always the first request.
+  - A first request that ends early (no connection, a notice to agree to, a failed backup) doesn't block the next one. The web page, the app and `zigmini update` all use this code. No step for users.
+- Docs (work 9452e8b1): the notes list seven new bugs, 802 to 808. They came up in a search for the same kinds of mistakes as in bugs 791, 794 and 800. Bug 802 was reproduced, the others were found in the code only. None of them is fixed yet. No change for users.
 - Docs (work 9452e8b1): the notes list bug 800, two update requests at almost the same time. It was only in the notes of the Windows branch until now. The bugs 791, 794 and 800 are being fixed. No change for users.
 - Tests (bug 790, work 745f6ec6): the test of the global OMO warning looks at each engine folder by itself, and a new one covers a gateway without an engine. Why: a mutation run with another seed changed a line of this fix and no test noticed. No change for users.
 - Tests (work 745f6ec6): the records of the final checks are kept with the evidence. The full test run passed 9,109 tests and none failed; the unit tests ran once more after the last change of a test and passed. 3.2.0-beta and 3.1.0-beta update to the engine `0.0.1-beta`, and go back to their old engine when the update fails. The mutation tests of the changed lines found all 453 mutants. No change for users.
