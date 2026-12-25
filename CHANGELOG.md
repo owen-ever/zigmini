@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 809, work f4429d19): a work's question card takes your answer whenever you give it. Why: the engine ends every turn after six hours, and it counted the time in which the work only waited for you. After that the card lost its choices, and the work stopped without your answer.
+  - The wait for your answer doesn't count towards the six hours anymore. When you answer, the same turn goes on with the time it had left. A work that asks several times still has six hours of working time in all.
+  - Questions that a work doesn't have to wait for behave as before.
+  - A card that an older version has already cut off still only offers a status check.
+  - This is a change of the engine patch `required-question-safe-point` in the engine `0.0.1-beta`. The update installs it, so there's no step for users.
 - Fix (bug 811, work f4429d19): a question that comes back after an update or a restart stays open until you answer it. Why: such a question waits without a running turn, so the engine took the session for an idle one. After about 30 minutes it closed the session and cancelled the question with it.
   - Only a session with a required question that still waits is kept. Once you've answered, it's closed after the usual idle time again.
   - This is an engine patch (`question-idle-sweep`) in the engine `0.0.1-beta`. The update installs it, so there's no step for users.

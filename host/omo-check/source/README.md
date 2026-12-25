@@ -84,7 +84,7 @@ prints its path, so a checkout of the release before gives the old one.
 | provider-port | one view of the accounts, a final request hook, final refusals, and no old picture shown as a new one on the flat path (bug 150) |
 | review-policy | a reviewer's research commands are checked by the permission rules |
 | rpc-port | input ids, resuming a queued input, named permission dialogs, questions that wait without a time limit and survive a restart (bugs 32, 69, 151) |
-| required-question-safe-point | an update may take over a session that only waits for an answer; the question is asked again (bug 511) |
+| required-question-safe-point | an update may take over a session that only waits for an answer; the question is asked again (bug 511). The wait of a turn on its own required question is no stall and doesn't count towards the turn's maximum runtime of six hours; the answer goes on with what was left (bug 809) |
 | session-held-reopen | a successor waits for the other gateway slot to let a session go (bug 562) |
 | rpc-login | signing in again and cancelling a sign-in from the gateway's screen (bugs 617, 618) |
 | question-chat-input | only an answer on the card ends a question; a chat message or another session does not |
