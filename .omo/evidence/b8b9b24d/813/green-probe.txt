@@ -1,0 +1,42 @@
+== probe813.ts: one lookup per case (engine with every patch of series.json and text-is-no-path)
+plain_long_no_slash      paths 0 longest 0 0ms ok
+one_long_name            paths 1 longest 1738 5ms ok
+long_text_short_names    paths 1 longest 1756 1ms ok
+korean_long_text         paths 1 longest 1756 1ms ok
+just_1000                paths 1 longest 936 14ms ok
+nul                      paths 1 longest 41 0ms ok
+below_file               paths 1 longest 44 0ms ok
+below_file_long          paths 1 longest 1541 1ms ok
+loop                     paths 1 longest 43 0ms REFUSED the lookup failed with ELOOP
+locked                   paths 1 longest 47 0ms REFUSED the lookup failed with EACCES
+locked_long              paths 1 longest 1546 5ms REFUSED the lookup failed with EACCES
+dotdot_long              paths 1 longest 2036 2ms ok
+newline_text             paths 1 longest 2116 1ms ok
+== kinds.ts: failures of the file system through the tool_call handler (engine with every patch of series.json and text-is-no-path)
+fd 3                               4ms REFUSED Could not check whether /dev/fd/3 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 9                               0ms REFUSED Could not check whether /dev/fd/9 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 40                              0ms REFUSED Could not check whether /dev/fd/40 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 99                              0ms REFUSED Could not check whether /dev/fd/99 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd 250                             0ms REFUSED Could not check whether /dev/fd/250 is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd below                           0ms REFUSED Could not check whether /dev/fd/99/x is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+fd long                            1ms REFUSED /ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with EBADF. Nothing was run.
+/var/root                          0ms REFUSED Could not check whether /var/root/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root long                     7ms REFUSED ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root long name                0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root 300 name                 0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/var/root 300 then more            5ms REFUSED x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo               0ms REFUSED Could not check whether /private/var/db/sudo/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo long          2ms REFUSED ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ is in a folder that moved: the lookup failed with ENOENT. Nothing was run.
+/private/var/db/sudo long name     0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo 300 name      0ms REFUSED bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/private/var/db/sudo 300 then more 5ms REFUSED x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x is in a folder that moved: the lookup failed with EACCES. Nothing was run.
+/root                              0ms allowed
+/root long                         2ms allowed
+/root long name                    0ms allowed
+/root 300 name                     0ms allowed
+/root 300 then more                1ms allowed
+/etc/ssl/private                   0ms allowed
+/etc/ssl/private long              1ms allowed
+/etc/ssl/private long name         0ms allowed
+/etc/ssl/private 300 name          0ms allowed
+/etc/ssl/private 300 then more     1ms allowed

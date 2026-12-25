@@ -1,8 +1,8 @@
 diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
-index 53abebac..34e976d1 100644
+index f53e8550..9ab4f724 100644
 --- a/packages/coding-agent/src/core/agent-session.ts
 +++ b/packages/coding-agent/src/core/agent-session.ts
-@@ -474,7 +474,7 @@ import {
+@@ -475,7 +475,7 @@ import {
  	type SelectedModel,
  	selectedModelOf,
  } from "./provider-failure.ts";
@@ -11,7 +11,7 @@ index 53abebac..34e976d1 100644
  import { type BlockedByHistory, BLOCKED_BY_HISTORY_HOLD_KEY, PolicyRefusalStreak } from "./policy-refusal-streak.ts";
  import { rejectedImageSources } from "./provider-rejected-images.ts";
  import { createProviderTimeoutRetryPlan, runBoundedRetryContinuation } from "./provider-timeout-retry.ts";
-@@ -4266,7 +4266,7 @@ export class AgentSession {
+@@ -4276,7 +4276,7 @@ export class AgentSession {
  			llmMessages,
  			pendingMessages: this._getPendingBoundaryMessages(),
  			canContinue: this._boundaryCanContinue(
@@ -20,7 +20,7 @@ index 53abebac..34e976d1 100644
  				boundary,
  			),
  		};
-@@ -4279,7 +4279,8 @@ export class AgentSession {
+@@ -4289,7 +4289,8 @@ export class AgentSession {
  	 */
  	private _sessionCanContinue(boundary: "turn_end" | "agent_before_settle"): boolean {
  		const projection = buildSessionProjection(this.sessionManager.getBranchStructure(), this.sessionManager.getLeafId());
@@ -30,7 +30,7 @@ index 53abebac..34e976d1 100644
  	}
  
  	private _boundaryCanContinue(
-@@ -5968,7 +5969,9 @@ export class AgentSession {
+@@ -5978,7 +5979,9 @@ export class AgentSession {
  			const localFailure = this._isLocalFailure(msg);
  			endedInProviderError = msg.stopReason === "error" && !localFailure;
  			if (msg.stopReason !== "error") this._queuedDrainBackoffAttempt = 0;
@@ -41,7 +41,7 @@ index 53abebac..34e976d1 100644
  			if (endedInProviderError) {
  				const resetAt = limitResetAt(msg, this._fallbackWallNow());
  				if (resetAt !== undefined) this._runLimitResets.push(resetAt);
-@@ -6147,10 +6150,10 @@ export class AgentSession {
+@@ -6157,10 +6160,10 @@ export class AgentSession {
  				}
  			}
  			if (retryOutcome === "not-handled" && !userAbortSuppressedQueuedContinuation && isClassifierRefusal(msg)) {
@@ -56,7 +56,7 @@ index 53abebac..34e976d1 100644
  			}
  			if (retryOutcome === "not-handled" && this._retryAttempt > 0 && msg.errorMessage) {
  				// A user abort cancelled the pending retry, as an abort during backoff does.
-@@ -6258,7 +6261,10 @@ export class AgentSession {
+@@ -6268,7 +6271,10 @@ export class AgentSession {
  				this._requiredCompactionAdmissionError = undefined;
  				// A cancelled retry may have removed the failed assistant. Start with the queue,
  				// since continuing from that transcript would send the original request again.
@@ -68,7 +68,7 @@ index 53abebac..34e976d1 100644
  				this._scheduleContinuationAfterCurrentEvent();
  				launchedContinuation = true;
  			}
-@@ -11049,8 +11055,13 @@ export class AgentSession {
+@@ -11071,8 +11077,13 @@ export class AgentSession {
  	 * Records a turn a policy refusal ended. Once the history is the likely cause, automatic turns are held so the engine
  	 * does not send the same refused history again by itself; a person's input, Stop and a model switch stay open.
  	 */
@@ -84,7 +84,7 @@ index 53abebac..34e976d1 100644
  		const text =
  			input === undefined || input.role !== "user"
  				? ""
-@@ -11060,6 +11071,13 @@ export class AgentSession {
+@@ -11082,6 +11093,13 @@ export class AgentSession {
  		const scope = this._policyRefusals.refused({
  			model: `${message.provider}/${message.model}`,
  			input: text,
@@ -98,7 +98,7 @@ index 53abebac..34e976d1 100644
  			at: new Date().toISOString(),
  		});
  		if (scope === "context")
-@@ -18013,9 +18031,11 @@ export class AgentSession {
+@@ -18035,9 +18053,11 @@ export class AgentSession {
  	 */
  	async continueFromLeaf(): Promise<void> {
  		if (this.isStreaming) throw new ContinueFromLeafError("streaming");

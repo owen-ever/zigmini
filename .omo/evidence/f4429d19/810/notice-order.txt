@@ -1,0 +1,24 @@
+Order of the held messages and what each model request of the next engine holds (temporary trace on a real session, scripted model).
+
+BEFORE the order fix (six runs, always the same):
+  question + queued message (3 runs), cut tool + queued message (2 runs), question + tool + queued message (1 run)
+  held at the resume: ["senpi-monitor:event","zgw:engine-handoff"]
+  requests: [{"notice":false,"queued":true},{"notice":true,"queued":true}]
+  a person's message that the host's ledger restores before the bind ends (2 runs, with the held messages already in order):
+  requests: [{"notice":false,"person":true},{"notice":true,"person":true}]
+
+AFTER:
+  ##### question+queued
+  REQUESTS [{"notice":true,"queued":false,"person":false},{"notice":true,"queued":true,"person":false}]
+  ##### tool+queued
+  REQUESTS [{"notice":true,"queued":false,"person":false},{"notice":true,"queued":true,"person":false}]
+  ##### question+person early
+  REQUESTS [{"notice":true,"queued":false,"person":true}]
+  ##### question+person early
+  REQUESTS [{"notice":true,"queued":false,"person":true}]
+  ##### question+person late
+  REQUESTS [{"notice":true,"queued":false,"person":true}]
+  ##### question+person late
+  REQUESTS [{"notice":true,"queued":false,"person":true}]
+  ##### question+queued+person early
+  REQUESTS [{"notice":true,"queued":false,"person":true},{"notice":true,"queued":true,"person":true}]

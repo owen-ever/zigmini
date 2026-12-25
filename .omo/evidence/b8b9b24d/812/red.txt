@@ -1,0 +1,863 @@
+code: c3ef7cfdb86c323437c1536380158a1bfbe94799 without the fix
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+213 | 
+214 | export const GUARDS: readonly Guard<Modules>[] = [
+215 | 	{ name: "main's guard card stays answerable after its turn and later turns, and the answer reaches the waiting guard once", run: (m) => withMain(m, async (t) => {
+216 | 		t.raise(t.guardFrame("guard"));
+217 | 		await t.end();
+218 | 		deepStrictEqual(t.shown("guard"), ANSWERABLE);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'recheck'
+-     'answer'
+    ],
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   reason: null,
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+},
+   expected: {
+  status: "pending",
+  reason: null,
+  allowedActions: [ "answer" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:218:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): main's guard card stays answerable after its turn and later turns, and the answer reaches the waiting guard once [48.15ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+226 | 		throws(() => t.answer("guard"), /decision_conflict/);
+227 | 	}) },
+228 | 	{ name: "the card of the engine's own git (no tool call) stays answerable after the turn too", run: (m) => withMain(m, async (t) => {
+229 | 		t.raise(t.guardFrame("engine-git", {}));
+230 | 		await t.end();
+231 | 		deepStrictEqual(t.shown("engine-git"), ANSWERABLE);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    allowedActions: [
++     'recheck'
+-     'answer'
+    ],
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   reason: null,
+-   status: 'pending'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+},
+   expected: {
+  status: "pending",
+  reason: null,
+  allowedActions: [ "answer" ],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:231:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): the card of the engine's own git (no tool call) stays answerable after the turn too [20.05ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+236 | 	{ name: "a turn end still cancels the permission and every other dialog of the turn, and their cards stay as before", run: (m) => withMain(m, async (t) => {
+237 | 		t.raise(PERMISSION);
+238 | 		t.raise(CHOICE);
+239 | 		t.raise(t.guardFrame("guard"));
+240 | 		await t.end();
+241 | 		deepStrictEqual(t.cancelled(), ["permission", "choice"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'permission',
+    'choice',
++   'guard'
+  ]
+
+ generatedMessage: true,
+     actual: [ "permission", "choice", "guard" ],
+   expected: [ "permission", "choice" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:241:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a turn end still cancels the permission and every other dialog of the turn, and their cards stay as before [17.79ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+251 | 		await t.end();
+252 | 		await t.start();
+253 | 		t.raise(CHOICE);
+254 | 		await t.hub.interrupt("main");
+255 | 		deepStrictEqual(t.cancelled().sort(), ["choice", "guard"]);
+256 | 		deepStrictEqual(t.shown("guard"), ENDED);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [
++     'recheck'
++   ],
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   allowedActions: [],
+-   reason: 'git_guard_ended',
+-   status: 'closed'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+},
+   expected: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:256:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before [17.52ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a Stop does not close a card whose answer is on its way; its delivery is unknown [16.07ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+276 | 		ok(t.hub.bindScopedUiOwner(worker));
+277 | 		t.raise(t.guardFrame("mains"));
+278 | 		t.hub.handleScopedUiRequest(worker, { ...t.guardFrame("works"), sessionId: worker.sessionId } as never);
+279 | 		t.hub.cancelScopedDialogs(worker);
+280 | 		const card = t.card("works", worker.scope, sessionPath);
+281 | 		deepStrictEqual([card.status, card.reason], ["closed", "git_guard_ended"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'needs_review',
++   'engine_wait_cancelled'
+-   'closed',
+-   'git_guard_ended'
+  ]
+
+ generatedMessage: true,
+     actual: [ "needs_review", "engine_wait_cancelled" ],
+   expected: [ "closed", "git_guard_ended" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:281:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): interrupting a work closes that work's guard card and leaves main's [17.19ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+main decision reconciliation: 3546 | 	}
+3547 | 
+3548 | 	/** Internal callers retain access to hidden rows; snapshots request visible rows only. */
+3549 | 	listConversations(includeHidden = true): ConversationInfo[] {
+3550 | 		const rows = this.db
+3551 | 			.query<{ id: string; title: string; thread_id: string | null; created_at: string; agent_id: string | null }, [number]>(
+           ^
+RangeError: Cannot use a closed database
+      at [prepareOwned] (bun:sqlite:330:37)
+      at query (bun:sqlite:347:31)
+      at listConversations (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3551:5)
+      at getConversation (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:3559:15)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:4544:36)
+
+286 | 		t.raise(t.guardFrame("guard"));
+287 | 		await t.end();
+288 | 		await t.hub.onOmoStatus("disconnected");
+289 | 		ok(t.card("guard").status !== "closed");
+290 | 		strictEqual(t.card("guard").bindingState, "unknown");
+291 | 		deepStrictEqual(t.engine.answers, [], "a lost link tells the engine nothing");
+        ^
+AssertionError: a lost link tells the engine nothing
++ actual - expected
+
++ [
++   {
++     cancelled: true,
++     id: 'guard',
++     sessionId: 'rpc-1'
++   }
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [
+  [Object ...]
+],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:291:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a lost link keeps the card open; the reconnect opens idle main's session again and the raised dialog is answerable [15.71ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an idle main with no guard card, or only a closed one, is not opened by a reconnect [17.51ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+317 | 		t.raise(CHOICE);
+318 | 		await t.end();
+319 | 		await t.hub.onOmoStatus("disconnected");
+320 | 		t.engine.waiting = t.engine.waiting.filter((frame) => frame.id === "kept");
+321 | 		t.hub.finishActivityRecovery(await t.hub.onOmoStatus("ready"));
+322 | 		deepStrictEqual(t.shown("gone"), ENDED);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [
++     'recheck'
++   ],
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   allowedActions: [],
+-   reason: 'git_guard_ended',
+-   status: 'closed'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+},
+   expected: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:322:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): after a reconnect a guard card the engine no longer waits on closes, and one it waits on stays [17.93ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+329 | 		t.raise(t.guardFrame("guard"));
+330 | 		await t.end();
+331 | 		await t.hub.onOmoStatus("disconnected");
+332 | 		t.engine.listsDialogs = false;
+333 | 		t.hub.finishActivityRecovery(await t.hub.onOmoStatus("ready"));
+334 | 		strictEqual(t.engine.opened, 2);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+1 !== 2
+
+ generatedMessage: true,
+     actual: 1,
+   expected: 2,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:334:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): an engine that does not list its dialogs proves nothing about the card [19.34ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+338 | 		t.raise(t.guardFrame("guard"));
+339 | 		await t.end();
+340 | 		// The gate's deadline is the behavior under test.
+341 | 		await t.until("the dialog's deadline", () => t.engine.answers.length > 0);
+342 | 		deepStrictEqual(t.engine.answers, [{ id: "guard", sessionId: t.session(), cancelled: true }]);
+343 | 		deepStrictEqual(t.shown("guard"), { status: "closed", reason: "git_guard_expired", allowedActions: [] });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [
++     'recheck'
++   ],
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   allowedActions: [],
+-   reason: 'git_guard_expired',
+-   status: 'closed'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+},
+   expected: {
+  status: "closed",
+  reason: "git_guard_expired",
+  allowedActions: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:343:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a card whose time runs out after the turn closes as expired and the guard gets no approval [16.85ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+AssertionError: the provider retry
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:52:40
+(fail) bug 812 guard (unmutated): an open guard card does not hold main's provider retry [3019.36ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+AssertionError: the provider retry
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:52:40
+(fail) bug 812 guard (unmutated): the retry a reconnect picks up again is not held by the guard card either [3028.23ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+AssertionError: the provider retry
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:52:40
+(fail) bug 812 guard (unmutated): any other open dialog still holds the provider retry until it ends [3035.00ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an open decision whose dialog the turn end cancelled still holds the provider retry [26.74ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+381 | 	}) },
+382 | 	{ name: "a stopped decision service closes no card", run: (m) => withMain(m, async (t) => {
+383 | 		t.raise(t.guardFrame("guard"));
+384 | 		const { sourceSessionPath } = t.card("guard");
+385 | 		t.decisions.stop();
+386 | 		deepStrictEqual(t.decisions.guardCardsEnded({ conv: "main", scope: "conv:main", sessionPath: sourceSessionPath! }, null), []);
+                                    ^
+TypeError: t.decisions.guardCardsEnded is not a function. (In 't.decisions.guardCardsEnded({ conv: "main", scope: "conv:main", sessionPath: sourceSessionPath }, null)', 't.decisions.guardCardsEnded' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:386:31)
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a stopped decision service closes no card [19.39ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): an engine state with a dialog that is not the guard's offers no retry [18.73ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+399 | 	}) },
+400 | 	{ name: "a forced rotation closes the open guard card with its reason and leaves no dialog; an age rotation waits for it", run: (m) => withMain(m, async (t) => {
+401 | 		t.raise(t.guardFrame("guard"));
+402 | 		await t.end();
+403 | 		const old = t.card("guard").id;
+404 | 		await rejects(t.hub.rotateSession("main", "age"), /turn_running/);
+              ^
+AssertionError: Missing expected rejection.
+ generatedMessage: false,
+     actual: undefined,
+   expected: /turn_running/,
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at innerFail (node:assert:50:27)
+      at expectsError (node:assert:385:14)
+      at assert.rejects (node:assert:434:17)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:404:9
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a forced rotation closes the open guard card with its reason and leaves no dialog; an age rotation waits for it [19.43ms]
+dialog answer choice: extension_ui_response: unknown_extension_ui_request
+dialog answer guard: extension_ui_response: unknown_extension_ui_request
+omo history read {"conv":"main","kind":"full","entries":0}
+AssertionError: the card's end
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:52:40
+(fail) bug 812 guard (unmutated): an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays [3024.97ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+423 | 	{ name: "a refusal counts only for the card's own answer, while the card is open and the service runs", run: (m) => withMain(m, async (t) => {
+424 | 		const owner = { conv: "main", scope: "conv:main", sessionPath: t.store.getConversation("main")!.threadId! };
+425 | 		t.raise(t.guardFrame("taken"));
+426 | 		t.answer("taken");
+427 | 		await t.until("the engine's receipt", () => t.card("taken").status === "delivered");
+428 | 		t.decisions.dialogAnswerRefused(owner, "taken", t.card("taken").submissionId!);
+                    ^
+TypeError: t.decisions.dialogAnswerRefused is not a function. (In 't.decisions.dialogAnswerRefused(owner, "taken", t.card("taken").submissionId)', 't.decisions.dialogAnswerRefused' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:428:15)
+      at async withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a refusal counts only for the card's own answer, while the card is open and the service runs [27.62ms]
+dialog answer guard: omo_disconnected
+dialog answer choice: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+AssertionError: the engine's receipt
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: undefined,
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at new AssertionError (internal:assert/assertion_error:239:27)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:52:40
+(fail) bug 812 guard (unmutated): an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's [3027.58ms]
+dialog answer guard: omo_disconnected
+457 | 	{ name: "a guard answer that cannot go again says that its delivery is unknown", run: (m) => withMain(m, async (t) => {
+458 | 		t.raise(t.guardFrame("guard"));
+459 | 		t.engine.answering = "never sees";
+460 | 		t.answer("guard");
+461 | 		await t.hub.onOmoStatus("disconnected");
+462 | 		t.decisions.resendGuardAnswer(t.card("guard").id);
+                    ^
+TypeError: t.decisions.resendGuardAnswer is not a function. (In 't.decisions.resendGuardAnswer(t.card("guard").id)', 't.decisions.resendGuardAnswer' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:462:15)
+      at async withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a guard answer that cannot go again says that its delivery is unknown [25.65ms]
+dialog answer lost: omo_disconnected
+dialog answer taken: omo_disconnected
+omo history read {"conv":"main","kind":"full","entries":0}
+470 | 		t.answer("taken");
+471 | 		await t.hub.onOmoStatus("disconnected");
+472 | 		t.engine.waiting = [];
+473 | 		t.engine.receipts = [{ uiRequestId: "taken", answerId: t.card("taken").submissionId! }];
+474 | 		t.hub.finishActivityRecovery(await t.hub.onOmoStatus("ready"));
+475 | 		strictEqual(t.card("taken").status, "delivered");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'needs_review'
+- 'delivered'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "delivered",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:475:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): after a reconnect an answer no guard waits for closes its card as not arrived, and one the engine lists as taken is delivered [23.38ms]
+dialog answer guard: omo_disconnected
+dialog answer choice: omo_disconnected
+484 | 		t.answer("choice", "A");
+485 | 		await t.hub.onOmoStatus("disconnected");
+486 | 		const held = ["needs_review", "owner_disconnected"];
+487 | 		deepStrictEqual([t.card("choice").status, t.card("choice").reason], held);
+488 | 		t.decisions.dialogAnswersReceived(owner, ["guard", "choice"].map((id) => ({ uiRequestId: id, answerId: t.card(id).submissionId! })));
+489 | 		strictEqual(t.card("guard").status, "delivered");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'needs_review'
+- 'delivered'
+
+ generatedMessage: true,
+     actual: "needs_review",
+   expected: "delivered",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:489:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a receipt after a lost link delivers a guard card, and leaves another dialog's card held for its lost owner as before [19.71ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 812 guard (unmutated): a receipt delivers another dialog's card held as unknown, as before [16.23ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+5122 | 			if (contextReason?.startsWith("work_")) throw new DecisionStoreError("decision_conflict", decision);
+5123 | 			const guardCard = gitGuardCard(decision);
+5124 | 			// Bug 591: a git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
+5125 | 			// no waiting call would hand "proceed" to a session that has nothing to approve with it.
+5126 | 			if (guardCard && (request.mode === "resume" ||
+5127 | 				(request.mode === "answer" && liveBinding === undefined))) throw new DecisionStoreError("invalid_decision_answer", decision);
+                                                                            ^
+error: invalid_decision_answer
+   decision: {
+  id: "ed9d3508-683f-41b2-8915-7f81f969efd7",
+  revision: 2,
+  ownerConv: "main",
+  scope: "conv:main",
+  workId: null,
+  sourceSessionPath: "<user temp>/zgw-guard-turn-end-y3lMel/sessions/zgw-main.jsonl",
+  sourceRequestId: "guard",
+  sourceCommandSeq: null,
+  legacyActionId: "conv:main::guard",
+  method: "select",
+  permission: false,
+  required: true,
+  payload: [Object ...],
+  bindingState: "unknown",
+  deadlineAt: 1798210756343,
+  status: "needs_review",
+  submissionId: null,
+  submissionRevision: null,
+  submissionMode: null,
+  answer: null,
+  commandId: null,
+  answerRoute: null,
+  supersededBy: null,
+  reason: "engine_wait_cancelled",
+  createdAt: "2026-12-25T14:58:16.343Z",
+  updatedAt: "2026-12-25T14:58:16.343Z",
+},
+ awaitsHistory: false,
+       code: "invalid_decision_answer"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:5127:70)
+      at transaction (bun:sqlite:400:27)
+      at claimDecision (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:5233:6)
+      at answer (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/decisions.ts:368:89)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:509:6)
+      at async withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:503:64)
+(fail) bug 812 guard (unmutated): a session that ends while the answer is on its way keeps the card until the engine's word on that answer [18.25ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+517 | 	} },
+518 | 	{ name: "an answer given while a rotation reads the session keeps that session, so its approval is not lost", run: (m) => withMain(m, async (t) => {
+519 | 		t.raise(t.guardFrame("guard"));
+520 | 		await t.end();
+521 | 		t.engine.duringState = () => { t.answer("guard"); };
+522 | 		await rejects(t.hub.rotateSession("main", "size"), /turn_running/);
+              ^
+AssertionError: The input did not match the regular expression /turn_running/. Input:
+
+'Error: invalid_decision_answer'
+
+ generatedMessage: true,
+   expected: /turn_running/,
+   operator: "rejects",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at expectedException (node:assert:327:33)
+      at expectsError (node:assert:395:20)
+      at assert.rejects (node:assert:434:17)
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:522:9
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+
+5122 | 			if (contextReason?.startsWith("work_")) throw new DecisionStoreError("decision_conflict", decision);
+5123 | 			const guardCard = gitGuardCard(decision);
+5124 | 			// Bug 591: a git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
+5125 | 			// no waiting call would hand "proceed" to a session that has nothing to approve with it.
+5126 | 			if (guardCard && (request.mode === "resume" ||
+5127 | 				(request.mode === "answer" && liveBinding === undefined))) throw new DecisionStoreError("invalid_decision_answer", decision);
+                                                                            ^
+error: invalid_decision_answer
+   decision: {
+  id: "054c8fbd-1d86-4ca4-86f5-6acc4a4b6c94",
+  revision: 2,
+  ownerConv: "main",
+  scope: "conv:main",
+  workId: null,
+  sourceSessionPath: "<user temp>/zgw-guard-turn-end-m2Wsnb/sessions/zgw-main.jsonl",
+  sourceRequestId: "guard",
+  sourceCommandSeq: null,
+  legacyActionId: "conv:main::guard",
+  method: "select",
+  permission: false,
+  required: true,
+  payload: [Object ...],
+  bindingState: "unknown",
+  deadlineAt: 1798210756359,
+  status: "needs_review",
+  submissionId: null,
+  submissionRevision: null,
+  submissionMode: null,
+  answer: null,
+  commandId: null,
+  answerRoute: null,
+  supersededBy: null,
+  reason: "engine_wait_cancelled",
+  createdAt: "2026-12-25T14:58:16.359Z",
+  updatedAt: "2026-12-25T14:58:16.360Z",
+},
+ awaitsHistory: false,
+       code: "invalid_decision_answer"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:5127:70)
+      at transaction (bun:sqlite:400:27)
+      at claimDecision (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/store.ts:5233:6)
+      at answer (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/decisions.ts:368:89)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:521:36)
+      at command (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:100:5)
+      at rotateSession (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/src/hub.ts:2746:42)
+      at async waitForActual (node:assert:359:24)
+      at async assert.rejects (node:assert:434:77)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:522:9)
+      at async withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): an answer given while a rotation reads the session keeps that session, so its approval is not lost [16.50ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+525 | 	}) },
+526 | 	{ name: "a session the engine closed or an update moved closes its guard card with the same true reason", run: (m) => withMain(m, async (t) => {
+527 | 		t.raise(t.guardFrame("guard"));
+528 | 		await t.end();
+529 | 		await t.hub.onEvent({ type: "session_closed", sessionId: t.session() } as never);
+530 | 		deepStrictEqual(t.shown("guard"), ENDED);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   allowedActions: [
++     'recheck'
++   ],
++   reason: 'engine_wait_cancelled',
++   status: 'needs_review'
+-   allowedActions: [],
+-   reason: 'git_guard_ended',
+-   status: 'closed'
+  }
+
+ generatedMessage: true,
+     actual: {
+  status: "needs_review",
+  reason: "engine_wait_cancelled",
+  allowedActions: [ "recheck" ],
+},
+   expected: {
+  status: "closed",
+  reason: "git_guard_ended",
+  allowedActions: [],
+},
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:530:3
+      at withMain (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-turn-end.guards.ts:179:9)
+(fail) bug 812 guard (unmutated): a session the engine closed or an update moved closes its guard card with the same true reason [16.47ms]
+
+test/unit/git-guard-approval.test.ts:
+91 | 		const main = t.session("main", MAIN);
+92 | 		strictEqual(await main.bash(), "refused");
+93 | 		strictEqual(await main.bash(), "refused", "no approval before the answer");
+94 | 		await main.answer(PROCEED);
+95 | 		strictEqual(main.told.length, 1);
+96 | 		strictEqual(await main.bash(), "runs");
+       ^
+AssertionError: Expected values to be strictly equal:
+
+'refused' !== 'runs'
+
+ generatedMessage: true,
+     actual: "refused",
+   expected: "runs",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-approval.guards.ts:96:3
+      at rig (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-approval.guards.ts:42:14)
+      at processTicksAndRejections (native:7:39)
+(fail) bug 406 guard (unmutated): main's approved commit reaches git without a second card, git's hook uses the approval up, and the next one asks again [527.29ms]
+(pass) bug 406 guard (unmutated): an answer that is not a proceed approves nothing [459.06ms]
+(pass) bug 406 guard (unmutated): a file changed after the card opened is asked about again, whether it changed before or after the answer [718.53ms]
+(pass) bug 406 guard (unmutated): content that already passed, and a commit with nothing staged, reach git without a check as before [192.31ms]
+(pass) bug 406 guard (unmutated): only the same session's approval counts: not another session's, not engine git's [384.18ms]
+139 | 		strictEqual(await t.session("main", MAIN).bash(), "refused");
+140 | 		let now = 5_000;
+141 | 		const state = new m.guard.GuardState(t.stateDir, () => now);
+142 | 		state.approve("k", MAIN);
+143 | 		now += TEN_MINUTES - 1;
+144 | 		ok(state.hasApproval("k", MAIN));
+                 ^
+TypeError: state.hasApproval is not a function. (In 'state.hasApproval("k", MAIN)', 'state.hasApproval' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-approval.guards.ts:144:12)
+      at async rig (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-approval.guards.ts:42:14)
+(fail) bug 406 guard (unmutated): an approval ten minutes old no longer counts [225.72ms]
+148 | 		ok(!state.hasApproval("k", MAIN));
+149 | 	}) },
+150 | 	{ name: "where git would run without the guard's hook an approval does not open the check", run: (m) => rig(m, async (t) => {
+151 | 		t.state.approve(t.key(), MAIN);
+152 | 		const main = t.session("main", MAIN);
+153 | 		strictEqual(await main.bash(), "runs");
+        ^
+AssertionError: Expected values to be strictly equal:
+
+'refused' !== 'runs'
+
+ generatedMessage: true,
+     actual: "refused",
+   expected: "runs",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-approval.guards.ts:153:3
+      at rig (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/unit/git-guard-approval.guards.ts:42:14)
+      at processTicksAndRejections (native:7:39)
+(fail) bug 406 guard (unmutated): where git would run without the guard's hook an approval does not open the check [220.88ms]
+(pass) bug 406 guard (unmutated): a work still asks inside its call, also with an unused approval of its session [214.53ms]
+(pass) bug 406 guard (unmutated): a push approval counts once for the commits its card showed; changed commits are refused [929.19ms]
+
+ 11 pass
+ 26 fail
+Ran 37 tests across 2 files. [19.52s]
+bun test v1.4.2 (744846f84)
+
+test/contract/git-guard.contract.test.ts:
+GIT_GUARD_E2E_FAILURE {"evidence":{},"decisions":[{"method":"select","status":"pending","permission":true,"title":"Permission request: eval"},{"method":"select","status":"submitted","permission":true,"title":"Permission request: eval"},{"method":"select","status":"delivered","permission":true,"title":"Permission request: eval"},{"method":"select","status":"pending","permission":true,"title":"Permission request: bash"},{"method":"select","status":"submitted","permission":true,"title":"Permission request: bash"},{"method":"select","status":"delivered","permission":true,"title":"Permission request: bash"},{"method":"select","status":"pending","permission":true,"title":"Permission request: external_directory"},{"method":"select","status":"submitted","permission":true,"title":"Permission request: external_directory"},{"method":"select","status":"delivered","permission":true,"title":"Permission request: external_directory"},{"method":"select","status":"pending","permission":false,"title":"Git security check: commit refused"},{"method":"select","status":"needs_review","permission":false,"title":"Git security check: commit refused"}],"ui":[{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"setStatus","title":""},{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"setStatus","title":""},{"method":"notify","title":""},{"method":"setStatus","title":""},{"method":"setStatus","title":""},{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"setWidget","title":""},{"method":"setStatus","title":""},{"method":"select","title":"Permission required: eval"},{"method":"select","title":"Permission required: bash"},{"method":"select","title":"Permission required: external_directory"},{"method":"select","title":"Git security check: commit refused"},{"method":"setStatus","title":""},{"method":"setStatus","title":""}],"said":["{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd><user temp>/zgw-contract-n05Gf4/work</cwd>\\n  <current_date>2026-12-25</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/fold","{\"role\":\"custom\",\"customType\":\"senpi-task.usage\",\"content\":\"<omo-senpi-task>\\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\\n- /tasks shows this session's children; task_output is for one midpoint sta","{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"ZGW_GIT_GUARD_E2E leak <user temp>/zgw-git-guard-e2e-cDrCcr/leak\"}],\"timestamp\":1798210705135,\"clientInputId\":\"8267bd22-a87b-48ee-ad3c-7b6e0dad5a87\",\"clientMessageId\":\"8267bd22-a87b-48ee-ad3c-7b6e0dad5a87\"}","{\"role\":\"custom\",\"customType\":\"senpi.todo-first-turn\",\"content\":\"<system-reminder>\\nThis is the first request of the session. Use the available tools to do the requested work. For work that changes or runs something, call the todo tool with op \\\"init\\\" and a phased list covering the whole request en","{\"role\":\"custom\",\"customType\":\"omo-onboarding:context\",\"content\":\"Answer fully; greet in their language; offer a one-line tour. On request/acceptance: Follow the built-in `onboarding` skill. Migration inventory (from the same scan omo setup runs): \\n\\nOnboarding scan b89f9b36-40f6-4355-9a36-41aea155","{\"role\":\"assistant\",\"content\":[{\"type\":\"toolCall\",\"id\":\"gg_leak\",\"name\":\"eval\",\"arguments\":{\"language\":\"js\",\"summary\":\"git commit\",\"code\":\"try { const r = await tool.bash({ command: \\\"git -C <user temp>/zgw-git-guard-e2e-cDrCcr/leak commit -m e2e\\\" }); print(\\\"RA","{\"role\":\"toolResult\",\"toolCallId\":\"gg_leak\",\"toolName\":\"eval\",\"content\":[{\"type\":\"text\",\"text\":\"ERR GIT_GUARD_BLOCKED commit key=71a792f70349\\nGit security check: commit refused\\nRepository: leak\\nFindings by rule: private-list 1 (1)\\nLocations:\\n- private-list file.txt:1\\nDo not print or copy the f","{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ZGW_GIT_GUARD_DONE leak blocked\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0},\"co"],"socket":["message.user","main.input","activity.updated","work.status","main.input.consumed","turn.started","progress.update","decision.updated","action.request","work.status","decision.updated","action.resolved","work.status","action.resolved","decision.updated","work.status","decision.updated","action.request","work.status","decision.updated","action.resolved","work.status","action.resolved","decision.updated","work.status","decision.updated","action.request","work.status","decision.updated","action.resolved","work.status","action.resolved","decision.updated","work.status","decision.updated","action.request","work.status","progress.update","message.delta","message.final","message.stats","activity.updated","decision.updated","action.resolved","turn.completed","work.status"]}
+zgw.native_lifecycle {"v":1,"gatewayId":"2ad1e506-25ca-420c-a59a-e9e2eadc0eae","pid":35371,"connectionGeneration":1,"seq":1,"at":1798210702934,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zigmini-gateway listening on http://127.0.0.1:58759 and device-login LAN http://127.0.0.1:58760 (omo ws://127.0.0.1:58770)
+zgw.recovery_receipt {"v":1,"gatewayId":"bfb757bc-9399-4af8-a1bb-44a336812b7a","pid":35371,"connectionGeneration":1,"seq":1,"at":1798210702943,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"db49e69b022fd547b367f629ba151bedd3c5223ce6dc4e23ecec5b84b5aba8e2"},"bridgeEpoch":"309baa21-bf56-43d1-b82d-f34861b08a78","nativeInstanceId":"705b3032-fb16-4206-990a-220d172bb022","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"2ad1e506-25ca-420c-a59a-e9e2eadc0eae","pid":35371,"connectionGeneration":1,"seq":2,"at":1798210702943,"event":"ready","bridgeEpoch":"309baa21-bf56-43d1-b82d-f34861b08a78","nativeInstanceId":"705b3032-fb16-4206-990a-220d172bb022","nativeGeneration":0}
+zgw.recovery_receipt {"v":1,"gatewayId":"bfb757bc-9399-4af8-a1bb-44a336812b7a","pid":35371,"connectionGeneration":1,"seq":2,"at":1798210702946,"event":"open_session","outcome":"requested","reason":null,"requestId":"gd5681db5-d59a-47a1-9e61-9a2bdd56bd25:5","requester":{"state":"identified","uuidSha256":"db49e69b022fd547b367f629ba151bedd3c5223ce6dc4e23ecec5b84b5aba8e2"},"bridgeEpoch":"309baa21-bf56-43d1-b82d-f34861b08a78","nativeInstanceId":"705b3032-fb16-4206-990a-220d172bb022","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"95f1118ed7332ddc78b129d85a61f5ecdd1a2fee076ec6e40c0c178d3ed62593","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"bfb757bc-9399-4af8-a1bb-44a336812b7a","pid":35371,"connectionGeneration":1,"seq":3,"at":1798210705106,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"gd5681db5-d59a-47a1-9e61-9a2bdd56bd25:5","requester":{"state":"identified","uuidSha256":"db49e69b022fd547b367f629ba151bedd3c5223ce6dc4e23ecec5b84b5aba8e2"},"bridgeEpoch":"309baa21-bf56-43d1-b82d-f34861b08a78","nativeInstanceId":"705b3032-fb16-4206-990a-220d172bb022","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"95f1118ed7332ddc78b129d85a61f5ecdd1a2fee076ec6e40c0c178d3ed62593","requestedDurableId":null,"attached":null,"returnedPathSha256":"95f1118ed7332ddc78b129d85a61f5ecdd1a2fee076ec6e40c0c178d3ed62593","returnedRoutingId":"rpc-705b3032-fb16-1","returnedDurableId":"01a2adb5-ce67-7526-959a-6338c657fcbb"},"failureSha256":null}
+omo history read {"conv":"main","kind":"full","entries":16}
+omo history read {"conv":"main","kind":"since","entries":19}
+[fake-model] fake model listening on 58761
+[bridge] omo bridge: using <user cache>/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<user temp>/zgw-contract-n05Gf4/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:58762 -> <user temp>/zgw-contract-n05Gf4/gateway/run/omo-rpc.sock (slot a, agent dir <user temp>/zgw-contract-n05Gf4/explicit-agent)
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-6, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+
+90 | 		await socket.wait((e) => e.type === "activity.updated" && e.conv === "main" && (e.data as { state?: unknown }).state === "idle",
+91 | 			socket.events.findIndex((e) => decisionOf(e)?.id === card.id), 60_000);
+92 | 		const listed = await (await device.request("/api/decisions")).json() as { decisions: DecisionInfo[] };
+93 | 		const shown = listed.decisions.find((d) => d.id === card.id);
+94 | 		expect({ status: shown?.status, bindingState: shown?.bindingState, allowedActions: shown?.allowedActions })
+95 | 			.toEqual({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
+         ^
+error: expect(received).toEqual(expected)
+
+  {
+    "allowedActions": [
+-     "answer",
++     "recheck",
+    ],
+-   "bindingState": "live",
+-   "status": "pending",
++   "bindingState": "unknown",
++   "status": "needs_review",
+  }
+
+- Expected  - 3
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/contract/git-guard.contract.test.ts:95:5)
+(fail) real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs [6737.57ms]
+
+test/contract/git-guard-idle-main.contract.test.ts:
+GUARD_IDLE_MAIN_FAILURE [["select",true,"pending",null,"live"],["select",true,"submitted",null,"live"],["select",true,"delivered","native_permission_receipt","closed"],["select",true,"pending",null,"live"],["select",true,"submitted",null,"live"],["select",true,"delivered","native_permission_receipt","closed"],["select",true,"pending",null,"live"],["select",true,"submitted",null,"live"],["select",true,"delivered","native_permission_receipt","closed"],["select",false,"pending",null,"live"],["select",false,"needs_review","engine_wait_cancelled","unknown"]]
+Id":"8b5354d5-35b5-493c-8e96-98fb7b7756d6","pid":35565,"connectionGeneration":1,"seq":2,"at":1798210709427,"event":"open_session","outcome":"requested","reason":null,"requestId":"g0796d033-c654-428c-85f0-c19b9e0bd1cf:5","requester":{"state":"identified","uuidSha256":"8f162de3ac395492ea1e4571347ba70c4e98f78f05837688ab8c2e8bbc8d7309"},"bridgeEpoch":"9c614102-cc2d-4a13-8947-76635160f8bc","nativeInstanceId":"19a4154b-b705-4957-b9bf-41a6ad03bfaa","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"9dab20006398f59638bcb04df832770fd29a3dde98cf7f623b61e8ead10e360a","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"8b5354d5-35b5-493c-8e96-98fb7b7756d6","pid":35565,"connectionGeneration":1,"seq":3,"at":1798210711654,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g0796d033-c654-428c-85f0-c19b9e0bd1cf:5","requester":{"state":"identified","uuidSha256":"8f162de3ac395492ea1e4571347ba70c4e98f78f05837688ab8c2e8bbc8d7309"},"bridgeEpoch":"9c614102-cc2d-4a13-8947-76635160f8bc","nativeInstanceId":"19a4154b-b705-4957-b9bf-41a6ad03bfaa","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"9dab20006398f59638bcb04df832770fd29a3dde98cf7f623b61e8ead10e360a","requestedDurableId":null,"attached":null,"returnedPathSha256":"9dab20006398f59638bcb04df832770fd29a3dde98cf7f623b61e8ead10e360a","returnedRoutingId":"rpc-19a4154b-b705-1","returnedDurableId":"01a2adb5-e7b9-73f6-b143-c10f640fa8af"},"failureSha256":null}
+omo history read {"conv":"main","kind":"full","entries":16}
+omo history read {"conv":"main","kind":"since","entries":19}
+zgw.native_lifecycle {"v":1,"gatewayId":"59f12967-13b5-4cf4-b1f6-9cd39626352e","pid":35676,"connectionGeneration":1,"seq":1,"at":1798210712545,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zigmini-gateway listening on http://127.0.0.1:58788 and device-login LAN http://127.0.0.1:58789 (omo ws://127.0.0.1:58795)
+zgw.recovery_receipt {"v":1,"gatewayId":"c0cc3446-1672-44ba-b68d-c394dec6c2f7","pid":35676,"connectionGeneration":1,"seq":1,"at":1798210712552,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"8f162de3ac395492ea1e4571347ba70c4e98f78f05837688ab8c2e8bbc8d7309"},"bridgeEpoch":"9c614102-cc2d-4a13-8947-76635160f8bc","nativeInstanceId":"19a4154b-b705-4957-b9bf-41a6ad03bfaa","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"59f12967-13b5-4cf4-b1f6-9cd39626352e","pid":35676,"connectionGeneration":1,"seq":2,"at":1798210712552,"event":"ready","bridgeEpoch":"9c614102-cc2d-4a13-8947-76635160f8bc","nativeInstanceId":"19a4154b-b705-4957-b9bf-41a6ad03bfaa","nativeGeneration":0}
+zgw.recovery_receipt {"v":1,"gatewayId":"c0cc3446-1672-44ba-b68d-c394dec6c2f7","pid":35676,"connectionGeneration":1,"seq":2,"at":1798210712554,"event":"open_session","outcome":"requested","reason":null,"requestId":"gcfede268-7e9c-494c-9f2d-eabf99cfd02f:5","requester":{"state":"identified","uuidSha256":"8f162de3ac395492ea1e4571347ba70c4e98f78f05837688ab8c2e8bbc8d7309"},"bridgeEpoch":"9c614102-cc2d-4a13-8947-76635160f8bc","nativeInstanceId":"19a4154b-b705-4957-b9bf-41a6ad03bfaa","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"9dab20006398f59638bcb04df832770fd29a3dde98cf7f623b61e8ead10e360a","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"c0cc3446-1672-44ba-b68d-c394dec6c2f7","pid":35676,"connectionGeneration":1,"seq":3,"at":1798210712561,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"gcfede268-7e9c-494c-9f2d-eabf99cfd02f:5","requester":{"state":"identified","uuidSha256":"8f162de3ac395492ea1e4571347ba70c4e98f78f05837688ab8c2e8bbc8d7309"},"bridgeEpoch":"9c614102-cc2d-4a13-8947-76635160f8bc","nativeInstanceId":"19a4154b-b705-4957-b9bf-41a6ad03bfaa","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"9dab20006398f59638bcb04df832770fd29a3dde98cf7f623b61e8ead10e360a","requestedDurableId":null,"attached":true,"returnedPathSha256":"9dab20006398f59638bcb04df832770fd29a3dde98cf7f623b61e8ead10e360a","returnedRoutingId":"rpc-19a4154b-b705-1","returnedDurableId":"01a2adb5-e7b9-73f6-b143-c10f640fa8af"},"failureSha256":null}
+[fake-model] fake model listening on 58790
+[bridge] omo bridge: using <user cache>/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<user temp>/zgw-contract-8untT0/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:58791 -> <user temp>/zgw-contract-8untT0/gateway/run/omo-rpc.sock (slot a, agent dir <user temp>/zgw-contract-8untT0/explicit-agent)
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-6, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+
+57 | 			const waiter = {
+58 | 				predicate,
+59 | 				resolve: (event: Envelope) => { finish(); resolve(event); },
+60 | 				reject: (error: Error) => { finish(); reject(error); },
+61 | 			};
+62 | 			const timer = setTimeout(() => waiter.reject(new Error("inbox_event_timeout")), timeoutMs);
+                                                         ^
+error: inbox_event_timeout
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/fixtures/inbox-server.ts:62:53)
+(fail) main's card takes its answer after the turn and a gateway restart; the same commit passes once, changed content asks again [66479.29ms]
+GUARD_IDLE_MAIN_FAILURE [["select",true,"pending",null,"live"],["select",true,"submitted",null,"live"],["select",true,"delivered","native_permission_receipt","closed"],["select",true,"pending",null,"live"],["select",true,"submitted",null,"live"],["select",true,"delivered","native_permission_receipt","closed"],["select",true,"pending",null,"live"],["select",true,"submitted",null,"live"],["select",true,"delivered","native_permission_receipt","closed"],["select",false,"pending",null,"live"],["select",false,"needs_review","engine_wait_cancelled","unknown"]]
+zgw.native_lifecycle {"v":1,"gatewayId":"bbf7ddf8-082d-460f-b4bf-fb4fae190cc1","pid":36030,"connectionGeneration":1,"seq":1,"at":1798210775918,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zigmini-gateway listening on http://127.0.0.1:58847 and device-login LAN http://127.0.0.1:58848 (omo ws://127.0.0.1:58852)
+zgw.recovery_receipt {"v":1,"gatewayId":"4fb363ff-8ddd-4eee-9287-dc0dd2e92b1b","pid":36030,"connectionGeneration":1,"seq":1,"at":1798210775926,"event":"handshake","outcome":"acknowledged","reason":null,"requestId":null,"requester":{"state":"identified","uuidSha256":"c8e54f59902383a556bb661c5db6a48d24222ba51151d85eef693e412bcceab5"},"bridgeEpoch":"73759ab8-2d5f-46b4-8f83-1aafa18fe87a","nativeInstanceId":"59009ee4-d744-4a7a-adbe-1cfb8d695118","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"bbf7ddf8-082d-460f-b4bf-fb4fae190cc1","pid":36030,"connectionGeneration":1,"seq":2,"at":1798210775926,"event":"ready","bridgeEpoch":"73759ab8-2d5f-46b4-8f83-1aafa18fe87a","nativeInstanceId":"59009ee4-d744-4a7a-adbe-1cfb8d695118","nativeGeneration":0}
+zgw.recovery_receipt {"v":1,"gatewayId":"4fb363ff-8ddd-4eee-9287-dc0dd2e92b1b","pid":36030,"connectionGeneration":1,"seq":2,"at":1798210775927,"event":"open_session","outcome":"requested","reason":null,"requestId":"gcb8e688d-1e36-4f69-89bb-cff22779f66a:5","requester":{"state":"identified","uuidSha256":"c8e54f59902383a556bb661c5db6a48d24222ba51151d85eef693e412bcceab5"},"bridgeEpoch":"73759ab8-2d5f-46b4-8f83-1aafa18fe87a","nativeInstanceId":"59009ee4-d744-4a7a-adbe-1cfb8d695118","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"622d6131dda17bf8ec2f82652f7d4800ac45dcaa5c780ea8010daacb7d2a4caf","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+zgw.recovery_receipt {"v":1,"gatewayId":"4fb363ff-8ddd-4eee-9287-dc0dd2e92b1b","pid":36030,"connectionGeneration":1,"seq":3,"at":1798210778188,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"gcb8e688d-1e36-4f69-89bb-cff22779f66a:5","requester":{"state":"identified","uuidSha256":"c8e54f59902383a556bb661c5db6a48d24222ba51151d85eef693e412bcceab5"},"bridgeEpoch":"73759ab8-2d5f-46b4-8f83-1aafa18fe87a","nativeInstanceId":"59009ee4-d744-4a7a-adbe-1cfb8d695118","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"622d6131dda17bf8ec2f82652f7d4800ac45dcaa5c780ea8010daacb7d2a4caf","requestedDurableId":null,"attached":null,"returnedPathSha256":"622d6131dda17bf8ec2f82652f7d4800ac45dcaa5c780ea8010daacb7d2a4caf","returnedRoutingId":"rpc-59009ee4-d744-1","returnedDurableId":"01a2adb6-eb7c-7859-822a-461bb956287d"},"failureSha256":null}
+omo history read {"conv":"main","kind":"full","entries":16}
+omo history read {"conv":"main","kind":"since","entries":19}
+omo history read {"conv":"main","kind":"since","entries":4}
+[fake-model] fake model listening on 58849
+[bridge] omo bridge: using <user cache>/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix://<user temp>/zgw-contract-vjcyZf/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:58850 -> <user temp>/zgw-contract-vjcyZf/gateway/run/omo-rpc.sock (slot a, agent dir <user temp>/zgw-contract-vjcyZf/explicit-agent)
+[bridge] agent rules: package=used(~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/assets/agent/gateway-rules.md) install=missing
+[bridge] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-6, anthropic-subscription/claude-fable-5-2, kimi-coding/kimi-k3.1-pro); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge] thread wake: the device service answered no delivery connection: insecure_state_dir: the dir is missing
+
+57 | 			const waiter = {
+58 | 				predicate,
+59 | 				resolve: (event: Envelope) => { finish(); resolve(event); },
+60 | 				reject: (error: Error) => { finish(); reject(error); },
+61 | 			};
+62 | 			const timer = setTimeout(() => waiter.reject(new Error("inbox_event_timeout")), timeoutMs);
+                                                         ^
+error: inbox_event_timeout
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-812-b8b9b24d/test/fixtures/inbox-server.ts:62:53)
+(fail) main's card nobody answers closes when its time runs out, says why in the inbox and the chat, and main is not told [66538.87ms]
+
+ 0 pass
+ 3 fail
+ 3 expect() calls
+Ran 3 tests across 2 files. [139.80s]
+RED UNIT_EXIT=1 CONTRACT_EXIT=1

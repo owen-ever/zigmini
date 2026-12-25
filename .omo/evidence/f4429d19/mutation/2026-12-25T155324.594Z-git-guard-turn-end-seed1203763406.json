@@ -1,0 +1,121 @@
+{
+  "target": "bug 812 guard card after the turn (src/approvals.ts endTurn; src/hub.ts turn end, reconnect, release, provider retry; src/decisions.ts guardCardsEnded, dialogEnded; src/engine/provider-retry.ts)",
+  "seed": 1203763406,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 23796,
+  "results": [
+    {
+      "id": "src/engine/provider-retry.ts#logical-flip#0#(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;",
+      "file": "src/engine/provider-retry.ts",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "\t\t(state.pendingDialogs !== undefined && (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;",
+      "after": "\t\t(state.pendingDialogs !== undefined || (!Array.isArray(state.pendingDialogs) || state.pendingDialogs.some((dialog) => holds(dialog))))) return null;",
+      "killedBy": "an open guard card does not hold main's provider retry: the provider retry",
+      "verdict": "killed",
+      "ms": 3436
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(GIT_GUARD_ENDED));",
+      "file": "src/hub.ts",
+      "line": 4965,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.dialogs.cancel(scopedActionId(decision.scope, decision.sourceRequestId), say(GIT_GUARD_ENDED));",
+      "after": "",
+      "killedBy": "a forced rotation closes the open guard card with its reason and leaves no dialog; an age rotation waits for it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 1036
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (this.stopped) return [];",
+      "file": "src/decisions.ts",
+      "line": 715,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.stopped) return [];",
+      "after": "",
+      "killedBy": "a stopped decision service closes no card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 998
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#return this.refresh();",
+      "file": "src/decisions.ts",
+      "line": 699,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn this.refresh();",
+      "after": "",
+      "killedBy": "a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: decision_conflict",
+      "verdict": "killed",
+      "ms": 229
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.refresh();",
+      "file": "src/decisions.ts",
+      "line": 644,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refresh();",
+      "after": "",
+      "killedBy": "an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays: the card's end",
+      "verdict": "killed",
+      "ms": 4139
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.endGuardCard(decision);#copy2",
+      "file": "src/decisions.ts",
+      "line": 643,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.endGuardCard(decision);",
+      "after": "",
+      "killedBy": "an answer the engine refuses closes the guard card and says that it did not arrive; another dialog's card stays: the card's end",
+      "verdict": "killed",
+      "ms": 4150
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#this.ownedOpenDecisions(\"main\").some(decision => decision.scope === this.conversationScope(\"main\") && !markedGuardCard(decision));",
+      "file": "src/hub.ts",
+      "line": 4615,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tthis.ownedOpenDecisions(\"main\").some(decision => decision.scope === this.conversationScope(\"main\") && !markedGuardCard(decision));",
+      "after": "\t\t\t\tthis.ownedOpenDecisions(\"main\").some(decision => decision.scope === this.conversationScope(\"main\") && markedGuardCard(decision));",
+      "killedBy": "an open guard card does not hold main's provider retry: the provider retry",
+      "verdict": "killed",
+      "ms": 3478
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (submissionId !== null && error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);",
+      "file": "src/hub.ts",
+      "line": 4749,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\tif (submissionId !== null && error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);",
+      "after": "\t\t\t\t\t\tif (submissionId !== null || error instanceof OmoCommandError) this.decisions?.dialogAnswerRefused(owner, sourceRequestId, submissionId);",
+      "killedBy": "an answer lost with the link goes again when the reconnect raises the guard's dialog, and only the guard's: the engine still waits",
+      "verdict": "killed",
+      "ms": 1100
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#if (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "file": "src/decisions.ts",
+      "line": 697,
+      "operator": "equality-flip",
+      "before": "\t\tif (by === \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "after": "\t\tif (by !== \"cancelled\" && engineTold && markedGuardCard(decision) && decision.submissionId === null) {",
+      "killedBy": "a Stop of main ends the guard's wait and closes its card with the reason; other cards stay as before: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 225
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "file": "src/decisions.ts",
+      "line": 632,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t!(decision.status === \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "after": "\t\t\t\t!(decision.status !== \"submitted\" || (decision.status === \"needs_review\" && (decision.reason === \"receipt_unknown\" || markedGuardCard(decision))))) continue;",
+      "killedBy": "main's guard card stays answerable after its turn and later turns, and the answer reaches the waiting guard once: the engine's receipt",
+      "verdict": "killed",
+      "ms": 3194
+    }
+  ],
+  "survivors": []
+}

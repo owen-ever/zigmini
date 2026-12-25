@@ -4,7 +4,7 @@ import { localRequest } from "../../src/local-request.ts";
 import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
-	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GuardState, inGuardDirs, inMemoryStore,
+	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GUARD_ENV_STATE, GuardState, inGuardDirs, inMemoryStore,
 	proceedLabel, runGuardScan, scanCommand, withGuardAllow, withoutGuardEnv, type GuardDenial, type GuardLanguage,
 } from "../../src/security/git-guard.ts";
 import { readUiLanguage } from "../../src/ui-language.ts";
@@ -132,6 +132,16 @@ export default function gitGuard(pi: ExtensionApi): void {
 		return { approved: false, note: `${card.text}\n${note.later}` };
 	};
 
+	/**
+	 * Bug 406: main runs the approved commit again. Its approval lets it reach git, whose hook uses the approval up, so it counts
+	 * once. Only main's own session file counts, and only while this process hands git the guard's hooks (bypassReason refuses
+	 * every command that would leave them out). A work has its answer inside the refused call and always asks here.
+	 */
+	const approvedForHook = (key: string, ctx: Context): boolean => {
+		const sessionFile = ctx.sessionManager.getSessionFile();
+		return isMain && sessionFile !== undefined && process.env[GUARD_ENV_STATE] === dirs.state && state.hasApproval(key, sessionFile);
+	};
+
 	pi.on("tool_call", async (event, ctx) => {
 		const cwd = ctx.cwd ?? process.cwd();
 		if ((event.toolName === "write" || event.toolName === "edit") && typeof event.input.path === "string" && inGuardDirs(event.input.path, guarded, cwd)) {
@@ -155,7 +165,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 			try { target = commitTarget(plan.repo, plan.all, gitEnv); }
 			catch { continue; }
 			try {
-				if (target.entries.length === 0 || state.hasPass(target.key)) continue;
+				if (target.entries.length === 0 || state.hasPass(target.key) || approvedForHook(target.key, ctx)) continue;
 				const outcome = await runGuardScan(scanCommand(packageRoot, target.repo, ["--scope", "staged"]), { cwd: target.repo, env: target.env });
 				if (outcome.kind === "pass") { state.recordPass(target.key); continue; }
 				if (outcome.kind === "disabled") continue;
