@@ -136,7 +136,7 @@ async function rig(m: Modules, setup: Setup, run: (r: ReturnType<typeof parts>) 
 	globalThis.fetch = r.fetch as typeof fetch;
 	m.override({ query: r.query, agentDir: dir, env: { CLAUDE_CODE_EXECUTABLE: r.executable }, ...(setup.timeoutMs === undefined ? {} : { timeoutMs: setup.timeoutMs }) });
 	try { await run(r); } finally {
-		r.stop();
+		await r.stop();
 		m.reset();
 		globalThis.fetch = realFetch;
 		rmSync(dir, { recursive: true, force: true });
@@ -196,7 +196,12 @@ function parts(m: Modules, dir: string, setup: Setup) {
 			this.begin();
 			while (!(await m.fill(CLAUDE))) { /* the look is still under way */ }
 		},
-		stop: () => polling?.stop(),
+		/** A look under way writes the shared reading at its end, so the agent folder can go only after it. */
+		async stop(): Promise<void> {
+			if (polling === undefined) return;
+			while (!(await m.fill(CLAUDE))) { /* the look is still under way */ }
+			polling.stop();
+		},
 		limits: (): Limits | undefined => m.snapshot().find((limits) => limits.account === name),
 		week: (limits = m.snapshot().find((entry) => entry.account === name)) => limits?.windows.find((window) => window.label === "7d")?.usedPercent,
 		cached: () => (JSON.parse(readFileSync(cachePath, "utf8")) as { accounts: Record<string, { readonly nextAt: number; readonly tokenExpiredAt?: number }> }).accounts[`${CLAUDE}/${name}`],
