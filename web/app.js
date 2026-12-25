@@ -172,8 +172,8 @@ const state = {
 const agentState = { list: [], loaded: false, writes: 0, locked: false };
 // Listeners of "지금 적용" requests that wait for their rotation and the new session's agent.applied (agent-ux todo 21).
 const applyWaits = new Set();
-// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
-// state.running stays the sole input of #interrupt, and history pages never write here.
+// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the engine line and the agent
+// group; state.running stays the sole input of #interrupt, and history pages never write here.
 const activity = createActivity();
 const turnStats = createTurnStats();
 const HISTORY_PAGE = 100;
@@ -194,11 +194,6 @@ function out(node) {
 
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
-}
-
-function renderActivity() {
-	$("head-avatar").classList.toggle("busy", isBusy(activity, state.current));
-	renderOmo();
 }
 
 // The profile nickname names the user's messages, the profile and the 작업 상태 user card; double-click the profile to edit.
@@ -1704,7 +1699,7 @@ function selectConversation(requested, resume = false) {
 	renderConversations();
 	renderAgentProfile();
 	renderInterrupt();
-	renderActivity();
+	renderOmo();
 	renderSessionTransition();
 	if (canResume) {
 		sendHistory({ conv: id, after: hist.newest });
@@ -1881,7 +1876,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data)) {
-				if (e.conv === state.current) renderActivity();
+				if (e.conv === state.current) renderOmo();
 				renderAgentGroup();
 			}
 			return;
@@ -2415,8 +2410,7 @@ function connect() {
 		historyRequests.length = 0;
 		connState = "connected";
 		renderConn();
-		$("head-avatar").classList.add("live");
-		renderActivity();
+		renderOmo();
 		inbox.online = true;
 		void securityInbox.connect();
 		void allowedValues.connect();
@@ -2452,8 +2446,7 @@ function connect() {
 		outbox.disconnect();
 		documents.disconnect();
 		renderConn();
-		$("head-avatar").classList.remove("live");
-		renderActivity();
+		renderOmo();
 		state.sessionTransitions.clear();
 		// A forced change's frames are live only: one missed while disconnected would leave its status line up for good.
 		state.sessionForces.clear();

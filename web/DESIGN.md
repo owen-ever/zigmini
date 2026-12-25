@@ -96,8 +96,7 @@ connection's snapshot or while disconnected the drawing dims and the caption say
 width; its own Zig button, Esc or browser Back return to the chat. Desktop Zig click focuses the region.
 
 ## 6. Motion and interaction
-Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
-busy cycle 1000ms, transform-only, with reduced-motion handling.
+The head Zig stands still, also while the gateway is connected and while Zig works (user, 2026-12-26, bug 814).
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a
 packet travels a link (0.9s) and the chip frame pulses when that item's state/time changes, and the hub
 ring turns slowly while anything runs. Added 2026-10-04 (user): the hub shoots a small glowing dot along
