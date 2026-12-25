@@ -319,6 +319,7 @@ const STRINGS = [
 	["decision.gitGuardExpired", "No answer came in time, so the git command stayed blocked. Run it again to get a new card.", "제한 시간 안에 답이 없어 git 명령은 막힌 채 끝났습니다. 다시 실행하면 새 카드가 뜹니다."],
 	["decision.gitGuardEnded", "Closed before an answer came: the task was stopped, or its session was replaced or restarted. The git command stayed blocked. Run it again to get a new card.", "답이 오기 전에 작업이 중단됐거나 세션이 바뀌거나 다시 시작돼 닫았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다."],
 	["decision.gitGuardUnsent", "Closed: your answer did not arrive, because the git check no longer waited for it. The git command stayed blocked. Run it again to get a new card.", "답이 전달되지 않아 닫았습니다. git 검사가 더는 답을 기다리지 않았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다."],
+	["decision.gitGuardReplaced", "Closed: git was run again with changed files, and a new card asks about them.", "파일이 바뀐 뒤 git을 다시 실행해서 닫았습니다. 바뀐 내용은 새 카드가 묻습니다."],
 	["decision.offline.answer", "Disconnected, so the answer cannot be sent. Please send it once reconnected.", "연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요."],
 	["decision.offline.send", "Disconnected, so it cannot be sent. Try again once connected.", "연결이 끊겨 보낼 수 없습니다. 연결된 뒤 다시 시도하세요."],
 	["decision.offline.kept", "Could not reach the server. Your draft is kept; send it again once connected.", "서버에 연결할 수 없습니다. 작성 내용은 남아 있으니 연결된 뒤 다시 보내 주세요."],

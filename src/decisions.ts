@@ -8,7 +8,7 @@ import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import { brokenCardRef, WORK_BROKEN_CLOSED } from "./work-broken-card.ts";
 import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, INSTRUCTION_RELEASED, markedGuardCard, releasedMainCard, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, gitGuardCard, heldGuard, INSTRUCTION_RELEASED, markedGuardCard, releasedMainCard, releasedWorkQuestion, REPLACEMENT_REJECTED, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type HeldGuard, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -96,6 +96,12 @@ export const GIT_GUARD_ENDED: Text = {
 export const GIT_GUARD_UNSENT: Text = {
 	en: "Closed: your answer did not arrive, because the git check no longer waited for it. The git command stayed blocked. Run it again to get a new card",
 	ko: "답이 전달되지 않아 닫았습니다. git 검사가 더는 답을 기다리지 않았습니다. git 명령은 막힌 채로 남았습니다. 다시 실행하면 새 카드가 뜹니다",
+};
+
+/** Improvement 822: chat card footer of main's git guard card when main ran git again with changed files. */
+export const GIT_GUARD_REPLACED: Text = {
+	en: "Closed: git was run again with changed files, and a new card asks about them",
+	ko: "파일이 바뀐 뒤 git을 다시 실행해서 닫았습니다. 바뀐 내용은 새 카드가 묻습니다",
 };
 
 /** Bug 704: chat card footer of a permission card whose session moved to another engine; the tool call it asked for never ran. */
@@ -310,8 +316,8 @@ export class DecisionService {
 		if (unresolved(decision) && !["completed", "failed", "cancelled"].includes(work?.status ?? "") &&
 			decision.status !== "submitted") {
 			const context = this.store.decisionContextReason(decision);
-			if (brokenCardRef(decision)) {
-				// Bug 597: the gateway asked this, so no session can recheck or replace it; only the operator's answer goes.
+			if (brokenCardRef(decision) || heldGuard(decision)) {
+				// Bug 597, improvement 822: the gateway keeps this card, so no session can recheck or replace it; only the operator's answer goes.
 				allowedActions = context || decision.submissionId !== null ? [] : ["resume"];
 			} else if (context || decision.submissionId !== null || decision.bindingState === "unknown") {
 				allowedActions = ["recheck"];
@@ -534,6 +540,45 @@ export class DecisionService {
 	}
 
 	/**
+	 * Improvement 822: main's git security card, kept by the gateway from the moment the guard raises it. No session, engine or time
+	 * limit ends it; its answer goes to main's session of then as a new message, like a question main released. The same card again
+	 * opens nothing, and a card about changed files closes the ones it takes the place of. True when the gateway has the card, so the
+	 * caller ends the engine's wait; `opened` gets a card that is new in the inbox.
+	 */
+	holdGuardCard(owner: DecisionOwner, card: { readonly actionId: string; readonly sourceRequestId: string; readonly payload: Record<string, unknown> & { readonly guard: HeldGuard } },
+		opened: (decision: Decision) => void): boolean {
+		if (this.stopped) return false;
+		const source = { scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: card.sourceRequestId }, { guard } = card.payload;
+		if (this.store.getDecisionBySource(source)) return true;
+		const open = this.store.openDecisions(owner.scope).filter((decision) => decision.submissionId === null).flatMap((decision) => {
+			const held = heldGuard(decision);
+			return held ? [{ decision, held }] : [];
+		});
+		const shown = (payload: unknown) => record(payload) ? [payload.title, payload.detail, payload.options] : [];
+		if (open.some(({ decision, held }) => held.key === guard.key && held.engine === guard.engine && isDeepStrictEqual(shown(decision.payload), shown(card.payload)))) return true;
+		const sourceEventSeq = this.store.lastSeq(owner.conv, "message.user");
+		const sourceReferences = decisionContext(this.store, owner.conv, card.payload, sourceEventSeq);
+		const { id } = this.store.createDecision({
+			...source, ownerConv: owner.conv, legacyActionId: card.actionId, method: "select",
+			payload: { ...card.payload, sourceEventSeq, ...(sourceReferences.length > 0 ? { sourceReferences } : {}) },
+			bindingState: "closed", reason: "main_released",
+		});
+		for (const { decision, held } of open) {
+			if (guard.replaces.includes(held.card)) this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_replaced" });
+		}
+		this.refresh();
+		opened(this.required(id));
+		return true;
+	}
+
+	/** The owner stopped main, so its open git security cards close; an answer on its way keeps its card. */
+	stopGuardCards(scope: string): void {
+		if (this.stopped) return;
+		for (const decision of this.store.openDecisions(scope)) if (heldGuard(decision) && decision.submissionId === null) this.endGuardCard(decision);
+		this.refresh();
+	}
+
+	/**
 	 * User rule 2026-10-19: main never pauses on a question. A live main question without an idle deadline (its native
 	 * tool waits) stays open in the inbox without that wait, and its answer reaches main later as a follow-up command.
 	 * True when the caller must now end the native wait. A work question still pauses only its own work.
@@ -706,20 +751,6 @@ export class DecisionService {
 		this.refresh();
 	}
 
-	/**
-	 * Bug 812: closes the session's guard cards nobody waits on any more. `waiting`: the requests the engine still waits on,
-	 * read after its receipts, so an answer without a receipt did not arrive either; null: the session ended, and an answer on
-	 * its way keeps its card until its receipt or its refusal. Returns the closed cards; the caller ends their open dialogs.
-	 */
-	guardCardsEnded(owner: DecisionOwner, waiting: ReadonlySet<unknown> | null): Decision[] {
-		if (this.stopped) return [];
-		const ended = this.store.openDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&
-			markedGuardCard(decision) && (waiting === null ? decision.submissionId === null : !waiting.has(decision.sourceRequestId)))
-			.map((decision) => this.endGuardCard(decision));
-		if (ended.length > 0) this.refresh();
-		return ended;
-	}
-
 	private endGuardCard(decision: Decision): Decision {
 		const ended = this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "engine_wait_closed" });
 		return this.store.transitionDecision(ended.id, ended.revision, { status: "closed", reason: decision.submissionId === null ? "git_guard_ended" : "git_guard_unsent" });
@@ -728,7 +759,8 @@ export class DecisionService {
 	/**
 	 * Bug 419: the git guard closes its cards whose refused git the same session later ran again with a passing check (it
 	 * fixed the files, or the check works again). A card is the session's unanswered select of that tool call and title;
-	 * an answer on its way (submitted) keeps its receipt path. Returns the closed cards; the caller ends their open dialogs.
+	 * an answer on its way (submitted) keeps its receipt path. Main's card may be from an earlier session of main (improvement 822).
+	 * Returns the closed cards; the caller ends their open dialogs.
 	 */
 	guardCardsCleared(owner: DecisionOwner, value: unknown): Decision[] {
 		if (this.stopped) return [];
@@ -736,7 +768,7 @@ export class DecisionService {
 		const closed: Decision[] = [];
 		for (const decision of this.store.openDecisions(owner.scope)) {
 			const payload = record(decision.payload) ? decision.payload : {};
-			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "select" || decision.permission ||
+			if ((decision.sourceSessionPath !== owner.sessionPath && !heldGuard(decision)) || decision.method !== "select" || decision.permission ||
 				!unresolved(decision) || decision.status === "submitted" ||
 				!cards.some((card) => card.toolCallId === payload.toolCallId && card.title === payload.title)) continue;
 			closed.push(this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "git_guard_cleared" }));
@@ -890,7 +922,7 @@ export class DecisionService {
 								: decision.status === "closed"
 									? { kind: "cancel", reason: decision.reason === "git_guard_cleared" ? say(GIT_GUARD_CLEARED) : decision.reason === "git_guard_expired" ? say(GIT_GUARD_EXPIRED)
 										: decision.reason === "git_guard_ended" ? say(GIT_GUARD_ENDED) : decision.reason === "git_guard_unsent" ? say(GIT_GUARD_UNSENT)
-										: decision.reason === "engine_wait_closed" ? say(PERMISSION_WITHDRAWN)
+										: decision.reason === "git_guard_replaced" ? say(GIT_GUARD_REPLACED) : decision.reason === "engine_wait_closed" ? say(PERMISSION_WITHDRAWN)
 										: Object.hasOwn(WORK_BROKEN_CLOSED, decision.reason ?? "") ? say(WORK_BROKEN_CLOSED[decision.reason ?? ""]!) : decision.reason, supersededBy: decision.supersededBy }
 									: { ...answer, kind },
 						});

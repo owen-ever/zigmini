@@ -4,8 +4,8 @@ import { localRequest } from "../../src/local-request.ts";
 import { gatewayUrl } from "../../src/runtime/gateway-url.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
-	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GUARD_ENV_STATE, GuardState, inGuardDirs, inMemoryStore,
-	proceedLabel, runGuardScan, scanCommand, withGuardAllow, withoutGuardEnv, type GuardDenial, type GuardLanguage,
+	aboutCard, askedEntries, bypassReason, commitPlans, commitTarget, evalBypassReason, GIT_GUARD_ANSWER_RPC, guardCard, guardDirs, GUARD_ENV_MEMORY, GUARD_ENV_STATE,
+	GuardState, inGuardDirs, inMemoryStore, proceedLabel, runGuardScan, scanCommand, settlesCard, withGuardAllow, withHeldCard, withoutGuardEnv, type GuardDenial, type GuardLanguage,
 } from "../../src/security/git-guard.ts";
 import { readUiLanguage } from "../../src/ui-language.ts";
 import { parseWorkEnvelope } from "../../src/work-envelope.ts";
@@ -26,9 +26,8 @@ interface ExtensionApi {
 	on(event: "tool_call", handler: (event: ToolCall, ctx: Context) => unknown): void;
 	on(event: "tool_result", handler: (event: ToolResult, ctx: Context) => unknown): void;
 	on(event: "session_start" | "session_shutdown", handler: (event: unknown, ctx: Context) => unknown): void;
-	readonly rpc: { emit(name: string, data: unknown): void };
+	readonly rpc: { emit(name: string, data: unknown): void; handle(name: string, handler: (data: unknown) => unknown): void };
 	appendEntry(customType: string, data: unknown): void;
-	sendMessage(message: { customType: string; content: string; display: boolean }, options: { triggerTurn: boolean; deliverAs: "followUp" }): void;
 }
 
 const NOTE = {
@@ -69,6 +68,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 	const state = new GuardState(dirs.state);
 	const packageRoot = join(import.meta.dir, "..", "..");
 	const lang = (): GuardLanguage => readUiLanguage(home);
+	const plainEnv = () => withoutGuardEnv(process.env) as NodeJS.ProcessEnv;
 	const started = new Map<string, number>();
 
 	const notifyMain = async (ctx: Context, denial: GuardDenial, summary: string) => {
@@ -94,43 +94,58 @@ export default function gitGuard(pi: ExtensionApi): void {
 		}
 	};
 
+	const logFailure = (what: string) => (error: unknown) => { console.error(`git guard: ${what} failed: ${error instanceof Error ? error.message : String(error)}`); };
+
 	/**
-	 * Show the card. A work waits for the answer, as with any required question; main never pauses on a question, so it is
-	 * refused at once and a later "proceed" answer is recorded and announced to main as a follow-up message (not for engine
-	 * git, which has no session and retries on its own). The approval belongs to the denial's session file (bug 399). The
-	 * gateway takes the engine's reply to its answer as the card's receipt (bug 426). A card of a tool call stays recorded
-	 * until it is answered; a later pass of the same session, repository and kind closes it (bug 419, see tool_result).
-	 * "Allow and proceed" approves once like "proceed"; the gateway keeps the card's values in the allow list when the user
-	 * picks it (the allow line of the card's title, withGuardAllow).
+	 * Improvement 822: main never pauses on a question, and its card has no time limit. The gateway keeps the card and ends this
+	 * dialog at once, so the card outlives this session. The owner's answer comes back through GIT_GUARD_ANSWER_RPC, to the guard of
+	 * the session main has then. A card about the same files takes the place of the older one.
+	 */
+	const handOver = (denial: GuardDenial, card: ReturnType<typeof guardCard>, language: GuardLanguage, ctx: Context, toolCallId: string | undefined): void => {
+		const like = { conv: conv as string, repo: denial.repo ?? "", mode: denial.mode, engine: denial.sessionFile === null };
+		const content = denial.content ?? { entries: [], tips: [] }, proceed = proceedLabel(language);
+		const replaces = state.mainCards(like).filter((older) => aboutCard(older.card, content, plainEnv())).map(({ name }) => name);
+		const name = state.keepMainCard({ ...like, toolCallId: toolCallId ?? null, title: card.title.split("\n")[0] ?? "", key: denial.key,
+			approves: [proceed, ...(card.allow === null ? [] : [card.allow.option])], content: { ...content, entries: askedEntries(denial.outcome, content.entries) } });
+		const held = { card: name, key: denial.key, mode: denial.mode, repository: denial.repoName, engine: like.engine, proceed, replaces };
+		ctx.ui.select(withGuardAllow(withHeldCard(card.title, held), card.allow), [...card.options], toolCallId === undefined ? undefined : { toolCallId })
+			.catch(logFailure("card"));
+	};
+
+	/**
+	 * Show the card. A work waits for the answer, as with any required question; main is refused at once (handOver). A work's
+	 * approval belongs to the denial's session file (bug 399). The gateway takes the engine's reply to its answer as the card's
+	 * receipt (bug 426). A work's card stays recorded until it is answered; a later pass of the same session, repository and kind
+	 * closes it (bug 419, see tool_result). "Allow and proceed" approves once like "proceed"; the gateway keeps the card's values in
+	 * the allow list when the user picks it (the allow line of the card's title, withGuardAllow).
 	 */
 	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string | undefined): Promise<{ approved: boolean; note: string }> => {
 		const language = lang(), card = guardCard(denial, language), note = NOTE[language];
-		const approvedBy = (answer: string | undefined) => answer === proceedLabel(language) ? note.approved
-			: card.allow !== null && answer === card.allow.option ? note.allowed : null;
-		if (denial.outcome.kind === "unable" && isWork) void notifyMain(ctx, denial, card.title.split("\n").join(" / "));
-		const title = card.title.split("\n")[0];
-		const ask = async () => {
-			const open = toolCallId !== undefined && denial.sessionFile !== null && denial.repo !== undefined
-				? state.recordCard({ sessionFile: denial.sessionFile, repo: denial.repo, mode: denial.mode, toolCallId, title: title ?? "" }) : null;
-			const answer = await ctx.ui.select(withGuardAllow(card.title, card.allow), [...card.options], toolCallId === undefined ? undefined : { toolCallId });
-			if (answer !== undefined && open !== null) state.dropCard(open);
-			if (approvedBy(answer) !== null) state.approve(denial.key, denial.sessionFile);
-			return answer;
-		};
-		if (isWork) {
-			const answer = await ask();
-			const approval = approvedBy(answer);
-			if (approval !== null) { return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${approval}` }; }
-			return { approved: false, note: `${card.text}\n${note.user}: ${answer ?? "-"}\n${note.refused}` };
+		if (isMain) {
+			handOver(denial, card, language, ctx, toolCallId);
+			return { approved: false, note: `${card.text}\n${note.later}` };
 		}
-		void ask().then((answer) => {
-			const approval = approvedBy(answer);
-			if (approval === null || denial.sessionFile === null) return;
-			pi.sendMessage({ customType: "zgw.git_guard", content: `[git guard] ${title}: ${note.user}: ${answer}. ${approval}`, display: true },
-				{ triggerTurn: true, deliverAs: "followUp" });
-		}, (error: unknown) => { console.error(`git guard: card failed: ${error instanceof Error ? error.message : String(error)}`); });
-		return { approved: false, note: `${card.text}\n${note.later}` };
+		if (denial.outcome.kind === "unable") void notifyMain(ctx, denial, card.title.split("\n").join(" / "));
+		const open = toolCallId !== undefined && denial.sessionFile !== null && denial.repo !== undefined
+			? state.recordCard({ sessionFile: denial.sessionFile, repo: denial.repo, mode: denial.mode, toolCallId, title: card.title.split("\n")[0] ?? "" }) : null;
+		const answer = await ctx.ui.select(withGuardAllow(card.title, card.allow), [...card.options], toolCallId === undefined ? undefined : { toolCallId });
+		if (answer !== undefined && open !== null) state.dropCard(open);
+		const approval = answer === proceedLabel(language) ? note.approved : card.allow !== null && answer === card.allow.option ? note.allowed : null;
+		if (approval === null) return { approved: false, note: `${card.text}\n${note.user}: ${answer ?? "-"}\n${note.refused}` };
+		state.approve(denial.key, denial.sessionFile);
+		return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${approval}` };
 	};
+
+	/**
+	 * Improvement 822: main's cards that git of this call settled, whichever session raised them. A commit or push that has nothing to
+	 * do with a card leaves it to the owner (settlesCard).
+	 */
+	const settledMainCards = (since: number, sessionFile: string): { toolCallId: string | null; title: string }[] =>
+		state.claimPasses(since, sessionFile).flatMap(({ repo, mode, content }) => content === undefined ? []
+			: state.mainCards({ conv: conv as string, repo, mode, engine: false }).filter(({ card }) => settlesCard(card, content, plainEnv())).map(({ name, card }) => {
+				state.dropMainCard(name);
+				return { toolCallId: card.toolCallId, title: card.title };
+			}));
 
 	/**
 	 * Bug 406: main runs the approved commit again. Its approval lets it reach git, whose hook uses the approval up, so it counts
@@ -157,7 +172,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 		const command = event.input.command;
 		const reason = bypassReason(command, guarded);
 		if (reason !== null) return { block: true, reason: `GIT_GUARD_BYPASS ${reason}` };
-		const gitEnv = withoutGuardEnv(process.env) as NodeJS.ProcessEnv;
+		const gitEnv = plainEnv();
 		for (const plan of commitPlans(command, cwd)) {
 			// Improvement 398: the engine's memory store, by the root the bridge put in this engine's own environment.
 			if (plan.kind !== "scan" || inMemoryStore(plan.repo, process.env[GUARD_ENV_MEMORY], gitEnv)) continue;
@@ -170,7 +185,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 				if (outcome.kind === "pass") { state.recordPass(target.key); continue; }
 				if (outcome.kind === "disabled") continue;
 				const decision = await decide({ key: target.key, mode: "commit", repoName: target.repo.split("/").pop() ?? "", outcome, at: Date.now(),
-					sessionFile: ctx.sessionManager.getSessionFile() ?? null, repo: target.repo }, ctx, event.toolCallId);
+					sessionFile: ctx.sessionManager.getSessionFile() ?? null, repo: target.repo, content: { entries: target.entries, tips: [] } }, ctx, event.toolCallId);
 				if (!decision.approved) return { block: true, reason: `GIT_GUARD_BLOCKED commit key=${target.key.slice(0, 12)}\n${decision.note}` };
 			} finally { target.cleanup(); }
 		}
@@ -185,7 +200,7 @@ export default function gitGuard(pi: ExtensionApi): void {
 		const sessionFile = ctx.sessionManager.getSessionFile();
 		if (!sessionFile) return;
 		// Bug 419: git of this call went through where an earlier card refused it; the gateway closes those cards.
-		const cleared = state.claimClearedCards(since, sessionFile).map(({ toolCallId, title }) => ({ toolCallId, title }));
+		const cleared = isMain ? settledMainCards(since, sessionFile) : state.claimClearedCards(since, sessionFile).map(({ toolCallId, title }) => ({ toolCallId, title }));
 		if (cleared.length > 0) {
 			pi.appendEntry("zgw.git_guard_cleared", { cards: cleared });
 			pi.rpc.emit("zgw.git_guard_cleared", { cards: cleared });
@@ -204,10 +219,17 @@ export default function gitGuard(pi: ExtensionApi): void {
 	 */
 	if (!isMain) return;
 	let watcher: FSWatcher | null = null;
+	let current: Context | null = null;
+	// Only the gateway sends this, right before main's message with the answer; a work's guard has no such handler.
+	pi.rpc.handle(GIT_GUARD_ANSWER_RPC, (data) => {
+		const { card, answer, at } = data as { card: string; answer: string; at: number }, sessionFile = current?.sessionManager.getSessionFile();
+		if (sessionFile) state.answerCard(card, answer, at, sessionFile);
+	});
 	pi.on("session_start", (_event, ctx) => {
+		current = ctx;
 		watcher?.close();
 		const sweep = () => {
-			const failed = (error: unknown) => { console.error(`git guard: engine denial card failed: ${error instanceof Error ? error.message : String(error)}`); };
+			const failed = logFailure("engine denial card");
 			try {
 				const { fresh, stale } = state.claimEngineDenials();
 				if (stale > 0) console.error(`git guard: dropped ${stale} engine denial(s) older than 10 minutes without a card`);

@@ -286,8 +286,8 @@ export const MUTATION_REGIONS = [
 	{ file: "src/work-broken-card.ts", anchor: "export function brokenCardRef(" },
 	{ file: "src/work-broken-card.ts", anchor: "export function unansweredCard(" },
 	{ file: "src/store.ts", anchor: "const broken = brokenCardRef(decision);", lines: 4 },
-	{ file: "src/store.ts", anchor: "if (brokenCardRef(decision) && request.mode !== \"resume\")", lines: 1 },
-	{ file: "src/decisions.ts", anchor: "if (brokenCardRef(decision)) {", lines: 3 },
+	{ file: "src/store.ts", anchor: "if ((brokenCardRef(decision) || held) && request.mode !== \"resume\")", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "if (brokenCardRef(decision) || heldGuard(decision)) {", lines: 3 },
 	{ file: "src/decisions.ts", anchor: "context === \"work_completed\" && brokenCardRef(decision)", lines: 1 },
 ] as const;
 

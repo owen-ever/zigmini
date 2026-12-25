@@ -1,0 +1,15 @@
+bun run heavy android --clean-env -- ./android/build.sh test, with the new word of the replaced card (screens.reason.git_guard_replaced), 2026-12-26 02:29 to 02:36 KST. Exit code 0.
+Tests printed as passed: 249; failed: 0.
+
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :app:compileDebugUnitTestKotlin
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt:13:34 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'Any?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 5m 58s
+53 actionable tasks: 53 executed
+

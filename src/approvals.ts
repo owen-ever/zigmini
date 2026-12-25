@@ -17,8 +17,6 @@ export interface DialogRequest {
 	title: string;
 	detail: string;
 	options: string[];
-	/** Bug 812: the call that raised this dialog does not wait for it, so it stays open when the turn ends (main's git security card). */
-	outlivesTurn?: true;
 	createdAt: number;
 	deadlineAt: number;
 }
@@ -79,11 +77,6 @@ export class DialogGate {
 		for (const entry of [...this.pending.values()]) {
 			if (entry.request.scope === scope) this.cancel(entry.request.actionId, reason);
 		}
-	}
-
-	/** The turn's calls ended: every dialog one of them waited on ends. */
-	endTurn(scope: string, reason: string): void {
-		for (const request of this.listScope(scope)) if (!request.outlivesTurn) this.cancel(request.actionId, reason);
 	}
 
 	get(actionId: string): DialogRequest | null {

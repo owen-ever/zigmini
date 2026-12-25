@@ -15,6 +15,7 @@ import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding, type ArtifactReviewSummary } from "./security-allow.ts";
 import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, AGENT_REQUEST_OPEN_SQL, COLLABORATION_DEFINITE_REFUSALS, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
+import { heldCardInstructions, heldCardQuestion, type GuardAllow, type HeldCard } from "./security/git-guard.ts";
 import { E_REF, EVENT_REF } from "./event-ref.ts";
 import { testCrashPoint } from "./test-crash.ts";
 import { asksNoReport, isGatewayNotice } from "./merge/notice.ts";
@@ -400,6 +401,8 @@ export interface DecisionRequest {
 	readonly payload: unknown;
 	readonly bindingState: DecisionBinding;
 	readonly deadlineAt?: number | null;
+	/** Why a card is stored without a live wait (`closed`): `report_only` unless main released it. */
+	readonly reason?: "main_released";
 }
 
 export interface DecisionSubmission {
@@ -483,12 +486,28 @@ export function markedGuardCard(decision: Pick<Decision, "method" | "permission"
 	return gitGuardCard(decision) && object(decision.payload) && decision.payload.gitGuard === true;
 }
 
+/** Improvement 822: main's git guard card as the gateway keeps it: what its guard said about it, and the values it offers to allow. */
+export interface HeldGuard extends HeldCard { readonly allow: GuardAllow | null }
+
+/** What the gateway keeps of main's git guard card; null for a work's card and every other decision. */
+export function heldGuard(decision: Pick<Decision, "workId" | "method" | "permission" | "payload">): HeldGuard | null {
+	return decision.workId === null && markedGuardCard(decision) && object(decision.payload) && object(decision.payload.guard)
+		? decision.payload.guard as unknown as HeldGuard : null;
+}
+
+/** The question a follow-up command to the owner's session names; main's git guard card goes without the found text. */
+function commandQuestion(decision: Decision): unknown {
+	const held = heldGuard(decision);
+	return held && object(decision.payload) ? heldCardQuestion(decision.payload.title, held) : decision.payload;
+}
+
 /**
  * Bug 739: a card of main that no session waits on any more. Its answer goes to main as a new message, so main's current session
- * takes it, whichever session asked. A permission and a git guard card belong to a tool call of the session that asked.
+ * takes it, whichever session asked. A permission belongs to a tool call of the session that asked, and so does a git guard card
+ * the gateway does not keep itself (heldGuard).
  */
 export function releasedMainCard(decision: Pick<Decision, "workId" | "method" | "permission" | "payload" | "bindingState">): boolean {
-	return decision.workId === null && !decision.permission && !gitGuardCard(decision) &&
+	return decision.workId === null && !decision.permission && (!gitGuardCard(decision) || heldGuard(decision) !== null) &&
 		(decision.bindingState === "expired" || decision.bindingState === "closed");
 }
 
@@ -5133,15 +5152,16 @@ export class Store {
 				return { decision, operation: null, fresh: false };
 			}
 			if (this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError("tool_grant_response_required", decision);
-			// Bug 597: nothing can replace the gateway's broken-work card, so it takes only the operator's answer (by resume).
-			if (brokenCardRef(decision) && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
+			const held = heldGuard(decision);
+			// Bug 597, improvement 822: nothing can replace a card the gateway keeps itself, so it takes only the operator's answer (by resume).
+			if ((brokenCardRef(decision) || held) && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
 			if (decision.revision !== request.expectedRevision || decision.status === "closed" || decision.status === "delivered") {
 				throw new DecisionStoreError("decision_conflict", decision);
 			}
 			const contextReason = this.decisionContextReason(decision);
 			if (contextReason?.startsWith("work_")) throw new DecisionStoreError("decision_conflict", decision);
-			const guardCard = gitGuardCard(decision);
-			// Bug 591: a git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
+			const guardCard = gitGuardCard(decision) && !held;
+			// Bug 591: any other git guard card takes a choice only live, from the git tool call that waits on it. A resume or an answer with
 			// no waiting call would hand "proceed" to a session that has nothing to approve with it.
 			if (guardCard && (request.mode === "resume" ||
 				(request.mode === "answer" && liveBinding === undefined))) throw new DecisionStoreError("invalid_decision_answer", decision);
@@ -5208,12 +5228,13 @@ export class Store {
 								? " If this card was an extension dialog (such as the git security guard card) that already returned this answer to your tool call, no replacement exists: report with details {replaces_decision_id, submission_id, answer_consumed:true} and no replacement, as kind=progress, or kind=completed when the work is done. This closes the card."
 								: "")
 					: brokenCardRef(decision) ? WORK_BROKEN_ANSWER_INSTRUCTIONS
+					: held ? heldCardInstructions(held, held.allow, object(decision.answer) ? decision.answer.value : null)
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,
 					decision_revision: resend ? decision.submissionRevision : request.expectedRevision,
 					submission_id: resend ? decision.submissionId : request.submissionId,
-					method: decision.method, question: decision.payload, instructions,
+					method: decision.method, question: commandQuestion(decision), instructions,
 					...(resend ? { response: decision.answer } : !control && "response" in request ? { response: request.response } : {}),
 				};
 				if (knownWork && work) {
@@ -5430,7 +5451,9 @@ export class Store {
 				const next = details.replacement;
 				if (details.replacement_decision_id !== undefined || !object(next) || !object(next.payload) ||
 					!["select", "confirm", "input", "editor", "question"].includes(String(next.method)) ||
-					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true) {
+					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true ||
+					// Improvement 822: only the git guard raises its cards; a session's report must not make one that approves git.
+					next.payload.gitGuard !== undefined || next.payload.guard !== undefined) {
 					throw new DecisionStoreError("invalid_decision", old);
 				}
 				const nextPayload = next.method === "question" ? replacementQuestionPayload(next.payload) : next.payload;
@@ -5567,6 +5590,19 @@ export class Store {
 			}
 			this.reconcileDecisionReceipts();
 		}).immediate();
+	}
+
+	/** Improvement 822: the owner's answer to main's git guard card that the stored message `messageSeq` carries; null for any other message. */
+	guardCardAnswer(messageSeq: number): { readonly actionId: string; readonly allow: GuardAllow | null; readonly answer: { readonly card: string; readonly answer: string; readonly at: number } } | null {
+		const message = this.getEvent(messageSeq)?.data;
+		const decision = object(message) && typeof message.decision_id === "string" ? this.getDecision(message.decision_id) : null;
+		const held = decision && heldGuard(decision);
+		if (!held || decision.commandId !== `main:${messageSeq}`) return null;
+		// A card the owner deleted has a message, too, but no answer.
+		const value = object(decision.answer) ? decision.answer.value : null;
+		if (typeof value !== "string") return null;
+		return { actionId: decision.legacyActionId ?? decision.id, allow: held.allow?.option === value ? held.allow : null,
+			answer: { card: held.card, answer: value, at: Date.parse(this.decisionOperation(decision.submissionId!)!.ts) } };
 	}
 
 	decisionOperationReceived(operation: DecisionOperationEvent): boolean {
@@ -5707,7 +5743,7 @@ export class Store {
 				bindingState: request.bindingState, deadlineAt: request.deadlineAt ?? null,
 				status: request.bindingState === "unknown" ? "needs_review" : "pending",
 				submissionId: null, submissionRevision: null, submissionMode: null, answer: null, commandId: null, answerRoute: null,
-				supersededBy: null, reason: request.bindingState === "unknown" ? "binding_unknown" : request.bindingState === "closed" ? "report_only" : null,
+				supersededBy: null, reason: request.bindingState === "unknown" ? "binding_unknown" : request.bindingState === "closed" ? request.reason ?? "report_only" : null,
 				createdAt: now, updatedAt: now };
 			this.insertDecision(decision);
 			return decision;
@@ -5911,7 +5947,7 @@ export class Store {
 					route = "follow_up_command";
 					const payload = {
 						decision_id: d.id, decision_operation: "cancel", decision_revision: d.revision,
-						method: d.method, question: d.payload,
+						method: d.method, question: commandQuestion(d),
 						instructions: "The user deleted this question from the confirmation inbox without answering. Treat it as cancelled: do not wait for an answer and do not invent one. Continue without it if you can, otherwise stop, and report the actual outcome through the existing report path.",
 					};
 					if (work) {

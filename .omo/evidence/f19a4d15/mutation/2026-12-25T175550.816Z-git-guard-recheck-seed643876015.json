@@ -1,0 +1,191 @@
+{
+  "target": "git guard card recheck and context rules (bug 591)",
+  "seed": 643876015,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {
+    "src/store.ts#boolean-flip#0#return { decision: this.getDecision(id)!, operation, fresh: true };": "Only DecisionService.answer reads this claim's fresh. The guard-card settle path sets no live route, no main input and no work command, so after it fresh only decides whether answer() calls refresh() once more right after the refresh in its own finally block; nothing changes between the two, so the second finds nothing to do.",
+    "src/decisions.ts#equality-flip#0#!(decision.status === \"needs_review\" && decision.reason === context)) {": "Only pending and needs_review cards reach this line (submitted is excluded before it, the rest are resolved). A pending card's reason is always null and context is not, so the flipped test still calls review() for it; for a needs_review card it now also calls review() with the same reason, and review() returns at once for that.",
+    "src/decisions.ts#literal-swap#0#!(decision.status === \"needs_review\" && decision.reason === context)) {": "Only pending and needs_review cards reach this line. A pending card's reason is always null and context is not, so the swapped test is always true: review() runs for every card here, and for a needs_review card with the same reason review() returns at once."
+  },
+  "ms": 5238,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };",
+      "file": "src/security/git-guard.ts",
+      "line": 508,
+      "operator": "logical-flip",
+      "before": "\tif (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };",
+      "after": "\tif (at < 0 && !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 268
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "file": "src/security/git-guard.ts",
+      "line": 515,
+      "operator": "logical-flip",
+      "before": "\tif (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "after": "\tif (typeof option !== \"string\" && option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: undefined is not an object (evaluating 'option.length')",
+      "verdict": "killed",
+      "ms": 255
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#const rest = { title: title.slice(0, at), allow: null, guard: true };",
+      "file": "src/security/git-guard.ts",
+      "line": 509,
+      "operator": "boolean-flip",
+      "before": "\tconst rest = { title: title.slice(0, at), allow: null, guard: true };",
+      "after": "\tconst rest = { title: title.slice(0, at), allow: null, guard: false };",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 264
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "file": "src/security/git-guard.ts",
+      "line": 515,
+      "operator": "equality-flip",
+      "before": "\tif (typeof option !== \"string\" || option.length === 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "after": "\tif (typeof option !== \"string\" || option.length !== 0 || !Array.isArray(values) || values.length === 0 || values.length > ALLOW_VALUES_MAX) return rest;",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 252
+    },
+    {
+      "id": "src/store.ts#literal-swap#3#.run(live ? \"live\" : \"closed\", live ? \"pending\" : \"closed\", live ? null : \"git_guard_expired\", now, id);",
+      "file": "src/store.ts",
+      "line": 5181,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\t.run(live ? \"live\" : \"closed\", live ? \"pending\" : \"closed\", live ? null : \"git_guard_expired\", now, id);",
+      "after": "\t\t\t\t\t.run(live ? \"live\" : \"closed\", live ? \"pending\" : \"pending\", live ? null : \"git_guard_expired\", now, id);",
+      "killedBy": "the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };",
+      "file": "src/security/git-guard.ts",
+      "line": 508,
+      "operator": "negation-removal",
+      "before": "\tif (at < 0 || !title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };",
+      "after": "\tif (at < 0 || title.startsWith(GUARD_ALLOW_PREFIX, at + 1)) return { title, allow: null, guard: false };",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 273
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const valid = entries.every(({ value, rule }) => typeof value === \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&",
+      "file": "src/security/git-guard.ts",
+      "line": 517,
+      "operator": "equality-flip",
+      "before": "\tconst valid = entries.every(({ value, rule }) => typeof value === \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&",
+      "after": "\tconst valid = entries.every(({ value, rule }) => typeof value !== \"string\" && value.trim().length > 0 && value.length <= ALLOW_VALUE_CHARS &&",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 258
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#.run(live ? \"live\" : \"closed\", live ? \"pending\" : \"closed\", live ? null : \"git_guard_expired\", now, id);",
+      "file": "src/store.ts",
+      "line": 5181,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\t.run(live ? \"live\" : \"closed\", live ? \"pending\" : \"closed\", live ? null : \"git_guard_expired\", now, id);",
+      "after": "\t\t\t\t\t.run(live ? \"live\" : \"pending\", live ? \"pending\" : \"closed\", live ? null : \"git_guard_expired\", now, id);",
+      "killedBy": "the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: CHECK constraint failed: binding_state IN ('live','expired','closed','unknown')",
+      "verdict": "killed",
+      "ms": 182
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#!/[\\r\\n]/.test(value) && typeof rule === \"string\" && /^[a-z0-9-]{1,64}$/.test(rule));",
+      "file": "src/security/git-guard.ts",
+      "line": 518,
+      "operator": "equality-flip",
+      "before": "\t\t!/[\\r\\n]/.test(value) && typeof rule === \"string\" && /^[a-z0-9-]{1,64}$/.test(rule));",
+      "after": "\t\t!/[\\r\\n]/.test(value) && typeof rule !== \"string\" && /^[a-z0-9-]{1,64}$/.test(rule));",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 260
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) }, guard: true } : rest;",
+      "file": "src/security/git-guard.ts",
+      "line": 519,
+      "operator": "statement-deletion",
+      "before": "\treturn valid ? { title: rest.title, allow: { option, values: entries.map(({ value, rule }) => ({ value: String(value), rule: String(rule) })) }, guard: true } : rest;",
+      "after": "",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 281
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#const live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;",
+      "file": "src/store.ts",
+      "line": 5178,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId === decision.sourceRequestId;",
+      "after": "\t\t\t\tconst live = liveBinding !== undefined && liveBinding.sourceSessionPath === decision.sourceSessionPath && liveBinding.sourceRequestId !== decision.sourceRequestId;",
+      "killedBy": "the gateway settles a guard card's recheck: a waiting tool call makes it answerable again, an ended one closes it, and the work gets no command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return `${title}\\n${GUARD_ALLOW_PREFIX}${allow === null ? \"\" : Buffer.from(JSON.stringify(allow)).toString(\"base64url\")}`;",
+      "file": "src/security/git-guard.ts",
+      "line": 502,
+      "operator": "statement-deletion",
+      "before": "\treturn `${title}\\n${GUARD_ALLOW_PREFIX}${allow === null ? \"\" : Buffer.from(JSON.stringify(allow)).toString(\"base64url\")}`;",
+      "after": "",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: undefined is not an object (evaluating 'title.lastIndexOf')",
+      "verdict": "killed",
+      "ms": 264
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#const entries = values.map((entry) => typeof entry === \"object\" && entry !== null ? entry as Record<string, unknown> : {});",
+      "file": "src/security/git-guard.ts",
+      "line": 516,
+      "operator": "logical-flip",
+      "before": "\tconst entries = values.map((entry) => typeof entry === \"object\" && entry !== null ? entry as Record<string, unknown> : {});",
+      "after": "\tconst entries = values.map((entry) => typeof entry === \"object\" || entry !== null ? entry as Record<string, unknown> : {});",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Cannot destructure property 'value' from null or undefined value",
+      "verdict": "killed",
+      "ms": 258
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (typeof input !== \"object\" || input === null) return rest;",
+      "file": "src/security/git-guard.ts",
+      "line": 513,
+      "operator": "equality-flip",
+      "before": "\tif (typeof input !== \"object\" || input === null) return rest;",
+      "after": "\tif (typeof input !== \"object\" || input !== null) return rest;",
+      "killedBy": "the guard's title line marks every guard card, with or without allow, and an old gateway's parse still removes it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 256
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#this.transitionDecision(old.id, old.revision, { status: \"needs_review\", reason: REPLACEMENT_REJECTED });",
+      "file": "src/store.ts",
+      "line": 4701,
+      "operator": "literal-swap",
+      "before": "\t\tthis.transitionDecision(old.id, old.revision, { status: \"needs_review\", reason: REPLACEMENT_REJECTED });",
+      "after": "\t\tthis.transitionDecision(old.id, old.revision, { status: \"pending\", reason: REPLACEMENT_REJECTED });",
+      "killedBy": "a replacement report the gateway refuses shows on the rechecked card instead of leaving it waiting: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 267
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#return withdrawn;",
+      "file": "src/decisions.ts",
+      "line": 822,
+      "operator": "statement-deletion",
+      "before": "\t\treturn withdrawn;",
+      "after": "",
+      "killedBy": "704 the unanswered permission cards of a session that moved to another engine close, and nothing else does: undefined is not an object (evaluating 't.release(t.workOwner, !0).map')",
+      "verdict": "killed",
+      "ms": 267
+    }
+  ],
+  "survivors": []
+}
