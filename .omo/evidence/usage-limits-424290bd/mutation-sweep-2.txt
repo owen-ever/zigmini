@@ -2,7 +2,7 @@
 
 $ bun host/heavy-slot.ts run mutation --clean-env --limit "45" -- env "ZGW_MUTATION_SLICE=1/1" "ZGW_MUTATION_FILE_S=1200" "ZGW_MUTATION_EVIDENCE_DIR=$RUN/mutation-sweep2" bun run test:mutation engine-source-claude-login-renewal engine-source-saved-token-renewal usage-command
 $ bun scripts/mutation-run.ts engine-source-claude-login-renewal engine-source-saved-token-renewal usage-command
-MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
+MUTATION_RUN contract engine <user cache>/zgw-contract-engine/5.1.188-c06c5db10b2b765c/omo/0.0.1-beta/node_modules/.bin/omo
 bun test v1.4.2 (744846f84)
 
 test/mutation/engine-source-claude-login-renewal.test.ts:
