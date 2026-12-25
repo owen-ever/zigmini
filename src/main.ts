@@ -223,11 +223,12 @@ const voiceInstaller = npmInstall && unsupportedFeature("voice") === null
 const updateChecker = new UpdateChecker({
 	current: GATEWAY_VERSION, kind: installKind(), url: registryUrl(), publish: (data) => publish(versionAvailableEnvelope(data)),
 });
+const pinnedEngine = manifestOf(engine.pinnedVersion());
 const updateApi: UpdateApiDeps = {
 	kind: installKind(),
 	home: runtime.home,
 	backups: runtime.backups,
-	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineRevision: manifestOf(engine.pinnedVersion())?.revision ?? 1 },
+	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineVersion: pinnedEngine?.version, engineRevision: pinnedEngine?.revision },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
 	questions: () => store.waitingDecisionTitles(),

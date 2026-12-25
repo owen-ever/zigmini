@@ -4,9 +4,8 @@ import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, statSync } fr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SUPPORTED_PLATFORMS } from "../src/runtime/platform.ts";
-import { ENGINE_NAME, engineVersions } from "../src/engine/artifact.ts";
 import { type ArtifactSource, artifactSource } from "../src/engine/artifact-install.ts";
-import { engineBuildId } from "../src/engine/build-id.ts";
+import { type EngineBuild, engineBuildId, engineFile, engineRelease, type EngineVersions } from "../src/engine/build-id.ts";
 import { manifestOf } from "../src/engine/install.ts";
 
 /** Package shape rules for the public `zigmini` npm package (plan npm-distribution, Todo 4). Nothing here publishes. */
@@ -100,9 +99,9 @@ export interface EnginePin {
 export function enginePin(root: string): EnginePin | null {
 	const { omo } = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8")) as { omo: string };
 	const manifest = JSON.parse(readFileSync(join(root, ENGINE_PATCH_DIR, `omo-${omo}-gateway-port.manifest.json`), "utf8")) as
-		{ readonly revision: number; readonly upstream: { readonly omo: string; readonly senpi: string }; readonly artifact?: unknown };
+		EngineBuild & { readonly upstream: EngineVersions; readonly artifact?: unknown };
 	if (manifest.artifact === undefined) return null;
-	return { version: engineVersions(manifest.upstream, manifest.revision).omo, file: `${ENGINE_NAME}-${engineBuildId(omo, manifest.revision)}.tar.gz`, source: artifactSource(manifest.artifact) };
+	return { version: engineRelease(manifest.upstream, manifest), file: engineFile(engineBuildId(omo, manifest)), source: artifactSource(manifest.artifact) };
 }
 
 /** Package paths the installer needs to build the pinned engine: its manifest and every patch the manifest lists. */

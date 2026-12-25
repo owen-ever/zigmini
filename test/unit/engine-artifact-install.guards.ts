@@ -83,6 +83,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readlinkSync(join(w.target, "node_modules/.bin/omo")), join("..", "omo-ai", "bin", "omo.js"));
 		});
 	} },
+	{ name: "an-engine-with-a-version-of-its-own-gets-the-folder-of-that-version-and-states-both-versions", run: async (m) => {
+		const artifact = engineArtifact({ version: "0.0.1-beta" });
+		await world(m, artifact, answers(artifact), async (w) => {
+			const build = { version: "0.0.1-beta", revision: 2 };
+			const info = await w.install(["/ok"], { build });
+			deepStrictEqual([info.id, info.version, info.upstream.omo, info.packages.omo], ["0.0.1-beta", "0.0.1-beta", "1.0.0", "1.0.0-zigmini.0.0.1-beta"]);
+			deepStrictEqual(readdirSync(w.omo), ["0.0.1-beta"]);
+			deepStrictEqual(await w.install([], { build }), info);
+			strictEqual(await w.refusal(["/ok"], { build: { version: "0.0.2-beta", revision: 3 } }), "engine_artifact_wrong_engine: 0.0.1-beta instead of 0.0.2-beta");
+			strictEqual(await w.refusal(["/ok"], { build: { revision: 1 } }), "engine_artifact_wrong_engine: 0.0.1-beta instead of 1.0.0-zgw");
+			deepStrictEqual(readdirSync(w.omo), ["0.0.1-beta"]);
+		});
+	} },
 	{ name: "wrong-bytes-are-refused-with-host-and-cause-and-leave-nothing", run: async (m) => {
 		const artifact = engineArtifact();
 		const size = artifact.bytes.length;

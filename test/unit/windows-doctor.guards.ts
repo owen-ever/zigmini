@@ -41,7 +41,7 @@ function doctorDeps(w: World, options: PcOptions = {}): Doctor.DoctorDeps {
 		...w.deps,
 		portOpen: async () => true, probe: async () => { throw new Error("reached:probe"); }, unknownRuleIds: () => [],
 		doctorApi: async () => ({ devices: { approved: 1 }, conversations: { turns: 2 }, providers: 1 }),
-		pinnedEngine: () => "5.1.79", globalEngine: () => null, latestEngine: async () => "5.1.79", rpcDaemons: () => [],
+		pinnedEngine: () => "5.1.79", pinnedOmo: () => "5.1.79", globalEngine: () => null, latestEngine: async () => "5.1.79", rpcDaemons: () => [],
 		schema: () => ({ state: "ok", store: 7, supported: 7, globalVersion: null, message: null }), diskFree: () => 50 * 1024 ** 3,
 		consent: () => ({ state: "valid", version: 1, noticeVersion: 1 }),
 		windowsChecks: {

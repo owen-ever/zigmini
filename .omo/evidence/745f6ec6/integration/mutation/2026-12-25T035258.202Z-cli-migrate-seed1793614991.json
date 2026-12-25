@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 30 zigmini migrate (src/cli/migrate.ts)",
+  "seed": 1793614991,
+  "slice": null,
+  "count": 20,
+  "candidates": 220,
+  "excluded": {},
+  "ms": 5451,
+  "results": [
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (rest !== null) return rest === \"\" ? target : join(target, rest);",
+      "file": "src/cli/migrate.ts",
+      "line": 190,
+      "operator": "equality-flip",
+      "before": "\t\tif (rest !== null) return rest === \"\" ? target : join(target, rest);",
+      "after": "\t\tif (rest === null) return rest === \"\" ? target : join(target, rest);",
+      "killedBy": "host values replace container paths and addresses and move old data paths: The \"paths[1]\" property must be of type string, got object",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#0#return result.replaceAll(\"\\0\", \"$\").replaceAll(\"\\x01\", \"{\").replaceAll(\"\\x02\", \"}\");",
+      "file": "src/cli/migrate.ts",
+      "line": 153,
+      "operator": "number-shift",
+      "before": "\treturn result.replaceAll(\"\\0\", \"$\").replaceAll(\"\\x01\", \"{\").replaceAll(\"\\x02\", \"}\");",
+      "after": "\treturn result.replaceAll(\"\\1\", \"$\").replaceAll(\"\\x01\", \"{\").replaceAll(\"\\x02\", \"}\");",
+      "killedBy": "load: Syntax Error",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/cli/migrate.ts#negation-removal#0#if (!existsSync(db)) throw new Error(`옛 DB가 없습니다: ${join(options.from, \"gateway-data\", \"gateway.sqlite\")}`);",
+      "file": "src/cli/migrate.ts",
+      "line": 348,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(db)) throw new Error(`옛 DB가 없습니다: ${join(options.from, \"gateway-data\", \"gateway.sqlite\")}`);",
+      "after": "\t\tif (existsSync(db)) throw new Error(`옛 DB가 없습니다: ${join(options.from, \"gateway-data\", \"gateway.sqlite\")}`);",
+      "killedBy": "migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte: 이전 실패: 옛 DB가 없습니다: /tmp/zgw-mutant-run-mSDZ0t/zgw-cli-migrate-kXWrqm/user/.zigmini-gateway/gateway-data/gateway.sqlite",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#0#const value = env[match[1]!] || (match[2] ?? \"\");",
+      "file": "src/cli/migrate.ts",
+      "line": 150,
+      "operator": "number-shift",
+      "before": "\t\tconst value = env[match[1]!] || (match[2] ?? \"\");",
+      "after": "\t\tconst value = env[match[2]!] || (match[2] ?? \"\");",
+      "killedBy": "compose interpolation: nested defaults, set values, empty as unset: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (section === \"environment\" && indent <= envIndent) section = \"gateway\";",
+      "file": "src/cli/migrate.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\t\tif (section === \"environment\" && indent <= envIndent) section = \"gateway\";",
+      "after": "\t\tif (section !== \"environment\" && indent <= envIndent) section = \"gateway\";",
+      "killedBy": "compose parsing reads services.gateway.environment only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return EXIT_FAILED;#copy4",
+      "file": "src/cli/migrate.ts",
+      "line": 471,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_FAILED;",
+      "after": "",
+      "killedBy": "an unfinished state file blocks a second migrate-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 315
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return problem === null;",
+      "file": "src/cli/migrate.ts",
+      "line": 498,
+      "operator": "statement-deletion",
+      "before": "\t\treturn problem === null;",
+      "after": "",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 312
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/migrate.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "",
+      "killedBy": "migrate-run arguments: access and domain checks, license accepted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#0#if (under(options.from, paths.home) !== null || under(paths.home, options.from) !== null) problems.push(`새 홈(${paths.home})이 옛 홈과 겹칩니다. ZIGMINI_HOME 을 옛 홈 밖으로 정하세요`);",
+      "file": "src/cli/migrate.ts",
+      "line": 271,
+      "operator": "logical-flip",
+      "before": "\tif (under(options.from, paths.home) !== null || under(paths.home, options.from) !== null) problems.push(`새 홈(${paths.home})이 옛 홈과 겹칩니다. ZIGMINI_HOME 을 옛 홈 밖으로 정하세요`);",
+      "after": "\tif (under(options.from, paths.home) !== null && under(paths.home, options.from) !== null) problems.push(`새 홈(${paths.home})이 옛 홈과 겹칩니다. ZIGMINI_HOME 을 옛 홈 밖으로 정하세요`);",
+      "killedBy": "preflight passes a stopped old install and names each problem: 옛 홈이 아닙니다(gateway-data 없음): /tmp/zgw-mutant-run-mSDZ0t/zgw-cli-migrate-SJL90K",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/migrate.ts",
+      "line": 126,
+      "operator": "logical-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "\tif (options.access !== undefined || !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "killedBy": "migrate-run arguments: access and domain checks, license accepted: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#return (JSON.parse(readFileSync(file, \"utf8\")) as { done?: unknown }).done !== true;",
+      "file": "src/cli/migrate.ts",
+      "line": 427,
+      "operator": "equality-flip",
+      "before": "\t\treturn (JSON.parse(readFileSync(file, \"utf8\")) as { done?: unknown }).done !== true;",
+      "after": "\t\treturn (JSON.parse(readFileSync(file, \"utf8\")) as { done?: unknown }).done === true;",
+      "killedBy": "an unfinished state file blocks a second migrate-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 320
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (!await step(\"idle\", async () => await waitIdle(deps, deps.idlePollMs, deps.idleMaxMs) ? null : \"not_idle\")) return finish(\"not_idle\", EXIT_FAILED);",
+      "file": "src/cli/migrate.ts",
+      "line": 504,
+      "operator": "statement-deletion",
+      "before": "\tif (!await step(\"idle\", async () => await waitIdle(deps, deps.idlePollMs, deps.idleMaxMs) ? null : \"not_idle\")) return finish(\"not_idle\", EXIT_FAILED);",
+      "after": "",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 337
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#0#if (deps.dockerRunning(options.checkout) || busy.length > 0) problems.push(`${RUNNING_MESSAGE}${busy.length > 0 ? ` (사용 중인 포트: ${busy.join(\", \")})` : \"\"}`);",
+      "file": "src/cli/migrate.ts",
+      "line": 277,
+      "operator": "number-shift",
+      "before": "\tif (deps.dockerRunning(options.checkout) || busy.length > 0) problems.push(`${RUNNING_MESSAGE}${busy.length > 0 ? ` (사용 중인 포트: ${busy.join(\", \")})` : \"\"}`);",
+      "after": "\tif (deps.dockerRunning(options.checkout) || busy.length > 1) problems.push(`${RUNNING_MESSAGE}${busy.length > 0 ? ` (사용 중인 포트: ${busy.join(\", \")})` : \"\"}`);",
+      "killedBy": "preflight passes a stopped old install and names each problem: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/cli/migrate.ts#boolean-flip#1#if (health !== null && health.status === 200 && health.busy === false) return true;",
+      "file": "src/cli/migrate.ts",
+      "line": 403,
+      "operator": "boolean-flip",
+      "before": "\t\tif (health !== null && health.status === 200 && health.busy === false) return true;",
+      "after": "\t\tif (health !== null && health.status === 200 && health.busy === false) return false;",
+      "killedBy": "the idle wait polls on the interval until busy:false or the limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (indent === 0) { section = line === \"services:\" ? \"services\" : \"none\"; continue; }",
+      "file": "src/cli/migrate.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tif (indent === 0) { section = line === \"services:\" ? \"services\" : \"none\"; continue; }",
+      "after": "\t\tif (indent !== 0) { section = line === \"services:\" ? \"services\" : \"none\"; continue; }",
+      "killedBy": "compose parsing reads services.gateway.environment only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return problems.length === 0 ? null : problems.join(\", \");",
+      "file": "src/cli/migrate.ts",
+      "line": 532,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn problems.length === 0 ? null : problems.join(\", \");",
+      "after": "",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 371
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "file": "src/cli/migrate.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "after": "\t\tif (value !== undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "killedBy": "migrate arguments: defaults, flags, and refusals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#0#const stamp = deps.now().toISOString().replace(/[-:]/g, \"\").replace(\"T\", \"-\").slice(0, 15);",
+      "file": "src/cli/migrate.ts",
+      "line": 506,
+      "operator": "number-shift",
+      "before": "\tconst stamp = deps.now().toISOString().replace(/[-:]/g, \"\").replace(\"T\", \"-\").slice(0, 15);",
+      "after": "\tconst stamp = deps.now().toISOString().replace(/[-:]/g, \"\").replace(\"T\", \"-\").slice(1, 15);",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: ENOENT: no such file or directory, lstat '/tmp/zgw-mutant-run-mSDZ0t/zgw-cli-migrate-xGP1ER/user/.zigmini-gateway-backup-20261015-123456/gateway-data'",
+      "verdict": "killed",
+      "ms": 324
+    },
+    {
+      "id": "src/cli/migrate.ts#boolean-flip#0#mkdirSync(paths.omo, { recursive: true });",
+      "file": "src/cli/migrate.ts",
+      "line": 363,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(paths.omo, { recursive: true });",
+      "after": "\t\tmkdirSync(paths.omo, { recursive: false });",
+      "killedBy": "a different old engine needs --accept-license and then the installer: 이전 실패: EEXIST: file already exists, mkdir '/tmp/zgw-mutant-run-mSDZ0t/zgw-cli-migrate-ZK4dc2/new-home/omo'",
+      "verdict": "killed",
+      "ms": 208
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return rows.map((row) => row.integrity_check).join(\"; \");",
+      "file": "src/cli/migrate.ts",
+      "line": 289,
+      "operator": "statement-deletion",
+      "before": "\t\treturn rows.map((row) => row.integrity_check).join(\"; \");",
+      "after": "",
+      "killedBy": "migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte: 이전 실패: 복사본 integrity_check 실패: undefined",
+      "verdict": "killed",
+      "ms": 190
+    }
+  ],
+  "survivors": []
+}

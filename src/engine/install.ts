@@ -8,7 +8,7 @@ import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
 import type { EngineInfo } from "./artifact.ts";
 import { type ArtifactRequest, type ArtifactSource, artifactSource, installArtifact } from "./artifact-install.ts";
-import { engineBuildId, engineRevision } from "./build-id.ts";
+import { type EngineBuild, engineBuild, engineBuildId } from "./build-id.ts";
 import { readStoreSchema, storeIncompatibility, unreadableReason } from "./schema-guard.ts";
 import { supportedSchema } from "./thread-schema.ts";
 import { engineExecutable } from "./omo-ai.ts";
@@ -68,8 +68,7 @@ export function candidateExecutable(candidate: string, platform: string = proces
 }
 
 /** A manifest is of one kind: patches and files for the stock engine of npm, or `artifact` for the engine zigmini builds, with the rest empty. */
-export interface PatchManifest {
-	readonly revision?: number;
+export interface PatchManifest extends EngineBuild {
 	readonly artifact?: ArtifactSource;
 	readonly patchRoot: string;
 	readonly patches: readonly string[];
@@ -85,10 +84,10 @@ export function manifestOf(version: string, patchDir = PATCHES): PatchManifest |
 	const path = join(patchDir, `omo-${engineVersion(version)}-gateway-port.manifest.json`);
 	if (!existsSync(path)) return null;
 	const value: PatchManifest = JSON.parse(readFileSync(path, "utf8"));
-	engineRevision(value.revision);
+	const build = engineBuild(value);
 	if (value.artifact !== undefined) {
 		if (value.patches !== undefined || value.files !== undefined) throw new Error("engine_manifest_two_kinds");
-		return { revision: value.revision, patchRoot: "", patches: [], files: [], artifact: artifactSource(value.artifact) };
+		return { ...build, patchRoot: "", patches: [], files: [], artifact: artifactSource(value.artifact) };
 	}
 	if (!value.files?.length || !value.patches?.length) throw new Error("engine_manifest_empty");
 	patchPath(value.patchRoot);
@@ -124,7 +123,7 @@ export function verifyHashes(root: string, manifest: PatchManifest, side: "origi
 export function buildPatched(version: string, omoDir: string, patchDir = PATCHES): string {
 	const manifest = manifestOf(version, patchDir);
 	if (!manifest) throw new Error(`engine_manifest_missing:${version}`);
-	const target = engineBuildId(version, manifest.revision);
+	const target = engineBuildId(version, manifest);
 	const dest = join(omoDir, target);
 	const stock = join(omoDir, version);
 	if (existsSync(dest)) {
@@ -519,7 +518,7 @@ export async function installEngine(options: {
 	const manifest = manifestOf(version, options.patchDir);
 	let target: string;
 	if (manifest?.artifact) {
-		target = (await installBuilt({ version, revision: manifest.revision, source: manifest.artifact, omoDir, registry: options.registry, signal })).id;
+		target = (await installBuilt({ version, build: manifest, source: manifest.artifact, omoDir, registry: options.registry, signal })).id;
 	} else {
 		await installStock(version, omoDir, options.registry, signal);
 		signal?.throwIfAborted();

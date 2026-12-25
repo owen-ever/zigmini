@@ -72,7 +72,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const home = mkdtempSync(join(tmpdir(), "zgw-win-ready-"));
 		try {
 			const version = engine.pinnedVersion();
-			const build = engineBuildId(version, manifestOf(version)?.revision);
+			const build = engineBuildId(version, manifestOf(version));
 			const modules = join(home, "omo", build, "node_modules");
 			mkdirSync(join(modules, "omo-ai", "bin"), { recursive: true });
 			mkdirSync(join(modules, ".bin"));

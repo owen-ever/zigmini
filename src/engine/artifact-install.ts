@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { moveFolder } from "../runtime/move-folder.ts";
 import { checkArtifact, type EngineInfo, installedProblems, readPack, sha256, unpackArtifact } from "./artifact.ts";
-import { engineBuildId } from "./build-id.ts";
+import { type EngineBuild, engineBuildId } from "./build-id.ts";
 
 /** A file path or a URL that is tried before the addresses of the manifest. Size and sha256 of the manifest hold for it too. */
 export const ARTIFACT_VARIABLE = "ZIGMINI_ENGINE_ARTIFACT";
@@ -16,7 +16,7 @@ export const ARTIFACT_VARIABLE = "ZIGMINI_ENGINE_ARTIFACT";
 export const ARTIFACT_RECEIPT = "zigmini-artifact.json";
 /** A download has no total limit, a slow line may take its time; it fails when nothing arrives for this long. */
 export const STALL_MS = 30_000;
-/** Where an address like npm:zigmini-engine@5.1.188-zgw.1 is read from, unless the request names a registry. */
+/** Where an address like npm:zigmini-engine@0.0.1-beta is read from, unless the request names a registry. */
 export const NPM_REGISTRY = "https://registry.npmjs.org";
 /** What the npm package may hold beside the engine file: its package.json, a readme and the license texts. */
 export const NPM_EXTRA_BYTES = 2 * 1024 * 1024;
@@ -28,7 +28,8 @@ export interface ArtifactSource { readonly sha256: string; readonly size: number
 export interface ArtifactRequest {
 	/** The upstream omo-ai version, as in the name of the manifest. */
 	readonly version: string;
-	readonly revision?: number;
+	/** The name fields of the manifest. */
+	readonly build?: EngineBuild;
 	readonly source: ArtifactSource;
 	readonly omoDir: string;
 	readonly registry?: string;
@@ -225,7 +226,7 @@ async function installNew(target: string, id: string, request: ArtifactRequest, 
 
 /** The engine of the artifact in <omoDir>/<engineBuildId>, installed now or before. Returns its engine.json; `id` is the folder name. */
 export async function installArtifact(request: ArtifactRequest, tools: ArtifactTools): Promise<EngineInfo> {
-	const id = engineBuildId(request.version, request.revision);
+	const id = engineBuildId(request.version, request.build);
 	const target = join(request.omoDir, id);
 	if (existsSync(target)) return await reuse(target, request, tools);
 	try {

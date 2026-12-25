@@ -13,17 +13,26 @@ const SPEC: GuardSpec = {
 	timeoutMs: 120_000,
 };
 const SENTINELS = 8;
+/** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
+const EQUIVALENT: Record<string, string> = {
+	"host/omo-check/source/senpi/agent-isolation-t14.patch#logical-flip#0#+\tif (isRecord(decision) && (decision.action === \"allow\" || decision.action === \"deny\"))":
+		"authorityResource is only asked about link.held, which setLinkSnapshot always makes with createPolicyPermissionAuthority. The checkResource of that authority is " +
+		"resourceDecision, which returns nothing but an allow or a deny record, so both sides of the changed && are true for every decision. An authority with other " +
+		"answers never gets here: only a policy crosses the channel as data, and in the parent's process checkExternalToolResource asks it.",
+};
 
 const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
+const all = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
+const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));
 const sample = sampleMutants(candidates, seed, SENTINELS);
 const results: Omit<MutantResult, "before" | "after">[] = [];
 
 beforeAll(async () => {
+	expect(Object.keys(EQUIVALENT).filter((id) => !all.some((mutant) => mutant.id === id))).toEqual([]);
 	const first = sample[0];
 	if (!first || sample.length < SENTINELS) throw new Error("engine_source_agent_isolation_t14_mutation_sample_incomplete");
 	await runControl(first, SPEC);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 }, 180_000);
 
 afterAll(() => {
@@ -32,7 +41,7 @@ afterAll(() => {
 	if (directory) {
 		mkdirSync(directory, { recursive: true });
 		writeFileSync(join(directory, `engine-source-agent-isolation-t14-seed${seed}.json`),
-			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), results, survivors }, null, 2)}\n`);
+			`${JSON.stringify({ seed, candidates: candidates.map((mutant) => mutant.id), excluded: EQUIVALENT, results, survivors }, null, 2)}\n`);
 	}
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
 });

@@ -1,0 +1,99 @@
+{
+  "target": "gateway command text",
+  "seed": 2080813188,
+  "count": 8,
+  "candidates": 20,
+  "excluded": {},
+  "ms": 1052,
+  "results": [
+    {
+      "id": "src/usage.ts#equality-flip#0#if (row.status === \"limited\") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "file": "src/usage.ts",
+      "line": 435,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (row.status === \"limited\") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "after": "\t\t\tif (row.status !== \"limited\") body += say(USAGE_TEXT.limited, { detail: row.detail ?? say(USAGE_TEXT.unknown) });",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#if (row.status === \"ok\" || row.status === \"limited\") {",
+      "file": "src/usage.ts",
+      "line": 433,
+      "operator": "equality-flip",
+      "before": "\t\tif (row.status === \"ok\" || row.status === \"limited\") {",
+      "after": "\t\tif (row.status === \"ok\" || row.status !== \"limited\") {",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/version.ts#negation-removal#0#if (!facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));",
+      "file": "src/version.ts",
+      "line": 141,
+      "operator": "negation-removal",
+      "before": "\tif (!facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));",
+      "after": "\tif (facts.omo) lines.push(say(VERSION_TEXT.omoDisconnected, { status: facts.omoStatus, pin }));",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#if (current && isNewer(facts.latest.version, current)) {",
+      "file": "src/version.ts",
+      "line": 152,
+      "operator": "logical-flip",
+      "before": "\t\tif (current && isNewer(facts.latest.version, current)) {",
+      "after": "\t\tif (current || isNewer(facts.latest.version, current)) {",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (row.status === \"ok\" || row.status === \"limited\") {",
+      "file": "src/usage.ts",
+      "line": 433,
+      "operator": "logical-flip",
+      "before": "\t\tif (row.status === \"ok\" || row.status === \"limited\") {",
+      "after": "\t\tif (row.status === \"ok\" && row.status === \"limited\") {",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: undefined is not an object (evaluating 'text[lang]')",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const recent = row.lastUsedAt === undefined ? \"\" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });",
+      "file": "src/usage.ts",
+      "line": 438,
+      "operator": "equality-flip",
+      "before": "\t\tconst recent = row.lastUsedAt === undefined ? \"\" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });",
+      "after": "\t\tconst recent = row.lastUsedAt !== undefined ? \"\" : say(USAGE_TEXT.lastUsed, { time: stamp(row.lastUsedAt, timeZone) });",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "file": "src/usage.ts",
+      "line": 428,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "after": "\tif (rows.length !== 0) return `${say(USAGE_TEXT.title)}\\n${say(USAGE_TEXT.noAccounts)}`;",
+      "killedBy": "usage-reply-unavailable-text-and-command-description-follow-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/version.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/version.ts",
+      "line": 156,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "version-reply-names-the-engine-and-the-omo-below-it-in-both-languages: undefined is not an object (evaluating 'version.formatVersionReport(reported).split')",
+      "verdict": "killed",
+      "ms": 69
+    }
+  ],
+  "survivors": []
+}

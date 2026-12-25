@@ -152,9 +152,9 @@ for (const use of [() => new AgentContentFiles("C:\\\\zigmini\\\\agents"), () =>
 		name: "version-reads-the-install-from-a-windows-plugin-path-only-on-windows",
 		run: (m) => {
 			const windows = PLUGIN_INFO("C:\\zigmini\\omo\\5.1.79-zgw\\node_modules\\omo-ai\\plugin");
-			deepStrictEqual(m.version.omoRuntime(windows, "win32"), { install: "5.1.79-zgw", engine: "1.0.0" });
-			deepStrictEqual(m.version.omoRuntime(windows, "darwin"), { install: null, engine: "1.0.0" });
-			deepStrictEqual(m.version.omoRuntime(PLUGIN_INFO("/z/omo/5.1.79-zgw/node_modules/omo-ai/plugin"), "darwin"), { install: "5.1.79-zgw", engine: "1.0.0" });
+			deepStrictEqual(m.version.omoRuntime(windows, "win32"), { install: "5.1.79-zgw", omo: "5.1.79", engine: "1.0.0" });
+			deepStrictEqual(m.version.omoRuntime(windows, "darwin"), { install: null, omo: null, engine: "1.0.0" });
+			deepStrictEqual(m.version.omoRuntime(PLUGIN_INFO("/z/omo/5.1.79-zgw/node_modules/omo-ai/plugin"), "darwin"), { install: "5.1.79-zgw", omo: "5.1.79", engine: "1.0.0" });
 		},
 	},
 ];

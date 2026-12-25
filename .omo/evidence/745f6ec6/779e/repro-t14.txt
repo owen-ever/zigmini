@@ -1,0 +1,56 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=1454726205" bun run test:mutation "engine-source-agent-isolation-t14"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t14"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t14.test.ts:
+MUTATION_CONTROL ms=583 limit=120000 base=120000
+MUTATION_SEED seed=1454726205 sample=8 candidates=106
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#equality-flip#1#+\t\t\tisRecord(decision) && (decision.action === \"allow\" || decision.action === \"deny\")","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":1102,"operator":"equality-flip","killedBy":"a child in another process holds the parent's current policy, gets every change, and the parent's live answer decides each start: Expected values to be strictly deep-equal:","verdict":"killed","ms":696}
+(pass) engine source agent-isolation-t14 sentinel 1/8 kills a seeded mutant of the child authority [737.43ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#number-shift#0#+\tif (!isRecord(value) || value.v !== 1 || !bindingText(value.token) || !bindingText(value.parent)) return undefined;","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":1008,"operator":"number-shift","killedBy":"the checks of todos 7, 9 and 13 ask a child's live parent: its models before every provider request, its terminal owner and its executor: agent_child_authority_invalid","verdict":"killed","ms":754}
+(pass) engine source agent-isolation-t14 sentinel 2/8 kills a seeded mutant of the child authority [788.41ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#boolean-flip#0#+\texternalAuthorities.set(session, { authority: inheritedPermissionAuthority(session), retired: false });","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":415,"operator":"boolean-flip","killedBy":"a child asks its parent's current authority; a grant revoked after the spawn is revoked for it and its own child, and a held call is refused: Expected values to be strictly deep-equal:","verdict":"killed","ms":766}
+(pass) engine source agent-isolation-t14 sentinel 3/8 kills a seeded mutant of the child authority [800.71ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#equality-flip#0#+\t\t\tif (executor === undefined || typeof message.exec !== \"string\") throw new Error(\"agent_exec_restricted_unavailable\");","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":899,"operator":"equality-flip","killedBy":"across processes the child's launches, file rule, models, terminal owner and skills are the parent's: agent_exec_restricted_unavailable","verdict":"killed","ms":687}
+(pass) engine source agent-isolation-t14 sentinel 4/8 kills a seeded mutant of the child authority [720.75ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#boolean-flip#0#+\t\tif (up === session) return false;","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":408,"operator":"boolean-flip","killedBy":"nothing is inherited from an ungoverned, unknown or own parent, in a loop, or by a session with another managed identity: Expected values to be strictly equal:","verdict":"killed","ms":782}
+(pass) engine source agent-isolation-t14 sentinel 5/8 kills a seeded mutant of the child authority [822.45ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#equality-flip#0#+\t\t\tif (found === undefined || found.socket !== undefined || found.closed) {","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":840,"operator":"equality-flip","killedBy":"the checks of todos 7, 9 and 13 ask a child's live parent: its models before every provider request, its terminal owner and its executor: agent_child_authority_unconfirmed","verdict":"killed","ms":760}
+(pass) engine source agent-isolation-t14 sentinel 6/8 kills a seeded mutant of the child authority [794.87ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#logical-flip#1#+\tif (isRecord(decision) && (decision.action === \"allow\" || decision.action === \"deny\"))","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":224,"operator":"logical-flip","killedBy":"a child's named resources and refusals are those of its parent's real policy, in the same process and across processes: Expected values to be strictly deep-equal:","verdict":"killed","ms":841}
+(pass) engine source agent-isolation-t14 sentinel 7/8 kills a seeded mutant of the child authority [879.03ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t14.patch#logical-flip#0#+\tif (isRecord(decision) && (decision.action === \"allow\" || decision.action === \"deny\"))","file":"host/omo-check/source/senpi/agent-isolation-t14.patch","line":224,"operator":"logical-flip","killedBy":null,"verdict":"survived","ms":787}
+44 | 		const mutant = sample[index];
+45 | 		if (!mutant) throw new Error("engine_source_agent_isolation_t14_mutation_sample_empty");
+46 | 		const { before: _before, after: _after, ...result } = await runMutant(mutant, SPEC);
+47 | 		results.push(result);
+48 | 		console.log(`MUTANT ${JSON.stringify(result)}`);
+49 | 		expect(result.killedBy).not.toBeNull();
+                                   ^
+error: expect(received).not.toBeNull()
+
+Received: null
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-779e-745f6ec6/test/mutation/engine-source-agent-isolation-t14.test.ts:49:31)
+(fail) engine source agent-isolation-t14 sentinel 8/8 kills a seeded mutant of the child authority [823.56ms]
+MUTATION_RESULT seed=1454726205 killed=7/8
+
+ 7 pass
+ 1 fail
+ 8 expect() calls
+Ran 8 tests across 1 file. [7.39s]
+MUTATION_FILE_FAILED file=engine-source-agent-isolation-t14.test.ts seed=1454726205
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=8
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+
+exit=1
+--- resources before/after
+[exit 0]
+2026-12-25 11:06:06
+free_kb=155802840
+fseventsd_rss_kb=11760
+2026-12-25 11:06:14
+free_kb=155806580
+fseventsd_rss_kb=11776

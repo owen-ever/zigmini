@@ -522,7 +522,7 @@ export function stdinPrompt(): (question: string) => Promise<string | null> {
 export function pinnedEngineReady(home: string, version = engine.pinnedVersion(), platform: string = process.platform): boolean {
 	const current = join(home, "omo", "current");
 	try {
-		return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)?.revision) && existsSync(engineExecutable(current, platform));
+		return readEngineLink(current, platform) === engineBuildId(version, manifestOf(version)) && existsSync(engineExecutable(current, platform));
 	} catch {
 		return false;
 	}

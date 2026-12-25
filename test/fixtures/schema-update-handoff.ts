@@ -114,8 +114,8 @@ export async function runSchemaUpdate(options: SchemaUpdateOptions, afterUpdate?
 			baseline: { path: baseline, sha256: hash(readFileSync(baseline)), version: before.version, engine: before.engine },
 			candidate: { path: candidate, sha256: hash(readFileSync(candidate)), version: after.version, engine: after.engine },
 		};
-		const baselineId = engineBuildId(before.engine.omo, before.engine.revision);
-		const candidateId = engineBuildId(after.engine.omo, after.engine.revision);
+		const baselineId = engineBuildId(before.engine.omo, before.engine);
+		const candidateId = engineBuildId(after.engine.omo, after.engine);
 		// Copy only explicit isolated engine distribution inputs, never runtime state.
 		for (const [input, id, version] of [[options.baselineEngine, baselineId, before.engine.omo], [options.candidateEngine, candidateId, after.engine.omo]]) {
 			requireThat(input && id && version, "engine_input");

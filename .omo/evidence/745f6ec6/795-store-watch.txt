@@ -1,0 +1,40 @@
+Bug 795, work 745f6ec6, 2026-12-25 KST. Not fixed in this work.
+
+The failure: engine-store-raise-works.contract.test.ts, engines 5.1.79-zgw.24 and 0.0.1-beta, once.
+  error: registration of <session> was not seen in the store (test/fixtures/engine-store-rig.ts, storeShows, 60 s)
+  The wait is before the new engine is started. The three other files of the same run passed (11 tests).
+
+1. WATCH_PROBE: one process keeps a SQLite database in WAL mode open, another one watches its folder with fs.watch.
+   A write gives no event within 6 s. Closing the database gives events at once. Three runs.
+2. PROBE795: a scratch copy of the test that ends after this wait, 12 runs, with every look at the store written down.
+   All 12 passed. In 3 of them the first look saw no registration, and an event of something else brought the next look.
+   The failure itself did not come back, so that the engine had registered in the failed run is an inference.
+The scratch files are removed.
+
+WATCH_PROBE {"before":[],"wroteAt":1519,"eventsIn6sAfterWrite":[],"closedAt":7531,"afterClose":["7541ms rename:gateway.sqlite-shm","7541ms rename:gateway.sqlite-wal","7541ms rename:gateway.sqlite"]}
+WATCH_PROBE {"before":[],"wroteAt":1521,"eventsIn6sAfterWrite":[],"closedAt":7531,"afterClose":["7542ms change:gateway.sqlite-shm","7542ms change:gateway.sqlite-wal","7542ms change:gateway.sqlite"]}
+WATCH_PROBE {"before":[],"wroteAt":1520,"eventsIn6sAfterWrite":[],"closedAt":7530,"afterClose":["7540ms rename:gateway.sqlite-shm","7540ms rename:gateway.sqlite-wal","7540ms rename:gateway.sqlite"]}
+PROBE795 seen {"label":"registration o","looks":["13ms first:-=false","61ms change:gateway.sqlite-wal=true"],"count":2}
+ITER 1 exit=0
+PROBE795 seen {"label":"registration o","looks":["19ms first:-=true"],"count":1}
+ITER 2 exit=0
+PROBE795 seen {"label":"registration o","looks":["11ms first:-=true"],"count":1}
+ITER 3 exit=0
+PROBE795 seen {"label":"registration o","looks":["11ms first:-=true"],"count":1}
+ITER 4 exit=0
+PROBE795 seen {"label":"registration o","looks":["34ms first:-=true"],"count":1}
+ITER 5 exit=0
+PROBE795 seen {"label":"registration o","looks":["12ms first:-=false","61ms change:gateway.sqlite-wal=true"],"count":2}
+ITER 6 exit=0
+PROBE795 seen {"label":"registration o","looks":["24ms first:-=true"],"count":1}
+ITER 7 exit=0
+PROBE795 seen {"label":"registration o","looks":["11ms first:-=true"],"count":1}
+ITER 8 exit=0
+PROBE795 seen {"label":"registration o","looks":["10ms first:-=true"],"count":1}
+ITER 9 exit=0
+PROBE795 seen {"label":"registration o","looks":["13ms first:-=true"],"count":1}
+ITER 10 exit=0
+PROBE795 seen {"label":"registration o","looks":["14ms first:-=false","19ms change:gateway.sqlite-wal=true"],"count":2}
+ITER 11 exit=0
+PROBE795 seen {"label":"registration o","looks":["11ms first:-=true"],"count":1}
+ITER 12 exit=0

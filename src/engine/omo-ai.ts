@@ -11,7 +11,8 @@ export const CORE_NAME = "senpi";
 export const AGENT_AUTHORITY_REGISTRY = Symbol.for(`${CORE_NAME}.externalPermissionAuthority`);
 export const PLUGIN = /^(.*)\/node_modules\/omo-ai\/plugin\/?$/;
 export const OMO_REGISTRY_URL = "https://registry.npmjs.org/omo-ai/latest";
-export interface EnginePin { readonly omo?: string; readonly senpi?: string }
+/** `version` is our own of the engine that is pinned; the engines without one are named by the OMO version. */
+export interface EnginePin { readonly version?: string; readonly omo?: string; readonly senpi?: string }
 
 export function readEnginePin(value: Record<string, unknown>): EnginePin {
 	return { omo: typeof value.omo === "string" ? value.omo : undefined,
@@ -19,7 +20,7 @@ export function readEnginePin(value: Record<string, unknown>): EnginePin {
 }
 
 export function formatEnginePin(pin: EnginePin): string {
-	return `${pin.omo}${pin.senpi ? ` / senpi ${pin.senpi}` : ""}`;
+	return `${pin.version ? `${pin.version} / OMO ` : ""}${pin.omo}${pin.senpi ? ` / senpi ${pin.senpi}` : ""}`;
 }
 
 /**

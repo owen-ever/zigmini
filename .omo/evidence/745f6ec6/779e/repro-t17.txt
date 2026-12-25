@@ -1,0 +1,52 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=869722698" bun run test:mutation "engine-source-agent-isolation-t17"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t17"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t17.test.ts:
+MUTATION_CONTROL ms=2697 limit=30000 base=30000
+MUTATION_SEED seed=869722698 sample=6 candidates=73
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#equality-flip#1#+\t\t\tconst source = tick.wakeupSource === \"model\" || tick.wakeupSource === \"unknown\" ? \"loop_wakeup\" : \"loop\";","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":366,"operator":"equality-flip","killedBy":"the loop extension runs the agent's wake only under the schedule_wakeup grant and the owner's tick under any applied policy, and holds both until the bind: Expected values to be strictly deep-equal:","verdict":"killed","ms":2244}
+(pass) engine source agent-isolation-t17 sentinel 1/6 kills a seeded mutant of the wake admission [2277.66ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#logical-flip#1#+\tif (refusal === undefined || (toolName === null && refusal === \"no_grant\")) return { action: \"allow\" };","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":607,"operator":"logical-flip","killedBy":"a governed wake waits while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority: loop","verdict":"killed","ms":2380}
+(pass) engine source agent-isolation-t17 sentinel 2/6 kills a seeded mutant of the wake admission [2421.47ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#refusal-to-allow#0#+\tif (toolName === undefined) return { action: \"deny\", reason: \"agent_wake_source_unknown\" };","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":580,"operator":"refusal-to-allow","killedBy":"a governed wake waits while the policy is pending, needs the grant of the tool that set it up, and refuses a retired authority: wakeup","verdict":"killed","ms":2611}
+(pass) engine source agent-isolation-t17 sentinel 3/6 kills a seeded mutant of the wake admission [2647.79ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#statement-dropped#0#+\t\tif (entry.type !== \"custom\") return markers;","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":558,"operator":"statement-dropped","killedBy":null,"verdict":"survived","ms":2619}
+45 | 		const mutant = sample[index];
+46 | 		if (!mutant) throw new Error("engine_source_agent_isolation_t17_mutation_sample_empty");
+47 | 		const { before: _before, after: _after, ...result } = await runMutant(mutant, SPEC);
+48 | 		results.push(result);
+49 | 		console.log(`MUTANT ${JSON.stringify(result)}`);
+50 | 		expect(result.killedBy).not.toBeNull();
+                                   ^
+error: expect(received).not.toBeNull()
+
+Received: null
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/lane-779e-745f6ec6/test/mutation/engine-source-agent-isolation-t17.test.ts:50:31)
+(fail) engine source agent-isolation-t17 sentinel 4/6 kills a seeded mutant of the wake admission [2657.82ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#boolean-flip#1#+\t\t\t\treturn { ok: false, sessionHeld: true, error: admission.reason };","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":696,"operator":"boolean-flip","killedBy":"a scheduled prompt waits for the policy without spinning on its own folder writes, and fires once at the bind: Expected values to be strictly deep-equal:","verdict":"killed","ms":2545}
+(pass) engine source agent-isolation-t17 sentinel 5/6 kills a seeded mutant of the wake admission [2582.35ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t17.patch#equality-flip#0#+\tconst turns = new Set<string>(turnId === undefined ? [] : [turnId]);","file":"host/omo-check/source/senpi/agent-isolation-t17.patch","line":628,"operator":"equality-flip","killedBy":"goal turns count the distinct turns of the same goal and blocker since the release, the running turn included: Expected values to be strictly equal:","verdict":"killed","ms":2376}
+(pass) engine source agent-isolation-t17 sentinel 6/6 kills a seeded mutant of the wake admission [2413.58ms]
+MUTATION_RESULT seed=869722698 killed=5/6
+
+ 5 pass
+ 1 fail
+ 6 expect() calls
+Ran 6 tests across 1 file. [19.11s]
+MUTATION_FILE_FAILED file=engine-source-agent-isolation-t17.test.ts seed=869722698
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=19
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+
+exit=1
+--- resources before/after
+[exit 0]
+2026-12-25 11:06:14
+free_kb=155806576
+fseventsd_rss_kb=11776
+2026-12-25 11:06:33
+free_kb=155783868
+fseventsd_rss_kb=10704

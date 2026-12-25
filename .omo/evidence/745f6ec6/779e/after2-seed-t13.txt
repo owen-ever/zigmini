@@ -1,0 +1,33 @@
+$ bun host/heavy-slot.ts run mutation --clean-env -- env "ZGW_MUTATION_SEED=857270221" bun run test:mutation "engine-source-agent-isolation-t13"
+$ bun scripts/mutation-run.ts "engine-source-agent-isolation-t13"
+MUTATION_RUN contract engine <cache>/zgw-contract-engine/5.1.188-716bc10b85929ea8/omo/5.1.188-zgw/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/engine-source-agent-isolation-t13.test.ts:
+MUTATION_CONTROL ms=880 limit=30000 base=30000
+MUTATION_SEED seed=857270221 sample=4 candidates=46 excluded=2
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#0#+\tif (target.kind === \"id\" && target.id !== undefined) {","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":197,"operator":"equality-flip","killedBy":"an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:","verdict":"killed","ms":858}
+(pass) engine source agent-isolation-t13 sentinel 1/4 kills a seeded mutant of the terminal handle ownership [894.43ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":196,"operator":"logical-flip","killedBy":"an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:","verdict":"killed","ms":836}
+(pass) engine source agent-isolation-t13 sentinel 2/4 kills a seeded mutant of the terminal handle ownership [870.19ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#logical-flip#0#+\tif (session === undefined || agentExecOwner(session) === undefined) return { action: \"allow\" };","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":178,"operator":"logical-flip","killedBy":"a restore or resume starts a watch only when the current authority allows monitor now; pending, a held call or no grant refuse: Expected values to be strictly deep-equal:","verdict":"killed","ms":833}
+(pass) engine source agent-isolation-t13 sentinel 3/4 kills a seeded mutant of the terminal handle ownership [867.85ms]
+MUTANT {"id":"host/omo-check/source/senpi/agent-isolation-t13.patch#equality-flip#2#+\tif (target.kind === \"children\" || (target.kind === \"id\" && target.id !== undefined && target.id === selfId)) return { action: \"allow\" };","file":"host/omo-check/source/senpi/agent-isolation-t13.patch","line":196,"operator":"equality-flip","killedBy":"an rpc target of a managed session is its own session, its children or a session a grant names; never all, a task, a remote or another session: Expected values to be strictly deep-equal:","verdict":"killed","ms":832}
+(pass) engine source agent-isolation-t13 sentinel 4/4 kills a seeded mutant of the terminal handle ownership [866.84ms]
+MUTATION_RESULT seed=857270221 killed=4/4
+
+ 4 pass
+ 0 fail
+ 4 expect() calls
+Ran 4 tests across 1 file. [4.70s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=5
+
+exit=0
+--- resources before/after
+[exit 0]
+2026-12-25 11:41:31
+free_kb=154224120
+fseventsd_rss_kb=11680
+2026-12-25 11:41:37
+free_kb=154233584
+fseventsd_rss_kb=11680

@@ -285,6 +285,15 @@ export const KEPT_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([bound?.identity, bound?.repoPathHash], [operator.id, repoHash(operator.paths.repo)]);
 		}
 	}) },
+	{ name: "t11 a main session bound to another identity keeps that one under an automatic identity, and binds nothing when another is configured", run: (m) => within(async (dir) => {
+		const cwd = join(dir, "project");
+		const env = { HOME: join(dir, "home"), OMO_MEMORY_HOME: join(dir, "shared") };
+		const operator = m.core.resolveMemoryIdentity("operator", cwd, env);
+		const recorded = m.createMemoryBinding({ identity: operator.id, repoPath: operator.paths.repo, boundAt: 1 });
+		const kept = await bind(m, env, cwd, recorded, undefined);
+		deepStrictEqual([kept?.identity, kept?.repoPathHash], [operator.id, repoHash(operator.paths.repo)]);
+		strictEqual(await bind(m, env, cwd, recorded, "reviewer"), undefined);
+	}) },
 	{ name: "t11 a main session's memory still reserves, launches and reconciles reflection runs, starts facts runs and has a dream session", run: (m) => within(async (dir) => {
 		const main = wiringFor(m, { OMO_MEMORY_HOME: dir }, dir);
 		const ran = await runEverything(main);
