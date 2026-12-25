@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 815, work 65d7c4fd): the web page no longer asks for the microphone while voice is off. Why: the page took voice as on until it had read the setting, and it started clap detection at once. On a computer without a microphone, a red line said that clap detection couldn't start. With a microphone, the browser could ask for permission.
+  - Clap detection now starts once the page has read that voice is on. When the setting can't be read, the page doesn't ask for the microphone, and it reads the setting again at the next reconnect. A failed read no longer shows voice as on when it's off, either.
+  - With voice on, clap detection still starts by itself, and the voice button and `/voice` work as before. No step for users.
 - Change (bug 814, work 65d7c4fd): the avatar at the top of the web chat stands still. Why: it hopped for as long as the gateway was connected, so the browser drew a new picture for every frame of the screen. On a Windows computer with a 165 Hz screen, that took about two CPU cores while the page was in view. The operator chose to stop it instead of slowing it down.
   - A press on it still opens the work status. The line under your name at the lower left still says whether the gateway is connected, and the Stop button and the work status still show what's running.
   - A page narrower than 640 px has no sidebar, so the hopping was its only constant sign of the connection. Nothing takes its place. The avatar in the app still moves. No step for users.
