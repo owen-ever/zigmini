@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import type * as GuardModule from "../../src/security/git-guard.ts";
@@ -320,6 +320,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(state.claimDenials(now + 1, "/s/a.jsonl"), []);
 			deepStrictEqual(state.claimDenials(now, "/s/a.jsonl"), [denial]);
 			deepStrictEqual(state.claimDenials(0, "/s/a.jsonl"), []);
+			deepStrictEqual(readdirSync(join(dir, "denials")), [], "a claimed record leaves no file");
 		} finally { rmSync(dir, { recursive: true, force: true }); }
 	} },
 	// Bug 399: a denial belongs to the session whose git made it (PI_SESSION_FILE of the hook), or to none (engine git).

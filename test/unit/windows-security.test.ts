@@ -1,4 +1,5 @@
 import { test } from "bun:test";
+import * as files from "../../src/runtime/replace-file.ts";
 import * as baseline from "../../src/security/baseline.ts";
 import * as guard from "../../src/security/git-guard.ts";
 import * as terms from "../../src/security/terms.ts";
@@ -12,4 +13,4 @@ const MAC_HOST = new Set([
 	"a-windows-repository-hook-runs-through-its-sh-and-another-kind-is-refused-with-a-message",
 	"a-stalled-scan-ends-also-when-taskkill-fails",
 ]);
-for (const check of GUARDS) (MAC_HOST.has(check.name) ? onMac : test)(`windows security: ${check.name}`, () => check.run({ baseline, guard, terms }), 20_000);
+for (const check of GUARDS) (MAC_HOST.has(check.name) ? onMac : test)(`windows security: ${check.name}`, () => check.run({ baseline, files, guard, terms }), 20_000);

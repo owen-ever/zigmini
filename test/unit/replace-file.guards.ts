@@ -77,6 +77,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([renames.length, sleeps.length], [1, 0]);
 		}
 	} },
+	{ name: "a-held-file-is-removed-with-the-same-patience-and-a-mac-tries-once", run: ({ removeFile }) => {
+		const removal = (codes: readonly string[]) => {
+			const { io, renames, sleeps, errors } = fakeIo(codes);
+			return { io, tries: renames, sleeps, errors, remove: (file: string) => { io.rename(file, ""); } };
+		};
+		const held = removal(BUSY);
+		removeFile("a", "win32", held.io, held.remove);
+		deepStrictEqual([held.tries, held.sleeps], [["a>", "a>", "a>", "a>"], [50, 100, 200]]);
+		const stays = removal(Array(50).fill("EBUSY"));
+		throws(() => removeFile("a", "win32", stays.io, stays.remove), (error) => error === stays.errors.at(-1));
+		deepStrictEqual(stays.sleeps, [50, 100, 200, 400, 800]);
+		for (const [code, platform] of [["EIO", "win32"], ["EBUSY", "darwin"]] as const) {
+			const other = removal([code]);
+			throws(() => removeFile("a", platform, other.io, other.remove), (error) => error === other.errors[0]);
+			deepStrictEqual([other.tries.length, other.sleeps.length], [1, 0]);
+		}
+	} },
+	{ name: "the-real-removal-takes-one-file-and-a-missing-one-is-no-error", run: ({ removeFile }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-remove-"));
+		try {
+			for (const platform of ["darwin", "win32"]) {
+				for (const name of ["file", "other"]) writeFileSync(join(dir, name), "");
+				removeFile(join(dir, "file"), platform);
+				removeFile(join(dir, "file"), platform);
+				deepStrictEqual(readdirSync(dir), ["other"]);
+			}
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
 	{ name: "the-real-rename-replaces-an-existing-file", run: ({ replaceFile }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-replace-"));
 		try {
@@ -95,6 +125,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/replace-file.ts", anchor: "export const REPLACE_RETRY_MS", lines: 1 },
+	{ file: "src/runtime/replace-file.ts", anchor: "export function removeFile(" },
+	{ file: "src/runtime/move-folder.ts", anchor: "export function whileBusy(" },
 	{ file: "src/runtime/move-folder.ts", anchor: "export function moveFolder(" },
 ];
 

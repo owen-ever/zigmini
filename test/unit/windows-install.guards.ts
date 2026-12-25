@@ -250,6 +250,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/engine-link.ts", anchor: "export function readEngineLink(" },
 	{ file: "src/runtime/engine-link.ts", anchor: "export function switchJunction(" },
 	{ file: "src/runtime/engine-link.ts", anchor: "export function setEngineLink(" },
+	{ file: "src/runtime/move-folder.ts", anchor: "export function whileBusy(" },
 	{ file: "src/runtime/move-folder.ts", anchor: "export function moveFolder(" },
 	{ file: "src/engine/install.ts", anchor: "export function smokeEnv(" },
 	{ file: "src/engine/install.ts", anchor: "return rel !== \"..\"", lines: 1 },

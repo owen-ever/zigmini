@@ -1,4 +1,5 @@
-import { type FolderIo, moveFolder } from "./move-folder.ts";
+import { rmSync } from "node:fs";
+import { FOLDER_IO, type FolderIo, moveFolder, whileBusy } from "./move-folder.ts";
 
 /** Shorter than a folder move: the caller is synchronous, so nothing else in the process runs meanwhile. */
 export const REPLACE_RETRY_MS = 2000;
@@ -9,4 +10,9 @@ export const REPLACE_RETRY_MS = 2000;
  */
 export function replaceFile(from: string, to: string, platform: string = process.platform, io?: FolderIo): void {
 	moveFolder(from, to, io, platform, REPLACE_RETRY_MS);
+}
+
+/** Removes a file, or nothing when it is gone, with the same patience as replaceFile. */
+export function removeFile(file: string, platform: string = process.platform, io: Pick<FolderIo, "sleep" | "now"> = FOLDER_IO, remove = (path: string) => { rmSync(path, { force: true }); }): void {
+	whileBusy(() => { remove(file); }, io, platform, REPLACE_RETRY_MS);
 }

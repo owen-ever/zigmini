@@ -1,8 +1,9 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
+import type * as FilesModule from "../../src/runtime/replace-file.ts";
 import type * as BaselineModule from "../../src/security/baseline.ts";
 import type * as GuardModule from "../../src/security/git-guard.ts";
 import type * as TermsModule from "../../src/security/terms.ts";
@@ -11,7 +12,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 // Improvement 700: the Windows branches of the security check, driven on a Mac by passing the platform. Every guard also pins
 // the Mac result of the same input, so a Mac keeps what it did before.
 
-export interface Modules { readonly baseline: typeof BaselineModule; readonly guard: typeof GuardModule; readonly terms: typeof TermsModule }
+export interface Modules { readonly baseline: typeof BaselineModule; readonly files: typeof FilesModule; readonly guard: typeof GuardModule; readonly terms: typeof TermsModule }
 
 const WIN = "win32", MAC = "darwin";
 // Home folders are built at run time, so this file holds no text the repository check itself would find. "x" is a placeholder
@@ -208,6 +209,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(guard.originalHooksDir(top, env, WIN), "C:\\hooks");
 		strictEqual(guard.originalHooksDir(top, env, MAC), "/c/hooks");
 	}) },
+	// Seen on Windows: a rename that another program refused for a moment refused an approved commit again and kept an answer from the new session.
+	{ name: "a-guard-record-that-another-program-holds-for-a-moment-is-moved-used-once-and-removed", run: ({ files, guard }) => withDir((dir) => {
+		const tries = { replace: 0, remove: 0 };
+		/** Every second try works, as when the other program lets go meanwhile. */
+		const held = (count: number) => { if (count % 2 === 1) throw Object.assign(new Error("EBUSY"), { code: "EBUSY" }); };
+		const io = { rename: (from: string, to: string) => { held(++tries.replace); renameSync(from, to); }, sleep: () => {}, now: () => 0 };
+		const state = new guard.GuardState(dir, () => 5_000, {
+			replaceFile: (from, to) => files.replaceFile(from, to, WIN, io),
+			removeFile: (file) => files.removeFile(file, WIN, io, (path) => { held(++tries.remove); rmSync(path); }),
+		});
+		const tried = () => { const seen = [tries.replace, tries.remove]; tries.replace = tries.remove = 0; return seen; };
+		const card = state.keepMainCard({ conv: "main", repo: "r", mode: "commit", engine: false, toolCallId: null, title: "t", key: "k", approves: ["go"], content: { entries: [], tips: [] } });
+		state.answerCard(card, "go", 5_000, "a");
+		deepStrictEqual(tried(), [6, 0], "the card, that it was answered, the approval");
+		state.answerCard(card, "go", 5_000, "b");
+		deepStrictEqual(tried(), [4, 0], "the approval goes to the new session, and the card says so");
+		deepStrictEqual([state.hasApproval("k", "a"), state.consumeApproval("k", "b"), state.consumeApproval("k", "b")], [false, true, false]);
+		deepStrictEqual(tried(), [4, 2]);
+		state.answerCard(card, "go", 5_000, "c");
+		ok(!state.hasApproval("k", "c"), "a used approval has nothing left to move");
+		deepStrictEqual(tried(), [4, 0]);
+		const denial = { key: "d", mode: "commit" as const, repoName: "r", outcome: { kind: "unable" as const, reason: "stalled" }, at: 5_000, sessionFile: "a" };
+		state.recordDenial(denial);
+		deepStrictEqual([state.claimDenials(0, "a"), state.claimDenials(0, "a")], [[denial], []]);
+		deepStrictEqual(tried(), [4, 2]);
+		state.dropMainCard(card);
+		state.dropCard(state.recordCard({ sessionFile: "a", repo: "r", mode: "commit", toolCallId: "c", title: "t" }));
+		deepStrictEqual(tried(), [2, 4]);
+		deepStrictEqual(["approved", "cards", "denials", "main-cards"].flatMap((kind) => readdirSync(join(dir, kind))), []);
+	}) },
 	{ name: "a-stalled-scan-ends-also-when-taskkill-fails", run: ({ guard }) => withDir(async (dir) => {
 		// This Mac has no taskkill: a program of that name that always fails stands on PATH. The scan would end by itself after 20 s.
 		const saved = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
@@ -244,6 +275,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/terms.ts", anchor: "export function tildeHome(" },
 	{ file: "src/security/baseline.ts", anchor: "function privateFile(" },
 	{ file: "src/security/baseline.ts", anchor: "\tconst directory = isWindows(platform)", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string" },
+	{ file: "src/security/git-guard.ts", anchor: "\tprivate claim<T>(" },
+	{ file: "src/security/git-guard.ts", anchor: "\tprivate moveApproval(" },
+	{ file: "src/security/git-guard.ts", anchor: "\tdropCard(name: string): void {", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tdropMainCard(name: string): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "function killTree(" },
 	{ file: "src/security/git-guard.ts", anchor: "function programName(" },
 	{ file: "src/security/git-guard.ts", anchor: "function step(" },
@@ -260,6 +296,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 
 export const load = async (src: string): Promise<Modules> => ({
 	baseline: await import(join(src, "security/baseline.ts")),
+	files: await import(join(src, "runtime/replace-file.ts")),
 	guard: await import(join(src, "security/git-guard.ts")),
 	terms: await import(join(src, "security/terms.ts")),
 });

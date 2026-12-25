@@ -284,10 +284,12 @@ function rigParts(m: Modules, temp: string, stateDir: string, dialogMs: number) 
 	};
 	/** The hook refused git of main with `outcome` (a finding needs a baseline, which this rig has not); the guard raises its card. */
 	const refuse = async (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, mode: "commit" | "push" = "commit", key = m.guard.commitTarget(repo, false, plain).key) => {
+		// The folder in git's own words, as the hook writes it: on Windows those have other separators.
+		const { repo: top, entries } = m.guard.commitTarget(repo, false, plain);
 		const session = await main();
 		await call(session, async () => {
-			state.recordDenial({ key, mode, repoName: "repo", outcome, at: Date.now(), sessionFile: session.path, repo,
-				content: { entries: m.guard.commitTarget(repo, false, plain).entries, tips: [] } });
+			state.recordDenial({ key, mode, repoName: "repo", outcome, at: Date.now(), sessionFile: session.path, repo: top,
+				content: { entries, tips: [] } });
 		});
 	};
 	const cards = (): Decision[] => side.store.openDecisions("conv:main").filter((d) => (d.payload as { gitGuard?: unknown }).gitGuard === true);

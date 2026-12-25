@@ -10,10 +10,6 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/git-guard.guard
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }":
-		"consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
-	"src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });":
-		"GuardState.claim (denials, passes, cards): the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
 	"src/security/git-guard.ts#statement-deletion#0#return false;":
 		"commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition",
 	"src/security/git-guard.ts#boolean-flip#0#const call = gitCall(segment, null, false);":

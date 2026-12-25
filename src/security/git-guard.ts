@@ -1,10 +1,10 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, isAbsolute, join, resolve, win32 } from "node:path";
 import { isWindows, platformPath } from "../runtime/platform.ts";
-import { replaceFile } from "../runtime/replace-file.ts";
+import { removeFile, replaceFile } from "../runtime/replace-file.ts";
 import { taskkillCommand } from "../runtime/windows-process.ts";
 import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
 
@@ -243,13 +243,14 @@ export function hookSessionFile(env: Readonly<Record<string, string | undefined>
  * a rename too, so one denial is shown by one session.
  */
 export class GuardState {
-	constructor(readonly dir: string, private readonly now: () => number = Date.now) {}
+	/** `files` waits on Windows while another program has a record open: a skipped rename would lose an approval or a refusal. */
+	constructor(readonly dir: string, private readonly now: () => number = Date.now, private readonly files = { replaceFile, removeFile }) {}
 	private path(kind: string, name: string): string { return join(this.dir, kind, name); }
 	private put(kind: string, name: string, text: string): void {
 		mkdirSync(join(this.dir, kind), { recursive: true, mode: 0o700 });
 		const temporary = this.path(kind, `.${randomUUID()}.tmp`);
 		writeFileSync(temporary, text, { mode: 0o600 });
-		replaceFile(temporary, this.path(kind, name));
+		this.files.replaceFile(temporary, this.path(kind, name));
 	}
 	recordPass(key: string): void { this.put("pass", key, `${this.now()}\n`); }
 	/** Whether the time a pass or an approval file holds is within PASS_TTL_MS; false without the file. */
@@ -270,10 +271,10 @@ export class GuardState {
 	 */
 	consumeApproval(key: string, sessionFile: string | null): boolean {
 		const claimed = this.path("approved", `.${randomUUID()}.used`);
-		try { renameSync(this.path("approved", this.approvalName(key, sessionFile)), claimed); }
+		try { this.files.replaceFile(this.path("approved", this.approvalName(key, sessionFile)), claimed); }
 		catch { return false; }
 		try { return this.recent(claimed); }
-		finally { rmSync(claimed, { force: true }); }
+		finally { this.files.removeFile(claimed); }
 	}
 	/** Bug 406: whether consumeApproval would take an approval now. It uses nothing up, so the hook of the git still does. */
 	hasApproval(key: string, sessionFile: string | null): boolean { return this.recent(this.path("approved", this.approvalName(key, sessionFile))); }
@@ -293,9 +294,9 @@ export class GuardState {
 			catch { continue; }
 			if (!accept(record)) continue;
 			const target = join(dir, `.${randomUUID()}.claimed`);
-			try { renameSync(join(dir, name), target); }
+			try { this.files.replaceFile(join(dir, name), target); }
 			catch { continue; }
-			rmSync(target, { force: true });
+			this.files.removeFile(target);
 			claimed.push(record);
 		}
 		return claimed;
@@ -310,7 +311,7 @@ export class GuardState {
 		this.put("cards", name, JSON.stringify(card));
 		return name;
 	}
-	dropCard(name: string): void { rmSync(this.path("cards", name), { force: true }); }
+	dropCard(name: string): void { this.files.removeFile(this.path("cards", name)); }
 	recordPassed(pass: GuardPass): void { this.put("passed", `${pass.at}-${randomUUID()}.json`, JSON.stringify(pass)); }
 	/**
 	 * Bug 419: the passes of `sessionFile` written at or after `since`, and the cards of that session they close: the same
@@ -331,7 +332,7 @@ export class GuardState {
 		this.put("main-cards", name, JSON.stringify(card));
 		return name;
 	}
-	dropMainCard(name: string): void { rmSync(this.path("main-cards", name), { force: true }); }
+	dropMainCard(name: string): void { this.files.removeFile(this.path("main-cards", name)); }
 	private mainCard(name: string): MainCard | null {
 		try { return JSON.parse(readFileSync(this.path("main-cards", name), "utf8")) as MainCard; }
 		catch { return null; }
@@ -362,7 +363,7 @@ export class GuardState {
 		if (given === undefined) this.approve(card.key, target, Math.min(at, this.now()));
 	}
 	private moveApproval(key: string, from: string | null, to: string | null): void {
-		try { renameSync(this.path("approved", this.approvalName(key, from)), this.path("approved", this.approvalName(key, to))); }
+		try { this.files.replaceFile(this.path("approved", this.approvalName(key, from)), this.path("approved", this.approvalName(key, to))); }
 		catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
 	}
 	/**
