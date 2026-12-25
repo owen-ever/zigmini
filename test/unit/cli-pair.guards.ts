@@ -213,6 +213,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([out, err], [[text], []]);
 		strictEqual(await m.pairCommand(deps(() => { throw new Error("down"); })), 1);
 		deepStrictEqual([out, err], [[text], ["폰 등록 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n"]]);
+		const apk = () => json(200, { url: `${URL_LAN}/app/zigmini.apk?t=${TOKEN}`, expiresAt: EXPIRES, versionName: "1.0.0" });
+		deepStrictEqual([await m.pairCommand(deps(apk), true), out.length, err.length], [0, 2, 1]);
 	} },
 	...borrowed(windowsPhone, (pair: Modules) => ({ pair }),
 		"pair asks before it makes the QR code, waits for the answer and the app port, and makes none after a no"),

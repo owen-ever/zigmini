@@ -134,7 +134,7 @@ internal fun enrollmentGuards(rule: EnrollRule) {
     guardVersions(rule)
 }
 
-private val ENROLL_TARGETS = setOf("enrollFields", "isNewerEnrollPayload", "parseEnrollPayload", "isAllowedGatewayUrl", "isPrivateIPv6", "provisionalGatewayId", "legacyGatewayEntry", "isGatewayId", "isEnrollToken")
+private val ENROLL_TARGETS = setOf("decodeEnrollValue", "enrollFields", "isNewerEnrollPayload", "parseEnrollPayload", "isAllowedGatewayUrl", "isPrivateIPv6", "provisionalGatewayId", "legacyGatewayEntry", "isGatewayId", "isEnrollToken")
 
 private const val ENROLL_TARGET = "dev.zigmini.core.EnrollmentKt"
 

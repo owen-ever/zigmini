@@ -79,6 +79,7 @@ import dev.zigmini.core.ITEM_QUESTION
 import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
+import dev.zigmini.core.decodeEnrollValue
 import dev.zigmini.core.isNewerEnrollPayload
 import dev.zigmini.core.isPinMismatch
 import dev.zigmini.core.isServerUrl
@@ -651,7 +652,7 @@ class AppModel internal constructor(
         val payload = parseEnrollPayload(text)
         if (payload == null) {
             val address = Regex("[?&]u=([^&]*)").find(text)?.groupValues?.get(1)
-                ?.let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8) }.getOrNull() }
+                ?.let(::decodeEnrollValue)
             val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
             val notice = when {
                 isNewerEnrollPayload(text) -> "app.newerEnrollQr"

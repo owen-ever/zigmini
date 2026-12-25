@@ -1,0 +1,15 @@
+First run, 02:47 to 02:55 KST, exit 1. One screen test still looked for the 4-digit number that this work removed (fixed after this run).
+Then the container reached its memory limit (docker event "oom" at 02:55:20), so the tests after that have no result here.
+
+> Task :core:compileKotlin
+> Task :core:compileTestKotlin
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugUnitTestKotlin
+GatewayUnreachableScreenTest > oneTapSwitchesToTheOtherSavedGateway FAILED
+    java.lang.AssertionError at GatewayUnreachableScreenTest.kt:135
+The message received from the daemon indicates that the daemon has disappeared.
+GatewayUnreachableScreenTest > oneTapSwitchesToTheOtherSavedGateway FAILED
+    java.lang.AssertionError at GatewayUnreachableScreenTest.kt:135----- End of the daemon log -----
+* What went wrong:
+Gradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)
+ANDROID_TEST_EXIT 1

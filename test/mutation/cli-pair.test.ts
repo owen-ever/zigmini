@@ -10,7 +10,10 @@ import { MUTATION_REGIONS } from "../unit/cli-pair.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/cli-pair.guards.ts") };
 
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/cli/pair.ts#return-change#0#if (!asking) return null;":
+		"allowPhone sets asking to false only after its Promise.race has settled, so nothing reads the value this loop ends with; the return only stops the polling (its deletion is another mutant).",
+};
 const ROOT = join(import.meta.dir, "../..");
 
 async function runPairMutant(mutant: Mutant): Promise<MutantResult> {

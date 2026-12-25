@@ -58,7 +58,7 @@ async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: n
 		"10.0.0.2",
 		{ store, limiter: opts.limiter ?? new m.enroll.RateLimiter(1000, 60_000), now: () => opts.now ?? T0, gatewayId: GATEWAY, encrypted: opts.encrypted ?? false, approval: opts.approval ?? null, onEnrolled: opts.onEnrolled ?? (() => {}) },
 	);
-	return { status: res.status, json: await res.json() as { deviceId?: string; credential?: string; gatewayId?: string; error?: string; claim?: string; code?: string } };
+	return { status: res.status, json: await res.json() as { deviceId?: string; credential?: string; gatewayId?: string; error?: string; state?: string; claim?: string; code?: string } };
 }
 
 /** Requests on the clock of the test, and the phone's question about its request. */
@@ -381,7 +381,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const world = approvalWorld(m, store);
 		const { json: minted } = await mintEncrypted(m, store);
 		const first = await exchange(m, store, phone(minted.token), { encrypted: true, approval: world.requests });
-		deepStrictEqual([first.status, Object.keys(first.json).sort()], [202, ["claim", "code", "gatewayId", "msLeft", "state"]]);
+		deepStrictEqual([first.status, first.json.state, Object.keys(first.json).sort()], [202, "pending", ["claim", "code", "gatewayId", "msLeft", "state"]]);
 		const claim = first.json.claim!;
 		const [open] = world.requests.list();
 		deepStrictEqual([open!.name, open!.model, open!.code, open!.enrollmentId], ["Pixel 9", "Pixel 9 Pro", first.json.code, minted.enrollmentId]);

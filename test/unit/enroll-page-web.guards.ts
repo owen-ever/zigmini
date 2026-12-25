@@ -234,7 +234,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		page.draw({}, ask());
 		page.renderDeviceRequests([ask()]);
 		page.draw({}, ask({ busy: true }));
+		strictEqual(focus(), page.els.input);
 		page.renderDeviceRequests([ask({ allowed: true })]);
+		strictEqual(focus(), page.els.input);
 		page.draw({ renew: true, message: "enrolled" });
 		page.renderDeviceRequests([]);
 		strictEqual(focus(), page.els.input);
