@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DRAFT, ORIGIN, sha, world, type Modules } from "../fixtures/attachments/api/world.ts";
+import { storeDeviceStatus } from "../fixtures/device-status.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const lifecycleModules = async (src: string): Promise<Modules & Record<string, any>> => ({
@@ -68,8 +69,7 @@ const stagingScope = (owner = "web:quota") => ({ ownerPrincipal: owner, draftId:
 const stage = (w: W, n: number, bytes: number, owner?: string) => w.store.attachments.select({ scope: stagingScope(owner), operationId: uuid(n), entryIdentity: { n }, sourceIdentity: { n },
 	name: `${n}.txt`, format: "txt", bytes, jobGeneration: crypto.randomUUID() }, w.service.gate);
 function device(w: W) {
-	w.store.createDevice({ id: "dev-1", name: "phone", secretHash: "hash", code: "123456" });
-	w.store.setDeviceStatus("dev-1", "approved");
+	w.store.addDevice({ id: "dev-1", name: "phone", model: null, secretHash: "hash", code: "123456", encrypted: false, replaces: null, now: Date.now() });
 	return w.store.getDevice("dev-1");
 }
 function agentConversation(w: W, id = "agent-conv", agentId = "a1") { w.store.createConversation(id, "agent", agentId); return { id, agentId }; }
@@ -173,7 +173,7 @@ export const GUARDS = [
 		const sent = await w.send({ attachments: [a.attachmentId] }, who);
 		const b = service.select(who, opened.pickerId, { entryToken: token("b.txt"), operationId: uuid(2) });
 		await service.whenSettled(b.attachmentId);
-		w.store.setDeviceStatus("dev-1", "denied");
+		storeDeviceStatus(w.store, "dev-1", "denied");
 		const inactive = refused("attachment_owner_inactive");
 		assert.throws(() => service.listPicker(who, opened.pickerId, {}), inactive);
 		assert.throws(() => service.select(who, opened.pickerId, { entryToken: token("b.txt"), operationId: uuid(3) }), inactive);

@@ -35,6 +35,7 @@ function offDeps(home: string, over: Partial<AccessModule.AccessApiDeps> = {}) {
 	const deps: AccessModule.AccessApiDeps = {
 		home, webPort: WEB_PORT, appPort: 0, defaultAppPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
 		ping: async (url) => { pings.push(url); return { ok: false, detail: "the app port is still off" }; },
+		tlsPort: (appPort) => appPort + 1, openPorts: () => null,
 		restart: async () => { restarts.push("restart"); return null; },
 		...over,
 	};
@@ -63,36 +64,36 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(config(home), "# kept\nZGW_OMO_PERMISSION_PRESET=full-access\n", { mode: 0o644 });
 		const run = offDeps(home);
 		const lan = await post(access, run.deps, { choice: "lan" });
-		deepStrictEqual(lan, { status: 202, json: { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }, restarting: true } });
+		deepStrictEqual(lan, { status: 202, json: { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, restarting: true, problem: null } });
 		deepStrictEqual(run.restarts, ["restart"]);
 		strictEqual(read(config(home)), `# kept\nZGW_OMO_PERMISSION_PRESET=full-access\nZGW_LAN_PORT=${APP_PORT}\nZGW_LAN_HOST=0.0.0.0\n`);
 		strictEqual(statSync(config(home)).mode & 0o777, 0o600);
 		strictEqual(read(join(home, "access.json")), `{"choice":"lan","url":"http://192.168.0.5:${APP_PORT}"}\n`);
 		// GET still reports the port this gateway listens on (off), so the web waits for the restarted gateway.
 		const shown = await access.handleAccessApi(new Request(`http://127.0.0.1:${WEB_PORT}/api/access`), run.deps);
-		deepStrictEqual(await shown.json(), { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }, invalid: false, appPort: 0 });
+		deepStrictEqual(await shown.json(), { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, invalid: false, appPort: 0, problem: null });
 	}) },
 	{ name: "the address uses the port config.env already names, and a domain is saved without a ping while the port is off", run: ({ access }) => withHome(async (home) => {
 		writeFileSync(config(home), `ZGW_LAN_PORT=${CONFIGURED}\n`);
 		const run = offDeps(home);
-		deepStrictEqual(await post(access, run.deps, { choice: "tailscale" }), { status: 202, json: { access: { choice: "tailscale", url: `http://mac.tail1234.ts.net:${CONFIGURED}` }, restarting: true } });
+		deepStrictEqual(await post(access, run.deps, { choice: "tailscale" }), { status: 202, json: { access: { choice: "tailscale", url: `http://mac.tail1234.ts.net:${CONFIGURED}` }, restarting: true, problem: null } });
 		strictEqual(read(config(home)), `ZGW_LAN_PORT=${CONFIGURED}\nZGW_LAN_HOST=0.0.0.0\n`);
-		deepStrictEqual(await post(access, run.deps, { choice: "domain", domain: "https://gw.example.com" }), { status: 202, json: { access: { choice: "domain", url: "https://gw.example.com" }, restarting: true } });
+		deepStrictEqual(await post(access, run.deps, { choice: "domain", domain: "https://gw.example.com" }), { status: 202, json: { access: { choice: "domain", url: "https://gw.example.com" }, restarting: true, problem: null } });
 		deepStrictEqual([run.pings, run.restarts], [[], ["restart", "restart"]]);
 		strictEqual(read(join(home, "access.json")), '{"choice":"domain","url":"https://gw.example.com"}\n');
 	}) },
 	{ name: "with the app port on a choice is saved with 200 (a domain only after its ping), config.env is not written and nothing restarts", run: ({ access }) => withHome(async (home) => {
 		const run = offDeps(home, { appPort: APP_PORT, ping: async () => ({ ok: true }) });
-		deepStrictEqual(await post(access, run.deps, { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` } } });
+		deepStrictEqual(await post(access, run.deps, { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, problem: null } });
 		strictEqual((await post(access, { ...run.deps, network: network(null) }, { choice: "lan" })).status, 422);
 		const failing = offDeps(home, { appPort: APP_PORT });
 		const refused = await post(access, failing.deps, { choice: "domain", domain: "https://gw.example.com" });
 		deepStrictEqual([refused.status, refused.json.error, failing.pings], [502, "ping_failed", ["https://gw.example.com"]]);
 		ok(String(refused.json.message).includes(`reverse_proxy 127.0.0.1:${APP_PORT}`));
 		strictEqual(read(join(home, "access.json")), `{"choice":"lan","url":"http://192.168.0.5:${APP_PORT}"}\n`);
-		deepStrictEqual(await post(access, run.deps, { choice: "domain", domain: "https://gw.example.com" }), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" } } });
+		deepStrictEqual(await post(access, run.deps, { choice: "domain", domain: "https://gw.example.com" }), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" }, problem: null } });
 		const lowest = offDeps(home, { appPort: 1 });
-		deepStrictEqual(await post(access, lowest.deps, { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: "http://192.168.0.5:1" } } });
+		deepStrictEqual(await post(access, lowest.deps, { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: "https://192.168.0.5:2" }, problem: null } });
 		deepStrictEqual([run.restarts, failing.restarts, lowest.restarts, existsSync(config(home))], [[], [], [], false]);
 	}) },
 	{ name: "a refused request while the port is off writes nothing and restarts nothing", run: ({ access }) => withHome(async (home) => {
@@ -110,7 +111,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		writeFileSync(join(home, "access.json"), "{");
 		const shown = await access.handleAccessApi(new Request(`http://127.0.0.1:${WEB_PORT}/api/access`), run.deps);
-		deepStrictEqual(await shown.json(), { access: null, invalid: true, appPort: 0 });
+		deepStrictEqual(await shown.json(), { access: null, invalid: true, appPort: 0, problem: null });
 		rmSync(join(home, "access.json"));
 		deepStrictEqual([run.restarts, read(config(home)), existsSync(join(home, "access.json"))], [[], before, false]);
 		writeFileSync(config(home), "not a line\n");

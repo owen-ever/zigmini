@@ -132,7 +132,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			work: `${Q}/zigmini-qa-32-${ID}/work`,
 			launchAgents: `${Q}/zigmini-qa-32-${ID}/home/Library/LaunchAgents`,
 			labelPrefix: `com.zigmini.qa-32.${ID}`,
-			ports: { web: 18640, app: 18641, bridge: 18642, stt: 18643, tts: 18644, model: 18645 },
+			ports: { web: 18640, app: 18647, appTls: 18648, bridge: 18642, stt: 18643, tts: 18644, model: 18645 },
 		});
 		strictEqual(check.QA_ROOT, join(homedir(), ".zigmini", "qa"));
 		strictEqual(check.layout(ID).root, join(homedir(), ".zigmini", "qa", `zigmini-qa-32-${ID}`));
@@ -145,7 +145,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(cleanEnv(check, l), {
 			HOME: l.home, USER: "qa", LOGNAME: "qa-login", SHELL: "/bin/zsh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin", TMPDIR: `${l.root}/tmp/`,
 			LANG: "en_US.UTF-8", TERM: "dumb", ZIGMINI_HOME: l.zigminiHome, ZIGMINI_LAUNCHD_PREFIX: l.labelPrefix,
-			ZGW_PORT: "18640", ZGW_LAN_PORT: "18641", ZGW_OMO_PORT: "18642", ZGW_STT_PORT: "18643", ZGW_TTS_PORT: "18644",
+			ZGW_PORT: "18640", ZGW_LAN_PORT: "18647", ZGW_LAN_TLS_PORT: "18648", ZGW_OMO_PORT: "18642", ZGW_STT_PORT: "18643", ZGW_TTS_PORT: "18644",
 		});
 		const bare = check.shellEnv(l, { USER: "solo" });
 		strictEqual(bare.LOGNAME, "solo");

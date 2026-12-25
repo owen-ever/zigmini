@@ -38,6 +38,7 @@ import { tarEntry } from "../src/update/target.ts";
 import { DOCUMENT_ASSET_DIR, findDocumentPackViolations, findEnginePackViolations, findPackViolations, probeDocumentDir, readEnginePackageFiles } from "./package-shape.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { gradleVersion } from "./release-pack.ts";
+import { readAppIdentity, trustOnly } from "../src/app-tls.ts";
 
 export const TODO = 32;
 export const DIR_PREFIX = "zigmini-qa-32-";
@@ -48,7 +49,7 @@ export const PORT_BASE = 18640;
 export const PORT_LIMIT = 18660;
 export const PRODUCTION_PORTS: readonly number[] = [8700, 8701, 18990, 8787, 23244, 23245];
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
-export const ALLOWED_ZGW = ["ZGW_PORT", "ZGW_LAN_PORT", "ZGW_OMO_PORT", "ZGW_STT_PORT", "ZGW_TTS_PORT"] as const;
+export const ALLOWED_ZGW = ["ZGW_PORT", "ZGW_LAN_PORT", "ZGW_LAN_TLS_PORT", "ZGW_OMO_PORT", "ZGW_STT_PORT", "ZGW_TTS_PORT"] as const;
 /** Setup guide (docs/setup.md) install step 5: appends the lines the Bun installer writes; when ~/.zshrc is missing, it creates the file. */
 export const ZSHRC_BUN_APPEND = `printf '\\n# bun\\nexport BUN_INSTALL="$HOME/.bun"\\nexport PATH="$BUN_INSTALL/bin:$PATH"\\n' >> ~/.zshrc`;
 export const APP_USER_AGENT = "zigmini-android/qa-32";
@@ -184,7 +185,7 @@ export function parseSchemaUpdateArgs(argv: readonly string[]): SchemaUpdateOpti
 	return { mode: "schema-update", baselinePackage, candidatePackage, baselineEngine, candidateEngine, out };
 }
 
-export interface Ports { readonly web: number; readonly app: number; readonly bridge: number; readonly stt: number; readonly tts: number; readonly model: number }
+export interface Ports { readonly web: number; readonly app: number; readonly appTls: number; readonly bridge: number; readonly stt: number; readonly tts: number; readonly model: number }
 
 export interface Layout {
 	readonly id: string;
@@ -269,7 +270,8 @@ export function layout(id: string, qaRoot: string = QA_ROOT): Layout {
 		work: join(root, "work"),
 		launchAgents: join(home, "Library", "LaunchAgents"),
 		labelPrefix: `${LABEL_ROOT}.${id}`,
-		ports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },
+		// appTls is app + 1, the default: an update started by an older version does not hand ZGW_LAN_TLS_PORT on. authGatePort is + 6.
+		ports: { web: PORT_BASE, app: PORT_BASE + 7, appTls: PORT_BASE + 8, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },
 	};
 }
 
@@ -297,6 +299,7 @@ export function shellEnv(l: Layout, base: Readonly<Record<string, string | undef
 		ZIGMINI_LAUNCHD_PREFIX: l.labelPrefix,
 		ZGW_PORT: String(l.ports.web),
 		ZGW_LAN_PORT: String(l.ports.app),
+		ZGW_LAN_TLS_PORT: String(l.ports.appTls),
 		ZGW_OMO_PORT: String(l.ports.bridge),
 		ZGW_STT_PORT: String(l.ports.stt),
 		ZGW_TTS_PORT: String(l.ports.tts),
@@ -737,7 +740,7 @@ function quote(text: string): string {
 	return `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-async function http(url: string, init: RequestInit = {}): Promise<{ status: number; body: unknown; bytes: Uint8Array }> {
+async function http(url: string, init: BunFetchRequestInit = {}): Promise<{ status: number; body: unknown; bytes: Uint8Array }> {
 	const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
 	const bytes = new Uint8Array(await res.arrayBuffer());
 	let body: unknown = null;
@@ -1082,21 +1085,39 @@ async function doctorStep(state: RunState): Promise<string> {
 	return `ok=true, 항목 ${report.items?.length ?? 0}개`;
 }
 
+/** The encrypted port registers a phone only after it was allowed on the computer; the button of the web page calls the same route. */
+async function allowedOnComputer(state: RunState, url: string, tls: BunFetchRequestInit, pending: unknown): Promise<Awaited<ReturnType<typeof http>>> {
+	const { claim, code } = pending as { claim: string; code: string };
+	const ask = () => http(`${url}/api/enroll/request`, { ...tls, headers: { "user-agent": APP_USER_AGENT, authorization: `Bearer ${claim}` } });
+	const waiting = await ask();
+	if ((waiting.body as { state?: unknown } | null)?.state !== "pending") fail(`허용 전 요청 상태가 pending이 아닙니다: HTTP ${waiting.status}`);
+	const request = ((await http(web(state, "/api/devices"))).body as { id: string; code: string; status: string }[]).find((row) => row.status === "pending" && row.code === code);
+	if (request === undefined) fail("기기 목록에 폰의 요청이 없습니다");
+	const allowed = await http(web(state, `/api/devices/${request.id}/approve`), { method: "POST" });
+	if (allowed.status !== 200) fail(`요청 허용 실패: HTTP ${allowed.status}`);
+	return await ask();
+}
+
 async function enrollStep(state: RunState): Promise<string> {
 	const minted = await http(web(state, "/api/enroll/tokens"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ createdBy: "qa-32" }) });
 	const token = (minted.body as { token?: unknown } | null)?.token;
 	const url = enrollUrl((minted.body as { payload?: unknown } | null)?.payload);
 	if (minted.status !== 200 || typeof token !== "string" || url === null) fail(`등록 토큰 발급 실패: HTTP ${minted.status}`);
 	const app = { "user-agent": APP_USER_AGENT, "content-type": "application/json" };
-	const exchange = () => http(`${url}/api/enroll/exchange`, { method: "POST", headers: app, body: JSON.stringify({ token, deviceName: "qa-32", model: "qa" }) });
+	// The encrypted port shows the certificate this install made; a version before it gives an http address.
+	const identity = url.startsWith("https:") ? readAppIdentity(join(state.l.zigminiHome, "secrets")) : null;
+	if (url.startsWith("https:") && identity === null) fail("앱 주소가 https인데 app-tls.json이 없습니다");
+	const tls = identity === null ? {} : { tls: trustOnly(identity) };
+	const exchange = () => http(`${url}/api/enroll/exchange`, { ...tls, method: "POST", headers: app, body: JSON.stringify({ token, deviceName: "qa-32", model: "qa" }) });
 	const traded = await exchange();
-	const credential = (traded.body as { credential?: unknown } | null)?.credential;
-	if (traded.status !== 200 || typeof credential !== "string") fail(`토큰 교환 실패: HTTP ${traded.status}`);
+	const answer = traded.status === 202 ? await allowedOnComputer(state, url, tls, traded.body) : traded;
+	const credential = (answer.body as { credential?: unknown } | null)?.credential;
+	if (answer.status !== 200 || typeof credential !== "string") fail(`토큰 교환 실패: HTTP ${answer.status}`);
 	const replay = await exchange();
 	if (replay.status !== 410) fail(`같은 토큰 두 번째 교환이 410이 아닙니다: HTTP ${replay.status}`);
-	const authorized = await http(`${url}/api/gateway`, { headers: { "user-agent": APP_USER_AGENT, authorization: `Bearer ${credential}` } });
+	const authorized = await http(`${url}/api/gateway`, { ...tls, headers: { "user-agent": APP_USER_AGENT, authorization: `Bearer ${credential}` } });
 	if (authorized.status !== 200 || typeof (authorized.body as { gatewayId?: unknown } | null)?.gatewayId !== "string") fail(`Bearer /api/gateway HTTP ${authorized.status}`);
-	const anonymous = await http(`${url}/api/gateway`, { headers: { "user-agent": APP_USER_AGENT } });
+	const anonymous = await http(`${url}/api/gateway`, { ...tls, headers: { "user-agent": APP_USER_AGENT } });
 	if (anonymous.status !== 401) fail(`인증 없는 /api/gateway가 401이 아닙니다: HTTP ${anonymous.status}`);
 	return `앱 주소 ${url}, 토큰 ${token.slice(0, 4)}…(${token.length}), 인증 값 ${credential.slice(0, 4)}…(${credential.length}), 재사용 410, Bearer 200, 인증 없음 401`;
 }
@@ -1104,11 +1125,15 @@ async function enrollStep(state: RunState): Promise<string> {
 async function apkStep(state: RunState): Promise<string> {
 	const link = await http(web(state, "/api/app/download-link"), { method: "POST" });
 	const url = (link.body as { url?: unknown } | null)?.url;
+	const error = (link.body as { error?: unknown } | null)?.error;
+	// This check runs before the release is published, so with home Wi-Fi the gateway must refuse to name a file GitHub does not have.
+	if (link.status === 503 && (error === "apk_release_missing" || error === "apk_release_differs")) return `GitHub 릴리스에 같은 앱이 없어 주소를 주지 않음 (${error})`;
 	if (link.status !== 200 || typeof url !== "string") fail(`내려받기 링크 발급 실패: HTTP ${link.status}`);
 	const download = await http(url);
 	const hash = sha256(download.bytes);
 	const expected = state.apk?.sha256 ?? (link.body as { sha256?: unknown }).sha256;
 	if (download.status !== 200 || hash !== expected) fail(`APK 내려받기 HTTP ${download.status}, sha256 ${hash.slice(0, 12)} (기대 ${String(expected).slice(0, 12)})`);
+	if (url.startsWith("https://github.com/")) return `APK ${download.bytes.length}B sha256 ${hash.slice(0, 12)} 일치 (GitHub 릴리스)`;
 	const noToken = await http(url.replace(/\?t=.*$/, ""));
 	if (noToken.status !== 403) fail(`토큰 없는 APK 요청이 403이 아닙니다: HTTP ${noToken.status}`);
 	return `APK ${download.bytes.length}B sha256 ${hash.slice(0, 12)} 일치, 토큰 없음 403`;
@@ -1210,7 +1235,7 @@ async function uninstallStep(state: RunState): Promise<string> {
 	const stop = await zsh(state, zig(state, "stop --uninstall"), { timeoutMs: 3 * MINUTE });
 	expectCode(stop, 0, "zigmini stop --uninstall");
 	const skip = [process.pid, ...(state.fakeModel === null ? [] : [state.fakeModel.pid])];
-	const left = cleanupProblems({ ...cleanupState(state.l, skip), ports: busyPorts([state.l.ports.web, state.l.ports.app, state.l.ports.bridge]), dirs: [] });
+	const left = cleanupProblems({ ...cleanupState(state.l, skip), ports: busyPorts([state.l.ports.web, state.l.ports.app, state.l.ports.appTls, state.l.ports.bridge]), dirs: [] });
 	if (left.length > 0) fail(`stop --uninstall 뒤에 남은 것: ${left.join("; ")}`);
 	// 설치 안내서 제거 2·3.
 	const remove = await zsh(state, "bun remove -g zigmini && rm -rf ~/.zigmini && ! command -v zigmini", { timeoutMs: 3 * MINUTE });
@@ -1424,7 +1449,7 @@ async function preflightStep(l: Layout): Promise<string> {
 	}
 	mkdirSync(l.work, { recursive: true });
 	mkdirSync(join(l.root, "tmp"), { recursive: true });
-	return `홈 ${l.home}, BUN_INSTALL ${l.bunInstall}, 포트 ${PORT_BASE}-${PORT_BASE + 5}, 라벨 ${l.labelPrefix}.*`;
+	return `홈 ${l.home}, BUN_INSTALL ${l.bunInstall}, 포트 ${PORT_BASE}-${PORT_BASE + 8}, 라벨 ${l.labelPrefix}.*`;
 }
 
 /** Improvement 393: `bun add -g <spec>` in the isolated account, then the installed command and its version. */

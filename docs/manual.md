@@ -18,7 +18,7 @@ zigmini has two surfaces.
 When the installation is done, the "Set up zigmini" page opens in the Mac's browser. Follow these steps and you're ready to go.
 
 1. **Sign in to a model account.** zigmini answers with this account. Press **Sign in** in the Claude or ChatGPT row. The steps for each kind of account are in [2.8 under "Model accounts"](#model-accounts). Once you're signed in, press **Next**. You can press **Skip for now**, but zigmini can't answer until you sign in.
-2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
+2. **Connect your phone (optional).** To use zigmini on your phone, too, choose how the phone connects, install the app and enroll the phone. A QR code shows only after you click **Create**. With **Home Wi-Fi only**, you then allow the phone on the computer. The steps are in [2.8 under "Device enrollment"](#device-enrollment). You can also do this later in Settings. Press **Next**.
 3. **Start chatting.** Press **Start chatting**. The chat opens and the guided tour begins. It shows you the main buttons one by one.
 4. **Send your first message.** Type a question or a job in the input box at the bottom and press **Send**. Example: "Will it rain this weekend?"
 5. **Hand over big jobs as works.** Once you type, two buttons show above Send. Use **Ultra send** for a job whose result has to be right. Use **Swarm send** for a big job with several parts. You'll find more in [2.2 under "Ultra send and Swarm send"](#ultra-send-and-swarm-send).
@@ -530,9 +530,9 @@ The section's first line says whether an account is ready. When an account needs
 Register a phone in this order.
 
 1. Pick how the phone connects under **External access**.
-2. Click **Create** under **Download the app**. Scan the QR with the phone camera and install the app.
+2. Click **Create** under **Download the app**. Scan the QR with the phone camera and install the app. With **Home Wi-Fi only**, the QR opens GitHub, so the phone needs an internet connection.
 3. Click **Create** under **Device enrollment**. In the zigmini app on the phone, tap **Enroll with a QR code** and scan this QR. Don't use the phone camera for this one.
-4. Click **Approve** on the Mac's web screen.
+4. With **Home Wi-Fi only**, allow the phone on the computer. Check that the number on the computer and the phone is the same, then click **Allow**.
 
 This section has these items.
 
@@ -544,7 +544,16 @@ This section has these items.
 - The **Registered devices** list shows each device's name, model and last connection.
 - To remove a device, click **Revoke registration**, then click again when it reads **Select again to revoke**.
 
-When a phone asks to register, a request line appears above the chat with the device name and a check number. Make sure it matches the number on the phone, then click **Approve**. If you don't know the request, click **Deny**. Without approval in 30 seconds it's denied. After 3 denials or timeouts, registration locks. Click **Unlock** then.
+**Allowing a new phone (Home Wi-Fi only).** After the phone scans the QR, a request shows in the settings where the QR was. The same request shows as a row above the chat. It has the device name, the model, a number and the time left.
+
+- Click **Allow** only if the phone shows the same number. Otherwise click **Deny**.
+- Only the computer that runs zigmini can answer.
+- After **Deny**, to register the phone after all, click **Create** and scan the new QR.
+- A request ends 10 minutes after the scan, and when the gateway restarts. Then click **Create** and scan the new QR.
+- Closing the settings or the page changes nothing. The request shows again when you open the page.
+- **Cancel** on the phone takes the request back.
+
+With Tailscale or your own domain, the phone connects without this step.
 
 #### External access
 
@@ -552,15 +561,23 @@ Pick how the phone reaches the gateway. Do this before you register a phone. You
 
 | Choice | Meaning |
 | --- | --- |
-| Home Wi-Fi only | Only on the same Wi-Fi. |
+| Home Wi-Fi only | Only on the same Wi-Fi. The connection is encrypted and the phone checks that it is your computer. A new phone connects only after you allow it on this computer. |
 | Tailscale | Install Tailscale on the Mac and the phone, logged in to the same account. |
 | Your own domain (https) | Enter your https address. |
 
 Then click **Change**. If the app port was off, this turns it on, and the gateway restarts for a few seconds. After a change, the QRs that were showing go away. Click **Create** for a QR with the new address.
 
+With **Home Wi-Fi only**, you set nothing extra. Keep these points in mind.
+
+- If the app says "This is not a Zigmini device enrollment QR code.", it is an older version. Update the app first, then scan the QR again.
+- If the computer cannot open the encrypted connection, no QR is made. This section shows why.
+- A phone that you registered before the connection was encrypted must be registered once more. The steps are in [4.2 Device registration](#42-device-registration).
+
 #### Download the app
 
 Click **Create** to show a QR for the Android app (APK) and the app version. Scan the QR with the phone camera, get the APK and install it. The phone must allow installs from unknown sources. The QR stays for 10 minutes, and you can use it more than once in that time. When it's gone, click **Create** again.
+
+With **Home Wi-Fi only**, the QR opens the app on GitHub. The computer and the phone need an internet connection. The computer offers the file only if it is the same as the app in this installation. If GitHub has no release of this version, the file differs or GitHub can't be reached, no QR is made and the screen says why.
 
 #### Notifications
 
@@ -828,19 +845,27 @@ The connection screen manages registered gateways.
 
 First pick **External access** in web settings (2.8).
 
-1. Click **Create** under **Download the app** in web settings. Scan the QR with the phone camera and install the app.
+1. Click **Create** under **Download the app** in web settings. Scan the QR with the phone camera and install the app. With **Home Wi-Fi only**, the phone downloads the app from GitHub, so it needs an internet connection.
 2. Open the app. The first screen shows "Enroll this device".
 3. Click **Create** under **Device enrollment** in web settings. In the app, tap **Enroll with a QR code** and scan that QR.
-4. Approve the request on the Mac's web screen within 30 seconds. Check that the numbers on the phone and the Mac match.
 
 If the phone can't scan the QR, register with a text instead.
 
 1. Under **Device enrollment** in web settings, click **Create**, then **Copy the enrollment text** beside the QR.
 2. Send the text to your phone. Don't show it to anyone else: it can enroll a phone.
 3. On the app's first screen, put the text in the **Paste the enrollment text** field and tap **Enroll**. You can leave the address empty.
-4. Approve the request on the Mac, as in step 4 above.
 
 Like the QR, the text works once, for 10 minutes. In an older app, the field is called **Paste the enrollment token**.
+
+**Waiting for the computer (Home Wi-Fi only).** After the scan or the text, the app shows a number and the time left. Look at the computer. If it shows the same number, click **Allow** there. The chat then opens. **Cancel** or the Back button ends the waiting. A phone that is connected to a gateway stays connected to it. If the request is denied or ends, the app says so.
+
+**Register again after the update.** With **Home Wi-Fi only**, a phone registered before the connection was encrypted shows a notice with an **Enroll again** button. The web list marks it **Enroll again**.
+
+1. Update the app on the phone first.
+2. Click **Create** under **Device enrollment** in web settings.
+3. Scan the new QR with the app.
+
+The new registration replaces the old one. The old one is removed when the phone first uses the new one. The old connection keeps working for one more version only. With Tailscale or your own domain, you do nothing.
 
 ### 4.3 Inbox
 
@@ -873,7 +898,7 @@ Tap the Zig face to open it. With two or more registered gateways, a list shows 
 ### 4.5 Update and download
 
 - New gateway version: a notice bar shows. On an npm install it has an **Update** button that asks for confirmation. If inbox questions are waiting, the button is disabled and **Open the inbox** shows. ✕ hides the bar until the next connection.
-- New app version: tap **Download** in the **New app version** row to get the APK in the browser. The phone must allow installs from unknown sources.
+- New app version: tap **Download** in the **New app version** row to get the APK in the browser. The phone must allow installs from unknown sources. With **Home Wi-Fi only**, the app comes from GitHub, so the phone needs an internet connection.
 
 ### 4.6 Notifications
 
@@ -936,7 +961,7 @@ Each provider has at most one pinned account, so pinning one account unpins the 
 The limits are shown as help lines on the screen:
 
 - **Remove and order are on the Mac**.
-- API keys are accepted only when the phone connects through Tailscale or an https address. On a home Wi-Fi link, enter the key on the Mac.
+- API keys are accepted from a phone over Tailscale or your own domain. With **Home Wi-Fi only**, enter the key on the Mac.
 - Methods that need the Mac's browser show **This method needs the Mac**. Device code sign-in shows **Device code sign-in is planned**.
 
 A gateway that's older than the app has no accounts screen; the app then hides it.
@@ -985,7 +1010,9 @@ The conversation may keep going while a question waits. If you can't tell whethe
 | The update button is disabled. | Inbox questions are waiting. Click **Open the inbox** and answer them first. |
 | The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
 | The app can't connect. | Check **External access** in web settings. Without a choice, the phone can't connect. If the app shows "authentication refused, enroll again", register the phone again. |
-| Phone registration is locked. | Click **Unlock** on the request line in the web screen. |
+| The app says the computer is not the one the phone was enrolled with. | If you installed zigmini anew on that computer, register the phone again. |
+| The app says "This is not a Zigmini device enrollment QR code." | Update the app, then scan the QR again. |
+| The app says the enrollment request was denied or has ended. | Make a new QR code on the computer, scan it and click **Allow** on the computer. |
 | A Mac file shows **Mac access denied**. | macOS privacy protection is blocking the gateway from that location. Allow it yourself in System Settings > Privacy & Security, under Files and Folders or Full Disk Access. zigmini never changes System Settings. |
 
 ### 5.5 Aside browser, recommended
@@ -1024,7 +1051,7 @@ Main commands for the Mac terminal:
 - `zigmini restart [gateway|bridge]`: restarts.
 - `zigmini status`: shows status.
 - `zigmini doctor [--fix]`: checks everything.
-- `zigmini pair [--apk]`: shows the phone registration QR or the app download QR.
+- `zigmini pair [--apk]`: shows the phone registration QR or the app download QR. With **Home Wi-Fi only**, it then waits for the phone and asks you to allow it (y/N). Without a terminal to ask in, allow the phone on the web page.
 - `zigmini consent`: shows the permission notice and records consent.
 - `zigmini update [version]`: updates. With `--force` it updates even while an answer is running.
 - `zigmini scan [<repo>]`: checks a repository with the security baseline. Exit 0 clean, 1 findings, 2 error, 3 baseline missing, empty or out of date, 4 **Output check** is off.

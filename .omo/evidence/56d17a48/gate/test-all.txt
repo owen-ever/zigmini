@@ -1,0 +1,122 @@
+bun run test:all on the commit b216395ed (dev 518724703 and this work), 2026-12-26 03:12 to 04:10 KST, exit 0.
+Sum of all parts: 9325 passed, 0 failed, 12 skipped. The checkout is unchanged by the tests (TREE_CHECK result clean).
+
+TREE_CHECK before rows=135
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-1KWRmf
+TEST_SPLIT document reader exit=0
+ 8634 pass
+ 0 fail
+Ran 8634 tests across 482 files. [428.08s]
+TEST_SPLIT shared files=482 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.67s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [11.19s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [817.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+SECURITY_BASELINE_SOURCE baseline
+SECURITY_BASELINE_SOURCE baseline
+SECURITY_BASELINE_SOURCE baseline
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [44.40s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [55.26s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=482 alone=5 failed=none
+TEST_SPLIT temp removed
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-13cab28fa848021e/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-RkWlwo
+TEST_SPLIT document reader exit=0
+ 4 pass
+ 0 fail
+Ran 4 tests across 1 file. [5.05s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [38.80s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.71s]
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [19.39s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [5.97s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [9.91s]
+ 27 pass
+ 0 fail
+Ran 27 tests across 1 file. [43.98s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [7.62s]
+ 475 pass
+ 12 skip
+ 0 fail
+Ran 487 tests across 137 files. [2850.98s]
+TEST_SPLIT shared files=137 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [27.91s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.82s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [47.26s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT parked files=41 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=137 alone=3 failed=none
+TEST_SPLIT temp removed
+TREE_CHECK result clean
+TEST_ALL_EXIT 0
+
+Tests of this work in that run:
+(pass) guard (unmutated): home Wi-Fi uses the first external private IPv4 of the default-route interface [0.06ms]
+(pass) guard (unmutated): a terminal command takes the encrypted port from config.env before its own environment, and a broken config.env counts as none [0.71ms]
+(pass) guard (unmutated): the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used [7.08ms]
+(pass) cli-pair guard: an encrypted port that is closed is reported with the gateway's own reason [0.10ms]
+(pass) approval guard: a request shows the phone and its number, and the claim appears nowhere but in the answer to the phone [0.21ms]
+(pass) approval guard: allowing or denying answers one request once and leaves the other phone waiting [0.11ms]
+(pass) approval guard: a request ends ten minutes after the scan, answered or not, and the list is published then [0.09ms]
+(pass) approval guard: a late timer does not keep a request open [0.04ms]
+(pass) approval guard: cancel ends an open request once, publishes the list, and leaves the other phone waiting [0.10ms]
+(pass) approval guard: cancel hands back a collected registration, and there is nothing to cancel after a denial or the end [0.04ms]
+(pass) approval guard: a phone that collected its registration leaves the list but may ask again until the request ends [0.03ms]
+(pass) own domain: a proxy that connects over this machine's network address with http enrolls a phone as before, and only the plain port is open [169.17ms]
+(pass) home Wi-Fi: the QR code carries the fingerprint the connection shows, also after a restart, and the phone enrolls encrypted [459.53ms]
+(pass) cancel on the phone takes the request back while it waits, after it was allowed and after the credential was collected; the old connection stays [164.56ms]
+(pass) home Wi-Fi: the chat socket and an image work through the encrypted port [156.38ms]
+(pass) another program on the encrypted port, or a damaged identity file, is a problem with a text; the gateway runs and gives no QR code [207.46ms]
+(pass) an encrypted port that was taken at the start opens by itself once it is free, so enrolled phones get back in [367.07ms]
+(pass) changing the method opens and closes the encrypted port while the gateway runs, and an encrypted phone stays connected [260.49ms]
+(pass) no phone port listens while the app port is off, whatever the access choice and the encrypted port say [703.71ms]
+(pass) two phones at once: each waits with its own number and gets its own answer, only from the computer itself [155.09ms]
+(pass) a gateway restart ends an open request and leaves no registration [224.91ms]
+(pass) the page hears of a request, of the answer and of the new device [155.55ms]
+(pass) phone ports guard: every access method opens the phone ports the contract names [0.09ms]
+(pass) phone ports guard: no phone port is open while the app port is off [0.06ms]
+(pass) phone ports guard: only home Wi-Fi and an install without a choice enroll on the encrypted port [0.02ms]
+(pass) phone ports guard: a phone of the plain port is asked to enroll again only when home Wi-Fi was chosen, not while nothing is chosen [0.02ms]
+(pass) phone ports guard: the encrypted address keeps the host and takes the encrypted port [0.03ms]
+(pass) phone ports guard: the listeners follow the wanted set while the gateway runs and keep one that stays wanted [0.14ms]
+(pass) phone ports guard: an encrypted port that cannot open is a problem, not a stop, and the next sync tries again [0.04ms]
+(pass) phone ports guard: the identity is made once and every later start reads the same one [0.67ms]
+(pass) phone ports guard: the certificate is a self-signed P-256 one named zigmini and the pin is the hash of its key [4.31ms]
+(pass) phone ports guard: two installs have two identities, also in a secrets folder that is there already [0.86ms]
+(pass) phone ports guard: a file that cannot be used is an error that names it and stays as it was [1.82ms]
+(pass) phone: with home Wi-Fi a key is refused on the encrypted port too [198.94ms]

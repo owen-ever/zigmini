@@ -22,7 +22,7 @@ test("the terminal QR scans: its block characters rasterized with a 4-module qui
 	const modules = qr.getModuleCount() + 2 * pair.QR_MARGIN;
 	const bitmap = ansiQrToRgba(drawing, 1);
 	expect([bitmap.width, bitmap.height]).toEqual([modules, Math.ceil(modules / 2) * 2]);
-	expect(decodeAnsiQr(pair.enrollmentText(qrcode, { payload: PAYLOAD, expiresAt: Date.now() + 600_000, url: "http://192.0.2.10:18301" }, Date.now()))).toBe(PAYLOAD);
+	expect(decodeAnsiQr(pair.enrollmentText(qrcode, { payload: PAYLOAD, expiresAt: Date.now() + 600_000, url: "http://192.0.2.10:18301", enrollmentId: "0" }, Date.now()))).toBe(PAYLOAD);
 });
 
 test("zigmini pair is in the help and, with no gateway on the web port, exits 1 with the connection hint through the real CLI entry", () => {

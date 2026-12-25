@@ -1,10 +1,11 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { NetworkInterfaceInfo } from "node:os";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as AccessModule from "../../src/cli/access.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
+import { appIdentity } from "../../src/app-tls.ts";
 import type { Network } from "../../src/enroll.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BASE, treeHashes, withSandbox } from "./cli-setup.guards.ts";
@@ -58,6 +59,7 @@ function apiDeps(home: string, over: Partial<ApiDeps> = {}): ApiDeps & { pings: 
 	const pings: string[] = [];
 	return {
 		home, webPort: WEB_PORT, appPort: APP_PORT, defaultAppPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		tlsPort: (appPort) => appPort + 1, openPorts: () => null,
 		restart: async () => { throw new Error("unexpected gateway restart while the app port is on"); },
 		ping: async (url) => {
 			pings.push(url);
@@ -186,13 +188,52 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ id: "access", label: "외부 접속", status: "bad", detail: "domain https://gw.example.com 확인 실패: HTTP 502" });
 		deepStrictEqual(pinged, ["http://192.168.0.5:8701", "https://gw.example.com"]);
 	} },
+	{ name: "a terminal command takes the encrypted port from config.env before its own environment, and a broken config.env counts as none", run: ({ access }) => withHome((home) => {
+		const port = (config: string | null, env: Record<string, string> = {}) => {
+			if (config !== null) writeFileSync(join(home, "config.env"), config);
+			return access.serviceTlsPort(home, { HOME: home, ...env });
+		};
+		deepStrictEqual([port(null), port(null, { ZGW_LAN_TLS_PORT: "9100" })], [8702, 9100]);
+		deepStrictEqual([port("ZGW_LAN_PORT=9000\n"), port("ZGW_LAN_TLS_PORT=9200\n", { ZGW_LAN_TLS_PORT: "9100" }), port("not a line\n", { ZGW_LAN_TLS_PORT: "9100" })], [9001, 9200, 9100]);
+		rmSync(join(home, "config.env"));
+		mkdirSync(join(home, "config.env"));
+		throws(() => port(null), "a file that cannot be read is no broken line");
+	}) },
+	{ name: "the doctor names the encrypted address with home Wi-Fi and says why this computer's identity cannot be used", run: ({ access }) => withHome(async (home) => {
+		const item = () => access.phoneAccessItem(home, { HOME: home, ZGW_LAN_TLS_PORT: "9100" }, "en");
+		strictEqual((await item()).status, "off");
+		writeFileSync(join(home, "access.json"), "{");
+		strictEqual((await item()).status, "bad");
+		access.writeAccess(home, { choice: "lan", url: "http://127.0.0.1:8701" });
+		const missing = await item();
+		ok(missing.status === "bad" && missing.detail.startsWith("lan https://127.0.0.1:9100 ") && missing.detail.includes("secrets/app-tls.json does not exist yet"), missing.detail);
+		mkdirSync(join(home, "secrets"));
+		writeFileSync(join(home, "secrets", "app-tls.json"), "{");
+		const broken = await item();
+		ok(broken.status === "bad" && broken.detail.includes("Cannot use secrets/app-tls.json") && !broken.detail.includes(home), broken.detail);
+		rmSync(join(home, "secrets", "app-tls.json"));
+		const { key, cert } = appIdentity(join(home, "secrets"));
+		const server = Bun.serve({ hostname: "127.0.0.1", port: 0, tls: { key, cert }, fetch: () => Response.json({ ok: true }) });
+		try {
+			deepStrictEqual(await access.phoneAccessItem(home, { HOME: home, ZGW_LAN_TLS_PORT: String(server.port) }, "en"),
+				{ id: "access", label: "External access", status: "ok", detail: `lan https://127.0.0.1:${server.port}` });
+			access.writeAccess(home, { choice: "tailscale", url: `https://127.0.0.1:${server.port}` });
+			strictEqual((await item()).status, "bad", "any other method is checked like a phone does, without this computer's own certificate");
+		} finally {
+			await server.stop(true);
+		}
+		const busy = access.encryptedPortProblem(new Error("in use"), 9100, "en");
+		ok(busy.includes("port 9100") && busy.includes(": in use.") && !busy.includes("app-tls.json"), busy);
+		ok(access.encryptedPortProblem("odd", 9100, "en").includes(": odd."));
+	}) },
 	{ name: "the web API shows the choice, turns the app port on through a gateway restart while it is off, and saves a domain only after its ping passes", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
-		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: null, invalid: false, appPort: APP_PORT } });
+		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: null, invalid: false, appPort: APP_PORT, problem: null } });
 		strictEqual((await call(access, apiDeps(home), "PUT", {})).status, 405);
 		const restarts: string[] = [];
 		const off = await call(access, apiDeps(home, { appPort: 0, restart: async () => { restarts.push("gateway"); return null; } }), "POST", { choice: "lan" });
-		deepStrictEqual([off.status, off.json, restarts], [202, { access: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }, restarting: true }, ["gateway"]]);
+		deepStrictEqual([off.status, off.json, restarts], [202, { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, restarting: true, problem: null }, ["gateway"]]);
+		strictEqual(JSON.parse(readFileSync(file, "utf8")).url, `http://192.168.0.5:${APP_PORT}`, "the file keeps the address an older version reads");
 		strictEqual(readFileSync(join(home, "config.env"), "utf8"), `ZGW_LAN_PORT=${APP_PORT}\nZGW_LAN_HOST=0.0.0.0\n`);
 		const stuck = await call(access, apiDeps(home, { appPort: 0, restart: async () => "launchctl exit code 5" }), "POST", { choice: "lan" });
 		deepStrictEqual([stuck.status, stuck.json.error], [500, "restart_failed"]);
@@ -210,15 +251,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(String(refused.json.message).includes("HTTP 502") && String(refused.json.message).includes(`reverse_proxy 127.0.0.1:${APP_PORT}`));
 		strictEqual(existsSync(file), false);
 		const lanDeps = apiDeps(home, { appPort: 1, ping: async () => ({ ok: false, detail: "no" }) });
-		deepStrictEqual(await call(access, lanDeps, "POST", { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: "http://192.168.0.5:1" } } });
+		deepStrictEqual(await call(access, lanDeps, "POST", { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: "https://192.168.0.5:2" }, problem: null } });
+		const saved: unknown[] = [];
+		const busy = { openPorts: () => { saved.push(access.readAccess(home)); return "port in use"; } };
+		deepStrictEqual(await call(access, apiDeps(home, busy), "POST", { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, problem: "port in use" } });
+		deepStrictEqual(saved, [{ choice: "lan", url: `http://192.168.0.5:${APP_PORT}` }], "the ports follow the choice that was just saved");
+		deepStrictEqual((await call(access, apiDeps(home, busy), "GET")).json, { access: { choice: "lan", url: `https://192.168.0.5:${APP_PORT + 1}` }, invalid: false, appPort: APP_PORT, problem: "port in use" });
 		const domainDeps = apiDeps(home);
-		deepStrictEqual(await call(access, domainDeps, "POST", { choice: "domain", domain: "https://gw.example.com" }), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" } } });
+		deepStrictEqual(await call(access, domainDeps, "POST", { choice: "domain", domain: "https://gw.example.com" }), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" }, problem: null } });
 		deepStrictEqual(domainDeps.pings, ["https://gw.example.com"]);
-		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" }, invalid: false, appPort: APP_PORT } });
+		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" }, invalid: false, appPort: APP_PORT, problem: null } });
 		strictEqual((await call(access, apiDeps(home), "POST", { choice: "tailscale" })).json.access !== undefined, true);
 		strictEqual(JSON.parse(readFileSync(file, "utf8")).url, `http://mac.tail1234.ts.net:${APP_PORT}`);
 		writeFileSync(file, "{");
-		deepStrictEqual((await call(access, apiDeps(home), "GET")).json, { access: null, invalid: true, appPort: APP_PORT });
+		deepStrictEqual((await call(access, apiDeps(home), "GET")).json, { access: null, invalid: true, appPort: APP_PORT, problem: null });
 	}) },
 	{ name: "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass", run: async ({ access }) => withHome(async (home) => {
 		const file = join(home, "access.json");
@@ -316,9 +362,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withSandbox({}, async (box) => {
 			strictEqual(await withPage(server, box.deps, (deps) => setup.runSetup({ ...browser, access: "lan" }, deps), async (run) => { await completePage(run); }), 0);
 			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "http://192.168.1.20:8701");
+			ok(box.out.join("").includes("외부 접속: lan https://192.168.1.20:8702 (앱 포트 8701"));
 			box.out.length = 0;
 			strictEqual(await setup.runSetup(BASE, box.deps), 0);
-			ok(box.out.join("").includes("외부 접속: lan http://192.168.1.20:8701 (바꾸려면 --access)"));
+			ok(box.out.join("").includes("외부 접속: lan https://192.168.1.20:8702 (바꾸려면 --access)"));
 			deepStrictEqual(box.calls.prompts, []);
 		});
 		await withSandbox({}, async (box) => {
@@ -349,6 +396,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/access.ts", anchor: "export function proxyGuide(" },
 	{ file: "src/cli/access.ts", anchor: "export async function pingAccess(" },
 	{ file: "src/cli/access.ts", anchor: "export async function accessItem(" },
+	{ file: "src/cli/access.ts", anchor: "export function encryptedPortProblem(" },
+	{ file: "src/cli/access.ts", anchor: "export function serviceTlsPort(" },
+	{ file: "src/cli/access.ts", anchor: "export async function phoneAccessItem(" },
 	{ file: "src/cli/access.ts", anchor: "export async function handleAccessApi(" },
 	{ file: "src/cli/access.ts", anchor: "export function foreignOrigin(" },
 	{ file: "src/cli/setup.ts", anchor: "async function accessStep(" },

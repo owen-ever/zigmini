@@ -150,6 +150,8 @@ interface Rig {
 	readonly api: InstanceType<Modules["api"]["AccountsApi"]>;
 	readonly logs: string[];
 	readonly browser: Record<string, string>;
+	/** What the device check heard about the port of each phone request: true for the encrypted one. */
+	readonly ports: boolean[];
 	access: unknown;
 	busy: string | null;
 	ready: boolean;
@@ -159,11 +161,14 @@ async function rig(m: Modules, options: { phoneMethods?: Readonly<Record<string,
 	const { clients, browser } = await ownerHeaders(m);
 	const svc = fakeService();
 	const logs: string[] = [];
-	const r = { svc, logs, browser, access: TAILSCALE as unknown, busy: null as string | null, ready: true } as Rig;
+	const r = { svc, logs, browser, ports: [] as boolean[], access: TAILSCALE as unknown, busy: null as string | null, ready: true } as Rig;
 	(r as { api: Rig["api"] }).api = new m.api.AccountsApi({
 		service: svc as never,
 		macOnly: (req) => m.guard.macOnly(req, true, clients),
-		appGate: (headers) => headers.get("authorization") === bearer(devId, "secret") ? { device: { id: devId } } : { status: 401, error: "device_not_approved" },
+		appGate: (headers, encrypted) => {
+			r.ports.push(encrypted);
+			return headers.get("authorization") === bearer(devId, "secret") ? { device: { id: devId } } : { status: 401, error: "device_not_approved" };
+		},
 		access: () => r.access as never,
 		busy: () => r.busy,
 		ready: () => r.ready,
@@ -277,6 +282,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				}
 			}
 			strictEqual(table.length, 2 * ROUTES.length * CALLERS.length);
+		},
+	},
+	{
+		name: "routing: the device check hears which phone port a request came through, the plain one when none is named",
+		async run(m) {
+			const r = await rig(m);
+			const { req } = callerRequest(r, "phone-tailscale", "GET", "/api/app/accounts");
+			for (const port of [[true], [false], []] as const) strictEqual((await r.api.handle(req, new URL(req.url), false, ...port))?.status, 200);
+			deepStrictEqual(r.ports, [true, false, false]);
 		},
 	},
 	{

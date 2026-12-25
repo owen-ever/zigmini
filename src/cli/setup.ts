@@ -16,9 +16,10 @@ import { writeVoiceSetting } from "../voice-setting.ts";
 import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
 import { isLanguage, LANGUAGE_QUESTION, type Language, localize, message, resolveLanguage, saveLanguage } from "./messages.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
+import { phoneUrl } from "../phone-ports.ts";
 import {
 	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
-	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
+	resolveAccess, serviceTlsPort, systemTailscale, type TailscaleRun, writeAccess,
 } from "./access.ts";
 
 export { ACCESS_CHOICES, type AccessChoice };
@@ -232,7 +233,7 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 	if (choice === undefined) {
 		const saved = readAccess(deps.paths.home);
 		if (saved === null || saved === "invalid") return null;
-		deps.out(message(lang, "accessSaved", { ...saved }));
+		deps.out(message(lang, "accessSaved", { choice: saved.choice, url: phoneUrl(saved, serviceTlsPort(deps.paths.home, deps.env)) }));
 		return saved;
 	}
 	const resolved = resolveAccess(choice, options.domain, deps.paths.ports.app, deps, lang);
@@ -241,7 +242,7 @@ async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<Acces
 		return EXIT_FAILED;
 	}
 	writeAccess(deps.paths.home, resolved.record);
-	deps.out(message(lang, "accessDone", { ...resolved.record, port: deps.paths.ports.app }));
+	deps.out(message(lang, "accessDone", { choice, url: phoneUrl(resolved.record, deps.paths.ports.appTls), port: deps.paths.ports.app }));
 	return resolved.record;
 }
 

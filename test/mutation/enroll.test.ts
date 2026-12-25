@@ -9,7 +9,7 @@ import { MUTATION_REGIONS } from "../unit/enroll.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/enroll.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const GATE_SIGNATURE = "export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {";
+const GATE_SIGNATURE = "export function appPortGate(store: Store, headers: Headers, encrypted: boolean): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {";
 const EQUIVALENT: Record<string, string> = {
 	[`src/enroll.ts#number-shift#0#${GATE_SIGNATURE}`]: "type annotation only (401 -> 402 in the return type); Bun strips types, so runtime behavior is identical",
 	[`src/enroll.ts#number-shift#1#${GATE_SIGNATURE}`]: "type annotation only (403 -> 404 in the return type); Bun strips types, so runtime behavior is identical",

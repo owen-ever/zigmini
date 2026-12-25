@@ -42,7 +42,7 @@ export const TODAY_LEGACY = {
 	sessions: "/u/.zigmini-gateway/omo-agent/sessions",
 	voice: "/u/.zigmini-gateway/voice",
 	launchdPrefix: "com.zigmini",
-	ports: { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 },
+	ports: { web: 8700, app: 8701, appTls: 8702, bridge: 18990, stt: 8787, tts: 23245 },
 } as const;
 
 export const FRESH_INSTALL = {
@@ -74,7 +74,7 @@ export const FRESH_INSTALL = {
 	sessions: "/u/.zigmini/sessions",
 	voice: "/u/.zigmini/voice",
 	launchdPrefix: "com.zigmini",
-	ports: { web: 8700, app: 8701, bridge: 18990, stt: 8787, tts: 23245 },
+	ports: { web: 8700, app: 8701, appTls: 8702, bridge: 18990, stt: 8787, tts: 23245 },
 } as const;
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -103,7 +103,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			HOME: "/u", ZGW_DATA_DIR: "/d", ZGW_TRANSCRIPT_DIR: "/t", ZGW_MEDIA_DIR: "/m",
 			ZGW_VOICE_SETTING_FILE: "/v", ZGW_OMO_TOKEN_FILE: "/tok", ZGW_OMO_SOCKET: "/sock",
 			ZGW_OMO_SESSION_DIR: "/sess", ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-2",
-			ZGW_PORT: "18040", ZGW_LAN_PORT: "18041", ZGW_OMO_PORT: "18042", ZGW_STT_PORT: "18043", ZGW_TTS_PORT: "18044",
+			ZGW_PORT: "18040", ZGW_LAN_PORT: "18041", ZGW_LAN_TLS_PORT: "18049", ZGW_OMO_PORT: "18042", ZGW_STT_PORT: "18043", ZGW_TTS_PORT: "18044",
 		};
 		for (const exists of [never, legacyAt("/u/.zigmini")]) {
 			const p = paths.runtimePaths(env, exists);
@@ -111,8 +111,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				[p.data, p.transcripts, p.media, p.backups, p.voiceSettingFile, p.omoTokenFile, p.bridgeSocket, p.sessions, p.launchdPrefix],
 				["/d", "/t", "/m", "/d/backups", "/v", "/tok", "/sock", "/sess", "com.zigmini.qa-2"],
 			);
-			deepStrictEqual(p.ports, { web: 18040, app: 18041, bridge: 18042, stt: 18043, tts: 18044 });
+			deepStrictEqual(p.ports, { web: 18040, app: 18041, appTls: 18049, bridge: 18042, stt: 18043, tts: 18044 });
 		}
+	} },
+	{ name: "the-encrypted-app-port-follows-the-app-port-unless-it-is-named", run: ({ paths }) => {
+		const port = (env: Record<string, string>) => paths.runtimePaths({ HOME: "/u", ...env }, never).ports.appTls;
+		deepStrictEqual([port({}), port({ ZGW_LAN_PORT: "18041" }), port({ ZGW_LAN_PORT: "18041", ZGW_LAN_TLS_PORT: "" }), port({ ZGW_LAN_TLS_PORT: "9000" })], [8702, 18042, 18042, 9000]);
 	} },
 	{ name: "the-docker-environment-keeps-its-container-paths", run: ({ paths }) => {
 		const p = paths.runtimePaths({

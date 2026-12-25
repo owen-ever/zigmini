@@ -1,7 +1,10 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { APP_IDENTITY_FILE, AppIdentityError, readAppIdentity, trustOnly } from "../app-tls.ts";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
-import { type ConfigEnvError, parseConfigEnv } from "./launchd.ts";
+import { encryptedUrl, enrollsEncrypted, phoneUrl } from "../phone-ports.ts";
+import { type Env, runtimePaths } from "../runtime/paths.ts";
+import { ConfigEnvError, parseConfigEnv } from "./launchd.ts";
 import { type Language, message, resolveLanguage } from "./messages.ts";
 
 /**
@@ -159,6 +162,45 @@ export async function accessItem(record: AccessRecord | null | "invalid", ping: 
 		: { id: "access", label, status: "bad", detail: message(lang, "accessCheck", { ...record, detail: result.detail }) };
 }
 
+/** Why the encrypted port of the phones is closed (PhoneListeners.problem), for the web page, `zigmini pair` and the doctor. */
+export function encryptedPortProblem(error: unknown, port: number, lang: Language): string {
+	const detail = (e: unknown) => e instanceof Error ? e.message : String(e);
+	return error instanceof AppIdentityError
+		? message(lang, "identityBroken", { file: `secrets/${APP_IDENTITY_FILE}`, detail: detail(error.cause) })
+		: message(lang, "encryptedPortClosed", { port, detail: detail(error) });
+}
+
+/**
+ * The encrypted port of the installed gateway, for a command in a terminal: config.env wins over the terminal's environment, as in
+ * serviceEnvironment. A broken config.env counts as none here; `zigmini start` names its line.
+ */
+export function serviceTlsPort(home: string, env: Env): number {
+	const file = join(home, "config.env");
+	let config: Record<string, string> = {};
+	try {
+		if (existsSync(file)) config = parseConfigEnv(readFileSync(file, "utf8"));
+	} catch (error) {
+		if (!(error instanceof ConfigEnvError)) throw error;
+	}
+	return runtimePaths({ ...env, ...config }).ports.appTls;
+}
+
+/** The doctor's item for the address the phone really uses. The encrypted one is checked with this computer's own certificate as the only one trusted. */
+export async function phoneAccessItem(home: string, env: Env, lang: Language = "ko"): Promise<AccessItem> {
+	const saved = readAccess(home);
+	if (saved === null || saved === "invalid" || !enrollsEncrypted(saved)) return await accessItem(saved, (url) => pingAccess(fetch, url), lang);
+	const tlsPort = serviceTlsPort(home, env);
+	return await accessItem({ ...saved, url: phoneUrl(saved, tlsPort) }, async (url) => {
+		try {
+			const identity = readAppIdentity(join(home, "secrets"));
+			if (identity === null) return { ok: false, detail: message(lang, "identityMissing", { file: `secrets/${APP_IDENTITY_FILE}` }) };
+			return await pingAccess((target, init) => fetch(target, { ...init, tls: trustOnly(identity) }), url);
+		} catch (error) {
+			return { ok: false, detail: encryptedPortProblem(error, tlsPort, lang) };
+		}
+	}, lang);
+}
+
 /**
  * A page from another site open in the owner's browser could otherwise move the address the QR codes carry. Browsers
  * send Origin (or Referer) on these requests; the CLI and curl send neither and stay allowed.
@@ -178,6 +220,10 @@ export interface AccessApiDeps extends ResolveDeps {
 	/** The port setup would turn on (the install's ZGW_LAN_PORT default), used when config.env names none. */
 	readonly defaultAppPort: number;
 	readonly ping: (url: string) => Promise<PingResult>;
+	/** The encrypted port that belongs to an app port. */
+	readonly tlsPort: (appPort: number) => number;
+	/** Opens and closes the phone ports as the saved choice wants; the text of why the encrypted one is closed, or null. */
+	readonly openPorts: () => string | null;
 	/** Restarts only the gateway so it reads the app port from config.env; resolves to an error text, or null once the job runs. */
 	readonly restart: () => Promise<string | null>;
 }
@@ -188,12 +234,15 @@ export interface AccessApiDeps extends ResolveDeps {
  * app port is off, POST writes the app port into config.env (the keys setup writes), saves the choice on that port,
  * answers 202 {restarting:true} and restarts only the gateway; the bridge and its OMO work keep running. A domain is then
  * saved without a ping, because the proxy cannot reach the app port before the restart (setup also checks it only after start).
+ * The answers carry the address the phone uses, which for home Wi-Fi is the encrypted one and not the one in access.json.
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promise<Response> {
 	const lang = resolveLanguage(deps.home, process.env);
+	const shown = (record: AccessRecord): AccessRecord => enrollsEncrypted(record)
+		? { choice: record.choice, url: encryptedUrl(record.url, deps.tlsPort(Number(new URL(record.url).port))) } : record;
 	if (req.method === "GET") {
 		const saved = readAccess(deps.home);
-		return Response.json({ access: saved === "invalid" ? null : saved, invalid: saved === "invalid", appPort: deps.appPort });
+		return Response.json({ access: saved === "invalid" || saved === null ? null : shown(saved), invalid: saved === "invalid", appPort: deps.appPort, problem: deps.openPorts() });
 	}
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
@@ -220,14 +269,14 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
 		}
 	}
 	writeAccess(deps.home, resolved.record);
-	if (running) return Response.json({ access: resolved.record });
+	if (running) return Response.json({ access: shown(resolved.record), problem: deps.openPorts() });
 	// Loaded on use: setup.ts imports this module, so a static import would be a cycle.
 	const { mergeConfigEnv } = await import("./setup.ts");
 	writeFileSync(configFile, mergeConfigEnv(configText, appPortEnv(appPort)), { mode: 0o600 });
 	chmodSync(configFile, 0o600);
 	const failed = await deps.restart();
 	if (failed !== null) return Response.json({ error: "restart_failed", message: message(lang, "appRestartFailed", { detail: failed }) }, { status: 500 });
-	return Response.json({ access: resolved.record, restarting: true }, { status: 202 });
+	return Response.json({ access: shown(resolved.record), restarting: true, problem: null }, { status: 202 });
 }
 
 /**

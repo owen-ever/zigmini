@@ -23,7 +23,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 ![Three Android app screens: an inbox question card that waits for an answer, the chat with the model list open, and a memo above the message box](docs/images/feature-phone.png)
 
 - Chat on the Mac's web screen or in the Android app. Both have the chat with Zig, the inbox (확인함) and the work status board.
-- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone.
+- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and the app download comes from GitHub. You allow each new phone on the computer.
 - One app can register several gateways. It gets the notifications of all of them, and notifications only vibrate.
 - Type `@` to attach a file from the Mac: HTML, Markdown, text or PDF. See [Files on this Mac](docs/manual.md#files-on-this-mac).
 
@@ -58,7 +58,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 
 ![How zigmini's parts work: on the Mac, launchd starts the gateway and the bridge. The browser and the Android app connect to the gateway, the gateway to the bridge and the engine, and the engine to the model provider outside the Mac](docs/images/architecture.svg)
 
-- The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone.
+- The **gateway** serves the web screen at http://127.0.0.1:8700 on the Mac and an app port (default 8701) for the phone. With home Wi-Fi only, the phone uses an encrypted port (default 8702).
 - The **bridge** starts the engine and connects it to the gateway. The main conversation with Zig and each work run as separate engine sessions.
 - The **engine** is omo-ai (oh-my-openagent) with a few changes in its source. `zigmini setup` downloads the finished build, checks it and installs it on the Mac.
 - launchd starts the gateway and the bridge when you log in to macOS.
