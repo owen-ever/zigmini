@@ -248,7 +248,7 @@ function rigParts(m: Modules, temp: string, stateDir: string, dialogMs: number) 
 	};
 	/** git's own hook for a commit or push of `sessionFile`: whether git goes on. It uses an approval up. */
 	const hook = async (sessionFile: string | null, name = "pre-commit", args: readonly string[] = [], input = "") =>
-		(await m.guard.runHook(name, args, input, { ...process.env, ...(sessionFile === null ? {} : { PI_SESSION_FILE: sessionFile }) }, repo, { packageRoot: m.root, lang: "en" })).code === 0;
+		(await m.guard.runHook(name, args, input, { ...process.env, PI_SESSION_FILE: sessionFile ?? "" }, repo, { packageRoot: m.root, lang: "en" })).code === 0;
 	const ended = (at: Pick<Native, "on" | "ctx">, id: string) => at.on.get("tool_result")!({ toolName: "bash", toolCallId: id, content: [] }, at.ctx);
 	/** Runs `step` as a bash tool call of `session`. */
 	const call = async (session: Pick<Native, "on" | "ctx">, step: () => Promise<void>) => {

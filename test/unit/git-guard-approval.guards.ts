@@ -90,7 +90,7 @@ function rigParts(m: Modules, temp: string, stateDir: string) {
 	};
 	/** git's own hook for a commit or push of `sessionFile`: whether git goes on. */
 	const hook = async (sessionFile: string | null, name = "pre-commit", args: readonly string[] = [], input = "") =>
-		(await m.guard.runHook(name, args, input, { ...process.env, ...(sessionFile === null ? {} : { PI_SESSION_FILE: sessionFile }) }, repo, { packageRoot: m.root, lang: "en" })).code === 0;
+		(await m.guard.runHook(name, args, input, { ...process.env, PI_SESSION_FILE: sessionFile ?? "" }, repo, { packageRoot: m.root, lang: "en" })).code === 0;
 	const key = () => m.guard.commitTarget(repo, false, plain).key;
 	return { m, repo, git, stage, state, stateDir, stops, session, hook, key, plain };
 }

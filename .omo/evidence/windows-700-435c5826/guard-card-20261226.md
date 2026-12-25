@@ -39,3 +39,4 @@ PowerShell로 파일을 0.4초 동안 붙잡고(지우기와 이름 바꾸기를
 - 윈도우: `git-guard-held`, `git-guard-approval`, `git-guard-turn-end`, `windows-security`, `replace-file`, `windows-install`에서 106개가 통과했습니다. 2개는 폴더 권한(chmod)으로 쓰기를 막는 시험이라 맥에서만 돌게 표시했습니다. 윈도우에는 이 권한이 없습니다.
 - `git-guard-held`의 시험 하나는 저장소 경로를 `C:\…`로 직접 넣어 윈도우에서 실패했습니다. 제품은 git이 알려 준 경로(`C:/…`)만 씁니다. 시험의 값을 제품과 같게 고쳤습니다.
 - 맥: 형식 검사와 관련 단위 시험 52개 파일이 통과했습니다. 뮤테이션에서 변이 2개가 살아남아 시험을 더했습니다. 시드는 `mutation-merge-5c333916d.json`에 있습니다.
+- 전수 테스트의 첫 실행(`6cd958513`, 08:12~08:22)은 시험 1개로 실패했습니다. `git-guard-held`의 "the card of the engine's own git…"입니다. 시험이 작업 세션의 `PI_SESSION_FILE`을 물려받아, 세션이 없는 git을 세션의 git으로 봤습니다(확인됨: 변수가 있으면 실패, 없으면 통과). 제품은 바꾸지 않았고, 시험이 이 값을 비우게 고쳤습니다.
