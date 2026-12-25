@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (work 745f6ec6): the notes list two new bugs. Bug 790: `zigmini doctor` calls a global OMO newer although it's the version the gateway's engine is based on. Bug 791: a work whose first instruction couldn't be sent shows "sending" once a second one waits behind it. No change for users.
 - Fix (bug 789, work 2ce64910): the check before a publish starts its fake model again. Why: the check copied `test/fixtures/fake-model.ts` alone into its run folder. With the move to engine 5.1.188 that file began to import one beside it, so the copy died at its first line. The install and update checks of 3.2.0-beta stopped there on 2026-12-25, before they had installed anything, and nothing was published.
   - The check now puts the program into the run folder as one file, with everything it imports. The fake sign-in gate gets the same.
   - A program that ends before it listens fails the step at once, with its exit code and its own error text. Before, the check waited 15 seconds and only said that nobody answered.
