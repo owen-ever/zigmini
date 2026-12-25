@@ -5,7 +5,7 @@ import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec,
 import { MUTATION_OPERATORS, MUTATION_REGIONS } from "../engine-source/init-deep-advisor.guards.ts";
 
 // Local only (bun run test:mutation); ZGW_MUTATION_SEED replays a run. Each mutant rewrites an added line of the
-// init-deep-advisor patch (bugs 429 and 430); the guards replay the mutated patch on the upstream source and run it.
+// init-deep-advisor patch (bugs 429, 430 and 784); the guards replay the mutated patch on the upstream source and run it.
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../engine-source/init-deep-advisor.guards.ts"),
 	guards: ["BEHAVIOR_GUARDS"],

@@ -1,0 +1,126 @@
+# command: bun run heavy test --clean-env -- sh -c 'export TMPDIR=$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo "TMP $TMPDIR"; export ZIGMINI_HOME=$TMPDIR/home ZGW_HOME=$TMPDIR/home; for i in 1 2 3; do echo "=== during $i"; time bun test ./test/contract/init-deep-work.contract.test.ts -t "answered during the turn of the explicit run"; echo "RUN during $i exit=$?"; done; echo "=== others"; time bun test ./test/contract/init-deep-work.contract.test.ts -t "after the explicit run is refused|never ran it"; code=$?; echo "RUN others exit=$code"; exit $code'
+# before.txt: free_kb=154246600 fseventsd_rss_kb=12016
+# after.txt: free_kb=154386024 fseventsd_rss_kb=12112
+# exit: 0
+$ bun host/heavy-slot.ts run test --clean-env -- sh -c "export TMPDIR=\$(mktemp -d /tmp/zgw-test-784-XXXXXX); echo \"TMP \$TMPDIR\"; export ZIGMINI_HOME=\$TMPDIR/home ZGW_HOME=\$TMPDIR/home; for i in 1 2 3; do echo \"=== during \$i\"; time bun test ./test/contract/init-deep-work.contract.test.ts -t \"answered during the turn of the explicit run\"; echo \"RUN during \$i exit=\$?\"; done; echo \"=== others\"; time bun test ./test/contract/init-deep-work.contract.test.ts -t \"after the explicit run is refused|never ran it\"; code=\$?; echo \"RUN others exit=\$code\"; exit \$code"
+TMP /tmp/zgw-test-784-o5C3eV
+=== during 1
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E_FAILURE {"evidence":{"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted"},"decisions":[{"scope":"conv:main","method":"select","status":"pending","reason":null,"permission":true,"title":"Permission request: zgw_work_start"},{"scope":"conv:main","method":"select","status":"submitted","reason":null,"permission":true,"title":"Permission request: zgw_work_start"},{"scope":"conv:main","method":"select","status":"delivered","reason":"native_permission_receipt","permission":true,"title":"Permission request: zgw_work_start"},{"scope":"work:4e24f091","method":"select","s ...
+cf52f"},"bridgeEpoch":"79eeb27b-4840-40bc-ab40-c09d0f9188cc","nativeInstanceId":"12c4df33-aa30-44c9-9bde-76ca4bb87f67","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+
+126 | 		expect(evidence.child).toBe(first === "explicit" ? "child-done" : "no-run");
+127 | 
+128 | 		// 4. Its read is refused after an explicit run, and only then; the completed report is accepted.
+129 | 		const workSaid = await said("ZGW_INIT_DEEP_WORK_DONE");
+130 | 		evidence.followUp = workSaid.match(/ZGW_INIT_DEEP_WORK_DONE \w+ \w+/)?.[0] ?? workSaid.slice(0, 300);
+131 | 		expect(workSaid).toContain(`ZGW_INIT_DEEP_WORK_DONE ${first === "explicit" ? "blocked" : "ran"} accepted`);
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "ZGW_INIT_DEEP_WORK_DONE blocked accepted"
+Received: "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ZGW_INIT_DEEP_WORK_DONE ran accepted\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0},\"costUnknown\":true},\"stopReason\":\"stop\",\"timestamp\":1798166637443,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\",\"timing\":{\"requestedAt\":1798166637442,\"firstTokenAt\":1798166637453,\"lastTokenAt\":1798166637453,\"endedAt\":1798166637453}}"
+
+      at runNow (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/contract/init-deep-work.contract.test.ts:131:20)
+(fail) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [7792.43ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [7.82s]
+
+real	0m7.829s
+user	0m0.743s
+sys	0m1.039s
+RUN during 1 exit=1
+=== during 2
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E_FAILURE {"evidence":{"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted"},"decisions":[{"scope":"conv:main","method":"select","status":"pending","reason":null,"permission":true,"title":"Permission request: zgw_work_start"},{"scope":"conv:main","method":"select","status":"submitted","reason":null,"permission":true,"title":"Permission request: zgw_work_start"},{"scope":"conv:main","method":"select","status":"delivered","reason":"native_permission_receipt","permission":true,"title":"Permission request: zgw_work_start"},{"scope":"work:de7925f8","method":"select","s ...
+bd1c6"},"bridgeEpoch":"ad2e7afb-56c5-4ff1-9767-614a9ab3ab0e","nativeInstanceId":"da7946bf-e3ca-4ef3-9f7d-33619d9bfcd3","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+
+126 | 		expect(evidence.child).toBe(first === "explicit" ? "child-done" : "no-run");
+127 | 
+128 | 		// 4. Its read is refused after an explicit run, and only then; the completed report is accepted.
+129 | 		const workSaid = await said("ZGW_INIT_DEEP_WORK_DONE");
+130 | 		evidence.followUp = workSaid.match(/ZGW_INIT_DEEP_WORK_DONE \w+ \w+/)?.[0] ?? workSaid.slice(0, 300);
+131 | 		expect(workSaid).toContain(`ZGW_INIT_DEEP_WORK_DONE ${first === "explicit" ? "blocked" : "ran"} accepted`);
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "ZGW_INIT_DEEP_WORK_DONE blocked accepted"
+Received: "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ZGW_INIT_DEEP_WORK_DONE ran accepted\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0},\"costUnknown\":true},\"stopReason\":\"stop\",\"timestamp\":1798166645058,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\",\"timing\":{\"requestedAt\":1798166645058,\"firstTokenAt\":1798166645069,\"lastTokenAt\":1798166645069,\"endedAt\":1798166645069}}"
+
+      at runNow (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/contract/init-deep-work.contract.test.ts:131:20)
+(fail) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [7481.86ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [7.51s]
+
+real	0m7.520s
+user	0m0.689s
+sys	0m0.947s
+RUN during 2 exit=1
+=== during 3
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E_FAILURE {"evidence":{"first":"explicit","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted"},"decisions":[{"scope":"conv:main","method":"select","status":"pending","reason":null,"permission":true,"title":"Permission request: zgw_work_start"},{"scope":"conv:main","method":"select","status":"submitted","reason":null,"permission":true,"title":"Permission request: zgw_work_start"},{"scope":"conv:main","method":"select","status":"delivered","reason":"native_permission_receipt","permission":true,"title":"Permission request: zgw_work_start"},{"scope":"work:1b75fe4e","method":"select","s ...
+"bridgeEpoch":"e6dbe9be-beb4-4736-933f-af1fd835e78c","nativeInstanceId":"8b25dfcb-09b0-4194-bd2f-40189a173bd2","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+
+126 | 		expect(evidence.child).toBe(first === "explicit" ? "child-done" : "no-run");
+127 | 
+128 | 		// 4. Its read is refused after an explicit run, and only then; the completed report is accepted.
+129 | 		const workSaid = await said("ZGW_INIT_DEEP_WORK_DONE");
+130 | 		evidence.followUp = workSaid.match(/ZGW_INIT_DEEP_WORK_DONE \w+ \w+/)?.[0] ?? workSaid.slice(0, 300);
+131 | 		expect(workSaid).toContain(`ZGW_INIT_DEEP_WORK_DONE ${first === "explicit" ? "blocked" : "ran"} accepted`);
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "ZGW_INIT_DEEP_WORK_DONE blocked accepted"
+Received: "{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ZGW_INIT_DEEP_WORK_DONE ran accepted\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0},\"costUnknown\":true},\"stopReason\":\"stop\",\"timestamp\":1798166653107,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\",\"timing\":{\"requestedAt\":1798166653107,\"firstTokenAt\":1798166653117,\"lastTokenAt\":1798166653117,\"endedAt\":1798166653118}}"
+
+      at runNow (~/Developer/zigmini-gateway-wt/lane-784-745f6ec6/test/contract/init-deep-work.contract.test.ts:131:20)
+(fail) real gateway: Run now answered during the turn of the explicit run joins that turn and is refused [8421.82ms]
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [8.45s]
+
+real	0m8.459s
+user	0m0.791s
+sys	0m1.254s
+RUN during 3 exit=1
+=== others
+bun test v1.4.2 (744846f84)
+
+test/contract/init-deep-work.contract.test.ts:
+INIT_DEEP_WORK_E2E {"first":"explicit","answered":"after","card":{"status":"delivered","reason":"dialog_receipt"},"child":"child-done","followUp":"ZGW_INIT_DEEP_WORK_DONE blocked accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: a work's Init-deep card is delivered, a child shows none, and Run now after the explicit run is refused [8135.05ms]
+INIT_DEEP_WORK_E2E {"first":"none","answered":"during","card":{"status":"delivered","reason":"dialog_receipt"},"child":"no-run","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now runs init-deep in a work that never ran it, answered during its turn [6399.52ms]
+INIT_DEEP_WORK_E2E {"first":"none","answered":"after","card":{"status":"delivered","reason":"dialog_receipt"},"child":"no-run","followUp":"ZGW_INIT_DEEP_WORK_DONE ran accepted","cards":["Init-deep"]}
+INIT_DEEP_WORK_E2E cleanup=gateway,bridge,native,fake-model,temp-repo
+(pass) real gateway: Run now runs init-deep in a work that never ran it, answered after its turn [5682.39ms]
+
+ 3 pass
+ 1 filtered out
+ 0 fail
+ 21 expect() calls
+Ran 3 tests across 1 file. [20.25s]
+
+real	0m20.253s
+user	0m6.813s
+sys	0m11.716s
+RUN others exit=0

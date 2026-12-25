@@ -122,7 +122,7 @@ prints its path, so a checkout of the release before gives the old one.
 | **omo** | |
 | evidence-keep-records | the removal of 30-day-old evidence skips folders with files in git, conversation or token records, and folders it cannot check |
 | memory-receipts | agreement receipts do not count as memory size (bug 300) |
-| init-deep-advisor | no init-deep proposal in child sessions, one run per repository (bugs 429, 430) |
+| init-deep-advisor | no init-deep proposal in child sessions, one run per repository (bugs 429, 430, 784) |
 | review-policy | loads the permission rules for reviewer children |
 | git-master-original | the git skill without the attribution block and prefix (bug 569) |
 | agent-isolation-t10, t11, t14, t15, t16, t18, t19 | the OMO side of the rules of registered agents |

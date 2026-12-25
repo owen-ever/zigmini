@@ -4,6 +4,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 784, work 745f6ec6): **Run now** on the Init-deep card no longer starts a second run while the first one is still going. Why: when a work had already started init-deep by itself, a **Run now** that arrived during that same turn wasn't recognized as the card's request. The work then surveyed the whole repository again, and both runs could write the same files. The engine now looks at the message it's answering, not at how the turn began.
+  - **Run now** still works in a work that never ran init-deep, during its turn and after it. If you ask for init-deep again yourself, it runs.
+  - This is an engine patch (`init-deep-advisor`). It's in the engine `0.0.1-beta`, which the gateway now uses (was `5.1.188-zgw.1`). The update installs it, so there's no step for users.
+  - For operators: the file of the engine `0.0.1-beta` isn't uploaded yet. It has to be on npm and in a GitHub release before the next version is published.
 - Tests (bug 779, work 745f6ec6): six mutation tests no longer miss a change they're there to catch. Why: a mutation run changes one line of the code and expects a test to fail. In these six the change could stay unnoticed, and then the run of a work that had nothing to do with it failed.
   - Four of them didn't look at one side of a condition, and now they do: an agent's memory, a stop marker written by an extension, an instruction that waits behind another, and an input that arrives while a finished run is settled.
   - In the other two the change makes no difference for any input. They're listed as such, with the reason.
@@ -12,7 +16,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The folder, the file, the npm version and the release tag carry the engine's version. The OMO version it's based on is separate information: `/version` and `zigmini doctor` show both.
   - The notice about a newer OMO compares that OMO version. An engine on the latest OMO gives no notice, although `0.0.1-beta` is the smaller number.
   - Engines that are already installed keep their names, and an update that fails goes back to them. The gateways 3.1.0-beta and 3.2.0-beta recognize the new engine by a revision number that its manifest still carries. No step for users or operators.
-  - The engine build takes `--version` instead of `--revision`. This change alone doesn't switch the pinned engine.
+  - The engine build takes `--version` instead of `--revision`.
 - Fix (bug 790, work 745f6ec6): `zigmini doctor` no longer calls a global OMO newer when it's the version the gateway's engine is based on. Why: it compared the global version with the name of the engine's folder, and `5.1.188-zgw` counts as a prerelease of `5.1.188`. It now compares the OMO versions. A global OMO that really is newer still gives the warning.
 - Docs (bug 792, work 745f6ec6): the notes list a fault in the GitHub CI. Its contract job can't prepare an engine that zigmini builds itself, so it fails since 3.2.0-beta. The CI isn't part of a release, and its settings stay as they are. No change for users.
 - Tests (bug 782, work 745f6ec6): the tests of the engine's source now run on the packages they patched. Why: the copy of the engine that such a test makes linked whole folders of installed packages to the unpatched original. Code of omo-senpi so ran on an unpatched senpi-task, and a test could miss what a patch in another package breaks.

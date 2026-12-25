@@ -1,8 +1,8 @@
 diff --git a/packages/omo-senpi/src/components/init-deep-advisor/component.ts b/packages/omo-senpi/src/components/init-deep-advisor/component.ts
-index 207bda52..5b9bcf9f 100644
+index 207bda52..31785e62 100644
 --- a/packages/omo-senpi/src/components/init-deep-advisor/component.ts
 +++ b/packages/omo-senpi/src/components/init-deep-advisor/component.ts
-@@ -1,14 +1,31 @@
+@@ -1,14 +1,32 @@
 +import { randomUUID } from "node:crypto"
 +import { existsSync } from "node:fs"
  import { join } from "node:path"
@@ -17,7 +17,8 @@ index 207bda52..5b9bcf9f 100644
  import { getOnboardingMarkerMtime } from "../onboarding/state"
  import { getOmoNativeStateDir } from "../telemetry/product-identity"
 -import { gitToplevel } from "./git-helpers"
-+import { INIT_DEEP_SKILL_PATH, isInitDeepRunPrompt } from "./constants"
++import { SESSION_CONTROL_DELIVERY_TYPE } from "../thread/gateway/constants"
++import { INIT_DEEP_SKILL_PATH, RUN_MESSAGE_TYPE } from "./constants"
 +import { gitHead, gitToplevel } from "./git-helpers"
  import type { AdvisorPreflight } from "./runtime"
 +import {
@@ -36,7 +37,7 @@ index 207bda52..5b9bcf9f 100644
  
  declare const OMO_SENPI_BUNDLED: boolean
  
-@@ -16,8 +33,22 @@ const RUNTIME_FILE_NAME = "omo-init-deep-advisor.js"
+@@ -16,8 +34,22 @@ const RUNTIME_FILE_NAME = "omo-init-deep-advisor.js"
  
  type AdvisorRunner = (pi: SenpiExtensionAPI, eventCtx: ExtensionContext, preflight: AdvisorPreflight) => Promise<void>
  
@@ -59,7 +60,7 @@ index 207bda52..5b9bcf9f 100644
  }
  
  const defaultDependencies: InitDeepAdvisorComponentDependencies = {
-@@ -39,6 +70,9 @@ export function createInitDeepAdvisorComponent(
+@@ -39,6 +71,9 @@ export function createInitDeepAdvisorComponent(
            if (!isFirstRealPrompt(rawPayload)) return
            if (!isExtensionContext(rawEventCtx)) return
            const eventCtx: ExtensionContext = rawEventCtx
@@ -69,11 +70,10 @@ index 207bda52..5b9bcf9f 100644
            const sessionKey = advisorSessionKey(eventCtx)
            if (attempted.has(sessionKey)) return
            attempted.add(sessionKey)
-@@ -58,6 +92,8 @@ export function createInitDeepAdvisorComponent(
+@@ -58,6 +93,7 @@ export function createInitDeepAdvisorComponent(
          },
          { previewSafe: true },
        )
-+      // zigmini: after the advisor's own handler, which upstream tests look up as the first before_agent_start one.
 +      registerInitDeepRunClaim(pi, ctx, dependencies.runClaim ?? defaultRunClaim)
      },
    }
@@ -90,7 +90,7 @@ index 207bda52..5b9bcf9f 100644
    if (pi.getFlag("omo-senpi-init-deep-advisor-disabled") === true) return null
    const onboardingStateDir = getOmoNativeStateDir(process.env)
    const stateDir = join(onboardingStateDir, "init-deep-advisor-state")
-@@ -126,6 +161,216 @@ function advisorSessionKey(eventCtx: ExtensionContext): string {
+@@ -126,6 +161,222 @@ function advisorSessionKey(eventCtx: ExtensionContext): string {
    return eventCtx.cwd ?? process.cwd()
  }
  
@@ -117,7 +117,7 @@ index 207bda52..5b9bcf9f 100644
 +
 +function registerInitDeepRunClaim(pi: SenpiExtensionAPI, ctx: ComponentContext, options: InitDeepRunClaimOptions): void {
 +  const registeredAt = Date.now()
-+  let advisorTurn = false
++  let advisorRequest = false
 +  let held: HeldRunClaim | null = null
 +  const release = (): void => {
 +    if (held === null) return
@@ -127,15 +127,15 @@ index 207bda52..5b9bcf9f 100644
 +    releaseRunClaim(claim.path, claim.token)
 +  }
 +
-+  pi.on(
-+    "before_agent_start",
-+    (rawPayload: unknown) => {
-+      if (!isRecord(rawPayload) || rawPayload["preview"] === true) return
-+      const prompt = rawPayload["prompt"]
-+      advisorTurn = rawPayload["trigger"] === "extension" && typeof prompt === "string" && isInitDeepRunPrompt(prompt)
-+    },
-+    { previewSafe: true },
-+  )
++  // Whose request the agent answers: the advisor's Run now, or a later one. The engine reports every message that enters the
++  // conversation before a tool call of its answer, also a Run now that joins a running turn, for which before_agent_start does
++  // not fire (bug 784). Any other message, such as the notice of a finished command, leaves the request as it is.
++  pi.on("message_start", (rawPayload: unknown) => {
++    const message = isRecord(rawPayload) ? rawPayload["message"] : undefined
++    if (!isRecord(message)) return
++    if (message["role"] === "custom" && message["customType"] === RUN_MESSAGE_TYPE) advisorRequest = true
++    else if (isOwnerRequest(message)) advisorRequest = false
++  })
 +  pi.on("agent_end", (rawPayload: unknown) => {
 +    if (held === null || !isRecord(rawPayload) || rawPayload["willRetry"] === true) return
 +    const messages: readonly unknown[] = Array.isArray(rawPayload["messages"]) ? rawPayload["messages"] : []
@@ -163,7 +163,7 @@ index 207bda52..5b9bcf9f 100644
 +    const stateDir = options.stateDir()
 +    const record = readInitDeepRunRecord(stateDir, repo)
 +    if (
-+      advisorTurn &&
++      advisorRequest &&
 +      record.lastRunSource === "explicit" &&
 +      record.lastRunHead === head &&
 +      record.lastRunAt !== undefined &&
@@ -236,13 +236,19 @@ index 207bda52..5b9bcf9f 100644
 +      return { block: true, reason: handoverReason(finished) }
 +    }
 +    try {
-+      writeInitDeepRun(stateDir, repo, head, advisorTurn ? "advisor" : "explicit", Date.now())
++      writeInitDeepRun(stateDir, repo, head, advisorRequest ? "advisor" : "explicit", Date.now())
 +    } catch (error) {
 +      // The record only spares a duplicate proposal; failing to write it must not fail the skill read.
 +      ctx.logger.warn("init-deep-advisor could not record the init-deep run", { error })
 +    }
 +    return undefined
 +  })
++}
++
++/** A message of a person or of the gateway: a user message, a delivery to the session, or an input kept while the session was stopped. */
++function isOwnerRequest(message: Record<string, unknown>): boolean {
++  if (message["role"] === "user") return true
++  return message["role"] === "custom" && (message["customType"] === SESSION_CONTROL_DELIVERY_TYPE || message["customType"] === "held-input")
 +}
 +
 +function isSkillRead(payload: unknown): boolean {
@@ -308,54 +314,42 @@ index 207bda52..5b9bcf9f 100644
    return value !== null && typeof value === "object" && !Array.isArray(value)
  }
 diff --git a/packages/omo-senpi/src/components/init-deep-advisor/constants.ts b/packages/omo-senpi/src/components/init-deep-advisor/constants.ts
-index f984bd85..cfe64dec 100644
+index f984bd85..8b73a956 100644
 --- a/packages/omo-senpi/src/components/init-deep-advisor/constants.ts
 +++ b/packages/omo-senpi/src/components/init-deep-advisor/constants.ts
-@@ -12,6 +12,23 @@ export const DAYS_SINCE_THRESHOLD = 90
+@@ -12,6 +12,11 @@ export const DAYS_SINCE_THRESHOLD = 90
  export const COOLDOWN_DAYS = 7
  export const MS_PER_DAY = 86_400_000
  
-+// zigmini: the advisor's Run now message, built here so the run claim (component.ts) can tell the advisor's own turn
-+// from an explicit init-deep request (bug 430). The reference is bundledSkillReference's label or a SKILL.md path.
-+const RUN_PROMPT_PREFIX = "Read "
-+const RUN_PROMPT_SUFFIX = " with the read tool and follow it."
-+const BUILTIN_SKILL_LABEL = "the built-in `init-deep` skill"
++// zigmini: the type of the advisor's Run now message, by which the run claim (component.ts) tells it from an explicit
++// init-deep request (bugs 430 and 784).
++export const RUN_MESSAGE_TYPE = "omo-init-deep-advisor:run"
 +export const INIT_DEEP_SKILL_PATH = /(^|[\\/])init-deep[\\/]SKILL\.md$/
-+
-+export function initDeepRunPrompt(skillReference: string): string {
-+  return `${RUN_PROMPT_PREFIX}${skillReference}${RUN_PROMPT_SUFFIX}`
-+}
-+
-+export function isInitDeepRunPrompt(prompt: string): boolean {
-+  if (!prompt.startsWith(RUN_PROMPT_PREFIX) || !prompt.endsWith(RUN_PROMPT_SUFFIX)) return false
-+  const reference = prompt.slice(RUN_PROMPT_PREFIX.length, prompt.length - RUN_PROMPT_SUFFIX.length)
-+  return reference === BUILTIN_SKILL_LABEL || INIT_DEEP_SKILL_PATH.test(reference)
-+}
 +
  export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
    ".ts",
    ".tsx",
 diff --git a/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts b/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts
-index fca54fec..62e7dbce 100644
+index fca54fec..ad24695c 100644
 --- a/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts
 +++ b/packages/omo-senpi/src/components/init-deep-advisor/runtime.ts
 @@ -2,6 +2,7 @@ import type { ExtensionContext } from "@code-yeongyu/senpi"
  
  import type { SenpiExtensionAPI } from "../../extension/types"
  import { bundledSkillReference } from "../bundled-skills/skill-reference"
-+import { initDeepRunPrompt } from "./constants"
++import { RUN_MESSAGE_TYPE } from "./constants"
  import { computeEligibility } from "./eligibility"
  import { gitHead, run } from "./git-helpers"
  import { buildProposedData } from "./proposed-data"
-@@ -57,7 +58,7 @@ function handleChoice(
+@@ -56,7 +57,7 @@ function handleChoice(
+   if (choice === "Run now") {
      pi.sendMessage(
        {
-         customType: "omo-init-deep-advisor:run",
--        content: `Read ${bundledSkillReference(pi)("init-deep")} with the read tool and follow it.`,
-+        content: initDeepRunPrompt(bundledSkillReference(pi)("init-deep")),
+-        customType: "omo-init-deep-advisor:run",
++        customType: RUN_MESSAGE_TYPE,
+         content: `Read ${bundledSkillReference(pi)("init-deep")} with the read tool and follow it.`,
          display: false,
        },
-       { triggerTurn: true, deliverAs: "followUp" },
 diff --git a/packages/omo-senpi/src/components/init-deep-advisor/state.ts b/packages/omo-senpi/src/components/init-deep-advisor/state.ts
 index c9f85b96..d183d145 100644
 --- a/packages/omo-senpi/src/components/init-deep-advisor/state.ts
