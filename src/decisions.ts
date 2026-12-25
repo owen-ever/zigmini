@@ -738,11 +738,17 @@ export class DecisionService {
 		this.store.transitionDecision(id, decision.revision, { status: "needs_review", reason });
 	}
 
-	settled(scope: string): void {
-		this.refresh(scope);
+	/** Bugs 794 and 802: a turn end or a failed read judges only what was sent before it began, when `seq` was the newest event. */
+	private sentBy(decision: Decision, seq: number): boolean {
+		return (this.store.lastDecisionSend(decision.id)?.seq ?? 0) <= seq;
 	}
 
-	refresh(settledScope?: string): void {
+	/** Bug 794: `seq` is the newest event when the turn-end signal came. The session is read in between, and an answer sent meanwhile is not that turn's. */
+	settled(scope: string, seq: number): void {
+		this.refresh({ scope, seq });
+	}
+
+	refresh(settled?: { readonly scope: string; readonly seq: number }): void {
 		if (this.stopped || this.refreshing) return;
 		this.refreshing = true;
 		try {
@@ -777,10 +783,11 @@ export class DecisionService {
 				}
 				if (decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
-					const started = Date.parse(operation?.ts ?? decision.updatedAt);
+					const started = Date.parse(this.store.lastDecisionSend(decision.id)?.ts ?? decision.updatedAt);
 					// A recheck that sent the stored answer (bug 511) waits for that answer's receipt, not for a new question.
 					const resent = decision.reason === "recheck_resend" || (decision.commandId !== null && operation?.data.commandId === decision.commandId);
-					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode) && !resent;
+					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode) && !resent && decision.reason !== "reissue_resend";
+					const settledScope = settled && this.sentBy(decision, settled.seq) ? settled.scope : undefined;
 					// Bug 511: a work command not sent yet (its session cannot open now, e.g. a draining generation holds it) is not
 					// late: the card keeps waiting and says why, and the command goes when the session opens again.
 					const command = operation?.data.commandId ? this.store.getWorkCommand(operation.data.commandId) : null;
@@ -835,8 +842,7 @@ export class DecisionService {
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
 				if (!securityDecision(decision) && !collaborationStageDecision(decision) && decision.status === "submitted") {
-					const operation = this.store.latestDecisionOperation(decision.id);
-					times.push(Date.parse(operation?.ts ?? decision.updatedAt) + this.receiptMs);
+					times.push(Date.parse(this.store.lastDecisionSend(decision.id)?.ts ?? decision.updatedAt) + this.receiptMs);
 				}
 				const at = times.length ? Math.min(...times) : null;
 				const alarm = this.alarms.get(decision.id);
@@ -891,6 +897,8 @@ export class DecisionService {
 				const decision = this.required(id);
 				if (!securityDecision(decision) && !collaborationStageDecision(decision) && unresolved(decision)) {
 					let timer: ReturnType<typeof setTimeout> | undefined;
+					// Bug 802: taken before the wait, so the failure of this read does not judge an answer sent meanwhile.
+					const readSeq = this.store.newestSeq();
 					try {
 						await Promise.race([
 							this.ports.reconcile(decision),
@@ -900,7 +908,8 @@ export class DecisionService {
 						]);
 					} catch (error) {
 						this.error(error);
-						if (this.required(id).status === "submitted") this.review(id, "receipt_unknown");
+						const current = this.required(id);
+						if (current.status === "submitted" && this.sentBy(current, readSeq)) this.review(id, "receipt_unknown");
 					} finally {
 						clearTimeout(timer);
 					}

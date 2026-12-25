@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type * as SlotsModule from "../../src/heavy-slots.ts";
+import type * as ClientModule from "../../src/omo/client.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type * as WatchModule from "../../src/work-watch.ts";
@@ -14,6 +15,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 // WorkRouter, heavy slot files and session files. The older guards fed judge() values chosen by hand, and these bugs sat between them.
 // Each case that must stay silent has a partner that must alert (docs/work-watcher-design.md section 5.2).
 export interface Modules {
+	readonly client: typeof ClientModule;
 	readonly store: typeof StoreModule;
 	readonly watch: typeof WatchModule;
 	readonly slots: typeof SlotsModule;
@@ -47,11 +49,14 @@ class Engine {
 	currentStatus: "connecting" | "ready" = "connecting";
 	streaming = false;
 	lifecycle = "waiting_human";
+	/** Bug 791: what every open_session is refused with, until it is null again. */
+	refusal: Error | null = null;
 	readonly entries = new Map<string, { id: string; type: string; timestamp: string; message?: unknown }[]>();
 	send(): void {}
 	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		const file = basename(String(params.sessionPath ?? params.sessionId));
 		const state = { sessionId: `durable-${file}`, isStreaming: this.streaming, lifecycle: { state: this.lifecycle, waitingOn: { children: 0, background: [] } } };
+		if (type === "open_session" && this.refusal) throw this.refusal;
 		switch (type) {
 			case "open_session": return { sessionId: file, state };
 			case "get_state": return state;
@@ -244,7 +249,7 @@ export function world(m: Modules) {
 				router?.stop();
 				watcher = makeWatcher();
 				router = new m.router.WorkRouter(store, engine as never, { sessionDir: sessions, permissionPreset: "unit", onPublished() {},
-					onUpdate: () => watcher.schedule(), onError: (error) => { throw error; }, ...watcher.routerHooks() });
+					onUpdate: () => watcher.schedule(), onError: (error) => { if (error !== engine.refusal) throw error; }, ...watcher.routerHooks() });
 			}
 			engine.currentStatus = "connecting";
 			watcher.pause();
@@ -256,6 +261,8 @@ export function world(m: Modules) {
 		},
 		/** Bug 669: the router reads the work's state and new entries, as it does after a turn; the next read starts after them. */
 		read: async (work: Work) => { await router!.reconcile(work.id); },
+		/** Bug 791: the router sends what waits for the work, and all that follows from it settles. */
+		async dispatch(work: Work) { await router!.dispatch(work.id); await w.settled(); },
 		/** A work the connected engine runs from its start, so the reconnect that opened the connection says nothing about it. */
 		async connected(name?: string): Promise<Work> {
 			if (!router) await w.reconnect({ gateway: true });
@@ -760,6 +767,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
 export const load = async (src: string, _root: string): Promise<Modules> => ({
+	client: await import(join(src, "omo/client.ts")),
 	store: await import(join(src, "store.ts")),
 	watch: await import(join(src, "work-watch.ts")),
 	slots: await import(join(src, "heavy-slots.ts")),

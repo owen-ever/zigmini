@@ -648,21 +648,21 @@ function admissionFailed(t: ReturnType<typeof setup>, id: string): void {
 	t.store.setWorkCommandDelivery(command.id, "pending", { error: "session_open_failed" });
 }
 
-test("an admission-failed pending command right after a restart (no runtime evidence yet) is unknown, not running (bug 282)", () => {
+test("an admission-failed pending command right after a restart (no runtime evidence yet) is stopped, not running (bugs 282, 791)", () => {
 	const t = setup();
 	const id = t.start();
 	admissionFailed(t, id);
-	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "command_admission_failed", next: Infinity });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", stopped: true, reason: "command_admission_failed", next: Infinity });
 	expect(t.verdict(id).note).toBeString();
 });
 
-test("an admission-failed pending command on a stopped work is unknown, not running (bug 282)", () => {
+test("an admission-failed pending command on a stopped work is stopped, not running (bugs 282, 791)", () => {
 	const t = setup();
 	const id = t.start();
 	t.event(id, "agent_start");
 	t.event(id, "agent_settled");
 	admissionFailed(t, id);
-	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "command_admission_failed", next: Infinity });
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", stopped: true, reason: "command_admission_failed", next: Infinity });
 });
 
 test("a pending command without an error still shows as being sent (bug 282)", () => {

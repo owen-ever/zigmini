@@ -1,0 +1,54 @@
+started 2026-12-25 22:17:46 on ea967d69725304d3c99496f2b6a862eda1aa2e09
+free_kb=149211496
+... the failing test:
+(pass) bug 702 guard (unmutated): waiting reply notifications come from the real ones only, in the order they were recorded [12.00ms]
+
+test/unit/event-type-index.test.ts:
+(pass) bugs 445 and 702 guard (unmutated): no lookup in the source does more work when the finished records double [429.62ms]
+(pass) bugs 445 and 702 guard (unmutated): the attachment check of bug 702, as it was before its fix, is caught [679.40ms]
+20 |       actual: value,
+21 |       expected: !0,
+22 |       message,
+23 |       operator: "==",
+24 |       stackStartFn: fn
+25 |     throw err.generatedMessage = generatedMessage, err;
+                                                           ^
+AssertionError: the inbox refreshes: 3415 -> 4855 steps
+      at innerOk (internal:assert/utils:25:55)
+      at ok2 (node:assert:96:10)
+      at run (~/Developer/zigmini-gateway-wt/bugs-791-794-800-9452e8b1/test/unit/event-type-index.guards.ts:189:4)
+(fail) bugs 445 and 702 guard (unmutated): the paths the gateway walks all day send the same lookups at the same cost when the finished records double [366.30ms]
+... the summary:
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/C/zgw-contract-engine/5.1.188-52dc99323b2588f5/omo/0.0.1-beta/node_modules/.bin/omo
+TEST_SPLIT temp /tmp/zgw-test-PjmMtF
+TEST_SPLIT document reader exit=0
+ 8506 pass
+ 1 fail
+Ran 8507 tests across 476 files. [428.86s]
+TEST_SPLIT shared files=476 exit=1
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.71s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [10.55s]
+TEST_SPLIT alone file=test/unit/attachment-api.test.ts exit=0
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [766.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 30 pass
+ 0 fail
+Ran 30 tests across 1 file. [42.77s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [56.17s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT parked files=0 left out of this run; run them with: bun run test:parked
+TEST_SPLIT result shared=476 alone=5 failed=shared
+TEST_SPLIT temp removed
+error: script "test:all" exited with code 1
+exit=1
+ended 2026-12-25 22:29:27

@@ -1,0 +1,37 @@
+$ test: bun test ./test/unit/decision-turn-end.test.ts
+헤비슬롯 대기: test 2번째 (사용 중 1/4, 정상, 예상 시작 14:35)
+bun test v1.4.2 (744846f84)
+
+test/unit/decision-turn-end.test.ts:
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question) [40.11ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main-delegated: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission) [31.37ms]
+(pass) bug 794: work: an answer sent after the turn-end signal waits for its receipt and is delivered by it (question, select, confirm, input, editor, permission) [37.06ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: an answer sent before the turn ended goes into review when no receipt came (question) [20.96ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main-delegated: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission) [27.82ms]
+(pass) bug 794: work: an answer sent before the turn ended goes into review when no receipt came (question, select, confirm, input, editor, permission) [30.43ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: one turn end judges the answer sent just before it and not the one sent just after [21.70ms]
+(pass) bug 794: work: one turn end judges the answer sent just before it and not the one sent just after [21.12ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: a late answer that gets no receipt goes into review at the end of the next turn [15.64ms]
+(pass) bug 794: work: a late answer that gets no receipt goes into review at the end of the next turn [15.73ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: a late answer that gets no receipt goes into review when the receipt time is over [27.27ms]
+(pass) bug 794: work: a late answer that gets no receipt goes into review when the receipt time is over [33.83ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: a recheck sent after the turn-end signal is judged by the next turn end, not by this one [36.72ms]
+(pass) bug 794: work: a recheck sent after the turn-end signal is judged by the next turn end, not by this one [34.00ms]
+(pass) bug 794: work: a recheck of a live answer sent and received before the turn ended is incomplete [34.18ms]
+(pass) bug 794: an answer stored without an operation record is judged by any turn end of its session [31.00ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) bug 794: main: a dialog of a turn the user started takes no answer after the turn-end signal [31.37ms]
+
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [522.00ms]

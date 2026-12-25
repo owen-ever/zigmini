@@ -1,0 +1,186 @@
+{
+  "target": "work 567c0b80 work watcher stall rules (src/work-watch.ts)",
+  "seed": 507946322,
+  "candidates": 80,
+  "excluded": {},
+  "ms": 2633,
+  "results": [
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (owes === \"lifecycle\") {",
+      "file": "src/work-watch.ts",
+      "line": 601,
+      "operator": "equality-flip",
+      "before": "\tif (owes === \"lifecycle\") {",
+      "after": "\tif (owes !== \"lifecycle\") {",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#if (overdue) return { state: \"overdue\", kind: overdue.kind ?? \"total\", command: overdue.command, until: due(overdue), deadline: due(overdue) - graceMs };",
+      "file": "src/work-watch.ts",
+      "line": 569,
+      "operator": "statement-deletion",
+      "before": "\tif (overdue) return { state: \"overdue\", kind: overdue.kind ?? \"total\", command: overdue.command, until: due(overdue), deadline: due(overdue) - graceMs };",
+      "after": "",
+      "killedBy": "a run past its deadline wakes main once the session is quiet for the stall time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (slot?.state === \"overdue\" || slot?.state === \"blocked\") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };",
+      "file": "src/work-watch.ts",
+      "line": 600,
+      "operator": "logical-flip",
+      "before": "\tif (slot?.state === \"overdue\" || slot?.state === \"blocked\") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };",
+      "after": "\tif (slot?.state === \"overdue\" && slot?.state === \"blocked\") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };",
+      "killedBy": "a run past its deadline wakes main once the session is quiet for the stall time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if (own.length > 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "file": "src/work-watch.ts",
+      "line": 570,
+      "operator": "relational-flip",
+      "before": "\tif (own.length > 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "after": "\tif (own.length >= 0) return { state: \"running\", kind: own[0]!.kind ?? \"total\", command: own[0]!.command, until: Math.min(...own.map(due)) };",
+      "killedBy": "a wait for a slot is judged by the holders: waiting while they are before their deadlines, a wake once one is past: undefined is not an object (evaluating 'own[0].kind')",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#if (slot?.state === \"overdue\" || slot?.state === \"blocked\") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };",
+      "file": "src/work-watch.ts",
+      "line": 600,
+      "operator": "equality-flip",
+      "before": "\tif (slot?.state === \"overdue\" || slot?.state === \"blocked\") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };",
+      "after": "\tif (slot?.state === \"overdue\" || slot?.state !== \"blocked\") return now >= quietAt ? wake(`stall_slot_${slot.state}`) : { held: slot, next: quietAt };",
+      "killedBy": "a wait for a slot is judged by the holders: waiting while they are before their deadlines, a wake once one is past: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "file": "src/work-watch.ts",
+      "line": 780,
+      "operator": "equality-flip",
+      "before": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "after": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot === null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "killedBy": "a heavy slot run explains a quiet tool call in a running turn until its deadline: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#stall.reason === \"stall_outside_slot\" && latestReport?.kind === \"waiting\" ? longWait(waiting, stall) : stall;",
+      "file": "src/work-watch.ts",
+      "line": 737,
+      "operator": "equality-flip",
+      "before": "\t\tstall.reason === \"stall_outside_slot\" && latestReport?.kind === \"waiting\" ? longWait(waiting, stall) : stall;",
+      "after": "\t\tstall.reason === \"stall_outside_slot\" && latestReport?.kind !== \"waiting\" ? longWait(waiting, stall) : stall;",
+      "killedBy": "a child task wait keeps its card and wakes main only past the outside-slot limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#return verdict.reason === \"stall_stopped\" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));",
+      "file": "src/work-watch.ts",
+      "line": 876,
+      "operator": "equality-flip",
+      "before": "\t\treturn verdict.reason === \"stall_stopped\" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));",
+      "after": "\t\treturn verdict.reason !== \"stall_stopped\" ? mergeJudge(input, config, verdict, standing) : stalled(verdict, reportVerdict(standing, Infinity));",
+      "killedBy": "bug 765: a work that reported waiting keeps its waiting card past the outside-slot limit, and main is still told: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (slot?.state === \"running\" || slot?.state === \"waiting\") return { held: slot, next: slot.until };",
+      "file": "src/work-watch.ts",
+      "line": 599,
+      "operator": "logical-flip",
+      "before": "\tif (slot?.state === \"running\" || slot?.state === \"waiting\") return { held: slot, next: slot.until };",
+      "after": "\tif (slot?.state === \"running\" && slot?.state === \"waiting\") return { held: slot, next: slot.until };",
+      "killedBy": "a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline: lifecycle waiting_background",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#1#const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "file": "src/work-watch.ts",
+      "line": 780,
+      "operator": "equality-flip",
+      "before": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "after": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state === \"ended\" ? slot.until : -Infinity);",
+      "killedBy": "a heavy slot run explains a quiet tool call in a running turn until its deadline: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const standing = latestReport?.kind === \"question\" ? undefined : latestReport;",
+      "file": "src/work-watch.ts",
+      "line": 870,
+      "operator": "literal-swap",
+      "before": "\tconst standing = latestReport?.kind === \"question\" ? undefined : latestReport;",
+      "after": "\tconst standing = latestReport?.kind === \"select\" ? undefined : latestReport;",
+      "killedBy": "a stopped work with no report and no slot run still gets the status request after the report window: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (slot?.state === \"running\" || slot?.state === \"waiting\") return { held: slot, next: slot.until };",
+      "file": "src/work-watch.ts",
+      "line": 599,
+      "operator": "equality-flip",
+      "before": "\tif (slot?.state === \"running\" || slot?.state === \"waiting\") return { held: slot, next: slot.until };",
+      "after": "\tif (slot?.state !== \"running\" || slot?.state === \"waiting\") return { held: slot, next: slot.until };",
+      "killedBy": "a heavy slot run of the work before its deadline holds the work: no status request, no wake, judged again at the deadline: lifecycle waiting_background",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#if (verdict.action === \"wake_main\") this.wakeMain(work, verdict);",
+      "file": "src/work-watch.ts",
+      "line": 1388,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (verdict.action === \"wake_main\") this.wakeMain(work, verdict);",
+      "after": "\t\t\t\tif (verdict.action !== \"wake_main\") this.wakeMain(work, verdict);",
+      "killedBy": "the watcher wakes main once per quiet period, keyed by the last record, with the basis in the alert: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const latestReport = reports.filter((update) => update.commandSeq !== null && update.commandSeq >= command.seq).at(-1);",
+      "file": "src/work-watch.ts",
+      "line": 727,
+      "operator": "equality-flip",
+      "before": "\tconst latestReport = reports.filter((update) => update.commandSeq !== null && update.commandSeq >= command.seq).at(-1);",
+      "after": "\tconst latestReport = reports.filter((update) => update.commandSeq === null && update.commandSeq >= command.seq).at(-1);",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "file": "src/work-watch.ts",
+      "line": 780,
+      "operator": "logical-flip",
+      "before": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot !== null && slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "after": "\t\tconst unresponsiveAt = Math.max(quietFrom + allowed, slot !== null || slot.state !== \"ended\" ? slot.until : -Infinity);",
+      "killedBy": "a heavy slot run explains a quiet tool call in a running turn until its deadline: null is not an object (evaluating 'slot.state')",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return now >= at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "file": "src/work-watch.ts",
+      "line": 603,
+      "operator": "statement-deletion",
+      "before": "\t\treturn now >= at ? wake(\"stall_outside_slot\") : { held: null, next: at };",
+      "after": "",
+      "killedBy": "a run that ended with no session record after it wakes main ten minutes after its end; one before the last record does not count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    }
+  ],
+  "survivors": []
+}

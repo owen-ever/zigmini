@@ -4518,6 +4518,8 @@ export class Hub {
 				return;
 			}
 			case "agent_settled": {
+				// Bug 794: taken before any wait, so an answer sent while the session is read is not judged by this turn's end.
+				const turnEndSeq = this.store.newestSeq();
 				const settledTurn = this.store.mainTurn(conv);
 				const source = settledTurn?.source;
 				// Todo 23 F9: this settle ends only the sessions of inputs it consumed; an input bound meanwhile (its prompt queued behind this run,
@@ -4541,7 +4543,7 @@ export class Hub {
 				if (this.decisions) {
 					const settledPath = this.store.getConversation(conv)?.threadId;
 					void this.reconcileDecisionMain(conv)
-						.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope); })
+						.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope, turnEndSeq); })
 						.catch((error) => console.error("main decision reconciliation:", error));
 				}
 				this.settling.set(conv, (this.settling.get(conv) ?? 0) + 1);
