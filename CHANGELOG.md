@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (bug 823, work 65d7c4fd): the notes list a weak spot of the web tests. When many of them run in one process, a test that switches the language can take longer than its 5 seconds. Why: each accounts panel that a test makes is drawn again at every language switch, and nothing takes it off the list. The product makes that panel once. No change for users.
 - Fix (bug 815, work 65d7c4fd): the web page no longer asks for the microphone while voice is off. Why: the page took voice as on until it had read the setting, and it started clap detection at once. On a computer without a microphone, a red line said that clap detection couldn't start. With a microphone, the browser could ask for permission.
   - Clap detection now starts once the page has read that voice is on. When the setting can't be read, the page doesn't ask for the microphone, and it reads the setting again at the next reconnect. A failed read no longer shows voice as on when it's off, either.
   - With voice on, clap detection still starts by itself, and the voice button and `/voice` work as before. No step for users.
