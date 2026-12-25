@@ -4,13 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
 import * as devices from "../../src/devices.ts";
+import * as approval from "../../src/enroll-approval.ts";
 import * as enroll from "../../src/enroll.ts";
 import * as store from "../../src/store.ts";
 import { GUARDS } from "./enroll.guards.ts";
 import { testTrashEnv } from "../fixtures/owned-temp.ts";
 
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
-for (const guard of GUARDS) test(`todo 14 guard: ${guard.name}`, () => guard.run({ enroll, devices, store }));
+for (const guard of GUARDS) test(`todo 14 guard: ${guard.name}`, () => guard.run({ enroll, approval, devices, store }));
 
 const ROOT = join(import.meta.dir, "../..");
 const APP_UA = "zigmini-android/0.9.0 (Android 16; Enroll test)";
@@ -47,8 +48,7 @@ beforeAll(async () => {
 	const db = new store.Store(data);
 	const seed = (name: string) => {
 		const cred = devices.newDeviceCredentials();
-		db.createDevice({ id: cred.id, name, secretHash: devices.hashSecret(cred.secret), code: cred.code });
-		db.setDeviceStatus(cred.id, "approved");
+		db.addDevice({ id: cred.id, name, model: null, secretHash: devices.hashSecret(cred.secret), code: cred.code, encrypted: false, replaces: null, now: Date.now() });
 		return `zgw_device=${cred.id}.${cred.secret}`;
 	};
 	seeded.app = seed(devices.APP_DEVICE_NAME);

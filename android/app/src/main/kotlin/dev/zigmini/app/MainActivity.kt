@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
             selectGateway = model::selectGateway,
             removeGateway = model::removeGateway,
             setGatewaysOpen = model::setGatewaysOpen,
+            cancelEnrollment = model::cancelEnrollment,
             refresh = model::retryGateway,
             send = model::sendText,
             sendWithImages = model::sendWithImages,

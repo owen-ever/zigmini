@@ -609,6 +609,8 @@ The gateway has two ports for phones. The app port (`ZGW_LAN_PORT`, 8701) uses h
 - Each port accepts only the device credentials that it gave out.
 - An access address that you wrote into `access.json` by hand, without a valid choice, works as before on the app port.
 
+**Allowing a new phone.** A new phone on the encrypted port is allowed on the computer before it can connect. The computer and the phone show the same number. Answer on the web page opened on the computer itself, or in `zigmini pair`. A request lasts 10 minutes from the scan. Requests live in memory, so a gateway restart ends them. A phone that enrolls again keeps its old registration until it first uses the new one. Own domain and Tailscale enroll without this step. The old 4-digit request and its lock are gone.
+
 **Busy port.** If the gateway cannot open the encrypted port, it keeps running and makes no QR code. **External access** in the web settings shows why. The gateway tries again every minute, and also when you open that section or make a QR code. Close the program that uses the port. You can set `ZGW_LAN_TLS_PORT` in `~/.zigmini/config.env` and run `zigmini restart`, but phones enrolled with the old port must then enroll again. With `ZGW_LAN_PORT=65535` there is no default, so you must set `ZGW_LAN_TLS_PORT`.
 
 **Identity of the computer.** The file `~/.zigmini/secrets/app-tls.json` (mode 600) is how phones know this computer. The gateway makes it when it first needs it. Restarts and updates keep it. Back it up with your other secrets.

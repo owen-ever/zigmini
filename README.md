@@ -23,7 +23,7 @@ zigmini: a personal AI agent gateway that runs on your own Mac. It connects an A
 ![Three Android app screens: an inbox question card that waits for an answer, the chat with the model list open, and a memo above the message box](docs/images/feature-phone.png)
 
 - Chat on the Mac's web screen or in the Android app. Both have the chat with Zig, the inbox (확인함) and the work status board.
-- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and the app download comes from GitHub.
+- The gateway serves the app itself. In the web settings, scan one QR code to download the app and another to register the phone. With home Wi-Fi only, the connection is encrypted, the phone checks that it is your computer, and the app download comes from GitHub. You allow each new phone on the computer.
 - One app can register several gateways. It gets the notifications of all of them, and notifications only vibrate.
 - Type `@` to attach a file from the Mac: HTML, Markdown, text or PDF. See [Files on this Mac](docs/manual.md#files-on-this-mac).
 

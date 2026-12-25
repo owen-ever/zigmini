@@ -49,7 +49,7 @@ import {
 	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
 	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
-import { createEnrollment, NO_DEVICES_LINE, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
+import { createEnrollment, NO_DEVICES_LINE, openRequest, reenrollNotice, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { mountAccounts } from "./accounts.js";
 import { mountSetup } from "./onboarding.js";
@@ -1999,12 +1999,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			applyUiLanguage(e.data);
 			return;
 		case "device.list":
-			renderDeviceRequests(e.data);
 			enrollment.setDevices(e.data);
-			return;
-		case "device.pairing":
-			deviceBannerState.pairing = e.data;
-			renderDeviceRequests();
 			return;
 		case "conversation.thread": {
 			const conv = state.conversations.find((c) => c.id === e.conv);
@@ -2865,55 +2860,128 @@ for (const zone of [els.messages, els.composer]) {
 }
 
 const deviceBanner = $("device-requests");
+const requestAlert = $("device-request-alert");
 
 async function deviceAction(id, path, method) {
 	const res = await fetch(`/api/devices/${id}${path}`, { method });
 	if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? String(res.status));
 }
 
-const deviceBannerState = { devices: [], pairing: null };
-const DEVICE_STATUSES = ["pending", "approved", "denied"];
+const DEVICE_STATUSES = ["approved", "denied"];
 
-function renderDeviceRequests(devices = deviceBannerState.devices) {
-	deviceBannerState.devices = devices;
-	deviceBanner.replaceChildren();
-	const pairing = deviceBannerState.pairing;
-	if (pairing?.locked) {
-		const row = document.createElement("div");
-		row.className = "device-request";
-		const text = document.createElement("span");
-		text.textContent = t("device.locked", { count: pairing.failures });
-		const unlock = document.createElement("button");
-		unlock.className = "btn ok";
-		unlock.textContent = t("device.unlock");
-		unlock.onclick = () => deviceAction("unlock", "", "POST").catch((err) => systemLine(t("device.unlockFailed", { error: err.message }), true));
-		row.append(text, unlock);
-		deviceBanner.append(row);
+// Contract 6 (work 56d17a48): a phone that scanned a QR code on the encrypted connection waits until somebody at the computer
+// allows it. Its request shows in the place of the QR code (the settings) and as a row above the chat, for a user who has
+// the settings closed. web/enroll.js holds the requests and their answers; the functions here only draw them.
+
+/** Writes a text only when it changed, so a line a screen reader follows is said once though it is drawn every second. */
+function setText(node, text) {
+	if (node.textContent !== text) node.textContent = text;
+}
+
+function requestButton(kind, action) {
+	const button = make("button", `btn ${kind}`);
+	button.type = "button";
+	button.dataset.action = action;
+	return button;
+}
+
+/**
+ * The two answers of a request: off while an answer is on its way, gone once the phone is allowed. When the keyboard focus
+ * is on one of them at that moment it stays with the request, so the next key does not go to the page behind.
+ */
+function drawAnswers(node, request) {
+	const [allow, deny] = node.querySelectorAll("button");
+	const held = node.contains(document.activeElement) && document.activeElement !== node;
+	setText(allow, t("device.allow"));
+	setText(deny, t("common.deny"));
+	allow.disabled = deny.disabled = request.busy;
+	allow.hidden = deny.hidden = request.allowed;
+	if (held && (request.busy || request.allowed)) node.focus();
+}
+
+/**
+ * One node for each request in `container`. The node of a request that stays is kept, so its buttons keep their place and
+ * the keyboard focus while the settings draw the time again every second. When the request that held the focus is gone, the
+ * focus goes to `next()`; the focus of a user who is somewhere else is never touched.
+ */
+function drawRequests(container, requests, create, update, next) {
+	const focused = container.contains(document.activeElement) ? document.activeElement.closest("[data-request-id]") : null;
+	for (const node of [...container.children]) {
+		if (!requests.some((request) => request.id === node.dataset.requestId)) node.remove();
 	}
-	for (const d of devices.filter((x) => x.status === "pending")) {
-		const row = document.createElement("div");
-		row.className = "device-request";
-		const text = document.createElement("span");
-		text.textContent = t("device.request", { name: d.name });
-		const code = document.createElement("b");
-		code.textContent = d.code;
-		text.append(code, t("device.autoDeny"));
-		const button = (label, cls, path) => {
-			const b = document.createElement("button");
-			b.className = `btn ${cls}`;
-			b.textContent = label;
-			b.onclick = () => deviceAction(d.id, path, "POST").catch((err) => systemLine(t("device.actionFailed", { action: label, error: err.message }), true));
-			return b;
-		};
-		row.append(text, button(t("common.approve"), "ok", "/approve"), button(t("common.deny"), "danger", "/deny"));
-		deviceBanner.append(row);
+	for (const request of requests) {
+		let node = [...container.children].find((child) => child.dataset.requestId === request.id);
+		if (!node) {
+			node = create(request);
+			node.dataset.requestId = request.id;
+			node.tabIndex = -1;
+			container.append(node);
+		}
+		update(node, request);
 	}
+	if (focused !== null && !focused.isConnected) next().focus();
+}
+
+/** A phone that asks to connect, in the place of the QR code: who it is, the number to compare with the phone, and the two answers. */
+function requestCard(request) {
+	const card = make("div", "enroll-request");
+	card.setAttribute("role", "listitem");
+	const head = make("div", "enroll-request-head");
+	const main = make("div", "device-main");
+	main.append(make("span", "device-name"), make("span", "device-sub"));
+	head.append(main, make("span", "enroll-request-left"));
+	const line = make("p", "enroll-message");
+	line.setAttribute("role", "status");
+	const buttons = make("div", "update-buttons");
+	buttons.append(requestButton("ok", "approve"), requestButton("danger", "deny"));
+	for (const button of buttons.children) button.onclick = () => void enrollment.answer(request.id, button.dataset.action);
+	card.append(head, make("div", "enroll-request-code"), line, buttons);
+	return card;
+}
+
+function updateRequestCard(card, request) {
+	setText(card.querySelector(".device-name"), request.name);
+	setText(card.querySelector(".device-sub"), request.model);
+	setText(card.querySelector(".enroll-request-left"), request.left);
+	setText(card.querySelector(".enroll-request-code"), request.code);
+	const line = card.querySelector(".enroll-message");
+	setText(line, request.line);
+	line.classList.toggle("error", request.error);
+	drawAnswers(card, request);
+	card.querySelector(".update-buttons").hidden = request.allowed;
+}
+
+/** The same request above the chat. A request that is over leaves the page, so the chat says it. */
+function requestRow(request) {
+	const row = make("div", "device-request");
+	const text = make("span");
+	text.append(make("span", "device-request-lead"), make("b"), make("span", "device-request-line"));
+	row.append(text, requestButton("ok", "approve"), requestButton("danger", "deny"));
+	for (const button of row.querySelectorAll("button")) {
+		button.onclick = () => enrollment.answer(request.id, button.dataset.action).then((over) => {
+			if (over !== null) systemLine(over, true);
+		});
+	}
+	return row;
+}
+
+function updateRequestRow(row, request) {
+	setText(row.querySelector(".device-request-lead"), t("device.request", { name: request.name, model: request.model }));
+	setText(row.querySelector("b"), request.code);
+	setText(row.querySelector(".device-request-line"), request.allowed ? ` · ${request.line}` : ` · ${request.line} ${t("device.requestEnds")}`);
+	drawAnswers(row, request);
+}
+
+/** Without a list it draws what the enrollment holds now, for a new language. */
+function renderDeviceRequests(requests = enrollment.view().requests) {
+	drawRequests(deviceBanner, requests, requestRow, updateRequestRow, () => els.input);
 }
 
 async function listDevicesCommand(deleteIndex) {
 	const res = await fetch("/api/devices");
 	if (!res.ok) throw new Error(res.status === 403 ? t("device.macOnly") : String(res.status));
-	const devices = await res.json();
+	// The list is of the registered devices; a phone that asks to connect is answered in its own place.
+	const devices = (await res.json()).filter((device) => !openRequest(device));
 	if (deleteIndex !== undefined) {
 		const target = devices[deleteIndex - 1];
 		if (!target) throw new Error(t("device.missing", { index: deleteIndex }));
@@ -5334,7 +5402,7 @@ renderInboxStatus();
 // (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM. The 등록 글 복사
 // button (bug 760) hands the QR's text to the clipboard, not to the page.
 const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
-const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), note: $("enroll-note"), renew: $("enroll-renew"), copy: $("enroll-copy"), reenroll: $("device-reenroll"), devices: $("device-list") };
+const enrollEls = { requests: $("enroll-requests"), qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), note: $("enroll-note"), renew: $("enroll-renew"), copy: $("enroll-copy"), reenroll: $("device-reenroll"), devices: $("device-list") };
 
 function deviceRow(row, armedId) {
 	const li = document.createElement("li");
@@ -5364,16 +5432,20 @@ function deviceRow(row, armedId) {
 }
 
 function renderEnrollment(view, svg, rows, armedId) {
+	renderDeviceRequests(view.requests);
 	enrollEls.qr.replaceChildren();
 	if (view.qr && svg) enrollEls.qr.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
 	enrollEls.qr.hidden = !view.qr;
 	enrollEls.left.textContent = view.countdown ?? "";
 	enrollEls.message.textContent = view.message;
+	enrollEls.message.hidden = view.message === "";
 	enrollEls.message.classList.toggle("error", view.error);
 	enrollEls.note.textContent = view.note ?? "";
 	enrollEls.note.hidden = view.note === null;
 	enrollEls.renew.hidden = !view.renew;
 	enrollEls.copy.hidden = !view.qr;
+	// After the Create button is drawn: it takes the keyboard focus of a request that is gone.
+	drawRequests(enrollEls.requests, view.requests, requestCard, updateRequestCard, () => view.renew ? enrollEls.renew : settings.title);
 	const notice = reenrollNotice(rows);
 	enrollEls.reenroll.textContent = notice ?? "";
 	enrollEls.reenroll.hidden = notice === null;
@@ -5541,6 +5613,9 @@ const copyText = (text) => copyWorkId(text, { clipboard: navigator.clipboard, ex
 
 const enrollment = createEnrollment({
 	fetch: (path, init) => fetch(path, init),
+	// The gateway takes Allow and Deny only on the computer itself (src/owner-guard.ts), so they carry this page's owner proof.
+	ownerFetch: (path, init) => macOwnerFetch((owner) => fetch(path, { ...init, headers: owner })),
+	announce: (text) => { requestAlert.textContent = text; },
 	copy: copyText,
 	now: Date.now,
 	qrcode: globalThis.qrcode,

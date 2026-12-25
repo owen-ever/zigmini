@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +43,8 @@ import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
-import dev.zigmini.core.PairingStatus
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.parseEnvelope
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -156,12 +158,46 @@ class ScreensTest {
     }
 
     @Test
-    fun pairingPendingShowsTheCode() {
-        val state = UiState(screen = Screen.Pairing, pairing = PairingStatus(state = "pending", code = "5149", name = "Android · 지그미니 앱", msLeft = 24_000))
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+    fun theWaitingScreenShowsTheCodeAndCancel() {
+        verifyWaiting("pairing-pending")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h533dp-xhdpi")
+    fun aSmallPhoneShowsTheWholeWaitingScreen() = verifyWaiting("pairing-pending-small")
+
+    /** While the phone waits there is only what to do, the number, the time and Cancel, in both languages; then how it ended. */
+    private fun verifyWaiting(name: String) {
+        var cancelled = 0
+        val gateways = listOf(GatewayEntry("a", "https://192.168.0.7:8702", 1, name = "Zig"), GatewayEntry("b", "https://zig.example.com", 2, name = "Bari"))
+        val before = UiState(screen = Screen.Chat, chat = chat, gateways = gateways, activeGateway = "a", gatewaysOpen = true)
+        val state = mutableStateOf(before)
+        rule.setContent { ZigTheme { ZigApp(state.value, AppActions(cancelEnrollment = { cancelled++ })) } }
+        rule.onNodeWithTag("enroll").performScrollTo()
+        for ((lang, texts) in listOf(
+            UiLanguage.EN to listOf("Look at the computer. If it shows the same number, press Allow there.", "About 10 min left", "Cancel"),
+            UiLanguage.KO to listOf("컴퓨터 화면을 보세요. 같은 번호가 보이면 컴퓨터에서 허용을 누르세요.", "남은 시간 약 10분", "취소"),
+        )) {
+            state.value = before.copy(uiLanguage = lang, enrollWait = EnrollWait("5149", 541_000))
+            rule.waitForIdle()
+            rule.onNodeWithTag("code").assertIsDisplayed()
+            for (text in texts) rule.onNodeWithText(text).assertIsDisplayed()
+            for (tag in listOf("gateway-a", "scan", "server", "token", "enroll", "close-gateways", "chat-image")) rule.onNodeWithTag(tag).assertDoesNotExist()
+            shoot("$name-${lang.name.lowercase()}")
+        }
+        rule.onNodeWithTag("enroll-cancel").performClick()
+        assertEquals(1, cancelled)
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals("Back does the same", 2, cancelled)
+        state.value = before.copy(enrollWait = EnrollWait("5149", null, "The computer cannot be reached right now."))
+        rule.onNodeWithTag("enroll-wait-message").assertIsDisplayed()
+        state.value = before.copy(pairingMessage = "The enrollment was denied on the computer.")
+        rule.onNodeWithTag("pairing-message").assertIsDisplayed()
+        rule.onNodeWithTag("code").assertDoesNotExist()
+        rule.onNodeWithTag("gateway-a").assertIsDisplayed()
+        state.value = before.copy(screen = Screen.Pairing, gatewaysOpen = false, enrollWait = EnrollWait("5149", 541_000))
         rule.onNodeWithTag("code").assertIsDisplayed()
-        rule.onNodeWithTag("request").assertDoesNotExist()
-        shoot("pairing-pending")
+        rule.onNodeWithTag("scan").assertDoesNotExist()
     }
 
     @Test
@@ -172,13 +208,6 @@ class ScreensTest {
         rule.onNodeWithTag("scan").assertIsEnabled()
         rule.onNodeWithTag("enroll").assertIsNotEnabled()
         rule.onNodeWithText("Enroll this device").assertIsDisplayed()
-    }
-
-    @Test
-    fun pairingLockedDisablesTheRequest() {
-        val state = UiState(screen = Screen.Pairing, pairing = PairingStatus(state = "denied", attemptsLeft = 0, locked = true), pairingMessage = "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다.")
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
-        shoot("pairing-locked")
     }
 
     @Test

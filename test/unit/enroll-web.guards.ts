@@ -26,12 +26,18 @@ const PIN = "Pin0".repeat(11).slice(0, 43);
 /** Contract 3 (work 56d17a48): the text of a version 2 QR code, for the encrypted connection, as the gateway builds it. */
 export const PAYLOAD_V2 = `zigmini://enroll?${new URLSearchParams({ v: "2", u: URL_TLS, f: PIN, t: TOKEN, g: GATEWAY, n: "지그" })}`;
 /** The Korean text of a dictionary key, as the page shows it. */
-const ko = (key: string): string => strings.ko[key]!;
+const ko = (key: string, params: Record<string, string> = {}): string => strings.ko[key]!.replace(/\{(\w+)\}/g, (_, name: string) => params[name]!);
+/** The id the gateway gives the token of a QR code, and names again in the request of the phone that scanned it. */
+const ENROLLMENT = "e".repeat(16);
+/** Contract 6: a phone that scanned a QR code and waits to be allowed on the computer, as the device lists carry it. */
+const request = (id: string, patch: Partial<Device> = {}): Device => ({
+	id: id.repeat(16), name: "Galaxy S24", model: "S24 Ultra", code: "4821", status: "pending", createdAt: "2026-10-15T12:00:30.000Z", expiresAt: "2026-10-15T12:10:30.000Z",
+	lastSeen: null, enrollmentId: ENROLLMENT, encrypted: true, ...patch,
+});
 const DEVICES: Device[] = [
 	{ id: "a".repeat(16), name: "Pixel 9", status: "approved", createdAt: "2026-10-01T00:00:00.000Z", lastSeen: "2026-10-15T11:58:00.000Z", model: "Pixel 9 Pro" },
 	{ id: "b".repeat(16), name: "iPhone · Safari", status: "approved", createdAt: "2026-10-02T00:00:00.000Z", lastSeen: "2026-10-15T11:59:30.000Z", model: null },
 	{ id: "c".repeat(16), name: "Old phone", status: "denied", createdAt: "2026-10-03T00:00:00.000Z", lastSeen: "2026-10-15T11:59:59.000Z", model: "X" },
-	{ id: "d".repeat(16), name: "Waiting", status: "pending", createdAt: "2026-10-15T11:59:00.000Z", lastSeen: null, model: null },
 	{ id: "e".repeat(16), name: "Never seen", status: "approved", createdAt: "2026-09-01T00:00:00.000Z", lastSeen: null, model: "Tab" },
 ];
 
@@ -46,6 +52,10 @@ export class Harness {
 	intervals: { fn: () => void; ms: number }[] = [];
 	clears: unknown[] = [];
 	copied: string[] = [];
+	/** What went out with the owner proof of the page: the answers to requests. */
+	owner: Call[] = [];
+	announced: string[] = [];
+	answerResponse: () => Response | Promise<Response> = () => json(200, { ok: true });
 	copyResult: () => Promise<boolean> = async () => true;
 	tokenResponse: () => Response | Promise<Response> = () => this.minted();
 	deviceResponse: () => Response = () => json(200, DEVICES);
@@ -54,8 +64,8 @@ export class Harness {
 
 	constructor(readonly m: Modules) {}
 
-	minted(ttlMs = 600_000): Response {
-		return json(200, { token: TOKEN, expiresAt: new Date(this.now + ttlMs).toISOString(), payload: PAYLOAD });
+	minted(ttlMs = 600_000, enrollmentId?: string): Response {
+		return json(200, { token: TOKEN, expiresAt: new Date(this.now + ttlMs).toISOString(), payload: PAYLOAD, ...(enrollmentId === undefined ? {} : { enrollmentId }) });
 	}
 
 	deps(): EnrollModule.EnrollmentDeps {
@@ -67,6 +77,11 @@ export class Harness {
 				if (path.startsWith("/api/devices/")) return this.revokeResponse();
 				throw new Error(`unexpected fetch ${path}`);
 			},
+			ownerFetch: async (path, init) => {
+				this.owner.push({ path, init });
+				return await this.answerResponse();
+			},
+			announce: (text) => { this.announced.push(text); },
 			copy: (text) => {
 				this.copied.push(text);
 				return this.copyResult();
@@ -100,18 +115,22 @@ function json(status: number, body: unknown): Response {
 const HINT = "폰의 지그미니 앱에서 이 QR을 찍으세요. 찍을 수 없으면 등록 글을 복사해 앱에 붙여 넣으세요. 10분 동안 한 번만 쓸 수 있습니다.";
 const COPIED = "복사했습니다. 글을 폰으로 보내 지그미니 앱의 등록 글 붙여 넣기 칸에 넣으세요. 이 글로 폰을 등록할 수 있으니 다른 사람에게 보이지 마세요.";
 const COPY_FAILED = "등록 글을 복사하지 못했습니다. 버튼을 다시 누르세요.";
-const without = (message: string, renew = true, error = false): View => ({ qr: false, countdown: null, renew, error, message, note: null });
+const without = (message: string, renew = true, error = false): View => ({ qr: false, countdown: null, renew, error, message, note: null, requests: [] });
 const IDLE_VIEW = without("생성을 누르면 QR이 나옵니다. QR은 10분 동안 보이고, 한 번만 쓸 수 있습니다.");
 const UNSET_VIEW = without("폰이 접속할 방법을 먼저 고르세요. 외부 접속에서 고르면 여기에 생성 버튼이 나옵니다.", false);
 const LOADING_VIEW = without("QR을 만드는 중…", false);
 const EXPIRED_VIEW = without("10분이 지나 QR을 지웠습니다. 새 QR이 필요하면 생성을 누르세요.");
 const USED_VIEW = without("기기를 등록했습니다. 다른 기기도 등록하려면 생성을 누르세요.");
-const ready = (countdown: string, message = HINT, error = false, note: string | null = null): View => ({ qr: true, countdown, renew: false, error, message, note });
+const ready = (countdown: string, message = HINT, error = false, note: string | null = null): View => ({ qr: true, countdown, renew: false, error, message, note, requests: [] });
+/** The place of the QR code while phones ask to connect: their requests alone. */
+const asked = (...requests: EnrollModule.RequestView[]): View => ({ qr: false, countdown: null, renew: false, error: false, message: "", note: null, requests });
 const tokens = (h: Harness) => h.calls.filter((c) => c.path === "/api/enroll/tokens").length;
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }", run: (m) => {
-		deepStrictEqual(m.parseEnrollment({ token: TOKEN, payload: PAYLOAD, expiresAt: "2026-10-15T12:10:00.000Z" }), { text: PAYLOAD, expiresAt: T0 + 600_000 });
+		deepStrictEqual(m.parseEnrollment({ token: TOKEN, payload: PAYLOAD, expiresAt: "2026-10-15T12:10:00.000Z" }), { text: PAYLOAD, expiresAt: T0 + 600_000, enrollmentId: null });
+		// Contract 6: the id of the token, by which the page knows the request of the phone that scanned this QR code.
+		deepStrictEqual([ENROLLMENT, 7, null].map((enrollmentId) => m.parseEnrollment({ payload: PAYLOAD, expiresAt: "2026-10-15T12:10:00.000Z", enrollmentId })?.enrollmentId), [ENROLLMENT, null, null]);
 		for (const bad of [null, undefined, "x", 7, [], {}, { payload: PAYLOAD }, { payload: PAYLOAD, expiresAt: 5 }, { payload: PAYLOAD, expiresAt: "soon" },
 			{ payload: 7, expiresAt: "2026-10-15T12:10:00.000Z" }, { payload: `https://x/?t=${TOKEN}`, expiresAt: "2026-10-15T12:10:00.000Z" }]) {
 			strictEqual(m.parseEnrollment(bad), null, JSON.stringify(bad));
@@ -145,7 +164,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.NO_CONTACT_LINE, "접속 기록 없음");
 	} },
 	{ name: "device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests", run: (m) => {
-		deepStrictEqual(m.deviceRows(DEVICES, T0), [
+		deepStrictEqual(m.deviceRows([...DEVICES, request("d"), request("f", { status: "accepted" })], T0), [
 			{ id: "b".repeat(16), name: "iPhone · Safari", model: "모델 정보 없음", lastSeen: "방금 접속", status: "승인됨", approved: true, reenroll: null },
 			{ id: "a".repeat(16), name: "Pixel 9", model: "Pixel 9 Pro", lastSeen: "2분 전 접속", status: "승인됨", approved: true, reenroll: null },
 			{ id: "e".repeat(16), name: "Never seen", model: "Tab", lastSeen: "접속 기록 없음", status: "승인됨", approved: true, reenroll: null },
@@ -244,7 +263,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// The first list names the devices that were there before the QR, whenever it arrives.
 		panel.setDevices(DEVICES);
 		strictEqual(h.last.view.qr, true);
-		for (const list of [DEVICES, DEVICES.slice(1), [...DEVICES.slice(1), phone("f", "pending")], { not: "a list" }, DEVICES.slice(1)]) {
+		for (const list of [DEVICES, DEVICES.slice(1), [...DEVICES.slice(1), phone("f", "denied")], { not: "a list" }, DEVICES.slice(1)]) {
 			panel.setDevices(list);
 			strictEqual(h.last.view.qr, true, JSON.stringify(list));
 		}
@@ -333,7 +352,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const line = ko("enroll.error.encrypted_port_unavailable");
 		strictEqual(m.errorLine("encrypted_port_unavailable"), line);
 		const h = new Harness(m);
-		h.tokenResponse = () => json(503, { error: "encrypted_port_unavailable", message: "port 18302 is in use" });
+		h.tokenResponse = () => json(503, { error: "encrypted_port_unavailable", message: "Cannot open port 18302 for the encrypted phone connection: address already in use. Close the program that uses the port, then try again." });
 		const panel = m.createEnrollment(h.deps());
 		await panel.renew();
 		deepStrictEqual([h.last.view, h.last.svg], [without(line, true, true), null]);
@@ -345,6 +364,191 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.reenrollNotice(rows), ko("enroll.reenroll.notice"));
 		strictEqual(m.reenrollNotice(rows.filter((row) => row.reenroll === null)), null);
 		strictEqual(m.reenrollNotice([]), null);
+	} },
+	{ name: "an open request shows the phone, its number and the time it has left; the line under them is the question, the wait after Allow, or why the last answer did not work", run: (m) => {
+		const id = "d".repeat(16);
+		const base = { id, name: "Galaxy S24", model: "S24 Ultra", code: "4821", left: "남은 시간 10:30", allowed: false, busy: false, line: ko("enroll.request.question"), error: false };
+		deepStrictEqual(m.requestView(request("d"), T0), base);
+		deepStrictEqual(m.requestView(request("d", { model: null }), T0 + 629_000), { ...base, model: "모델 정보 없음", left: "남은 시간 0:01" });
+		deepStrictEqual(m.requestView(request("d"), T0, true), { ...base, busy: true });
+		deepStrictEqual(m.requestView(request("d"), T0, false, "why not"), { ...base, line: "why not", error: true });
+		// Once allowed, the request only waits for the phone, whatever went before.
+		deepStrictEqual(m.requestView(request("d", { status: "accepted" }), T0, true, "why not"), { ...base, allowed: true, busy: true, line: ko("enroll.request.allowed"), error: false });
+		deepStrictEqual([request("d"), request("d", { status: "accepted" }), ...DEVICES].map((device) => m.openRequest(device)), [true, true, false, false, false, false]);
+		deepStrictEqual(m.answerRequest(id, "approve"), { path: `/api/devices/${id}/approve`, init: { method: "POST" } });
+		deepStrictEqual(m.answerRequest(id, "deny"), { path: `/api/devices/${id}/deny`, init: { method: "POST" } });
+	} },
+	{ name: "while a phone asks to connect, the place of the QR code shows its request alone and counts its time down, and the device list leaves requests out", run: async (m) => {
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		panel.setDevices([...DEVICES, request("d")]);
+		const one = asked(m.requestView(request("d"), T0));
+		deepStrictEqual([h.last.view, panel.view(), h.last.svg, h.last.rows.length], [one, one, null, 4]);
+		h.now += 61_000;
+		h.tick();
+		strictEqual(h.last.view.requests[0]?.left, "남은 시간 9:29");
+		// Several phones can ask at once; they keep the order of the list.
+		panel.setDevices([...DEVICES, request("d"), request("f", { name: "Tab S9", code: "0073", status: "accepted" })]);
+		deepStrictEqual(h.last.view.requests.map((item) => [item.name, item.code, item.allowed]), [["Galaxy S24", "4821", false], ["Tab S9", "0073", true]]);
+		// When no request is left, the place is the QR slot's again.
+		panel.setDevices(DEVICES);
+		deepStrictEqual([h.last.view.requests, h.last.view.renew], [[], true]);
+	} },
+	{ name: "the request of the shown QR code takes that QR code away at once; the request of another QR code only covers it", run: async (m) => {
+		const h = new Harness(m);
+		h.tokenResponse = () => h.minted(600_000, ENROLLMENT);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		await panel.renew();
+		const other = request("f", { enrollmentId: "0".repeat(16) });
+		panel.setDevices([...DEVICES, other]);
+		deepStrictEqual([h.last.view, h.last.svg], [asked(m.requestView(other, T0)), null]);
+		panel.setDevices(DEVICES);
+		deepStrictEqual([h.last.view, h.last.svg, tokens(h)], [ready("남은 시간 10:00"), qrSvg(qrcode, PAYLOAD), 1]);
+		panel.setDevices([...DEVICES, request("d")]);
+		strictEqual(h.last.view.requests.length, 1);
+		// That request ends without an answer: the QR code it used does not come back.
+		panel.setDevices(DEVICES);
+		deepStrictEqual([h.last.view, h.last.svg, tokens(h)], [without(ko("enroll.ended")), null, 1]);
+		// A token answer without an id (an older gateway) matches no request.
+		const old = new Harness(m);
+		const before = m.createEnrollment(old.deps());
+		await before.renew();
+		before.setDevices([request("d", { enrollmentId: undefined })]);
+		before.setDevices([]);
+		strictEqual(old.last.view.qr, true);
+	} },
+	{ name: "Allow goes out once with the owner proof of the page and keeps the buttons off, then the request waits for the phone; when its device is there, the place says so", run: async (m) => {
+		const id = "d".repeat(16);
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		panel.setDevices([...DEVICES, request("d")]);
+		const gate = Promise.withResolvers<Response>();
+		h.answerResponse = () => gate.promise;
+		const sent = panel.answer(id, "approve");
+		deepStrictEqual([h.owner, h.last.view], [[{ path: `/api/devices/${id}/approve`, init: { method: "POST" } }], asked(m.requestView(request("d"), T0, true))]);
+		strictEqual(await panel.answer(id, "deny"), null);
+		strictEqual(h.owner.length, 1);
+		gate.resolve(json(200, { ok: true }));
+		strictEqual(await sent, null);
+		const waiting = asked(m.requestView(request("d", { status: "accepted" }), T0, true));
+		deepStrictEqual(h.last.view, waiting);
+		panel.setDevices([...DEVICES, request("d", { status: "accepted" })]);
+		deepStrictEqual(h.last.view, waiting);
+		const enrolled: Device = { id: "9".repeat(16), name: "Galaxy S24", status: "approved", createdAt: "2026-10-15T12:01:00.000Z", lastSeen: null, model: "S24 Ultra" };
+		panel.setDevices([...DEVICES, enrolled]);
+		deepStrictEqual([h.last.view, h.last.rows.some((row) => row.id === enrolled.id)], [USED_VIEW, true]);
+		// Nothing of it went through the plain fetch.
+		deepStrictEqual(h.calls.map((c) => c.path), ["/api/devices"]);
+	} },
+	{ name: "Deny takes the request away and brings the Create button back with the line that the phone was denied, also when the gateway's list comes first", run: async (m) => {
+		const id = "d".repeat(16);
+		const denied = without(ko("enroll.denied"));
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		panel.setDevices([...DEVICES, request("d")]);
+		strictEqual(await panel.answer(id, "deny"), null);
+		deepStrictEqual([h.owner, h.last.view], [[{ path: `/api/devices/${id}/deny`, init: { method: "POST" } }], denied]);
+		panel.setDevices(DEVICES);
+		deepStrictEqual(h.last.view, denied);
+		const early = new Harness(m);
+		const page = m.createEnrollment(early.deps());
+		await page.start();
+		page.setDevices([...DEVICES, request("d")]);
+		const gate = Promise.withResolvers<Response>();
+		early.answerResponse = () => gate.promise;
+		const sent = page.answer(id, "deny");
+		page.setDevices(DEVICES);
+		deepStrictEqual(early.last.view, denied);
+		gate.resolve(json(200, { ok: true }));
+		await sent;
+		deepStrictEqual(early.last.view, denied);
+		// The next request starts with its buttons on.
+		page.setDevices([...DEVICES, request("d")]);
+		deepStrictEqual(early.last.view, asked(m.requestView(request("d"), T0)));
+	} },
+	{ name: "an answer the gateway does not take: a request that is over goes with its own line, and an answer from another computer or a failed one stays on the request with the buttons on again", run: async (m) => {
+		const id = "d".repeat(16);
+		const open = async () => {
+			const h = new Harness(m);
+			const panel = m.createEnrollment(h.deps());
+			await panel.start();
+			panel.setDevices([...DEVICES, request("d")]);
+			return { h, panel };
+		};
+		const over = await open();
+		over.h.answerResponse = () => json(409, { error: "request_ended" });
+		strictEqual(await over.panel.answer(id, "approve"), ko("enroll.request.over"));
+		deepStrictEqual(over.h.last.view, without(ko("enroll.ended")));
+		const far = await open();
+		far.h.answerResponse = () => json(403, { ok: false, code: "mac_only", error: "mac_only", message: "refused" });
+		strictEqual(await far.panel.answer(id, "approve"), null);
+		deepStrictEqual(far.h.last.view, asked(m.requestView(request("d"), T0, false, ko("enroll.request.macOnly"))));
+		// The next press clears that line while its answer is on its way.
+		const gate = Promise.withResolvers<Response>();
+		far.h.answerResponse = () => gate.promise;
+		const again = far.panel.answer(id, "deny");
+		deepStrictEqual(far.h.last.view, asked(m.requestView(request("d"), T0, true)));
+		gate.resolve(json(500, { error: "boom" }));
+		await again;
+		deepStrictEqual(far.h.last.view, asked(m.requestView(request("d"), T0, false, ko("enroll.request.failed", { error: "boom" }))));
+		const cases: [() => Response | Promise<Response>, string][] = [[() => { throw new Error("offline"); }, "network"], [() => json(502, null), "http_502"], [() => json(403, { error: "forbidden" }), "forbidden"]];
+		for (const [answer, error] of cases) {
+			const lost = await open();
+			lost.h.answerResponse = answer;
+			strictEqual(await lost.panel.answer(id, "deny"), null);
+			deepStrictEqual(lost.h.last.view, asked(m.requestView(request("d"), T0, false, ko("enroll.request.failed", { error }))), error);
+		}
+	} },
+	{ name: "a new request is announced once, with its number digit by digit; a list drawn or pushed again says nothing, and a list that is no list ends no request", run: async (m) => {
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		deepStrictEqual(h.announced, []);
+		panel.setDevices([...DEVICES, request("d")]);
+		deepStrictEqual(h.announced, [ko("enroll.request.announce", { name: "Galaxy S24", model: "S24 Ultra", code: "4 8 2 1" })]);
+		panel.setDevices([...DEVICES, request("d")]);
+		panel.setDevices([...DEVICES, request("d", { status: "accepted" })]);
+		h.tick();
+		panel.paint();
+		panel.setDevices({ not: "a list" });
+		deepStrictEqual([h.announced.length, h.last.view.requests], [1, []]);
+		panel.setDevices([...DEVICES, request("d", { status: "accepted" })]);
+		deepStrictEqual([h.announced.length, h.last.view.requests.length], [1, 1]);
+		// Two phones in one list are one announcement.
+		panel.setDevices([...DEVICES, request("d"), request("f", { name: "Tab S9", model: null, code: "0073" }), request("7", { name: "Fold", code: "1200" })]);
+		deepStrictEqual(h.announced.slice(1), [`${ko("enroll.request.announce", { name: "Tab S9", model: "모델 정보 없음", code: "0 0 7 3" })} ${ko("enroll.request.announce", { name: "Fold", model: "S24 Ultra", code: "1 2 0 0" })}`]);
+	} },
+	{ name: "a request that leaves by itself ends with its own line, one that leaves as a new device with the line of a finished enrollment, and neither touches a QR code on its way or the line that no way to connect is chosen", run: async (m) => {
+		const h = new Harness(m);
+		const panel = m.createEnrollment(h.deps());
+		await panel.start();
+		panel.setDevices([...DEVICES, request("d")]);
+		panel.setDevices(DEVICES);
+		deepStrictEqual(h.last.view, without(ko("enroll.ended")));
+		panel.setDevices([...DEVICES, request("f")]);
+		panel.setDevices([...DEVICES, { id: "9".repeat(16), name: "Galaxy S24", status: "approved", createdAt: "2026-10-15T12:01:00.000Z", lastSeen: null, model: "S24 Ultra" }]);
+		deepStrictEqual(h.last.view, USED_VIEW);
+		const unset = new Harness(m);
+		const none = m.createEnrollment(unset.deps());
+		none.setAddress(null);
+		none.setDevices([request("d")]);
+		none.setDevices([]);
+		deepStrictEqual(unset.last.view, UNSET_VIEW);
+		const slow = new Harness(m);
+		const gate = Promise.withResolvers<Response>();
+		slow.tokenResponse = () => gate.promise;
+		const busy = m.createEnrollment(slow.deps());
+		busy.setDevices([request("d")]);
+		const pressed = busy.renew();
+		busy.setDevices([]);
+		deepStrictEqual(slow.last.view, LOADING_VIEW);
+		gate.resolve(slow.minted());
+		await pressed;
+		deepStrictEqual(slow.last.view, ready("남은 시간 10:00"));
 	} },
 ];
 
@@ -361,6 +565,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/enroll.js", anchor: "function newestFirst(" },
 	{ file: "web/enroll.js", anchor: "export function deviceRows(" },
 	{ file: "web/enroll.js", anchor: "export function reenrollNotice(" },
+	{ file: "web/enroll.js", anchor: "export function openRequest(" },
+	{ file: "web/enroll.js", anchor: "export function requestView(" },
+	{ file: "web/enroll.js", anchor: "export function answerRequest(" },
+	{ file: "web/enroll.js", anchor: "function announcement(" },
 	{ file: "web/enroll.js", anchor: "export function createEnrollment(" },
 ];
 

@@ -6,7 +6,8 @@ import { FakeDocument, type FakeEl } from "../fixtures/tour-dom.ts";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
 
 // Mutation guard tests for what web/app.js draws of the phone connection in the settings (work 56d17a48): the rows of the device
-// list, the lines of the enrollment area and the lines of External access. app.js draws the page at import, so the guards take
+// list, the lines of the enrollment area, the requests of phones that ask to connect (in the settings and in the row above the
+// chat) and the lines of External access. app.js draws the page at import, so the guards take
 // its source text and run the named functions over a small document (test/fixtures/tour-dom.ts), the way
 // settings-i18n-web.guards.ts does; the mutation run hands them the mutant's copy. The rules behind the views are web/enroll.js
 // (enroll-web.guards.ts).
@@ -17,12 +18,19 @@ export interface Modules {
 }
 
 interface Row { id: string; name: string; model: string; lastSeen: string; status: string; approved: boolean; reenroll: string | null }
-interface View { qr: boolean; countdown: string | null; renew: boolean; error: boolean; message: string; note: string | null }
+interface Ask { id: string; name: string; model: string; code: string; left: string; allowed: boolean; busy: boolean; line: string; error: boolean }
+interface View { qr: boolean; countdown: string | null; renew: boolean; error: boolean; message: string; note: string | null; requests: Ask[] }
 type Click = () => Promise<unknown>;
 
 const ID = "a".repeat(16);
 const row = (patch: Partial<Row> = {}): Row => ({ id: ID, name: "Pixel 9", model: "Pixel 9 Pro", lastSeen: "2 min ago", status: "Approved", approved: true, reenroll: null, ...patch });
-const view = (patch: Partial<View> = {}): View => ({ qr: false, countdown: null, renew: true, error: false, message: "press Create", note: null, ...patch });
+const view = (patch: Partial<View> = {}): View => ({ qr: false, countdown: null, renew: true, error: false, message: "press Create", note: null, requests: [], ...patch });
+const PHONE = "d".repeat(16);
+const TABLET = "f".repeat(16);
+const ask = (patch: Partial<Ask> = {}): Ask => ({ id: PHONE, name: "Galaxy S24", model: "S24 Ultra", code: "4821", left: "10:30 left", allowed: false, busy: false, line: "Same number?", error: false, ...patch });
+/** The two answers of a request as they are drawn: label, look, off, gone. */
+const answers = (root: FakeEl) => root.querySelectorAll("button").map((button) => [button.textContent, button.className, button.disabled, button.hidden]);
+const ids = (root: FakeEl) => root.children.map((node) => node.dataset.requestId);
 /** A dictionary stand-in: the key, and its parameters when it has any. */
 const t = (key: string, params?: Record<string, unknown>) => params === undefined ? key : `${key} ${JSON.stringify(params)}`;
 const texts = (root: FakeEl, selector: string) => root.querySelectorAll(selector).map((node) => node.textContent);
@@ -41,19 +49,35 @@ function enrollPage(m: Modules) {
 		document.body.append(node);
 		return node;
 	};
-	const enrollEls = { qr: el("div"), left: el("span"), message: el("p"), note: el("p"), renew: el("button"), copy: el("button"), reenroll: el("p"), devices: el("ul") };
+	const enrollEls = { requests: el("div"), qr: el("div"), left: el("span"), message: el("p"), note: el("p"), renew: el("button"), copy: el("button"), reenroll: el("p"), devices: el("ul") };
+	const deviceBanner = el("div");
+	const settings = { title: el("h2") };
+	settings.title.tabIndex = -1;
+	const els = { input: el("textarea") };
 	const revoked: string[] = [];
+	const answered: [string, string][] = [];
 	const lines: [string, boolean][] = [];
 	const parsed: [string, string][] = [];
-	const world = { revokeFails: false };
-	const fns = appFunctions<{ deviceRow: (row: Row, armedId: string | null) => FakeEl; renderEnrollment: (view: View, svg: string | null, rows: Row[], armedId: string | null) => void }>(
-		m.app, ["deviceRow", "renderEnrollment"], {
-			document, make, t, enrollEls, REVOKE_LABEL: "Revoke", REVOKE_ARMED_LABEL: "Again to revoke", NO_DEVICES_LINE: "no devices",
+	/** `over`: what an answer resolves to (the line of a request that is over, or null). `requests`: what the enrollment holds now. */
+	const world = { revokeFails: false, over: null as string | null, requests: [] as Ask[] };
+	const fns = appFunctions<{
+		deviceRow: (row: Row, armedId: string | null) => FakeEl; renderEnrollment: (view: View, svg: string | null, rows: Row[], armedId: string | null) => void;
+		renderDeviceRequests: (requests?: Ask[]) => void;
+	}>(
+		m.app, ["setText", "requestButton", "drawAnswers", "drawRequests", "requestCard", "updateRequestCard", "requestRow", "updateRequestRow", "renderDeviceRequests", "deviceRow", "renderEnrollment"], {
+			document, make, t, enrollEls, deviceBanner, settings, els, REVOKE_LABEL: "Revoke", REVOKE_ARMED_LABEL: "Again to revoke", NO_DEVICES_LINE: "no devices",
 			reenrollNotice: (rows: Row[]) => rows.some((item) => item.reenroll !== null) ? "enroll these again" : null,
-			enrollment: { revoke: async (id: string) => {
-				revoked.push(id);
-				if (world.revokeFails) throw new Error("http_404");
-			} },
+			enrollment: {
+				revoke: async (id: string) => {
+					revoked.push(id);
+					if (world.revokeFails) throw new Error("http_404");
+				},
+				answer: async (id: string, action: string) => {
+					answered.push([id, action]);
+					return world.over;
+				},
+				view: () => ({ requests: world.requests }),
+			},
 			systemLine: (text: string, error = false) => { lines.push([text, error]); },
 			DOMParser: class {
 				parseFromString(text: string, type: string) {
@@ -65,11 +89,17 @@ function enrollPage(m: Modules) {
 	/** What the area shows; a hidden line reads as null. */
 	const shown = () => ({
 		qr: enrollEls.qr.hidden ? null : enrollEls.qr.children.map((node) => node.tag), left: enrollEls.left.textContent,
-		message: [enrollEls.message.textContent, enrollEls.message.classList.contains("error")], note: enrollEls.note.hidden ? null : enrollEls.note.textContent,
+		message: enrollEls.message.hidden ? null : [enrollEls.message.textContent, enrollEls.message.classList.contains("error")], note: enrollEls.note.hidden ? null : enrollEls.note.textContent,
 		renew: !enrollEls.renew.hidden, copy: !enrollEls.copy.hidden, reenroll: enrollEls.reenroll.hidden ? null : enrollEls.reenroll.textContent,
 		devices: enrollEls.devices.children.map((node) => node.className),
 	});
-	return { ...fns, enrollEls, revoked, lines, parsed, world, shown };
+	/** One request as its card in the settings shows it. */
+	const card = (node: FakeEl) => ({
+		name: texts(node, ".device-name"), model: texts(node, ".device-sub"), left: texts(node, ".enroll-request-left"), code: texts(node, ".enroll-request-code"),
+		line: node.querySelectorAll(".enroll-message").map((line) => [line.textContent, line.classList.contains("error")]), answers: answers(node), row: !node.querySelector(".update-buttons")!.hidden,
+	});
+	const draw = (patch: Partial<View>, ...requests: Ask[]) => fns.renderEnrollment(view({ renew: false, message: "", ...patch, requests }), null, [], null);
+	return { ...fns, document, enrollEls, deviceBanner, settings, els, revoked, answered, lines, parsed, world, shown, card, draw };
 }
 
 /** The External access block of index.html and the names app.js reads around it. */
@@ -139,6 +169,100 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		page.renderEnrollment(view(), null, [row()], ID);
 		strictEqual(page.enrollEls.devices.querySelector("button")?.textContent, "Again to revoke");
 	} },
+	{ name: "a phone that asks to connect is one card in the place of the QR code, and stays the same node while it is drawn again: its texts follow, its buttons go off while an answer is on its way and go when the phone is allowed", run: (m) => {
+		const page = enrollPage(m);
+		page.draw({}, ask());
+		const first = page.enrollEls.requests.children[0]!;
+		const on = [["device.allow", "btn ok", false, false], ["common.deny", "btn danger", false, false]];
+		deepStrictEqual(page.card(first), { name: ["Galaxy S24"], model: ["S24 Ultra"], left: ["10:30 left"], code: ["4821"], line: [["Same number?", false]], answers: on, row: true });
+		deepStrictEqual([first.className, first.getAttribute("role"), first.tabIndex, ids(page.enrollEls.requests), page.shown().message, page.shown().renew], ["enroll-request", "listitem", -1, [PHONE], null, false]);
+		page.draw({}, ask({ left: "10:29 left", busy: true }));
+		deepStrictEqual([page.enrollEls.requests.children.length, page.enrollEls.requests.children[0] === first, page.card(first).left, page.card(first).answers.map((button) => button[2])], [1, true, ["10:29 left"], [true, true]]);
+		page.draw({}, ask({ line: "Only on the computer itself", error: true }));
+		deepStrictEqual([page.card(first).line, page.card(first).answers], [[["Only on the computer itself", true]], on]);
+		// A second phone gets its own card after the first, which keeps its place and its node.
+		page.draw({}, ask(), ask({ id: TABLET, name: "Tab S9", code: "0073" }));
+		deepStrictEqual([ids(page.enrollEls.requests), page.enrollEls.requests.children[0] === first, page.card(page.enrollEls.requests.children[1]!).code, page.card(first).line], [[PHONE, TABLET], true, ["0073"], [["Same number?", false]]]);
+		page.draw({}, ask({ allowed: true, line: "Allowed. Waiting" }), ask({ id: TABLET }));
+		deepStrictEqual([page.card(first).row, page.card(first).answers.map((button) => button[3]), page.card(first).line], [false, [true, true], [["Allowed. Waiting", false]]]);
+		const second = page.enrollEls.requests.children[1]!;
+		page.draw({}, ask({ id: TABLET }));
+		deepStrictEqual([ids(page.enrollEls.requests), page.enrollEls.requests.children[0] === second], [[TABLET], true]);
+		// Without a request the line of the QR slot is back.
+		page.draw({ renew: true, message: "The phone was denied" });
+		deepStrictEqual([page.enrollEls.requests.children.length, page.shown().message, page.shown().renew], [0, ["The phone was denied", false], true]);
+	} },
+	{ name: "the row above the chat names the phone, its number and the question with the ten minutes, and after Allow only says that it waits; drawn without a list it shows what the enrollment holds", run: (m) => {
+		const page = enrollPage(m);
+		page.renderDeviceRequests([ask()]);
+		const row = page.deviceBanner.children[0]!;
+		const parts = () => [texts(row, ".device-request-lead"), texts(row, "b"), texts(row, ".device-request-line")];
+		deepStrictEqual([row.className, row.tabIndex, ids(page.deviceBanner), parts(), answers(row)],
+			["device-request", -1, [PHONE], [['device.request {"name":"Galaxy S24","model":"S24 Ultra"}'], ["4821"], [" · Same number? device.requestEnds"]], [["device.allow", "btn ok", false, false], ["common.deny", "btn danger", false, false]]]);
+		page.renderDeviceRequests([ask({ busy: true })]);
+		deepStrictEqual([page.deviceBanner.children[0] === row, answers(row).map((button) => button[2])], [true, [true, true]]);
+		page.renderDeviceRequests([ask({ allowed: true, line: "Allowed. Waiting" })]);
+		deepStrictEqual([page.deviceBanner.children[0] === row, parts()[2], answers(row).map((button) => button[3])], [true, [" · Allowed. Waiting"], [true, true]]);
+		page.world.requests = [ask({ id: TABLET })];
+		page.renderDeviceRequests();
+		deepStrictEqual(ids(page.deviceBanner), [TABLET]);
+		page.renderDeviceRequests([]);
+		strictEqual(page.deviceBanner.children.length, 0);
+	} },
+	{ name: "Allow and Deny send the answer of their own request, in the settings and above the chat; above the chat a request that is over is also said in the chat", run: async (m) => {
+		const page = enrollPage(m);
+		page.draw({}, ask(), ask({ id: TABLET }));
+		const [allow, deny, , denyTablet] = page.enrollEls.requests.querySelectorAll("button");
+		allow!.click();
+		deny!.click();
+		denyTablet!.click();
+		deepStrictEqual([page.answered.splice(0), page.lines], [[[PHONE, "approve"], [PHONE, "deny"], [TABLET, "deny"]], []]);
+		page.renderDeviceRequests([ask()]);
+		const [rowAllow, rowDeny] = page.deviceBanner.querySelectorAll("button");
+		await (rowAllow!.onclick as unknown as Click)();
+		deepStrictEqual([page.answered.splice(0), page.lines], [[[PHONE, "approve"]], []]);
+		page.world.over = "The request is over";
+		await (rowDeny!.onclick as unknown as Click)();
+		deepStrictEqual([page.answered, page.lines], [[[PHONE, "deny"]], [["The request is over", true]]]);
+	} },
+	{ name: "the keyboard focus stays with a request whose button goes off, moves on when that request goes, and is never taken from a user who is somewhere else", run: (m) => {
+		const page = enrollPage(m);
+		const focus = () => page.document.activeElement;
+		// The user types a message while a phone asks, is answered elsewhere and goes.
+		page.els.input.focus();
+		page.draw({}, ask());
+		page.renderDeviceRequests([ask()]);
+		page.draw({}, ask({ busy: true }));
+		page.renderDeviceRequests([ask({ allowed: true })]);
+		page.draw({ renew: true, message: "enrolled" });
+		page.renderDeviceRequests([]);
+		strictEqual(focus(), page.els.input);
+		// In the settings: the pressed button goes off and the focus is on its card; the card goes and the Create button has it.
+		page.draw({}, ask());
+		const card = page.enrollEls.requests.children[0]!;
+		card.querySelector("button")!.focus();
+		page.draw({}, ask());
+		strictEqual(focus(), card.querySelector("button"));
+		page.draw({}, ask({ busy: true }));
+		strictEqual(focus(), card);
+		page.draw({}, ask({ allowed: true }));
+		strictEqual(focus(), card);
+		page.draw({ renew: true, message: "enrolled" });
+		strictEqual(focus(), page.enrollEls.renew);
+		// With another request still open there is no Create button: the title of the settings takes the focus.
+		page.draw({}, ask(), ask({ id: TABLET }));
+		page.enrollEls.requests.children[0]!.querySelectorAll("button")[1]!.focus();
+		page.draw({}, ask({ id: TABLET }));
+		strictEqual(focus(), page.settings.title);
+		// Above the chat: the focus stays on the row while it waits, and goes to the message field when the row goes.
+		page.renderDeviceRequests([ask()]);
+		const row = page.deviceBanner.children[0]!;
+		row.querySelector("button")!.focus();
+		page.renderDeviceRequests([ask({ allowed: true })]);
+		strictEqual(focus(), row);
+		page.renderDeviceRequests([]);
+		strictEqual(focus(), page.els.input);
+	} },
 	{ name: "External access shows the address of the answer with the name of the method, tells both phone QR codes that address, and says when no phone can connect yet", run: (m) => {
 		const page = accessPage(m);
 		const lan = "https://192.0.2.10:18302";
@@ -184,6 +308,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/app.js", anchor: "function setText(" },
+	{ file: "web/app.js", anchor: "function requestButton(" },
+	{ file: "web/app.js", anchor: "function drawAnswers(" },
+	{ file: "web/app.js", anchor: "function drawRequests(" },
+	{ file: "web/app.js", anchor: "function requestCard(" },
+	{ file: "web/app.js", anchor: "function updateRequestCard(" },
+	{ file: "web/app.js", anchor: "function requestRow(" },
+	{ file: "web/app.js", anchor: "function updateRequestRow(" },
+	{ file: "web/app.js", anchor: "function renderDeviceRequests(" },
 	{ file: "web/app.js", anchor: "function deviceRow(" },
 	{ file: "web/app.js", anchor: "function renderEnrollment(" },
 	{ file: "web/app.js", anchor: "function setPhoneAddress(" },

@@ -45,6 +45,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import kotlin.math.sin
 import dev.zigmini.app.BuildConfig
+import dev.zigmini.app.EnrollWait
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
@@ -174,6 +175,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.DecisionAnswerRequest
@@ -218,6 +220,7 @@ class AppActions(
     val addGateway: (String, String) -> Unit = { _, _ -> },
     /** Opens the camera QR scanner; the scanned enrollment text goes to the model. */
     val scanQr: () -> Unit = {},
+    val cancelEnrollment: () -> Unit = {},
     val selectGateway: (String) -> Unit = {},
     val removeGateway: (String) -> Unit = {},
     /** Shows the connection screen (gateway list) over the chat, or the chat again. */
@@ -346,7 +349,7 @@ fun ZigApp(state: UiState, actions: AppActions) {
         Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
             when (state.screen) {
                 Screen.Loading -> Text(sx("screens.loading"), color = Zig.muted, modifier = Modifier.align(Alignment.Center))
-                Screen.Pairing -> PairingScreen(state, actions)
+                Screen.Pairing -> if (state.enrollWait != null) EnrollWaitScreen(state.enrollWait, actions.cancelEnrollment) else PairingScreen(state, actions)
                 Screen.Chat, Screen.Unreachable -> ChatSurface(state, actions)
             }
         }
@@ -365,7 +368,9 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
     val openVersion = remember { { versionOpen = true } }
     var wasOpen by remember { mutableStateOf(state.inboxOpen) }
     val failure = state.gatewayFailure
-    if (failure != null && !state.gatewaysOpen) {
+    if (state.enrollWait != null) {
+        EnrollWaitScreen(state.enrollWait, actions.cancelEnrollment)
+    } else if (failure != null && !state.gatewaysOpen) {
         UnreachableGateway(state, actions, failure)
     } else if (versionOpen && failure == null) {
         BackHandler { versionOpen = false }
@@ -489,18 +494,44 @@ private fun VersionCard(gatewayVersion: String?) {
     }
 }
 
+/** The only thing on the screen while the computer has not answered; Cancel and Back lead to the screen from before the scan. */
+@Composable
+private fun EnrollWaitScreen(wait: EnrollWait, cancel: () -> Unit) {
+    BackHandler(onBack = cancel)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).testTag("enroll-wait"),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(sx("screens.pair.approveHint"), color = Zig.text, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Text(wait.code, color = Zig.warn, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp, modifier = Modifier.testTag("code"))
+        wait.msLeft?.let { Text(sx("screens.pair.timeLeft", "minutes" to ((it + 59_999) / 60_000).toString()), color = Zig.muted, fontSize = 13.sp) }
+        wait.message?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = Zig.text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("enroll-wait-message"))
+        }
+        Spacer(Modifier.height(24.dp))
+        PillButton(sx("screens.cancel"), Zig.neutral, modifier = Modifier.testTag("enroll-cancel"), onClick = cancel)
+    }
+}
+
 @Composable
 fun PairingScreen(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var token by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
-    val pairing = state.pairing
     val manualLang = manualLangOf(LocalUiLanguage.current)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // At the top, where the wait was: how an enrollment ended must be visible without scrolling.
+        state.pairingMessage?.let {
+            Text(it, color = Zig.text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("pairing-message"))
+            Spacer(Modifier.height(16.dp))
+        }
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Zig.accent), contentAlignment = Alignment.Center) {
             Text("Z", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -561,16 +592,6 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             enabled = !state.busy && token.isNotBlank() && (server.isNotBlank() || token.trim().startsWith("zigmini://")),
             modifier = Modifier.fillMaxWidth().testTag("enroll"),
         ) { actions.addGateway(server, token) }
-        if (pairing?.state == "pending") {
-            Spacer(Modifier.height(16.dp))
-            Text(sx("screens.pair.approveHint"), color = Zig.muted, fontSize = 15.sp)
-            Spacer(Modifier.height(16.dp))
-            Text(pairing.code.orEmpty(), color = Zig.warn, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp, modifier = Modifier.testTag("code"))
-            pairing.msLeft?.let { Text(sx("screens.pair.timeLeft", "seconds" to ((it + 999) / 1000).toString(), "name" to pairing.name.orEmpty()), color = Zig.muted, fontSize = 13.sp) }
-        } else state.pairingMessage?.let {
-            Spacer(Modifier.height(16.dp))
-            Text(it, color = Zig.muted, fontSize = 15.sp)
-        }
         if (state.gatewaysOpen) {
             Spacer(Modifier.height(16.dp))
             VersionCard(state.gatewayVersion)

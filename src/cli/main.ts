@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isatty } from "node:tty";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps, UPDATER_COMMAND } from "./launchd.ts";
 import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
 import { installKind } from "../runtime/install-kind.ts";
@@ -60,7 +61,8 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 	if (command === "pair") {
 		const apk = rest.length === 1 && rest[0] === "--apk";
 		if (rest.length !== 0 && !apk) return usage();
-		return await pairCommand({ lang: resolveLanguage(ctx.paths.home, ctx.env), fetch: (url, init) => fetch(url, init), webPort: ctx.paths.ports.web, now: Date.now, out: deps.out, err: deps.err }, apk);
+		return await pairCommand({ lang: resolveLanguage(ctx.paths.home, ctx.env), fetch: (url, init) => fetch(url, init), webPort: ctx.paths.ports.web, now: Date.now, out: deps.out, err: deps.err,
+			...(isatty(0) ? { ask: stdinPrompt() } : {}) }, apk);
 	}
 	return null;
 }

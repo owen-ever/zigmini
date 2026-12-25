@@ -69,23 +69,33 @@ class GatewayApi(
     }
 
     /**
-     * `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential
-     * except [replaces], the one this phone already has for the same gateway: the gateway then removes that registration.
+     * `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential, or for a request that
+     * waits until the phone is allowed on the computer. Sends no credential except [replaces], the one this phone already
+     * has for the same gateway: the gateway then removes that registration.
      */
-    fun exchange(token: String, deviceName: String, model: String, replaces: String? = null): EnrollResult {
+    fun exchange(token: String, deviceName: String, model: String, replaces: String? = null): EnrollAnswer {
         val body = buildJsonObject {
             put("token", token); put("deviceName", deviceName); put("model", model)
             replaces?.let { put("replaces", it) }
         }
         val req = Request.Builder().url(base.newBuilder().addPathSegments("api/enroll/exchange").build())
             .header("User-Agent", userAgent).post(body.toString().toRequestBody(JSON_TYPE))
-        return call(req).use { res ->
-            val json = body(res)
-            if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
-            runCatching { GatewayJson.decodeFromJsonElement(EnrollResult.serializer(), json) }.getOrNull()
-                ?.takeIf { isGatewayId(it.gatewayId) && it.credential.isNotBlank() } ?: throw GatewayException(res.code, "malformed_enrollment")
-        }
+        return call(req).use { res -> enrollAnswerOf(res.code, body(res)) }
     }
+
+    /** `GET /api/enroll/request`: whether the enrollment with this [claim] was allowed on the computer. */
+    fun enrollProgress(claim: String): EnrollProgress =
+        call(enrollRequest(claim).get()).use { res -> enrollProgressOf(res.code, body(res)) }
+
+    /** `DELETE /api/enroll/request`: takes the enrollment with this [claim] back; one that has ended already (410) needs nothing. */
+    fun withdrawEnrollment(claim: String) = call(enrollRequest(claim).delete()).use { res ->
+        if (!res.isSuccessful && res.code != 410) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+    }
+
+    /** The waiting phone has no credential yet: its claim stands in for one. */
+    private fun enrollRequest(claim: String): Request.Builder =
+        Request.Builder().url(base.newBuilder().addPathSegments("api/enroll/request").build())
+            .header("User-Agent", userAgent).header("Authorization", "Bearer $claim")
 
     /** `GET /api/app/version`: the app this gateway serves, or null when it serves none (or is older than APK serving). */
     fun appVersion(): ServedApp? = call(request("api/app/version").get()).use { res ->

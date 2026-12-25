@@ -164,9 +164,18 @@ fun legacyGatewayEntry(server: String?, hasCredential: Boolean, now: Long): Gate
     return GatewayEntry(provisionalGatewayId(url), url, now, legacyCookie = true)
 }
 
-/** `POST /api/enroll/exchange`: the new device credential and the gateway's id. */
+/** What `POST /api/enroll/exchange` answered. */
+sealed interface EnrollAnswer {
+    val gatewayId: String
+}
+
+/** This phone is enrolled: the new device credential and the gateway's id. */
 @Serializable
-data class EnrollResult(val deviceId: String, val credential: String, val gatewayId: String)
+data class EnrollResult(val deviceId: String, val credential: String, override val gatewayId: String) : EnrollAnswer
+
+/** Someone must allow this phone on the computer, which shows the same [code]; [claim] asks for the outcome. */
+@Serializable
+data class EnrollPending(val claim: String, val code: String, val msLeft: Long, override val gatewayId: String) : EnrollAnswer
 
 /** `GET /api/gateway`. */
 @Serializable

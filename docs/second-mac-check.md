@@ -198,6 +198,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    - The QR code goes away after 10 minutes. If it's gone, press '생성' (Create) again.
 8. Install the APK on the trial phone. If Android asks to allow "unknown apps", allow it.
 9. In the web settings, press '생성' (Create) under '기기 등록' (Device enrollment). Open the app on the trial phone. On the first screen of the app, push "QR로 등록" (Enroll with a QR code) and scan that QR code.
+   - If the phone then shows a number, check that the MacBook shows the same number and press "허용" (Allow) there.
    - When the phone has enrolled, the QR code goes away by itself. If it goes away after 10 minutes and the phone isn't enrolled yet, press '생성' (Create) again.
 10. Send 1 chat message (for example `안녕`, "hello") in the app on the trial phone and receive the answer. Go to step 12.
 11. (Only when you skip the phone steps) Open http://127.0.0.1:8700 in a browser on the other MacBook. Send 1 chat message (for example `안녕`) and receive the answer.

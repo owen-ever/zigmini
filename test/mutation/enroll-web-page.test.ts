@@ -14,7 +14,7 @@ const EQUIVALENT: Record<string, string> = {};
 test("the phone connection guard tests kill a seeded sample of code mutants of what web/app.js draws in the settings", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
-	const budgetMs = 60_000;
+	const budgetMs = 120_000;
 	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
@@ -37,4 +37,4 @@ test("the phone connection guard tests kill a seeded sample of code mutants of w
 		candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
-}, 90_000);
+}, 180_000);

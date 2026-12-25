@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Feature (improvement 818, work 56d17a48): with **Home Wi-Fi only**, a new phone connects only after you allow it on the computer. Why: scanning a QR code was enough before, no matter who scanned it.
+  - After the scan, the phone and the computer show the same number. If they match, press **Allow** on the web page. It shows where the QR code was, and at the top of the page. With `zigmini pair`, answer in the terminal.
+  - Allowing works only on the computer itself, not through Tailscale Serve or a proxy.
+  - The request waits for 10 minutes, as long as the QR code. After that, or when the gateway restarts, make a new QR code and scan it. Closing the web page doesn't end it.
+  - **Cancel** on the phone ends the request on both sides. A gateway the phone already uses stays connected.
+  - The old request with a four-digit number is gone, and so are its 30-second limit, the lock after three tries and the unlock button.
+  - Your own domain and Tailscale enroll as before, without this step.
+- Fix (work 56d17a48): on a phone-wide screen, the settings page in English no longer gets wider than the screen. Why: the button in a device row pushed it out.
 - Feature (improvement 818, work 56d17a48): with **Home Wi-Fi only**, the phone and the computer now talk over an encrypted connection, and the phone checks that it is talking to your computer. Why: this way of connecting used plain http, while your own domain and Tailscale were encrypted already.
   - **What to do:** update the app, then enroll each phone once more. Press **Create** under Device enrollment and scan the new QR code. The new registration replaces the old one.
   - Until you do, a phone enrolled before keeps working for one more version. The web page marks it **Enroll again**, and the app shows a notice. The version after this one closes the old way (improvement 819).

@@ -54,8 +54,7 @@ export function phoneGateway(access: unknown): PhoneGateway {
 	chmodSync(join(bin, "tailscale"), 0o755);
 	const cred = newDeviceCredentials();
 	const store = new Store(data);
-	store.createDevice({ id: cred.id, name: APP_DEVICE_NAME, secretHash: hashSecret(cred.secret), code: cred.code });
-	store.setDeviceStatus(cred.id, "approved");
+	store.addDevice({ id: cred.id, name: APP_DEVICE_NAME, model: null, secretHash: hashSecret(cred.secret), code: cred.code, encrypted: false, replaces: null, now: Date.now() });
 	store.close();
 	const webPort = freePort();
 	const plainPort = freePort(webPort);

@@ -87,6 +87,9 @@ import dev.zigmini.core.Envelope
 import dev.zigmini.core.DeltaBuffer
 import dev.zigmini.core.StreamFrame
 import dev.zigmini.core.streamFrameOf
+import dev.zigmini.core.EnrollPending
+import dev.zigmini.core.EnrollProgress
+import dev.zigmini.core.EnrollResult
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.SecurityHolds
@@ -211,12 +214,16 @@ enum class Screen { Loading, Pairing, Chat, Unreachable }
  */
 data class NewSessionRequest(val conv: String, val preview: ForcePreview? = null)
 
+/** An enrollment that waits until someone allows this phone on the computer, which shows the same [code]; [message]: why the time left is unknown. */
+data class EnrollWait(val code: String, val msLeft: Long?, val message: String? = null)
+
 data class UiState(
     val serverUrl: String = DEFAULT_SERVER,
     val screen: Screen = Screen.Loading,
     val gatewayFailure: GatewayFailure? = null,
-    val pairing: PairingStatus? = null,
     val pairingMessage: String? = null,
+    /** Shown alone while it waits; the state below it stays as it was, and so does the connection to the active gateway. */
+    val enrollWait: EnrollWait? = null,
     /** The active gateway wants this phone enrolled again (`reenroll` of `/api/device/status`); the notice stays until it is. */
     val reenroll: Boolean = false,
     val busy: Boolean = false,
@@ -535,6 +542,10 @@ class AppModel internal constructor(
         if (isServerUrl(url, a.base.toString())) ImageAccess(a.http, a.authHeaders()) else ImageAccess(http)
     }
     private var statusCheck: Job? = null
+    /** The enrollment in progress; it may wait minutes for the computer. */
+    private var enrollment: Job? = null
+    /** Takes the request that [enrollment] waits for back on the computer; null while there is none. */
+    private var withdraw: (() -> Unit)? = null
     private var memoSave: Job? = null
     private var inboxLoad: Job? = null
     /**
@@ -663,28 +674,96 @@ class AppModel internal constructor(
         return if (entry.pin == null || entry.pin == pin) gateways.secrets(id).load() else null
     }
 
-    private fun enroll(url: String, token: String, expectedId: String?, name: String?, pin: String?) = io({ tx("app.action.enroll") }, refusals = "app.enroll") {
-        _ui.update { it.copy(busy = true, pairingMessage = null) }
-        val result = try {
+    /** Ends the wait for the computer: the user's Cancel, a new enrollment, a switch to another gateway or a removal. */
+    fun cancelEnrollment() {
+        enrollment?.cancel()
+        withdraw?.invoke()
+        withdraw = null
+        _ui.update { it.copy(enrollWait = null, pairingMessage = null) }
+    }
+
+    /** Not a child of the waiting job or of the session, which end now. When it fails, the request ends by its own time limit. */
+    private fun withdrawEnrollment(gateway: GatewayApi, claim: String) {
+        viewModelScope.launch {
+            try {
+                withContext(ioDispatcher) { gateway.withdrawEnrollment(claim) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "could not take the enrollment request back", e)
+            }
+        }
+    }
+
+    private fun enroll(url: String, token: String, expectedId: String?, name: String?, pin: String?) {
+        cancelEnrollment()
+        enrollment = io({ tx("app.action.enroll") }, refusals = "app.enroll") { exchange(url, token, expectedId, name, pin) }
+    }
+
+    private suspend fun exchange(url: String, token: String, expectedId: String?, name: String?, pin: String?) {
+        _ui.update { it.copy(busy = true) }
+        val gateway = GatewayApi(url, { null }, userAgent, http, pin = pin)
+        val answer = try {
             withContext(ioDispatcher) {
-                GatewayApi(url, { null }, userAgent, http, pin = pin)
-                    .exchange(token, enrollDeviceName(_ui.value.uiLanguage), Build.MODEL ?: "Android", replacedCredential(expectedId, pin))
+                gateway.exchange(token, enrollDeviceName(_ui.value.uiLanguage), Build.MODEL ?: "Android", replacedCredential(expectedId, pin))
             }
         } catch (e: IOException) {
             if (!isPinMismatch(e)) throw e
             _ui.update { it.copy(notice = tx("app.gatewayMismatch")) }
-            return@io
+            return
         } finally {
             _ui.update { it.copy(busy = false) }
         }
-        if (expectedId != null && result.gatewayId != expectedId) {
+        if (expectedId != null && answer.gatewayId != expectedId) {
             _ui.update { it.copy(notice = tx("app.gatewayMismatch")) }
-            return@io
+            return
+        }
+        val result = when (answer) {
+            is EnrollResult -> answer
+            is EnrollPending -> awaitApproval(gateway, answer) ?: return
         }
         gateways.secrets(result.gatewayId).save(result.credential)
         val known = gateways.list()
         val entry = GatewayEntry(result.gatewayId, url, System.currentTimeMillis(), name = name ?: known.entries.firstOrNull { it.gatewayId == result.gatewayId }?.name, pin = pin)
         activate(known.with(entry))
+    }
+
+    /**
+     * Shows the number of [request] and asks for its outcome every [POLL_MS] until someone answers on the computer. Null: it
+     * was denied or has ended, and the screen says so. A computer that cannot be reached for a while does not end the wait.
+     */
+    private suspend fun awaitApproval(gateway: GatewayApi, request: EnrollPending): EnrollResult? {
+        withdraw = { withdrawEnrollment(gateway, request.claim) }
+        var wait = EnrollWait(request.code, request.msLeft)
+        while (true) {
+            _ui.update { it.copy(enrollWait = wait) }
+            delay(POLL_MS)
+            try {
+                // An answer that arrives after a cancel ends here: withContext throws instead of returning it.
+                when (val progress = withContext(ioDispatcher) { gateway.enrollProgress(request.claim) }) {
+                    is EnrollProgress.Allowed -> {
+                        withdraw = null
+                        return progress.result
+                    }
+                    is EnrollProgress.Waiting -> wait = EnrollWait(progress.code, progress.msLeft)
+                    EnrollProgress.Denied -> return enrollmentOver(tx("app.enroll.denied"))
+                }
+            } catch (e: IOException) {
+                if ((e as? GatewayException)?.error == "request_ended") return enrollmentOver(tx("app.enroll.request_ended"))
+                if (isPinMismatch(e) || (e is GatewayException && e.status < 500 && e.status != 429)) {
+                    enrollmentOver(null)
+                    throw e
+                }
+                // The time left is not known any more: the gateway counts it.
+                wait = EnrollWait(wait.code, null, tx("app.enroll.offline"))
+            }
+        }
+    }
+
+    private fun enrollmentOver(message: String?): EnrollResult? {
+        withdraw = null
+        _ui.update { it.copy(enrollWait = null, pairingMessage = message) }
+        return null
     }
 
     fun selectGateway(id: String) {
@@ -697,6 +776,7 @@ class AppModel internal constructor(
     fun removeGateway(id: String) {
         val list = gateways.list()
         val next = list.without(id)
+        cancelEnrollment()
         gateways.forget(id)
         ReminderNotifier(getApplication()).forgetGateway(id)
         if (list.active == id) activate(next) else {
@@ -729,6 +809,7 @@ class AppModel internal constructor(
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {
+        cancelEnrollment()
         gateways.save(list)
         stopChat()
         statusCheck?.cancel()
@@ -819,17 +900,13 @@ class AppModel internal constructor(
                 startChat()
             }
             "pending" -> {
-                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = null) }
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairingMessage = null) }
                 checkStatus(firstDelay = true)
             }
             else -> {
                 if (clearsCredential(status.state, session.credential != null)) dropCredential()
-                val message = when {
-                    status.locked -> tx("app.locked")
-                    status.state == "denied" -> tx("app.denied")
-                    else -> null
-                }
-                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairing = status, pairingMessage = message) }
+                val message = if (status.state == "denied") tx("app.enroll.denied") else null
+                _ui.update { it.copy(screen = Screen.Pairing, busy = false, gatewayFailure = null, pairingMessage = message) }
             }
         }
     }
@@ -837,7 +914,7 @@ class AppModel internal constructor(
     private fun startChat() {
         _ui.update {
             it.copy(screen = if (it.gatewayFailure == null) Screen.Chat else Screen.Unreachable,
-                busy = false, pairing = null, pairingMessage = null)
+                busy = false, pairingMessage = null)
         }
         if (socket != null) return
         ConnectionService.start(getApplication())

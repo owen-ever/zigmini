@@ -266,11 +266,6 @@ internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject 
 /** The `GET /api/device/status` body. */
 data class PairingStatus(
     val state: String,
-    val code: String? = null,
-    val name: String? = null,
-    val msLeft: Long? = null,
-    val attemptsLeft: Int? = null,
-    val locked: Boolean = false,
     val error: String? = null,
     /** This phone was enrolled over the unencrypted home Wi-Fi port, which the next zigmini version closes. */
     val reenroll: Boolean = false,
@@ -278,11 +273,6 @@ data class PairingStatus(
     companion object {
         fun from(o: JsonObject) = PairingStatus(
             state = o.str("state") ?: "none",
-            code = o.str("code"),
-            name = o.str("name"),
-            msLeft = o.long("msLeft"),
-            attemptsLeft = o.int("attemptsLeft"),
-            locked = o.bool("locked") ?: false,
             error = o.str("error"),
             reenroll = o.bool("reenroll") ?: false,
         )

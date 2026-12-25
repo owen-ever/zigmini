@@ -1,6 +1,7 @@
 import { localRequest } from "../local-request.ts";
 import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
 import { RELEASE_PROBLEMS, type ReleaseProblem } from "../app-download.ts";
+import type { OpenRequest } from "../enroll-approval.ts";
 import { type Language, message } from "./messages.ts";
 
 /**
@@ -31,6 +32,8 @@ export interface Enrollment {
 	readonly payload: string;
 	readonly expiresAt: number;
 	readonly url: string;
+	/** Finds the request of the phone that scans this QR code. */
+	readonly enrollmentId: string;
 }
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<{ readonly status: number; json(): Promise<unknown> }>;
@@ -42,6 +45,9 @@ export interface PairDeps {
 	readonly now: () => number;
 	readonly out: (text: string) => void;
 	readonly err: (text: string) => void;
+	/** Asks in this terminal; missing when nobody can answer here, and the web page is named instead. */
+	readonly ask?: (question: string) => Promise<string | null>;
+	readonly sleep?: (ms: number) => Promise<unknown>;
 }
 
 /** One token from the gateway's web port; the access address comes out of the payload for the caption. */
@@ -54,7 +60,7 @@ export async function mintEnrollment(fetchFn: FetchLike, webPort: number): Promi
 	} catch {
 		throw new PairError("gateway_down");
 	}
-	const body = (await res.json().catch(() => null)) as { payload?: unknown; expiresAt?: unknown; error?: unknown; message?: unknown } | null;
+	const body = (await res.json().catch(() => null)) as { payload?: unknown; expiresAt?: unknown; enrollmentId?: unknown; error?: unknown; message?: unknown } | null;
 	if (res.status === 503 && body?.error === "access_url_unknown") throw new PairError("access_url_unknown");
 	if (res.status === 503 && body?.error === "encrypted_port_unavailable") throw new PairError("encrypted_port_unavailable", String(body.message));
 	if (res.status !== 200) throw new PairError(`http_${res.status}`);
@@ -62,7 +68,7 @@ export async function mintEnrollment(fetchFn: FetchLike, webPort: number): Promi
 	const expiresAt = Date.parse(body.expiresAt);
 	const url = payloadUrl(body.payload);
 	if (!Number.isFinite(expiresAt) || url === null) throw new PairError("bad_response");
-	return { payload: body.payload, expiresAt, url };
+	return { payload: body.payload, expiresAt, url, enrollmentId: String(body.enrollmentId) };
 }
 
 export function payloadUrl(payload: string): string | null {
@@ -86,7 +92,12 @@ export function minutesLeft(expiresAt: number, now: number): number {
 /** The terminal text: caption, QR and the address. It never contains the token or the payload. An older app cannot read version 2. */
 export function enrollmentText(qrcode: QRCodeFactory, enrollment: Enrollment, now: number, lang: Language = "ko"): string {
 	const text = message(lang, "enrollmentText", { minutes: minutesLeft(enrollment.expiresAt, now), qr: qrAnsi(qrcode, enrollment.payload), url: enrollment.url });
-	return new URL(enrollment.payload).searchParams.get("v") === "2" ? text + message(lang, "olderApp") : text;
+	return needsApproval(enrollment) ? text + message(lang, "olderApp") : text;
+}
+
+/** Version 2 is the encrypted port, where a new phone is allowed on the computer. */
+function needsApproval(enrollment: Enrollment): boolean {
+	return new URL(enrollment.payload).searchParams.get("v") === "2";
 }
 
 function failureReason(error: unknown, lang: Language): string {
@@ -152,17 +163,95 @@ async function loadQrcode(): Promise<QRCodeFactory> {
 	return (await import("../../web/vendor/qrcode.js")).default;
 }
 
-/** The QR text for `zigmini pair`; throws PairError when the gateway cannot give a token. */
-export async function enrollmentQr(fetchFn: FetchLike, webPort: number, now: () => number, lang: Language = "ko"): Promise<string> {
-	const enrollment = await mintEnrollment(fetchFn, webPort);
-	return enrollmentText(await loadQrcode(), enrollment, now(), lang);
+export const APPROVAL_POLL_MS = 1000;
+
+/** A row of the device list: an open request, or a registered phone, which has no `enrollmentId`. */
+type Row = Pick<OpenRequest, "id" | "name" | "model" | "code"> & { readonly status: string; readonly enrollmentId?: string };
+
+/** The first row that fits: null when there is none, "unknown" while the gateway does not answer. */
+async function findRow(deps: PairDeps, fits: (row: Row) => boolean): Promise<Row | null | "unknown"> {
+	try {
+		const res = await deps.fetch(`http://127.0.0.1:${deps.webPort}/api/devices`, {});
+		if (res.status !== 200) return "unknown";
+		return (await res.json() as Row[]).find(fits) ?? null;
+	} catch {
+		return "unknown";
+	}
+}
+
+/** The phone chose these texts: without control characters they cannot move the cursor of this terminal. */
+const printable = (text: string): string => text.replace(/[\u0000-\u001f\u007f-\u009f]/g, "");
+
+/** Waits for the phone that scanned the QR code, shows it with its number and asks. The web page may answer first; that is no error. */
+async function allowPhone(deps: PairDeps, enrollment: Enrollment, lang: Language, ask: NonNullable<PairDeps["ask"]>): Promise<number> {
+	const sleep = deps.sleep ?? Bun.sleep;
+	const ended = () => {
+		deps.err(message(lang, "requestEnded"));
+		return 1;
+	};
+	const elsewhere = () => {
+		deps.out(message(lang, "answeredElsewhere"));
+		return 0;
+	};
+	const isRequest = (row: Row) => row.enrollmentId === enrollment.enrollmentId;
+	deps.out(message(lang, "waitForPhone"));
+	let found = await findRow(deps, isRequest);
+	while (found === null || found === "unknown") {
+		if (deps.now() >= enrollment.expiresAt) return ended();
+		await sleep(APPROVAL_POLL_MS);
+		found = await findRow(deps, isRequest);
+	}
+	const request = found;
+	if (request.status !== "pending") return elsewhere();
+	// Allowed on the web page and collected, the request is a registered phone with the same name and number.
+	const isPhone = (row: Row) => isRequest(row) || (row.status === "approved" && row.code === request.code && row.name === request.name);
+	let asking = true;
+	const gone = (async () => {
+		for (;;) {
+			await sleep(APPROVAL_POLL_MS);
+			if (!asking) return null;
+			const current = await findRow(deps, isPhone);
+			if (current === null || (current !== "unknown" && current.status !== "pending")) return current;
+		}
+	})();
+	const answer = await Promise.race([gone.then((current) => ({ gone: true, current, text: null })),
+		ask(message(lang, "allowQuestion", { name: printable(request.name), model: printable(request.model), code: request.code })).then((text) => ({ gone: false, current: null, text }))]);
+	asking = false;
+	/** Denied, cancelled on the phone and too late look the same from here: the request is gone. */
+	const over = (current: Row | null | "unknown") => {
+		deps.out("\n");
+		return current === null || current === "unknown" ? ended() : elsewhere();
+	};
+	if (answer.gone) return over(answer.current);
+	// The input ended without an answer: the request stays open for the web page.
+	if (answer.text === null) {
+		deps.out(`\n${message(lang, "allowOnPage", { port: deps.webPort })}`);
+		return 0;
+	}
+	const allowed = /^y(es)?$/i.test(answer.text.trim());
+	const res = await localRequest(`http://127.0.0.1:${deps.webPort}/api/devices/${request.id}/${allowed ? "approve" : "deny"}`, { method: "POST" }, deps.fetch);
+	if (res.status === 409) return over(await findRow(deps, isPhone));
+	if (res.status !== 200) throw new PairError(`http_${res.status}`);
+	deps.out(message(lang, allowed ? "phoneAllowed" : "phoneDenied"));
+	return 0;
+}
+
+/** `zigmini pair`: the QR code and, on the encrypted port, the question whether to allow the phone. */
+async function enroll(deps: PairDeps, lang: Language): Promise<number> {
+	const enrollment = await mintEnrollment(deps.fetch, deps.webPort);
+	deps.out(enrollmentText(await loadQrcode(), enrollment, deps.now(), lang));
+	if (!needsApproval(enrollment)) return 0;
+	if (deps.ask !== undefined) return await allowPhone(deps, enrollment, lang, deps.ask);
+	deps.out(message(lang, "allowOnPage", { port: deps.webPort }));
+	return 0;
 }
 
 /** `zigmini pair` draws the enrollment QR; `zigmini pair --apk` draws the APK download QR instead. */
 export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {
 	const lang = deps.lang ?? "ko";
 	try {
-		deps.out(apk ? await apkQr(deps.fetch, deps.webPort, deps.now, lang) : await enrollmentQr(deps.fetch, deps.webPort, deps.now, lang));
+		if (!apk) return await enroll(deps, lang);
+		deps.out(await apkQr(deps.fetch, deps.webPort, deps.now, lang));
 		return 0;
 	} catch (error) {
 		deps.err(`${apk ? apkFailureLine(error, lang) : pairFailureLine(error, lang)}\n`);

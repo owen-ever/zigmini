@@ -6,14 +6,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as DevicesModule from "../../src/devices.ts";
 import type * as EnrollModule from "../../src/enroll.ts";
+import type * as ApprovalModule from "../../src/enroll-approval.ts";
 import type * as StoreModule from "../../src/store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { storeDeviceStatus } from "../fixtures/device-status.ts";
 
 // Mutation guard tests for QR enrollment (plan Todo 14, improvement 89). They take the modules as a parameter so the
 // mutation run can execute them against a mutated copy of src/. node:assert is used so a killed mutant does not fail
 // the test. Limits are written as literals on purpose: a mutated constant must not move the expectation with it.
 
-export type Modules = { enroll: typeof EnrollModule; devices: typeof DevicesModule; store: typeof StoreModule };
+export type Modules = { enroll: typeof EnrollModule; approval: typeof ApprovalModule; devices: typeof DevicesModule; store: typeof StoreModule };
 type Store = StoreModule.Store;
 
 const APP_UA = "zigmini-android/0.9.0 (Android 16; Guard)";
@@ -41,12 +43,12 @@ async function mint(m: Modules, store: Store, now = T0, body?: unknown, access: 
 		new Request("http://127.0.0.1:8700/api/enroll/tokens", { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
 		{ store, now: () => now, gatewayId: GATEWAY, agentName: () => "자비스 봇", access: () => access },
 	);
-	return { status: res.status, json: await res.json() as { token: string; expiresAt: string; payload: string; error?: string; message?: string } };
+	return { status: res.status, json: await res.json() as { token: string; enrollmentId: string; expiresAt: string; payload: string; error?: string; message?: string } };
 }
 
 const mintEncrypted = (m: Modules, store: Store, now = T0) => mint(m, store, now, undefined, { url: TLS_URL, pin: PIN, problem: null });
 
-async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: number; headers?: Record<string, string>; limiter?: EnrollModule.RateLimiter; method?: string; encrypted?: boolean; onEnrolled?: (replaced: string | null) => void } = {}) {
+async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: number; headers?: Record<string, string>; limiter?: EnrollModule.RateLimiter; method?: string; encrypted?: boolean; approval?: ApprovalModule.EnrollRequests; onEnrolled?: () => void } = {}) {
 	const res = await m.enroll.exchangeEnrollToken(
 		new Request("http://127.0.0.1:8701/api/enroll/exchange", {
 			method: opts.method ?? "POST",
@@ -54,9 +56,23 @@ async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: n
 			body: (opts.method ?? "POST") === "POST" ? JSON.stringify(body) : undefined,
 		}),
 		"10.0.0.2",
-		{ store, limiter: opts.limiter ?? new m.enroll.RateLimiter(1000, 60_000), now: () => opts.now ?? T0, gatewayId: GATEWAY, encrypted: opts.encrypted ?? false, onEnrolled: opts.onEnrolled ?? (() => {}) },
+		{ store, limiter: opts.limiter ?? new m.enroll.RateLimiter(1000, 60_000), now: () => opts.now ?? T0, gatewayId: GATEWAY, encrypted: opts.encrypted ?? false, approval: opts.approval ?? null, onEnrolled: opts.onEnrolled ?? (() => {}) },
 	);
-	return { status: res.status, json: await res.json() as { deviceId?: string; credential?: string; gatewayId?: string; error?: string } };
+	return { status: res.status, json: await res.json() as { deviceId?: string; credential?: string; gatewayId?: string; error?: string; claim?: string; code?: string } };
+}
+
+/** Requests on the clock of the test, and the phone's question about its request. */
+function approvalWorld(m: Modules, store: Store) {
+	const state = { now: T0 };
+	const published: string[][] = [];
+	const publish = () => { published.push(store.listDevices().map((device) => device.id)); };
+	const requests = new m.approval.EnrollRequests({ now: () => state.now, schedule: () => {}, changed: () => {} });
+	const ask = async (claim: string | null, extra: Record<string, string> = {}, method = "GET") => {
+		const res = m.enroll.enrollRequestState(new Request("https://192.168.0.7:8702/api/enroll/request", { method, headers: { "user-agent": APP_UA, ...(claim === null ? {} : { authorization: `Bearer ${claim}` }), ...extra } }),
+			{ store, approval: requests, now: () => state.now, gatewayId: GATEWAY, onEnrolled: publish, removeDevice: (id) => { store.deleteDevice(id); publish(); } });
+		return { status: res.status, json: await res.json() as Record<string, unknown> };
+	};
+	return { state, published, requests, ask };
 }
 
 const phone = (token: string) => ({ token, deviceName: "  Pixel 9  ", model: " Pixel 9 Pro " });
@@ -258,17 +274,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(id({ "user-agent": APP_UA, cookie: `zgw_device=${enrolled.credential}` }), enrolled.deviceId);
 		strictEqual(id({ "user-agent": APP_UA, authorization: bearer, origin: "http://x" }), "403:app_only");
 		strictEqual(id({ "user-agent": "Mozilla/5.0", authorization: bearer }), "403:app_only");
-		store.setDeviceStatus(enrolled.deviceId!, "denied");
+		storeDeviceStatus(store, enrolled.deviceId!, "denied");
 		strictEqual(id({ "user-agent": APP_UA, authorization: bearer }), "401:device_not_approved");
-		store.setDeviceStatus(enrolled.deviceId!, "approved");
+		storeDeviceStatus(store, enrolled.deviceId!, "approved");
 		store.deleteDevice(enrolled.deviceId!);
 		strictEqual(id({ "user-agent": APP_UA, authorization: bearer }), "401:device_not_approved");
 	}) },
 	{ name: "code-paired-app-cookies-stay-valid-and-browser-paired-ones-stay-refused", run: (m) => withStore(m, async (store) => {
 		const make = (name: string, status: StoreModule.DeviceStatus) => {
 			const cred = m.devices.newDeviceCredentials();
-			store.createDevice({ id: cred.id, name, secretHash: m.devices.hashSecret(cred.secret), code: cred.code });
-			store.setDeviceStatus(cred.id, status);
+			store.addDevice({ id: cred.id, name, model: null, secretHash: m.devices.hashSecret(cred.secret), code: cred.code, encrypted: false, replaces: null, now: T0 });
+			storeDeviceStatus(store, cred.id, status);
 			return { id: cred.id, cookie: `zgw_device=${cred.id}.${cred.secret}` };
 		};
 		const app = make(m.devices.APP_DEVICE_NAME, "approved");
@@ -312,38 +328,132 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(m.enroll.appPortGate(store, sent, !encrypted), { status: 401, error: "device_not_approved" });
 		}
 	}) },
-	{ name: "a-phone-that-enrolls-again-on-the-encrypted-port-replaces-its-old-registration", run: (m) => withStore(m, async (store) => {
+	{ name: "a-phone-that-enrolls-again-on-the-encrypted-port-names-the-registration-it-replaces", run: (m) => withStore(m, async (store) => {
 		const { json: old } = await exchange(m, store, phone((await mint(m, store)).json.token));
 		const { json: other } = await exchange(m, store, phone((await mint(m, store)).json.token));
-		const replaced: (string | null)[] = [];
 		const again = async (replaces: unknown, encrypted = true) => {
 			const { json: minted } = encrypted ? await mintEncrypted(m, store) : await mint(m, store);
-			const result = await exchange(m, store, { ...phone(minted.token), replaces }, { encrypted, onEnrolled: (id) => replaced.push(id) });
+			const result = await exchange(m, store, { ...phone(minted.token), replaces }, { encrypted });
 			strictEqual(result.status, 200);
-			return result.json.deviceId!;
+			return store.getDevice(result.json.deviceId!)!;
 		};
-		await again(`${old.deviceId}.${"0".repeat(64)}`);
-		await again("nothing");
-		await again(7);
-		await again(old.credential, false);
-		deepStrictEqual(replaced.splice(0), [null, null, null, null], "only a credential that is right replaces, and only on the encrypted port");
-		ok(store.getDevice(old.deviceId!));
+		for (const device of [await again(`${old.deviceId}.${"0".repeat(64)}`), await again("nothing"), await again(7), await again(old.credential, false)]) {
+			strictEqual(device.replaces, null, "only a credential that is right replaces, and only on the encrypted port");
+		}
 		const next = await again(old.credential);
-		deepStrictEqual(replaced, [old.deviceId]);
-		deepStrictEqual([store.getDevice(old.deviceId!), store.getDevice(next)?.encrypted, store.getDevice(other.deviceId!)?.id], [null, true, other.deviceId]);
+		deepStrictEqual([next.replaces, next.encrypted], [old.deviceId, true]);
+		ok(store.getDevice(old.deviceId!), "it stays until the phone uses the new one");
+		ok(!("replaces" in m.devices.publicDevice(next, true)));
 		const used = (await mintEncrypted(m, store)).json.token;
 		await exchange(m, store, phone(used), { encrypted: true });
 		strictEqual((await exchange(m, store, { ...phone(used), replaces: other.credential }, { encrypted: true })).status, 410);
 		ok(store.getDevice(other.deviceId!), "a refused exchange removes nothing");
+	}) },
+	{ name: "the-first-use-removes-every-earlier-registration-of-the-phone-once-and-no-other", run: (m) => withStore(m, (store, dir) => {
+		const add = (id: string, replaces: string | null) => store.addDevice({ id, name: id, model: null, secretHash: "h", code: "1234", encrypted: true, replaces, now: T0 });
+		add("first", null);
+		add("unused", "first");
+		add("other", "gone");
+		add("new", "unused");
+		const ids = (from: Store) => from.listDevices().map((device) => device.id).sort();
+		deepStrictEqual(ids(store), ["first", "new", "other", "unused"]);
+		// After a restart the new registration still knows which ones it replaces.
+		const reopened = new m.store.Store(dir);
+		try {
+			deepStrictEqual(reopened.finishReplacement(reopened.getDevice("new")!), ["unused", "first"]);
+			deepStrictEqual([ids(reopened), reopened.getDevice("new")!.replaces, reopened.getDevice("other")!.replaces], [["new", "other"], null, "gone"]);
+			deepStrictEqual(reopened.finishReplacement(reopened.getDevice("other")!), [], "one the user removed already is not reported");
+			strictEqual(reopened.getDevice("other")!.replaces, null);
+		} finally {
+			reopened.close();
+		}
 	}) },
 	{ name: "only-an-approved-phone-of-the-plain-port-is-asked-to-enroll-again-and-only-with-home-wi-fi", run: (m) => withStore(m, async (store) => {
 		const { json: plain } = await exchange(m, store, phone((await mint(m, store)).json.token));
 		const { json: encrypted } = await exchange(m, store, phone((await mintEncrypted(m, store)).json.token), { encrypted: true });
 		const shown = (id: string | undefined, homeWifi: boolean) => m.devices.publicDevice(store.getDevice(id!)!, homeWifi).reenroll;
 		deepStrictEqual([shown(plain.deviceId, true), shown(plain.deviceId, false), shown(encrypted.deviceId, true), shown(encrypted.deviceId, false)], [true, undefined, undefined, undefined]);
-		store.setDeviceStatus(plain.deviceId!, "denied");
+		storeDeviceStatus(store, plain.deviceId!, "denied");
 		strictEqual(shown(plain.deviceId, true), undefined);
 		ok(!("secretHash" in m.devices.publicDevice(store.getDevice(plain.deviceId!)!, true)));
+	}) },
+	{ name: "with-approval-the-phone-waits-and-gets-its-credential-only-after-it-was-allowed", run: (m) => withStore(m, async (store, dir) => {
+		const world = approvalWorld(m, store);
+		const { json: minted } = await mintEncrypted(m, store);
+		const first = await exchange(m, store, phone(minted.token), { encrypted: true, approval: world.requests });
+		deepStrictEqual([first.status, Object.keys(first.json).sort()], [202, ["claim", "code", "gatewayId", "msLeft", "state"]]);
+		const claim = first.json.claim!;
+		const [open] = world.requests.list();
+		deepStrictEqual([open!.name, open!.model, open!.code, open!.enrollmentId], ["Pixel 9", "Pixel 9 Pro", first.json.code, minted.enrollmentId]);
+		strictEqual(tokenRow(dir)[0]!.id, minted.enrollmentId);
+		deepStrictEqual(await world.ask(claim), { status: 200, json: { state: "pending", code: first.json.code, msLeft: TTL } });
+		strictEqual(store.listDevices().length, 0, "nothing is registered before the answer");
+		const again = await exchange(m, store, phone(minted.token), { encrypted: true, approval: world.requests });
+		deepStrictEqual([again.status, again.json.error], [410, "token_used"]);
+		world.requests.answer(open!.id, true);
+		strictEqual(store.listDevices().length, 0, "nor before the phone comes back");
+		const got = await world.ask(claim);
+		deepStrictEqual([got.status, got.json.state, got.json.gatewayId], [200, "approved", GATEWAY]);
+		const device = store.getDevice(got.json.deviceId as string)!;
+		deepStrictEqual([device.status, device.name, device.model, device.encrypted, device.code], ["approved", "Pixel 9", "Pixel 9 Pro", true, first.json.code]);
+		ok("device" in m.enroll.appPortGate(store, headers({ "user-agent": APP_UA, authorization: `Bearer ${got.json.credential}` }), true));
+		deepStrictEqual(await world.ask(claim), got, "a lost answer is given again");
+		deepStrictEqual([store.listDevices().length, world.published], [1, [[got.json.deviceId as string]]]);
+		world.state.now = T0 + TTL;
+		deepStrictEqual(await world.ask(claim), { status: 410, json: { error: "request_ended" } });
+		strictEqual(store.listDevices().length, 1);
+	}) },
+	{ name: "with-approval-a-denied-an-ended-and-an-unknown-request-register-nothing", run: (m) => withStore(m, async (store) => {
+		const world = approvalWorld(m, store);
+		const scan = async () => (await exchange(m, store, phone((await mintEncrypted(m, store)).json.token), { encrypted: true, approval: world.requests })).json.claim!;
+		const denied = await scan();
+		world.requests.answer(world.requests.list()[0]!.id, false);
+		deepStrictEqual(await world.ask(denied), { status: 200, json: { state: "denied" } });
+		const late = await scan();
+		world.requests.answer(world.requests.list()[0]!.id, true);
+		deepStrictEqual(await world.ask("x".repeat(43)), { status: 410, json: { error: "request_ended" } });
+		deepStrictEqual(await world.ask(null), { status: 410, json: { error: "request_ended" } });
+		deepStrictEqual(await world.ask(late, { origin: "http://x.example.com" }), { status: 403, json: { error: "app_only" } });
+		strictEqual((await world.ask(late, {}, "POST")).status, 405);
+		world.state.now = T0 + TTL;
+		deepStrictEqual(await world.ask(late), { status: 410, json: { error: "request_ended" } });
+		deepStrictEqual([store.listDevices().length, world.published], [0, []]);
+	}) },
+	{ name: "with-approval-the-old-registration-stays-when-the-new-one-is-handed-out-and-after-a-cancel", run: (m) => withStore(m, async (store) => {
+		const world = approvalWorld(m, store);
+		const { json: old } = await exchange(m, store, phone((await mint(m, store)).json.token));
+		const { json: opened } = await exchange(m, store, { ...phone((await mintEncrypted(m, store)).json.token), replaces: old.credential }, { encrypted: true, approval: world.requests });
+		world.requests.answer(world.requests.list()[0]!.id, true);
+		ok(store.getDevice(old.deviceId!));
+		const got = (await world.ask(opened.claim!)).json.deviceId as string;
+		deepStrictEqual([store.getDevice(got)!.replaces, store.listDevices().length], [old.deviceId, 2]);
+		deepStrictEqual(await world.ask(opened.claim!, {}, "DELETE"), { status: 200, json: { ok: true } });
+		deepStrictEqual(store.listDevices().map((device) => device.id), [old.deviceId]);
+		deepStrictEqual(world.published.at(-1), [old.deviceId]);
+		deepStrictEqual(await world.ask(opened.claim!, {}, "DELETE"), { status: 410, json: { error: "request_ended" } });
+		deepStrictEqual(await world.ask(opened.claim!), { status: 410, json: { error: "request_ended" } });
+		strictEqual(world.published.length, 2);
+	}) },
+	{ name: "cancel-is-for-the-app-with-its-own-claim-and-removes-no-registration-before-one-was-collected", run: (m) => withStore(m, async (store) => {
+		const world = approvalWorld(m, store);
+		const { json: opened } = await exchange(m, store, phone((await mintEncrypted(m, store)).json.token), { encrypted: true, approval: world.requests });
+		for (const claim of ["x".repeat(43), null]) deepStrictEqual(await world.ask(claim, {}, "DELETE"), { status: 410, json: { error: "request_ended" } });
+		deepStrictEqual(await world.ask(opened.claim!, { origin: "http://x.example.com" }, "DELETE"), { status: 403, json: { error: "app_only" } });
+		strictEqual(world.requests.list().length, 1);
+		deepStrictEqual(await world.ask(opened.claim!, {}, "DELETE"), { status: 200, json: { ok: true } });
+		deepStrictEqual([world.requests.list(), world.published], [[], []]);
+	}) },
+	{ name: "opening-a-database-drops-the-requests-an-earlier-version-left-and-keeps-the-devices", run: (m) => withStore(m, (store, dir) => {
+		for (const [id, status] of [["a", "pending"], ["b", "approved"], ["c", "denied"]] as const) {
+			store.addDevice({ id, name: id, model: null, secretHash: "h", code: "1234", encrypted: false, replaces: null, now: T0 });
+			storeDeviceStatus(store, id, status);
+		}
+		const next = new m.store.Store(dir);
+		try {
+			deepStrictEqual(next.listDevices().map((d) => d.id).sort(), ["b", "c"]);
+		} finally {
+			next.close();
+		}
 	}) },
 	{ name: "an-old-database-gets-the-encrypted-columns-and-its-tokens-and-phones-stay-plain", run: async (m) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-enroll-guard-"));
@@ -358,7 +468,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			new m.store.Store(dir).close();
 			const store = new m.store.Store(dir);
 			try {
-				strictEqual(store.getDevice("0123456789abcdef")!.encrypted, false);
+				deepStrictEqual([store.getDevice("0123456789abcdef")!.encrypted, store.getDevice("0123456789abcdef")!.replaces], [false, null]);
 				strictEqual((await exchange(m, store, phone(token), { encrypted: true })).status, 401);
 				strictEqual((await exchange(m, store, phone(token))).status, 200);
 			} finally {
@@ -416,7 +526,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 
 export const DEVICE_LIST_MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/enroll.ts", anchor: "switch (result) {" },
+	{ file: "src/enroll.ts", anchor: "if (result !== \"enrolled\") return refusedToken(result);", lines: 2 },
+	{ file: "src/enroll.ts", anchor: "switch (refusal) {" },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -431,19 +542,24 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/enroll.ts", anchor: "export function parseExchange(" },
 	{ file: "src/enroll.ts", anchor: "export function refusedAsBrowser(" },
 	{ file: "src/enroll.ts", anchor: "export async function exchangeEnrollToken(" },
+	{ file: "src/enroll.ts", anchor: "export function enrollRequestState(" },
 	{ file: "src/enroll.ts", anchor: "export function appPortGate(" },
 	{ file: "src/devices.ts", anchor: "function parseCredential(" },
 	{ file: "src/devices.ts", anchor: "export function readBearer(" },
 	{ file: "src/devices.ts", anchor: "function verifiedDevice(" },
 	{ file: "src/devices.ts", anchor: "export function publicDevice(" },
-	{ file: "src/store.ts", anchor: "PRAGMA table_info(devices)", lines: 3 },
+	{ file: "src/store.ts", anchor: "PRAGMA table_info(devices)", lines: 4 },
 	{ file: "src/store.ts", anchor: "createEnrollToken(token:" },
+	{ file: "src/store.ts", anchor: "addDevice(device: {" },
+	{ file: "src/store.ts", anchor: "finishReplacement(device: " },
+	{ file: "src/store.ts", anchor: "consumeEnrollToken(tokenHash: string" },
 	{ file: "src/store.ts", anchor: "enrollDevice(tokenHash: string" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	enroll: await import(join(src, "enroll.ts")),
+	approval: await import(join(src, "enroll-approval.ts")),
 	devices: await import(join(src, "devices.ts")),
 	store: await import(join(src, "store.ts")),
 }) as Modules;

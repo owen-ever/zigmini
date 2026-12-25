@@ -10,13 +10,16 @@ import type { ServerWebSocket } from "bun";
 //   access    the body of GET /api/access; null answers like a gateway without the route
 //   link      what POST /api/app/download-link answers: "gateway", "release", "missing", "differs" or "unreachable"
 //   language  "en" or "ko"
-//   devices   the device list, which is also pushed as device.list
+//   devices   the device list, which is also pushed as device.list; an entry with status "pending" is a phone that asks to connect
+//   answer    what Allow and Deny of such a request get: "ok", "mac_only" (not the computer itself) or "ended"
 // Usage: ENROLL_WEB_PORT=18304 bun test/fixtures/enroll-web-server.ts
 
 const root = new URL("../..", import.meta.url).pathname;
 const web = join(root, "web");
 const TOKEN = "QA".repeat(22).slice(0, 43);
 const GATEWAY = "f".repeat(32);
+/** The id of the one token this gateway gives; a request with the same `enrollmentId` is the one of the shown QR code. */
+const ENROLLMENT = "e".repeat(16);
 const VERSION = "0.0.0-qa";
 const RELEASE_ERRORS = ["missing", "differs", "unreachable"];
 /** A sentence as the gateway writes it when the encrypted port is taken; a scene's `access.problem` can carry the same. */
@@ -24,9 +27,9 @@ const PORT_PROBLEM = "Cannot open port 18302 for the encrypted phone connection:
 let sequence = 0;
 let minted = 0;
 type SocketData = { readonly client: true };
-interface Scene { token: string; access: unknown; link: string | null; language: string | null }
+interface Scene { token: string; access: unknown; link: string | null; language: string | null; answer: string }
 
-const scene: Scene = { token: "expired", access: null, link: null, language: null };
+const scene: Scene = { token: "expired", access: null, link: null, language: null, answer: "ok" };
 const devices: Record<string, unknown>[] = [
 	{ id: "a".repeat(16), name: "QA Pixel", code: "0000", status: "approved", createdAt: "2026-10-01T00:00:00.000Z", lastSeen: new Date(Date.now() - 120_000).toISOString(), model: "Pixel 9 Pro" },
 	{ id: "b".repeat(16), name: "QA Tablet", code: "0000", status: "approved", createdAt: "2026-10-02T00:00:00.000Z", lastSeen: null, model: null },
@@ -44,7 +47,22 @@ function enrollToken(): Response {
 	const params: Record<string, string> = scene.token === "v2" ? { v: "2", u: "https://192.0.2.10:18302", f: "QAPIN".repeat(9).slice(0, 43), t: TOKEN, g: GATEWAY, n: "QA 지그" }
 		: { v: "1", u: "http://192.0.2.10:18301", t: TOKEN, g: GATEWAY, n: "QA 지그" };
 	const expiresAt = scene.token === "expired" ? new Date(Date.now() - 60_000).toISOString() : inTenMinutes();
-	return Response.json({ token: TOKEN, expiresAt, payload: `zigmini://enroll?${new URLSearchParams(params)}` });
+	return Response.json({ token: TOKEN, enrollmentId: ENROLLMENT, expiresAt, payload: `zigmini://enroll?${new URLSearchParams(params)}` });
+}
+
+/** Allow or Deny of a request, as the gateway answers it: an allowed request stays in the list until the phone collects it. */
+function answerRequest(id: string, action: string, publish: () => void): Response {
+	if (scene.answer === "mac_only") return Response.json({ ok: false, code: "mac_only", error: "mac_only", message: "This is only accepted on the computer itself" }, { status: 403 });
+	const at = devices.findIndex((d) => d.id === id && (d.status === "pending" || d.status === "accepted"));
+	if (at < 0 || scene.answer === "ended") {
+		if (at >= 0) devices.splice(at, 1);
+		publish();
+		return Response.json({ error: "request_ended" }, { status: 409 });
+	}
+	if (action === "approve") devices[at] = { ...devices[at], status: "accepted" };
+	else devices.splice(at, 1);
+	publish();
+	return Response.json({ ok: true });
 }
 
 function downloadLink(): Response {
@@ -73,6 +91,10 @@ const server = Bun.serve<SocketData>({
 		if (url.pathname === "/api/enroll/tokens" && request.method === "POST") return enrollToken();
 		if (url.pathname === "/__qa/minted") return Response.json({ minted });
 		if (url.pathname === "/api/devices" && request.method === "GET") return Response.json(devices);
+		const answered = /^\/api\/devices\/([0-9a-f]{16})\/(approve|deny)$/.exec(url.pathname);
+		if (answered && request.method === "POST") return answerRequest(answered[1]!, answered[2]!, () => { server.publish("clients", envelope("device.list", devices)); });
+		// The page asks for its owner proof before an answer; any page of this fixture gets one.
+		if (url.pathname === "/api/agent-tool-client" && request.method === "POST") return Response.json({ client: "web", pageNonce: "qa-nonce", generation: "qa" });
 		const device = /^\/api\/devices\/([0-9a-f]{16})$/.exec(url.pathname);
 		if (device && request.method === "DELETE") {
 			const at = devices.findIndex((d) => d.id === device[1]);

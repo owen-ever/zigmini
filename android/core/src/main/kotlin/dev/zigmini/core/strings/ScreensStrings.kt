@@ -49,10 +49,10 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.pair.token" to ("Paste the enrollment text" to "등록 글 붙여 넣기"),
     "screens.pair.enroll" to ("Enroll" to "등록"),
     "screens.pair.approveHint" to (
-        "Approve the request on the Zigmini web screen of the Mac within 30 seconds. Make sure the number is the same." to
-            "맥의 웹 지그미니 화면에 뜬 요청을 30초 안에 승인해 주세요. 같은 번호인지 확인하세요."
+        "Look at the computer. If it shows the same number, press Allow there." to
+            "컴퓨터 화면을 보세요. 같은 번호가 보이면 컴퓨터에서 허용을 누르세요."
         ),
-    "screens.pair.timeLeft" to ("About {seconds} s left · {name}" to "남은 시간 약 {seconds}초 · {name}"),
+    "screens.pair.timeLeft" to ("About {minutes} min left" to "남은 시간 약 {minutes}분"),
     "screens.pair.manual" to ("Manual" to "매뉴얼"),
     "screens.pair.allowedValues" to ("Security allowed values" to "보안 허용 값"),
 

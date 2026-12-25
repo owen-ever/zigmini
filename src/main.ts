@@ -33,7 +33,8 @@ import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
-import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, type PublicDevice, publicDevice } from "./devices.ts";
+import { identifyRequestDevice, type PublicDevice, publicDevice } from "./devices.ts";
+import { EnrollRequests, type OpenRequest } from "./enroll-approval.ts";
 import { AgentToolClients, access as agentToolAccess, agentToolHttp, agentToolRoute, permissionOutcome as agentToolPermissionOutcome, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
 import { CollaborationStoreError } from "./agent/collaboration-types.ts";
 import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
@@ -44,7 +45,9 @@ import {
 	createEnrollToken,
 	ENROLL_EXCHANGE_PATH,
 	ENROLL_PING_PATH,
+	ENROLL_REQUEST_PATH,
 	ENROLL_TOKENS_PATH,
+	enrollRequestState,
 	exchangeEnrollToken,
 	EXCHANGE_LIMIT,
 	EXCHANGE_WINDOW_MS,
@@ -185,6 +188,7 @@ const formalVerification = new FormalVerification(runtime.formalVerificationFile
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "formal-verification.updated", data: state,
 }));
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
+const enrollRequests = new EnrollRequests({ now: Date.now, schedule: (run, ms) => { setTimeout(run, ms); }, changed: publishDevices });
 const apkSource = new ApkSource(APK_DIR);
 const downloadLinks = new DownloadLinks(Date.now);
 const githubRelease = new GithubRelease(githubRepository(PACKAGE.repository.url));
@@ -790,9 +794,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
-				expirePairing();
 				ws.send(envelope("device.list", deviceList()));
-				ws.send(envelope("device.pairing", pairingInfo()));
 			}
 			if (ws.data.deviceId) for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 			return;
@@ -935,17 +937,13 @@ async function serveStatic(pathname: string): Promise<Response> {
 	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
 }
 
-function pairingInfo(): { failures: number; max: number; locked: boolean } {
-	const failures = store.getPairingFailures();
-	return { failures, max: MAX_PAIRING_ATTEMPTS, locked: failures >= MAX_PAIRING_ATTEMPTS };
-}
-
 const homeWifi = () => choseHomeWifi(readAccess(runtime.home));
 const encryptedEnrollment = () => enrollsEncrypted(readAccess(runtime.home));
 
-function deviceList(): PublicDevice[] {
+/** The registered devices and the phones that wait to be allowed. */
+function deviceList(): (PublicDevice | OpenRequest)[] {
 	const chosen = homeWifi();
-	return store.listDevices().map((device) => publicDevice(device, chosen));
+	return [...enrollRequests.list(), ...store.listDevices().map((device) => publicDevice(device, chosen))];
 }
 
 /** Why the encrypted port is closed although it is wanted; null while it is open or not wanted. */
@@ -966,47 +964,35 @@ function phoneAccess(): PhoneAccess {
 function publishDevices(): void {
 	phones.sync();
 	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", deviceList()));
-	trustedServer.publish(TRUSTED_TOPIC, envelope("device.pairing", pairingInfo()));
 }
 
-/** Requests not approved within PAIRING_TIMEOUT_MS are denied and count as failed attempts. */
-function expirePairing(): void {
-	const now = Date.now();
-	const expired = store.listDevices().filter((d) => d.status === "pending" && pairingMsLeft(d, now) === 0);
-	for (const d of expired) {
-		store.setDeviceStatus(d.id, "denied");
-		store.addPairingFailure();
-	}
-	if (expired.length > 0) publishDevices();
-}
-
-
-function deviceAdmin(req: Request, url: URL): Response {
+async function deviceAdmin(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(deviceList());
-	if (url.pathname === "/api/devices/unlock" && req.method === "POST") {
-		store.resetPairingFailures();
-		publishDevices();
-		return Response.json({ ok: true });
-	}
 	const m = /^\/api\/devices\/([0-9a-f]{16})(?:\/(approve|deny))?$/.exec(url.pathname);
 	if (!m) return Response.json({ error: "not_found" }, { status: 404 });
 	const id = m[1] as string;
-	const action = m[2];
-	let changed: boolean;
-	expirePairing();
-	if (action && req.method === "POST") {
-		const wasPending = store.getDevice(id)?.status === "pending";
-		if (action === "approve" && !wasPending) return Response.json({ error: "request_expired" }, { status: 409 });
-		changed = store.setDeviceStatus(id, action === "approve" ? "approved" : "denied");
-		if (action === "approve") store.resetPairingFailures();
-		else if (wasPending) store.addPairingFailure();
+	if (req.method !== (m[2] === undefined ? "DELETE" : "POST")) return Response.json({ error: "method_not_allowed" }, { status: 405 });
+	if (m[2] !== undefined) {
+		// A new phone is allowed at the computer itself, not from a page another device shows.
+		const denied = await macOnly(req, true, agentToolClients);
+		if (denied) return denied;
+		return enrollRequests.answer(id, m[2] === "approve") ? Response.json({ ok: true }) : Response.json({ error: "request_ended" }, { status: 409 });
 	}
-	else if (!action && req.method === "DELETE") changed = store.deleteDevice(id);
-	else return Response.json({ error: "method_not_allowed" }, { status: 405 });
-	if (!changed) return Response.json({ error: "unknown_device" }, { status: 404 });
-	if (action !== "approve") closeDevice(id);
+	return removeDevice(id) ? Response.json({ ok: true }) : Response.json({ error: "unknown_device" }, { status: 404 });
+}
+
+function removeDevice(id: string): boolean {
+	if (!store.deleteDevice(id)) return false;
+	closeDevice(id);
 	publishDevices();
-	return Response.json({ ok: true });
+	return true;
+}
+
+/** The first request with a new credential proves that the phone has it; only then does its earlier registration go. */
+function finishReplacement(device: DeviceRecord | null): void {
+	if (device === null || device.replaces === null) return;
+	for (const id of store.finishReplacement(device)) closeDevice(id);
+	publishDevices();
 }
 
 function closeDevice(id: string): void {
@@ -1016,6 +1002,7 @@ function closeDevice(id: string): void {
 /** `encrypted`: the request came through the encrypted app port. */
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypted = false): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (encrypted) finishReplacement(identifyRequestDevice(store, req.headers));
 	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted, encrypted);
 	if (agentsLocked && agentRouteLocked(url.pathname)) return agentsLockedResponse();
 	const accountsResponse = await accountsApi.handle(req, url, trusted, encrypted);
@@ -1118,16 +1105,16 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean, encrypt
 			return Response.json(reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()));
 		}
 	} else {
-		// The app port serves only the Android app: no web UI and no browsers. Only these three paths need no device credential;
+		// The app port serves only the Android app: no web UI and no browsers. Only these four paths need no device credential;
 		// the APK download (a link token instead) is the one a browser may fetch.
 		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
 			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, encrypted,
-				onEnrolled: (replaced) => {
-					if (replaced !== null) closeDevice(replaced);
-					publishDevices();
-				} });
+				onEnrolled: publishDevices, approval: encrypted ? enrollRequests : null });
+		}
+		if (encrypted && url.pathname === ENROLL_REQUEST_PATH) {
+			return enrollRequestState(req, { store, approval: enrollRequests, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices, removeDevice });
 		}
 		const gate = appPortGate(store, req.headers, encrypted);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
@@ -1499,7 +1486,8 @@ const servePhones = (port: number, identity: AppIdentity | null) => Bun.serve<Co
 let phonePin: string | null = null;
 const phones = new PhoneListeners({
 	wanted: () => phonePorts({ appPort: config.lanPort, access: readAccess(runtime.home), platform: process.platform,
-		encryptedPhone: store.listDevices().some((device) => device.encrypted && device.status === "approved") }),
+		// A phone that waits to be allowed asks on the encrypted port, so a change of the method must not close it meanwhile.
+		encryptedPhone: enrollRequests.list().length > 0 || store.listDevices().some((device) => device.encrypted && device.status === "approved") }),
 	openPlain: () => servePhones(config.lanPort, null),
 	openEncrypted: () => {
 		const identity = appIdentity(runtime.secrets);

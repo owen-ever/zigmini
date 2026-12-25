@@ -1,0 +1,39 @@
+The new and changed tests on the source of the encryption commit (bun test, one heavy slot). 2026-12-26 01:26.
+Cancel on the phone, the late removal of the old registration and the new end of `zigmini pair` were written after this run: neither their code
+nor their tests have run.
+=== RED 2: approval tests on the source of the encryption commit ===
+error: Cannot find module '../../src/enroll-approval.ts' from '<scratch>/red-tree-2/test/unit/enroll.test.ts'
+(fail) own domain: a proxy that connects over this machine's network address with http enrolls a phone as before, and only the plain port is open [17.83ms]
+(fail) home Wi-Fi: the QR code carries the fingerprint the connection shows, also after a restart, and the phone enrolls encrypted [12.02ms]
+(fail) home Wi-Fi: the chat socket and an image work through the encrypted port [12.83ms]
+(fail) another program on the encrypted port, or a damaged identity file, is a problem with a text; the gateway runs and gives no QR code [15.57ms]
+(fail) an encrypted port that was taken at the start opens by itself once it is free, so enrolled phones get back in [12.18ms]
+(fail) changing the method opens and closes the encrypted port while the gateway runs, and an encrypted phone stays connected [12.34ms]
+(fail) while nothing is chosen both ports are open and a phone enrolled before gets no notice to enroll again [12.63ms]
+(fail) no phone port listens while the app port is off, whatever the access choice and the encrypted port say [12.24ms]
+(fail) two phones at once: each waits with its own number and gets its own answer, only from the computer itself [11.89ms]
+(fail) a gateway restart ends an open request and leaves no registration [11.88ms]
+(fail) the page hears of a request, of the answer and of the new device [11.63ms]
+error: Cannot find module '../../src/enroll-approval.ts' from '<scratch>/red-tree-2/test/unit/enroll-approval.test.ts'
+(pass) cli-pair guard: the address in the payload is read back only from a zigmini://enroll payload with an http(s) u parameter [0.08ms]
+(pass) cli-pair guard: the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token [11.34ms]
+(pass) cli-pair guard: the caption rounds the remaining time up to whole minutes and never below zero [0.06ms]
+(pass) cli-pair guard: the terminal text is caption, QR, address and the pair hint, and carries neither the token nor the payload [12.49ms]
+(fail) cli-pair guard: next to a version 2 QR code the terminal says what an older app answers, and next to version 1 it does not [3.00ms]
+(pass) cli-pair guard: an encrypted port that is closed is reported with the gateway's own reason [0.26ms]
+(fail) cli-pair guard: minting posts createdBy cli to the web port and maps every failure to a PairError reason [0.18ms]
+(pass) cli-pair guard: a failure line names the known reasons and quotes the others [0.03ms]
+(fail) cli-pair guard: the terminal waits for the phone of its own QR code, shows it with its number and sends the answer [5.02ms]
+(fail) cli-pair guard: an answer on the web page ends the question in the terminal without an error [4.34ms]
+(fail) cli-pair guard: a QR code nobody scanned and a request nobody answered end with exit 1 [4.19ms]
+(fail) cli-pair guard: without a terminal to ask in, or at the end of its input, the web page is named and the request stays open [4.05ms]
+(pass) cli-pair guard: pair prints the terminal text of a version 1 QR code and exits 0 without a question, or prints the failure line to stderr and exits 1 [6.75ms]
+(pass) the terminal QR scans: its block characters rasterized with a 4-module quiet zone decode with jsqr back to the payload [32.84ms]
+(pass) zigmini pair is in the help and, with no gateway on the web port, exits 1 with the connection hint through the real CLI entry [234.29ms]
+(pass) the credential an older app sends as a cookie is read among other cookies [0.17ms]
+(fail) a device is identified only with the right secret, and the secret hash never leaves the store [31.27ms]
+(pass) only the Android app's user agent counts as the app [0.04ms]
+ 11 pass
+ 20 fail
+Ran 31 tests across 5 files. [596.00ms]
+RED1_EXIT 1 RED2_EXIT 1

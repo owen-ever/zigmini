@@ -17,8 +17,8 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
     "app.notEnrollQr" to ("This is not a Zigmini device enrollment QR code." to "지그미니 기기 등록 QR이 아닙니다."),
     "app.newerEnrollQr" to ("This QR code needs a newer app. Update the app." to "이 QR 코드는 더 새로운 앱이 필요합니다. 앱을 업데이트하세요."),
     "app.enroll.token_used" to (
-        "This QR code was used already. If it was not you, remove the new device on the computer." to
-            "이미 사용한 QR 코드입니다. 직접 등록한 것이 아니면 컴퓨터에서 새 기기를 삭제하세요."
+        "This QR code was used already. If it was not you, deny the request on the computer." to
+            "이미 사용한 QR 코드입니다. 직접 등록한 것이 아니면 컴퓨터에서 요청을 거절하세요."
         ),
     "app.enroll.token_expired" to (
         "This QR code has expired. Make a new one on the computer and scan it." to
@@ -43,13 +43,14 @@ val AppStrings: Map<String, Pair<String, String>> = mapOf(
         "The gateway that answered is not the gateway in the QR code. The device was not enrolled." to
             "QR의 게이트웨이와 응답한 게이트웨이가 다릅니다. 등록하지 않았습니다."
         ),
-    "app.locked" to (
-        "Enrollment failed 3 times and is locked. Unlock it on the Mac to ask again." to
-            "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
+    "app.enroll.denied" to ("The enrollment was denied on the computer." to "컴퓨터에서 등록을 거절했습니다."),
+    "app.enroll.request_ended" to (
+        "The enrollment request has ended: 10 minutes passed or zigmini restarted. Make a new QR code on the computer and scan it." to
+            "등록 요청이 끝났습니다. 10분이 지났거나 zigmini가 다시 시작됐습니다. 컴퓨터에서 QR 코드를 새로 만들어 찍으세요."
         ),
-    "app.denied" to (
-        "Enrollment was denied, or nobody approved it within 30 seconds." to
-            "등록이 거절됐거나 30초 안에 승인되지 않았습니다."
+    "app.enroll.offline" to (
+        "The computer cannot be reached right now. The app keeps waiting for its answer." to
+            "지금은 컴퓨터에 연결할 수 없습니다. 앱이 답을 계속 기다립니다."
         ),
     "app.unenrolled" to (
         "This device is no longer enrolled. Make a new enrollment QR code on the Mac and enroll again." to

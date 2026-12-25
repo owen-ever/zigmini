@@ -290,9 +290,12 @@ test("phone: with home Wi-Fi a key is refused on the encrypted port too", async 
 	const tls = trustOnly(readAppIdentity(join(h.home, "secrets"))!);
 	const onPhone = (path: string, bearerValue?: string, body?: unknown) => fetch(`https://127.0.0.1:${tlsPort}${path}`, { tls, method: body === undefined ? "GET" : "POST",
 		headers: { "user-agent": APP_AGENT, ...(bearerValue === undefined ? {} : { authorization: bearer(bearerValue) }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-	const enrolled = await onPhone("/api/enroll/exchange", undefined, { token: minted.token, deviceName: "Contract phone", model: "Contract" });
-	expect(enrolled.status).toBe(200);
-	const { credential } = await enrolled.json() as { credential: string };
+	const scanned = await onPhone("/api/enroll/exchange", undefined, { token: minted.token, deviceName: "Contract phone", model: "Contract" });
+	expect(scanned.status).toBe(202);
+	const { claim, code } = await scanned.json() as { claim: string; code: string };
+	const request = (await (await fetch(`${web}/api/devices`)).json() as { id: string; code: string; status: string }[]).find((row) => row.status === "pending" && row.code === code)!;
+	expect((await localRequest(`${web}/api/devices/${request.id}/approve`, { method: "POST" })).status).toBe(200);
+	const { credential } = await (await onPhone("/api/enroll/request", claim)).json() as { credential: string };
 	const listing = await onPhone("/api/app/accounts", credential);
 	expect([listing.status, (await listing.json() as { keyAllowed: boolean }).keyAllowed]).toEqual([200, false]);
 	const key = await onPhone("/api/app/accounts/key", credential, { provider: FAKE_KEY_PROVIDER, key: FAKE_KEY });

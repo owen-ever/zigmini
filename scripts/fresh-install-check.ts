@@ -1085,6 +1085,19 @@ async function doctorStep(state: RunState): Promise<string> {
 	return `ok=true, 항목 ${report.items?.length ?? 0}개`;
 }
 
+/** The encrypted port registers a phone only after it was allowed on the computer; the button of the web page calls the same route. */
+async function allowedOnComputer(state: RunState, url: string, tls: BunFetchRequestInit, pending: unknown): Promise<Awaited<ReturnType<typeof http>>> {
+	const { claim, code } = pending as { claim: string; code: string };
+	const ask = () => http(`${url}/api/enroll/request`, { ...tls, headers: { "user-agent": APP_USER_AGENT, authorization: `Bearer ${claim}` } });
+	const waiting = await ask();
+	if ((waiting.body as { state?: unknown } | null)?.state !== "pending") fail(`허용 전 요청 상태가 pending이 아닙니다: HTTP ${waiting.status}`);
+	const request = ((await http(web(state, "/api/devices"))).body as { id: string; code: string; status: string }[]).find((row) => row.status === "pending" && row.code === code);
+	if (request === undefined) fail("기기 목록에 폰의 요청이 없습니다");
+	const allowed = await http(web(state, `/api/devices/${request.id}/approve`), { method: "POST" });
+	if (allowed.status !== 200) fail(`요청 허용 실패: HTTP ${allowed.status}`);
+	return await ask();
+}
+
 async function enrollStep(state: RunState): Promise<string> {
 	const minted = await http(web(state, "/api/enroll/tokens"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ createdBy: "qa-32" }) });
 	const token = (minted.body as { token?: unknown } | null)?.token;
@@ -1097,8 +1110,9 @@ async function enrollStep(state: RunState): Promise<string> {
 	const tls = identity === null ? {} : { tls: trustOnly(identity) };
 	const exchange = () => http(`${url}/api/enroll/exchange`, { ...tls, method: "POST", headers: app, body: JSON.stringify({ token, deviceName: "qa-32", model: "qa" }) });
 	const traded = await exchange();
-	const credential = (traded.body as { credential?: unknown } | null)?.credential;
-	if (traded.status !== 200 || typeof credential !== "string") fail(`토큰 교환 실패: HTTP ${traded.status}`);
+	const answer = traded.status === 202 ? await allowedOnComputer(state, url, tls, traded.body) : traded;
+	const credential = (answer.body as { credential?: unknown } | null)?.credential;
+	if (answer.status !== 200 || typeof credential !== "string") fail(`토큰 교환 실패: HTTP ${answer.status}`);
 	const replay = await exchange();
 	if (replay.status !== 410) fail(`같은 토큰 두 번째 교환이 410이 아닙니다: HTTP ${replay.status}`);
 	const authorized = await http(`${url}/api/gateway`, { ...tls, headers: { "user-agent": APP_USER_AGENT, authorization: `Bearer ${credential}` } });

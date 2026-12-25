@@ -33,8 +33,8 @@ async function call(url: string, init: RequestInit & { tls?: unknown } = {}): Pr
 /** The phone: requests to one of the two ports with the app's headers. */
 function phone(g: PhoneGateway, encrypted: boolean, host?: string) {
 	const base = encrypted ? `https://${ADDRESS}:${g.tlsPort}` : `http://${ADDRESS}:${g.plainPort}`;
-	return (path: string, options: { credential?: string; body?: unknown } = {}) => call(`${base}${path}`, {
-		method: options.body === undefined ? "GET" : "POST",
+	return (path: string, options: { credential?: string; body?: unknown; method?: string } = {}) => call(`${base}${path}`, {
+		method: options.method ?? (options.body === undefined ? "GET" : "POST"),
 		headers: { "user-agent": APP_UA, "content-type": "application/json", ...(host ? { host } : {}), ...(options.credential ? { authorization: `Bearer ${options.credential}` } : {}) },
 		...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
 		...(encrypted ? { tls: trust(g) } : {}),
@@ -48,6 +48,27 @@ async function qr(g: PhoneGateway): Promise<{ token: string; q: URLSearchParams 
 }
 
 const body = (token: string, more: object = {}) => ({ token, deviceName: "Pixel 9", model: "Pixel 9 Pro", ...more });
+
+type Listed = { id: string; name: string; code: string; status: string; enrollmentId?: string; encrypted: boolean; reenroll?: boolean };
+const devices = async (g: PhoneGateway) => await (await fetch(`${g.web}/api/devices`, { signal: AbortSignal.timeout(10_000) })).json() as Listed[];
+const decide = (g: PhoneGateway, id: string, answer: "approve" | "deny", headers: Record<string, string> = {}) => call(`${g.web}/api/devices/${id}/${answer}`, { method: "POST", headers });
+
+/** Scans a new QR code; the phone then waits to be allowed. */
+async function scan(g: PhoneGateway, more: object = {}): Promise<{ claim: string; code: string; request: Listed }> {
+	const minted = await call(`${g.web}/api/enroll/tokens`, { method: "POST" });
+	const answer = await phone(g, true)("/api/enroll/exchange", { body: body(minted.json.token as string, more) });
+	expect([answer.status, answer.json.state]).toEqual([202, "pending"]);
+	const request = (await devices(g)).find((row) => row.enrollmentId === minted.json.enrollmentId)!;
+	expect([request.status, request.code]).toEqual(["pending", answer.json.code as string]);
+	return { claim: answer.json.claim as string, code: answer.json.code as string, request };
+}
+
+/** Scans, is allowed on the computer and collects the credential. */
+async function enrollAllowed(g: PhoneGateway, more: object = {}): Promise<Answer> {
+	const { claim, request } = await scan(g, more);
+	expect(await decide(g, request.id, "approve")).toEqual({ status: 200, json: { ok: true } });
+	return await phone(g, true)("/api/enroll/request", { credential: claim });
+}
 
 /** The fingerprint of the certificate a client is shown. The check is off only to look at the certificate. */
 function shownPin(port: number): Promise<string> {
@@ -88,16 +109,18 @@ test("home Wi-Fi: the QR code carries the fingerprint the connection shows, also
 
 	const [plain, encrypted] = [phone(g, false), phone(g, true)];
 	expect(await plain("/api/enroll/exchange", { body: body(token) })).toEqual({ status: 401, json: { error: "invalid_token" } });
-	const enrolled = await encrypted("/api/enroll/exchange", { body: body(token) });
-	expect(enrolled.status).toBe(200);
+	expect((await encrypted("/api/enroll/exchange", { body: body(token) })).status).toBe(202);
+	const [waiting] = await devices(g);
+	expect(await decide(g, waiting!.id, "deny")).toEqual({ status: 200, json: { ok: true } });
+	const enrolled = await enrollAllowed(g);
+	expect([enrolled.status, enrolled.json.state]).toEqual([200, "approved"]);
 	const credential = enrolled.json.credential as string;
 	expect(await encrypted("/api/enroll/exchange", { body: body(token) })).toEqual({ status: 410, json: { error: "token_used" } });
 	expect(await encrypted("/api/device/status", { credential })).toEqual({ status: 200, json: { state: "approved" } });
 	expect((await plain("/api/device/status", { credential })).status).toBe(401);
 	expect(await plain("/api/device/status", { credential: g.oldPhone })).toEqual({ status: 200, json: { state: "approved", reenroll: true } });
 	expect((await encrypted("/api/device/status", { credential: g.oldPhone })).status).toBe(401);
-	const list = await (await fetch(`${g.web}/api/devices`)).json() as { id: string; encrypted: boolean; reenroll?: boolean }[];
-	expect(list.map((d) => [d.id, d.encrypted, d.reenroll])).toEqual([[g.oldPhone.split(".")[0]!, false, true], [enrolled.json.deviceId as string, true, undefined]]);
+	expect((await devices(g)).map((d) => [d.id, d.encrypted, d.reenroll])).toEqual([[g.oldPhone.split(".")[0]!, false, true], [enrolled.json.deviceId as string, true, undefined]]);
 	// The accounts API and the tool permissions check the phone themselves; the port rule holds there too.
 	for (const path of ["/api/app/accounts", "/api/agents/main/tool-permissions"]) {
 		expect((await encrypted(path, { credential: g.oldPhone })).status, path).toBe(401);
@@ -119,15 +142,70 @@ test("home Wi-Fi: the QR code carries the fingerprint the connection shows, also
 	expect((await qr(g)).q.get("f")).toBe(pin);
 	expect((await phone(g, true)("/api/device/status", { credential })).status).toBe(200);
 
-	const again = await phone(g, true)("/api/enroll/exchange", { body: body((await qr(g)).token, { replaces: g.oldPhone }) });
-	expect(again.status).toBe(200);
-	expect((await phone(g, false)("/api/device/status", { credential: g.oldPhone })).status).toBe(401);
+	const again = await enrollAllowed(g, { replaces: g.oldPhone });
+	await g.stop();
+	await g.start();
+	const old = () => phone(g, false)("/api/device/status", { credential: g.oldPhone });
+	expect((await old()).status, "until the phone uses the new credential, also over a restart").toBe(200);
+	// The tool permissions check the phone themselves; the first request may be one of theirs.
+	await phone(g, true)("/api/agents/main/tool-permissions", { credential: again.json.credential as string });
+	expect((await old()).status).toBe(401);
+	expect((await devices(g)).map((row) => row.id)).toEqual([enrolled.json.deviceId as string, again.json.deviceId as string]);
+}, START_MS);
+
+test("cancel on the phone takes the request back while it waits, after it was allowed and after the credential was collected; the old connection stays", async () => {
+	const g = gateway(homeWifi);
+	await g.start();
+	const ended = { status: 410, json: { error: "request_ended" } };
+	const request = (claim: string, method = "GET") => phone(g, true)("/api/enroll/request", { credential: claim, method });
+	const onlyOld = async (when: string) => {
+		expect((await devices(g)).map((row) => row.id), when).toEqual([g.oldPhone.split(".")[0]!]);
+		expect((await phone(g, false)("/api/device/status", { credential: g.oldPhone })).status, when).toBe(200);
+	};
+	for (const when of ["pending", "allowed", "collected"]) {
+		const { claim, request: open } = await scan(g, { replaces: g.oldPhone });
+		if (when !== "pending") await decide(g, open.id, "approve");
+		const credential = when === "collected" ? (await request(claim)).json.credential as string : null;
+		const before = (await devices(g)).length;
+		expect(await request("x".repeat(43), "DELETE"), when).toEqual(ended);
+		expect((await phone(g, false)("/api/enroll/request", { credential: claim, method: "DELETE" })).status, "the plain port knows no requests").toBe(401);
+		expect((await devices(g)).length, when).toBe(before);
+		expect(await request(claim, "DELETE"), when).toEqual({ status: 200, json: { ok: true } });
+		await onlyOld(when);
+		expect(await request(claim, "DELETE"), when).toEqual(ended);
+		expect(await request(claim), when).toEqual(ended);
+		expect(await decide(g, open.id, "approve"), when).toEqual({ status: 409, json: { error: "request_ended" } });
+		if (credential !== null) expect((await phone(g, true)("/api/device/status", { credential })).status).toBe(401);
+		await onlyOld(when);
+	}
+}, START_MS);
+
+test("a cancel after the phone connected closes its chat socket", async () => {
+	const g = gateway(homeWifi);
+	await g.start();
+	const { claim, request } = await scan(g);
+	await decide(g, request.id, "approve");
+	const { json } = await phone(g, true)("/api/enroll/request", { credential: claim });
+	const way = await tunnel(g);
+	const socket = new WebSocket(`ws://127.0.0.1:${way.port}/ws`, { headers: { "user-agent": APP_UA, authorization: `Bearer ${json.credential as string}` } } as unknown as string[]);
+	try {
+		await new Promise<void>((resolve, reject) => { socket.onopen = () => resolve(); socket.onerror = () => reject(new Error("the chat socket did not open")); });
+		const closed = new Promise<number>((resolve, reject) => {
+			const timer = setTimeout(() => reject(new Error("the chat socket stayed open")), 5_000);
+			socket.onclose = (event) => { clearTimeout(timer); resolve(event.code); };
+		});
+		expect((await phone(g, true)("/api/enroll/request", { credential: claim, method: "DELETE" })).status).toBe(200);
+		expect(await closed).toBe(4401);
+	} finally {
+		socket.close();
+		way.close();
+	}
 }, START_MS);
 
 test("home Wi-Fi: the chat socket and an image work through the encrypted port", async () => {
 	const g = gateway(homeWifi);
 	await g.start();
-	const enrolled = await phone(g, true)("/api/enroll/exchange", { body: body((await qr(g)).token) });
+	const enrolled = await enrollAllowed(g);
 	const headers = { "user-agent": APP_UA, authorization: `Bearer ${enrolled.json.credential as string}` };
 	const way = await tunnel(g);
 	const socket = new WebSocket(`ws://127.0.0.1:${way.port}/ws`, { headers } as unknown as string[]);
@@ -209,9 +287,12 @@ test("changing the method opens and closes the encrypted port while the gateway 
 	expect((await choose(g, "tailscale")).json).toMatchObject({ access: { choice: "tailscale", url: `http://${TAILSCALE_NAME}:${g.plainPort}` }, problem: null });
 	expect(open()).toEqual([g.plainPort]);
 	await wifi();
-	const enrolled = await phone(g, true)("/api/enroll/exchange", { body: body((await qr(g)).token) });
-	const credential = enrolled.json.credential as string;
+	const { claim, request } = await scan(g);
 	await choose(g, "tailscale");
+	expect(open(), "a phone that waits to be allowed asks on this port").toEqual(both);
+	await decide(g, request.id, "approve");
+	const enrolled = await phone(g, true)("/api/enroll/request", { credential: claim });
+	const credential = enrolled.json.credential as string;
 	expect(open()).toEqual(both);
 	expect((await qr(g)).q.get("v")).toBe("1");
 	expect((await phone(g, true)("/api/device/status", { credential })).status).toBe(200);
@@ -233,7 +314,7 @@ test("while nothing is chosen both ports are open and a phone enrolled before ge
 test("no phone port listens while the app port is off, whatever the access choice and the encrypted port say", async () => {
 	const lan = gateway(homeWifi);
 	await lan.start();
-	expect((await phone(lan, true)("/api/enroll/exchange", { body: body((await qr(lan)).token) })).status).toBe(200);
+	expect((await enrollAllowed(lan)).status).toBe(200);
 	await lan.stop();
 	const cases = [lan, gateway({ choice: "domain", url: `https://${DOMAIN}` }), gateway({ choice: "tailscale", url: `http://${TAILSCALE_NAME}:8701` }), gateway()];
 	await Promise.all(cases.map(async (g) => {
@@ -245,3 +326,77 @@ test("no phone port listens while the app port is off, whatever the access choic
 		}
 	}));
 }, 2 * START_MS);
+
+test("two phones at once: each waits with its own number and gets its own answer, only from the computer itself", async () => {
+	const g = gateway(homeWifi);
+	await g.start();
+	const ask = (claim: string) => phone(g, true)("/api/enroll/request", { credential: claim });
+	const [one, two] = [await scan(g), await scan(g, { deviceName: "Galaxy" })];
+	expect((await ask(one.claim)).json).toMatchObject({ state: "pending", code: one.code });
+	expect((await devices(g)).filter((row) => row.status === "pending").map((row) => row.name).sort()).toEqual(["Galaxy", "Pixel 9"]);
+	const proxied: Record<string, string>[] = [{ "x-forwarded-for": "192.0.2.7" }, { "tailscale-user-login": "x" }];
+	for (const headers of proxied) {
+		expect(await decide(g, one.request.id, "approve", headers)).toMatchObject({ status: 403, json: { code: "mac_only" } });
+		expect(await decide(g, one.request.id, "deny", headers)).toMatchObject({ status: 403 });
+	}
+	expect((await ask(one.claim)).json.state).toBe("pending");
+	expect((await phone(g, false)("/api/enroll/request", { credential: one.claim })).status, "the plain port knows no requests").toBe(401);
+	await decide(g, one.request.id, "approve");
+	expect((await devices(g)).find((row) => row.id === one.request.id)?.status).toBe("accepted");
+	expect((await ask(two.claim)).json.state).toBe("pending");
+	await decide(g, two.request.id, "deny");
+	expect(await ask(two.claim)).toEqual({ status: 200, json: { state: "denied" } });
+	expect(await decide(g, two.request.id, "approve")).toEqual({ status: 409, json: { error: "request_ended" } });
+	const got = await ask(one.claim);
+	expect(got.json.state).toBe("approved");
+	expect(await ask(one.claim), "collected twice").toEqual(got);
+	expect((await devices(g)).map((row) => [row.id, row.status])).toEqual([[g.oldPhone.split(".")[0]!, "approved"], [got.json.deviceId as string, "approved"]]);
+	for (const path of ["/api/devices/unlock", "/api/device/request"]) expect((await call(`${g.web}${path}`, { method: "POST" })).status).toBe(404);
+}, START_MS);
+
+test("a gateway restart ends an open request and leaves no registration", async () => {
+	const g = gateway(homeWifi);
+	await g.start();
+	const { claim, request } = await scan(g);
+	await decide(g, request.id, "approve");
+	await g.stop();
+	await g.start();
+	expect(await phone(g, true)("/api/enroll/request", { credential: claim })).toEqual({ status: 410, json: { error: "request_ended" } });
+	expect((await devices(g)).map((row) => row.id)).toEqual([g.oldPhone.split(".")[0]!]);
+	expect(await decide(g, request.id, "approve")).toEqual({ status: 409, json: { error: "request_ended" } });
+}, START_MS);
+
+test("the page hears of a request, of the answer and of the new device", async () => {
+	const g = gateway(homeWifi);
+	await g.start();
+	const page = new WebSocket(`${g.web.replace("http", "ws")}/ws`);
+	const seen: string[] = [];
+	let wake = () => {};
+	page.onmessage = (event) => {
+		const frame = JSON.parse(String(event.data)) as { type: string; data: Listed[] };
+		if (frame.type === "device.list") { seen.push(frame.data.filter((row) => row.encrypted).map((row) => row.status).join()); wake(); }
+	};
+	const heard = async (status: string) => {
+		const timer = setTimeout(() => page.close(), 5_000);
+		while (seen.at(-1) !== status) await new Promise<void>((resolve, reject) => { wake = resolve; page.onclose = () => reject(new Error(`heard ${JSON.stringify(seen)}, not ${status}`)); });
+		clearTimeout(timer);
+	};
+	try {
+		await new Promise<void>((resolve, reject) => { page.onopen = () => resolve(); page.onerror = () => reject(new Error("the page's socket did not open")); });
+		const { claim, request } = await scan(g);
+		await heard("pending");
+		await decide(g, request.id, "approve");
+		await heard("accepted");
+		await phone(g, true)("/api/enroll/request", { credential: claim });
+		await heard("approved");
+		await phone(g, true)("/api/enroll/request", { credential: claim, method: "DELETE" });
+		await heard("");
+		const second = await scan(g);
+		await heard("pending");
+		await phone(g, true)("/api/enroll/request", { credential: second.claim, method: "DELETE" });
+		await heard("");
+	} finally {
+		page.onclose = null;
+		page.close();
+	}
+}, START_MS);
