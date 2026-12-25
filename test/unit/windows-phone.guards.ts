@@ -600,6 +600,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await yes.submitAccess({ choice: "lan" });
 			deepStrictEqual([yes.posts, yes.accessEls.message.textContent, yes.accessEls.message.error, yes.accessEls.current.textContent], [[{ choice: "lan" }], "asking words", false, held]);
 			deepStrictEqual([yes.accessEls.save.disabled, yes.accessEls.ask.disabled, yes.accessEls.ask.hidden, yes.phone.at(-1)], [false, false, true, null]);
+			strictEqual(yes.accessEls.problem.hidden, true, "the firewall is the whole reason: the line for a port that cannot open stays away");
 			deepStrictEqual(yes.locked, [[true, true]], "no second press while the first one is on its way");
 			await yes.settles("settings.access.changed", false);
 			deepStrictEqual(yes.said.slice(1), [["settings.access.checking", false], ["settings.access.restarting", false], ["asking words", false], ["", false], ["settings.access.changed", false]]);

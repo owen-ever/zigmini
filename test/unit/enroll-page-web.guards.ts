@@ -106,12 +106,12 @@ function enrollPage(m: Modules) {
 /** The External access block of index.html and the names app.js reads around it. */
 function accessPage(m: Modules) {
 	const document = new FakeDocument();
-	const accessEls = { body: null as unknown, current: document.createElement("p"), problem: document.createElement("p"), choice: document.createElement("select"), domain: document.createElement("input"), note: document.createElement("p"), ask: document.createElement("button") };
+	const accessEls = { body: null as unknown, current: document.createElement("p"), problem: document.createElement("p"), choice: document.createElement("select"), domain: document.createElement("input"), note: document.createElement("p"), message: document.createElement("p"), ask: document.createElement("button") };
 	accessEls.choice.value = "lan";
 	const told: [string, string | null | undefined][] = [];
 	const area = (name: string) => ({ setAddress: (address: string | null | undefined) => { told.push([name, address]); } });
 	const choices = JSON.parse(m.app.match(/^const ACCESS_CHOICES = (\[[^\]]*\]);/m)?.[1] ?? "null") as string[];
-	const fns = appFunctions<{ renderAccess: (body: unknown) => void; renderAccessChoice: () => void }>(m.app, ["setPhoneAddress", "renderAccessChoice", "renderAccess"], {
+	const fns = appFunctions<{ showAccessMessage: (text: string, error: boolean) => void; renderAccess: (body: unknown) => void; renderAccessChoice: () => void }>(m.app, ["showAccessMessage", "setPhoneAddress", "renderAccessChoice", "renderAccess"], {
 		accessEls, firewallView, ACCESS_CHOICES: choices, t, enrollment: area("enroll"), appDownload: area("download"),
 	});
 	/** What the block shows after one answer of GET /api/access. */
@@ -298,6 +298,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(page.read(body(broken)).problem, broken);
 		// An answer without the key (an older gateway) has no problem either.
 		deepStrictEqual([page.read(body()).problem, page.accessEls.problem.textContent], [null, ""]);
+	} },
+	{ name: "while the Windows firewall keeps the phone out, External access shows the gateway's sentence and gives no address for a port that waits; the sentence goes with the reason, another message stays", run: (m) => {
+		const page = accessPage(m);
+		const url = "https://192.0.2.10:18302";
+		const after = (firewall?: { state: string; held: boolean; text: string }) => {
+			const { current, told } = page.read({ access: { choice: "lan", url }, invalid: false, appPort: 18301, problem: null, ...(firewall === undefined ? {} : { firewall }) });
+			const { message, ask } = page.accessEls;
+			return { current, told, message: [message.textContent, message.classList.contains("error")], ask: !ask.hidden };
+		};
+		const method = JSON.stringify({ choice: "settings.access.homeWifi", url });
+		const held = { current: `settings.access.held ${method}`, told: both(null) };
+		const open = { current: `settings.access.current ${method}`, told: both(url) };
+		deepStrictEqual(after({ state: "needed", held: true, text: "an administrator has to allow it" }), { ...held, message: ["an administrator has to allow it", true], ask: true });
+		deepStrictEqual(after({ state: "asking", held: true, text: "Windows asks" }), { ...held, message: ["Windows asks", false], ask: false });
+		deepStrictEqual(after({ state: "public", held: false, text: "a public network" }), { ...open, message: ["a public network", true], ask: false });
+		deepStrictEqual(after(), { ...open, message: ["", false], ask: false });
+		page.showAccessMessage("not saved", true);
+		deepStrictEqual(after().message, ["not saved", true]);
 	} },
 	{ name: "the method in the field alone decides the domain box and the line under Home Wi-Fi only", run: (m) => {
 		const page = accessPage(m);
