@@ -2,7 +2,8 @@ import { deepStrictEqual, match, ok, rejects, strictEqual } from "node:assert/st
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import type * as Drain from "../../src/engine/drain-request.ts";
 import type * as Stop from "../../src/engine/windows-stop.ts";
 import type * as OmoAi from "../../src/engine/omo-ai.ts";
 import type * as Resource from "../../src/runtime/resource-sample.ts";
@@ -16,6 +17,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export interface Modules {
 	readonly stop: typeof Stop;
+	readonly drain: typeof Drain;
 	readonly omo: typeof OmoAi;
 	readonly resource: typeof Resource;
 	readonly trash: typeof Trash;
@@ -108,25 +110,6 @@ async function engine(body: (e: {
 	});
 }
 
-/** The engine's own module, reduced to what the bridge calls (senpi dist/modes/rpc/host-stop-intent.js). */
-const INTENT_MODULE = `
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-export function hostChildDrainRequestFile(env) {
-	return join(env.SENPI_RPC_HOST_DAEMON_DIR, "generations", env.SENPI_RPC_HOST_INSTANCE_ID, "host-drain-request.json");
-}
-export async function writeDrainRequest(file, request) { writeFileSync(file, JSON.stringify(request)); }
-`;
-
-function engineBinary(root: string, module: string | null): string {
-	const binary = join(root, "node_modules/omo-ai/bin/omo.js");
-	const intent = join(root, "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-stop-intent.js");
-	for (const file of [binary, intent]) mkdirSync(dirname(file), { recursive: true });
-	writeFileSync(binary, "");
-	if (module !== null) writeFileSync(intent, module);
-	return binary;
-}
-
 const POWERSHELL = /\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/;
 
 const probe = (...lines: string[]) => [...lines, ""].join("\r\n");
@@ -170,16 +153,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "the-drain-request-goes-through-the-engine-s-own-writer-into-the-folder-of-its-generation",
-		run: (m) => withDir(async (root) => {
-			const folder = m.stop.createDrainFolder(join(root, "run"), "b", "gen-1");
-			await m.stop.writeEngineDrainRequest(engineBinary(join(root, "good"), INTENT_MODULE), folder.env);
-			deepStrictEqual(JSON.parse(readFileSync(join(folder.dir, "host-drain-request.json"), "utf8")),
-				{ sender: { pid: process.pid, kind: "handoff" }, reason: "zigmini_update" });
-			await rejects(m.stop.writeEngineDrainRequest(engineBinary(join(root, "none"), null), folder.env), { message: "engine_drain_module_missing" });
-			for (const [name, module] of [["no-writer", "export function hostChildDrainRequestFile() {}"], ["no-path", "export function writeDrainRequest() {}"]] as const) {
-				await rejects(m.stop.writeEngineDrainRequest(engineBinary(join(root, name), module), folder.env), { message: "engine_drain_module_invalid" });
-			}
+		// The engine watches for this one name (senpi host paths.ts childDrainRequestFile) and takes only a request with all four fields.
+		name: "the-drain-request-lands-whole-where-the-engine-of-its-generation-looks",
+		run: (m) => withDir((run) => {
+			const folder = m.stop.createDrainFolder(run, "b", "gen-1");
+			strictEqual(folder.request, join(run, "engine-b/generations/gen-1/host-drain-request.json"));
+			m.drain.requestDrain(folder.request);
+			const { sender, reason, at, nonce } = JSON.parse(readFileSync(folder.request, "utf8"));
+			deepStrictEqual([sender, typeof reason, typeof at, typeof nonce], [{ pid: process.pid, kind: "handoff" }, "string", "string", "string"]);
+			deepStrictEqual(readdirSync(folder.dir), ["host-drain-request.json"]);
 		}),
 	},
 	{
@@ -385,8 +367,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/windows-stop.ts", anchor: "export function createDrainFolder(" },
+	{ file: "src/engine/drain-request.ts", anchor: "export function requestDrain(" },
 	{ file: "src/engine/windows-stop.ts", anchor: "export function clearDrainFolders(" },
-	{ file: "src/engine/windows-stop.ts", anchor: "export async function writeEngineDrainRequest(" },
 	{ file: "src/engine/windows-stop.ts", anchor: "export class WindowsEngineStop" },
 	{ file: "src/engine/omo-ai.ts", anchor: "export function windowsHostFolder(" },
 	{ file: "src/update/handoff.ts", anchor: "export function terminateWaitMs(" },
@@ -400,6 +382,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 
 export const load = async (src: string, root: string): Promise<Modules> => ({
 	stop: await import(join(src, "engine/windows-stop.ts")),
+	drain: await import(join(src, "engine/drain-request.ts")),
 	omo: await import(join(src, "engine/omo-ai.ts")),
 	resource: await import(join(src, "runtime/resource-sample.ts")),
 	trash: await import(join(src, "housekeeping/trash.ts")),

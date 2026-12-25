@@ -57,7 +57,7 @@ export function engineArtifact(options: { readonly omo?: string; readonly senpi?
 }
 export type EngineArtifact = ReturnType<typeof engineArtifact>;
 
-/** Stands for `bun install` (the packs into node_modules, an absolute launcher link) and for `omo --version`. */
+/** Stands for `bun install` (the packs into node_modules, an absolute launcher link; Bun makes an .exe instead on Windows) and for `omo --version`. */
 export async function fakeRun(args: string[], folder: string): Promise<string> {
 	const info = JSON.parse(readFileSync(join(folder, "engine.json"), "utf8")) as EngineInfo;
 	if (args[1] !== "install") return `${versionLine(info)}\n`;
@@ -69,7 +69,8 @@ export async function fakeRun(args: string[], folder: string): Promise<string> {
 		}
 	}
 	mkdirSync(join(folder, "node_modules/.bin"));
-	symlinkSync(join(folder, "node_modules/omo-ai/bin/omo.js"), join(folder, "node_modules/.bin/omo"));
+	if (process.platform === "win32") writeFileSync(join(folder, "node_modules/.bin/omo.exe"), "");
+	else symlinkSync(join(folder, "node_modules/omo-ai/bin/omo.js"), join(folder, "node_modules/.bin/omo"));
 	return "";
 }
 

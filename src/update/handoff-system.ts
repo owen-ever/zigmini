@@ -223,7 +223,7 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 			const answer = await postJson(`${web}/internal/runtime`, token, { action: "reload" });
 			return answer?.status === 200 ? null : String(answer?.body.error ?? (answer === null ? say(NO_GATEWAY_ANSWER) : `HTTP ${answer.status}`));
 		},
-		store: systemEngineStore(launchd, ctx, () => readConfig(launchd, ctx), options.log),
+		store: systemEngineStore(launchd, ctx, () => readConfig(launchd, ctx), options.log, platform),
 		moveMain: async () => {
 			const answer = await postJson(`${web}/internal/runtime`, token, { action: "move-main" });
 			return answer?.status === 200 && typeof answer.body.main === "object" ? answer.body.main as MainMove : null;

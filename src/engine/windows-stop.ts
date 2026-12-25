@@ -1,16 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import type { Socket } from "node:net";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
-import { pathToFileURL } from "node:url";
 import { type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
 import type { RunningEngine } from "./ready.ts";
-import { engineModules } from "./rpc-socket.ts";
 
 /**
  * Improvement 700: how a Windows bridge drains and ends its engine host. Windows has no SIGUSR1, and a kill there skips the
  * engine's own cleanup, so the drain goes through the request file the engine watches in every platform
- * (senpi dist/modes/rpc/host-stop-intent.js), and at the deadline the running turns are aborted so the engine ends by itself.
+ * (senpi modes/rpc/host-stop-intent.ts), and at the deadline the running turns are aborted so the engine ends by itself.
  */
 
 /** From the terminate request to the forced end. src/update/handoff.ts waits longer than this. */
@@ -26,6 +24,8 @@ type Log = (line: string) => void;
 
 export interface DrainFolder {
 	readonly dir: string;
+	/** The file requestDrain writes (drain-request.ts). The name is the engine's; test/contract/engine-drain-folder.contract.test.ts holds it. */
+	readonly request: string;
 	/** Tells the engine where its request file will be; without both it watches nothing. */
 	readonly env: { readonly SENPI_RPC_HOST_DAEMON_DIR: string; readonly SENPI_RPC_HOST_INSTANCE_ID: string };
 }
@@ -38,7 +38,7 @@ function generationsDir(run: string, slot: RuntimeSlot): string {
 export function createDrainFolder(run: string, slot: RuntimeSlot, generation: string): DrainFolder {
 	const dir = join(generationsDir(run, slot), generation);
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
-	return { dir, env: { SENPI_RPC_HOST_DAEMON_DIR: join(run, `engine${slotSuffix(slot)}`), SENPI_RPC_HOST_INSTANCE_ID: generation } };
+	return { dir, request: join(dir, "host-drain-request.json"), env: { SENPI_RPC_HOST_DAEMON_DIR: join(run, `engine${slotSuffix(slot)}`), SENPI_RPC_HOST_INSTANCE_ID: generation } };
 }
 
 /** Removes the folder of an engine that has ended. A folder Windows still holds stays for clearDrainFolders of the next start. */
@@ -54,15 +54,6 @@ export function removeDrainFolder(dir: string, log: Log): void {
 export function clearDrainFolders(run: string, slot: RuntimeSlot, keep: string, log: Log): void {
 	const dir = generationsDir(run, slot);
 	for (const name of readdirSync(dir)) if (name !== keep) removeDrainFolder(join(dir, name), log);
-}
-
-/** Writes the request with the engine's own functions, so its file name and format always match the installed engine. */
-export async function writeEngineDrainRequest(binary: string, env: DrainFolder["env"]): Promise<void> {
-	const path = join(engineModules(binary), "@code-yeongyu/senpi/dist/modes/rpc/host-stop-intent.js");
-	if (!existsSync(path)) throw new Error("engine_drain_module_missing");
-	const intent: { readonly hostChildDrainRequestFile?: unknown; readonly writeDrainRequest?: unknown } = await import(pathToFileURL(path).href);
-	if (typeof intent.hostChildDrainRequestFile !== "function" || typeof intent.writeDrainRequest !== "function") throw new Error("engine_drain_module_invalid");
-	await intent.writeDrainRequest(intent.hostChildDrainRequestFile(env), { sender: { pid: process.pid, kind: "handoff" }, reason: "zigmini_update" });
 }
 
 interface Control {

@@ -271,6 +271,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await rejects(b.client.start(START, "p"), /no such shell/);
 			strictEqual(b.keeper.size, 0);
 		}, { fails: true });
+	} },
+	{ name: "704 a socket path that is too long for a Mac is refused before a keeper starts", run: async (m) => {
 		const long = new m.client.KeeperClient(join("/tmp", "x".repeat(100)), async () => { throw new Error("launched"); });
 		await rejects(long.start(START, "p"), /keeper_socket_path_too_long/);
 	} },
@@ -286,11 +288,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([exit.exitCode, (exit.error as { code: string }).code, leftEnded], [null, "keeper_lost", false]);
 		strictEqual(handle.write("after"), undefined);
 	}) },
-	{ name: "704 the socket is the user's own, in a folder of the installation, and a named pipe on Windows", run: (m) => box(m, async (b) => {
+	{ name: "704 the keeper listens on a named pipe on Windows", run: ({ client }) => {
+		strictEqual(client.keeperAddress("/z/run/keepers", "ab", "win32"), "\\\\.\\pipe\\zgw-keeper-ab");
+	} },
+	{ name: "704 the socket is the user's own, in a folder of the installation", run: (m) => box(m, async (b) => {
 		const { socket } = (await b.client.start(START, "p")).record;
 		strictEqual(statSync(join(socket, "..")).mode & 0o777, 0o700);
 		ok(/\/[0-9a-f]{8}\.sock$/.test(socket), socket);
-		strictEqual(m.client.keeperAddress("/z/run/keepers", "ab", "win32"), "\\\\.\\pipe\\zgw-keeper-ab");
 		strictEqual(m.client.keeperAddress("/z/run/keepers", "ab", "darwin"), "/z/run/keepers/ab.sock");
 		strictEqual(m.protocol.keeperDir("/z/run"), "/z/run/keepers");
 	}) },

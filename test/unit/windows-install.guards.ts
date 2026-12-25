@@ -1,5 +1,5 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Link from "../../src/runtime/engine-link.ts";
@@ -8,14 +8,12 @@ import type * as MoveFolder from "../../src/runtime/move-folder.ts";
 import type * as Handoff from "../../src/update/handoff.ts";
 import type * as OmoVersion from "../../src/housekeeping/collectors/omo-version.ts";
 import type { GcDeps, GcRoots } from "../../src/housekeeping/collectors/shared.ts";
-import { installFixture } from "../fixtures/engine-install.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 /** Improvement 700: the Windows branches of the engine install and the omo/current link, driven on a Mac by passing the platform. */
 export type Modules = typeof Link & typeof Installer & typeof MoveFolder & typeof Handoff & typeof OmoVersion;
 
 const CURRENT = "C:\\z\\omo\\current";
-const SHIM = join("node_modules", ".bin", "senpi.cmd");
 
 function errno(code: string): Error {
 	return Object.assign(new Error(code), { code });
@@ -221,31 +219,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 	{
-		name: "windows-build-gets-a-senpi-cmd-when-new-and-when-reused",
-		run(m) {
-			const f = installFixture();
-			try {
-				strictEqual(m.buildPatched("1.0.0", f.omo, f.patches, "win32"), "1.0.0-zgw");
-				strictEqual(readFileSync(join(f.candidate, SHIM), "utf8"), '@bun "%~dp0..\\@code-yeongyu\\senpi\\dist\\cli.js" %*\r\n');
-				strictEqual(existsSync(join(f.stock, SHIM)), false);
-				rmSync(join(f.candidate, SHIM));
-				strictEqual(m.buildPatched("1.0.0", f.omo, f.patches, "win32"), "1.0.0-zgw");
-				strictEqual(existsSync(join(f.candidate, SHIM)), true);
-			} finally { f.clean(); }
-		},
-	},
-	{
-		name: "mac-build-gets-no-senpi-cmd",
-		run(m) {
-			const f = installFixture();
-			try {
-				m.buildPatched("1.0.0", f.omo, f.patches, "darwin");
-				m.buildPatched("1.0.0", f.omo, f.patches, "darwin");
-				deepStrictEqual(readdirSync(join(f.candidate, "node_modules", ".bin")), ["omo"]);
-			} finally { f.clean(); }
-		},
-	},
-	{
 		name: "handoff-snapshot-name-takes-the-last-part-on-both-platforms",
 		run(m) {
 			strictEqual(m.snapshotName("C:\\z\\generations\\1.2.0-abc\\", "win32"), "1.2.0-abc");
@@ -280,9 +253,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/move-folder.ts", anchor: "export function moveFolder(" },
 	{ file: "src/engine/install.ts", anchor: "export function smokeEnv(" },
 	{ file: "src/engine/install.ts", anchor: "return rel !== \"..\"", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "export function writeEngineShim(" },
-	{ file: "src/engine/install.ts", anchor: "writeEngineShim(dest, platform);", lines: 1 },
-	{ file: "src/engine/install.ts", anchor: "writeEngineShim(partial, platform);", lines: 1 },
 	{ file: "src/update/handoff.ts", anchor: "export function snapshotName(" },
 	{ file: "src/housekeeping/collectors/omo-version.ts", anchor: "const current = linkTarget(", lines: 1 },
 ];

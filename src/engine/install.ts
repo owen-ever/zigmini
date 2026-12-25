@@ -120,19 +120,8 @@ export function verifyHashes(root: string, manifest: PatchManifest, side: "origi
 	}
 }
 
-/**
- * Windows: Bun writes only .exe and .bunx shims into .bin, so the omo-ai launcher (engine-environment.js, which sets SENPI_BIN
- * only when .bin\senpi.cmd exists) leaves SENPI_BIN unset, and a child task finds .bin\senpi.exe: the unpatched dist/bundle,
- * with no error. With senpi.cmd there the child resolver runs `bun dist/cli.js`, the patched engine. It reads only where the
- * file is; the body is for a person who runs it by hand. `.bin` is not in the manifest, so the hash checks do not see it.
- */
-export function writeEngineShim(candidate: string, platform: string = process.platform): void {
-	if (!isWindows(platform)) return;
-	writeFileSync(join(candidate, "node_modules", ".bin", "senpi.cmd"), '@bun "%~dp0..\\@code-yeongyu\\senpi\\dist\\cli.js" %*\r\n');
-}
-
 /** Publish a candidate only after all patches and both hash sets pass. The pristine tree is never changed. */
-export function buildPatched(version: string, omoDir: string, patchDir = PATCHES, platform: string = process.platform): string {
+export function buildPatched(version: string, omoDir: string, patchDir = PATCHES): string {
 	const manifest = manifestOf(version, patchDir);
 	if (!manifest) throw new Error(`engine_manifest_missing:${version}`);
 	const target = engineBuildId(version, manifest.revision);
@@ -143,8 +132,6 @@ export function buildPatched(version: string, omoDir: string, patchDir = PATCHES
 		relocateSymlinks(dest, stock);
 		candidateExecutable(dest);
 		writeModifiedNotice(dest, manifest);
-		// A build made before the shim existed is reused, so it gets one too.
-		writeEngineShim(dest, platform);
 		return target;
 	}
 	verifyHashes(stock, manifest, "originalSha256");
@@ -163,7 +150,6 @@ export function buildPatched(version: string, omoDir: string, patchDir = PATCHES
 		verifyHashes(partial, manifest, "patchedSha256");
 		candidateExecutable(partial);
 		writeModifiedNotice(partial, manifest);
-		writeEngineShim(partial, platform);
 		moveFolder(partial, dest);
 	} finally {
 		rmSync(partial, { recursive: true, force: true });
@@ -360,10 +346,10 @@ export function smokeEnv(scratch: string, base: Readonly<Record<string, string |
 }
 
 /**
- * Measured on a real Windows 10 PC: the first start of a new engine folder takes 40 to 45 s until it listens, about 31 s of it
- * because Defender scans each new file when the engine first opens it; the second start takes 11 s, and 1 s with its module
- * cache. Waiting after the download, or keeping the folder out of the search index, changes nothing. A slower PC gets four
- * times that. Only a hanging engine waits this long; one that ends fails at once.
+ * Measured on a real Windows 10 PC: this check takes 20 to 23 s for a new folder of engine 5.1.188. With 5.1.79 it took 48 s, 31 s of
+ * it because Defender scans each new file when the engine first opens it; waiting after the download, or keeping the folder out of
+ * the search index, changed nothing. A slower PC gets eight times as long. Only a hanging engine waits this long; one that ends fails
+ * at once.
  */
 const WINDOWS_SMOKE_MS = 180_000;
 

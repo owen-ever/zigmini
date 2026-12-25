@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
+import * as drain from "../../src/engine/drain-request.ts";
 import * as stop from "../../src/engine/windows-stop.ts";
 import * as omo from "../../src/engine/omo-ai.ts";
 import * as resource from "../../src/runtime/resource-sample.ts";
@@ -17,7 +18,7 @@ const MAC_HOST = new Set([
 	"only-an-engine-still-alive-after-the-deadline-is-ended-with-its-tree-and-once",
 	"a-failed-recycle-keeps-the-file-and-never-deletes-for-good",
 ]);
-for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`windows update: ${guard.name}`, () => guard.run({ stop, omo, resource, trash, handoff, gc }));
+for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`windows update: ${guard.name}`, () => guard.run({ stop, drain, omo, resource, trash, handoff, gc }));
 
 test("windows update: a refused process list ends the engine cleanup with an error, so its callers read it as unknown", async () => {
 	const printed = spyOn(console, "error").mockImplementation(() => {});

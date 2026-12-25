@@ -157,7 +157,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 1. **Language**: press **English** or **한국어**.
 2. **Permission**: read the permission notice. If you agree, type `동의` into the field and press **Agree**. If you have no Korean keyboard, copy the word from this page and paste it. **Do not agree** ends the setup and installs nothing.
 3. **License**: read the summary of the engine license. The full text is under **Read the full license**. Press **Accept**.
-4. **Engine**: press **Install**. The page shows Download, License, Check and Ready. If it fails, press **Try again**. Check took about 50 seconds on the PC we tried, because Windows Defender scans the new files. The page shows the seconds.
+4. **Engine**: press **Install**. The page shows Download, License, Check and Ready. If it fails, press **Try again**. Check took about 25 seconds on the PC we tried, because Windows Defender scans the new files. The page shows the seconds.
 5. **Start**: press **Start**. The page moves on by itself when the gateway is ready.
 
 The whole setup took a little over two minutes on that PC. A slower PC or connection takes longer.

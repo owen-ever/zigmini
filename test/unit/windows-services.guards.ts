@@ -90,7 +90,7 @@ export interface World {
 const PID = 700;
 
 /** A PC with a supervisor (`up`), without one, or with services whose supervisor is `gone`; `launch` brings one up, as the real one does. */
-export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; gone?: boolean; account?: AccountOptions; engines?: string[]; comesUp?: boolean; config?: string; slots?: string; left?: string[]; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
+export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boolean; gone?: boolean; account?: AccountOptions; engines?: string[]; comesUp?: boolean; config?: string; slots?: string; left?: string[]; keepers?: { ended: number[]; left: number[] }; answers?: (request: Control.ControlRequest) => unknown } = {}): World {
 	const env = { HOME: "C:\\Users\\u", ZIGMINI_HOME: HOME, LANG: "en_US.UTF-8" };
 	const ctx: Launchd.LaunchdContext = { packageRoot: PACKAGE, bunPath: BUN, paths: m.paths.runtimePaths(env, () => false), env, userHome: "C:\\Users\\u", uid: 0 };
 	const account = fakeAccount(options.account);
@@ -131,6 +131,7 @@ export function world(m: Modules, options: { rule?: "kept" | "removed"; up?: boo
 			}
 		},
 		endLeft: async () => options.left ?? [],
+		endKeepers: async () => options.keepers ?? { ended: [], left: [] },
 		saved: () => w.saved,
 		engines: async () => options.engines ?? [],
 		services: (config) => [spec("bridge", config), spec("gateway", config)],
@@ -318,6 +319,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const nothing = world(m);
 			strictEqual(await m.launchd.stopCommand(nothing.deps, nothing.ctx, false, "win32"), 0);
 			deepStrictEqual(nothing.out, ["Nothing was running.\n"]);
+		},
+	},
+	{
+		name: "stop-ends-the-command-keepers-also-without-a-supervisor-and-names-one-that-stays",
+		run: async (m) => {
+			for (const up of [true, false]) {
+				const w = world(m, { up, keepers: { ended: [41], left: [] } });
+				strictEqual(await m.launchd.stopCommand(w.deps, w.ctx, false, "win32"), 0);
+				deepStrictEqual(w.out, [...up ? ["Stopped: bridge\n", "Stopped: gateway\n"] : [], "Stopped: command-keeper\n"]);
+				const stuck = world(m, { up, keepers: { ended: [], left: [42] } });
+				strictEqual(await m.launchd.stopCommand(stuck.deps, stuck.ctx, true, "win32"), 1);
+				ok(stuck.err.join("").includes("command-keeper pid 42"), stuck.err.join(""));
+				deepStrictEqual([stuck.account.removed, stuck.removedFiles], [[], []]);
+			}
 		},
 	},
 	{

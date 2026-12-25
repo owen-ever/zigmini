@@ -4,6 +4,8 @@ import { type AgentSpec, type LaunchdContext, type LaunchdDeps, serviceEnvironme
 import { type MessageKey, message, resolveLanguage } from "../cli/messages.ts";
 import { engineExecutable } from "../engine/index.ts";
 import { connectEngineSocket, type EngineSocketOptions } from "../engine/rpc-socket.ts";
+import { keeperDir } from "../keeper/protocol.ts";
+import { endKeepers } from "../keeper/record.ts";
 import { type Env, type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
 import { activeRecord, readRegistry, type SlotRecord } from "../runtime/slots.ts";
 import { envValue } from "../runtime/windows-process.ts";
@@ -12,7 +14,7 @@ import { ACCOUNT_IO, type AccountIo, type AccountState, commandFolder, inspectAc
 import { type ControlRecord, type ControlRequest, readControl, SupervisorRequestError, supervisorRequest } from "./control.ts";
 import { type ServiceRecord, type ServiceSpec, type ServiceStatus, serviceSpec } from "./core.ts";
 import { launchSupervisor, serviceBase } from "./launch.ts";
-import { alive, CONTROL_FILE, endLeftServices, fileStore, LOCK_FILE, STORE_FILE } from "./main.ts";
+import { alive, CONTROL_FILE, endLeftServices, fileStore, LOCK_FILE, STORE_FILE, systemDeps } from "./main.ts";
 import { firstServices } from "./services.ts";
 
 /**
@@ -30,6 +32,8 @@ export interface WindowsDeps {
 	readonly launch: (args: readonly string[]) => void;
 	/** Ends services whose supervisor is gone (S9) and returns their names. */
 	readonly endLeft: () => Promise<readonly string[]>;
+	/** Ends the command keepers, which no service owns, and their commands. */
+	readonly endKeepers: () => ReturnType<typeof endKeepers>;
 	readonly saved: () => readonly ServiceRecord[];
 	/** The engines that still answer; `agentDir` holds the key their pipe asks for. */
 	readonly engines: (agentDir: string) => Promise<readonly string[]>;
@@ -58,6 +62,7 @@ export function systemWindowsDeps(ctx: LaunchdContext): WindowsDeps {
 		request: supervisorRequest,
 		launch: (args) => launchSupervisor(ctx, args),
 		endLeft: () => endLeftServices(ctx),
+		endKeepers: () => endKeepers(keeperDir(run), systemDeps(ctx.paths.omoTokenFile)),
 		saved: () => fileStore(join(run, STORE_FILE), home).read(),
 		engines: (agentDir) => enginesLeft(ctx, agentDir),
 		services: (config) => firstServices(ctx, config, base),
@@ -214,16 +219,20 @@ export async function stopServices(deps: Deps, ctx: LaunchdContext, uninstall: b
 	const win = await windowsDeps(deps, ctx);
 	const text = speaker(deps, ctx);
 	const connection = await connect(win);
-	let ended: readonly string[];
-	if (connection === null) ended = await win.endLeft();
+	const ended: string[] = [], left: string[] = [];
+	if (connection === null) ended.push(...await win.endLeft());
 	else {
 		const { services } = await win.request(connection.record, { action: "stopAll" }) as { readonly services: readonly ServiceStatus[] };
-		const left = services.filter((service) => service.pid !== null);
-		if (left.length > 0) {
-			deps.err(text("servicesLeft", { names: left.map((service) => `${service.name} pid ${service.pid}`).join(", ") }));
-			return 1;
-		}
-		ended = connection.services.filter(runs).map((service) => service.name);
+		left.push(...services.filter((service) => service.pid !== null).map((service) => `${service.name} pid ${service.pid}`));
+		ended.push(...connection.services.filter(runs).map((service) => service.name));
+	}
+	// After the engines, which would start another one for their next command.
+	const keepers = await win.endKeepers();
+	ended.push(...keepers.ended.map(() => "command-keeper"));
+	left.push(...keepers.left.map((pid) => `command-keeper pid ${pid}`));
+	if (left.length > 0) {
+		deps.err(text("servicesLeft", { names: left.join(", ") }));
+		return 1;
 	}
 	for (const label of ended) deps.out(text("serviceEnded", { label }));
 	if (!uninstall) {

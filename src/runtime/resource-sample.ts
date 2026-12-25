@@ -133,7 +133,7 @@ export async function sampleHost(
 /** The Mac kernel's number for warning pressure, between NORMAL_PRESSURE and CRITICAL_PRESSURE. */
 const WARNING_PRESSURE = 2;
 /** The first PowerShell call after a start also compiles PARENTS_SOURCE, so it gets longer than a Mac command. */
-const WINDOWS_PROBE_LIMIT_MS = 30_000;
+export const WINDOWS_PROBE_LIMIT_MS = 30_000;
 
 /** The parent of every process from the kernel32 process snapshot, as [pid, parent, pid, parent, ...]. */
 const PARENTS_SOURCE = `using System; using System.Collections.Generic; using System.Runtime.InteropServices;
@@ -156,15 +156,20 @@ public static class ZgwParents {
 }`;
 
 /**
- * Prints `p <pid> <parent pid> <bytes>` per process and `s <MiB>` for the used page file. Get-Process of PowerShell 5.1 knows no
- * parent, and WMI (CIM) refuses a network logon (an SSH session), so the parents come from the process snapshot. Where
- * PowerShell may not compile (a locked-down PC), CIM is tried; when that is refused too, every process is its own parent, so a
- * tree counts as its root process alone. The page file is known to CIM only: without it no `s` line is printed.
+ * PowerShell that fills `$parents` (pid to parent pid). Get-Process of PowerShell 5.1 knows no parent, and WMI (CIM) refuses a
+ * network logon (an SSH session), so they come from the process snapshot. Where PowerShell may not compile (a locked-down PC),
+ * CIM is tried; when that is refused too, `$parents` stays empty.
  */
-const WINDOWS_PROBE = `$ErrorActionPreference = 'Stop'; $parents = @{}
+export const READ_PARENTS = `$parents = @{}
 try { Add-Type -TypeDefinition ('${PARENTS_SOURCE.replaceAll('"', "' + [char]34 + '")}'); $list = [ZgwParents]::Read()
 	for ($i = 0; $i -lt $list.Length; $i += 2) { $parents[$list[$i]] = $list[$i + 1] }
-} catch { try { Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -OperationTimeoutSec 5 | ForEach-Object { $parents[[int]$_.ProcessId] = [int]$_.ParentProcessId } } catch { } }
+} catch { try { Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -OperationTimeoutSec 5 | ForEach-Object { $parents[[int]$_.ProcessId] = [int]$_.ParentProcessId } } catch { } }`;
+
+/**
+ * Prints `p <pid> <parent pid> <bytes>` per process and `s <MiB>` for the used page file. Without `$parents` every process is its
+ * own parent, so a tree counts as its root process alone. The page file is known to CIM only: without it no `s` line is printed.
+ */
+const WINDOWS_PROBE = `$ErrorActionPreference = 'Stop'; ${READ_PARENTS}
 Get-Process | ForEach-Object { $parent = $parents[$_.Id]; if ($null -eq $parent) { $parent = $_.Id }; 'p {0} {1} {2}' -f $_.Id, $parent, $_.WorkingSet64 }
 try { 's {0}' -f (Get-CimInstance Win32_PageFileUsage -OperationTimeoutSec 5 | Measure-Object -Property CurrentUsage -Sum).Sum } catch { }
 exit 0`;

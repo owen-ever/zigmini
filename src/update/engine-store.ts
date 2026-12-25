@@ -1,14 +1,19 @@
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { agentState, bootstrap, KILL_WAIT_MS, type LaunchdContext, type LaunchdDeps, plistPath, registeredElsewhere, slotLabel, STOP_WAIT_MS } from "../cli/launchd.ts";
 import { supportedSchema } from "../engine/thread-schema.ts";
 import { agentDir } from "../model-accounts.ts";
-import { RUNTIME_SLOTS } from "../runtime/paths.ts";
-import type { SlotRecord } from "../runtime/slots.ts";
+import { moveFolder } from "../runtime/move-folder.ts";
+import { descendsFrom, openFiles } from "../runtime/open-files.ts";
+import { RUNTIME_SLOTS, slotSuffix } from "../runtime/paths.ts";
+import { insideFolder, isWindows } from "../runtime/platform.ts";
+import { replaceFile } from "../runtime/replace-file.ts";
+import { readRegistry, type SlotRecord } from "../runtime/slots.ts";
 import { say, type Text } from "../server-text.ts";
+import type { ServiceStatus } from "../supervisor/core.ts";
 import { PREV_ENGINE_FILE, readJson, updateDir, writeJson } from "./state.ts";
 
 /**
@@ -76,9 +81,7 @@ export interface Holder { readonly pid: number; readonly name: string; readonly 
 export interface EngineStoreDeps {
 	/** `<home>/update/engine-store`. */
 	readonly folder: string;
-	/** The folder as the user sees it (~ for the home folder). */
-	readonly shownFolder: string;
-	/** The same for any other path. */
+	/** A path as the user sees it (~ for the home folder). */
 	readonly shownPath: (path: string) => string;
 	/** `<agent folder>/gateway`; throws when config.env cannot be read. */
 	readonly store: () => string;
@@ -89,7 +92,7 @@ export interface EngineStoreDeps {
 	/** The engine folder omo/current pointed at before this update; an old bridge without a pinned engine runs it. */
 	readonly previousEngine: () => string | null;
 	/** Who has one of the files open; null when that cannot be told. */
-	readonly holders: (files: readonly string[]) => readonly Holder[] | null;
+	readonly holders: (files: readonly string[]) => readonly Holder[] | null | Promise<readonly Holder[] | null>;
 	/** Stops this gateway's processes of one engine folder, or with null both bridges and every engine; false when one is left. */
 	readonly stop: (engine: string | null) => Promise<boolean>;
 	readonly start: (record: SlotRecord) => Promise<string | null>;
@@ -329,10 +332,10 @@ export function engineStore(deps: EngineStoreDeps): EngineStore {
 	const waitFree = async (dir: string, foreignOnly: boolean): Promise<string | null> => {
 		const deadline = deps.now() + HOLD_WAIT_MS;
 		for (;;) {
-			const found = deps.holders([DB, WAL, SHM].map((name) => join(dir, name)).filter((file) => existsSync(file)));
+			const found = await deps.holders([DB, WAL, SHM].map((name) => join(dir, name)).filter((file) => existsSync(file)));
 			const left = foreignOnly ? found?.filter((holder) => !holder.ours) : found;
 			if (left?.length === 0) return null;
-			if (deps.now() >= deadline) return left == null ? say(HOLDERS_UNKNOWN) : say(HELD, { programs: left.map((holder) => `${holder.name} pid ${holder.pid}`).join(", ") });
+			if (deps.now() >= deadline) return left == null ? say(HOLDERS_UNKNOWN) : say(HELD, { programs: left.map((holder) => `${holder.name} pid ${holder.pid}`.trim()).join(", ") });
 			await deps.sleep(HOLD_POLL_MS);
 		}
 	};
@@ -357,7 +360,7 @@ export function engineStore(deps: EngineStoreDeps): EngineStore {
 			if (settings.written !== undefined && live !== settings.written && !renamedOnly(before, settings.path)) return say(SETTINGS_CHANGED, { file: deps.shownPath(settings.path), before: deps.shownPath(before) });
 			// Nobody saw the engine write this content (it failed before its first session was checked, or the old engine wrote again): it stays next to the file.
 			if (live !== settings.written) copyFile(settings.path, `${settings.path}.bak.new-engine-${id}`);
-			renameSync(before, settings.path);
+			replaceFile(before, settings.path);
 			deps.log(`설정 파일을 업데이트 전으로 되돌려 놓았습니다: ${deps.shownPath(settings.path)}`);
 			return null;
 		} catch (error) {
@@ -390,7 +393,7 @@ export function engineStore(deps: EngineStoreDeps): EngineStore {
 		for (const name of inboxFiles(dir)) if (!(name in files)) rmSync(join(dir, name), { force: true });
 		for (const name of Object.keys(files)) if (name !== DB) copyFile(join(source, name), join(dir, name));
 		for (const name of [WAL, SHM]) rmSync(join(dir, name), { force: true });
-		if (DB in files) renameSync(staged, join(dir, DB));
+		if (DB in files) replaceFile(staged, join(dir, DB));
 		else {
 			rmSync(join(dir, DB), { force: true });
 			rmSync(staged);
@@ -428,7 +431,7 @@ export function engineStore(deps: EngineStoreDeps): EngineStore {
 				const files = Object.fromEntries(storeFiles(partial).map((name) => [name, digest(join(partial, name))]));
 				const manifest: Manifest = { id, at: new Date(deps.now()).toISOString(), store, schema, state: "ready", files, ...(settings === null ? {} : { settings }) };
 				writeJson(join(partial, MANIFEST), manifest);
-				renameSync(partial, pathOf(id));
+				moveFolder(partial, pathOf(id));
 				for (const name of entries()) if (name !== id) drop(name);
 				deps.log(`공유 저장소 사본을 만들었습니다: ${id} (스키마 ${schema}, 새 엔진 지원 ${next ?? "?"})`);
 				return null;
@@ -455,7 +458,7 @@ export function engineStore(deps: EngineStoreDeps): EngineStore {
 			if (manifest === null) return NOTHING;
 			const failed = (reason: string, full = false): PutBack => {
 				deps.log(`공유 저장소 사본을 되돌려 놓지 못했습니다: ${reason}`);
-				return { note: say(NOT_RESTORED, { reason, folder: `${deps.shownFolder}/${manifest.id}` }), full };
+				return { note: say(NOT_RESTORED, { reason, folder: deps.shownPath(pathOf(manifest.id)) }), full };
 			};
 			const readable = Math.max(manifest.schema, supportOf(engineOf(old)) ?? 0);
 			const raised = async () => {
@@ -526,10 +529,76 @@ export function engineProcesses(ps: string, roots: readonly string[], engine: st
 	});
 }
 
-export function systemEngineStore(launchd: LaunchdDeps, ctx: LaunchdContext, config: () => Readonly<Record<string, string>>, log: (line: string) => void): EngineStore {
+/** `path` with ~ for the home folder. */
+export function underHome(userHome: string, path: string, platform: string = process.platform): string {
+	return insideFolder(userHome, path, platform) ? `~${path.slice(userHome.length)}` : path;
+}
+
+/**
+ * Improvement 700: what ps, lsof and launchctl do on a Mac. The supervisor ends a bridge together with its engine, and an engine
+ * counts as gone when its pipe no longer answers. A service is stopped and never removed: the full rollback starts it again.
+ * Whatever cannot be told comes back as "not stopped" or null, so the store stays as it is.
+ */
+export function windowsEngines(launchd: LaunchdDeps, ctx: LaunchdContext, config: () => Readonly<Record<string, string>>, log: (line: string) => void,
+	read: typeof openFiles = openFiles): Pick<EngineStoreDeps, "holders" | "stop" | "start"> {
+	/** The bridges the supervisor of this home knows. None is started for this: it would start the services too. */
+	const supervised = async () => {
+		if (launchd.windows === undefined) throw new Error("windows_dependencies_missing");
+		const win = await launchd.windows(ctx);
+		const record = win.control();
+		if (record === null || !win.alive(record.pid)) throw new Error("supervisor_not_running");
+		const { services } = await win.request(record, { action: "status" }) as { readonly services: readonly ServiceStatus[] };
+		return { win, record, bridges: RUNTIME_SLOTS.flatMap((slot) => services.filter(({ name }) => name === `bridge${slotSuffix(slot)}`).map(({ name, pid }) => ({ slot, name, pid }))) };
+	};
+	return {
+		holders: async (files) => {
+			if (files.length === 0) return [];
+			try {
+				const { bridges } = await supervised();
+				const roots = new Set(bridges.flatMap(({ pid }) => pid === null ? [] : [pid]));
+				const found = read(files);
+				return found.holders.map((holder) => ({ ...holder, ours: descendsFrom(holder.pid, roots, found.parents) }));
+			} catch (error) {
+				log(`공유 저장소를 쓰는 프로그램을 확인하지 못했습니다: ${reasonOf(error)}`);
+				return null;
+			}
+		},
+		stop: async (engine) => {
+			try {
+				const slots = engine === null ? RUNTIME_SLOTS : (readRegistry(ctx.paths.slotsFile)?.slots ?? []).filter((record) => record.engine === engine).map(({ slot }) => slot);
+				if (slots.length === 0) return true;
+				const { win, record, bridges } = await supervised();
+				await Promise.all(bridges.filter(({ slot }) => slots.includes(slot)).map(({ name }) => win.request(record, { action: "stop", name })));
+				const agent = agentDir({ ...ctx.env, ...config() });
+				const deadline = launchd.now() + STOP_WAIT_MS + KILL_WAIT_MS;
+				for (;;) {
+					const left = (await win.engines(agent)).filter((name) => slots.some((slot) => name === `engine (slot ${slot})`));
+					if (left.length === 0) return true;
+					if (launchd.now() >= deadline) {
+						log(`엔진이 아직 응답합니다: ${left.join(", ")}`);
+						return false;
+					}
+					await launchd.sleep(HOLD_POLL_MS);
+				}
+			} catch (error) {
+				log(`엔진을 멈추지 못했습니다: ${reasonOf(error)}`);
+				return false;
+			}
+		},
+		start: async (record) => {
+			try {
+				// Loaded on Windows only, because src/supervisor/ imports src/cli/launchd.ts.
+				return await (await import("../supervisor/commands.ts")).startSlot(launchd, ctx, record, config());
+			} catch (error) {
+				return reasonOf(error);
+			}
+		},
+	};
+}
+
+export function systemEngineStore(launchd: LaunchdDeps, ctx: LaunchdContext, config: () => Readonly<Record<string, string>>, log: (line: string) => void,
+	platform: string = process.platform): EngineStore {
 	const { paths } = ctx;
-	const folder = join(updateDir(paths.home), COPY_FOLDER);
-	const shown = (path: string) => path.replace(`${ctx.userHome}/`, "~/");
 	const running = (engine: string | null): number[] | null => {
 		const ps = output(["ps", "-axww", "-o", "pid=,command="]);
 		const roots = [...new Set([paths.omo, existsSync(paths.omo) ? realpathSync(paths.omo) : paths.omo])];
@@ -544,9 +613,8 @@ export function systemEngineStore(launchd: LaunchdDeps, ctx: LaunchdContext, con
 		}
 	};
 	return engineStore({
-		folder,
-		shownFolder: shown(folder),
-		shownPath: shown,
+		folder: join(updateDir(paths.home), COPY_FOLDER),
+		shownPath: (path) => underHome(ctx.userHome, path, platform),
 		settings: () => {
 			const env = { ...ctx.env, ...config() };
 			const dir = env.OMO_HOME?.trim() || join(ctx.userHome, ".omo");
@@ -590,6 +658,7 @@ export function systemEngineStore(launchd: LaunchdDeps, ctx: LaunchdContext, con
 			const booted = await bootstrap(launchd, ctx, plistPath(ctx.userHome, slotLabel(paths.launchdPrefix, record.slot)));
 			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl ${booted.code}`;
 		},
+		...(isWindows(platform) ? windowsEngines(launchd, ctx, config, log) : {}),
 		log,
 		now: launchd.now,
 		sleep: launchd.sleep,

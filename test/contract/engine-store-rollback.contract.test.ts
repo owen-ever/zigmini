@@ -74,7 +74,7 @@ test.if(Boolean(OLD && NEW))("an update that fails after the new engine raised t
 		const old = record("a", "active", ports.get("old")!, "old");
 		const restarted = Promise.withResolvers<{ readonly url: string }>();
 		const store = engineStore({
-			folder: join(h.home, "update", "engine-store"), shownFolder: "engine-store", store: () => gateway,
+			folder: join(h.home, "update", "engine-store"), store: () => gateway,
 			shownPath: (path) => path, settings: () => realpathSync(settings),
 			support: (engine) => {
 				try {

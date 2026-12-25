@@ -10,7 +10,7 @@ import { type Accepted, decoder, encode, type Exit, type Reply, type Request, ty
  * to pi-pty's TerminalSession as its backend, so output, screen, exit and stop work as with a command the engine started itself.
  */
 export const KEEPER = Symbol.for("zgw.commandKeeper");
-const ENTRY = join(import.meta.dir, "../../host/omo-bridge/command-keeper.ts");
+const HOST = join(import.meta.dir, "../../host/omo-bridge");
 const READY_MS = 10_000;
 /** A Unix socket path has room for 104 bytes on macOS. */
 const SOCKET_PATH_MAX = 103;
@@ -72,7 +72,7 @@ export class KeeperClient {
 			const secret = randomBytes(32).toString("hex");
 			if (Buffer.byteLength(socket) > SOCKET_PATH_MAX) throw new Error("keeper_socket_path_too_long");
 			mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-			await this.launch(socket, secret, pty);
+			await this.launch(socket, secret, pty, this.dir);
 			const { connection } = await greet(socket, { op: "hold", secret });
 			// The next command starts a new keeper when this one is gone; its commands ended with it.
 			connection.on("close", () => { this.running = null; });
@@ -86,16 +86,28 @@ export class KeeperClient {
 }
 
 /**
+ * What starts a keeper. A Mac runs it with four variables. On Windows a launcher starts it (command-keeper-launch.ts), which drops the
+ * session's settings and keeps the system's variables; the working folder is the keepers' own, which no update removes.
+ */
+export function keeperProgram(socket: string, pty: string, dir: string, platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env) {
+	if (platform === "win32") return { args: [join(HOST, "command-keeper-launch.ts"), socket, pty, dir], cwd: dir, env };
+	return { args: [join(HOST, "command-keeper.ts"), socket, pty], cwd: "/", env: { PATH: env.PATH, HOME: env.HOME, TMPDIR: env.TMPDIR, LANG: env.LANG } };
+}
+
+/**
  * A process of its own session, so launchd's stop of the bridge's process group does not reach it. Its arguments name the engine
  * folder: the cleanup keeps an engine folder that a running process names. The secret goes over stdin, never into the arguments.
  */
-export async function launchKeeper(socket: string, secret: string, pty: string): Promise<void> {
-	const child = spawn(process.execPath, [ENTRY, socket, pty], { detached: true, windowsHide: true, stdio: ["pipe", "pipe", "ignore"], cwd: "/",
-		env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, LANG: process.env.LANG } });
+export async function launchKeeper(socket: string, secret: string, pty: string, dir: string, platform: NodeJS.Platform = process.platform): Promise<void> {
+	const { args, cwd, env } = keeperProgram(socket, pty, dir, platform);
+	const child = spawn(process.execPath, args, { detached: true, windowsHide: true, stdio: ["pipe", "pipe", "ignore"], cwd, env });
 	const ready = Promise.withResolvers<void>();
 	const timeout = setTimeout(() => ready.reject(new Error("keeper_not_ready")), READY_MS);
 	child.on("error", ready.reject);
-	child.on("exit", (code) => ready.reject(new Error(`keeper_exited:${code}`)));
+	const exited = (code: number | null) => ready.reject(new Error(`keeper_exited:${code}`));
+	// The launcher ends before the keeper is ready; the keeper's own end closes the pipe it got.
+	child.on("exit", (code) => { if (platform !== "win32" || code !== 0) exited(code); });
+	if (platform === "win32") child.stdout.on("end", () => exited(null));
 	child.stdout.on("data", () => ready.resolve());
 	child.stdin.end(`${secret}\n`);
 	try {

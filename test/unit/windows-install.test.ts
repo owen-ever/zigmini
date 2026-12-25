@@ -16,8 +16,6 @@ const MAC_HOST = new Set([
 	"mac-link-keeps-the-raw-value-and-switches-by-rename",
 	"windows-candidate-starts-from-omo-js-and-refuses-an-escape",
 	"mac-candidate-starts-from-the-bin-link",
-	"windows-build-gets-a-senpi-cmd-when-new-and-when-reused",
-	"mac-build-gets-no-senpi-cmd",
 ]);
 for (const guard of GUARDS) (MAC_HOST.has(guard.name) ? onMac : test)(`windows install: ${guard.name}`, () => guard.run({ ...link, ...installer, ...moveFolder, ...handoff, ...omoVersion }));
 

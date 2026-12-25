@@ -11,7 +11,7 @@ export interface EngineSocketOptions {
 }
 
 /** The node_modules folder of the engine that `binary` starts. */
-export function engineModules(binary: string): string {
+function engineModules(binary: string): string {
 	return dirname(dirname(dirname(realpathSync(binary))));
 }
 

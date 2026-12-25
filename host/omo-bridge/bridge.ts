@@ -13,7 +13,7 @@ import { dropLeftParks } from "../../src/engine/left-parks.ts";
 import { connectEngineSocket } from "../../src/engine/rpc-socket.ts";
 import { askEngine, bridgeAgentDir, engineCwd, engineProbe, waitForEngine } from "../../src/engine/ready.ts";
 import { gitBashEnv } from "../../src/engine/git-bash.ts";
-import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop, writeEngineDrainRequest } from "../../src/engine/windows-stop.ts";
+import { clearDrainFolders, createDrainFolder, type DrainFolder, removeDrainFolder, WindowsEngineStop } from "../../src/engine/windows-stop.ts";
 import { isWindows } from "../../src/runtime/platform.ts";
 import { shutdownAnswer } from "../../src/runtime/shutdown-request.ts";
 import { childEnv, endTree } from "../../src/runtime/windows-process.ts";
@@ -152,7 +152,7 @@ function spawnOmo(): Subprocess {
 	const binary = nativeBinary;
 	windowsStop = drainFolder === null ? null : new WindowsEngineStop(child, {
 		connect: () => connectEngineSocket({ socketPath, binary, agentDir }),
-		request: () => writeEngineDrainRequest(binary, drainFolder.env),
+		request: async () => requestDrain(drainFolder.request),
 		endTree, sleep: Bun.sleep, log: logBridgeError,
 	});
 	const startedAt = Date.now();
