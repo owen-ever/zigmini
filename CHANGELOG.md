@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 791, work 9452e8b1): a work whose command can't be delivered now says so, also when more commands wait behind it. Why: the card only looked at the newest command. Once a second one waited behind the failed one, the card read "sending", and nobody heard that the work stood still.
+  - The card reads **Stopped** with the cause, for example that the computer is short of memory. A single failed command read **Checking** until now.
+  - Main hears of it once per stuck command, when it has been failing for ten minutes. A short failure wakes nobody, and main gets no second notice for something it was already asked about. No step for users.
 - Fix (bug 800, work 9452e8b1): when you ask for an update twice at almost the same time, the second request is now refused with "An update is already in progress". Why: the gateway only noted an update as running after it had fetched the new version. A second request that came in meanwhile got through as well. One of the two then couldn't start the update helper, and the running update showed as failed until it finished.
   - It also decides which version you get. If the two asked for different versions, the one that finished fetching last won. Now it's always the first request.
   - A first request that ends early (no connection, a notice to agree to, a failed backup) doesn't block the next one. The web page, the app and `zigmini update` all use this code. No step for users.
