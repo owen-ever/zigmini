@@ -781,7 +781,7 @@ interface QuestionCard {
 }
 
 /** The card of a decision the gateway keeps open without an engine's wait on it. */
-type ReleasedCard = Omit<QuestionCard, "method"> & { method: "question" | "select"; decisionId: string };
+type ReleasedCard = Omit<QuestionCard, "method"> & { decisionId: string; method: "question" | "select" };
 
 function releasedCard(d: Decision): ReleasedCard {
 	const payload = d.payload as { title?: unknown; detail?: unknown; options?: unknown; questions?: unknown };

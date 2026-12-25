@@ -3387,6 +3387,7 @@
   - 작업 세션의 보안검사 카드에도 같은 10분 제한이 있습니다(`src/approvals.ts`의 `DialogGate`). 시간이 지나면 작업은 "허가하지 않음"으로 듣습니다. 바꿀지는 운영자가 정합니다.
   - 답한 뒤 main이 긴 도구 호출을 10분 넘게 하거나 엔진이 10분 넘게 꺼져 있으면 허가가 먼저 끝납니다. 이때는 검사가 다시 돌고 새 카드가 뜹니다.
   - 이 버전으로 업데이트할 때 열려 있던 main의 옛 카드는 한 번 닫힙니다. 옛 가드가 올린 카드에는 게이트웨이가 보관할 정보가 없습니다.
+- **시험:** `test/unit/git-guard-held.guards.ts`(48개, 모두 뮤테이션 감시), `test/unit/git-guard-turn-end.guards.ts`(작업의 카드), `test/contract/git-guard-idle-main.contract.test.ts`(실제 게이트웨이와 엔진). 버그 812의 테스트에서 바꾼 기대값은 `.omo/evidence/f19a4d15/changed-812-expectations.md`에 있습니다.
 - **담당 / 예정 버전 / 상태:** 작업 f19a4d15 / 다음 배포 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/f19a4d15/`, `src/security/git-guard.ts`의 `answerCard`·`aboutCard`·`settlesCard`, `host/omo-bridge/git-guard.ts`의 `handOver`, `src/decisions.ts`의 `holdGuardCard`, `src/hub.ts`의 `tellGuard`.
 
