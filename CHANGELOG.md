@@ -9,6 +9,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - Questions that a work doesn't have to wait for behave as before.
   - A card that an older version has already cut off still only offers a status check.
   - This is a change of the engine patch `required-question-safe-point` in the engine `0.0.1-beta`. The update installs it, so there's no step for users.
+- Fix (bug 810, work f4429d19): an update no longer loses a question that a work asked beside something else. Why: a work that only waits for you moves to the new engine at once and asks again there. If a command was still running or a message was waiting, the update cut that step after ten minutes and cancelled the question, too.
+  - The question now comes back on the same card in the new engine. The update still doesn't wait for your answer.
+  - The new engine first tells the work what was cut and that its question is open again, so it doesn't ask a second time. It doesn't run the cut command again by itself.
+  - This is a change of the engine patch `update-background` in the engine `0.0.1-beta`. The update installs it, so there's no step for users.
 - Fix (bug 811, work f4429d19): a question that comes back after an update or a restart stays open until you answer it. Why: such a question waits without a running turn, so the engine took the session for an idle one. After about 30 minutes it closed the session and cancelled the question with it.
   - Only a session with a required question that still waits is kept. Once you've answered, it's closed after the usual idle time again.
   - This is an engine patch (`question-idle-sweep`) in the engine `0.0.1-beta`. The update installs it, so there's no step for users.
@@ -17,7 +21,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
   - The check still does its job. A path in a folder that moved is refused with its new location, also when it's too long. So is a path the engine really can't check, such as one in a folder you've locked.
   - The bug is in the original engine (OMO 5.1.188). The fix is the engine patch `text-is-no-path`; it works once the engine file is built with it. You don't have to do anything when you update.
   - The notes also list bug 816, found on the way and not fixed yet: a path in a folder that another user has locked still makes the engine refuse the call.
-- Docs (bugs 810 to 813, work f4429d19): the notes list four new bugs that were found while bug 809 was being fixed. In three of them a card ends before you've answered it. No change for users yet.
+- Docs (bugs 810 to 813, work f4429d19): the notes list four new bugs that were found while bug 809 was being fixed. In three of them a card ends before you've answered it. Bugs 810, 811 and 813 are fixed in the entries above.
   - Bug 810: an update that has to cut a step after ten minutes also drops the question that was waiting beside it.
   - Bug 811: a question that comes back after an update or a restart is cancelled after about 30 minutes.
   - Bug 812: main's card of the Git security check is cancelled when main's turn ends.

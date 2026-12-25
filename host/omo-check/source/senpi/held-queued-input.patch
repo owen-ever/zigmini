@@ -1,8 +1,8 @@
 diff --git a/packages/coding-agent/src/core/agent-session.ts b/packages/coding-agent/src/core/agent-session.ts
-index 34e976d1..2fd5f3c2 100644
+index 9ab4f724..3ee8d7f8 100644
 --- a/packages/coding-agent/src/core/agent-session.ts
 +++ b/packages/coding-agent/src/core/agent-session.ts
-@@ -11777,10 +11777,21 @@ export class AgentSession {
+@@ -11799,10 +11799,21 @@ export class AgentSession {
  	 * hold error instead of staying parked on an idle session. A person's TUI input stays queued and visible: they see
  	 * the error and decide. It has a client id too (senpi#3549), so its id namespace tells it apart. Inputs snapshotted
  	 * once, so input arriving during the refusal is not refused with them.

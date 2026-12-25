@@ -1,0 +1,218 @@
+bun test v1.4.2 (744846f84)
+
+test/engine-source/update-background.test.ts:
+(pass) engine source update-background: a running session is asked once, leaves its cells and holds its automatic turns, and an idle one closes without a notice [1116.87ms]
+(pass) engine source update-background: the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits [0.26ms]
+(pass) engine source update-background: a foreground cell detaches for the move as it does for steering [0.16ms]
+(pass) engine source update-background: a turn that ended for the move is gone on with by exactly one notice [0.28ms]
+(pass) engine source update-background: a step is cut only after ten minutes, once, and the notice names what was cut [0.72ms]
+(pass) engine source update-background: a call that still waited for its permission is named as not run, with every call after it [0.11ms]
+275 | 			return { calls: move.calls.slice(ASKED.length), notice: move.sent[0]!.content };
+276 | 		};
+277 | 		const recorded = (id: string) => ["ask-user:interrupted " + id, "detach " + id];
+278 | 		const open = "Your required question is open again", between = "between two steps";
+279 | 		const beside = cut(["asks", "live"], ["asks"]);
+280 | 		deepStrictEqual(beside.calls, [...recorded("asks"), "abort turn"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   'ask-user:interrupted asks',
+-   'detach asks',
+    'abort turn'
+  ]
+
+ generatedMessage: true,
+     actual: [ "abort turn" ],
+   expected: [ "ask-user:interrupted asks", "detach asks", "abort turn" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (/private/tmp/zgw809-f4429d19/810-red-tree/test/engine-source/update-background.guards.ts:280:3)
+(fail) engine source update-background: a cut records the required questions before it ends the turn, and the notice names them as open and not as cut [1.30ms]
+(pass) engine source update-background: a cut without a required question records nothing, and its notice is the one it was [0.09ms]
+308 | 	} },
+309 | 	{ name: "a required question beside a running tool is asked again by the next engine under its own call id, and the tool is not run again", run: onEndpoint(async (m, t) => {
+310 | 		for (const during of [false, true]) {
+311 | 			const old = await asking(m, t, { tool: true });
+312 | 			const next = await old.cut(during);
+313 | 			strictEqual(next.asked?.requestId, ASK, "asked again, answer during the cut: " + during);
+         ^
+AssertionError: asked again, answer during the cut: false
++ actual - expected
+
++ undefined
+- 'call_question'
+
+ generatedMessage: false,
+     actual: undefined,
+   expected: "call_question",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw809-f4429d19/810-red-tree/test/engine-source/update-background.guards.ts:313:4
+      at /private/tmp/zgw809-f4429d19/810-red-tree/test/engine-source/restart-contract.guards.ts:137:14
+      at processTicksAndRejections (native:7:39)
+(fail) engine source update-background: a required question beside a running tool is asked again by the next engine under its own call id, and the tool is not run again [152.30ms]
+(pass) engine source update-background: a question answered before the cut keeps its answer and is not asked again [71.93ms]
+342 | 			ok(!request.includes("was cut after a wait"), "something is named as cut");
+343 | 		};
+344 | 		// The engine's own message starts a turn after the one of the notice.
+345 | 		const old = await asking(m, t, { queued });
+346 | 		const next = await old.cut();
+347 | 		strictEqual(next.asked?.requestId, ASK);
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'call_question'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "call_question",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw809-f4429d19/810-red-tree/test/engine-source/update-background.guards.ts:347:3
+      at /private/tmp/zgw809-f4429d19/810-red-tree/test/engine-source/restart-contract.guards.ts:137:14
+      at processTicksAndRejections (native:7:39)
+(fail) engine source update-background: a required question beside a queued message is asked again, and the model reads the notice before or with the message [73.22ms]
+366 | 			const s = fakeSession(m, { _handOver: { inputRestored: true, reopenedDrained: true, ran: false }, _drainingHere: false, isStreaming: false, pendingMessageCount: 1,
+367 | 				_engineTurnHold: { releasing, messages: () => sources.map((source) => ({ source })), getHold: () => undefined }, _drainJoinedInput: () => { turns++; } });
+368 | 			own(s, "_runHandedOverInput").call(s);
+369 | 			return turns;
+370 | 		};
+371 | 		deepStrictEqual([starts(true, ["monitor", HANDOFF]), starts(false, [HANDOFF]), starts(true, ["monitor"]), starts(true, [])], [0, 1, 1, 1]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+-   0,
+    1,
+    1,
+    1,
++   1
+  ]
+
+ generatedMessage: true,
+     actual: [ 1, 1, 1, 1 ],
+   expected: [ 0, 1, 1, 1 ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (/private/tmp/zgw809-f4429d19/810-red-tree/test/engine-source/update-background.guards.ts:371:3)
+      at processTicksAndRejections (native:7:39)
+(fail) engine source update-background: a person's message waits only for a notice of the move that is starting its turn right now [0.33ms]
+(pass) engine source update-background: a session that closes starts no turn: the message stays in custody, and an itemized batch learns that it was refused [0.37ms]
+(pass) engine source update-background: a turn still being prepared when its session closes asks the model nothing [35.05ms]
+(pass) engine source update-background: a session waits two minutes for its cells, counted from the end of its turn [0.14ms]
+(pass) engine source update-background: an open that delivers a waiting message answers first, and the turn it starts asks the model after that [42.50ms]
+(pass) engine source update-background: two waiting messages do not make an open wait for the turn that waits for it [37.18ms]
+(pass) engine source update-background: a session the gateway opens before the new host does goes on with what the move left, a cut run too [139.73ms]
+(pass) engine source update-background: an idle session that moved has no notice: the drain's hold alone lets the gateway's open deliver what waited [41.88ms]
+senpi rpc session rpc-91d7141b-a963-3 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: a drain asks every session, and one with a live cell stays [59.70ms]
+senpi rpc session rpc-91d7141b-a963-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-3 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-4 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-6 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-5 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: one session leaves a serving host, which keeps the others and may open it again [51.93ms]
+(pass) engine source update-background: a session handle names its host [0.14ms]
+(pass) engine source update-background: a background command that ended with its engine wakes the session, and nothing to tell does not [0.13ms]
+(pass) engine source update-background: the gateway's open of a session a crash cut starts nothing and keeps its updates held [20.89ms]
+senpi rpc session rpc-91d7141b-a963-2 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+senpi rpc session rpc-91d7141b-a963-1 teardown failed: TypeError: this.session.beginClose is not a function. (In 'this.session.beginClose()', 'this.session.beginClose' is undefined)
+(pass) engine source update-background: a drain parks an idle session and leaves a running one until its turn ends [14.33ms]
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'packages/agent/src/agent.ts',
+    'packages/coding-agent/src/core/agent-session-runtime.ts',
+    'packages/coding-agent/src/core/agent-session.ts',
+-   'packages/coding-agent/src/core/engine-turn-hold-notices.ts',
+    'packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts',
+    'packages/coding-agent/src/core/host-restart-continuation.ts',
+    'packages/coding-agent/src/core/lifecycle-session-binding.ts',
+    'packages/coding-agent/src/core/work-obligations.ts',
+    'packages/coding-agent/src/modes/rpc/host-capabilities.ts',
+
+ generatedMessage: true,
+     actual: [
+  "packages/agent/src/agent.ts", "packages/coding-agent/src/core/agent-session-runtime.ts",
+  "packages/coding-agent/src/core/agent-session.ts", "packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts",
+  "packages/coding-agent/src/core/host-restart-continuation.ts", "packages/coding-agent/src/core/lifecycle-session-binding.ts",
+  "packages/coding-agent/src/core/work-obligations.ts", "packages/coding-agent/src/modes/rpc/host-capabilities.ts",
+  "packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts", "packages/coding-agent/src/modes/rpc/method-classes.ts",
+  "packages/coding-agent/src/modes/rpc/method-effects.ts", "packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts",
+  "packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts", "packages/coding-agent/src/modes/rpc/session-drain.ts",
+  "packages/coding-agent/src/modes/rpc/session-registry.ts", "packages/coding-agent/src/modes/rpc/session-router-occupancy.ts",
+  "packages/coding-agent/src/modes/rpc/session-router-open.ts", "packages/coding-agent/src/modes/rpc/session-router-routing.ts",
+  "packages/coding-agent/src/modes/rpc/worker-session-registry.ts"
+],
+   expected: [
+  "packages/agent/src/agent.ts", "packages/coding-agent/src/core/agent-session-runtime.ts",
+  "packages/coding-agent/src/core/agent-session.ts", "packages/coding-agent/src/core/engine-turn-hold-notices.ts",
+  "packages/coding-agent/src/core/extensions/builtin/terminal/restore-digest.ts", "packages/coding-agent/src/core/host-restart-continuation.ts",
+  "packages/coding-agent/src/core/lifecycle-session-binding.ts", "packages/coding-agent/src/core/work-obligations.ts",
+  "packages/coding-agent/src/modes/rpc/host-capabilities.ts", "packages/coding-agent/src/modes/rpc/method-classes-schema-host.ts",
+  "packages/coding-agent/src/modes/rpc/method-classes.ts", "packages/coding-agent/src/modes/rpc/method-effects.ts",
+  "packages/coding-agent/src/modes/rpc/rpc-host-command-types.ts", "packages/coding-agent/src/modes/rpc/rpc-host-response-types.ts",
+  "packages/coding-agent/src/modes/rpc/session-drain.ts", "packages/coding-agent/src/modes/rpc/session-registry.ts",
+  "packages/coding-agent/src/modes/rpc/session-router-occupancy.ts", "packages/coding-agent/src/modes/rpc/session-router-open.ts",
+  "packages/coding-agent/src/modes/rpc/session-router-routing.ts", "packages/coding-agent/src/modes/rpc/worker-session-registry.ts"
+],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at processTicksAndRejections (native:7:39)
+(fail) engine source update-background: the patch changes the files this list names [0.29ms]
+(pass) engine source update-background, engine without the patch fails: a running session is asked once, leaves its cells and holds its automatic turns, and an idle one closes without a notice [0.12ms]
+(pass) engine source update-background, engine without the patch fails: the run of a session that moves ends once a step with tool results is recorded, after the steering that already waits [0.18ms]
+(pass) engine source update-background, engine without the patch fails: a foreground cell detaches for the move as it does for steering [0.08ms]
+(pass) engine source update-background, engine without the patch fails: a turn that ended for the move is gone on with by exactly one notice [0.02ms]
+(pass) engine source update-background, engine without the patch fails: a step is cut only after ten minutes, once, and the notice names what was cut [0.01ms]
+(pass) engine source update-background, engine without the patch fails: a call that still waited for its permission is named as not run, with every call after it
+(pass) engine source update-background, engine without the patch fails: a cut records the required questions before it ends the turn, and the notice names them as open and not as cut
+(pass) engine source update-background, engine without the patch fails: a cut without a required question records nothing, and its notice is the one it was
+(pass) engine source update-background, engine without the patch fails: a required question beside a running tool is asked again by the next engine under its own call id, and the tool is not run again [31.95ms]
+(pass) engine source update-background, engine without the patch fails: a question answered before the cut keeps its answer and is not asked again [13.36ms]
+(pass) engine source update-background, engine without the patch fails: a required question beside a queued message is asked again, and the model reads the notice before or with the message [12.38ms]
+(pass) engine source update-background, engine without the patch fails: a person's message waits only for a notice of the move that is starting its turn right now [0.14ms]
+(pass) engine source update-background, engine without the patch fails: a session that closes starts no turn: the message stays in custody, and an itemized batch learns that it was refused [0.35ms]
+(pass) engine source update-background, engine without the patch fails: a turn still being prepared when its session closes asks the model nothing [22.31ms]
+(pass) engine source update-background, engine without the patch fails: a session waits two minutes for its cells, counted from the end of its turn [0.06ms]
+(pass) engine source update-background, engine without the patch fails: an open that delivers a waiting message answers first, and the turn it starts asks the model after that [11.71ms]
+(pass) engine source update-background, engine without the patch fails: two waiting messages do not make an open wait for the turn that waits for it [11.17ms]
+(pass) engine source update-background, engine without the patch fails: a session the gateway opens before the new host does goes on with what the move left, a cut run too [20018.67ms]
+(pass) engine source update-background, engine without the patch fails: an idle session that moved has no notice: the drain's hold alone lets the gateway's open deliver what waited [20020.62ms]
+(pass) engine source update-background, engine without the patch fails: a drain asks every session, and one with a live cell stays [30.30ms]
+(pass) engine source update-background, engine without the patch fails: one session leaves a serving host, which keeps the others and may open it again [0.20ms]
+(pass) engine source update-background, engine without the patch fails: a session handle names its host [0.12ms]
+(pass) engine source update-background, engine without the patch fails: a background command that ended with its engine wakes the session, and nothing to tell does not [0.05ms]
+(pass) engine source update-background, engine without the patch also holds: the gateway's open of a session a crash cut starts nothing and keeps its updates held [19.61ms]
+(pass) engine source update-background, engine without the patch also holds: a drain parks an idle session and leaves a running one until its turn ends [26.55ms]
+
+5 tests failed:
+(fail) engine source update-background: a cut records the required questions before it ends the turn, and the notice names them as open and not as cut [1.30ms]
+(fail) engine source update-background: a required question beside a running tool is asked again by the next engine under its own call id, and the tool is not run again [152.30ms]
+(fail) engine source update-background: a required question beside a queued message is asked again, and the model reads the notice before or with the message [73.22ms]
+(fail) engine source update-background: a person's message waits only for a notice of the move that is starting its turn right now [0.33ms]
+(fail) engine source update-background: the patch changes the files this list names [0.29ms]
+
+ 46 pass
+ 5 fail
+ 23 expect() calls
+Ran 51 tests across 1 file. [44.88s]
