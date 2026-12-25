@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (bug 791, the cause, work 9452e8b1): the gateway now tries again by itself when it can't open a work's session for a reason that passes, such as too little memory or a session that is just closing. Why: it only did so after a reconnect. A command that failed in between waited until the next instruction, a reconnect or a restart, even when the session could have been opened again long before.
+  - The first try comes after 30 seconds, or later if the engine asks for more time. The wait then doubles, up to ten minutes. Once the session opens, the waiting commands go out in their order.
+  - A refusal that can't pass isn't tried again, as before. Main is asked about it at once. No step for users.
 - Fix (bugs 794 and 802, work 9452e8b1): a card you've just answered no longer comes back as "needs review" while the answer is on its way. Why: when a turn ends, the gateway reads the session and then marks every answer without a receipt. It also marked answers that you sent while it was still reading, although they weren't part of that turn. The same happened when a card was read again and that read failed.
   - Only answers sent before the turn ended, or before the read began, are judged now. This covers questions, permission cards and the dialogs of the engine, for main and for works.
   - When the engine asks a question again, the gateway sends the answer it kept. That answer now counts from the moment it goes out. An older one went into review at once.

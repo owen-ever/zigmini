@@ -314,11 +314,11 @@ const ADMISSION_CAUSES: Readonly<Record<string, Text>> = {
 /** Bug 791: true for a refusal that passes and for one that does not, so it names what starts another try and promises no delivery. */
 const ADMISSION_ALERT: Text = {
 	en: "Work watcher: command {seq} could not be delivered to the work session ({cause}). It has been failing since {since} or earlier. " +
-		"The command is kept, and the later commands wait behind it. A new instruction or a cancel for this work, an engine reconnect or a gateway restart makes the gateway try again, " +
-		"but the same error can come back. The stored work status was not changed. Check the cause, then send the work a new instruction or a cancel if it is still needed. Don't ask the operator about this notice.",
+		"The command is kept, and the later commands wait behind it. The gateway tries again by itself if the error is one that can pass. After any error it tries again on a new instruction or a cancel for this work, " +
+		"an engine reconnect or a gateway restart. The same error can come back. The stored work status was not changed. Check the cause, then send the work a new instruction or a cancel if it is still needed. Don't ask the operator about this notice.",
 	ko: "작업 감시자: 명령 {seq}을(를) 작업 세션에 전달하지 못했습니다({cause}). 늦어도 {since}부터 계속 실패하고 있습니다. " +
-		"이 명령은 지워지지 않았고, 뒤의 명령은 이 명령 뒤에서 기다립니다. 이 작업에 새 지시나 취소를 보내거나, 엔진이 다시 연결되거나, 게이트웨이가 다시 시작하면 게이트웨이가 다시 시도합니다. " +
-		"그래도 같은 오류가 다시 날 수 있습니다. 저장된 작업 상태는 바꾸지 않았습니다. 원인을 확인하고, 아직 필요하면 작업에 새 지시나 취소를 보내세요. 이 알림 때문에 운영자에게 묻지는 마세요.",
+		"이 명령은 지워지지 않았고, 뒤의 명령은 이 명령 뒤에서 기다립니다. 저절로 풀릴 수 있는 오류이면 게이트웨이가 스스로 다시 시도합니다. 어떤 오류든 이 작업에 새 지시나 취소를 보내거나, " +
+		"엔진이 다시 연결되거나, 게이트웨이가 다시 시작하면 다시 시도합니다. 그래도 같은 오류가 다시 날 수 있습니다. 저장된 작업 상태는 바꾸지 않았습니다. 원인을 확인하고, 아직 필요하면 작업에 새 지시나 취소를 보내세요. 이 알림 때문에 운영자에게 묻지는 마세요.",
 };
 const NOTE_AFTER_COMPACTION: Text = {
 	en: "The conversation is being summarized. The instruction goes to the work when the summary is done",

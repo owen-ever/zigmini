@@ -1,0 +1,27 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work-admission-resend.test.ts:
+(pass) bug 791, a refused open is tried again: host_memory_pressure: the session opens again, so both commands go once and in order without anything else happening [32.14ms]
+(pass) bug 791, a refused open is tried again: session_closing: the session opens again, so both commands go once and in order without anything else happening [15.79ms]
+(pass) bug 791, a refused open is tried again: busy with retry_after_ms: the session opens again, so both commands go once and in order without anything else happening [14.71ms]
+(pass) bug 791, a refused open is tried again: the delay doubles from 30 seconds to 10 minutes while the engine goes on refusing [16.34ms]
+(pass) bug 791, a refused open is tried again: a new command that is refused while a try waits does not start the delay again [16.14ms]
+(pass) bug 791, a refused open is tried again: a time the engine asked for is kept: no try comes earlier, not the first one and not a later one [15.32ms]
+(pass) bug 791, a refused open is tried again: a time the engine asked for that is longer than 30 seconds is the first delay, and it doubles [14.78ms]
+(pass) bug 791, a refused open is tried again: an ended work is not tried again; reopened by a new command that is refused too, it is [15.41ms]
+(pass) bug 791, a refused open is tried again: commands that went out by another try are not sent again [15.98ms]
+(pass) bug 791, a refused open is tried again: after a good read ended the wait, a new refusal is tried again after 30 seconds [16.19ms]
+(pass) bug 791, a refused open is tried again: after a late refusal for good ended the wait, a new refusal that can pass is tried again after 30 seconds [16.78ms]
+(pass) bug 791, a refused open is tried again: a try that opens the session but whose read is refused for now sends the commands once, and the next good read ends the refusal [14.91ms]
+(pass) bug 791, a refused open is tried again: the card and main over the whole story: stopped while the tries fail, one notice after ten minutes, normal when a try succeeds [15.64ms]
+(pass) bug 791, kept: host_memory_pressure: the next dispatch opens the session and sends both [14.55ms]
+(pass) bug 791, kept: session_closing: the next dispatch opens the session and sends both [14.79ms]
+(pass) bug 791, kept: busy with retry_after_ms: the next dispatch opens the session and sends both [14.25ms]
+(pass) bug 791, kept: a refusal for good is not tried again by time [13.48ms]
+(pass) bug 791, kept: a disconnect ends the tries, and a refusal that arrives after it starts none [13.91ms]
+(pass) bug 791, kept: a stopped router tries nothing [13.68ms]
+
+ 19 pass
+ 0 fail
+Ran 19 tests across 1 file. [328.00ms]
+exit 0
