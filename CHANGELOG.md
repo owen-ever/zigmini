@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (bug 809, work 5361570b): the notes list a new bug. When a work asks a question it has to wait for, you can't answer the card anymore once that turn has run for six hours. Why: the engine ends every turn after six hours, even one that only waits for you, and the gateway takes no answer for a question that ended this way. The card then only offers a status check, and the work stops without your answer. The entry has the case that was seen, the cause and two possible fixes. No change for users.
 - Fix (bug 796, work 424290bd): `/usage` shows what's left of a Claude account you aren't using, and an account whose limit you reset is used again. Why: the token of a Claude account expires after eight hours, and only a model request on that account renewed it. An account that hit its limit gets no request. So `/usage` said "Token expired", the engine couldn't see that the limit was reset, and the account stayed blocked until the time set at first.
   - The engine now has the Claude CLI renew an expired sign-in: it asks the CLI for the plan usage only. That sends no model request and uses none of your limit. The CLI keeps the new token in its own store, and only one renewal runs at a time.
   - The engine then reads the limit. If there's room again, the block ends within about five minutes, or at once when you send `/usage`.
