@@ -1,0 +1,31 @@
+./android/build.sh test (the Gradle tasks of the CI android job) with the two new words of the closed card, on e1ce5cf10, 2026-12-25 23:58 KST. Exit code 0.
+$ bun run heavy android --clean-env -- ./android/build.sh test
+
+WorkStatusTest > snapshotAndFrameCarryTheOrderedList() PASSED
+WorkStatusTest > explicitNullTimesAreUnknownAndCarryNoBasis() PASSED
+WorkStatusTest > slotsKeepPositionsPadTrimAndRejectNonWorks() PASSED
+WorkStatusTest > aMissingOrMalformedModelNeverDropsTheWork() PASSED
+WorkStatusTest > timesReadAsRelativeKorean() PASSED
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugJavaRes
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :app:compileDebugUnitTestKotlin
+w: file:///work/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt:13:34 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'Any?'.
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 12m 16s
+53 actionable tasks: 53 executed
+EXIT 0
