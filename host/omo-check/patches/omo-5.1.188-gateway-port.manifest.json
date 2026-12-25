@@ -7,8 +7,8 @@
     "senpi": "2026.12.23-4"
   },
   "artifact": {
-    "sha256": "3f0c1b969bb957b6579d64cad969c3b6d81ce7fe2debdb1c0016318631efbb9d",
-    "size": 39467962,
+    "sha256": "47db5ff7053ac15aae222e70905f984b95508cdad56f098c83e7dec723f71620",
+    "size": 39469311,
     "urls": [
       "npm:zigmini-engine@0.0.1-beta",
       "https://github.com/owen-ever/zigmini/releases/download/zigmini-engine-0.0.1-beta/zigmini-engine-0.0.1-beta.tar.gz"
